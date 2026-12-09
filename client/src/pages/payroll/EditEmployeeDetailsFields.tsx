@@ -3,6 +3,7 @@ import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 import type { usePayrollModel } from "./usePayrollModel";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { UserRound } from "lucide-react";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 
@@ -96,8 +97,7 @@ export function EditEmployeeDetailsFields({
                     }}
                   />
               <FormControl>
-                <Input
-                  type="number"
+                <NumericInput
                   min="0"
                   step="0.01"
                   placeholder="0.00"

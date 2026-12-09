@@ -2,7 +2,7 @@
 import { Trash2, Plus, Minus, PackageOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
@@ -123,8 +123,7 @@ export function StockEntryCartTable({
                   >
                     <Minus className="h-3 w-3" />
                   </Button>
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={item.qty}
                     onChange={(e) => onSetQty(item.productId, parseInt(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "qty")}
@@ -144,8 +143,7 @@ export function StockEntryCartTable({
               </TableCell>
               <TableCell>
                 <div className="flex items-center justify-end gap-1.5">
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={item.weightPerBaleKg}
                     onChange={(e) => onUpdateWeight(item.productId, parseFloat(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "weight")}

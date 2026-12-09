@@ -9,6 +9,7 @@ import type { useFactoryLocationInventory } from "../../FactoryLocationInventory
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText, X, Check } from "lucide-react";
@@ -165,8 +166,7 @@ export function FinalizeProformaDialog({
                           <TableCell className="font-mono text-xs">{item.articleCode}</TableCell>
                           <TableCell className="text-sm">{item.productName}</TableCell>
                           <TableCell className="text-right">
-                            <Input
-                              type="number"
+                            <NumericInput
                               value={item.selectedQty}
                               onChange={(e) => updateFinalizeQty(item.productId, e.target.value)}
                               className="w-[80px] text-right ml-auto"
@@ -175,8 +175,7 @@ export function FinalizeProformaDialog({
                             />
                           </TableCell>
                           <TableCell className="text-right">
-                            <Input
-                              type="number"
+                            <NumericInput
                               value={item.pricePerBale}
                               onChange={(e) => updateFinalizePrice(item.productId, e.target.value)}
                               className="w-[100px] text-right ml-auto"

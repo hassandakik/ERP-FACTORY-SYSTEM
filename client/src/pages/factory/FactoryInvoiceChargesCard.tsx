@@ -4,7 +4,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./FactoryInvoiceDetail.tsx
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -70,8 +70,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                       <span className="text-sm">{charge.name}</span>
                       {isEditingAmount ? (
                         <div className="flex items-center gap-1 print:hidden">
-                          <Input
-                            type="number"
+                          <NumericInput
                             className="h-7 w-28 text-xs text-right font-mono"
                             value={m.chargeAmountInput}
                             onChange={(e) => m.setChargeAmountInput(e.target.value)}

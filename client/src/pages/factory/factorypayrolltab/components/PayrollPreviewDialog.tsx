@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -105,8 +105,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     {r.transportMonthly > 0 && (
                       <span className="text-muted-foreground flex flex-wrap items-center gap-1">
                         <span>Transport/mo:</span>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           min="0"
                           value={payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2)}

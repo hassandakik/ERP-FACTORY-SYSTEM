@@ -1,7 +1,7 @@
 // Extracted from ./EditMixBatchDialog.tsx
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
@@ -44,8 +44,7 @@ export function EditMixBatchDialogContent({
               </TableCell>
               <TableCell className="font-medium">{sel.label}</TableCell>
               <TableCell className="text-right">
-                <Input
-                  type="number"
+                <NumericInput
                   className="h-7 w-28 text-right font-mono text-xs ml-auto"
                   value={sel.weightKg}
                   step="0.001"

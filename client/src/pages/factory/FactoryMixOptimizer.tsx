@@ -5,7 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -108,9 +108,8 @@ export default function FactoryMixOptimizer() {
 
             <div className="space-y-2">
               <Label htmlFor="desired-margin">Desired Margin %</Label>
-              <Input
+              <NumericInput
                 id="desired-margin"
-                type="number"
                 value={desiredMargin}
                 onChange={(e) => setDesiredMargin(Number(e.target.value))}
                 data-testid="input-desired-margin"
@@ -162,8 +161,7 @@ export default function FactoryMixOptimizer() {
 
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">KG Available</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         value={mat.kgAvailable}
                         onChange={(e) => updateMaterial(idx, "kgAvailable", Number(e.target.value))}
                         {...labelled("KG Available", `input-kg-available-${idx}`)}
@@ -172,8 +170,7 @@ export default function FactoryMixOptimizer() {
 
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Cost per KG</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         value={mat.costPerKg}
                         onChange={(e) => updateMaterial(idx, "costPerKg", Number(e.target.value))}
                         {...labelled("Cost per KG", `input-cost-per-kg-${idx}`)}

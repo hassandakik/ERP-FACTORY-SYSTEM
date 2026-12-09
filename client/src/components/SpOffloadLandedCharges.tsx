@@ -2,6 +2,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -103,8 +104,7 @@ export function SpOffloadLandedCharges({
           {/* Amount */}
           <div className="col-span-2">
             <Label className="text-xs">Amount (USD)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               value={charge.amountUsd}
               onChange={(e) => costs.updateCharge(idx, "amountUsd", e.target.value)}

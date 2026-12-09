@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, RefreshCw, X } from "lucide-react";
@@ -137,8 +138,7 @@ export function BonusDialogBalesTab({
                 )}
               </SelectContent>
             </Select>
-            <Input
-              type="number"
+            <NumericInput
               placeholder="0"
               value={row.qty}
               className="h-9"
@@ -158,8 +158,7 @@ export function BonusDialogBalesTab({
             >
               {row.loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             </Button>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               placeholder="0.00"
               value={row.rate}

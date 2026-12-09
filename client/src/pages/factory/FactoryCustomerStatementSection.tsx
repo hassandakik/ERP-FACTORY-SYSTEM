@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
@@ -104,8 +105,7 @@ export function FactoryCustomerStatementSection({
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{entry.item_name || "-"}</TableCell>
                 <TableCell className="text-right">
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     min="0"
                     value={
@@ -170,8 +170,7 @@ export function FactoryCustomerStatementSection({
               </TableCell>
               <TableCell />
               <TableCell className="text-right">
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   min="0"
                   placeholder="0.00"

@@ -3,6 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
@@ -172,8 +173,7 @@ export function FactoryInvoiceCreateSectionCard({
         )}
 
         <div className="flex items-center gap-2">
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={chargeAmount}
             onChange={(e) => setChargeAmount(e.target.value)}

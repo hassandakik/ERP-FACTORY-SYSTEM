@@ -60,15 +60,15 @@ describe("V5 Create Proforma stock view", () => {
   it("fills prices from the catalogue selling or production price", async () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
-    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(40));
+    await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("40"));
     await page.user.click(screen.getByTestId("button-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(30);
-    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue(45);
+    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("30");
+    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("45");
     await page.user.clear(screen.getByTestId("input-v5-price-B2"));
     await page.user.type(screen.getByTestId("input-v5-price-B2"), "70");
     await page.user.click(screen.getByTestId("button-v5-apply-sell-price"));
-    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(40);
-    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue(55);
+    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("40");
+    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("55");
   });
 
   it("applies the destination's agreed prices over typed ones", async () => {
@@ -81,12 +81,12 @@ describe("V5 Create Proforma stock view", () => {
     expect(agreed).toBeDisabled();
     expect(agreed).toHaveAttribute("title", "No agreed prices saved for this destination yet");
     await page.user.type(screen.getByLabelText(/Destination/), "MALI");
-    await waitFor(() => expect(screen.getByTestId("input-v5-price-B2")).toHaveValue(58));
+    await waitFor(() => expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("58"));
     await page.user.clear(screen.getByTestId("input-v5-price-B2"));
     await page.user.type(screen.getByTestId("input-v5-price-B2"), "60");
     expect(agreed).toHaveAttribute("title", "Apply 1 agreed price(s) for MALI");
     await page.user.click(agreed);
-    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue(58);
+    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("58");
     expect(agreed).toHaveTextContent("Agreed Prices(1)");
   });
 
@@ -108,16 +108,16 @@ describe("V5 Create Proforma stock view", () => {
     const page = openCreate();
     const mobile = within(await screen.findByTestId("v5-create-mobile-lines"));
     await page.user.type(mobile.getByTestId("v5-create-mobile-qty-A1"), "3");
-    expect(screen.getByTestId("input-v5-qty-A1")).toHaveValue(3);
+    expect(screen.getByTestId("input-v5-qty-A1")).toHaveValue("3");
     await page.user.click(mobile.getByTestId("v5-create-mobile-mode-per_kg-A1"));
     await page.user.type(mobile.getByTestId("v5-create-mobile-price-A1"), "0.9");
-    expect(screen.getByTestId("input-v5-kgprice-A1")).toHaveValue(0.9);
+    expect(screen.getByTestId("input-v5-kgprice-A1")).toHaveValue("0.9");
     // 3 bales × 50 kg × 0.90 = 135.00
     expect(screen.getByText("Totals").closest("tr")).toHaveTextContent("150 kg$135.00");
     await page.user.click(mobile.getByTestId("v5-create-mobile-mode-per_bale-A1"));
     await page.user.clear(mobile.getByTestId("v5-create-mobile-price-A1"));
     await page.user.type(mobile.getByTestId("v5-create-mobile-price-A1"), "41");
-    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue(41);
+    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("41");
     expect(page.writes()).toEqual([]);
   });
 });

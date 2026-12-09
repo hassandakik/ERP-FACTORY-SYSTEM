@@ -4,6 +4,7 @@ import { UseFormReturn, FieldArrayWithId } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { AccountCombobox } from "./AccountCombobox";
 import { Voucher, EditVoucherForm, LedgerAccount, BankAccount, Supplier, Employee, FixedAsset } from "./types";
 
@@ -133,8 +134,7 @@ export function VoucherEditDialogContent({
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   min="0"
                   className="font-mono"
@@ -168,9 +168,8 @@ export function VoucherEditDialogContent({
                     <FormItem>
                       <FormLabel>Debit Amount</FormLabel>
                       <FormControl>
-                        <Input
+                        <NumericInput
                           {...field}
-                          type="number"
                           step="0.01"
                           min="0"
                           className="font-mono"
@@ -189,9 +188,8 @@ export function VoucherEditDialogContent({
                     <FormItem>
                       <FormLabel>Credit Amount</FormLabel>
                       <FormControl>
-                        <Input
+                        <NumericInput
                           {...field}
-                          type="number"
                           step="0.01"
                           min="0"
                           className="font-mono"

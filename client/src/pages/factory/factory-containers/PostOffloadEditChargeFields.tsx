@@ -1,6 +1,7 @@
 // Extracted from ./PostOffloadDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -41,8 +42,7 @@ export function PostOffloadEditChargeFields({
       </div>
       <div className="space-y-1">
         <label className="text-sm font-medium">Amount</label>
-        <Input
-          type="number"
+        <NumericInput
           value={editAmount}
           onChange={(e) => setEditAmount(e.target.value)}
           step="0.01"

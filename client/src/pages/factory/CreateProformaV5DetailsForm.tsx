@@ -1,5 +1,6 @@
 // Extracted from ./CreateProformaV5Drawer.tsx to keep that module under the source-size cap.
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -199,8 +200,7 @@ export function CreateProformaV5DetailsForm({
         {sendToLoading && (
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs font-medium">Containers</Label>
-            <Input
-              type="number"
+            <NumericInput
               min={1}
               max={100}
               value={containerCount}

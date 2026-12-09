@@ -1,6 +1,6 @@
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/formatNumber";
 import { FreightAccountPicker } from "./purchaseorderedit/components/FreightAccountPicker";
@@ -68,10 +68,9 @@ export function PurchaseOrderEditCharges({
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         <div className="space-y-2">
           <Label htmlFor="freight">Freight</Label>
-          <Input
+          <NumericInput
             id="freight"
             disabled={linkedMode&&!linkedFreightContext?.freightEditable}
-            type="number"
             step="0.01"
             value={freight}
             onChange={(event) => setFreight(event.target.value)}
@@ -143,9 +142,8 @@ export function PurchaseOrderEditCharges({
         </div>
         <div>
           <Label htmlFor="surcharge">Surcharge</Label>
-          <Input
+          <NumericInput
             id="surcharge"
-            type="number"
             step="0.01"
             value={surcharge}
             onChange={(event) => setSurcharge(event.target.value)}
@@ -155,9 +153,8 @@ export function PurchaseOrderEditCharges({
         </div>
         <div>
           <Label htmlFor="fumigation">Fumigation</Label>
-          <Input
+          <NumericInput
             id="fumigation"
-            type="number"
             step="0.01"
             value={fumigation}
             onChange={(event) => setFumigation(event.target.value)}
@@ -167,9 +164,8 @@ export function PurchaseOrderEditCharges({
         </div>
         <div>
           <Label htmlFor="documentCharges">Document Charges</Label>
-          <Input
+          <NumericInput
             id="documentCharges"
-            type="number"
             step="0.01"
             value={documentCharges}
             onChange={(event) => setDocumentCharges(event.target.value)}
@@ -179,9 +175,8 @@ export function PurchaseOrderEditCharges({
         </div>
         <div>
           <Label htmlFor="discount">Discount</Label>
-          <Input
+          <NumericInput
             id="discount"
-            type="number"
             step="0.01"
             value={discount}
             onChange={(event) => setDiscount(event.target.value)}
@@ -191,9 +186,8 @@ export function PurchaseOrderEditCharges({
         </div>
         <div>
           <Label htmlFor="otherCharges">Other Charges</Label>
-          <Input
+          <NumericInput
             id="otherCharges"
-            type="number"
             step="0.01"
             value={otherCharges}
             onChange={(event) => setOtherCharges(event.target.value)}

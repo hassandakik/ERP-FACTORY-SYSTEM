@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -118,9 +119,8 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
 
               <div className="space-y-2">
                 <Label htmlFor="sellingPrice">Selling Price</Label>
-                <Input
+                <NumericInput
                   id="sellingPrice"
-                  type="number"
                   step="0.01"
                   value={sellingPrice}
                   onChange={(e) => setSellingPrice(e.target.value)}

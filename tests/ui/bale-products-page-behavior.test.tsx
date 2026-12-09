@@ -325,7 +325,7 @@ describe("bale products page behavior", () => {
   it("saves a cost price without resending null color, unchanged weight, category or grade", async () => {
     render(<BaleProducts />);
     fireEvent.click(screen.getByTestId("button-edit-product-2"));
-    expect(screen.getByTestId("input-edit-product-production-price")).toHaveValue(80);
+    expect(screen.getByTestId("input-edit-product-production-price")).toHaveValue("80");
 
     fireEvent.change(screen.getByTestId("input-edit-product-production-price"), {
       target: { value: "94.35" },

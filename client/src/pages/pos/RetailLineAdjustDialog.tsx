@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
 
@@ -105,9 +106,8 @@ export function RetailLineAdjustDialog({
               <Label htmlFor="retail-line-adjust-value">
                 {mode === "percent" ? "Discount percent" : mode === "fixed" ? "Discount per unit" : "New unit price"}
               </Label>
-              <Input
+              <NumericInput
                 id="retail-line-adjust-value"
-                type="number"
                 min="0"
                 step="0.01"
                 value={value}

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -83,9 +83,8 @@ export function BaleWeightEditDialog({
             </div>
             <div className="space-y-1">
               <Label htmlFor="bale-new-weight">New weight (kg)</Label>
-              <Input
+              <NumericInput
                 id="bale-new-weight"
-                type="number"
                 min="0.001"
                 step="0.001"
                 placeholder="e.g. 40.000"

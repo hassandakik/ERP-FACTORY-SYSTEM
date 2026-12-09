@@ -147,7 +147,7 @@ describe("Daily Defaults dialog", () => {
     );
     const dialog = screen.getByTestId("dialog-production-target-defaults");
     const target = await within(dialog).findByTestId("input-production-default-target-1");
-    await waitFor(() => expect(target).toHaveValue(10));
+    await waitFor(() => expect(target).toHaveValue("10"));
     await user.clear(target);
     await user.type(target, "12");
     await user.clear(within(dialog).getByTestId("input-production-default-category-1"));

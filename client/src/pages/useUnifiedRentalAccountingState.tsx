@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import type { Mod, Contracts, Detail, Category } from "./useUnifiedRentalAccountingStateTypes";
@@ -152,8 +153,7 @@ export function UnifiedRentalAccountingSection({
     <div className="grid gap-3 sm:grid-cols-3">
       <div>
         <Label>Posted voucher ID</Label>
-        <Input
-          type="number"
+        <NumericInput
           min="1"
           value={voucher}
           onChange={(e) => {

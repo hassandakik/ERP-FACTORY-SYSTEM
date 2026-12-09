@@ -10,6 +10,7 @@ import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -201,11 +202,10 @@ export function SupplierImport() {
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.openingBalance}
               onChange={(e) => onChange(i, "openingBalance", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.01"
               data-testid={`input-supplier-balance-${i}`}
             />

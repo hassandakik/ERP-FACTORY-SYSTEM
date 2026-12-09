@@ -1,7 +1,7 @@
 // Extracted from ./SupplierProfitCheckTable.tsx
 import { useEffect, useRef, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { ProfitCell } from "./components/ProfitCell";
 import { StatusBadge } from "./components/StatusBadge";
 import { fmt } from "./utils";
@@ -43,8 +43,7 @@ function CommittedPriceInput({
   }, [value]);
 
   return (
-    <Input
-      type="number"
+    <NumericInput
       min="0"
       step="0.01"
       placeholder={placeholder}

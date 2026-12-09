@@ -1,6 +1,6 @@
 // Extracted from ./FactoryLocationInventoryProductRenderers.tsx
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Package, Trash2, Tag } from "lucide-react";
@@ -92,8 +92,7 @@ export function createFactoryLocationProductRowRenderer(
         {proformaMode && (
           <td className="text-right px-3">
             {isSelected && selection ? (
-              <Input
-                type="number"
+              <NumericInput
                 value={selection.selectedQty}
                 onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
                 className="w-[70px] text-right ml-auto"
@@ -108,8 +107,7 @@ export function createFactoryLocationProductRowRenderer(
         {proformaMode && (
           <td className="text-right px-3">
             {isSelected && selection ? (
-              <Input
-                type="number"
+              <NumericInput
                 value={selection.pricePerBale}
                 onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
                 className="w-[90px] text-right ml-auto"

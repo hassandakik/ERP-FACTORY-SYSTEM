@@ -2,6 +2,7 @@
 import { searchIncludes } from "@shared/searchNormalization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { ErpFormActions, ErpPendingButton } from "@/erp-core";
 import { type Customer } from "@shared/schema";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -132,10 +133,9 @@ export function useCompanyCustomersState() {
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <Input
+                    <NumericInput
                       {...field}
                       value={field.value || "0"}
-                      type="number"
                       step="0.01"
                       placeholder="0.00"
                       data-testid={isEdit ? "input-edit-opening-balance" : "input-opening-balance"}

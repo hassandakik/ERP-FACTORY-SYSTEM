@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { StatCard } from "./components/StatCard";
 import { fmt } from "./utils";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
@@ -117,8 +117,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">
                   $
                 </span>
-                <Input
-                  type="number"
+                <NumericInput
                   min="0"
                   placeholder="0"
                   value={input.value}

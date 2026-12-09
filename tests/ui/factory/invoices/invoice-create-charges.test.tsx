@@ -18,7 +18,7 @@ describe("Factory invoice create charges", () => {
     await page.user.click(add);
     expect(await screen.findByText("Charge added")).toBeInTheDocument();
     expect(page.sent("POST", CHARGES)).toEqual([{ name: "Freight", amount: 250.75, chargeType: "FREIGHT" }]);
-    await waitFor(() => expect(screen.getByTestId("input-charge-amount")).toHaveValue(null));
+    await waitFor(() => expect(screen.getByTestId("input-charge-amount")).toHaveValue(""));
   });
 
   it("requires a ledger account and a name for other charges", async () => {

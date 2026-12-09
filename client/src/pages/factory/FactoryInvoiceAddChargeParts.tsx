@@ -2,6 +2,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FactoryInvoiceDetailPageModel } from "./FactoryInvoiceDetailPageModel";
 
@@ -23,8 +24,7 @@ export function FactoryInvoiceAddChargeFields({
           className="text-sm"
           data-testid="input-new-charge-name"
         />
-        <Input
-          type="number"
+        <NumericInput
           placeholder="Amount"
           value={m.newChargeAmount}
           onChange={(e) => m.setNewChargeAmount(e.target.value)}

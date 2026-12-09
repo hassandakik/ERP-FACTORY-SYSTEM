@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -142,8 +143,7 @@ export function BulkDialogsContent({
                         {formatAmount(parseFloat(emp.calculatedBalance || "0"))}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           min="0"
                           placeholder="0.00"

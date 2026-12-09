@@ -1,6 +1,7 @@
 // Extracted from ./SilentProductionDialogSection.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
@@ -151,8 +152,7 @@ export function SilentProductionDialogSectionContent({
                 <div className="text-right text-xs text-muted-foreground">Current</div>
               </div>
               <div className="col-span-2">
-                <Input
-                  type="number"
+                <NumericInput
                   min="0.001"
                   step="0.001"
                   placeholder={silentProdType === "Production" ? "+Qty" : "−Qty"}
@@ -209,8 +209,7 @@ export function SilentProductionDialogSectionContent({
                     {item.stockItemName}
                   </div>
                   <div className="col-span-3 col-start-6">
-                    <Input
-                      type="number"
+                    <NumericInput
                       placeholder="Rate"
                       value={item.rate}
                       onChange={(event) =>

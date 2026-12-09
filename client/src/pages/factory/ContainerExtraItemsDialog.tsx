@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { searchAny } from "@shared/searchNormalization";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -178,9 +179,8 @@ export function ContainerExtraItemsDialog({
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-32 space-y-1">
                 <Label htmlFor="container-extra-qty">Extra bales</Label>
-                <Input
+                <NumericInput
                   id="container-extra-qty"
-                  type="number"
                   min="1"
                   max="100000"
                   step="1"

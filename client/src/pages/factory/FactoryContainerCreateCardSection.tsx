@@ -3,7 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState";
@@ -39,8 +39,7 @@ export function FactoryContainerCreateCardSection({
             <Label>
               Freight Amount <span className="text-muted-foreground text-xs font-normal">(optional)</span>
             </Label>
-            <Input
-              type="number"
+            <NumericInput
               value={formData.freight}
               onChange={(e) => setFormData({ ...formData, freight: e.target.value })}
               placeholder="0.00"
@@ -117,9 +116,8 @@ export function FactoryContainerCreateCardSection({
                   className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-2 rounded-md border p-2 sm:contents"
                   data-testid={`other-charge-line-${idx}`}
                 >
-                  <Input
+                  <NumericInput
                     key={`amt-${idx}`}
-                    type="number"
                     inputMode="decimal"
                     aria-label="Other charge amount"
                     value={line.amount}

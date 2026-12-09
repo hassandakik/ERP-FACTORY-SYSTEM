@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -208,8 +209,7 @@ export function DeductionsView() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Amount</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   min="0.01"
                   value={form.amount}

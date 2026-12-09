@@ -6,7 +6,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -193,8 +193,7 @@ export function HistoricalOpeningResolver() {
                       {draft.currency !== "USD" ? (
                         <div className="space-y-1">
                           <Label className="sr-only">Historical {draft.currency} per USD rate</Label>
-                          <Input
-                            type="number"
+                          <NumericInput
                             min="0.0000000001"
                             step="0.0000000001"
                             placeholder="e.g. 600"

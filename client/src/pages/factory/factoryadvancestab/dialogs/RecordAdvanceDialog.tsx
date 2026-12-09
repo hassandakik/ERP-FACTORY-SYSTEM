@@ -10,6 +10,7 @@ import type { useAdvancesModel } from "../advances/useAdvancesModel";
 type AdvancesModel = ReturnType<typeof useAdvancesModel>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -74,8 +75,7 @@ export function RecordAdvanceDialog({
             </div>
             <div className="space-y-2">
               <Label>Amount ($)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 step="0.01"
                 placeholder="0.00"

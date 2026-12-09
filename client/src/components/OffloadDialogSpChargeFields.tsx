@@ -1,5 +1,5 @@
 // Extracted from ./OffloadDialog.tsx
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useOffloadDialogModel } from "./OffloadDialogModel";
@@ -12,8 +12,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
         <Label className="text-sm font-medium">Duties</Label>
         <div className="grid grid-cols-12 gap-2 items-start">
           <div className="col-span-3">
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               min="0"
               placeholder="Amount"
@@ -67,8 +66,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
         <Label className="text-sm font-medium">Transport</Label>
         <div className="grid grid-cols-12 gap-2 items-start">
           <div className="col-span-3">
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               min="0"
               placeholder="Amount"

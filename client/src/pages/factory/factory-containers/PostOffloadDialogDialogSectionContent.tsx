@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { Info, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 
@@ -107,8 +108,7 @@ export function PostOffloadDialogDialogSectionContent({
                     placeholder="e.g. Port duty"
                     data-testid={`input-poc-description-${idx}`}
                   />
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={charge.amount}
                     onChange={(e) =>
                       setNewCharges((prev) =>

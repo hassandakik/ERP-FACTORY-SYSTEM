@@ -4,7 +4,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { classificationBadge, useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
@@ -125,9 +125,8 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               </TableCell>
               <TableCell className="text-right font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
               <TableCell>
-                <Input
+                <NumericInput
                   className="h-8 text-right font-mono"
-                  type="number"
                   min="0"
                   step="1"
                   value={line.suggestedQuantity}

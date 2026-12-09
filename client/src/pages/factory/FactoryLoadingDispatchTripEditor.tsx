@@ -4,7 +4,7 @@ import { Loader2, Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -191,9 +191,8 @@ export function TripEditor({
         <form onSubmit={onSubmit} className="space-y-4" data-testid="dispatch-trip-form">
           <div className="space-y-1.5">
             <Label htmlFor="dispatch-trip-number">Trip number</Label>
-            <Input
+            <NumericInput
               id="dispatch-trip-number"
-              type="number"
               min={1}
               max={2147483647}
               step={1}

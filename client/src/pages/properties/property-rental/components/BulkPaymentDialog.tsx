@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -232,8 +233,7 @@ function BulkPaymentDialog({
                       {outstanding !== null ? fmtMoneyCurrency(Math.abs(outstanding), u.contract?.currency) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         min="0"
                         className="w-28 text-right ml-auto"

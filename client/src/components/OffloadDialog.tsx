@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Plus, X } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
@@ -70,8 +71,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">Duties</Label>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       min="0"
                       placeholder="Amount"
@@ -94,8 +94,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">Transport Fees</Label>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       min="0"
                       placeholder="Amount"
@@ -141,8 +140,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
                             className="col-span-4"
                             data-testid={`input-charge-description-${charge.id}`}
                           />
-                          <Input
-                            type="number"
+                          <NumericInput
                             step="0.01"
                             min="0"
                             placeholder="Amount"

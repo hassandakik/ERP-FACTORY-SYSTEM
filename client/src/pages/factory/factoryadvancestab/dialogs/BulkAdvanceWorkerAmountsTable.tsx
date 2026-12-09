@@ -2,7 +2,7 @@
 import { Info } from "lucide-react";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -208,8 +208,7 @@ export function BulkAdvanceWorkerAmountsTable({
                       )}
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="0"
                         step="0.01"
                         placeholder="0.00"

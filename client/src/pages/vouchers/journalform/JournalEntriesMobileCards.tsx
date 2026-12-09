@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { JournalTypeSelect } from "./JournalTypeSelect";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
 import { useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 
@@ -162,9 +163,8 @@ export function JournalEntriesMobileCards({
                   <div className="flex items-center gap-3">
                     <FormLabel className="text-xs text-muted-foreground w-14 shrink-0">Amount</FormLabel>
                     <FormControl>
-                      <Input
+                      <NumericInput
                         {...amountField}
-                        type="number"
                         step="0.01"
                         min="0"
                         placeholder="0.00"

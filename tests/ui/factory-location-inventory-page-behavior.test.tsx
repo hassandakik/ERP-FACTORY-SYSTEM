@@ -238,13 +238,13 @@ describe("factory location inventory page behavior", () => {
     expect(screen.getByTestId("note-proforma-advisory")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("button-select-all"));
     expect(screen.getByText(/2 items, 14 bales/)).toBeInTheDocument();
-    expect(screen.getByTestId("input-qty-7")).toHaveValue(10);
-    expect(screen.getByTestId("input-price-7")).toHaveValue(12);
+    expect(screen.getByTestId("input-qty-7")).toHaveValue("10");
+    expect(screen.getByTestId("input-price-7")).toHaveValue("12");
 
     fireEvent.change(screen.getByTestId("input-qty-7"), { target: { value: "3" } });
     fireEvent.change(screen.getByTestId("input-price-7"), { target: { value: "20" } });
-    expect(screen.getByTestId("input-qty-7")).toHaveValue(3);
-    expect(screen.getByTestId("input-price-7")).toHaveValue(20);
+    expect(screen.getByTestId("input-qty-7")).toHaveValue("3");
+    expect(screen.getByTestId("input-price-7")).toHaveValue("20");
     expect(screen.getByText(/2 items, 7 bales/)).toBeInTheDocument();
   });
 });

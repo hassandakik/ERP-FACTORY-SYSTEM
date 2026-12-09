@@ -75,13 +75,14 @@ describe("Pressing weekly KG schedule editor", () => {
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ weekday: 3, targetsKg });
   });
 
-  it("refuses a negative hourly value before sending anything", async () => {
+  it("does not accept a negative hourly value", async () => {
     mockServer(true);
     renderTargets();
     fireEvent.click(await screen.findByTestId("pressing-open-daily-schedule"));
-    fireEvent.change(await screen.findByLabelText("Monday target for 09:00–10:00"), { target: { value: "-1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Monday schedule" }));
-    await waitFor(() => expect(harness.toast).toHaveBeenCalled());
+    const field = await screen.findByLabelText("Monday target for 09:00–10:00");
+    // The KG field is a NumericInput with min 0: the minus sign is dropped as it is typed.
+    fireEvent.change(field, { target: { value: "-1" } });
+    expect(field).toHaveValue("1");
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
   });
 

@@ -68,8 +68,8 @@ describe("V5 Edit Proforma page", () => {
   it("fills the form from the proforma and totals its lines", async () => {
     await openLoaded();
     expect(screen.getByLabelText(/Destination/)).toHaveValue("MALI");
-    expect(screen.getByTestId("input-edit-v5-qty-A1")).toHaveValue(4);
-    expect(screen.getByTestId("input-edit-v5-kgprice-B2")).toHaveValue(1.1);
+    expect(screen.getByTestId("input-edit-v5-qty-A1")).toHaveValue("4");
+    expect(screen.getByTestId("input-edit-v5-kgprice-B2")).toHaveValue("1.1");
     // A wiper line already on the proforma stays visible.
     expect(screen.getByTestId("row-v5-edit-W3")).toBeInTheDocument();
     expect(tile("Total Products")).toBe("4");
@@ -79,12 +79,12 @@ describe("V5 Edit Proforma page", () => {
     // 4 × 40 + 2 × 60.5 × 1.1 + 1 × 5 = 298.10
     expect(tile("Total Value")).toBe("298.1");
     expect(screen.getByText("Totals").closest("tr")).toHaveTextContent("$298.10");
-    await waitFor(() => expect(screen.getByTestId("input-edit-v5-price-Z4")).toHaveValue(12));
+    await waitFor(() => expect(screen.getByTestId("input-edit-v5-price-Z4")).toHaveValue("12"));
   });
 
   it("saves the header and only the lines that changed, then returns to the proforma", async () => {
     const page = await openLoaded();
-    await waitFor(() => expect(screen.getByTestId("input-edit-v5-price-Z4")).toHaveValue(12));
+    await waitFor(() => expect(screen.getByTestId("input-edit-v5-price-Z4")).toHaveValue("12"));
     await page.user.clear(screen.getByLabelText(/Proforma Name/));
     await page.user.type(screen.getByLabelText(/Proforma Name/), " PF Edited ");
     await page.user.click(screen.getByTestId("switch-edit-v5-proforma-active"));

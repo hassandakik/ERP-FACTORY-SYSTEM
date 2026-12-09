@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
@@ -53,8 +54,7 @@ export function WithdrawalDialog({
                 <FormItem>
                   <FormLabel>Amount ({fx.currency})</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       placeholder="0.00"
                       {...field}

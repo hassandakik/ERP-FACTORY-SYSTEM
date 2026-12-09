@@ -8,6 +8,7 @@
 import { Check, ChevronRight, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -82,8 +83,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
             <div className="space-y-4 pt-4">
               <div className="space-y-1.5">
                 <Label className="text-sm font-medium">Quantity (max {mobileRow.availableQty || "∞"})</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   inputMode="decimal"
                   value={mobileRow.quantity}
                   readOnly={!!mobileRow.refSacReference}
@@ -94,8 +94,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-sm font-medium">Unit Price ({model.currencyCode})</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   inputMode="decimal"
                   value={mobileRow.unitPrice}
                   readOnly={!!mobileRow.refSacReference}

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 import type { InsuranceImportPreview } from "../types";
 
@@ -114,9 +115,8 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               <label htmlFor="insurance-import-year" className="text-sm font-medium">
                 Workbook year
               </label>
-              <Input
+              <NumericInput
                 id="insurance-import-year"
-                type="number"
                 min={2000}
                 max={2100}
                 value={workbookYear}

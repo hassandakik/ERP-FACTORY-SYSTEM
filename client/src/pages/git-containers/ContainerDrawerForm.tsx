@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -132,8 +133,7 @@ export function ContainerDrawerForm({
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Transport Fee ($)</Label>
-          <Input
-            type="number"
+          <NumericInput
             placeholder="0"
             value={form.transportFee}
             onChange={(e) => set("transportFee", e.target.value)}
@@ -194,8 +194,7 @@ export function ContainerDrawerForm({
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Duty Fee ($)</Label>
-          <Input
-            type="number"
+          <NumericInput
             placeholder="0"
             value={form.dutyFee}
             onChange={(e) => set("dutyFee", e.target.value)}

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -110,7 +111,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
         </TableRow></TableHeader><TableBody>
           {rows.map((r,i) => <TableRow key={i}>
             <TableCell>{r.date}</TableCell><TableCell>{r.location}</TableCell><TableCell>{r.name}</TableCell><TableCell>{r.produced}</TableCell>
-            <TableCell><Input type="number" min={0} max={r.produced} step="0.001" className="w-28" aria-label={"Quantity to remove row " + (i+1)} value={r.remove}
+            <TableCell><NumericInput min={0} max={r.produced} step="0.001" className="w-28" aria-label={"Quantity to remove row " + (i+1)} value={r.remove}
               disabled={busy || !!receipt} onChange={e => { const remove = e.target.value; setRows(old => old.map((row,j) => j === i ? { ...row, remove } : row)); setConfirmed(false); }} /></TableCell>
             <TableCell>{validQuantity(Number(r.remove)) && Number(r.remove) <= r.produced ? Number((r.produced-Number(r.remove)).toFixed(3)) : "Invalid"}</TableCell>
             <TableCell>{preview[i]?.match?.voucherNumber ?? preview[i]?.message ?? "Not previewed"}</TableCell>

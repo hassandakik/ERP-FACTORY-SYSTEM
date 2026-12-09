@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Clock, Pencil, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
@@ -141,8 +142,7 @@ export function FactoryCustomerFormDialogs({
                 </SelectContent>
               </Select>
               {formData.paymentTermsDays && !["30", "45", "60", "90"].includes(formData.paymentTermsDays) && (
-                <Input
-                  type="number"
+                <NumericInput
                   min={1}
                   value={formData.paymentTermsDays}
                   onChange={(e) => setFormData({ ...formData, paymentTermsDays: e.target.value })}
@@ -255,8 +255,7 @@ export function FactoryCustomerFormDialogs({
                 </SelectContent>
               </Select>
               {formData.paymentTermsDays && !["30", "45", "60", "90"].includes(formData.paymentTermsDays) && (
-                <Input
-                  type="number"
+                <NumericInput
                   min={1}
                   value={formData.paymentTermsDays}
                   onChange={(e) => setFormData({ ...formData, paymentTermsDays: e.target.value })}

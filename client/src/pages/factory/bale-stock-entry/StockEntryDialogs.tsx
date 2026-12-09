@@ -11,6 +11,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
@@ -204,9 +205,8 @@ export function QuickCreateProductDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="quick-create-weight">Weight per Bale (kg)</Label>
-            <Input
+            <NumericInput
               id="quick-create-weight"
-              type="number"
               value={weight}
               onChange={(e) => onWeightChange(e.target.value)}
               placeholder="Optional - leave empty for default"

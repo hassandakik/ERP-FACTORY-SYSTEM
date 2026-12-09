@@ -1,6 +1,7 @@
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -126,7 +127,7 @@ export function SpContainerDetailViewDialogSection({
                   <FormItem>
                     <FormLabel>Invoice Total (USD)</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} data-testid="input-edit-invoice-total" />
+                      <NumericInput step="0.01" {...field} data-testid="input-edit-invoice-total" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,7 +140,7 @@ export function SpContainerDetailViewDialogSection({
                   <FormItem>
                     <FormLabel>Discount %</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} data-testid="input-edit-discount-pct" />
+                      <NumericInput step="0.01" {...field} data-testid="input-edit-discount-pct" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -152,7 +153,7 @@ export function SpContainerDetailViewDialogSection({
                   <FormItem>
                     <FormLabel>Freight Estimate (USD)</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} data-testid="input-edit-freight-estimate" />
+                      <NumericInput step="0.01" {...field} data-testid="input-edit-freight-estimate" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

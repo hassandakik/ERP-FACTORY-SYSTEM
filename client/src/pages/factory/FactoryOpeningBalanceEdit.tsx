@@ -1,6 +1,7 @@
 import { ArrowLeft, Save, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -127,8 +128,7 @@ export default function FactoryOpeningBalanceEdit() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Received (kg)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.001"
                 value={form.receivedKg}
                 onChange={(e) => handleFieldChange("receivedKg", e.target.value)}
@@ -171,8 +171,7 @@ export default function FactoryOpeningBalanceEdit() {
             </div>
             <div className="space-y-2">
               <Label>Cost / kg ({form.currencyCode})</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.0001"
                 value={form.costPerKg}
                 onChange={(e) => handleFieldChange("costPerKg", e.target.value)}
@@ -181,8 +180,7 @@ export default function FactoryOpeningBalanceEdit() {
             </div>
             <div className="space-y-2">
               <Label>FX Rate to USD</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.0001"
                 value={form.fxRateToUsd}
                 onChange={(e) => handleFieldChange("fxRateToUsd", e.target.value)}

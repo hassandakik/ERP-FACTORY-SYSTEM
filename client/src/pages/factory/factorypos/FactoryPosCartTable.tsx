@@ -9,6 +9,7 @@
 import { Plus, Trash2, CreditCard, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COLUMNS, formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
@@ -80,8 +81,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
             className="w-28 shrink-0"
             data-testid={`input-expense-description-${idx}`}
           />
-          <Input
-            type="number"
+          <NumericInput
             inputMode="decimal"
             placeholder="Amount"
             value={exp.amount}

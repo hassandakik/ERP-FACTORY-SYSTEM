@@ -86,7 +86,7 @@ describe("Production bonus category rates", () => {
     await page.user.click(await screen.findByRole("button", { name: "Edit rate for Bags" }));
     const dialog = await screen.findByRole("dialog", { name: "Category bonus rate" });
     const rate = within(dialog).getByLabelText("Category rate USD per extra bale");
-    expect(rate).toHaveValue(1.25);
+    expect(rate).toHaveValue("1.25");
     await page.user.clear(rate);
     await page.user.type(rate, "1.75");
     await page.user.type(within(dialog).getByLabelText("Category rate note"), "New season");

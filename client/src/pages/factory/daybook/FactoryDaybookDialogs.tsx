@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
@@ -72,8 +72,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                 </div>
                 <div>
                   <Label className="text-sm font-medium">New amount ({costEditEntry.currencyCode}) *</Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     min="0"
                     value={model.costEditAmount}

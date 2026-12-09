@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -160,8 +161,7 @@ export function BulkDialogs({
                           </TableCell>
                           <TableCell className="text-right font-mono">{formatAmount(salary)}</TableCell>
                           <TableCell className="text-right">
-                            <Input
-                              type="number"
+                            <NumericInput
                               min="0"
                               step="0.01"
                               inputMode="decimal"

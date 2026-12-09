@@ -9,7 +9,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,8 +76,7 @@ function DeductDialog({ open, onClose, item }: { open: boolean; onClose: () => v
               <Label>
                 Packs to deduct <span className="text-muted-foreground text-xs">(× {item.pcsPerPack} pcs/pack)</span>
               </Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 value={packsStr}
                 onChange={(e) => {
@@ -90,8 +89,7 @@ function DeductDialog({ open, onClose, item }: { open: boolean; onClose: () => v
           )}
           <div className="space-y-1.5">
             <Label>{hasPacks ? "Or pieces to deduct" : "Pieces to deduct"}</Label>
-            <Input
-              type="number"
+            <NumericInput
               min="0"
               value={hasPacks ? (packsStr !== "" ? String(pcsToDeduct) : pcsStr) : pcsStr}
               onChange={(e) => {

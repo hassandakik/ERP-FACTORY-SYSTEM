@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import { BadgeDollarSign, BriefcaseBusiness, Save } from "lucide-react";
 import { EditEmployeeBaleRatesSection } from "./EditEmployeeBaleRatesSection";
@@ -136,8 +136,7 @@ export function EditEmployeeDialog({
                         <FormLabel>Sales Bonus %</FormLabel>
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr_1fr]">
                           <FormControl>
-                            <Input
-                              type="number"
+                            <NumericInput
                               min="0"
                               step="0.0001"
                               placeholder="e.g. 0.2"

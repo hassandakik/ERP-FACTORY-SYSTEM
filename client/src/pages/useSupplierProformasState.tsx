@@ -2,6 +2,7 @@
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Save, X } from "lucide-react";
 import { calculateLineTotal, useSupplierProformasData } from "./useSupplierProformasData";
 import { useSupplierProformasImportExport } from "./useSupplierProformasImportExport";
@@ -150,8 +151,7 @@ export function SupplierProformasTableRowSection({
         />
       </TableCell>
       <TableCell>
-        <Input
-          type="number"
+        <NumericInput
           value={newLine.qty}
           onChange={(e) => setNewLine({ ...newLine, qty: e.target.value })}
           className="h-8 text-xs w-16 text-right"
@@ -159,8 +159,7 @@ export function SupplierProformasTableRowSection({
         />
       </TableCell>
       <TableCell>
-        <Input
-          type="number"
+        <NumericInput
           step="0.01"
           value={newLine.pricePerBale}
           onChange={(e) => setNewLine({ ...newLine, pricePerBale: e.target.value })}

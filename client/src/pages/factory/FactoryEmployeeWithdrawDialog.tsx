@@ -3,6 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Loader2, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { fmt } from "./FactoryEmployeeDetailTypes";
@@ -54,8 +55,7 @@ export function FactoryEmployeeWithdrawDialog({
         <div className="space-y-4">
           <div className="space-y-1">
             <Label>Amount *</Label>
-            <Input
-              type="number"
+            <NumericInput
               min="0.01"
               step="0.01"
               value={withdrawAmount}

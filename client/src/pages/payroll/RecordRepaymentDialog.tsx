@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Loader2 } from "lucide-react";
 import { type SalaryAdvance } from "./payrollSchemas";
 import type { Dispatch } from "react";
@@ -39,7 +40,7 @@ export function RecordRepaymentDialog({
                 <FormItem>
                   <FormLabel>Repayment Amount</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" {...field} data-testid="input-repayment-amount" />
+                    <NumericInput step="0.01" {...field} data-testid="input-repayment-amount" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

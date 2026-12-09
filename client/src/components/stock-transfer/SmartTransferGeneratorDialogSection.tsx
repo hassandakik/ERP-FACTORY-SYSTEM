@@ -3,7 +3,7 @@ import { AlertCircle, Plus, Sparkles } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
@@ -168,8 +168,7 @@ export function SmartTransferGeneratorDialogSection({
                   ))}
                 </SelectContent>
               </Select>
-              <Input
-                type="number"
+              <NumericInput
                 min="1"
                 step="1"
                 value={manualQuantity}

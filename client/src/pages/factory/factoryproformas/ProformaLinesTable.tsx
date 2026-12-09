@@ -8,7 +8,7 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Pencil, Plus, Trash2, Package } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -159,8 +159,7 @@ export function ProformaLinesTable({
                     data-testid={`text-quantity-${line.id}`}
                   >
                     {canEdit && isEditingQty ? (
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="1"
                         className="w-20 h-7 text-right font-mono text-sm ml-auto"
                         value={inlineQtyValue}

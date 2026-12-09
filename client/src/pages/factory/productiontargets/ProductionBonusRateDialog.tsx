@@ -1,6 +1,6 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -46,8 +46,7 @@ export function ProductionBonusRateDialog({
         </DialogHeader>
         <label className="space-y-1 text-sm">
           {t("perExtra")}
-          <Input
-            type="number"
+          <NumericInput
             min="0.0001"
             max="10000"
             step="0.0001"

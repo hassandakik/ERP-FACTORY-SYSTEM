@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Package, Trash2, Tag } from "lucide-react";
@@ -130,8 +130,7 @@ export function createFactoryLocationProductRenderers(
         {proformaMode && isSelected && selection && (
           <div className="mt-2 pt-2 border-t flex items-center gap-2 flex-wrap">
             <span className="text-xs text-muted-foreground">Qty:</span>
-            <Input
-              type="number"
+            <NumericInput
               value={selection.selectedQty}
               onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
               className="w-20 text-right"
@@ -140,8 +139,7 @@ export function createFactoryLocationProductRenderers(
             />
             <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
             <span className="text-xs text-muted-foreground ml-2">Price:</span>
-            <Input
-              type="number"
+            <NumericInput
               value={selection.pricePerBale}
               onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
               className="w-24 text-right"

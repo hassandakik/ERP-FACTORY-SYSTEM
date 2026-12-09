@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Domain } from "./monetaryFxAccountingTypes";
 import { UNIFIED_FINANCIAL_POSTING_CERTIFIED } from "./MonetaryFxAccountingHelpers";
@@ -63,7 +64,7 @@ export function MonetaryFxAccountingCard({
           </div>
           <div>
             <Label>Party ID (optional)</Label>
-            <Input type="number" min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
+            <NumericInput min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
           </div>
           <div>
             <Label>Reason for authorized FX posting</Label>

@@ -3,6 +3,7 @@ import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 
@@ -32,8 +33,7 @@ function PriceField({
     <Field label={`${label} (optional)`}>
       <div className="relative">
         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">$</span>
-        <Input
-          type="number"
+        <NumericInput
           min="0"
           step="0.01"
           placeholder="0.00"

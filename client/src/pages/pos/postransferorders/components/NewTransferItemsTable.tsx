@@ -1,7 +1,7 @@
 // Extracted from ./CreateTransferDialog.tsx: the lines of a new transfer, with their quantities.
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { NewTransferItem } from "../types";
 
 export function NewTransferItemsTable({
@@ -26,8 +26,7 @@ export function NewTransferItemsTable({
           className="grid grid-cols-[1fr_120px_36px] items-center px-3 py-2 gap-2 border-b last:border-b-0"
         >
           <span className="text-sm font-medium truncate">{item.stockItemName}</span>
-          <Input
-            type="number"
+          <NumericInput
             min="0"
             step="any"
             value={item.quantity}

@@ -1,6 +1,7 @@
 import { ArrowLeft, Loader2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -154,8 +155,7 @@ export default function FactoryEmployeeDetail() {
           <div className="space-y-4">
             <div className="space-y-1">
               <Label>Amount *</Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0.01"
                 step="0.01"
                 value={depositAmount}

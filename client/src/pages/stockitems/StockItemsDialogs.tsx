@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MinusCircle, PlusCircle } from "lucide-react";
@@ -239,8 +239,7 @@ export function StockItemsDialogs({ stockItems }: { stockItems: StockItemsModel 
             </div>
             <div className="space-y-2">
               <Label>Quantity</Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 step="0.01"
                 value={adjustQuantity}

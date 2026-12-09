@@ -9,6 +9,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -155,8 +156,7 @@ function EditInfoForm({
           </div>
           <div>
             <Label>Guarantee Amount</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               value={guaranteeAmount}
               onChange={(e) => setGuaranteeAmount(e.target.value)}

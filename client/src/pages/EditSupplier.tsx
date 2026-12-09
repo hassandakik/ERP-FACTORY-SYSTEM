@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
@@ -80,13 +81,7 @@ export default function EditSupplier() {
                     <FormItem>
                       <FormLabel>Opening Balance</FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          {...field}
-                          data-testid="input-openingBalance"
-                        />
+                        <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-openingBalance" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

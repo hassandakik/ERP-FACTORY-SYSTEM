@@ -9,6 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -76,8 +77,7 @@ export function ChargeDialog({
             <p className="text-xs text-muted-foreground">Dr Expense Account / Cr Transporter Account</p>
             <div>
               <Label>Amount ($) *</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -188,8 +188,7 @@ export function PaymentDialog({
             <p className="text-xs text-muted-foreground">Dr Transporter Account / Cr Cash</p>
             <div>
               <Label>Amount ($) *</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}

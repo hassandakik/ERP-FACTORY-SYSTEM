@@ -4,6 +4,7 @@ type PayrollModel = ReturnType<typeof usePayrollModel>;
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import type { Employee } from "@shared/schema";
@@ -50,9 +51,8 @@ export function WorkerDeductionDialog({
         <div className="space-y-4 pt-1">
           <div className="space-y-1.5">
             <Label htmlFor="ded-amount">Amount</Label>
-            <Input
+            <NumericInput
               id="ded-amount"
-              type="number"
               min="0.01"
               step="0.01"
               placeholder="0.00"

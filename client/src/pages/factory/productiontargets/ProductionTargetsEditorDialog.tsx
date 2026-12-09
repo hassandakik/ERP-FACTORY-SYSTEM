@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductionWorkerLinkControl } from "./ProductionWorkerLinkControl";
@@ -179,8 +180,7 @@ export function ProductionTargetsEditorDialog({
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           min="0"
                           step="1"
                           value={row.targetBales ?? ""}

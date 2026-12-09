@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
 import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
@@ -182,9 +183,8 @@ export function JournalEntriesEditorSection({
                     render={({ field: amountField }) => (
                       <FormItem>
                         <FormControl>
-                          <Input
+                          <NumericInput
                             {...amountField}
-                            type="number"
                             step="0.01"
                             min="0"
                             placeholder="0.00"

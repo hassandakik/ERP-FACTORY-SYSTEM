@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useContainerDetailModel } from "../useContainerDetailModel";
 
@@ -33,9 +34,8 @@ export function ContainerDetailDialog1({ model }: { model: Model }) {
             </div>
             <div>
               <label className="text-sm font-medium">Amount</label>
-              <Input
+              <NumericInput
                 {...paymentForm.register("amount")}
-                type="number"
                 step="0.01"
                 placeholder="0.00"
                 data-testid="input-payment-amount"

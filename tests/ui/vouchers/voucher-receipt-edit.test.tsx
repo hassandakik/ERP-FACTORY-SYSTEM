@@ -67,14 +67,14 @@ describe("Editing a saved voucher", () => {
   it("loads the saved payment into the form", async () => {
     openEdit();
     await waitFor(() => expect(screen.getByTestId("input-account-0")).toHaveValue(RENT.name));
-    expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5);
+    expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50");
     expect(screen.getByTestId("text-total-amount")).toHaveTextContent("$ 120.50");
   });
 
   it("sends the changed amount as an update to that voucher", async () => {
     const page = openEdit({ api: (api) => api.patch("/api/vouchers/:id/payment-receipt", { id: 88 }) });
     // Loading the saved voucher replaces the entry rows, so look the field up afterwards.
-    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5));
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
     const amount = screen.getByTestId("input-amount-0");
     await page.user.clear(amount);
     await page.user.type(amount, "150");
@@ -94,7 +94,7 @@ describe("Editing a saved voucher", () => {
   it("does not let a Create Only user change a saved voucher", async () => {
     const page = openEdit({ role: "Create Only" });
     // Loading the saved voucher replaces the entry rows, so look the field up afterwards.
-    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue(120.5));
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
     const amount = screen.getByTestId("input-amount-0");
     await page.user.clear(amount);
     await page.user.type(amount, "150");
@@ -121,7 +121,7 @@ describe("Voucher in the company's second currency", () => {
     await fillEntry(page, 0, "Rent", "60000");
     // On leaving the field the CFA amount becomes the USD base amount: 60,000 / 600.
     await page.user.tab();
-    expect(screen.getByTestId("input-amount-0")).toHaveValue(100);
+    expect(screen.getByTestId("input-amount-0")).toHaveValue("100.00");
     await waitFor(() => expect(screen.getByTestId("input-account-1")).toHaveFocus());
     await saveVoucher(page);
     await waitFor(() => expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(1));

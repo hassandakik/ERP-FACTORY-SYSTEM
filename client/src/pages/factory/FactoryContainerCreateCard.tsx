@@ -2,6 +2,7 @@
 import { Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,8 +54,7 @@ export function FactoryContainerCreateCard({
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <div>
             <Label>Total Kg</Label>
-            <Input
-              type="number"
+            <NumericInput
               value={totalKg}
               onChange={(e) => setTotalKg(e.target.value)}
               placeholder="0.000"
@@ -63,8 +63,7 @@ export function FactoryContainerCreateCard({
           </div>
           <div>
             <Label>Rate per Kg</Label>
-            <Input
-              type="number"
+            <NumericInput
               value={ratePerKg}
               onChange={(e) => setRatePerKg(e.target.value)}
               placeholder="0.0000000"
@@ -107,8 +106,7 @@ export function FactoryContainerCreateCard({
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <div>
             <Label>Commission Amount</Label>
-            <Input
-              type="number"
+            <NumericInput
               value={formData.commissionAmount}
               onChange={(e) => setFormData({ ...formData, commissionAmount: e.target.value })}
               placeholder="0.00"

@@ -9,7 +9,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,8 +73,7 @@ function RestockDialog({ open, onClose, item }: { open: boolean; onClose: () => 
               <Label>
                 Packs to add <span className="text-muted-foreground text-xs">(× {item.pcsPerPack} pcs/pack)</span>
               </Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 value={packsStr}
                 onChange={(e) => {
@@ -87,8 +86,7 @@ function RestockDialog({ open, onClose, item }: { open: boolean; onClose: () => 
           )}
           <div className="space-y-1.5">
             <Label>{hasPacks ? "Or pieces to add" : "Pieces to add"}</Label>
-            <Input
-              type="number"
+            <NumericInput
               min="0"
               value={hasPacks ? (packsStr !== "" ? String(pcsToAdd) : pcsStr) : pcsStr}
               onChange={(e) => {
