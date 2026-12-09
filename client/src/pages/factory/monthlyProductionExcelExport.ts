@@ -6,7 +6,7 @@ import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient"
  * CSV is kept separately as a data-only format; colors and page orientation
  * require the XLSX format. This module is loaded only when Excel is requested.
  */
-import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import type { ExcelJS } from "@/lib/excelHelper";
 import {
   buildProductionDrilldownSheets,
   matrixPeriodKey,
@@ -47,7 +47,11 @@ export function productionMonthTone(values: number[], index: number): "highest" 
   return "normal";
 }
 
-export function buildMonthlyProductionExcelWorkbook(options: MonthlyProductionExcelOptions): ExcelJS.Workbook {
+/** `excel` is the ExcelJS module, passed in so ExcelJS is loaded only when exporting. */
+export function buildMonthlyProductionExcelWorkbook(
+  options: MonthlyProductionExcelOptions,
+  excel: typeof ExcelJS
+): ExcelJS.Workbook {
   const { rows, months, monthLabels, category, search, bales } = options;
   if (months.length === 0 || months.length !== monthLabels.length) {
     throw new Error("Select at least one valid month before exporting.");
@@ -78,7 +82,7 @@ export function buildMonthlyProductionExcelWorkbook(options: MonthlyProductionEx
     }
   }
 
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new excel.Workbook();
   workbook.creator = "Business OS Factory";
   workbook.created = new Date();
   workbook.calcProperties.fullCalcOnLoad = true;
@@ -271,7 +275,10 @@ export function buildMonthlyProductionExcelWorkbook(options: MonthlyProductionEx
 }
 
 export async function exportMonthlyProductionExcel(options: MonthlyProductionExcelOptions): Promise<void> {
-  const appearance = await optionalSpecializedExcelAppearance();
-  const workbook = buildMonthlyProductionExcelWorkbook({ ...options, appearance });
+  const [appearance, { ExcelJS: excel, writeFile }] = await Promise.all([
+    optionalSpecializedExcelAppearance(),
+    import("@/lib/excelHelper"),
+  ]);
+  const workbook = buildMonthlyProductionExcelWorkbook({ ...options, appearance }, excel);
   await writeFile(workbook, exportFileName("factory monthly production", "xlsx"));
 }

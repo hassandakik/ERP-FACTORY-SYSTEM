@@ -6,7 +6,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { utils, read } from "@/lib/excelHelper";
 
 interface PendingBarcode {
   id: number;
@@ -97,6 +96,7 @@ export function useBarcodeManagerState() {
 
     const reader = new FileReader();
     reader.onload = async (event) => {
+      const { read, utils } = await import("@/lib/excelHelper");
       try {
         const data = new Uint8Array(event.target?.result as ArrayBuffer);
         const workbook = await read(data);

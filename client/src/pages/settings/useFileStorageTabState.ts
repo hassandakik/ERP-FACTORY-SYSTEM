@@ -1,5 +1,4 @@
 // Extracted from ./FileStorageTab.tsx to keep that module under the source-size cap.
-import { readFromBuffer } from "@/lib/excelHelper";
 import { getPreviewType } from "./FileStorageSections";
 import type { StoredFile } from "./FileStorageTabTypes";
 import { useFileStorageFolderState } from "./useFileStorageFolderState";
@@ -137,6 +136,7 @@ function useFileStoragePreview({
   "folders" | "previewBlobUrl" | "selectedFolderId" | "setPreview"
 >) {
   const openPreview = async (file: StoredFile) => {
+    const { readFromBuffer } = await import("@/lib/excelHelper");
     const type = getPreviewType(file);
     setPreview({ file, type, loading: true });
     try {

@@ -1,6 +1,5 @@
 // Extracted from ./useFactorySupplierReturns.ts
 import { apiRequest } from "@/lib/queryClient";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import { buildErpSupplierReturnMatchWorkbook } from "./erpSupplierReturnMatchWorkbook";
 import { isValidSupplierReturnQuantity } from "./supplierReturnQuantityValidation";
 import type { useFactorySupplierReturnsData } from "./useFactorySupplierReturnsData";
@@ -67,6 +66,7 @@ export function useFactorySupplierReturnsFileActions({
   | "rawRows"
 >) {
   async function exportPreview() {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     if (!preview.length || busy || exporting || previewSupplierId !== supplierId) return;
     setExporting(true);
     try {
@@ -115,6 +115,7 @@ export function useFactorySupplierReturnsFileActions({
   }
 
   async function downloadTemplate() {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const wb = utils.book_new();
     utils.book_append_sheet(
       wb,
@@ -127,6 +128,7 @@ export function useFactorySupplierReturnsFileActions({
     await writeFile(wb, "supplier_return_template.xlsx");
   }
   async function upload(file?: File) {
+    const { read, utils } = await import("@/lib/excelHelper");
     if (!file) return;
     setPreview([]);
     setPreviewSupplierId(null);

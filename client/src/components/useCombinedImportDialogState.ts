@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { utils, writeFile, read } from "@/lib/excelHelper";
 import type { Location } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 
@@ -92,6 +91,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
   });
 
   const downloadPricesTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { "Barcode (Item Code)": "ITEM-001", "Selling Price": 100.0 },
       { "Barcode (Item Code)": "ITEM-002", "Selling Price": 200.0 },
@@ -115,6 +115,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
   };
 
   const handleImportPrices = async () => {
+    const { read, utils } = await import("@/lib/excelHelper");
     if (!pricesFile) {
       toast({
         title: "Missing information",
@@ -184,6 +185,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
   };
 
   const downloadOpeningTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { Barcode: "BAR001", Qty: 100, Rate: 10.5, "Total Value": 1050.0 },
       { Barcode: "BAR002", Qty: 50, Rate: 25.0, "Total Value": 1250.0 },
@@ -207,6 +209,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
   };
 
   const handleImportOpening = async () => {
+    const { read, utils } = await import("@/lib/excelHelper");
     if (!openingFile) {
       toast({
         title: "Missing information",

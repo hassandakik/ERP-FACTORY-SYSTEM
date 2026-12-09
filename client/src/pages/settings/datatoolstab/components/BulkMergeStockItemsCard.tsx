@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
-import { utils, writeFile, readFile } from "@/lib/excelHelper";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
 
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
@@ -26,6 +25,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const [isRunning, setIsRunning] = useState(false);
 
   async function downloadTemplate() {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const wb = utils.book_new();
     const ws = utils.aoa_to_sheet([
       ["old_code", "keep_code"],
@@ -37,6 +37,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const { readFile, utils } = await import("@/lib/excelHelper");
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);

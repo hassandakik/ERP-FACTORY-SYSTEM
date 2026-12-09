@@ -1,6 +1,5 @@
 // Extracted from ./useContainerDetailModel.tsx: container Excel export and price-import handlers.
 import { getErrorDetails } from "@shared/errorUtils";
-import { ExcelJS, read as readExcel } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import type { useToast } from "@/hooks/use-toast";
@@ -13,6 +12,7 @@ export async function exportContainerWithoutCost({
   toast: ReturnType<typeof useToast>["toast"];
   containerId: string | undefined;
 }) {
+  const { ExcelJS } = await import("@/lib/excelHelper");
   if (!navigator.onLine) {
     toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
     return;
@@ -154,6 +154,7 @@ export async function importContainerPriceFile({
   file: File;
   pricePreviewMutation: { mutate: (rows: { barcode: string; price: string }[]) => void };
 }) {
+  const { read: readExcel } = await import("@/lib/excelHelper");
   setPriceImportError(null);
   setPriceImportPreview(null);
   setPriceImportParsing(true);

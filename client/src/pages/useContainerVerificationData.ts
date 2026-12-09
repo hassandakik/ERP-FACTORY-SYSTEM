@@ -7,7 +7,6 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import * as XLSX from "@/lib/excelHelper";
 import type { LoadedItem, LoadedItemDraft, VerificationResult } from "./containerverification/types";
 import type { ContainerDetailData } from "./containers/types";
 import type { Supplier, SupplierProforma } from "@shared/schema";
@@ -172,6 +171,7 @@ export function useContainerVerificationData() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async (evt) => {
+      const XLSX = await import("@/lib/excelHelper");
       try {
         const data = new Uint8Array(evt.target?.result as ArrayBuffer);
         const wb = await XLSX.read(data, { type: "array" });

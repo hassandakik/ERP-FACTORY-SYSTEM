@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ExcelJS } from "@/lib/excelHelper";
 import { buildMonthlyProductionExcelWorkbook, productionMonthTone } from "./monthlyProductionExcelExport";
 import type { MonthlyProductionExportBale } from "./monthlyProductionWorkbookDrilldown";
 
@@ -36,7 +37,7 @@ describe("monthly production Excel drill-down", () => {
   });
 
   it("preserves the formatted landscape matrix and correct row/grand totals", () => {
-    const book = buildMonthlyProductionExcelWorkbook(input);
+    const book = buildMonthlyProductionExcelWorkbook(input, ExcelJS);
     const sheet = book.getWorksheet("Monthly Production");
     if (!sheet) throw new Error("Missing Monthly Production");
     expect(sheet.getTable("FactoryMonthlyProduction")).toBeDefined();
@@ -50,7 +51,7 @@ describe("monthly production Excel drill-down", () => {
   });
 
   it("navigates entirely within four embedded worksheets, with one detailed row per bale", () => {
-    const book = buildMonthlyProductionExcelWorkbook(input);
+    const book = buildMonthlyProductionExcelWorkbook(input, ExcelJS);
     expect(book.worksheets.map((sheet) => sheet.name)).toEqual([
       "Monthly Production", "Worker Breakdown", "Daily Summary", "Bale References",
     ]);
@@ -94,19 +95,19 @@ describe("monthly production Excel drill-down", () => {
       bale.productId === 1533 && bale.month !== "2026-09");
     const book = buildMonthlyProductionExcelWorkbook({
       ...input, rows: zeroRows, bales: zeroBales,
-    });
+    }, ExcelJS);
     expect(book.getWorksheet("Monthly Production")?.getCell("D7").value).toBe(0);
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: bales.slice(1) }))
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: bales.slice(1) }, ExcelJS))
       .toThrow("Production counts changed");
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: [...bales, bales[0]] }))
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: [...bales, bales[0]] }, ExcelJS))
       .toThrow("Duplicate bale");
   });
 
   it("rejects month label and column length mismatches", () => {
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, monthLabels: ["Sep 2026"] }))
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, monthLabels: ["Sep 2026"] }, ExcelJS))
       .toThrow("Select at least one valid month");
     expect(() => buildMonthlyProductionExcelWorkbook({
       ...input, rows: [{ ...rows[0], values: [5, 2] }],
-    })).toThrow("mismatched month");
+    }, ExcelJS)).toThrow("mismatched month");
   });
 });

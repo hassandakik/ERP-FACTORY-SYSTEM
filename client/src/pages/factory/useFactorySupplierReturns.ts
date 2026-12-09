@@ -1,7 +1,6 @@
 // Extracted from ./FactorySupplierReturns.tsx to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { buildPostedSupplierReturnWorkbook, type PostedSupplierReturnRow } from "./erpSupplierReturnPostedWorkbook";
 import { useFactorySupplierReturnsData, type HistoryRow } from "./useFactorySupplierReturnsData";
 import { useFactorySupplierReturnsFileActions } from "./useFactorySupplierReturnsFileActions";
@@ -100,6 +99,7 @@ export function useFactorySupplierReturns() {
     }
   }
   async function exportPostedBatch(batch: HistoryRow) {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     if (exportingBatch !== null || busy) return;
     setExportingBatch(batch.id);
     try {

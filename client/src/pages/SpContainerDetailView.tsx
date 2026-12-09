@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportFileName } from "@/lib/exportFile";
-import { ExcelJS, writeFile } from "@/lib/excelHelper";
 import { buildSpPricedContainerWorkbook } from "./spPricedContainerWorkbook";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import ContainerDetailERP from "./ContainerDetail";
@@ -74,10 +73,11 @@ export function SpContainerDetailView() {
   const discountTotal = grossItemsTotal - baseCostAfterDiscount;
 
   const exportInvoice = async (includeCosts: boolean) => {
+    const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
     try {
       const fileSubject = "container " + String(title);
       if (includeCosts) {
-        const workbook = buildSpPricedContainerWorkbook({
+        const workbook = await buildSpPricedContainerWorkbook({
           spc,
           discountFactor,
           baseCostAfterDiscount,

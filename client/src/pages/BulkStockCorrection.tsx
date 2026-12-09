@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { read, utils } from "@/lib/excelHelper";
 import { parseCorrectionPaste, parseCorrectionRows, validQuantity, type CorrectionInput } from "./bulkStockCorrectionInput";
 
 type Match = { voucherId: number; voucherNumber: string; lineId: number; itemCode: string; token: string; produced: number };
@@ -38,6 +37,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
     try { reset(parseCorrectionPaste(paste)); } catch (e) { reset([]); setError(errorText(e)); }
   }
   async function loadFile(file: File) {
+    const { read, utils } = await import("@/lib/excelHelper");
     setBusy(true);
     reset([]);
     try {

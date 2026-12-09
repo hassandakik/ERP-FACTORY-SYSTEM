@@ -2,7 +2,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import type { TransferInventoryItem } from "./useTransferFormDerived";
@@ -213,6 +212,7 @@ export function useStockTransferFormSubmit({
   };
 
   const handleExportStockTransfer = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = stockTransferForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")

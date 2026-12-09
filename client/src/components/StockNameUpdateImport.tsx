@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import { CheckCircle2, Download, Upload } from "lucide-react";
 
 type StockItemLite = {
@@ -95,6 +94,7 @@ export function StockNameUpdateImport() {
   });
 
   const downloadTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const worksheet = utils.json_to_sheet([
       { Code: "ITEM-001", "New Name": "Replacement Item Name" },
       { Code: "ITEM-002", "New Name": "Another Replacement Name" },
@@ -105,6 +105,7 @@ export function StockNameUpdateImport() {
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const nextFile = event.target.files?.[0] ?? null;
     setFile(nextFile);
     setRows([]);

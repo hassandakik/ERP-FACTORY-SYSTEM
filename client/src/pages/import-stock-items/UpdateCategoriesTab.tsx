@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Upload, Download, CheckCircle2 } from "lucide-react";
-import { utils, read, ExcelJS } from "@/lib/excelHelper";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 
@@ -36,6 +35,7 @@ export function UpdateCategoriesTab() {
   } | null>(null);
 
   const downloadTemplate = async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Categories");
     ws.columns = [
@@ -53,6 +53,7 @@ export function UpdateCategoriesTab() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const f = e.target.files?.[0];
     if (!f) return;
     setResult(null);

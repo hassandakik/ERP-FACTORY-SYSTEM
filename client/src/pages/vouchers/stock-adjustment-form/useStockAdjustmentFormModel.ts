@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
@@ -190,6 +189,7 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
   });
 
   const handleExportProductionConsumptionVoucher = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = stockAdjustmentForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")
