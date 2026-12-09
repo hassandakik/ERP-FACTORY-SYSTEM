@@ -12,7 +12,10 @@ import type { EditIdentity } from "../../server/services/intercompany/tradeSync"
 
 let seq = 0;
 
-export async function createIntercompanyTradeWorld(client: PoolClient, options: { landed?: string } = {}) {
+export async function createIntercompanyTradeWorld(
+  client: PoolClient,
+  options: { landed?: string; separateSourceStock?: boolean } = {}
+) {
   const tag = `IC${process.pid}${Date.now().toString(36)}${++seq}`.toUpperCase().slice(0, 16);
   const landed = options.landed ?? "100.00";
   const q = async <T = Record<string, any>>(text: string, params: unknown[] = []) =>
@@ -63,6 +66,13 @@ export async function createIntercompanyTradeWorld(client: PoolClient, options: 
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bales', 'kg') RETURNING id`,
     [destinationCompanyId, `SI-${tag}`]
   );
+
+  const sourceStockItemId = options.separateSourceStock
+    ? await one(`INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bales', 'kg') RETURNING id`, [
+        sourceCompanyId,
+        `SI-${tag}`,
+      ])
+    : stockItemId;
 
   const relationshipId = await one(
     `INSERT INTO intercompany_relationship_policies (source_company_id, destination_company_id, relationship_type,
@@ -132,7 +142,7 @@ export async function createIntercompanyTradeWorld(client: PoolClient, options: 
       one(
         `INSERT INTO po_line_items (po_id, stock_item_id, item_name, quantity, rate, line_total)
          VALUES ($1, $2, 'Bales', 1, $3, $3) RETURNING id`,
-        [poId, stockItemId, rate]
+        [poId, poId === sourcePoId ? sourceStockItemId : stockItemId, rate]
       );
     const sourceLineId = await line(sourcePoId, landed);
     const destinationLineId = await line(destinationPoId, destinationLineRate);
