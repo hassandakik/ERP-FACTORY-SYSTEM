@@ -30,6 +30,31 @@ export const ORIGIN_GUARD_EXEMPT_PATHS = new Set<string>([
   "/api/stock-transfer-order/wa-approval/webhook",
 ]);
 
+const CAPACITOR_ORIGINS = new Set([
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost",
+  "ionic://localhost",
+]);
+
+/**
+ * Whether a WebSocket upgrade may proceed. Browsers always send Origin on a
+ * WebSocket handshake and the session cookie goes with it, so without this
+ * check any site could open /ws as a signed-in user (production cookies are
+ * SameSite=None for the native apps). Clients that send no Origin are not
+ * browsers and cannot ride a victim's cookie.
+ */
+export function isAllowedWebSocketOrigin(origin: string | undefined, host: string | undefined): boolean {
+  if (!origin) return true;
+  if (CAPACITOR_ORIGINS.has(origin)) return true;
+  if (!host) return false;
+  try {
+    return isTrustedOriginHost(new URL(origin).host, host);
+  } catch {
+    return false;
+  }
+}
+
 export const originGuard: RequestHandler = (req, res, next) => {
   const method = req.method.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
@@ -59,14 +84,7 @@ export const originGuard: RequestHandler = (req, res, next) => {
   // iOS:     capacitor://localhost
   // Android: http://localhost or https://localhost (depending on androidScheme)
   // Ionic:   ionic://localhost
-  if (
-    originHeader &&
-    (originHeader === "capacitor://localhost" ||
-      originHeader === "http://localhost" ||
-      originHeader === "https://localhost" ||
-      originHeader === "ionic://localhost")
-  )
-    return next();
+  if (originHeader && CAPACITOR_ORIGINS.has(originHeader)) return next();
 
   logger.warn(
     `[OriginGuard] BLOCKED ${method} ${req.path} | host=${host} origin=${originHeader || "-"} referer=${refererHeader || "-"}`

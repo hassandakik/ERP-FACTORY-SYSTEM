@@ -1,10 +1,11 @@
 import "./lib/observabilityBootstrap";
 import { randomUUID } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
-import type { Server } from "http";
+import type { IncomingMessage, Server } from "http";
 import type { Express, RequestHandler } from "express";
 import { runWithTraceContext } from "./lib/traceContext";
 import { logger } from "./lib/logger";
+import { isAllowedWebSocketOrigin } from "./security/originGuard";
 import {
   normalizeBroadcastCompanyIds,
   normalizeBroadcastUserId,
@@ -115,7 +116,15 @@ export function registerWebSocketHttpFallback(app: Express): void {
 }
 
 export function setupWS(server: Server, sessionMiddleware?: RequestHandler): void {
-  wss = new WebSocketServer({ server, path: "/ws" });
+  wss = new WebSocketServer({
+    server,
+    path: "/ws",
+    verifyClient: ({ origin, req }: { origin: string | undefined; req: IncomingMessage }) => {
+      if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
+      logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
+      return false;
+    },
+  });
   resolveSession = sessionMiddleware ? sessionCompanyResolver(sessionMiddleware) : null;
 
   wss.on("connection", (ws, request) => {
