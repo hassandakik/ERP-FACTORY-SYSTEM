@@ -102,7 +102,7 @@ export function TabDetail() {
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
               {filtered.length} {view === "flat" ? "rows before column filters" : "rows"}
             </span>
-            <div className="ml-auto flex items-center gap-1 rounded-xl bg-muted/65 p-1">
+            <div className="ms-auto flex items-center gap-1 rounded-xl bg-muted/65 p-1">
               <Button
                 size="sm"
                 variant={view === "workbook" ? "default" : "outline"}

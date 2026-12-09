@@ -57,15 +57,11 @@ function FactoryDispatchReportSummaryTable<Row, Field extends string>({
         />
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-        <table className="w-full min-w-[650px] text-left text-xs">
+        <table className="w-full min-w-[650px] text-start text-xs">
           <thead className="bg-slate-100 dark:bg-slate-800">
             <tr>
               {columns.fields.map((field) => (
-                <th
-                  scope="col"
-                  key={field}
-                  className={alignRight.includes(field) ? "px-2 py-2 text-right" : "px-2 py-2"}
-                >
+                <th scope="col" key={field} className={alignRight.includes(field) ? "px-2 py-2 text-end" : "px-2 py-2"}>
                   <FactoryDispatchReportColumnLabel
                     label={columns.labels[field]}
                     control={headers.render(field, "desktop")}
@@ -102,7 +98,7 @@ const discrepancyCells = (b: DispatchBaleRow) => (
     <td className="px-2 py-1.5">{discrepancyReason(b) || "—"}</td>
     <td className="px-2 py-1.5">{optionalTrip(b.dispatchNumber)}</td>
     <td className="px-2 py-1.5">{optionalTrip(b.expectedDispatchNumber)}</td>
-    <td className="px-2 py-1.5 text-right font-mono">{kg(b.weightKg)}</td>
+    <td className="px-2 py-1.5 text-end font-mono">{kg(b.weightKg)}</td>
   </>
 );
 
@@ -110,8 +106,8 @@ const tripCells = (row: DispatchTripRow) => (
   <>
     <td className="px-2 py-2">{tripNumber(row.dispatchNumber)}</td>
     <td className="px-2 py-2">{row.status}</td>
-    <td className="px-2 py-2 text-right font-mono">{qty(row.scannedBales)}</td>
-    <td className="px-2 py-2 text-right font-mono">{kg(row.scannedWeightKg)}</td>
+    <td className="px-2 py-2 text-end font-mono">{qty(row.scannedBales)}</td>
+    <td className="px-2 py-2 text-end font-mono">{kg(row.scannedWeightKg)}</td>
   </>
 );
 

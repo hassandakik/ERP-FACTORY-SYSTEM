@@ -133,7 +133,7 @@ function RetailStyleHeader({
       <div className="min-w-0 flex-1">
         <button
           type="button"
-          className="block max-w-full truncate text-left text-lg font-semibold tracking-tight hover:text-primary hover:underline"
+          className="block max-w-full truncate text-start text-lg font-semibold tracking-tight hover:text-primary hover:underline"
           onClick={() => onOpenProduct(product)}
           data-no-translate
         >
@@ -148,7 +148,7 @@ function RetailStyleHeader({
           </span>{" "}
           <strong>{styleQuantity}</strong>
           {!product.active && (
-            <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs" data-i18n-ui>
+            <span className="ms-2 rounded-sm bg-muted px-1.5 py-0.5 text-xs" data-i18n-ui>
               {t("retail.retailCatalogList.archived")}
             </span>
           )}

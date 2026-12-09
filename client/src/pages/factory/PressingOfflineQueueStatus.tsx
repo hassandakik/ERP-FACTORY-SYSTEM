@@ -66,12 +66,12 @@ export default function PressingOfflineQueueStatus({
           <Button type="button" size="sm" variant="outline"
             disabled={!snapshot.online || outstanding === 0}
             onClick={() => void retryNow()}>
-            <RefreshCw className="mr-2 h-4 w-4" />Retry pending
+            <RefreshCw className="me-2 h-4 w-4" />Retry pending
           </Button>
         </div>
         {snapshot.error && (
           <p role="alert" className="rounded-md border border-amber-400/60 bg-amber-500/10 p-2 text-sm">
-            <AlertTriangle className="mr-1 inline h-4 w-4" />{snapshot.error}
+            <AlertTriangle className="me-1 inline h-4 w-4" />{snapshot.error}
           </p>
         )}
         {outstanding > 0 && (
@@ -93,9 +93,9 @@ export default function PressingOfflineQueueStatus({
                       row.state === "rejected" ? "text-red-700 dark:text-red-300" :
                       "text-amber-700 dark:text-amber-300"
                     }>
-                      {row.state === "confirmed" ? <CheckCircle2 className="mr-1 inline h-4 w-4" /> :
-                        row.state === "rejected" ? <AlertTriangle className="mr-1 inline h-4 w-4" /> :
-                        <Clock className="mr-1 inline h-4 w-4" />}
+                      {row.state === "confirmed" ? <CheckCircle2 className="me-1 inline h-4 w-4" /> :
+                        row.state === "rejected" ? <AlertTriangle className="me-1 inline h-4 w-4" /> :
+                        <Clock className="me-1 inline h-4 w-4" />}
                       {factoryScanStateLabel(row.state)}
                     </span>
                   </div>

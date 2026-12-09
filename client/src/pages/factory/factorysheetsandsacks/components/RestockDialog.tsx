@@ -125,7 +125,7 @@ function RestockDialog({ open, onClose, item }: { open: boolean; onClose: () => 
             onClick={() => restockMutation.mutate()}
             disabled={pcsToAdd <= 0 || restockMutation.isPending}
           >
-            {restockMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {restockMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
             Add {pcsToAdd > 0 ? `${pcsToAdd.toLocaleString()} pcs` : "Stock"}
           </Button>
         </DialogFooter>

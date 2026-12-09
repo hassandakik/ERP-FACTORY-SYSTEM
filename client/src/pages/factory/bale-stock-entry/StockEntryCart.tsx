@@ -214,7 +214,7 @@ export function StockEntryCart({
                       onClick={() => onRemoveItem(item.productId)}
                       data-testid={`button-remove-item-${item.productId}-mobile`}
                     >
-                      <Trash2 className="mr-2 h-4 w-4" />
+                      <Trash2 className="me-2 h-4 w-4" />
                       Remove item
                     </Button>
                   </ResponsiveDataListActions>

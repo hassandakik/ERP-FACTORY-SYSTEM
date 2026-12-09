@@ -129,13 +129,13 @@ export function FactoryLoadingDispatchOverviewTabs({
                   </div>
                   {finance.data.charges.length ? (
                     <div className="overflow-x-auto rounded-xl border border-border">
-                      <table className="w-full min-w-[560px] text-left text-sm">
+                      <table className="w-full min-w-[560px] text-start text-sm">
                         <thead className="bg-muted/40 text-xs text-muted-foreground">
                           <tr>
                             <th className="p-3">Charge</th>
                             <th className="p-3">Applies to</th>
                             <th className="p-3">Status</th>
-                            <th className="p-3 text-right">Amount</th>
+                            <th className="p-3 text-end">Amount</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -153,7 +153,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                               <td className="p-3">
                                 <Badge variant="outline">{charge.status.toLowerCase()}</Badge>
                               </td>
-                              <td className="p-3 text-right font-mono">
+                              <td className="p-3 text-end font-mono">
                                 {charge.kind === "DISCOUNT" ? "− " : ""}$ {fmtAmount(charge.amount)}
                               </td>
                             </tr>
@@ -229,9 +229,9 @@ export function FactoryLoadingDispatchOverviewTabs({
                     </details>
                   )}
                   <Button onClick={compare} variant="default" data-testid="dispatch-open-final-comparison">
-                    <FileCheck2 className="mr-2 h-4 w-4" />{" "}
+                    <FileCheck2 className="me-2 h-4 w-4" />{" "}
                     {finance.data.summary.finalized ? "View final comparison" : "Review & finalize loading"}{" "}
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
                   </Button>
                   <p className="text-xs text-muted-foreground">
                     Finalization takes place on the comparison screen after its required verification checks. This

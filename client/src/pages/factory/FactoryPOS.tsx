@@ -40,7 +40,7 @@ function FactoryPOSScreen() {
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
       <FactorySalesDispatchSwitcher />
       <section className="relative overflow-hidden rounded-2xl border border-orange-500/20 bg-gradient-to-br from-card via-card to-orange-500/10 px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
-        <div className="pointer-events-none absolute -right-12 -top-32 h-60 w-80 rounded-full bg-orange-500/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-orange-500/10 blur-3xl" aria-hidden="true" />
         <div className="relative">
           <PageHeader
             title={editSaleId ? `Editing ${model.editSaleData?.saleNumber || "Sale"}` : "Factory POS"}
@@ -55,7 +55,7 @@ function FactoryPOSScreen() {
                   onClick={() => model.navigate("/factory/pos")}
                   data-testid="button-new-sale"
                 >
-                  <Plus className="h-4 w-4 sm:mr-1" />
+                  <Plus className="h-4 w-4 sm:me-1" />
                   <span className="hidden sm:inline">New Sale</span>
                 </Button>
               ) : (
@@ -65,7 +65,7 @@ function FactoryPOSScreen() {
                   onClick={() => model.setShowHistory((h) => !h)}
                   data-testid="button-toggle-history"
                 >
-                  <History className="h-4 w-4 sm:mr-1" />
+                  <History className="h-4 w-4 sm:me-1" />
                   <span className="hidden sm:inline">History</span>
                 </Button>
               )}

@@ -106,7 +106,7 @@ export function RecipientsTab({
             disabled={!newEmail || addEmailRecipient.isPending}
             data-testid="button-add-recipient"
           >
-            <Plus className="h-4 w-4 mr-1" /> Add
+            <Plus className="h-4 w-4 me-1" /> Add
           </Button>
         </div>
         {emailRecipients.length > 0 ? (
@@ -198,9 +198,9 @@ export function RecipientsTab({
                   </Badge>
                 )}
                 {r.active ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500 ml-auto shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500 ms-auto shrink-0" />
                 ) : (
-                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ml-auto shrink-0" />
+                  <XCircle className="h-3.5 w-3.5 text-muted-foreground ms-auto shrink-0" />
                 )}
               </div>
             ))}
@@ -256,14 +256,14 @@ export function RecipientsTab({
                       placeholder="xxxx xxxx xxxx xxxx"
                       value={gmailPassword}
                       onChange={(e) => setGmailPassword(e.target.value)}
-                      className="pr-10"
+                      className="pe-10"
                       data-testid="input-gmail-password"
                     />
                     <Button
                       aria-label={showPassword ? "Hide password" : "Show password"}
                       size="icon"
                       variant="ghost"
-                      className="absolute right-0 top-0 h-full"
+                      className="absolute end-0 top-0 h-full"
                       onClick={() => setShowPassword(!showPassword)}
                       type="button"
                     >
@@ -273,7 +273,7 @@ export function RecipientsTab({
                 </div>
               </div>
               <Button onClick={saveGmailSettings} disabled={savingGmail} data-testid="button-save-gmail">
-                {savingGmail ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                {savingGmail ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
                 Save Credentials
               </Button>
             </div>

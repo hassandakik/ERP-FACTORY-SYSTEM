@@ -35,7 +35,7 @@ function PriceEditor({
         data-testid={`input-price-${testIdSuffix}`}
         aria-label={t("pos.priceListTableParts.sellingPrice")}
         step="0.01"
-        className={cn(width, "h-8 text-right tabular-nums")}
+        className={cn(width, "h-8 text-end tabular-nums")}
         defaultValue={model.editingItem!.value}
         onChange={(e) => {
           // Keep the browser in charge of the draft value while typing. Updating
@@ -85,7 +85,7 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
         const price = model.masterPriceFor(item, m.id);
         const isEditing = editingItem?.stockItemId === item.stockItemId && editingItem?.locationId === m.id;
         return (
-          <TableCell key={m.id} className="text-right">
+          <TableCell key={m.id} className="text-end">
             {isEditing ? (
               <PriceEditor model={model} testIdSuffix={`${item.stockItemId}-${m.id}`} width="w-24" />
             ) : (
@@ -119,7 +119,7 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
   const { canEditPrices: canEdit, editingItem, formatAmount, selectedLocationId } = model;
   const isEditing = editingItem?.stockItemId === item.stockItemId;
   return (
-    <TableCell className="text-right">
+    <TableCell className="text-end">
       {isEditing ? (
         <PriceEditor model={model} testIdSuffix={`${item.stockItemId}`} width="w-28" />
       ) : (

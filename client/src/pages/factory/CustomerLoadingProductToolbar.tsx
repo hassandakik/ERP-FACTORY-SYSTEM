@@ -42,8 +42,8 @@ export function CustomerLoadingSection({
 >) {
   return (
     <thead className="sticky top-0 z-30 bg-slate-100 shadow-[0_1px_0_hsl(var(--border))] dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
-      <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-blue-100/85">
-        <th className="sticky left-0 z-40 w-12 bg-slate-100 px-3 py-3 dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
+      <tr className="text-start text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-blue-100/85">
+        <th className="sticky start-0 z-40 w-12 bg-slate-100 px-3 py-3 dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
           <Checkbox
             checked={allVisibleSelected}
             onCheckedChange={(checked) => {
@@ -68,14 +68,14 @@ export function CustomerLoadingSection({
         {isColumnVisible("product") && <th className="min-w-[220px] px-4 py-3 font-medium">Product</th>}
         {isColumnVisible("arabicName") && <th className="min-w-[180px] px-4 py-3 font-medium">Arabic Name</th>}
         {isColumnVisible("category") && <th className="px-4 py-3 font-medium">Category</th>}
-        {isColumnVisible("weight") && <th className="px-4 py-3 text-right font-medium">Wt/Bale</th>}
-        {isColumnVisible("sellPrice") && <th className="px-4 py-3 text-right font-medium">Sell Price</th>}
-        {isColumnVisible("availableStock") && <th className="px-4 py-3 text-right font-medium">Available Stock</th>}
+        {isColumnVisible("weight") && <th className="px-4 py-3 text-end font-medium">Wt/Bale</th>}
+        {isColumnVisible("sellPrice") && <th className="px-4 py-3 text-end font-medium">Sell Price</th>}
+        {isColumnVisible("availableStock") && <th className="px-4 py-3 text-end font-medium">Available Stock</th>}
         {isColumnVisible("status") && <th className="px-4 py-3 font-medium">Status</th>}
-        {isColumnVisible("totalLoaded") && <th className="px-4 py-3 text-right font-medium">Total Loaded</th>}
-        {isColumnVisible("totalKg") && <th className="px-4 py-3 text-right font-medium">Total KG</th>}
+        {isColumnVisible("totalLoaded") && <th className="px-4 py-3 text-end font-medium">Total Loaded</th>}
+        {isColumnVisible("totalKg") && <th className="px-4 py-3 text-end font-medium">Total KG</th>}
         {isColumnVisible("lastLoaded") && <th className="px-4 py-3 font-medium">Last Loaded</th>}
-        {isColumnVisible("qty") && <th className="px-4 py-3 text-right font-medium">Qty</th>}
+        {isColumnVisible("qty") && <th className="px-4 py-3 text-end font-medium">Qty</th>}
       </tr>
     </thead>
   );
@@ -148,7 +148,7 @@ export function CustomerLoadingProductToolbar({
           className="border-slate-300 bg-white shadow-sm dark:border-slate-500 dark:bg-slate-800/60"
           data-testid="customer-loading-columns-button"
         >
-          <Columns3 className="mr-2 h-4 w-4" />
+          <Columns3 className="me-2 h-4 w-4" />
           Columns
         </Button>
       </div>

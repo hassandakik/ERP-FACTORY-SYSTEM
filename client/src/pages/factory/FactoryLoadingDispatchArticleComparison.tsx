@@ -36,7 +36,7 @@ export function FactoryLoadingDispatchArticleComparison({
         />
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-        <table className="w-full min-w-[750px] text-left text-xs">
+        <table className="w-full min-w-[750px] text-start text-xs">
           <thead className="bg-slate-100 dark:bg-slate-800">
             <tr>
               <th className="px-2 py-2">
@@ -45,19 +45,19 @@ export function FactoryLoadingDispatchArticleComparison({
                   label="Article / Product"
                 />
               </th>
-              <th className="px-2 py-2 text-right">
+              <th className="px-2 py-2 text-end">
                 <FactoryDispatchReportColumnLabel control={headers.render("expected", "desktop")} label="Expected" />
               </th>
-              <th className="px-2 py-2 text-right">
+              <th className="px-2 py-2 text-end">
                 <FactoryDispatchReportColumnLabel control={headers.render("verified", "desktop")} label="Verified" />
               </th>
-              <th className="px-2 py-2 text-right">
+              <th className="px-2 py-2 text-end">
                 <FactoryDispatchReportColumnLabel control={headers.render("missing", "desktop")} label="Missing" />
               </th>
-              <th className="px-2 py-2 text-right">
+              <th className="px-2 py-2 text-end">
                 <FactoryDispatchReportColumnLabel control={headers.render("extra", "desktop")} label="Extra" />
               </th>
-              <th className="px-2 py-2 text-right">
+              <th className="px-2 py-2 text-end">
                 <FactoryDispatchReportColumnLabel control={headers.render("kg", "desktop")} label="KG" />
               </th>
               <th className="px-2 py-2">
@@ -97,11 +97,11 @@ function ArticleRow({ row: a }: { row: DispatchArticleRow }) {
         <p className="font-mono font-semibold">{a.articleCode}</p>
         <p className="text-muted-foreground">{a.productName}</p>
       </td>
-      <td className="px-2 py-2 text-right font-mono">{qty(a.expectedQty)}</td>
-      <td className="px-2 py-2 text-right font-mono">{qty(a.scannedQty)}</td>
-      <td className="px-2 py-2 text-right font-mono">{qty(a.missingQty)}</td>
-      <td className="px-2 py-2 text-right font-mono">{qty(a.extraQty)}</td>
-      <td className="px-2 py-2 text-right font-mono">{kg(a.scannedWeightKg)}</td>
+      <td className="px-2 py-2 text-end font-mono">{qty(a.expectedQty)}</td>
+      <td className="px-2 py-2 text-end font-mono">{qty(a.scannedQty)}</td>
+      <td className="px-2 py-2 text-end font-mono">{qty(a.missingQty)}</td>
+      <td className="px-2 py-2 text-end font-mono">{qty(a.extraQty)}</td>
+      <td className="px-2 py-2 text-end font-mono">{kg(a.scannedWeightKg)}</td>
       <td className="px-2 py-2">{a.status}</td>
     </tr>
   );

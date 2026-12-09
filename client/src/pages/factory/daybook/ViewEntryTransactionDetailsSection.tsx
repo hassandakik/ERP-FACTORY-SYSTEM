@@ -58,7 +58,7 @@ export function ViewEntryTransactionDetailsSection({
             </p>
           </div>
           {entry.currencyCode !== "USD" && parseFloat(entry.fxRateToUsd) !== 1 && (
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs text-muted-foreground">USD Equivalent</p>
               <p className="text-sm font-mono">{formatUsd(parseFloat(entry.amountUsd || "0"), 0, 2)}</p>
             </div>
@@ -87,7 +87,7 @@ export function ViewEntryTransactionDetailsSection({
                 >
                   <div>
                     <span className="font-mono font-medium">{bale.ref}</span>
-                    <span className="text-muted-foreground ml-2 text-xs">{bale.productName}</span>
+                    <span className="text-muted-foreground ms-2 text-xs">{bale.productName}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-xs">{parseFloat(bale.weightKg).toFixed(1)} kg</span>

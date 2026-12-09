@@ -152,7 +152,7 @@ export function SackComparison({
             <div>
               <button
                 type="button"
-                className="text-left font-semibold text-primary underline underline-offset-2"
+                className="text-start font-semibold text-primary underline underline-offset-2"
                 onClick={() => onOpen(row.sackId)}
               >
                 {row.sackReference}
@@ -190,7 +190,7 @@ export function GroupComparison({
         label: (
           <button
             type="button"
-            className="text-left text-primary underline underline-offset-2"
+            className="text-start text-primary underline underline-offset-2"
             onClick={() => onOpen(row.key)}
           >
             {row.label}

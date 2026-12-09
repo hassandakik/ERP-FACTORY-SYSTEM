@@ -143,7 +143,7 @@ export function CustomerLoadingProductList({
                   className={`border-b border-slate-100 transition-colors last:border-b-0 hover:bg-blue-50/80 dark:border-slate-700/50 dark:hover:bg-blue-400/10 ${selected ? "bg-indigo-50 dark:bg-indigo-500/10" : "even:bg-slate-50/70 dark:even:bg-white/[0.025]"}`}
                   data-testid={`customer-loading-product-${product.id}`}
                 >
-                  <td className="sticky left-0 z-20 bg-inherit px-3 py-3">
+                  <td className="sticky start-0 z-20 bg-inherit px-3 py-3">
                     <Checkbox
                       checked={selected}
                       onCheckedChange={(checked) => toggleProduct(product, Boolean(checked))}
@@ -161,7 +161,7 @@ export function CustomerLoadingProductList({
                     </td>
                   )}
                   {isColumnVisible("arabicName") && (
-                    <td className="px-4 py-3 text-right" dir="rtl">
+                    <td className="px-4 py-3 text-end" dir="rtl">
                       {product.nameAr || "—"}
                     </td>
                   )}
@@ -173,18 +173,18 @@ export function CustomerLoadingProductList({
                     </td>
                   )}
                   {isColumnVisible("weight") && (
-                    <td className="px-4 py-3 text-right tabular-nums">
+                    <td className="px-4 py-3 text-end tabular-nums">
                       {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
                     </td>
                   )}
                   {isColumnVisible("sellPrice") && (
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-end">
                       {selected ? (
                         <Input
                           value={rawPrice}
                           onChange={(e) => setDraftPrices((current) => ({ ...current, [product.id]: e.target.value }))}
                           inputMode="decimal"
-                          className="ml-auto h-8 w-24 text-right tabular-nums"
+                          className="ms-auto h-8 w-24 text-end tabular-nums"
                           aria-label={`Price for ${product.name}`}
                         />
                       ) : (
@@ -194,7 +194,7 @@ export function CustomerLoadingProductList({
                   )}
                   {isColumnVisible("availableStock") && (
                     <td
-                      className={`px-4 py-3 text-right font-medium tabular-nums ${availableStock !== null && availableStock < 0 ? "text-destructive" : ""}`}
+                      className={`px-4 py-3 text-end font-medium tabular-nums ${availableStock !== null && availableStock < 0 ? "text-destructive" : ""}`}
                     >
                       {stockAllocationQuery.isLoading
                         ? "…"
@@ -207,7 +207,7 @@ export function CustomerLoadingProductList({
                     <td className="px-4 py-3">
                       <button
                         type="button"
-                        className="text-left"
+                        className="text-start"
                         onClick={() => product.loadingStatus === "LOADED" && setHistoryProduct(product)}
                         disabled={product.loadingStatus !== "LOADED"}
                       >
@@ -230,12 +230,12 @@ export function CustomerLoadingProductList({
                     </td>
                   )}
                   {isColumnVisible("totalLoaded") && (
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">
+                    <td className="px-4 py-3 text-end font-medium tabular-nums">
                       {formatNumber(product.totalBalesLoaded)}
                     </td>
                   )}
                   {isColumnVisible("totalKg") && (
-                    <td className="px-4 py-3 text-right tabular-nums">{formatNumber(product.totalKgLoaded, 1)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{formatNumber(product.totalKgLoaded, 1)}</td>
                   )}
                   {isColumnVisible("lastLoaded") && (
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
@@ -243,7 +243,7 @@ export function CustomerLoadingProductList({
                     </td>
                   )}
                   {isColumnVisible("qty") && (
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-end">
                       <Input
                         ref={(node) => {
                           qtyRefs.current[product.id] = node;
@@ -266,7 +266,7 @@ export function CustomerLoadingProductList({
                           }
                         }}
                         placeholder="0"
-                        className="ml-auto h-8 w-20 text-right tabular-nums"
+                        className="ms-auto h-8 w-20 text-end tabular-nums"
                         aria-label={`Quantity for ${product.name}`}
                       />
                     </td>

@@ -72,19 +72,19 @@ function FactorySupplierTabs({ hidden }: { hidden: readonly string[] }) {
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory supplier sections">
             {sections.includes("report") && (
               <TabsTrigger value="report" data-testid="tab-supplier-hub-report">
-                <FileText className="h-4 w-4 mr-2" />
+                <FileText className="h-4 w-4 me-2" />
                 Supplier Report
               </TabsTrigger>
             )}
             {sections.includes("statement") && (
               <TabsTrigger value="statement" data-testid="tab-supplier-hub-statement">
-                <ClipboardCheck className="h-4 w-4 mr-2" />
+                <ClipboardCheck className="h-4 w-4 me-2" />
                 Supplier Statement
               </TabsTrigger>
             )}
             {sections.includes("scores") && (
               <TabsTrigger value="scores" data-testid="tab-supplier-hub-scores">
-                <Award className="h-4 w-4 mr-2" />
+                <Award className="h-4 w-4 me-2" />
                 Supplier Scores
               </TabsTrigger>
             )}

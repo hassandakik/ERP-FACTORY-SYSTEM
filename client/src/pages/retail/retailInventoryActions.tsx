@@ -82,7 +82,7 @@ export function RetailLabelSelectionBar({ count, printDisabled, onClear, onPrint
           {t("retail.retailInventoryActions.clear")}
         </Button>
         <Button disabled={printDisabled} onClick={onPrint}>
-          <Printer className="mr-2 h-4 w-4" /> {t("retail.retailInventoryActions.printLabels")}
+          <Printer className="me-2 h-4 w-4" /> {t("retail.retailInventoryActions.printLabels")}
         </Button>
       </div>
     </div>

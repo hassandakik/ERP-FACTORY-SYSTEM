@@ -125,9 +125,9 @@ export function BulkDialogs({
                         />
                       </TableHead>
                       <TableHead>Employee</TableHead>
-                      <TableHead className="text-right">Monthly Salary</TableHead>
-                      <TableHead className="text-right min-w-[150px]">Deposit Amount</TableHead>
-                      <TableHead className="text-right">Current Balance</TableHead>
+                      <TableHead className="text-end">Monthly Salary</TableHead>
+                      <TableHead className="text-end min-w-[150px]">Deposit Amount</TableHead>
+                      <TableHead className="text-end">Current Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -159,8 +159,8 @@ export function BulkDialogs({
                               </div>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-mono">{formatAmount(salary)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end font-mono">{formatAmount(salary)}</TableCell>
+                          <TableCell className="text-end">
                             <NumericInput
                               min="0"
                               step="0.01"
@@ -174,12 +174,12 @@ export function BulkDialogs({
                                   [emp.id]: event.target.value,
                                 }))
                               }
-                              className="ml-auto h-8 w-32 text-right font-mono"
+                              className="ms-auto h-8 w-32 text-end font-mono"
                               aria-label={`Deposit amount for ${emp.firstName} ${emp.lastName}`}
                               data-testid={`input-bulk-deposit-amount-${emp.id}`}
                             />
                           </TableCell>
-                          <TableCell className="text-right font-mono text-muted-foreground">
+                          <TableCell className="text-end font-mono text-muted-foreground">
                             {formatAmount(parseFloat(emp.calculatedBalance || "0"))}
                           </TableCell>
                         </TableRow>
@@ -194,7 +194,7 @@ export function BulkDialogs({
               <div className="text-sm">
                 <span className="text-muted-foreground">Total deposit: </span>
                 <span className="font-semibold font-mono">{formatAmount(bulkDepositTotal)}</span>
-                <span className="text-muted-foreground ml-2">
+                <span className="text-muted-foreground ms-2">
                   ({validSelectedEmployees.length} employee{validSelectedEmployees.length !== 1 ? "s" : ""})
                 </span>
               </div>

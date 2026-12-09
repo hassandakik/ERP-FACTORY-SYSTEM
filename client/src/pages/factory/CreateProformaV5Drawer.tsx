@@ -141,7 +141,7 @@ export default function CreateProformaV5Drawer(props: Props) {
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-muted-foreground">Container names — click to rename</p>
             <Button size="sm" variant="outline" onClick={addContainer} data-testid="button-v5-add-container">
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               Add
             </Button>
           </div>

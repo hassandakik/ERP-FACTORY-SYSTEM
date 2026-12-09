@@ -79,7 +79,7 @@ export function FactoryInsuranceGenerateDialog({
             disabled={generateMutation.isPending}
             data-testid="button-confirm-gen"
           >
-            {generateMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {generateMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
             Generate
           </Button>
         </DialogFooter>

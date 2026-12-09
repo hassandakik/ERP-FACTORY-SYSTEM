@@ -36,7 +36,7 @@ export function PropertyRentalGroupHeaderRow({
             </Button>
           )}
           {count !== undefined && (
-            <span className="ml-auto font-normal text-muted-foreground tabular-nums">
+            <span className="ms-auto font-normal text-muted-foreground tabular-nums">
               {count} {count === 1 ? "unit" : "units"}
             </span>
           )}

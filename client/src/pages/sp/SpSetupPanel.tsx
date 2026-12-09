@@ -50,11 +50,11 @@ export default function SpSetupPanel() {
             </div>
             {status?.isConfigured ? (
               <Badge variant="outline" className="text-green-600 border-green-600/40">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Configured
+                <CheckCircle2 className="h-3 w-3 me-1" /> Configured
               </Badge>
             ) : (
               <Badge variant="outline" className="text-amber-600 border-amber-600/40">
-                <AlertCircle className="h-3 w-3 mr-1" /> Not set up
+                <AlertCircle className="h-3 w-3 me-1" /> Not set up
               </Badge>
             )}
           </div>
@@ -124,9 +124,9 @@ export default function SpSetupPanel() {
             data-testid="button-sp-setup"
           >
             {setupMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Zap className="h-4 w-4 mr-2" />
+              <Zap className="h-4 w-4 me-2" />
             )}
             {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
           </Button>
@@ -145,11 +145,11 @@ export default function SpSetupPanel() {
             </div>
             {goldenCoastReady ? (
               <Badge variant="outline" className="text-green-600 border-green-600/40">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Ready
+                <CheckCircle2 className="h-3 w-3 me-1" /> Ready
               </Badge>
             ) : (
               <Badge variant="outline" className="text-amber-600 border-amber-600/40">
-                <AlertCircle className="h-3 w-3 mr-1" /> Action needed
+                <AlertCircle className="h-3 w-3 me-1" /> Action needed
               </Badge>
             )}
           </div>
@@ -245,9 +245,9 @@ export default function SpSetupPanel() {
             data-testid="button-gc-setup"
           >
             {goldenCoastMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Landmark className="h-4 w-4 mr-2" />
+              <Landmark className="h-4 w-4 me-2" />
             )}
             {goldenCoastReady ? "Re-verify Golden Coast & HADI" : "Provision / Repair Golden Coast & HADI"}
           </Button>
@@ -264,7 +264,7 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             <Badge variant="outline" className="text-green-600 border-green-600/40">
-              <ShieldCheck className="h-3 w-3 mr-1" /> Automatic
+              <ShieldCheck className="h-3 w-3 me-1" /> Automatic
             </Badge>
           </div>
         </CardHeader>

@@ -126,9 +126,9 @@ export function FactoryEmployeeDetailSection({
                       <TableHead>Date</TableHead>
                       <TableHead>Voucher</TableHead>
                       <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Deposit</TableHead>
-                      <TableHead className="text-right">Withdrawal</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead className="text-end">Deposit</TableHead>
+                      <TableHead className="text-end">Withdrawal</TableHead>
+                      <TableHead className="text-end">Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -139,14 +139,14 @@ export function FactoryEmployeeDetailSection({
                         <TableCell className="text-sm" dir="ltr">
                           {row.narration || row.description || "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm tabular-nums">
+                        <TableCell className="text-end font-mono text-sm tabular-nums">
                           {row.credit > 0 ? (
                             <span className="text-green-600 dark:text-green-400">{fmt(row.credit)}</span>
                           ) : (
                             "—"
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm tabular-nums">
+                        <TableCell className="text-end font-mono text-sm tabular-nums">
                           {row.debit > 0 ? (
                             <span className="text-red-600 dark:text-red-400">{fmt(row.debit)}</span>
                           ) : (
@@ -154,7 +154,7 @@ export function FactoryEmployeeDetailSection({
                           )}
                         </TableCell>
                         <TableCell
-                          className={`text-right font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-red-600 dark:text-red-400" : ""}`}
+                          className={`text-end font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-red-600 dark:text-red-400" : ""}`}
                         >
                           {fmt(row.balance)}
                         </TableCell>

@@ -159,7 +159,7 @@ export default function PressingCorrectionReview({
         </div>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[540px] text-sm">
-            <thead className="bg-muted text-left">
+            <thead className="bg-muted text-start">
               <tr>
                 <th className="p-2">Reference</th>
                 <th className="p-2">Record</th>
@@ -185,7 +185,7 @@ export default function PressingCorrectionReview({
                         aria-label={"Return voided bale " + r.referenceNumber}
                         onClick={() => mutation.mutate({ id: r.id, action: "restore" })}
                       >
-                        <RotateCcw className="mr-1 h-4 w-4" />
+                        <RotateCcw className="me-1 h-4 w-4" />
                         Return
                       </Button>
                     ) : (
@@ -229,7 +229,7 @@ export default function PressingCorrectionReview({
         </p>
         <div className="flex flex-wrap gap-2 items-center">
           <Button size="sm" variant="outline" onClick={() => setShowAudit((x) => !x)}>
-            <History className="mr-2 h-4 w-4" />
+            <History className="me-2 h-4 w-4" />
             {showAudit ? "Hide" : "Show"} audit
           </Button>
           {showAudit && (

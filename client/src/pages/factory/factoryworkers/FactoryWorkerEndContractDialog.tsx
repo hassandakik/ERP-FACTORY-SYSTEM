@@ -99,7 +99,7 @@ export function FactoryWorkerEndContractDialog({
               className="w-full"
               data-testid="button-calculate-settlement"
             >
-              <Calculator className="h-4 w-4 mr-2" />
+              <Calculator className="h-4 w-4 me-2" />
               {endCalculating ? "Calculating..." : "Calculate Settlement"}
             </Button>
           </div>

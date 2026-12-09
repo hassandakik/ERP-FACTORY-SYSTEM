@@ -24,7 +24,7 @@ export function AuditLogDayRows({
           <span className="flex items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             {dateLabel}
-            <span className="ml-1 text-[11px] font-normal text-muted-foreground">
+            <span className="ms-1 text-[11px] font-normal text-muted-foreground">
               {logs.length} {logs.length === 1 ? "activity" : "activities"}
             </span>
           </span>
@@ -38,7 +38,7 @@ export function AuditLogDayRows({
           onClick={() => setSelectedLog(log)}
           title="Open activity"
         >
-          <TableCell className="py-3 pl-5 text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+          <TableCell className="py-3 ps-5 text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
             {new Date(log.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </TableCell>
           <TableCell className="py-3 text-sm font-medium">
@@ -52,7 +52,7 @@ export function AuditLogDayRows({
               {actionLabel(log.action)}
             </Badge>
           </TableCell>
-          <TableCell className="py-3 pr-5 text-sm text-muted-foreground">
+          <TableCell className="py-3 pe-5 text-sm text-muted-foreground">
             {log.moduleLabel || tableShortName(log.tableName)}
           </TableCell>
         </TableRow>

@@ -81,18 +81,18 @@ export function FactoryReprintLabelsSection({
           </PopoverTrigger>
           <PopoverContent className="w-64 p-2" align="start">
             <div className="relative mb-2">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder="Search article codes…"
                 value={articleCodeSearch}
                 onChange={(e) => setArticleCodeSearch(e.target.value)}
-                className="pl-7 h-8 text-sm"
+                className="ps-7 h-8 text-sm"
                 data-testid="input-article-code-search"
               />
               {articleCodeSearch && (
                 <button
                   onClick={() => setArticleCodeSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -102,7 +102,7 @@ export function FactoryReprintLabelsSection({
             {articleCodeFilters.size > 0 && (
               <button
                 onClick={() => setArticleCodeFilters(new Set())}
-                className="text-xs text-muted-foreground hover:text-foreground mb-2 w-full text-left"
+                className="text-xs text-muted-foreground hover:text-foreground mb-2 w-full text-start"
                 data-testid="button-clear-article-filters"
               >
                 Clear all ({articleCodeFilters.size})
@@ -148,11 +148,11 @@ export function FactoryReprintLabelsSection({
         >
           {allFilteredSelected ? (
             <>
-              <Square className="h-4 w-4 mr-1.5" /> Deselect All
+              <Square className="h-4 w-4 me-1.5" /> Deselect All
             </>
           ) : (
             <>
-              <CheckSquare className="h-4 w-4 mr-1.5" /> Select All
+              <CheckSquare className="h-4 w-4 me-1.5" /> Select All
             </>
           )}
         </Button>
@@ -164,7 +164,7 @@ export function FactoryReprintLabelsSection({
             disabled={selectedIds.size === 0 || balesLoading}
             data-testid="button-print-selected"
           >
-            <Printer className="h-4 w-4 mr-1.5" />
+            <Printer className="h-4 w-4 me-1.5" />
             Print {selectedIds.size > 0 ? `${selectedIds.size} Label(s)` : "Selected"}
           </Button>
         )}

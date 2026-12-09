@@ -195,7 +195,7 @@ function PosItemForm({
             onChange={(event) => setRate(event.target.value)}
             onFocus={(event) => event.target.select()}
             enterKeyHint="done"
-            className={`${inputClassName} text-right font-mono`}
+            className={`${inputClassName} text-end font-mono`}
             data-testid="input-pos-sheet-rate"
           />
         </div>

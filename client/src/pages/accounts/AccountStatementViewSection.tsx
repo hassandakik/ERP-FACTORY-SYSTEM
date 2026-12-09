@@ -82,9 +82,9 @@ export function AccountStatementViewSection({
     <div className="account-ledger-desktop-header">
       <nav className="account-ledger-breadcrumb" aria-label="Breadcrumb">
         <span>{ledgerCompanyLabel}</span>
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
         <span>Accounts</span>
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
         <strong>Ledger</strong>
       </nav>
       {/* Compact account info bar */}
@@ -105,7 +105,7 @@ export function AccountStatementViewSection({
                   className={`text-sm font-mono tabular-nums shrink-0 ${drCrClass(balSide(displayClosingBalance))}`}
                 >
                   {formatAmount(Math.abs(displayClosingBalance))}
-                  <span className="ml-1 text-[11px] opacity-70">{balSide(displayClosingBalance)}</span>
+                  <span className="ms-1 text-[11px] opacity-70">{balSide(displayClosingBalance)}</span>
                 </span>
               )}
             </>
@@ -214,7 +214,7 @@ export function AccountStatementViewSection({
               onClick={() => setShowBulkDeleteConfirm(true)}
               data-testid="button-bulk-delete"
             >
-              <Trash2 className="h-4 w-4 mr-1" /> Delete Selected ({selectedVoucherIds.size})
+              <Trash2 className="h-4 w-4 me-1" /> Delete Selected ({selectedVoucherIds.size})
             </Button>
           )}
           <PeriodFilter value={periodFilter} onChange={setPeriodFilter} />
@@ -226,7 +226,7 @@ export function AccountStatementViewSection({
               onClick={() => setShowDeletedVouchers((p: boolean) => !p)}
               data-testid="button-show-deleted"
             >
-              <Clock className="h-4 w-4 mr-1" />
+              <Clock className="h-4 w-4 me-1" />
               {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
             </Button>
           )}

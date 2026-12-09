@@ -63,7 +63,7 @@ export default function Settings() {
           </Select>
         </div>
 
-        <nav className="hidden sm:flex sm:flex-col w-56 shrink-0 border-r bg-muted/30 p-3 gap-3 overflow-y-auto">
+        <nav className="hidden sm:flex sm:flex-col w-56 shrink-0 border-e bg-muted/30 p-3 gap-3 overflow-y-auto">
           <div className="space-y-4">
             {visibleSidebarGroups.map((group) => (
               <div key={group.label}>

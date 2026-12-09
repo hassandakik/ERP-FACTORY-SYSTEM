@@ -68,7 +68,7 @@ export function CategoryGroup({
             {open ? (
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
             <span className="text-foreground">{category}</span>
             <span className="text-xs font-normal text-muted-foreground bg-background/60 rounded-sm px-1.5 py-0.5">
@@ -107,14 +107,14 @@ export function CategoryGroup({
                   <button
                     type="button"
                     onClick={() => window.open(`${ledgerBase}/${acc.id}`, "_blank")}
-                    className="text-foreground hover:text-foreground/80 text-left flex items-center gap-1 group"
+                    className="text-foreground hover:text-foreground/80 text-start flex items-center gap-1 group"
                   >
                     <span>{acc.name}</span>
                     {isCreditOnAsset && (
-                      <span className="text-xs text-rose-500 dark:text-rose-400 font-normal ml-1">(Cr)</span>
+                      <span className="text-xs text-rose-500 dark:text-rose-400 font-normal ms-1">(Cr)</span>
                     )}
                     {side === "equity" && acc.balanceSide && (
-                      <span className="text-xs text-muted-foreground font-normal ml-1">({acc.balanceSide})</span>
+                      <span className="text-xs text-muted-foreground font-normal ms-1">({acc.balanceSide})</span>
                     )}
                     <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0 transition-opacity" />
                   </button>
@@ -125,7 +125,7 @@ export function CategoryGroup({
                       <span className="text-xs text-rose-500 dark:text-rose-400 font-normal">(Cr)</span>
                     )}
                     {side === "equity" && acc.balanceSide && (
-                      <span className="text-xs text-muted-foreground font-normal ml-1">({acc.balanceSide})</span>
+                      <span className="text-xs text-muted-foreground font-normal ms-1">({acc.balanceSide})</span>
                     )}
                   </span>
                 )}

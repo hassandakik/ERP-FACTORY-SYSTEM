@@ -162,9 +162,9 @@ export function POImportDraftCard({
           <div className="border-t mt-1">
             <div className="grid grid-cols-[1fr_48px_56px_60px] gap-x-1 px-3 py-1 bg-muted/40 text-[11px] text-muted-foreground font-medium">
               <span>Item</span>
-              <span className="text-right">Qty</span>
-              <span className="text-right">Rate</span>
-              <span className="text-right">Total</span>
+              <span className="text-end">Qty</span>
+              <span className="text-end">Rate</span>
+              <span className="text-end">Total</span>
             </div>
             <div className="divide-y max-h-52 overflow-y-auto">
               {lines.map((line, i) => (
@@ -174,9 +174,9 @@ export function POImportDraftCard({
                       <span className="text-xs truncate" title={line.stockItemName || line.rawName}>
                         {line.stockItemName || line.rawName}
                       </span>
-                      <span className="text-xs text-right">{parseFloat(line.qty).toLocaleString()}</span>
-                      <span className="text-xs text-right">{fmt(line.rate)}</span>
-                      <span className="text-xs text-right font-medium">{fmt(line.lineTotal)}</span>
+                      <span className="text-xs text-end">{parseFloat(line.qty).toLocaleString()}</span>
+                      <span className="text-xs text-end">{fmt(line.rate)}</span>
+                      <span className="text-xs text-end font-medium">{fmt(line.lineTotal)}</span>
                     </div>
                   ) : (
                     <div>
@@ -184,7 +184,7 @@ export function POImportDraftCard({
                         <span className="text-xs text-orange-600 dark:text-orange-400 truncate">
                           {line.rawName} {line.rawCode ? `(${line.rawCode})` : ""}
                         </span>
-                        <span className="text-xs text-right shrink-0">{fmt(line.lineTotal)}</span>
+                        <span className="text-xs text-end shrink-0">{fmt(line.lineTotal)}</span>
                       </div>
                       <Select value="" onValueChange={(v) => resolveItem(i, Number(v))}>
                         <SelectTrigger className="h-6 text-[11px]" data-testid={`select-item-${i}`}>
@@ -285,11 +285,11 @@ export function POImportDraftCard({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" /> Importing...
+                  <Loader2 className="h-3 w-3 me-1 animate-spin" /> Importing...
                 </>
               ) : (
                 <>
-                  <Upload className="h-3 w-3 mr-1" /> Import PO
+                  <Upload className="h-3 w-3 me-1" /> Import PO
                 </>
               )}
             </Button>

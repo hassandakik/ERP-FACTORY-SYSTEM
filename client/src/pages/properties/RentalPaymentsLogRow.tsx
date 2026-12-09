@@ -80,12 +80,12 @@ export function RentalPaymentsLogRow({
       <td className="px-3 py-2">
         <span className="font-mono text-xs">{p.unitNumber ?? "—"}</span>
         {p.locationGroup && (
-          <Badge variant="outline" className="ml-1.5 text-xs">
+          <Badge variant="outline" className="ms-1.5 text-xs">
             {p.locationGroup}
           </Badge>
         )}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums font-semibold text-green-700 dark:text-green-400">
+      <td className="px-3 py-2 text-end tabular-nums font-semibold text-green-700 dark:text-green-400">
         {p.currency?.trim() ? (
           <MoneyAmount amount={p.amount} currency={p.currency} />
         ) : (
@@ -98,14 +98,14 @@ export function RentalPaymentsLogRow({
       </td>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {p.readOnly && (
-          <Badge variant="outline" className="mr-2 text-[10px]">
+          <Badge variant="outline" className="me-2 text-[10px]">
             Voucher-only guarantee receipt
           </Badge>
         )}
         {p.notes ?? ""}
       </td>
       <VoucherCell voucherId={p.voucherId} />
-      <td className="px-2 py-1 text-right">
+      <td className="px-2 py-1 text-end">
         <PaymentRowAction p={p} rentalModule={rentalModule} canChange={canChange} onDelete={onDelete} />
       </td>
     </tr>

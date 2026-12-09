@@ -62,7 +62,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                 </span>
               </TableHead>
               {visibleColumns.amount && (
-                <TableHead className="text-right text-xs font-semibold uppercase tracking-wide">Amount</TableHead>
+                <TableHead className="text-end text-xs font-semibold uppercase tracking-wide">Amount</TableHead>
               )}
               {visibleColumns.notes && (
                 <TableHead className="text-xs font-semibold uppercase tracking-wide">Notes</TableHead>
@@ -84,7 +84,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                   {dateLabel(bonusDate(b))}
                 </TableCell>
                 {visibleColumns.amount && (
-                  <TableCell className="py-3.5 text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <TableCell className="py-3.5 text-end font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                     {fmt(b.amount)}
                   </TableCell>
                 )}

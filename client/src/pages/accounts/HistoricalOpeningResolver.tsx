@@ -142,7 +142,7 @@ export function HistoricalOpeningResolver() {
                 <TableHead>Original raw amount</TableHead>
                 <TableHead>Currency</TableHead>
                 <TableHead>Historical rate</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-end">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -210,13 +210,13 @@ export function HistoricalOpeningResolver() {
                         <span className="text-sm text-muted-foreground">1.0000000000</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         size="sm"
                         disabled={isSaving || invalidRate || !rowKeys.has(key)}
                         onClick={() => mutation.mutate({ row, draft })}
                       >
-                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                         Resolve
                       </Button>
                     </TableCell>

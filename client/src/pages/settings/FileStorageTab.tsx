@@ -92,7 +92,7 @@ export function FileStorageTab() {
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 text-sm font-medium flex-1">
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
               {currentFolderName}
               <span className="text-muted-foreground font-normal text-xs">({folderFiles.length} files)</span>
             </div>
@@ -112,12 +112,12 @@ export function FileStorageTab() {
             >
               {uploadMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
                   Uploading...
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4 me-2" />
                   Upload
                 </>
               )}

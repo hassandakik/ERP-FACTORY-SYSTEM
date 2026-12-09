@@ -54,12 +54,12 @@ export function FactoryEmployeesTable({
       <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full md:min-w-[52rem]">
         <TableHeader className="sticky top-0 z-30">
           <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
-            <TableHead className={`w-10 pl-3 pr-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
+            <TableHead className={`w-10 ps-3 pe-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
             <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Employee</TableHead>
             <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Department</TableHead>
             <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>Phone</TableHead>
-            <TableHead className={`text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Monthly Salary</TableHead>
-            <TableHead className={`text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Balance</TableHead>
+            <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Monthly Salary</TableHead>
+            <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Balance</TableHead>
             <TableHead className={`w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`}>Status</TableHead>
             <TableHead className="w-[104px] py-2">
               <span className="sr-only">Employee actions</span>
@@ -70,7 +70,7 @@ export function FactoryEmployeesTable({
           {isLoading ? (
             [...Array(6)].map((_, i) => (
               <TableRow key={i}>
-                <TableCell className="pl-3 pr-1">
+                <TableCell className="ps-3 pe-1">
                   <Skeleton className="mx-auto h-4 w-5" />
                 </TableCell>
                 <TableCell>
@@ -86,10 +86,10 @@ export function FactoryEmployeesTable({
                   <Skeleton className="h-4 w-20" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="ml-auto h-4 w-20" />
+                  <Skeleton className="ms-auto h-4 w-20" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="ml-auto h-4 w-20" />
+                  <Skeleton className="ms-auto h-4 w-20" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-5 w-16 rounded-full" />
@@ -124,7 +124,7 @@ export function FactoryEmployeesTable({
                   onClick={() => navigate(`/factory/employees/${emp.id}`)}
                   data-testid={`row-employee-${emp.id}`}
                 >
-                  <TableCell className="py-3 pl-3 pr-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
+                  <TableCell className="py-3 ps-3 pe-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
                     {idx + 1}
                   </TableCell>
                   <TableCell className="py-3">
@@ -136,10 +136,10 @@ export function FactoryEmployeesTable({
                   <TableCell className="py-3 text-sm text-muted-foreground">
                     {emp.phone || <span className="text-muted-foreground/40">—</span>}
                   </TableCell>
-                  <TableCell className="py-3 text-right font-mono text-sm tabular-nums text-muted-foreground">
+                  <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
                     {fmt(emp.monthlySalary)}
                   </TableCell>
-                  <TableCell className="py-3 text-right">
+                  <TableCell className="py-3 text-end">
                     <span
                       className={`font-mono text-sm font-semibold tabular-nums ${
                         balance < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"

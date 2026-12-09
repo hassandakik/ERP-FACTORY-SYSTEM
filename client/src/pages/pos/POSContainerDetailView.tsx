@@ -241,7 +241,7 @@ export function POSContainerDetailView({
                 <span className="sm:hidden">{t("pos.pOSContainerDetailView.itemName")}</span>
                 <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
               </TableHead>
-              <TableHead className="w-32 text-right">
+              <TableHead className="w-32 text-end">
                 <span className="sm:hidden">{t("pos.pOSContainerDetailView.qty")}</span>
                 <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
               </TableHead>
@@ -267,7 +267,7 @@ export function POSContainerDetailView({
                 >
                   <TableCell className="text-center text-muted-foreground tabular-nums">{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.itemName}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{formatQty(item.quantity)}</TableCell>
+                  <TableCell className="text-end font-medium tabular-nums">{formatQty(item.quantity)}</TableCell>
                 </TableRow>
               ))
             )}
@@ -276,7 +276,7 @@ export function POSContainerDetailView({
             <TableRow>
               <TableCell />
               <TableCell className="font-semibold">{t("pos.pOSContainerDetailView.totalQty")}</TableCell>
-              <TableCell className="text-right text-base font-bold tabular-nums">{formatQty(data.totalQty)}</TableCell>
+              <TableCell className="text-end text-base font-bold tabular-nums">{formatQty(data.totalQty)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

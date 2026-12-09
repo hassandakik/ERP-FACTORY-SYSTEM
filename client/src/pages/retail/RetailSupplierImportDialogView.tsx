@@ -86,7 +86,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
                 {t("retail.retailSupplierImportDialogView.supplierStockImport")}
               </DialogTitle>
               <Button type="button" size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
-                <History className="mr-2 h-4 w-4" />
+                <History className="me-2 h-4 w-4" />
                 {t("retail.retailSupplierImportDialogView.importHistory")}
               </Button>
             </div>
@@ -167,7 +167,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
                     {t("retail.retailSupplierImportDialogView.yourExcelIsRetainedForRetry")}
                   </p>
                   <Button type="button" size="sm" variant="outline" onClick={() => void checkPurchaseStatus()}>
-                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    <ShieldCheck className="me-2 h-4 w-4" />
                     {t("retail.retailSupplierImportDialogView.checkWhetherReceiptWasPosted")}
                   </Button>
                 </>
@@ -202,7 +202,7 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             )}
             {purchaseResult && receiptLabelItems.length > 0 && (
               <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
-                <Printer className="mr-2 h-4 w-4" />
+                <Printer className="me-2 h-4 w-4" />
                 {t("retail.retailSupplierImportDialogView.printSackLabels")}
               </Button>
             )}

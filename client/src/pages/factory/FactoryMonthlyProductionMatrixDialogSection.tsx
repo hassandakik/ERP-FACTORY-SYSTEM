@@ -138,14 +138,14 @@ export function FactoryMonthlyProductionMatrixDialogSection({
                       key={product.id}
                       type="button"
                       className={
-                        "block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-accent " +
+                        "block w-full border-b px-3 py-2 text-start text-sm last:border-b-0 hover:bg-accent " +
                         (destinationId === product.id ? "bg-accent font-semibold" : "")
                       }
                       onClick={() => setDestinationId(product.id)}
                       aria-pressed={destinationId === product.id}
                     >
                       <span className="font-medium">{mhd.nameFor(product.articleCode, product.name)}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">
+                      <span className="ms-2 text-xs text-muted-foreground">
                         #{rowPositionById.get(product.id)} · {product.articleCode}
                       </span>
                     </button>

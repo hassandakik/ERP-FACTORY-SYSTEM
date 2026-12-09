@@ -237,13 +237,13 @@ export function WhatsAppModal({
                   data-testid="button-download-zip"
                 />
                 <Button variant="outline" onClick={handleCopyMessage} data-testid="button-copy-message">
-                  <Copy className="h-3.5 w-3.5 mr-1" /> Copy Message
+                  <Copy className="h-3.5 w-3.5 me-1" /> Copy Message
                 </Button>
                 <Button variant="outline" onClick={handleOpenWhatsApp} data-testid="button-open-whatsapp">
-                  <ExternalLink className="h-3.5 w-3.5 mr-1" /> Open WhatsApp
+                  <ExternalLink className="h-3.5 w-3.5 me-1" /> Open WhatsApp
                 </Button>
-                <Button className="ml-auto" onClick={handleMarkDone} data-testid="button-mark-done-wa">
-                  <Check className="h-3.5 w-3.5 mr-1" /> I Sent It — Mark as Done
+                <Button className="ms-auto" onClick={handleMarkDone} data-testid="button-mark-done-wa">
+                  <Check className="h-3.5 w-3.5 me-1" /> I Sent It — Mark as Done
                 </Button>
               </div>
             </div>

@@ -155,10 +155,10 @@ export function RetailExchangeDialogContent({
                   void scan();
                 }}
               >
-                <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <ScanLine className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   autoFocus
-                  className="pl-9"
+                  className="ps-9"
                   placeholder={t("pos.retailExchangeDialogContent.scanTheReplacementItem")}
                   value={scanText}
                   onChange={(event) => setScanText(event.target.value)}

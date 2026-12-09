@@ -41,7 +41,7 @@ function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
   if (status === "approved") {
     return (
       <Badge variant="default" className="text-xs">
-        <CheckCircle2 className="h-3 w-3 mr-1" /> {t("pos.viewTransferDialog.approved")}
+        <CheckCircle2 className="h-3 w-3 me-1" /> {t("pos.viewTransferDialog.approved")}
       </Badge>
     );
   }
@@ -54,13 +54,13 @@ function RevisionStatusBadge({ status }: { status: RevisionStatus }) {
   if (status === "rejected" || status === "cancelled") {
     return (
       <Badge variant="destructive" className="text-xs">
-        <XCircle className="h-3 w-3 mr-1" /> {status === "rejected" ? "Rejected" : "Cancelled"}
+        <XCircle className="h-3 w-3 me-1" /> {status === "rejected" ? "Rejected" : "Cancelled"}
       </Badge>
     );
   }
   return (
     <Badge variant="secondary" className="text-xs">
-      <AlertTriangle className="h-3 w-3 mr-1" /> {t("pos.viewTransferDialog.superseded")}
+      <AlertTriangle className="h-3 w-3 me-1" /> {t("pos.viewTransferDialog.superseded")}
     </Badge>
   );
 }
@@ -154,7 +154,7 @@ function ViewTransferDialog({
                       <span className="sm:hidden">{t("pos.viewTransferDialog.item")}</span>
                       <span className="hidden sm:inline">{detailHeaders.render("item", "desktop")}</span>
                     </TableHead>
-                    <TableHead className="text-right text-xs py-2">
+                    <TableHead className="text-end text-xs py-2">
                       <span className="sm:hidden">{t("pos.viewTransferDialog.qty")}</span>
                       <span className="hidden sm:inline">{detailHeaders.render("quantity", "desktop")}</span>
                     </TableHead>
@@ -165,7 +165,7 @@ function ViewTransferDialog({
                     <TableRow key={item.id}>
                       <TableCell className="text-xs text-muted-foreground py-2">{idx + 1}</TableCell>
                       <TableCell className="text-sm font-medium py-2">{item.stockItemName}</TableCell>
-                      <TableCell className="text-right font-mono text-sm py-2">{fmtQty(item.quantity)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm py-2">{fmtQty(item.quantity)}</TableCell>
                     </TableRow>
                   ))}
                   {detailHeaders.filteredRows.length === 0 && (
@@ -178,7 +178,7 @@ function ViewTransferDialog({
                   <TableRow className="bg-muted/20 font-semibold">
                     <TableCell />
                     <TableCell className="text-xs py-2">{t("pos.viewTransferDialog.total")}</TableCell>
-                    <TableCell className="text-right font-mono text-sm py-2">
+                    <TableCell className="text-end font-mono text-sm py-2">
                       {fmtQty(detail.items.reduce((s, i) => s + parseFloat(i.quantity), 0))}
                     </TableCell>
                   </TableRow>
@@ -225,9 +225,9 @@ function ViewTransferDialog({
                         <div className="rounded-md border overflow-hidden">
                           <div className="grid grid-cols-[1fr_auto_auto_auto] bg-muted/30 border-b px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-x-4">
                             <span>{t("pos.viewTransferDialog.item")}</span>
-                            <span className="text-right">{t("pos.viewTransferDialog.was")}</span>
-                            <span className="text-right">{t("pos.viewTransferDialog.now")}</span>
-                            <span className="text-right">{t("pos.viewTransferDialog.change")}</span>
+                            <span className="text-end">{t("pos.viewTransferDialog.was")}</span>
+                            <span className="text-end">{t("pos.viewTransferDialog.now")}</span>
+                            <span className="text-end">{t("pos.viewTransferDialog.change")}</span>
                           </div>
                           {rev.items
                             .filter((ri) => parseFloat(ri.delta) !== 0)
@@ -239,13 +239,13 @@ function ViewTransferDialog({
                                   className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-4 bg-card border-b last:border-b-0"
                                 >
                                   <span className="font-medium">{ri.stockItemName}</span>
-                                  <span className="font-mono text-right text-muted-foreground">
+                                  <span className="font-mono text-end text-muted-foreground">
                                     {fmtQty(ri.originalQuantity)}
                                   </span>
-                                  <span className="font-mono font-semibold text-right">{fmtQty(ri.newQuantity)}</span>
+                                  <span className="font-mono font-semibold text-end">{fmtQty(ri.newQuantity)}</span>
                                   <span
                                     className={cn(
-                                      "font-mono font-semibold text-right",
+                                      "font-mono font-semibold text-end",
                                       delta > 0 ? "text-green-600 dark:text-green-400" : "text-destructive"
                                     )}
                                   >

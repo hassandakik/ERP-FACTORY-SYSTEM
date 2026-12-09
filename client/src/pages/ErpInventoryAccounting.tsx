@@ -231,12 +231,12 @@ export default function ErpInventoryAccounting() {
             <div className="max-h-[650px] overflow-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left">
+                  <tr className="border-b text-start">
                     <th className="p-2">Source</th>
                     <th className="p-2">Date</th>
                     <th className="p-2">Linked journal</th>
-                    <th className="p-2 text-right">Recorded cost delta</th>
-                    <th className="p-2 text-right">Posted stock delta</th>
+                    <th className="p-2 text-end">Recorded cost delta</th>
+                    <th className="p-2 text-end">Posted stock delta</th>
                     <th className="p-2">Audit status</th>
                   </tr>
                 </thead>
@@ -257,10 +257,10 @@ export default function ErpInventoryAccounting() {
                           row.linkedJournalNumber
                         )}
                       </td>
-                      <td className="p-2 text-right tabular-nums">
+                      <td className="p-2 text-end tabular-nums">
                         {row.expectedStockMovement ?? "Not reconstructable"}
                       </td>
-                      <td className="p-2 text-right tabular-nums">{row.postedStockMovement ?? "—"}</td>
+                      <td className="p-2 text-end tabular-nums">{row.postedStockMovement ?? "—"}</td>
                       <td className="p-2">
                         {row.status.replaceAll("_", " ")}
                         <p className="text-xs text-muted-foreground">{row.note}</p>

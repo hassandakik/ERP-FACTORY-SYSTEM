@@ -86,7 +86,7 @@ export function RedistributeInvoiceCard({
                 <TableRow>
                   <TableHead>Container</TableHead>
                   <TableHead>Destination company</TableHead>
-                  <TableHead className="text-right">Revised allocation (USD)</TableHead>
+                  <TableHead className="text-end">Revised allocation (USD)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -98,7 +98,7 @@ export function RedistributeInvoiceCard({
                       <Input
                         aria-label={"Reallocate " + a.containerNumber}
                         inputMode="decimal"
-                        className="text-right tabular-nums"
+                        className="text-end tabular-nums"
                         value={newAmounts[a.tradeId] ?? a.amount}
                         onChange={(e) => setNewAmounts((old) => ({ ...old, [a.tradeId]: e.target.value }))}
                       />

@@ -57,8 +57,8 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                 <div className="grid grid-cols-[20px_1fr_80px_64px_56px] bg-muted px-3 py-2 gap-2 text-xs font-medium text-muted-foreground border-b sticky top-0">
                   <span />
                   <span>Container / Customer</span>
-                  <span className="text-right">Loaded</span>
-                  <span className="text-right">Date</span>
+                  <span className="text-end">Loaded</span>
+                  <span className="text-end">Date</span>
                   <span />
                 </div>
                 {(unlinkedQuery.data?.orders ?? []).map((order) => {
@@ -102,11 +102,11 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                           <div className="text-destructive text-[11px]">Customer mismatch — cannot link</div>
                         )}
                       </div>
-                      <div className="text-right font-mono tabular-nums">
+                      <div className="text-end font-mono tabular-nums">
                         <span className="text-blue-600 dark:text-blue-400">{order.loadedBaleCount}</span>
-                        <span className="text-muted-foreground ml-0.5">bales</span>
+                        <span className="text-muted-foreground ms-0.5">bales</span>
                       </div>
-                      <div className="text-right text-muted-foreground tabular-nums">
+                      <div className="text-end text-muted-foreground tabular-nums">
                         {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                       </div>
                       <div>
@@ -142,7 +142,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
           >
             {linkMut.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Linking…
               </>
             ) : (

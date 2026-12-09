@@ -75,7 +75,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
         {preview.isError && (
           <div role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">
             {errorMessage(preview.error)}
-            <Button size="sm" variant="outline" className="ml-2" onClick={() => void preview.refetch()}>
+            <Button size="sm" variant="outline" className="ms-2" onClick={() => void preview.refetch()}>
               Retry
             </Button>
           </div>
@@ -149,7 +149,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
                 }}
                 data-testid="button-review-dispatch-close-differences"
               >
-                <FileSearch className="mr-1.5 h-4 w-4" /> Review barcode differences
+                <FileSearch className="me-1.5 h-4 w-4" /> Review barcode differences
               </Button>
             )}
             {!preview.data.hasAnyScans && (
@@ -181,9 +181,9 @@ export function FactoryLoadingDispatchLifecycleDialog({
             data-testid="button-confirm-end-dispatch"
           >
             {endMutation.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
             ) : (
-              <LockKeyhole className="mr-1.5 h-4 w-4" />
+              <LockKeyhole className="me-1.5 h-4 w-4" />
             )}
             {hasApproval ? "Approve & End" : "End & Lock Dispatch"}
           </Button>

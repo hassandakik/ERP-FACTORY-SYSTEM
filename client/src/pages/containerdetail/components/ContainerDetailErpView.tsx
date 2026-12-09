@@ -133,10 +133,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
           <table className="w-full text-sm min-w-[360px]">
             <thead>
               <tr className="border-b">
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Misc Type
                 </th>
-                <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Amount
                 </th>
               </tr>
@@ -145,7 +145,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
               {v.charges.map((c, i: number) => (
                 <tr key={i} className="border-t first:border-t-0">
                   <td className="px-4 py-2.5 text-muted-foreground">{c.chargeType}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-medium">
+                  <td className="px-4 py-2.5 text-end tabular-nums font-medium">
                     {m.formatAmount(parseFloat(c.amount || "0"))}
                   </td>
                 </tr>
@@ -154,7 +154,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
             <tfoot>
               <tr className="border-t bg-muted/20">
                 <td className="px-4 py-2.5 font-semibold">Total Charges</td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
               </tr>
             </tfoot>
           </table>

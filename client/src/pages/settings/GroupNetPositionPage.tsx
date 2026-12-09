@@ -61,7 +61,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <Button variant="outline" size="icon" onClick={onBack} aria-label="Back to System Tools">
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -90,7 +90,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             />
           </div>
           <Button variant="outline" onClick={() => setRefreshGeneration((value) => value + 1)} disabled={isFetching}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
+            <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
           </Button>
           <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
         </div>
@@ -184,42 +184,40 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             <CardContent className="pt-0 overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
                 <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">Company</th>
-                    <th className="py-2 px-3 text-right font-medium">What We Have</th>
-                    <th className="py-2 px-3 text-right font-medium">What We Owe</th>
-                    <th className="py-2 pl-3 text-right font-medium">Net Position</th>
+                  <tr className="border-b text-start text-xs text-muted-foreground">
+                    <th className="py-2 pe-4 font-medium">Company</th>
+                    <th className="py-2 px-3 text-end font-medium">What We Have</th>
+                    <th className="py-2 px-3 text-end font-medium">What We Owe</th>
+                    <th className="py-2 ps-3 text-end font-medium">Net Position</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.companies.map((company) => (
                     <tr key={company.companyId} className="border-b border-border/50 last:border-0">
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <div className="font-medium">{company.companyName}</div>
                         <div className="text-xs text-muted-foreground">{company.companyCode}</div>
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="py-3 px-3 text-end font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                         {formatAmount(company.forUsTotal)}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                      <td className="py-3 px-3 text-end font-mono tabular-nums text-rose-600 dark:text-rose-400">
                         {formatAmount(company.onUsTotal)}
                       </td>
                       <td
-                        className={`py-3 pl-3 text-right font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                        className={`py-3 ps-3 text-end font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
                       >
                         {formatAmount(company.netPosition)}
                       </td>
                     </tr>
                   ))}
                   <tr className="bg-muted/30 font-semibold">
-                    <td className="py-3 pr-4">GROUP TOTAL</td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums">
+                    <td className="py-3 pe-4">GROUP TOTAL</td>
+                    <td className="py-3 px-3 text-end font-mono tabular-nums">
                       {formatAmount(data.totals.forUsTotal)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums">
-                      {formatAmount(data.totals.onUsTotal)}
-                    </td>
-                    <td className="py-3 pl-3 text-right font-mono tabular-nums">
+                    <td className="py-3 px-3 text-end font-mono tabular-nums">{formatAmount(data.totals.onUsTotal)}</td>
+                    <td className="py-3 ps-3 text-end font-mono tabular-nums">
                       {formatAmount(data.totals.netPosition)}
                     </td>
                   </tr>

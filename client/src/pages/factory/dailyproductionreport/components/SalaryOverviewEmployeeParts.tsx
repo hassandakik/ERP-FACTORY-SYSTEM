@@ -49,7 +49,7 @@ export function SalaryOverviewEmployeeTrigger({
           {ms && ms.daysInMonth > 0 && (
             <p className="text-sm font-semibold tabular-nums text-muted-foreground">
               {fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-              <span className="text-xs font-normal opacity-60 ml-1">/day</span>
+              <span className="text-xs font-normal opacity-60 ms-1">/day</span>
             </p>
           )}
         </div>
@@ -71,25 +71,25 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
         <>
           <div className="grid grid-cols-3 gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
             <span>Employee</span>
-            <span className="text-right">Expected</span>
-            <span className="text-right">Daily</span>
+            <span className="text-end">Expected</span>
+            <span className="text-end">Daily</span>
           </div>
           {ms.employeeBreakdown.map((e) => {
             const daily = ms.daysInMonth > 0 ? e.monthlySalary / ms.daysInMonth : 0;
             return (
               <div key={e.id} className="grid grid-cols-3 gap-1 text-xs py-0.5">
                 <span className="truncate text-foreground/90">{e.name}</span>
-                <span className="text-right tabular-nums text-foreground">{fmtSalary(e.expected)}</span>
-                <span className="text-right tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
+                <span className="text-end tabular-nums text-foreground">{fmtSalary(e.expected)}</span>
+                <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
               </div>
             );
           })}
           <div className="grid grid-cols-3 gap-1 text-xs pt-1.5 border-t mt-1">
             <span className="font-medium text-muted-foreground">Total</span>
-            <span className="text-right tabular-nums font-semibold text-foreground">
+            <span className="text-end tabular-nums font-semibold text-foreground">
               {fmtSalary(ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0))}
             </span>
-            <span className="text-right tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+            <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
               {ms.daysInMonth > 0 ? fmtSalary(ms.totalEmployeeMonthlySalary / ms.daysInMonth) : "—"}
             </span>
           </div>

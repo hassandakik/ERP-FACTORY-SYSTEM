@@ -185,8 +185,8 @@ export function MixBatchList({
                     <TableHead className="min-w-40">Batch Code</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead className="min-w-32 whitespace-nowrap">Date</TableHead>
-                    <TableHead className="min-w-32 text-right whitespace-nowrap">Total (kg)</TableHead>
-                    <TableHead className="min-w-36 text-right whitespace-nowrap">Recorded Cost/kg</TableHead>
+                    <TableHead className="min-w-32 text-end whitespace-nowrap">Total (kg)</TableHead>
+                    <TableHead className="min-w-36 text-end whitespace-nowrap">Recorded Cost/kg</TableHead>
                     <ActionsTableHead className="min-w-20" />
                   </TableRow>
                 </TableHeader>
@@ -215,8 +215,8 @@ export function MixBatchList({
                         <TableCell className="text-sm text-muted-foreground">
                           {batch.batchDate ? formatDisplayDate(batch.batchDate) : formatDisplayDate(batch.createdAt)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">{formatNumber(total)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">
                           ${recordedMixBatchCost(batch).costPerKg.toFixed(4)}/kg
                         </TableCell>
                         <MixBatchRowActions
@@ -260,13 +260,13 @@ export function MixBatchList({
                       </div>
                     </TableCell>
                     <TableCell
-                      className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
                       data-testid="text-mix-summary-total"
                     >
                       {formatQuantity(sumTotal)}
                     </TableCell>
                     <TableCell
-                      className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
                       data-testid="text-mix-summary-cost"
                     >
                       ${blendedCost.toFixed(4)}/kg

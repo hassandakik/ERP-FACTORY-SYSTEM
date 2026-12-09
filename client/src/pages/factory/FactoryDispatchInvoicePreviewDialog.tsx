@@ -61,10 +61,10 @@ export function FactoryDispatchInvoicePreviewDialog({
                     <TableRow>
                       <TableHead>Article</TableHead>
                       <TableHead>Product</TableHead>
-                      <TableHead className="text-right">Target</TableHead>
-                      <TableHead className="text-right">Scanned</TableHead>
-                      <TableHead className="text-right">Remaining</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-end">Target</TableHead>
+                      <TableHead className="text-end">Scanned</TableHead>
+                      <TableHead className="text-end">Remaining</TableHead>
+                      <TableHead className="text-end">Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -72,20 +72,20 @@ export function FactoryDispatchInvoicePreviewDialog({
                       <TableRow key={p.articleCode}>
                         <TableCell className="font-mono text-sm">{p.articleCode}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">{p.productName}</TableCell>
-                        <TableCell className="text-right">{p.proformaQty}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">{p.proformaQty}</TableCell>
+                        <TableCell className="text-end">
                           <span className={p.scannedQty > p.proformaQty ? "text-amber-600 font-medium" : ""}>
                             {p.scannedQty}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <span
                             className={p.remaining < 0 ? "text-amber-600" : p.remaining === 0 ? "text-green-600" : ""}
                           >
                             {p.remaining}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right">{fmt(p.totalAmount)}</TableCell>
+                        <TableCell className="text-end">{fmt(p.totalAmount)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -100,9 +100,9 @@ export function FactoryDispatchInvoicePreviewDialog({
                   <TableRow>
                     <TableHead>Article</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Bales</TableHead>
-                    <TableHead className="text-right">Weight (kg)</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-end">Bales</TableHead>
+                    <TableHead className="text-end">Weight (kg)</TableHead>
+                    <TableHead className="text-end">Amount</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -110,9 +110,9 @@ export function FactoryDispatchInvoicePreviewDialog({
                     <TableRow key={a.articleCode}>
                       <TableCell className="font-mono text-sm">{a.articleCode}</TableCell>
                       <TableCell className="text-muted-foreground text-sm">{a.productName}</TableCell>
-                      <TableCell className="text-right">{a.qty}</TableCell>
-                      <TableCell className="text-right">{fmt(a.totalWeightKg)}</TableCell>
-                      <TableCell className="text-right font-medium">{fmt(a.totalAmount)}</TableCell>
+                      <TableCell className="text-end">{a.qty}</TableCell>
+                      <TableCell className="text-end">{fmt(a.totalWeightKg)}</TableCell>
+                      <TableCell className="text-end font-medium">{fmt(a.totalAmount)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -152,7 +152,7 @@ export function FactoryDispatchInvoicePreviewDialog({
               disabled={!bd.preview.canGenerate}
               data-testid="button-generate-invoice-from-preview"
             >
-              <FileText className="w-4 h-4 mr-1.5" /> Generate Invoice
+              <FileText className="w-4 h-4 me-1.5" /> Generate Invoice
             </Button>
           )}
         </DialogFooter>

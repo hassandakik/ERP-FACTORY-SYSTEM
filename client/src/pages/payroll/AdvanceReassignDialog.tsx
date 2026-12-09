@@ -103,7 +103,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
                 }
               }}
             >
-              {reassignAdvanceMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {reassignAdvanceMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save Worker
             </Button>
           )}

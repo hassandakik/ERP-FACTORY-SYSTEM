@@ -226,7 +226,7 @@ export function StockTransfersDialogSection({
             <div className="rounded-lg border bg-muted/40 px-3 py-2.5 space-y-1">
               <div className="flex items-center gap-1.5 text-sm font-medium">
                 <span>{editingTransfer.sourceLocationName}</span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                 <span>{editingTransfer.destinationLocationName}</span>
               </div>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -267,7 +267,7 @@ export function StockTransfersDialogSection({
             disabled={updateNotesMutation.isPending}
             data-testid="button-cancel-edit"
           >
-            <X className="h-4 w-4 mr-2" />
+            <X className="h-4 w-4 me-2" />
             Cancel
           </Button>
           <ErpPendingButton
@@ -276,7 +276,7 @@ export function StockTransfersDialogSection({
             pendingLabel="Saving…"
             data-testid="button-save-notes"
           >
-            <Save className="h-4 w-4 mr-2" />
+            <Save className="h-4 w-4 me-2" />
             Save
           </ErpPendingButton>
         </ErpFormActions>

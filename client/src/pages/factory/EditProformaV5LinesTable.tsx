@@ -22,17 +22,17 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
         </colgroup>
         <thead>
           <tr className="sticky top-0 z-30 bg-slate-100 text-slate-700 dark:bg-slate-800/95 dark:text-slate-200">
-            <th className="sticky left-0 z-20 border-b border-r bg-slate-100 px-4 py-3 text-left text-xs font-semibold dark:bg-slate-800/95">
+            <th className="sticky start-0 z-20 border-b border-e bg-slate-100 px-4 py-3 text-start text-xs font-semibold dark:bg-slate-800/95">
               Product
             </th>
-            <th className="border-b border-r px-3 py-3 text-left text-xs font-semibold">Code</th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+            <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
               Available Balance
             </th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
               Qty / Container
             </th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-muted-foreground">
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-muted-foreground">
               Total KG
             </th>
             <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Price</th>
@@ -60,7 +60,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                 )}
                 data-testid={`row-v5-edit-${row.articleCode}`}
               >
-                <td className="sticky left-0 z-10 border-r bg-inherit px-4 py-2.5">
+                <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
                   <div className="flex min-w-0 items-center gap-2">
                     {hasExistingLine && qty > 0 && (
                       <span className="h-2 w-2 shrink-0 rounded-full bg-violet-500" title="Line exists in proforma" />
@@ -70,13 +70,13 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                     </span>
                   </div>
                 </td>
-                <td className="border-r px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
+                <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
                   {row.articleCode}
                 </td>
 
                 <td
                   className={cn(
-                    "border-r px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+                    "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
                     row.freeToPromise < 0
                       ? "text-destructive"
                       : row.freeToPromise === 0
@@ -84,12 +84,12 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                         : "text-green-700 dark:text-green-400"
                   )}
                 >
-                  {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 mr-0.5 mb-0.5" />}
+                  {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
                   {row.freeToPromise > 0 ? "+" : ""}
                   {row.freeToPromise.toLocaleString()}
                 </td>
 
-                <td className="border-r px-2 py-2.5">
+                <td className="border-e px-2 py-2.5">
                   <div className="flex flex-col gap-0.5 items-center">
                     <NumericInput
                       ref={(el) => {
@@ -116,7 +116,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                   </div>
                 </td>
 
-                <td className="border-r px-2 py-2.5 text-center text-xs text-muted-foreground tabular-nums">
+                <td className="border-e px-2 py-2.5 text-center text-xs text-muted-foreground tabular-nums">
                   {totalKgRow != null ? (
                     <span className="text-foreground font-medium">
                       {formatNumber(totalKgRow, { maximumFractionDigits: 1 })} kg
@@ -167,7 +167,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                             onChange={(e) => m.setKgPrices((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}
                             onFocus={(e) => e.target.select()}
                             placeholder="0.000"
-                            className="h-7 text-right text-xs tabular-nums w-full"
+                            className="h-7 text-end text-xs tabular-nums w-full"
                             data-testid={`input-edit-v5-kgprice-${row.articleCode}`}
                           />
                         ) : (
@@ -177,7 +177,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                             onChange={(e) => m.setPrices((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}
                             onFocus={(e) => e.target.select()}
                             placeholder="0.00"
-                            className="h-7 text-right text-xs tabular-nums w-full"
+                            className="h-7 text-end text-xs tabular-nums w-full"
                             data-testid={`input-edit-v5-price-${row.articleCode}`}
                           />
                         )}
@@ -204,16 +204,16 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
         </tbody>
         <tfoot>
           <tr className="sticky bottom-0 z-20 border-t-2 bg-slate-100 text-xs font-semibold dark:bg-slate-800">
-            <td className="sticky left-0 z-10 border-r bg-slate-100 px-4 py-3 dark:bg-slate-800">
+            <td className="sticky start-0 z-10 border-e bg-slate-100 px-4 py-3 dark:bg-slate-800">
               <span className="text-foreground">Totals</span>
-              <span className="ml-1.5 font-normal text-muted-foreground">
+              <span className="ms-1.5 font-normal text-muted-foreground">
                 ({m.visibleRows.length} visible products)
               </span>
             </td>
-            <td className="border-r px-3 py-3 text-xs text-muted-foreground">Total</td>
+            <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
             <td
               className={cn(
-                "border-r px-2 py-3 text-center font-mono tabular-nums",
+                "border-e px-2 py-3 text-center font-mono tabular-nums",
                 m.visibleTotalBalance < 0
                   ? "text-destructive"
                   : m.visibleTotalBalance > 0
@@ -223,10 +223,10 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
             >
               {m.visibleTotalBalance > 0 ? `+${m.visibleTotalBalance}` : m.visibleTotalBalance}
             </td>
-            <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-foreground">
+            <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-foreground">
               {m.totalQty > 0 ? m.totalQty : <span className="text-muted-foreground/40">—</span>}
             </td>
-            <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
+            <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {m.totalKg > 0 ? (
                 <span className="text-foreground">
                   {formatNumber(m.totalKg, { maximumFractionDigits: 1 })} kg

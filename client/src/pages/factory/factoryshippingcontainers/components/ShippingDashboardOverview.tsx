@@ -98,7 +98,7 @@ export function ShippingDashboardOverview({
   return (
     <div className="space-y-3">
       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-50 via-slate-50 to-violet-50 p-3.5 dark:from-[hsl(var(--factory-hue)_63%_14%)] dark:via-[hsl(var(--factory-hue)_53%_13%)] dark:to-[hsl(var(--factory-hue)_49%_17%)] sm:p-4">
-        <div className="pointer-events-none absolute -right-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
+        <div className="pointer-events-none absolute -end-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20">
@@ -141,7 +141,7 @@ export function ShippingDashboardOverview({
                 onClick={onOpenInvoicing}
                 data-testid="button-shipping-open-invoicing"
               >
-                <ClipboardList className="mr-1.5 h-4 w-4" /> Add Order
+                <ClipboardList className="me-1.5 h-4 w-4" /> Add Order
               </Button>
             )}
           </div>

@@ -57,11 +57,11 @@ export default function ItemMarketAnalysis() {
           pendingLabel="Exporting..."
           data-testid="button-item-market-export-excel"
         >
-          {!m.isExporting && <Download className="mr-2 h-4 w-4" />}
+          {!m.isExporting && <Download className="me-2 h-4 w-4" />}
           Export Excel
         </ErpPendingButton>
         <Button variant="outline" size="sm" onClick={() => m.refetch()} disabled={m.isFetching}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${m.isFetching ? "animate-spin" : ""}`} />
+          <RefreshCw className={`me-2 h-4 w-4 ${m.isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </PageHeader>
@@ -130,7 +130,7 @@ export default function ItemMarketAnalysis() {
                 <button
                   type="button"
                   key={company.id}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
                   onClick={() => m.toggleCompany(company.id)}
                   data-testid={`option-item-market-company-${company.id}`}
                 >
@@ -152,13 +152,13 @@ export default function ItemMarketAnalysis() {
                     ? m.selectedStockGroupNames[0]
                     : `${m.selectedStockGroupNames.length} Stock Groups`}
               </span>
-              <ChevronDown className="ml-2 h-4 w-4 shrink-0" />
+              <ChevronDown className="ms-2 h-4 w-4 shrink-0" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-2" align="start">
             <button
               type="button"
-              className="mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+              className="mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
               onClick={() => {
                 m.setSelectedStockGroupNames([]);
                 m.setExpandedItemCode(null);
@@ -174,7 +174,7 @@ export default function ItemMarketAnalysis() {
                 <button
                   type="button"
                   key={groupName}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
                   onClick={() => m.toggleStockGroup(groupName)}
                   data-testid={`option-item-market-group-${groupName}`}
                 >
@@ -261,7 +261,7 @@ export default function ItemMarketAnalysis() {
         <div className="flex items-center gap-2 border-b px-4 py-3">
           <BarChart3 className="h-4 w-4 text-muted-foreground" />
           <div className="font-medium">Item performance</div>
-          <div className="ml-auto hidden text-xs text-muted-foreground lg:block">
+          <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
             {m.multiCompany
               ? "Items are matched by code · expand Companies to compare each company"
               : "Historical item performance for this company"}
@@ -269,14 +269,14 @@ export default function ItemMarketAnalysis() {
           <ErpPendingButton
             variant="outline"
             size="sm"
-            className="ml-auto shrink-0 lg:ml-0"
+            className="ms-auto shrink-0 lg:ms-0"
             onClick={m.handleExportExcel}
             disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
             pending={m.isExporting}
             pendingLabel="Exporting..."
             data-testid="button-item-market-export-excel-table"
           >
-            {!m.isExporting && <Download className="mr-2 h-4 w-4" />}
+            {!m.isExporting && <Download className="me-2 h-4 w-4" />}
             Export Excel
           </ErpPendingButton>
         </div>

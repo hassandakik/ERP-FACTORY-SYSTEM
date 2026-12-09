@@ -48,7 +48,7 @@ export function PosCartGrid({
       <div className="table-responsive">
         <div className={minWidthClassName}>
           <div className="flex bg-foreground/6 dark:bg-muted/40 border-b border-border sticky top-0 z-30">
-            <div className="w-8 sm:w-12 shrink-0 flex items-center justify-center border-r border-border/50 h-9 text-[11px] font-semibold text-muted-foreground">
+            <div className="w-8 sm:w-12 shrink-0 flex items-center justify-center border-e border-border/50 h-9 text-[11px] font-semibold text-muted-foreground">
               #
             </div>
             {columns.map((column) => (
@@ -56,7 +56,7 @@ export function PosCartGrid({
                 key={column.key}
                 className={cn(
                   column.width,
-                  "flex items-center px-1.5 sm:px-3 border-r border-border/50 h-9 text-[11px] font-semibold text-muted-foreground",
+                  "flex items-center px-1.5 sm:px-3 border-e border-border/50 h-9 text-[11px] font-semibold text-muted-foreground",
                   column.headerClassName
                 )}
               >
@@ -91,7 +91,7 @@ interface PosCartRowProps extends HTMLAttributes<HTMLDivElement> {
 export function PosCartRow({ index, className, children, ...rowProps }: PosCartRowProps) {
   return (
     <div className={cn("group flex border-b border-muted/50 hover-elevate", className)} {...rowProps}>
-      <div className="w-8 sm:w-12 shrink-0 self-stretch flex items-center justify-center border-r border-muted/50 min-h-9 text-xs text-muted-foreground">
+      <div className="w-8 sm:w-12 shrink-0 self-stretch flex items-center justify-center border-e border-muted/50 min-h-9 text-xs text-muted-foreground">
         {index + 1}
       </div>
       {children}
@@ -107,7 +107,7 @@ interface PosCartCellProps extends HTMLAttributes<HTMLDivElement> {
 /** One cell of a cart line, sized like its header column. */
 export function PosCartCell({ width, className, children, ...cellProps }: PosCartCellProps) {
   return (
-    <div className={cn(width, "border-r", className)} {...cellProps}>
+    <div className={cn(width, "border-e", className)} {...cellProps}>
       {children}
     </div>
   );
@@ -139,7 +139,7 @@ export function PosCartSummary({ itemCount, quantity, total }: PosCartSummaryPro
           {quantity.toFixed(2)}
         </span>
       </span>
-      <span className="text-sm ml-auto flex items-baseline gap-1">
+      <span className="text-sm ms-auto flex items-baseline gap-1">
         <span className="text-muted-foreground">{t("pos.posCartGrid.total")}</span>
         <span data-pos-grand-total="true" className="font-mono font-bold text-2xl" data-no-translate>
           {total}

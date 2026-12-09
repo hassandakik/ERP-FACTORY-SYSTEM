@@ -181,9 +181,9 @@ export function EditAccountDialog({
                 onClick={handleDeleteAccount}
                 data-testid="button-delete-account"
               >
-                <Trash2 className="w-4 h-4 mr-2" /> Delete
+                <Trash2 className="w-4 h-4 me-2" /> Delete
               </Button>
-              <div className="flex gap-2 ml-auto">
+              <div className="flex gap-2 ms-auto">
                 <Button
                   type="button"
                   variant="outline"

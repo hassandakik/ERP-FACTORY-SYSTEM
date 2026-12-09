@@ -117,7 +117,7 @@ export function RetailPhotoCamera({
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void capture()} disabled={!ready || capturing}>
-          <Camera className="mr-2 h-4 w-4" /> {t("retail.retailPhotoCamera.capturePhoto")}
+          <Camera className="me-2 h-4 w-4" /> {t("retail.retailPhotoCamera.capturePhoto")}
         </Button>
         <Button type="button" variant="outline" onClick={onFallback}>
           {t("retail.retailPhotoCamera.useDeviceCameraOrFile")}

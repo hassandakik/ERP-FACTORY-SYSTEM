@@ -169,7 +169,7 @@ export function FactoryStockQuerySalesPanel({
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate(`/factory/stock-query/${selected.id}`)}>
-              Full product history <ArrowRight className="ml-1.5 h-4 w-4" />
+              Full product history <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">

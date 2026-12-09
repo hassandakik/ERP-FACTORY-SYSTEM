@@ -154,12 +154,12 @@ export default function AccountingOpenItems() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left">
+                  <tr className="border-b text-start">
                     <th className="p-2">Due month</th>
                     <th className="p-2">Due date</th>
-                    <th className="p-2 text-right">Expected</th>
-                    <th className="p-2 text-right">Paid</th>
-                    <th className="p-2 text-right">Unpaid</th>
+                    <th className="p-2 text-end">Expected</th>
+                    <th className="p-2 text-end">Paid</th>
+                    <th className="p-2 text-end">Unpaid</th>
                     <th className="p-2">Status</th>
                   </tr>
                 </thead>
@@ -170,9 +170,9 @@ export default function AccountingOpenItems() {
                         {row.year}-{String(row.month).padStart(2, "0")}
                       </td>
                       <td className="p-2">{row.dueDate}</td>
-                      <td className="p-2 text-right tabular-nums">{row.expectedAmount}</td>
-                      <td className="p-2 text-right tabular-nums">{row.paidAmount}</td>
-                      <td className="p-2 text-right tabular-nums">{row.outstandingAmount}</td>
+                      <td className="p-2 text-end tabular-nums">{row.expectedAmount}</td>
+                      <td className="p-2 text-end tabular-nums">{row.paidAmount}</td>
+                      <td className="p-2 text-end tabular-nums">{row.outstandingAmount}</td>
                       <td className="p-2">{row.status}</td>
                     </tr>
                   ))}

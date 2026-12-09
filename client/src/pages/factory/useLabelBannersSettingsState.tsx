@@ -172,9 +172,9 @@ export function LabelBannersSettingsCardAddColorForm({
           data-testid="button-add-color-submit"
         >
           {addingColor ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
           ) : (
-            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            <Plus className="h-3.5 w-3.5 me-1.5" />
           )}
           {addingColor ? "Adding…" : "Add Color"}
         </Button>

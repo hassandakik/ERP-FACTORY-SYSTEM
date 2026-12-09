@@ -126,7 +126,7 @@ export function AnalyticsNetPositionReconciliation({
           {rows.map(row => (
             <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
               <TableCell className="text-sm">{row.label}</TableCell>
-              <TableCell className={`text-right font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}>
+              <TableCell className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}>
                 {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
               </TableCell>
             </TableRow>

@@ -24,7 +24,7 @@ export function RetailHistoryActions({ draft, submitted, submit, customer }: Ret
   return (
     <div className="flex flex-wrap gap-2">
       <Button onClick={() => submit({ ...draft })} data-testid="retail-history-search">
-        <Search className="mr-1 h-4 w-4" /> {t("retail.retailHistoryActions.search")}
+        <Search className="me-1 h-4 w-4" /> {t("retail.retailHistoryActions.search")}
       </Button>
       {canExport && (
         <ExportButton

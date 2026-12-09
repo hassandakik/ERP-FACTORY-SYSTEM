@@ -80,7 +80,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
                 footer={factory ? ["Total", total, null] : ["Total", total]}
                 data-testid="button-export-analytics-suppliers"
               />
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Net ledger balance</p>
                 <p className={`text-2xl font-bold font-mono tabular-nums ${balanceColor(total)}`}>
                   {ledgerAmount(total)}
@@ -105,19 +105,19 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
               <TableHeader>
                 <TableRow>
                   <TableHead>Supplier Name</TableHead>
-                  <TableHead className="text-right">Ledger Balance (USD)</TableHead>
-                  {factory && <TableHead className="text-right">Statement (USD equivalent)</TableHead>}
+                  <TableHead className="text-end">Ledger Balance (USD)</TableHead>
+                  {factory && <TableHead className="text-end">Statement (USD equivalent)</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id} data-testid={`analytics-supplier-${row.id}`}>
                     <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell className={`text-right font-mono tabular-nums ${balanceColor(row.balance)}`}>
+                    <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.balance)}`}>
                       {ledgerAmount(row.balance)}
                     </TableCell>
                     {factory && (
-                      <TableCell className={`text-right font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
+                      <TableCell className={`text-end font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
                         {row.statementBalance === null
                           ? "Unavailable"
                           : usd.format(-row.statementBalance || 0)}
@@ -129,7 +129,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
               <TableFooter>
                 <TableRow>
                   <TableCell className="font-semibold">Total</TableCell>
-                  <TableCell className={`text-right font-bold font-mono ${balanceColor(total)}`}>
+                  <TableCell className={`text-end font-bold font-mono ${balanceColor(total)}`}>
                     {ledgerAmount(total)}
                   </TableCell>
                   {factory && <TableCell />}

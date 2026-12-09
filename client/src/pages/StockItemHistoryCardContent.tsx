@@ -35,13 +35,13 @@ export function StockItemHistoryCardContent({
         >
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
-              <TableHead rowSpan={2} className="align-bottom border-r">
+              <TableHead rowSpan={2} className="align-bottom border-e">
                 Particulars
               </TableHead>
-              <TableHead colSpan={2} className="border-r text-center">
+              <TableHead colSpan={2} className="border-e text-center">
                 Inwards
               </TableHead>
-              <TableHead colSpan={2} className="border-r text-center">
+              <TableHead colSpan={2} className="border-e text-center">
                 Outwards
               </TableHead>
               <TableHead colSpan={2} className="text-center">
@@ -49,12 +49,12 @@ export function StockItemHistoryCardContent({
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="border-r text-right">Value</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="border-r text-right">Value</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Value</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="border-e text-end">Value</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="border-e text-end">Value</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Value</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -67,23 +67,23 @@ export function StockItemHistoryCardContent({
                   onClick={() => hasData && handleMonthClick(month.month)}
                   data-testid={`row-month-${month.month}`}
                 >
-                  <TableCell className="border-r font-medium">{month.monthName}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="border-e font-medium">{month.monthName}</TableCell>
+                  <TableCell className="text-end tabular-nums">
                     {month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : ""}
                   </TableCell>
-                  <TableCell className="border-r text-right tabular-nums">
+                  <TableCell className="border-e text-end tabular-nums">
                     {month.inwardValue > 0 ? formatAmount(month.inwardValue) : ""}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : ""}
                   </TableCell>
-                  <TableCell className="border-r text-right tabular-nums">
+                  <TableCell className="border-e text-end tabular-nums">
                     {month.outwardValue > 0 ? formatAmount(month.outwardValue) : ""}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="text-end font-medium tabular-nums">
                     {month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : ""}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="text-end font-medium tabular-nums">
                     {month.closingValue !== 0 ? formatAmount(month.closingValue) : ""}
                   </TableCell>
                 </TableRow>
@@ -91,23 +91,23 @@ export function StockItemHistoryCardContent({
             })}
 
             <TableRow className="bg-muted/50 font-bold">
-              <TableCell className="border-r">Grand Total</TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="border-e">Grand Total</TableCell>
+              <TableCell className="text-end tabular-nums">
                 {formatNumber(data?.grandTotal.inwardQty || 0, 0)}
               </TableCell>
-              <TableCell className="border-r text-right tabular-nums">
+              <TableCell className="border-e text-end tabular-nums">
                 {formatAmount(data?.grandTotal.inwardValue || 0)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="text-end tabular-nums">
                 {formatNumber(data?.grandTotal.outwardQty || 0, 0)}
               </TableCell>
-              <TableCell className="border-r text-right tabular-nums">
+              <TableCell className="border-e text-end tabular-nums">
                 {formatAmount(data?.grandTotal.outwardValue || 0)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="text-end tabular-nums">
                 {formatNumber(data?.grandTotal.closingQty || 0, 0)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="text-end tabular-nums">
                 {formatAmount(data?.grandTotal.closingValue || 0)}
               </TableCell>
             </TableRow>
@@ -129,7 +129,7 @@ export function StockItemHistoryCardContent({
                 <ResponsiveDataListHeader>
                   <ResponsiveDataListTitle>
                     {hasData ? (
-                      <button type="button" className="text-left hover:underline">
+                      <button type="button" className="text-start hover:underline">
                         {month.monthName}
                       </button>
                     ) : (

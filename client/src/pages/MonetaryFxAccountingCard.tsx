@@ -90,13 +90,13 @@ export function MonetaryFxAccountingCard({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left">
+                <tr className="border-b text-start">
                   <th className="p-2">Match / party</th>
                   <th className="p-2">Invoice / settlement</th>
-                  <th className="p-2 text-right">Native matched</th>
-                  <th className="p-2 text-right">Invoice basis USD</th>
-                  <th className="p-2 text-right">Settlement basis USD</th>
-                  <th className="p-2 text-right">Realized FX USD</th>
+                  <th className="p-2 text-end">Native matched</th>
+                  <th className="p-2 text-end">Invoice basis USD</th>
+                  <th className="p-2 text-end">Settlement basis USD</th>
+                  <th className="p-2 text-end">Realized FX USD</th>
                   <th className="p-2">Posting</th>
                 </tr>
               </thead>
@@ -113,12 +113,12 @@ export function MonetaryFxAccountingCard({
                       {item.chargeVoucher}
                       <div className="text-muted-foreground">{item.settlementVoucher}</div>
                     </td>
-                    <td className="p-2 text-right tabular-nums">
+                    <td className="p-2 text-end tabular-nums">
                       {item.nativeMatchedAmount} {item.nativeCurrency}
                     </td>
-                    <td className="p-2 text-right tabular-nums">{item.chargeHistoricalUsd}</td>
-                    <td className="p-2 text-right tabular-nums">{item.settlementHistoricalUsd}</td>
-                    <td className="p-2 text-right tabular-nums">{item.realizedGainUsd}</td>
+                    <td className="p-2 text-end tabular-nums">{item.chargeHistoricalUsd}</td>
+                    <td className="p-2 text-end tabular-nums">{item.settlementHistoricalUsd}</td>
+                    <td className="p-2 text-end tabular-nums">{item.realizedGainUsd}</td>
                     <td className="p-2">
                       <span>{item.status}</span>
                       {item.recognitionVoucherId && (

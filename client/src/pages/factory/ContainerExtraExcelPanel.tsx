@@ -80,7 +80,7 @@ export function ContainerExtraExcelPanel({ endpoint, products, prices, onImporte
         <Button size="sm" variant="outline" data-testid="button-download-container-extra-template"
           onClick={() => { void downloadContainerExtraTemplate().catch((cause) =>
             setError(cause instanceof Error ? cause.message : "Template download failed")); }}>
-          <Download className="mr-1.5 h-4 w-4" /> Download Template
+          <Download className="me-1.5 h-4 w-4" /> Download Template
         </Button>
       </div>
       <Input type="file" accept=".xlsx" disabled={busy} aria-label="Select additional items Excel workbook"
@@ -113,7 +113,7 @@ export function ContainerExtraExcelPanel({ endpoint, products, prices, onImporte
             <Button size="sm" variant="ghost" onClick={() => { setRows([]); setError(""); }}>Clear preview</Button>
             <Button size="sm" disabled={busy || !valid} data-testid="button-import-container-extras"
               onClick={() => { void submit(); }}>
-              {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}
+              {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Upload className="me-1.5 h-4 w-4" />}
               Import {rows.length} items
             </Button>
           </div>

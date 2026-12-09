@@ -60,7 +60,7 @@ export function DueDateCell({
   return (
     <button
       type="button"
-      className="flex items-center gap-1.5 group cursor-pointer text-left"
+      className="flex items-center gap-1.5 group cursor-pointer text-start"
       onClick={() => {
         setValue(row.dateToBePaid ?? "");
         setEditing(true);
@@ -70,7 +70,7 @@ export function DueDateCell({
       {row.dateToBePaid ? (
         <span className={cn("text-sm", isOverdue ? "text-destructive font-medium" : "text-foreground")}>
           {formatDate(row.dateToBePaid)}
-          {row.hasManualDueDate && <span className="ml-1 text-xs text-muted-foreground">(manual)</span>}
+          {row.hasManualDueDate && <span className="ms-1 text-xs text-muted-foreground">(manual)</span>}
         </span>
       ) : (
         <span className="text-xs text-muted-foreground/60 italic">set date</span>

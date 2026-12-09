@@ -87,14 +87,14 @@ export function FactoryEmployeeProfileCard({
             <div className="border-t pt-3 space-y-2">
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground text-xs">Code</span>
-                <span className="font-mono text-xs ml-auto" data-testid="text-employee-code">
+                <span className="font-mono text-xs ms-auto" data-testid="text-employee-code">
                   {employee.code}
                 </span>
               </div>
               {employee.phone && (
                 <div className="flex items-center gap-2 text-sm">
                   <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="text-xs ml-auto" data-testid="text-employee-phone">
+                  <span className="text-xs ms-auto" data-testid="text-employee-phone">
                     {employee.phone}
                   </span>
                 </div>
@@ -102,12 +102,12 @@ export function FactoryEmployeeProfileCard({
               {employee.joinDate && (
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="text-xs ml-auto">Joined {formatDate(employee.joinDate)}</span>
+                  <span className="text-xs ms-auto">Joined {formatDate(employee.joinDate)}</span>
                 </div>
               )}
               <div className="flex items-center gap-2 text-sm">
                 <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-                <span className="text-xs font-mono ml-auto">{fmt(employee.monthlySalary)} / mo</span>
+                <span className="text-xs font-mono ms-auto">{fmt(employee.monthlySalary)} / mo</span>
               </div>
             </div>
 
@@ -154,7 +154,7 @@ export function FactoryEmployeeProfileCard({
                   }}
                   data-testid="button-edit-employee"
                 >
-                  <Pencil className="h-3.5 w-3.5 mr-2" />
+                  <Pencil className="h-3.5 w-3.5 me-2" />
                   Edit
                 </Button>
                 {isDeveloper && (
@@ -166,9 +166,9 @@ export function FactoryEmployeeProfileCard({
                     data-testid="button-recalculate-balance"
                   >
                     {recalcMutation.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 me-2 animate-spin" />
                     ) : (
-                      <RefreshCw className="h-3.5 w-3.5 mr-2" />
+                      <RefreshCw className="h-3.5 w-3.5 me-2" />
                     )}
                     Recalculate
                   </Button>

@@ -47,13 +47,13 @@ export function AgentStatementTransactionsTable({
             <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               Particulars
             </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[130px]">
+            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-end w-[130px]">
               Debit
             </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[130px]">
+            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-end w-[130px]">
               Credit
             </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-right w-[145px]">
+            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-end w-[145px]">
               Balance
             </TableHead>
           </TableRow>
@@ -67,7 +67,7 @@ export function AgentStatementTransactionsTable({
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
               Opening Balance
             </TableCell>
-            <TableCell className="py-3 text-right font-mono text-sm text-foreground">
+            <TableCell className="py-3 text-end font-mono text-sm text-foreground">
               {selectedAccount.type === "supplier"
                 ? openingBalance < 0
                   ? formatAmount(Math.abs(openingBalance))
@@ -76,7 +76,7 @@ export function AgentStatementTransactionsTable({
                   ? formatAmount(openingBalance)
                   : "—"}
             </TableCell>
-            <TableCell className="py-3 text-right font-mono text-sm text-foreground">
+            <TableCell className="py-3 text-end font-mono text-sm text-foreground">
               {selectedAccount.type === "supplier"
                 ? openingBalance > 0
                   ? formatAmount(openingBalance)
@@ -85,7 +85,7 @@ export function AgentStatementTransactionsTable({
                   ? formatAmount(Math.abs(openingBalance))
                   : "—"}
             </TableCell>
-            <TableCell className="py-3 text-right font-mono text-sm font-semibold">
+            <TableCell className="py-3 text-end font-mono text-sm font-semibold">
               {formatAmount(Math.abs(openingBalance))}{" "}
               <span className="text-xs font-normal text-muted-foreground">{openingSide}</span>
             </TableCell>
@@ -127,21 +127,21 @@ export function AgentStatementTransactionsTable({
                       </p>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 text-right font-mono text-sm">
+                  <TableCell className="py-3 text-end font-mono text-sm">
                     {v.totalDebit > 0 ? (
                       <span className="text-foreground font-medium">{formatAmount(v.totalDebit)}</span>
                     ) : (
                       <span className="text-muted-foreground/40">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 text-right font-mono text-sm">
+                  <TableCell className="py-3 text-end font-mono text-sm">
                     {v.totalCredit > 0 ? (
                       <span className="text-foreground font-medium">{formatAmount(v.totalCredit)}</span>
                     ) : (
                       <span className="text-muted-foreground/40">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="py-3 text-right font-mono text-sm font-semibold">
+                  <TableCell className="py-3 text-end font-mono text-sm font-semibold">
                     {formatAmount(Math.abs(bal))}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       {balanceSideLabel(bal, selectedAccount.type)}
@@ -161,13 +161,13 @@ export function AgentStatementTransactionsTable({
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Closing Balance
               </TableCell>
-              <TableCell className="py-3 text-right font-mono text-sm font-semibold text-foreground">
+              <TableCell className="py-3 text-end font-mono text-sm font-semibold text-foreground">
                 {formatAmount(periodDebit)}
               </TableCell>
-              <TableCell className="py-3 text-right font-mono text-sm font-semibold text-foreground">
+              <TableCell className="py-3 text-end font-mono text-sm font-semibold text-foreground">
                 {formatAmount(periodCredit)}
               </TableCell>
-              <TableCell className={`py-3 text-right font-mono text-sm font-bold ${drCrClass(closingSide)}`}>
+              <TableCell className={`py-3 text-end font-mono text-sm font-bold ${drCrClass(closingSide)}`}>
                 {formatAmount(Math.abs(closingBalance))}{" "}
                 <span className={`text-xs font-normal ${drCrClass(closingSide)}`}>{closingSide}</span>
               </TableCell>

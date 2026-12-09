@@ -57,8 +57,8 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
           <button key={id} type="button" onClick={() => model.toggleCompanySelection(Number(id))}
             aria-pressed={selected} aria-label={`Filter transactions for ${row.name}`}
             data-testid={`card-company-summary-${id}`}
-            className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-slate-950" : ""}`}>
-            <div aria-hidden="true" className="absolute -bottom-14 -left-5 h-28 w-40 rounded-full bg-current opacity-[0.06] blur-2xl" />
+            className={`relative flex min-h-[106px] w-full items-center gap-3 overflow-hidden rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 ${COMPANY_STYLES[index % COMPANY_STYLES.length]} ${selected ? "ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-slate-950" : ""}`}>
+            <div aria-hidden="true" className="absolute -bottom-14 -start-5 h-28 w-40 rounded-full bg-current opacity-[0.06] blur-2xl" />
             <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/75 shadow-sm dark:bg-white/10">
               <Building2 className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -73,7 +73,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
                 {row.usdDr <= 0 && row.cfaDr <= 0 && <span>Company activity</span>}
               </div>
             </div>
-            <div className="relative shrink-0 border-l border-current/20 pl-3 text-center">
+            <div className="relative shrink-0 border-s border-current/20 ps-3 text-center">
               <div className="text-xl font-extrabold leading-none tabular-nums">{row.count.toLocaleString()}</div>
               <div className="mt-1 text-[10px] font-medium text-slate-600 dark:text-slate-300">Transactions</div>
             </div>

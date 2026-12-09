@@ -121,7 +121,7 @@ export function PosMobileCartLines({
                       min={0}
                       value={row.rate || ""}
                       onChange={(event) => updateRow(actualIndex, "rate", event.target.value)}
-                      className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-right text-base font-mono tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
+                      className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-end text-base font-mono tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
                       data-testid={`input-mobile-rate-${actualIndex}`}
                     />
                   </div>

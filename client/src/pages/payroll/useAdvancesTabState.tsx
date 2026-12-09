@@ -244,9 +244,9 @@ export function AdvancesTabSection({
       </Select>
 
       {canCreateAdvance && (
-        <div className="ml-auto flex gap-2">
+        <div className="ms-auto flex gap-2">
           <Button onClick={() => setAdvanceDialogOpen(true)} data-testid="button-create-advance">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Advance
           </Button>
         </div>

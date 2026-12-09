@@ -70,7 +70,7 @@ export function ImportModeChooser({
         onClick={() => downloadTemplate(templateType)}
         data-testid={`button-template-${templateType}`}
       >
-        <Download className="h-4 w-4 mr-2" /> Download CSV Template
+        <Download className="h-4 w-4 me-2" /> Download CSV Template
       </Button>
     </div>
   );

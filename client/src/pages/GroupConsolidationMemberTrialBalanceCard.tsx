@@ -36,14 +36,14 @@ export function GroupConsolidationMemberTrialBalanceCard({
         <div className="max-h-[650px] overflow-auto">
           <Table className="w-full text-sm">
             <TableHeader>
-              <TableRow className="border-b text-left">
+              <TableRow className="border-b text-start">
                 <TableHead className="p-2">Company</TableHead>
                 <TableHead className="p-2">Account</TableHead>
                 <TableHead className="p-2">Class</TableHead>
-                <TableHead className="p-2 text-right">Booked USD</TableHead>
-                <TableHead className="p-2 text-right">Period movement</TableHead>
-                <TableHead className="p-2 text-right">Elimination</TableHead>
-                <TableHead className="p-2 text-right">Adjusted USD</TableHead>
+                <TableHead className="p-2 text-end">Booked USD</TableHead>
+                <TableHead className="p-2 text-end">Period movement</TableHead>
+                <TableHead className="p-2 text-end">Elimination</TableHead>
+                <TableHead className="p-2 text-end">Adjusted USD</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -60,10 +60,10 @@ export function GroupConsolidationMemberTrialBalanceCard({
                     )}
                   </TableCell>
                   <TableCell className="p-2">{r.financialClass}</TableCell>
-                  <TableCell className="p-2 text-right tabular-nums">{r.bookedUsd}</TableCell>
-                  <TableCell className="p-2 text-right tabular-nums">{r.periodMovementUsd}</TableCell>
-                  <TableCell className="p-2 text-right tabular-nums">{r.eliminationUsd}</TableCell>
-                  <TableCell className="p-2 text-right tabular-nums">{r.adjustedUsd}</TableCell>
+                  <TableCell className="p-2 text-end tabular-nums">{r.bookedUsd}</TableCell>
+                  <TableCell className="p-2 text-end tabular-nums">{r.periodMovementUsd}</TableCell>
+                  <TableCell className="p-2 text-end tabular-nums">{r.eliminationUsd}</TableCell>
+                  <TableCell className="p-2 text-end tabular-nums">{r.adjustedUsd}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

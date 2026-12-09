@@ -166,11 +166,11 @@ export function appendDaybookDateSeparator(
     }, 0);
     tableRows.push(
       <TableRow key={`date-sep-${rowDate}`} className="bg-muted/40 pointer-events-none select-none">
-        <TableCell colSpan={hideAmounts ? 4 : 5} className="sticky left-0 bg-inherit z-10 py-1.5">
+        <TableCell colSpan={hideAmounts ? 4 : 5} className="sticky start-0 bg-inherit z-10 py-1.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {formatDisplayDate(parseISO(rowDate))}
-              <span className="ml-2 font-normal normal-case text-muted-foreground/70">
+              <span className="ms-2 font-normal normal-case text-muted-foreground/70">
                 ({dayRows.length} {dayRows.length === 1 ? "entry" : "entries"})
               </span>
             </span>

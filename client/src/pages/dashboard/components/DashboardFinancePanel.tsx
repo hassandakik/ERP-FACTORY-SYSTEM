@@ -54,7 +54,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
       {/* ── Net Position Breakdown ── */}
       <Card className="p-4 sm:p-6">
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-base font-semibold pl-3 border-l-[3px] border-primary">Net Position Breakdown</h3>
+          <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
           <button
             onClick={() =>
               setLocation(
@@ -69,7 +69,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
             data-testid="button-net-position-detail"
           >
             Full Breakdown
-            <ChevronRight className="h-3 w-3" />
+            <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
           </button>
         </div>
 

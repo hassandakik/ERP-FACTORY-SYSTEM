@@ -230,7 +230,7 @@ export default function FiscalCloseReview() {
             <div className="max-h-[540px] overflow-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left">
+                  <tr className="border-b text-start">
                     <th className="p-2">Timestamp</th>
                     <th className="p-2">Action</th>
                     <th className="p-2">Source</th>

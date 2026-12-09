@@ -72,7 +72,7 @@ export function FactoryNetPositionDetailsContent({
             data-testid="button-date-prev"
             title="Previous day"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
           <div className="flex items-center gap-1.5 px-1">
             <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
@@ -96,7 +96,7 @@ export function FactoryNetPositionDetailsContent({
             data-testid="button-date-next"
             title="Next day"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
         </div>
         {!isToday && (
@@ -115,7 +115,7 @@ export function FactoryNetPositionDetailsContent({
           disabled={isFetching}
           data-testid="button-refresh"
         >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>

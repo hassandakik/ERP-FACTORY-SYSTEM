@@ -73,7 +73,7 @@ export function StockGroupItemsView({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-24 h-52 w-72 rounded-full bg-violet-400/10 blur-3xl dark:bg-violet-500/20"
+          className="pointer-events-none absolute -end-10 -top-24 h-52 w-72 rounded-full bg-violet-400/10 blur-3xl dark:bg-violet-500/20"
         />
         <div className="relative flex flex-wrap items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-violet-300/40 bg-violet-500/10 text-violet-700 shadow-sm dark:border-violet-400/25 dark:bg-violet-400/20 dark:text-violet-200">
@@ -95,7 +95,7 @@ export function StockGroupItemsView({
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-9 gap-1.5 rounded-xl border-rose-300/60 bg-background/70 text-rose-700 shadow-sm hover:bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-300 dark:hover:bg-rose-950/50"
+              className="ms-auto h-9 gap-1.5 rounded-xl border-rose-300/60 bg-background/70 text-rose-700 shadow-sm hover:bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-300 dark:hover:bg-rose-950/50"
               onClick={() => setArchiveDialogOpen(true)}
               data-testid="button-archive-group"
             >

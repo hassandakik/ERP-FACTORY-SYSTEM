@@ -37,9 +37,9 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
             data-testid="button-oc-currency-preview"
           >
             {ocPreviewMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Search className="h-4 w-4 mr-2" />
+              <Search className="h-4 w-4 me-2" />
             )}
             Preview
           </Button>
@@ -50,9 +50,9 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
               data-testid="button-oc-currency-apply"
             >
               {ocFixMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               ) : (
-                <DollarSign className="h-4 w-4 mr-2" />
+                <DollarSign className="h-4 w-4 me-2" />
               )}
               Apply Fix — Re-post as USD ({ocPreview.length} container{ocPreview.length !== 1 ? "s" : ""})
             </Button>
@@ -75,7 +75,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
                   <TableRow>
                     <TableHead>Container</TableHead>
                     <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-end">Amount</TableHead>
                     <TableHead className="text-center">Current Currency</TableHead>
                     <TableHead className="text-center">Will Become</TableHead>
                   </TableRow>
@@ -93,7 +93,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
                           </TableCell>
                         )}
                         <TableCell className="text-muted-foreground">{charge.description}</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatNumber(parseFloat(charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="text-center">

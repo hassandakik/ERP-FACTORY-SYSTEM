@@ -106,7 +106,7 @@ function V5MobileProformaActions({
         data-testid={`button-v5-mobile-add-containers-${proforma.proformaId}`}
         onClick={() => model.openAddContainers(proforma.proformaId, proforma.proformaName, proforma.containerCount)}
       >
-        <Plus className="h-3.5 w-3.5 mr-1" />
+        <Plus className="h-3.5 w-3.5 me-1" />
         Add Containers
       </Button>
       <Button
@@ -115,7 +115,7 @@ function V5MobileProformaActions({
         data-testid={`button-v5-mobile-link-container-${proforma.proformaId}`}
         onClick={linkExisting}
       >
-        <Link2 className="h-3.5 w-3.5 mr-1" />
+        <Link2 className="h-3.5 w-3.5 me-1" />
         Link Existing
       </Button>
       <Button
@@ -124,7 +124,7 @@ function V5MobileProformaActions({
         data-testid={`button-v5-mobile-edit-proforma-${proforma.proformaId}`}
         onClick={() => navigate(`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`)}
       >
-        <Pencil className="h-3.5 w-3.5 mr-1" />
+        <Pencil className="h-3.5 w-3.5 me-1" />
         Edit Proforma
       </Button>
       {hasEditableDraft && (
@@ -134,7 +134,7 @@ function V5MobileProformaActions({
           data-testid={`button-v5-mobile-edit-draft-${proforma.proformaId}`}
           onClick={() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)}
         >
-          <Pencil className="h-3.5 w-3.5 mr-1" />
+          <Pencil className="h-3.5 w-3.5 me-1" />
           Edit Draft Qty
         </Button>
       )}
@@ -146,8 +146,8 @@ function V5MobileContainerProgress({ container }: { container: OpenContainer }) 
   return (
     <span className="tabular-nums">
       {container.loadedQty}/{container.expectedQty}
-      {container.remainingQty > 0 && <span className="ml-1 text-amber-500">-{container.remainingQty}</span>}
-      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ml-1 text-green-500">✓</span>}
+      {container.remainingQty > 0 && <span className="ms-1 text-amber-500">-{container.remainingQty}</span>}
+      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ms-1 text-green-500">✓</span>}
     </span>
   );
 }
@@ -259,7 +259,7 @@ export function V5MobileArticleCard({
             <span>
               {visibleProformas.length} proforma{visibleProformas.length !== 1 ? "s" : ""}
             </span>
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           </Button>
         )}
         {isExpanded && (

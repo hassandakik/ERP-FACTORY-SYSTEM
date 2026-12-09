@@ -31,13 +31,13 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
             <Table>
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead className="pl-4">Container</TableHead>
+                  <TableHead className="ps-4">Container</TableHead>
                   <TableHead>Supplier</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Debits</TableHead>
-                  <TableHead className="text-right">Credits</TableHead>
-                  <TableHead className="text-right">Diff</TableHead>
-                  <TableHead className="text-right pr-4">Entries</TableHead>
+                  <TableHead className="text-end">Total</TableHead>
+                  <TableHead className="text-end">Debits</TableHead>
+                  <TableHead className="text-end">Credits</TableHead>
+                  <TableHead className="text-end">Diff</TableHead>
+                  <TableHead className="text-end pe-4">Entries</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -47,23 +47,21 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
                     className={container.hasDiscrepancy ? "bg-red-50 dark:bg-red-950/30" : ""}
                     data-testid={`container-row-${container.containerId}`}
                   >
-                    <TableCell className="font-medium text-sm pl-4">{container.containerNumber}</TableCell>
+                    <TableCell className="font-medium text-sm ps-4">{container.containerNumber}</TableCell>
                     <TableCell className="text-sm">{container.supplierName}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {m.formatAmount(container.grandTotal)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">{m.formatAmount(container.grandTotal)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">
                       {m.formatAmount(container.voucherDebits)}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">
                       {m.formatAmount(container.voucherCredits)}
                     </TableCell>
                     <TableCell
-                      className={`text-right font-mono text-sm ${container.hasDiscrepancy ? "text-destructive font-bold" : ""}`}
+                      className={`text-end font-mono text-sm ${container.hasDiscrepancy ? "text-destructive font-bold" : ""}`}
                     >
                       {m.formatAmount(container.difference)}
                     </TableCell>
-                    <TableCell className="text-right text-sm pr-4">{container.voucherCount}</TableCell>
+                    <TableCell className="text-end text-sm pe-4">{container.voucherCount}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

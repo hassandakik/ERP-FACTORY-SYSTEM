@@ -77,7 +77,7 @@ function IndividualAccessActions({ state }: { state: IndividualAccessState }) {
           disabled={state.changeCount === 0 || busy}
           data-testid="button-save-individual-access"
         >
-          {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          {busy && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
           {busy ? tr("saving") : tr("save")}
         </Button>
         <Button
@@ -165,13 +165,13 @@ export function IndividualAccessCard({ userId }: { userId: string | undefined })
                 <UserCog className="h-4 w-4" />
                 {state.tr("title")}
                 {state.activeCount > 0 && (
-                  <Badge variant="secondary" className="ml-1 text-xs font-normal">
+                  <Badge variant="secondary" className="ms-1 text-xs font-normal">
                     {state.activeCount} {state.tr("activeCount")}
                   </Badge>
                 )}
               </CardTitle>
               <div className="text-muted-foreground">
-                {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
               </div>
             </div>
           </CardHeader>

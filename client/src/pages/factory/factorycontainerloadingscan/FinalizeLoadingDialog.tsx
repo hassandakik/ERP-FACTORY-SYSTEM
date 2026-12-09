@@ -21,10 +21,10 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
             <TableHead>
               {model.tr("article")} / {model.tr("product")}
             </TableHead>
-            <TableHead className="text-right">{model.tr("proforma")}</TableHead>
-            <TableHead className="text-right">{model.tr("loadedKpi")}</TableHead>
-            <TableHead className="text-right">{model.tr("remaining")}</TableHead>
-            <TableHead className="text-right">{model.tr("status")}</TableHead>
+            <TableHead className="text-end">{model.tr("proforma")}</TableHead>
+            <TableHead className="text-end">{model.tr("loadedKpi")}</TableHead>
+            <TableHead className="text-end">{model.tr("remaining")}</TableHead>
+            <TableHead className="text-end">{model.tr("status")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -45,10 +45,10 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
                   <div className="font-mono text-xs">{line.articleCode}</div>
                   <div className="text-muted-foreground text-xs">{line.productName}</div>
                 </TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.quantity}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.totalLoaded}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.remaining}</TableCell>
-                <TableCell className="text-right text-sm">
+                <TableCell className="text-end font-mono text-sm">{line.quantity}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{line.totalLoaded}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{line.remaining}</TableCell>
+                <TableCell className="text-end text-sm">
                   {line.status === "fulfilled" && (
                     <span className="text-green-600 dark:text-green-400 font-semibold">{model.tr("loaded")}</span>
                   )}
@@ -85,10 +85,10 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
                 )}
                 <div className="text-muted-foreground text-xs">{model.tr("notOnProformaAllowed")}</div>
               </TableCell>
-              <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-right font-mono text-sm font-semibold">{loadedByArticle[code]}</TableCell>
-              <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-sm">
+              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+              <TableCell className="text-end font-mono text-sm font-semibold">{loadedByArticle[code]}</TableCell>
+              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+              <TableCell className="text-end text-sm">
                 <Badge variant="outline" className="text-xs text-muted-foreground">
                   {model.tr("notOnProformaAllowed")}
                 </Badge>
@@ -211,7 +211,7 @@ export function FinalizeLoadingDialog({ model }: { model: FactoryContainerLoadin
               disabled={finalizeMutation.isPending || !hasValidDate}
               data-testid="button-confirm-finalize"
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
+              <CheckCircle className="me-2 h-4 w-4" />
               {finalizeMutation.isPending ? model.tr("finalizing") : model.tr("finalizeOnly")}
             </Button>
             {hasRemaining && (

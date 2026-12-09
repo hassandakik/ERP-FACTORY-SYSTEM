@@ -59,7 +59,7 @@ export default function FactoryLoadingDispatchReport() {
         {query.isError && (
           <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30">
             {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
-            <Button size="sm" variant="outline" className="ml-2" onClick={() => void query.refetch()}>
+            <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
               Retry
             </Button>
           </div>
@@ -86,7 +86,7 @@ export default function FactoryLoadingDispatchReport() {
                     <p className="text-xs text-muted-foreground">{report.loading.companyName}</p>
                   </div>
                 </div>
-                <div className="text-right text-xs">
+                <div className="text-end text-xs">
                   <p className="font-semibold">
                     {report.source === "CLOSURE" ? "FROZEN CLOSURE RECORD" : "LIVE VERIFICATION"}
                   </p>
@@ -167,7 +167,7 @@ export default function FactoryLoadingDispatchReport() {
               </p>
               {report.audit.length > 0 ? (
                 <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-                  <table className="w-full min-w-[500px] text-left text-xs">
+                  <table className="w-full min-w-[500px] text-start text-xs">
                     <thead className="bg-slate-100 dark:bg-slate-800">
                       <tr>
                         <th className="px-2 py-2">Event</th>

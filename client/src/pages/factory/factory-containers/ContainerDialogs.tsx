@@ -72,7 +72,7 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
           </DialogHeader>
           <div className="py-2 space-y-2 text-sm text-muted-foreground">
             <p>For each selected container, all of the following will be permanently removed:</p>
-            <ul className="list-disc pl-5 space-y-1">
+            <ul className="list-disc ps-5 space-y-1">
               <li>Daybook / journal entries</li>
               <li>Vouchers and accounting entries</li>
               <li>FX allocation records</li>
@@ -159,7 +159,7 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
           </DialogHeader>
           <div className="py-2 space-y-2 text-sm text-muted-foreground">
             <p>The following offload data will be permanently removed:</p>
-            <ul className="list-disc pl-5 space-y-1">
+            <ul className="list-disc ps-5 space-y-1">
               <li>Raw stock entry from Raw Production</li>
               <li>Commission record and daybook entry</li>
               <li>Freight, other charges, and additional charge entries (fields cleared to zero)</li>
@@ -185,7 +185,7 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
               disabled={reverseOffloadMutation.isPending}
               data-testid="button-confirm-reverse-offload"
             >
-              <RotateCcw className="h-4 w-4 mr-2" />
+              <RotateCcw className="h-4 w-4 me-2" />
               {reverseOffloadMutation.isPending ? "Reversing..." : "Reverse Offload"}
             </Button>
           </DialogFooter>

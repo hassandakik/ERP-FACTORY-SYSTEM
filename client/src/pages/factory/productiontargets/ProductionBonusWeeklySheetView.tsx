@@ -167,7 +167,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                       <td
                         rowSpan={members.length}
                         data-testid={members.length > 1 ? `linked-period-total-${worker.workerId}` : undefined}
-                        className="border-b border-r border-border/40 p-1.5 align-middle"
+                        className="border-b border-e border-border/40 p-1.5 align-middle"
                       >
                         {members.length > 1 ? (
                           <div
@@ -178,10 +178,10 @@ export function ProductionBonusWeeklySheet(props: Props) {
                               <UsersRound className="h-4 w-4" aria-hidden="true" />
                               Linked team total · {members.length} workers
                             </div>
-                            <strong className="block text-right text-2xl font-bold tabular-nums">
+                            <strong className="block text-end text-2xl font-bold tabular-nums">
                               {teamPeriod.produced}
                             </strong>
-                            <span className="block text-right text-[11px] text-muted-foreground">
+                            <span className="block text-end text-[11px] text-muted-foreground">
                               {t("target")}: {teamPeriod.target} · +{teamPeriod.extra} {t("extra")}
                             </span>
                             <div
@@ -215,7 +215,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                             >
                               <BarChart3 className="h-5 w-5" aria-hidden="true" />
                             </span>
-                            <div className="text-right">
+                            <div className="text-end">
                               <strong className="block text-xl font-bold tabular-nums">{made}</strong>
                               <span className="whitespace-nowrap text-[11px] text-muted-foreground">
                                 {t("target")}: {target} · +{worker.extra} {t("extra")}
@@ -225,7 +225,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                         )}
                       </td>
                     )}
-                    <td className="border-b border-border/40 p-2 text-right align-middle tabular-nums">
+                    <td className="border-b border-border/40 p-2 text-end align-middle tabular-nums">
                       <strong
                         className={
                           "block whitespace-nowrap text-base font-bold " +

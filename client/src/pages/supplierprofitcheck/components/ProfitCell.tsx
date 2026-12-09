@@ -11,7 +11,7 @@ export function ProfitCell({ value, pct }: { value: number | null; pct: number |
   const positive = value >= 0;
   return (
     <div
-      className={`text-right font-semibold tabular-nums ${positive ? "text-emerald-500 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}`}
+      className={`text-end font-semibold tabular-nums ${positive ? "text-emerald-500 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}`}
     >
       <div className="text-sm">
         {value < 0 ? "-" : ""}${fmt(Math.abs(value))}

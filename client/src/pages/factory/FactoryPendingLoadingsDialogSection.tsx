@@ -40,14 +40,14 @@ export function FactoryPendingLoadingsListPendingLoadings({
               onClick={() => toggleCustomer(group.customerId)}
               aria-expanded={isExpanded}
               aria-label={(isExpanded ? "Collapse " : "Expand ") + group.customerName + " loadings"}
-              className="flex w-full flex-wrap items-center justify-between gap-2 bg-primary/5 px-4 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex w-full flex-wrap items-center justify-between gap-2 bg-primary/5 px-4 py-3 text-start transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               data-testid={"card-group-" + group.customerId}
             >
               <span className="flex min-w-0 flex-wrap items-center gap-2.5">
                 {isExpanded ? (
                   <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                 )}
                 <Users className="h-4 w-4 shrink-0 text-primary" />
                 <span className="font-bold tracking-tight" data-testid={"text-group-customer-" + group.customerId}>
@@ -131,7 +131,7 @@ export function FactoryPendingLoadingsDialogSection({
               <button
                 type="button"
                 onClick={() => setSelectedProformaId(null)}
-                className={`w-full text-left rounded-md border p-3 transition-colors ${
+                className={`w-full text-start rounded-md border p-3 transition-colors ${
                   selectedProformaId === null ? "border-primary bg-primary/5" : "border-border hover-elevate"
                 }`}
                 data-testid="option-no-proforma"
@@ -147,7 +147,7 @@ export function FactoryPendingLoadingsDialogSection({
                   key={p.id}
                   type="button"
                   onClick={() => setSelectedProformaId(p.id)}
-                  className={`w-full text-left rounded-md border p-3 transition-colors ${
+                  className={`w-full text-start rounded-md border p-3 transition-colors ${
                     selectedProformaId === p.id ? "border-primary bg-primary/5" : "border-border hover-elevate"
                   }`}
                   data-testid={`option-proforma-${p.id}`}

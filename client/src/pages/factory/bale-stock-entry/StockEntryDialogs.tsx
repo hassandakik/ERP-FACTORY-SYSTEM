@@ -61,7 +61,7 @@ export function ConfirmStockEntryDialog({
             print for each bale.
           </DialogDescription>
         </DialogHeader>
-        <div className="text-sm space-y-3 overflow-y-auto flex-1 pr-1">
+        <div className="text-sm space-y-3 overflow-y-auto flex-1 pe-1">
           {entryDate !== toIsoLocalDate(new Date()) && (
             <div className="flex items-center gap-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-amber-800 dark:text-amber-200 text-xs">
               <CalendarDays className="h-3.5 w-3.5 shrink-0" />
@@ -75,8 +75,8 @@ export function ConfirmStockEntryDialog({
               <TableRow>
                 <TableHead>Product</TableHead>
                 <TableHead className="text-center">Qty</TableHead>
-                <TableHead className="text-right">Wt/Bale</TableHead>
-                <TableHead className="text-right">Total KG</TableHead>
+                <TableHead className="text-end">Wt/Bale</TableHead>
+                <TableHead className="text-end">Total KG</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -89,8 +89,8 @@ export function ConfirmStockEntryDialog({
                     </div>
                   </TableCell>
                   <TableCell className="text-center font-medium">{item.qty}</TableCell>
-                  <TableCell className="text-right">{formatNumber(item.weightPerBaleKg)} kg</TableCell>
-                  <TableCell className="text-right font-medium">
+                  <TableCell className="text-end">{formatNumber(item.weightPerBaleKg)} kg</TableCell>
+                  <TableCell className="text-end font-medium">
                     {formatNumber(item.qty * item.weightPerBaleKg)} kg
                   </TableCell>
                 </TableRow>
@@ -117,7 +117,7 @@ export function ConfirmStockEntryDialog({
             Cancel
           </Button>
           <Button onClick={onConfirm} disabled={isPending} data-testid="button-dialog-confirm-entry">
-            <Printer className="h-4 w-4 mr-2" />
+            <Printer className="h-4 w-4 me-2" />
             {isPending ? "Processing..." : "Enter Stock & Print"}
           </Button>
         </DialogFooter>

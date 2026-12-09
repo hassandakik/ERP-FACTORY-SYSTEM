@@ -60,9 +60,9 @@ export function TicketCaseHistory({
       <h3 className="font-semibold">{t("tickets.ticketConversationPanels.caseHistory")}</h3>
       <ol className="mt-3 space-y-2 text-sm">
         {events?.map((event) => (
-          <li key={event.id} className="rounded-md border-l-2 pl-3">
+          <li key={event.id} className="rounded-md border-s-2 ps-3">
             <span className="font-medium">{event.eventType.replaceAll("_", " ")}</span>
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="ms-2 text-xs text-muted-foreground">
               {userNames.get(event.actorId) ?? "Employee"} · {new Date(event.createdAt).toLocaleString()}
             </span>
             {event.reason && <p className="mt-1 whitespace-pre-wrap break-words text-xs">{event.reason}</p>}

@@ -67,7 +67,7 @@ export default function FactoryDispatchBatchScan() {
           variant="outline"
           onClick={() => navigate(batchId ? `/factory/dispatch-batches/${batchId}` : "/factory/dispatch-batches")}
         >
-          <ArrowLeft className="w-4 h-4 mr-1" /> Back
+          <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> Back
         </Button>
       </div>
     );
@@ -99,7 +99,7 @@ export default function FactoryDispatchBatchScan() {
     <div className="flex h-full min-w-0 flex-col" data-testid="factory-dispatch-batch-scan-page">
       <div className="flex flex-wrap items-start gap-2 border-b px-3 py-3 sm:items-center sm:gap-3 sm:px-4">
         <Button {...BACK_BUTTON} onClick={() => navigate(`/factory/dispatch-batches/${batchId}`)}>
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 rtl:-scale-x-100" />
         </Button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -132,7 +132,7 @@ export default function FactoryDispatchBatchScan() {
             className="w-full sm:w-auto"
             data-testid="button-dispatch-ride"
           >
-            <Truck className="w-4 h-4 mr-1.5" /> Mark Dispatched
+            <Truck className="w-4 h-4 me-1.5" /> Mark Dispatched
           </Button>
         )}
       </div>

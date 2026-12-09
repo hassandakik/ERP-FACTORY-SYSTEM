@@ -66,7 +66,7 @@ export function ReconcileOTWNamesCard() {
           disabled={running}
           data-testid="button-reconcile-otw-names"
         >
-          {running ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RotateCcw className="h-4 w-4 mr-2" />}
+          {running ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RotateCcw className="h-4 w-4 me-2" />}
           {running ? "Reconciling…" : "Run Reconcile"}
         </Button>
       </CardContent>

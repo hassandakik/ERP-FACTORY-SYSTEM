@@ -61,7 +61,7 @@ export default function FactoryDispatchBatchDetail() {
           <AlertTriangle className="w-8 h-8" />
           <p>{bd.error?.message || "Failed to load dispatch batch"}</p>
           <Button variant="outline" onClick={() => bd.navigate("/factory/dispatch-batches")}>
-            <ArrowLeft className="w-4 h-4 mr-1" /> Back to list
+            <ArrowLeft className="w-4 h-4 me-1 rtl:-scale-x-100" /> Back to list
           </Button>
         </div>
       </div>
@@ -86,11 +86,11 @@ export default function FactoryDispatchBatchDetail() {
             <>
               {view.canChangeBatch && (
                 <Button variant="outline" onClick={() => bd.setAddRideOpen(true)} data-testid="button-add-truck-ride">
-                  <Plus className="w-4 h-4 mr-1" /> Add Truck Ride
+                  <Plus className="w-4 h-4 me-1" /> Add Truck Ride
                 </Button>
               )}
               <Button variant="outline" onClick={() => bd.setPreviewOpen(true)} data-testid="button-preview-invoice">
-                <Eye className="w-4 h-4 mr-1" /> Preview Invoice
+                <Eye className="w-4 h-4 me-1" /> Preview Invoice
               </Button>
               {view.canChangeBatch && (
                 <Button
@@ -110,7 +110,7 @@ export default function FactoryDispatchBatchDetail() {
               onClick={() => bd.navigate(`/factory/sales/invoices/${finalInvoice.id}`)}
               data-testid="button-view-invoice"
             >
-              <ExternalLink className="w-4 h-4 mr-1" /> View Invoice {finalInvoice.invoiceNumber}
+              <ExternalLink className="w-4 h-4 me-1" /> View Invoice {finalInvoice.invoiceNumber}
             </Button>
           )}
         </div>
@@ -123,7 +123,7 @@ export default function FactoryDispatchBatchDetail() {
         <Card className="mx-4 mb-4">
           <CardContent className="pt-3 pb-3">
             <button
-              className="flex items-center gap-2 w-full text-sm font-medium text-left"
+              className="flex items-center gap-2 w-full text-sm font-medium text-start"
               onClick={() => bd.setShowBales((v) => !v)}
               data-testid="button-toggle-bales"
             >
@@ -137,12 +137,12 @@ export default function FactoryDispatchBatchDetail() {
                     0
                   );
                   return (
-                    <span className="text-xs text-muted-foreground font-normal ml-1">
+                    <span className="text-xs text-muted-foreground font-normal ms-1">
                       ({tb} bales · {fmt(tw)} kg)
                     </span>
                   );
                 })()}
-              <span className="ml-auto text-muted-foreground">
+              <span className="ms-auto text-muted-foreground">
                 {bd.showBales ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </span>
             </button>

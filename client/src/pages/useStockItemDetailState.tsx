@@ -212,22 +212,20 @@ export function StockItemDetailCardSection({
               <TableHeader className="sticky top-0 bg-background">
                 <TableRow>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Avg Rate</TableHead>
-                  <TableHead className="text-right">Total Value</TableHead>
+                  <TableHead className="text-end">Quantity</TableHead>
+                  <TableHead className="text-end">Avg Rate</TableHead>
+                  <TableHead className="text-end">Total Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredInventoryLocations.map((location) => (
                   <TableRow key={location.locationId}>
                     <TableCell className="text-sm">{location.locationName}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {formatSmartNumber(location.quantity)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">{formatSmartNumber(location.quantity)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">
                       {formatAmount(parseFloat(location.averageRate))}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">
                       {formatAmount(parseFloat(location.totalValue))}
                     </TableCell>
                   </TableRow>
@@ -236,7 +234,7 @@ export function StockItemDetailCardSection({
               <TableFooter>
                 <TableRow className="font-semibold">
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatSmartNumber(
                       filteredInventoryLocations.reduce(
                         (sum, location) => sum + parseFloat(location.quantity || "0"),
@@ -245,7 +243,7 @@ export function StockItemDetailCardSection({
                     )}
                   </TableCell>
                   <TableCell />
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatAmount(
                       filteredInventoryLocations.reduce(
                         (sum, location) => sum + parseFloat(location.totalValue || "0"),

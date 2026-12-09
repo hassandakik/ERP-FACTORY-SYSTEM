@@ -35,7 +35,7 @@ export function MultiSelectPopover({
           )}
         </div>
         <ScrollArea className="h-56">
-          <div className="space-y-1 pr-2">
+          <div className="space-y-1 pe-2">
             {items.map((item) => (
               <label
                 key={item.id}

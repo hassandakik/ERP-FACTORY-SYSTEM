@@ -89,7 +89,7 @@ export const periodQuery = (productId: number, months: string) => {
 export function DrilldownBack({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <Button type="button" variant="outline" size="sm" onClick={onClick} className="gap-2">
-      <ArrowLeft className="h-4 w-4" /> {label}
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {label}
     </Button>
   );
 }

@@ -22,11 +22,11 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                 <TableHead>Date</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Avg Rate</TableHead>
-                <TableHead className="text-right">Value</TableHead>
-                <TableHead className="text-right">Profit / Bale</TableHead>
-                <TableHead className="text-right">Total Profit</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
+                <TableHead className="text-end">Avg Rate</TableHead>
+                <TableHead className="text-end">Value</TableHead>
+                <TableHead className="text-end">Profit / Bale</TableHead>
+                <TableHead className="text-end">Total Profit</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,13 +62,13 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                           : `${formatNumber(row.locations.length, 0)} locations`}
                       </TableCell>
                       <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                      <TableCell className="text-right font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                      <TableCell className="text-right font-mono">{m.rate(row.avgRate)}</TableCell>
-                      <TableCell className="text-right font-mono">{m.formatAmount(row.totalValue)}</TableCell>
-                      <TableCell className={`text-right font-mono font-medium ${profitClassName(row.profitPerBale)}`}>
+                      <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{m.rate(row.avgRate)}</TableCell>
+                      <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
+                      <TableCell className={`text-end font-mono font-medium ${profitClassName(row.profitPerBale)}`}>
                         {m.rate(row.profitPerBale)}
                       </TableCell>
-                      <TableCell className={`text-right font-mono font-medium ${profitClassName(row.totalProfit)}`}>
+                      <TableCell className={`text-end font-mono font-medium ${profitClassName(row.totalProfit)}`}>
                         {m.formatAmount(row.totalProfit)}
                       </TableCell>
                     </TableRow>
@@ -77,11 +77,11 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                     <TableCell colSpan={3} className="uppercase tracking-wide">
                       Total
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.salesTotals.quantity, 0)}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right font-mono">{m.formatAmount(m.salesTotals.value)}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">—</TableCell>
-                    <TableCell className={`text-right font-mono ${profitClassName(m.salesTotals.totalProfit)}`}>
+                    <TableCell className="text-end font-mono">{formatNumber(m.salesTotals.quantity, 0)}</TableCell>
+                    <TableCell className="text-end text-muted-foreground">—</TableCell>
+                    <TableCell className="text-end font-mono">{m.formatAmount(m.salesTotals.value)}</TableCell>
+                    <TableCell className="text-end text-muted-foreground">—</TableCell>
+                    <TableCell className={`text-end font-mono ${profitClassName(m.salesTotals.totalProfit)}`}>
                       {m.formatAmount(m.salesTotals.totalProfit)}
                     </TableCell>
                   </TableRow>

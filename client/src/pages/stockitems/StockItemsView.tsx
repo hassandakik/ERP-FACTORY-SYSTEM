@@ -151,7 +151,7 @@ export function StockItemsView(props: { stockItems: StockItemsModel }) {
               {selectFilters}
               {hasActiveFilters && (
                 <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-                  <X className="mr-2 h-4 w-4" />
+                  <X className="me-2 h-4 w-4" />
                   Reset filters
                 </Button>
               )}

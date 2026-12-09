@@ -54,7 +54,7 @@ export default function SupplierProfitReconciliation() {
             void supplierBalanceQuery.refetch();
           }}
         >
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <RefreshCw className="me-2 h-4 w-4" />
           Refresh
         </Button>
       </div>
@@ -176,7 +176,7 @@ export default function SupplierProfitReconciliation() {
                     </p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => navigate(salesReportUrl)}>
-                    <ExternalLink className="mr-2 h-4 w-4" />
+                    <ExternalLink className="me-2 h-4 w-4" />
                     Open Sales Report
                   </Button>
                 </div>

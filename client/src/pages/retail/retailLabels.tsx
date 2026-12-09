@@ -153,7 +153,7 @@ export function RetailLabelPrintDialog({
               {t("retail.retailLabels.largerRollLabels")}
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="flex-1 space-y-4 overflow-x-hidden pr-1" data-testid="retail-label-scroll-body">
+          <DialogBody className="flex-1 space-y-4 overflow-x-hidden pe-1" data-testid="retail-label-scroll-body">
             {receiptMode && (
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-sm font-medium">
@@ -192,7 +192,7 @@ export function RetailLabelPrintDialog({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="min-w-0 whitespace-normal text-left"
+                    className="min-w-0 whitespace-normal text-start"
                     disabled={busy || printing}
                     onClick={() =>
                       setCopies(
@@ -239,7 +239,7 @@ export function RetailLabelPrintDialog({
                       )}
                     </div>
                     {receiptMode ? (
-                      <div className="w-20 shrink-0 text-right text-sm tabular-nums">
+                      <div className="w-20 shrink-0 text-end text-sm tabular-nums">
                         {receiptJob.find((entry) => entry.variantId === item.variantId)?.copies ?? 0}
                         <span className="block text-xs text-muted-foreground">
                           {t("retail.retailLabels.thisBatch")}
@@ -310,7 +310,7 @@ export function RetailLabelPrintDialog({
               onClick={() => (ready ? printPrepared() : void submit())}
               disabled={busy || (!ready && (printing || !totalLabels || (receiptMode && !selectedPending)))}
             >
-              <Printer className="mr-2 h-4 w-4" />
+              <Printer className="me-2 h-4 w-4" />
               {ready
                 ? "Print now"
                 : busy || printing

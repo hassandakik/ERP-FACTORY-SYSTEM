@@ -54,7 +54,7 @@ export function PressingHistoryReportSection({
             aria-pressed={filters.mode === "condensed"}
             onClick={() => update({ mode: "condensed" })}
           >
-            <LayoutList className="mr-1.5 h-4 w-4" />
+            <LayoutList className="me-1.5 h-4 w-4" />
             Condensed
           </Button>
           <Button
@@ -65,7 +65,7 @@ export function PressingHistoryReportSection({
             aria-pressed={filters.mode === "detailed"}
             onClick={() => update({ mode: "detailed" })}
           >
-            <List className="mr-1.5 h-4 w-4" />
+            <List className="me-1.5 h-4 w-4" />
             Detailed
           </Button>
         </div>
@@ -177,7 +177,7 @@ export function PressingHistoryReportSection({
       {canCorrect && !simpleMode && (
         <div className="border-t pt-2">
           <Button size="sm" variant="ghost" onClick={() => setShowCorrections((value) => !value)}>
-            <ShieldCheck className="mr-2 h-4 w-4" />
+            <ShieldCheck className="me-2 h-4 w-4" />
             {showCorrections ? "Hide scan actions" : "Manage scans"}
           </Button>
           {showCorrections && <PressingCorrectionReview companyId={companyId} userId={userId} rows={detail} />}

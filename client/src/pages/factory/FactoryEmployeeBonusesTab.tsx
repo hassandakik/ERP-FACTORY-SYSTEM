@@ -139,7 +139,7 @@ export default function FactoryEmployeeBonusesTab() {
               disabled={addMutation.isPending || !addForm.employeeId || !addForm.amount}
               data-testid="button-confirm-add-bonus"
             >
-              {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Credit Bonus
             </Button>
           </DialogFooter>
@@ -168,7 +168,7 @@ export default function FactoryEmployeeBonusesTab() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-bonus"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Reverse Bonus
             </Button>
           </DialogFooter>

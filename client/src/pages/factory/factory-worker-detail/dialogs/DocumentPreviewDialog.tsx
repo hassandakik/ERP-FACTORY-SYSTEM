@@ -51,7 +51,7 @@ export function DocumentPreviewDialog({ setViewingDoc, viewingDoc }: { setViewin
               }}
               data-testid="button-download-viewing-doc"
             >
-              <Download className="h-3.5 w-3.5 mr-1.5" />
+              <Download className="h-3.5 w-3.5 me-1.5" />
               Download
             </Button>
             <Button size="sm" onClick={() => setViewingDoc(null)} data-testid="button-close-doc-viewer">

@@ -70,21 +70,21 @@ export default function BalanceRepair() {
         <CardContent className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={runScan} disabled={busy} data-testid="button-scan-balances">
             {phase === "scanning" ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <ScanSearch className="mr-2 h-4 w-4" />
+              <ScanSearch className="me-2 h-4 w-4" />
             )}
             Scan for Issues
           </Button>
           {phase === "scanned" && total > 0 && (
             <Button onClick={applyFixes} disabled={busy} data-testid="button-apply-fixes">
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wrench className="mr-2 h-4 w-4" />}
+              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
               Apply {total} Fix{total !== 1 ? "es" : ""}
             </Button>
           )}
           {phase === "applied" && undoRun && (
             <Button variant="outline" onClick={undoFixes} disabled={busy} data-testid="button-undo-repair">
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Undo2 className="mr-2 h-4 w-4" />}
+              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
               Undo Repair
             </Button>
           )}
@@ -126,7 +126,7 @@ export default function BalanceRepair() {
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
               Rent Ledger Drift
-              <Badge variant="destructive" className="ml-1">
+              <Badge variant="destructive" className="ms-1">
                 {scan.ledgerDrifts.length}
               </Badge>
             </CardTitle>
@@ -183,7 +183,7 @@ export default function BalanceRepair() {
             <CardTitle className="flex items-center gap-2">
               <Link2Off className="h-5 w-5" />
               Orphaned Transfer Sides
-              <Badge variant="destructive" className="ml-1">
+              <Badge variant="destructive" className="ms-1">
                 {scan.orphanedTransfers.length}
               </Badge>
             </CardTitle>

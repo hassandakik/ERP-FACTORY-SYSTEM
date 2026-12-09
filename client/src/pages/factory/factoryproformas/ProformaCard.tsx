@@ -128,14 +128,14 @@ export function ProformaCard(props: ProformaCardProps) {
       <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-gradient-to-r from-violet-500/[0.10] via-indigo-500/[0.04] to-transparent px-4 py-3.5 dark:from-violet-600/25 dark:via-indigo-500/10 sm:px-5">
         {/* Expand toggle */}
         <button
-          className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
           onClick={onToggleExpand}
           data-testid={`button-expand-proforma-${proforma.id}`}
         >
           {isExpanded ? (
             <ChevronDown className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}
           <span className="truncate text-base font-bold tracking-tight sm:text-lg">{proforma.name}</span>
           <Badge
@@ -185,7 +185,7 @@ export function ProformaCard(props: ProformaCardProps) {
         </div>
 
         {/* Action buttons */}
-        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <div className="ms-auto flex shrink-0 items-center gap-0.5">
           {!hideProformaPrice && <FactoryDocumentCompareButton kind="proforma" id={proforma.id} />}
           <Button
             variant="ghost"
@@ -218,14 +218,14 @@ export function ProformaCard(props: ProformaCardProps) {
                   onClick={() => renameProforma(proforma, proforma.name)}
                   data-testid={`button-rename-proforma-${proforma.id}`}
                 >
-                  <Pencil className="h-3.5 w-3.5 mr-2" />
+                  <Pencil className="h-3.5 w-3.5 me-2" />
                   Rename
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => transferProforma(proforma)}
                   data-testid={`button-transfer-proforma-${proforma.id}`}
                 >
-                  <ArrowRightLeft className="h-3.5 w-3.5 mr-2" />
+                  <ArrowRightLeft className="h-3.5 w-3.5 me-2" />
                   Transfer customer
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -234,7 +234,7 @@ export function ProformaCard(props: ProformaCardProps) {
                   onClick={() => setPendingDelete(() => () => deleteProformaMutation.mutate(proforma.id))}
                   data-testid={`button-delete-proforma-${proforma.id}`}
                 >
-                  <Trash2 className="h-3.5 w-3.5 mr-2" />
+                  <Trash2 className="h-3.5 w-3.5 me-2" />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>

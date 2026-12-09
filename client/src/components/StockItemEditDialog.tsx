@@ -139,7 +139,7 @@ export function StockItemEditDialog({ open, onOpenChange, stockItemId }: StockIt
             <Button
               variant="destructive"
               onClick={() => setShowDeleteDialog(true)}
-              className="mr-auto gap-2"
+              className="me-auto gap-2"
               data-testid="button-delete"
             >
               <Trash2 className="h-4 w-4" />

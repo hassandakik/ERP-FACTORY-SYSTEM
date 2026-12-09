@@ -75,9 +75,9 @@ export function RetailCartLineRow({
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>
-          <span className="ml-auto text-sm font-semibold" data-no-translate>
+          <span className="ms-auto text-sm font-semibold" data-no-translate>
             {adjusted && (
-              <span className="mr-1 text-xs font-normal text-muted-foreground line-through">{money(listTotal)}</span>
+              <span className="me-1 text-xs font-normal text-muted-foreground line-through">{money(listTotal)}</span>
             )}
             {money(pricedLineTotal ?? listTotal)}
           </span>
@@ -211,7 +211,7 @@ export function RetailRecentSalesCard({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <strong>{tNode("pos.retailPOSPanels.sale", { id: sale.id })}</strong>
-                <span className="ml-2 text-xs text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
+                <span className="ms-2 text-xs text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold">{money(sale.totalAmount)}</span>
@@ -231,7 +231,7 @@ export function RetailRecentSalesCard({
             {sale.status === "completed" && (
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <Button size="sm" variant="outline" onClick={() => onExchange(sale)}>
-                  <Repeat className="mr-1 h-3.5 w-3.5" /> {t("pos.retailPOSPanels.exchange")}
+                  <Repeat className="me-1 h-3.5 w-3.5" /> {t("pos.retailPOSPanels.exchange")}
                 </Button>
                 <Button size="sm" variant="ghost" disabled={cancelPending} onClick={() => onCancel(sale)}>
                   {t("pos.retailPOSPanels.cancelReverseSale")}
@@ -303,7 +303,7 @@ function SoldItems({
               disabled={sale.status !== "completed" || remaining < 1 || returnPending}
               onClick={() => onReturnOne(sale, item)}
             >
-              <RotateCcw className="mr-1 h-3.5 w-3.5" />
+              <RotateCcw className="me-1 h-3.5 w-3.5" />
               {t("pos.retailPOSPanels.return1")}
             </Button>
           </div>

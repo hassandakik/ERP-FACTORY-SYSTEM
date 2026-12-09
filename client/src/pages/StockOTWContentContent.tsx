@@ -33,12 +33,12 @@ export function StockOTWContentContent({
         <Table>
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="w-10 pl-4">
+              <TableHead className="w-10 ps-4">
                 <span className="sr-only">Details</span>
               </TableHead>
               <TableHead>Item Name</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Total Cost</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Total Cost</TableHead>
               <TableHead>Supplier</TableHead>
             </TableRow>
           </TableHeader>
@@ -61,7 +61,7 @@ export function StockOTWContentContent({
                       }
                     }}
                   >
-                    <TableCell className="pl-4">
+                    <TableCell className="ps-4">
                       <Button
                         type="button"
                         variant="ghost"
@@ -74,7 +74,11 @@ export function StockOTWContentContent({
                         }}
                         data-testid={`button-expand-${index}`}
                       >
-                        {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                        )}
                       </Button>
                     </TableCell>
                     <TableCell className="font-medium">
@@ -95,10 +99,10 @@ export function StockOTWContentContent({
                         {item.containerCount} container{item.containerCount !== 1 ? "s" : ""}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right font-mono font-semibold">
+                    <TableCell className="text-end font-mono font-semibold">
                       {Math.round(item.totalQuantity).toLocaleString()}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatAmount(item.totalCost)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
                   </TableRow>
                   {isExpanded &&
@@ -108,14 +112,14 @@ export function StockOTWContentContent({
                         className="bg-muted/30"
                         data-testid={`row-container-${index}-${containerIndex}`}
                       >
-                        <TableCell className="pl-4"></TableCell>
-                        <TableCell className="pl-10 text-sm">
+                        <TableCell className="ps-4"></TableCell>
+                        <TableCell className="ps-10 text-sm">
                           <span className="font-mono text-foreground">{container.containerNumber}</span>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {Math.round(container.quantity).toLocaleString()}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">{formatAmount(container.rate)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{formatAmount(container.rate)}</TableCell>
                       </TableRow>
                     ))}
                 </Fragment>
@@ -124,12 +128,12 @@ export function StockOTWContentContent({
           </TableBody>
           <TableFooter className="bg-muted/40">
             <TableRow className="font-semibold">
-              <TableCell className="pl-4"></TableCell>
+              <TableCell className="ps-4"></TableCell>
               <TableCell>Total ({uniqueItemCount} items)</TableCell>
-              <TableCell className="text-right font-mono" data-testid="text-summary-quantity">
+              <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
-              <TableCell className="text-right font-mono" data-testid="text-summary-value">
+              <TableCell className="text-end font-mono" data-testid="text-summary-value">
                 {formatAmount(displayTotal)}
               </TableCell>
               <TableCell></TableCell>
@@ -153,7 +157,7 @@ export function StockOTWContentContent({
                     {isExpanded ? (
                       <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                     ) : (
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                     )}
                     <div className="min-w-0">
                       <div className="font-medium text-sm">{item.stockItemName}</div>
@@ -176,7 +180,7 @@ export function StockOTWContentContent({
                       </div>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>
                     <p className="text-xs text-muted-foreground font-mono">
                       {Math.round(item.totalQuantity).toLocaleString()} units
@@ -185,7 +189,7 @@ export function StockOTWContentContent({
                 </div>
               </div>
               {isExpanded && (
-                <div className="ml-4 mt-1 space-y-1">
+                <div className="ms-4 mt-1 space-y-1">
                   {item.containers.map((container, containerIndex) => (
                     <div
                       key={containerIndex}
@@ -195,7 +199,7 @@ export function StockOTWContentContent({
                       <div>
                         <span className="font-mono font-medium">{container.containerNumber}</span>
                       </div>
-                      <div className="font-mono text-right">
+                      <div className="font-mono text-end">
                         <span>{Math.round(container.quantity).toLocaleString()}</span>
                         <span className="text-muted-foreground mx-1">·</span>
                         <span>{formatAmount(container.cost)}</span>
@@ -210,7 +214,7 @@ export function StockOTWContentContent({
         {/* Mobile total row */}
         <div className="bg-muted/40 rounded-xl px-4 py-3 flex justify-between items-center">
           <span className="text-sm font-semibold">Total ({uniqueItemCount} items)</span>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-sm font-mono font-semibold">{formatAmount(displayTotal)}</p>
             <p className="text-xs text-muted-foreground font-mono">
               {Math.round(totalQuantity).toLocaleString()} units

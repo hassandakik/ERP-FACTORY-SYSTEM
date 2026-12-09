@@ -209,11 +209,11 @@ export function RetailInventoryFilters({
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((open) => !open)}
           >
-            <SlidersHorizontal className="mr-2 h-4 w-4" /> {t("retail.retailInventoryFilters.filters")}
+            <SlidersHorizontal className="me-2 h-4 w-4" /> {t("retail.retailInventoryFilters.filters")}
             {count ? " (" + count + ")" : ""}
           </Button>
           <div
-            className="ml-auto inline-flex rounded-lg border p-1"
+            className="ms-auto inline-flex rounded-lg border p-1"
             aria-label={t("retail.retailInventoryFilters.catalogView")}
           >
             <Button
@@ -317,7 +317,7 @@ export function RetailInventoryFilters({
         <Button variant="ghost" size="sm" onClick={reset} className="gap-1 text-primary">
           <RotateCcw className="h-3.5 w-3.5" /> {t("retail.retailInventoryFilters.clearAll")}
         </Button>
-        <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">
+        <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">
           {state.catalogPending
             ? "Updating…"
             : state.catalogFailed

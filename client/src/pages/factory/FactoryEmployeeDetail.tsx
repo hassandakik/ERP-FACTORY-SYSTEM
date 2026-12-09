@@ -89,7 +89,7 @@ export default function FactoryEmployeeDetail() {
           size="icon"
           onClick={() => navigate("/factory/payroll-hub?section=employees")}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div className="flex items-center justify-center py-20 text-muted-foreground">Employee not found</div>
       </div>
@@ -109,7 +109,7 @@ export default function FactoryEmployeeDetail() {
         data-testid="button-back"
         aria-label="Back to Employees"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
 
       <FactoryEmployeeProfileCard
@@ -216,12 +216,12 @@ export default function FactoryEmployeeDetail() {
             >
               {depositMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Posting...
                 </>
               ) : (
                 <>
-                  <TrendingUp className="h-4 w-4 mr-2" />
+                  <TrendingUp className="h-4 w-4 me-2" />
                   Post Deposit
                 </>
               )}

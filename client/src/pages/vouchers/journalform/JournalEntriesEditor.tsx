@@ -187,9 +187,9 @@ export function JournalEntriesEditor(props: { model: Model }) {
                 }
                 data-testid="button-export-journal-voucher"
               >
-                <FileDown className="h-4 w-4 mr-2" />
+                <FileDown className="h-4 w-4 me-2" />
                 Export
-                <ChevronDown className="h-4 w-4 ml-1" />
+                <ChevronDown className="h-4 w-4 ms-1" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

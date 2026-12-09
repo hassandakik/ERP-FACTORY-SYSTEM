@@ -59,7 +59,7 @@ export function ActiveContainersTable({
           allContainers.length === 0 && !propertiesMode ? (
             <Link href="/po-import">
               <Button>
-                <Plus className="w-4 h-4 mr-2" />
+                <Plus className="w-4 h-4 me-2" />
                 Import PO
               </Button>
             </Link>
@@ -168,7 +168,7 @@ export function ActiveContainersTable({
               </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:justify-end sm:gap-4">
-              <div className="text-left sm:text-right">
+              <div className="text-start sm:text-end">
                 <p className="text-xs text-muted-foreground">Import date</p>
                 <p className="text-sm font-mono">{formatDisplayDate(container.importDate)}</p>
                 {container.status === "OFFLOADED" && container.offloadDate && (
@@ -181,7 +181,7 @@ export function ActiveContainersTable({
                 )}
               </div>
               {!hideContainerCosts && (
-                <div className="text-right">
+                <div className="text-end">
                   <p className="text-xs text-muted-foreground">Total cost</p>
                   <p className="text-sm font-mono font-semibold" data-testid={`text-container-cost-${container.id}`}>
                     {formatAmount(getContainerTotalCost(container))}
@@ -206,7 +206,7 @@ export function ActiveContainersTable({
                   data-remote-control-safe="true"
                   data-remote-control-action="view-container"
                 >
-                  <Eye className="h-4 w-4 mr-1" />
+                  <Eye className="h-4 w-4 me-1" />
                   View
                 </Button>
               </Link>

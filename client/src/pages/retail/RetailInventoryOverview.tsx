@@ -81,7 +81,7 @@ export function RetailInventoryOverview({
                 aria-pressed={isActive}
                 onClick={() => onLocation(id)}
                 className={cn(
-                  "min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
                 )}
               >

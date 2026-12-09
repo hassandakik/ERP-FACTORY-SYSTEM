@@ -121,11 +121,11 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               <table className="text-xs w-full min-w-[560px]">
                 <thead className="bg-muted/40 sticky top-0">
                   <tr>
-                    <th className="text-left p-2">Date / Source</th>
-                    <th className="text-left p-2">Account</th>
-                    <th className="text-right p-2">Original value</th>
-                    <th className="text-right p-2">Book USD</th>
-                    <th className="text-right p-2">Allocation USD</th>
+                    <th className="text-start p-2">Date / Source</th>
+                    <th className="text-start p-2">Account</th>
+                    <th className="text-end p-2">Original value</th>
+                    <th className="text-end p-2">Book USD</th>
+                    <th className="text-end p-2">Allocation USD</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -136,11 +136,11 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                         <p>{row.voucherNumber || "Daybook #" + row.sourceId}</p>
                       </td>
                       <td className="p-2">{row.accountName}</td>
-                      <td className="p-2 text-right">
+                      <td className="p-2 text-end">
                         {row.currency} {fmt(row.amountNative)}
                       </td>
-                      <td className="p-2 text-right">{fmt(row.amountUsd)}</td>
-                      <td className="p-2 text-right">
+                      <td className="p-2 text-end">{fmt(row.amountUsd)}</td>
+                      <td className="p-2 text-end">
                         {fmt(row.allocations.reduce((s, a) => s + Number(a.amountUsd), 0))}
                       </td>
                     </tr>

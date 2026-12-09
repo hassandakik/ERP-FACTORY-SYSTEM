@@ -107,12 +107,12 @@ function EditableTransferDetail(props: {
             >
               {revisionMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-1.5 animate-spin" />
                   {t("pos.editableTransferDetail.saving")}
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4 mr-1.5" />
+                  <Save className="h-4 w-4 me-1.5" />
                   {t("pos.editableTransferDetail.saveRevision")}
                 </>
               )}
@@ -131,7 +131,7 @@ function EditableTransferDetail(props: {
       {panelOpen && (
         <>
           {/* Desktop: fixed right panel */}
-          <div className="hidden sm:flex fixed right-0 top-12 bottom-0 w-64 z-30 bg-card border-l flex-col shadow-md overflow-hidden">
+          <div className="hidden sm:flex fixed end-0 top-12 bottom-0 w-64 z-30 bg-card border-s flex-col shadow-md overflow-hidden">
             <ItemSearchPanel
               matches={panelMatches}
               activeIdx={panelActiveIdx}
@@ -190,7 +190,7 @@ function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; on
         aria-label={t("pos.editableTransferDetail.backToOrders")}
         data-testid="button-back-to-list"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Button>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -207,7 +207,7 @@ function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; on
         </div>
         <div className="flex items-center gap-1.5 mt-0.5">
           <span className="text-sm text-muted-foreground">{detail.sourceLocationName}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
+          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 rtl:-scale-x-100" />
           <span className="text-sm font-semibold">{detail.destinationLocationName}</span>
         </div>
       </div>

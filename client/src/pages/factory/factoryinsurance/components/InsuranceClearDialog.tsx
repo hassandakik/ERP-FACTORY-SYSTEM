@@ -92,7 +92,7 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
               disabled={confirmation !== CONFIRMATION || clearMutation.isPending}
               data-testid="button-confirm-clear-insurance"
             >
-              {clearMutation.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {clearMutation.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
               Delete All Insurance Data
             </Button>
           )}

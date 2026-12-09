@@ -40,7 +40,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
               onClick={() => handleOpenCreateAccountModal("journal", activeJournalRow ?? undefined)}
               data-testid="button-journal-create-account"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               New
             </Button>
             <button
@@ -104,7 +104,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
                   type="button"
                   onClick={() => handleJournalAccountSelect(account)}
                   className={cn(
-                    "w-full text-left px-3 py-2 rounded-md text-sm hover-elevate active-elevate-2 flex items-center justify-between gap-2",
+                    "w-full text-start px-3 py-2 rounded-md text-sm hover-elevate active-elevate-2 flex items-center justify-between gap-2",
                     isHighlighted && "bg-accent",
                     isSelected && "bg-primary/10"
                   )}

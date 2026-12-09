@@ -168,7 +168,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             disabled={!model.file || model.parseMutation.isPending}
             data-testid="button-parse"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {model.parseMutation.isPending ? "Parsing..." : "Parse File"}
           </Button>
 
@@ -186,9 +186,9 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
           >
             {isValidated ? (
               hasValidationErrors ? (
-                <XCircle className="h-4 w-4 mr-2 text-destructive" />
+                <XCircle className="h-4 w-4 me-2 text-destructive" />
               ) : (
-                <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                <CheckCircle className="h-4 w-4 me-2 text-green-600" />
               )
             ) : null}
             {model.validateMutation.isPending ? "Validating..." : "Validate"}
@@ -204,7 +204,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             }
             data-testid="button-import"
           >
-            <Upload className="h-4 w-4 mr-2" />
+            <Upload className="h-4 w-4 me-2" />
             {model.importMutation.isPending || model.creditImportMutation.isPending ? "Importing..." : "Import"}
           </Button>
         </div>

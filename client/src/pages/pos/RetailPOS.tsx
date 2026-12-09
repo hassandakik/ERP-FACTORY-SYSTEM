@@ -90,7 +90,7 @@ export default function RetailPOS() {
               disabled={!selectedLocation?.id}
               data-testid="retail-open-returns"
             >
-              <RotateCcw className="mr-2 h-4 w-4" /> {mt("pos.retailPOS.returnExchange")}
+              <RotateCcw className="me-2 h-4 w-4" /> {mt("pos.retailPOS.returnExchange")}
             </Button>
             <PosSaleSubmitButton
               type="button"

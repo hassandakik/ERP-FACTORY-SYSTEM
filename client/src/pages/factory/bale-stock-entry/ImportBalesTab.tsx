@@ -201,16 +201,16 @@ export function ImportBalesTab() {
           <div className="flex items-center gap-2 flex-wrap">
             <input ref={fileInputRef} onChange={handleFileUpload} {...IMPORT_FILE_INPUT} />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload-excel">
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               {fileName || "Choose File..."}
             </Button>
             <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4 me-2" />
               Download Template
             </Button>
             {fileName && (
               <Badge variant="secondary" data-testid="badge-file-name">
-                <FileSpreadsheet className="h-3 w-3 mr-1" />
+                <FileSpreadsheet className="h-3 w-3 me-1" />
                 {fileName}
               </Badge>
             )}
@@ -239,7 +239,7 @@ export function ImportBalesTab() {
                   <TableRow>
                     <TableHead>#</TableHead>
                     <TableHead>Item Name</TableHead>
-                    <TableHead className="text-right">Weight</TableHead>
+                    <TableHead className="text-end">Weight</TableHead>
                     <TableHead>Barcode</TableHead>
                     <TableHead>Ref Number</TableHead>
                     <TableHead className="text-center">Qty</TableHead>
@@ -253,7 +253,7 @@ export function ImportBalesTab() {
                       <TableCell className="font-medium" data-testid={`text-import-name-${idx}`}>
                         {row.itemName}
                       </TableCell>
-                      <TableCell className="text-right" data-testid={`text-import-weight-${idx}`}>
+                      <TableCell className="text-end" data-testid={`text-import-weight-${idx}`}>
                         {row.weight}
                       </TableCell>
                       <TableCell className="font-mono text-sm" data-testid={`text-import-barcode-${idx}`}>

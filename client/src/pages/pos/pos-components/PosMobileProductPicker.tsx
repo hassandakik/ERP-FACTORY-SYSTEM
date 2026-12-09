@@ -84,7 +84,7 @@ export function PosMobileProductPicker({
                   role="option"
                   aria-selected="false"
                   key={item.stockItemId ?? item.code}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/50 active:bg-primary/10 sm:px-4"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 border-b px-3 py-3 text-start transition-colors last:border-b-0 hover:bg-muted/50 active:bg-primary/10 sm:px-4"
                   onClick={() => m.openItemSheet(item)}
                   data-testid={`button-mobile-select-item-${item.stockItemId ?? item.code}`}
                 >

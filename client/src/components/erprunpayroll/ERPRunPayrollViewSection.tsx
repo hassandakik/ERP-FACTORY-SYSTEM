@@ -119,7 +119,7 @@ export function ERPRunPayrollViewSection({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={() => setStep(1)} data-testid="button-back-to-select">
-            <ArrowLeft className="h-4 w-4 mr-1" />
+            <ArrowLeft className="h-4 w-4 me-1 rtl:-scale-x-100" />
             Back
           </Button>
           <h3 className="font-semibold text-sm">
@@ -135,12 +135,12 @@ export function ERPRunPayrollViewSection({
             >
               {saveDraftMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  <CheckCircle2 className="h-4 w-4 me-2" />
                   Save as Draft
                 </>
               )}
@@ -176,10 +176,10 @@ export function ERPRunPayrollViewSection({
             <TableRow>
               <TableHead>Worker</TableHead>
               <TableHead className="text-muted-foreground text-xs font-medium">Group</TableHead>
-              <TableHead className="text-right">Base Salary</TableHead>
-              <TableHead className="text-right w-40">Advance Deduction</TableHead>
-              <TableHead className="text-right">Deductions</TableHead>
-              <TableHead className="text-right">Net Pay</TableHead>
+              <TableHead className="text-end">Base Salary</TableHead>
+              <TableHead className="text-end w-40">Advance Deduction</TableHead>
+              <TableHead className="text-end">Deductions</TableHead>
+              <TableHead className="text-end">Net Pay</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -189,15 +189,15 @@ export function ERPRunPayrollViewSection({
                 <TableRow key={idx} data-testid={`row-preview-${it.employeeId}`}>
                   <TableCell className="font-medium text-sm">{it.employeeName}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{it.groupName}</TableCell>
-                  <TableCell className="text-right text-sm">{formatAmount(it.baseSalary)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end text-sm">{formatAmount(it.baseSalary)}</TableCell>
+                  <TableCell className="text-end">
                     <div className="flex flex-col items-end gap-1">
                       <NumericInput
                         min="0"
                         max={String(it.baseSalary)}
                         step="0.01"
                         placeholder="0.00"
-                        className="h-8 text-sm w-28 text-right"
+                        className="h-8 text-sm w-28 text-end"
                         value={it.deduction === 0 ? "" : it.deduction}
                         onChange={(e) => updateDeduction(idx, e.target.value)}
                         data-testid={`input-deduction-${it.employeeId}`}
@@ -215,7 +215,7 @@ export function ERPRunPayrollViewSection({
                         })()}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-sm">
+                  <TableCell className="text-end text-sm">
                     {it.pendingDeductions > 0 ? (
                       <span className="text-orange-600 dark:text-orange-400 font-mono">
                         -{formatAmount(it.pendingDeductions)}
@@ -224,7 +224,7 @@ export function ERPRunPayrollViewSection({
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-semibold text-sm" data-testid={`text-net-${it.employeeId}`}>
+                  <TableCell className="text-end font-semibold text-sm" data-testid={`text-net-${it.employeeId}`}>
                     {formatAmount(it.netPay)}
                   </TableCell>
                 </TableRow>

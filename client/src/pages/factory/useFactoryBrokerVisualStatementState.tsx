@@ -77,29 +77,29 @@ export function FactoryBrokerVisualStatementTableHeaderSection({
         <TableHead className="h-8 whitespace-nowrap">{headers.render("supplier", "desktop")}</TableHead>
         <TableHead className="h-8 whitespace-nowrap">{headers.render("container", "desktop")}</TableHead>
         <TableHead className="h-8 whitespace-nowrap">{headers.render("date", "desktop")}</TableHead>
-        <TableHead className="h-8 text-right whitespace-nowrap">{headers.render("unitPrice", "desktop")}</TableHead>
-        <TableHead className="h-8 text-right whitespace-nowrap">{headers.render("weight", "desktop")}</TableHead>
+        <TableHead className="h-8 text-end whitespace-nowrap">{headers.render("unitPrice", "desktop")}</TableHead>
+        <TableHead className="h-8 text-end whitespace-nowrap">{headers.render("weight", "desktop")}</TableHead>
         {/* Goods Cost */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`g-${cc}`} className="h-8 text-right whitespace-nowrap text-blue-700 dark:text-blue-400">
+          <TableHead key={`g-${cc}`} className="h-8 text-end whitespace-nowrap text-blue-700 dark:text-blue-400">
             Goods {cc === "USD" ? "$" : ccySymbol(cc)}
           </TableHead>
         ))}
         {/* Freight */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`f-${cc}`} className="h-8 text-right whitespace-nowrap text-orange-700 dark:text-orange-400">
+          <TableHead key={`f-${cc}`} className="h-8 text-end whitespace-nowrap text-orange-700 dark:text-orange-400">
             Freight {cc === "USD" ? "$" : ccySymbol(cc)}
           </TableHead>
         ))}
         {/* Commission */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`c-${cc}`} className="h-8 text-right whitespace-nowrap text-purple-700 dark:text-purple-400">
+          <TableHead key={`c-${cc}`} className="h-8 text-end whitespace-nowrap text-purple-700 dark:text-purple-400">
             Comm. {cc === "USD" ? "$" : ccySymbol(cc)}
           </TableHead>
         ))}
         {/* Grand Total */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`t-${cc}`} className="h-8 text-right whitespace-nowrap font-bold">
+          <TableHead key={`t-${cc}`} className="h-8 text-end whitespace-nowrap font-bold">
             Total {cc === "USD" ? "$" : ccySymbol(cc)}
           </TableHead>
         ))}

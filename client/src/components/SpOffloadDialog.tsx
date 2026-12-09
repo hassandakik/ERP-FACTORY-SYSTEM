@@ -128,7 +128,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
                 disabled={sp.offloadMutation.isPending}
                 data-testid="button-sp-confirm-offload"
               >
-                {sp.offloadMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {sp.offloadMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
                 Confirm Offload
               </Button>
             )}

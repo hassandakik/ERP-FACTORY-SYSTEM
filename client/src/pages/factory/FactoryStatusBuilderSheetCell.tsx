@@ -179,7 +179,7 @@ function ManualCellInput({
       onKeyDown={(e) => actions.handleCellKeyDown(e, ri, ci)}
       className={`h-10 border-0 bg-transparent px-3 text-sm font-medium shadow-none focus-visible:ring-1 focus-visible:ring-primary tabular-nums
                                     ${isNeg ? "text-red-500" : ""}
-                                    ${isTextVal ? "text-left" : "text-center"}`}
+                                    ${isTextVal ? "text-start" : "text-center"}`}
       aria-label={name}
       data-testid={`sb-input-cell-${ri}-${ci}`}
       dir="auto"
@@ -257,7 +257,7 @@ export function StatusSheetCell({
 
   return (
     <td
-      className={`border-b border-r border-border/50 px-0 py-0 ${cellBackground(r)} ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
+      className={`border-b border-e border-border/50 px-0 py-0 ${cellBackground(r)} ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
     >
       <div className="relative group/cell">
         {isDiff || isTotal || isLinked ? (

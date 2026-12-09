@@ -133,7 +133,7 @@ export function RetailQuickPhotoButton({
         data-placement={placement}
         className={cn(
           "inline-flex shrink-0 items-center justify-center",
-          placement === "overlay" ? "absolute right-2 top-2 z-20" : "self-center"
+          placement === "overlay" ? "absolute end-2 top-2 z-20" : "self-center"
         )}
         title={unavailable ?? undefined}
       >
@@ -226,7 +226,7 @@ export function RetailQuickPhotoButton({
                 className="min-w-0 whitespace-normal"
                 onClick={takePhoto}
               >
-                <Camera className="mr-2 h-4 w-4 shrink-0" /> {t("retail.retailQuickPhotoButton.takePhoto")}
+                <Camera className="me-2 h-4 w-4 shrink-0" /> {t("retail.retailQuickPhotoButton.takePhoto")}
               </Button>
               <Button
                 type="button"
@@ -238,7 +238,7 @@ export function RetailQuickPhotoButton({
                   input.current?.click();
                 }}
               >
-                <Upload className="mr-2 h-4 w-4 shrink-0" /> {t("retail.retailQuickPhotoButton.uploadPhoto")}
+                <Upload className="me-2 h-4 w-4 shrink-0" /> {t("retail.retailQuickPhotoButton.uploadPhoto")}
               </Button>
             </div>
             {canUseWebcam && !camera && (

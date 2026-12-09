@@ -59,9 +59,9 @@ export function OpeningStockDetailDialogContent({
                     <TableHead>ID</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead className="text-right">Avg Rate</TableHead>
-                    <TableHead className="text-right">Total Value</TableHead>
+                    <TableHead className="text-end">Quantity</TableHead>
+                    <TableHead className="text-end">Avg Rate</TableHead>
+                    <TableHead className="text-end">Total Value</TableHead>
                     <TableHead>Last Updated</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -79,9 +79,9 @@ export function OpeningStockDetailDialogContent({
                           <span className="text-destructive font-semibold">DELETED</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-mono">{formatNumber(rec.quantity, 0)}</TableCell>
-                      <TableCell className="text-right font-mono">{formatNumber(rec.averageRate)}</TableCell>
-                      <TableCell className="text-right font-mono">{formatAmount(rec.totalValue)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatNumber(rec.quantity, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatNumber(rec.averageRate)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatAmount(rec.totalValue)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(rec.lastUpdated).toLocaleString()}
                       </TableCell>

@@ -145,7 +145,7 @@ export function ContainerChargesDialog({
               <span>
                 {data.containerNumber}
                 {data.locationName && (
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">→ {data.locationName}</span>
+                  <span className="ms-2 text-xs font-normal text-muted-foreground">→ {data.locationName}</span>
                 )}
               </span>
             ) : (

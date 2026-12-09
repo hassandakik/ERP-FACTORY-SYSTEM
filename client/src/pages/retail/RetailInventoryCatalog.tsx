@@ -44,7 +44,7 @@ function ProductIdentity({
         type="button"
         onClick={onOpen}
         title={product.name}
-        className="block w-full break-words text-left font-semibold hover:text-primary"
+        className="block w-full break-words text-start font-semibold hover:text-primary"
         data-no-translate
       >
         {product.brand.name}
@@ -116,7 +116,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
             view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg"
           )}
         />
-        <div className="absolute left-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
+        <div className="absolute start-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
           <Checkbox
             aria-label={t("retail.retailInventoryCatalog.selectVariantsOf", { name: String(product.name) })}
             checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
@@ -178,7 +178,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
         <div className="flex flex-wrap items-center gap-1 border-t pt-2">
           <Button variant="ghost" className="h-10 min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={open}>
             <Tag className="h-4 w-4 shrink-0" /> {t("retail.retailInventoryCatalog.details")}{" "}
-            <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
+            <ChevronRight className="ms-auto h-4 w-4 shrink-0 rtl:-scale-x-100" />
           </Button>
           {view === "table" && (
             <RetailQuickPhotoButton

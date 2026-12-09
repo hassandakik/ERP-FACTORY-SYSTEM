@@ -128,7 +128,7 @@ export default function OffloadDetail() {
           <p className="text-muted-foreground font-medium">Could not load offload #{id}</p>
           <p className="text-sm text-muted-foreground">{error?.message || "Unknown error"}</p>
           <Button variant="outline" className="mt-4" onClick={handleBack}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
             Go Back
           </Button>
         </div>
@@ -136,7 +136,7 @@ export default function OffloadDetail() {
         <div className="text-center py-12 space-y-2">
           <p className="text-muted-foreground font-medium">Offload #{id} not found.</p>
           <Button variant="outline" className="mt-4" onClick={handleBack}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
             Go Back
           </Button>
         </div>

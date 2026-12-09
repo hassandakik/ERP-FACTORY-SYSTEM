@@ -76,21 +76,21 @@ export function CreateProformaV5DrawerSection({
         </colgroup>
         <thead>
           <tr className="sticky top-0 z-30 bg-slate-100 text-slate-700 dark:bg-slate-800/95 dark:text-slate-200">
-            <th className="sticky left-0 z-20 border-b border-r bg-slate-100 px-4 py-3 text-left text-xs font-semibold dark:bg-slate-800/95">
+            <th className="sticky start-0 z-20 border-b border-e bg-slate-100 px-4 py-3 text-start text-xs font-semibold dark:bg-slate-800/95">
               Product
             </th>
-            <th className="border-b border-r px-3 py-3 text-left text-xs font-semibold">Code</th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+            <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
               Available Balance
             </th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
               Qty / Container
             </th>
-            <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-muted-foreground">
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-muted-foreground">
               Total KG
             </th>
             {sendToLoading && n > 0 && (
-              <th className="border-b border-r px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-amber-600 dark:text-amber-400">
+              <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap text-amber-600 dark:text-amber-400">
                 Expected Total ({n}×)
               </th>
             )}
@@ -116,14 +116,14 @@ export function CreateProformaV5DrawerSection({
         />
         <tfoot>
           <tr className="sticky bottom-0 z-20 border-t-2 bg-slate-100 text-xs font-semibold dark:bg-slate-800">
-            <td className="sticky left-0 z-10 border-r bg-slate-100 px-4 py-3 dark:bg-slate-800">
+            <td className="sticky start-0 z-10 border-e bg-slate-100 px-4 py-3 dark:bg-slate-800">
               <span className="text-foreground">Totals</span>
-              <span className="ml-1.5 font-normal text-muted-foreground">({visibleRows.length} products)</span>
+              <span className="ms-1.5 font-normal text-muted-foreground">({visibleRows.length} products)</span>
             </td>
-            <td className="border-r px-3 py-3 text-xs text-muted-foreground">Total</td>
+            <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
             <td
               className={cn(
-                "border-r px-2 py-3 text-center font-mono tabular-nums",
+                "border-e px-2 py-3 text-center font-mono tabular-nums",
                 visibleTotalBalance < 0
                   ? "text-destructive"
                   : visibleTotalBalance > 0
@@ -133,10 +133,10 @@ export function CreateProformaV5DrawerSection({
             >
               {visibleTotalBalance > 0 ? `+${visibleTotalBalance}` : visibleTotalBalance}
             </td>
-            <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-foreground">
+            <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-foreground">
               {totalQty > 0 ? totalQty : <span className="text-muted-foreground/40">—</span>}
             </td>
-            <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
+            <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {totalKg > 0 ? (
                 <span className="text-foreground">
                   {formatNumber(totalKg, { maximumFractionDigits: 1 })} kg
@@ -146,7 +146,7 @@ export function CreateProformaV5DrawerSection({
               )}
             </td>
             {sendToLoading && n > 0 && (
-              <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-amber-600 dark:text-amber-400">
+              <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-amber-600 dark:text-amber-400">
                 {totalExpected > 0 ? totalExpected : <span className="text-muted-foreground/40">—</span>}
               </td>
             )}

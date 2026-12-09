@@ -29,7 +29,7 @@ export function CurrencyToggle() {
         title={rateDescription}
         aria-label={`Currency: ${selectedCurrency}. Switch between ${baseCurrency} and ${displayCurrency}`}
       >
-        <DollarSign className="h-3 w-3 mr-1" />
+        <DollarSign className="h-3 w-3 me-1" />
         {selectedCurrency}
       </Button>
       {canChangeRate && (
@@ -42,7 +42,7 @@ export function CurrencyToggle() {
           title={`Change today's ${baseCurrency}/${displayCurrency} rate`}
           aria-label={`Change today's ${baseCurrency}/${displayCurrency} exchange rate`}
         >
-          <Pencil className="h-3 w-3 mr-1" />
+          <Pencil className="h-3 w-3 me-1" />
           {hasExchangeRate && exchangeRate ? exchangeRate.toLocaleString() : "Rate"}
         </Button>
       )}

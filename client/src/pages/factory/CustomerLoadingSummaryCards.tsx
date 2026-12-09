@@ -25,7 +25,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
       <div
         className={`${cardBase} border-blue-200 bg-gradient-to-br from-blue-50 via-white to-blue-100/80 dark:border-blue-500/50 dark:from-[hsl(var(--factory-hue)_61%_24%)] dark:via-[hsl(var(--factory-hue)_60%_20%)] dark:to-[hsl(var(--factory-hue)_61%_15%)]`}
       >
-        <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
+        <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <Package className="h-28 w-28 text-blue-600 dark:text-blue-300" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
@@ -43,7 +43,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
       <div
         className={`${cardBase} border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/80 dark:border-emerald-500/50 dark:from-[#104b39] dark:via-[#103c31] dark:to-[#0d2926]`}
       >
-        <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
+        <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <PackageCheck className="h-28 w-28 text-emerald-600 dark:text-emerald-300" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
@@ -61,7 +61,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
       <div
         className={`${cardBase} border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-100/80 dark:border-amber-500/50 dark:from-[#60401f] dark:via-[#49311f] dark:to-[#30241e]`}
       >
-        <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
+        <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <PackageX className="h-28 w-28 text-amber-600 dark:text-amber-300" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
@@ -106,7 +106,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
       <div
         className={`${cardBase} border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-sky-100/80 dark:border-cyan-500/50 dark:from-[hsl(var(--factory-hue)_68%_22%)] dark:via-[hsl(var(--factory-hue)_64%_17%)] dark:to-[hsl(var(--factory-hue)_56%_14%)]`}
       >
-        <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
+        <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <Truck className="h-28 w-28 text-cyan-600 dark:text-cyan-300" />
         </div>
         <div className="relative flex items-start justify-between gap-2">

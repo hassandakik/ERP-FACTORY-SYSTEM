@@ -180,12 +180,12 @@ export function InventoryPicker({
               aria-selected={index === selectedIndex}
               tabIndex={-1}
               data-pos-keyboard-selected={index === selectedIndex ? "true" : undefined}
-              className={`w-full text-left flex items-center justify-between gap-2 border-b border-muted/40 border-l-4 transition-colors duration-100 ${
+              className={`w-full text-start flex items-center justify-between gap-2 border-b border-muted/40 border-s-4 transition-colors duration-100 ${
                 mobile ? "px-4 py-3 active:bg-primary/10" : "px-3 py-3"
               } ${
                 index === selectedIndex
-                  ? "border-l-blue-600 bg-blue-100 text-slate-950 ring-1 ring-inset ring-blue-500/60 dark:border-l-blue-400 dark:bg-blue-900/60 dark:text-white dark:ring-blue-400/60"
-                  : "border-l-transparent hover:bg-muted/40"
+                  ? "border-s-blue-600 bg-blue-100 text-slate-950 ring-1 ring-inset ring-blue-500/60 dark:border-s-blue-400 dark:bg-blue-900/60 dark:text-white dark:ring-blue-400/60"
+                  : "border-s-transparent hover:bg-muted/40"
               } ${isOut && index !== selectedIndex ? "opacity-50" : ""}`}
               onMouseMove={(event) => {
                 const { clientX: x, clientY: y } = event;

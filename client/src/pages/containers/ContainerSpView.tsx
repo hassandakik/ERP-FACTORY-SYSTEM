@@ -141,11 +141,11 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 data-testid={`row-sp-container-${c.id}`}
               >
                 <ContainerSpRowIdentity container={c} />
-                <div className="text-left sm:text-right">
+                <div className="text-start sm:text-end">
                   <p className="text-xs text-muted-foreground">{c.dateLabel}</p>
                   <p className="text-sm font-mono">{formatDisplayDate(c.date)}</p>
                 </div>
-                <div className="text-left sm:text-right">
+                <div className="text-start sm:text-end">
                   <p className="text-xs text-muted-foreground">Total (USD)</p>
                   <p className="text-sm font-mono font-semibold">
                     ${formatNumber(c.totalUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -162,7 +162,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                     }}
                     data-testid={`button-cancel-sp-container-${c.id}`}
                   >
-                    <Ban className="h-4 w-4 mr-1" />
+                    <Ban className="h-4 w-4 me-1" />
                     Cancel
                   </Button>
                 )}
@@ -175,7 +175,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                       data-remote-control-safe="true"
                       data-remote-control-action="view-container"
                     >
-                      <Eye className="h-4 w-4 mr-1" />
+                      <Eye className="h-4 w-4 me-1" />
                       View PO
                     </Button>
                   </Link>
@@ -231,7 +231,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 disabled={reason.trim().length < 5 || cancelContainer.isPending}
                 data-testid="confirm-cancel-sp-container"
               >
-                {cancelContainer.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {cancelContainer.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 Cancel container
               </Button>
             </div>

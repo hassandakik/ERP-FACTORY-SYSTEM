@@ -55,7 +55,7 @@ export function ChatbotSettingsAppliedPatches({
                     <TableHead>Applied</TableHead>
                     <TableHead>Commit</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead className="text-end">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -87,7 +87,7 @@ export function ChatbotSettingsAppliedPatches({
                       <TableCell>
                         {entry.revertedAt ? (
                           <Badge variant="secondary" className="text-xs">
-                            <RotateCcw className="h-3 w-3 mr-1" />
+                            <RotateCcw className="h-3 w-3 me-1" />
                             Reverted
                           </Badge>
                         ) : (
@@ -95,12 +95,12 @@ export function ChatbotSettingsAppliedPatches({
                             variant="outline"
                             className="text-xs bg-green-500/10 text-green-600 border-green-500/30"
                           >
-                            <Check className="h-3 w-3 mr-1" />
+                            <Check className="h-3 w-3 me-1" />
                             Applied
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {!entry.revertedAt && (
                           <Button
                             size="sm"
@@ -110,9 +110,9 @@ export function ChatbotSettingsAppliedPatches({
                             data-testid={`button-revert-${entry.id}`}
                           >
                             {revertMutation.isPending ? (
-                              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                              <Loader2 className="h-3 w-3 animate-spin me-1" />
                             ) : (
-                              <RotateCcw className="h-3 w-3 mr-1" />
+                              <RotateCcw className="h-3 w-3 me-1" />
                             )}
                             Revert
                           </Button>

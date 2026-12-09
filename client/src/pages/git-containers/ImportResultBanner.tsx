@@ -50,7 +50,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
               disabled={undoImportMutation.isPending}
               data-testid="button-undo-import"
             >
-              <Undo2 className="h-3.5 w-3.5 mr-1.5" />
+              <Undo2 className="h-3.5 w-3.5 me-1.5" />
               Undo Import
             </Button>
           )}

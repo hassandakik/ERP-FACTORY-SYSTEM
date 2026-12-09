@@ -66,12 +66,12 @@ export function StockEntrySidebar({
                 </SelectContent>
               </Select>
               <div className="relative min-w-0">
-                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <CalendarDays className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="date"
                   value={entryDate}
                   onChange={(e) => onEntryDateChange(e.target.value)}
-                  className="h-11 min-w-0 rounded-xl pl-9"
+                  className="h-11 min-w-0 rounded-xl ps-9"
                   aria-label="Stock entry date"
                   data-testid="input-entry-date"
                 />
@@ -146,7 +146,7 @@ export function StockEntrySidebar({
               data-testid="text-total-kg"
             >
               {totalKg.toFixed(1)}
-              <span className="ml-1 text-xs font-bold text-muted-foreground">KG</span>
+              <span className="ms-1 text-xs font-bold text-muted-foreground">KG</span>
             </span>
           </div>
         </div>

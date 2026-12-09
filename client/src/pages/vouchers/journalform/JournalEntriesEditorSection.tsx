@@ -154,7 +154,7 @@ export function JournalEntriesEditorSection({
                               }}
                             />
                             {entry?.accountId > 0 && (
-                              <div className="text-xs text-muted-foreground pl-1">
+                              <div className="text-xs text-muted-foreground ps-1">
                                 New Bal:{" "}
                                 <span
                                   className={cn(
@@ -188,7 +188,7 @@ export function JournalEntriesEditorSection({
                             step="0.01"
                             min="0"
                             placeholder="0.00"
-                            className="font-mono text-right"
+                            className="font-mono text-end"
                             aria-label={`Amount, line ${index + 1}`}
                             data-testid={`input-journal-amount-${index}`}
                             onKeyDown={(event) => handleJournalKeyDown(event, index, "amount")}
@@ -258,7 +258,7 @@ export function JournalEntriesEditorSection({
                 }
                 data-testid="button-journal-add-row"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add Row
               </Button>
             </td>

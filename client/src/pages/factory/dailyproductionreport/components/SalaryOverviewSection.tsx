@@ -80,7 +80,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         {workerTotal !== null && ms && ms.currentDay > 0 && (
                           <p className="text-sm font-semibold tabular-nums text-muted-foreground">
                             {fmtSalary(workerTotal / ms.currentDay)}
-                            <span className="text-xs font-normal opacity-60 ml-1">/day</span>
+                            <span className="text-xs font-normal opacity-60 ms-1">/day</span>
                           </p>
                         )}
                       </div>
@@ -104,9 +104,9 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         <>
                           <div className="grid grid-cols-4 gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
                             <span>Worker</span>
-                            <span className="text-right">Salary</span>
-                            <span className="text-right">Transport/d</span>
-                            <span className="text-right">Daily</span>
+                            <span className="text-end">Salary</span>
+                            <span className="text-end">Transport/d</span>
+                            <span className="text-end">Daily</span>
                           </div>
                           {salaryKpi.perWorker.map((w) => {
                             const dailyTransport = ms && ms.daysInMonth > 0 ? w.transport / ms.daysInMonth : 0;
@@ -114,13 +114,13 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                             return (
                               <div key={w.code} className="grid grid-cols-4 gap-1 text-xs py-0.5">
                                 <span className="truncate text-foreground/90">{w.name}</span>
-                                <span className="text-right tabular-nums text-foreground">
+                                <span className="text-end tabular-nums text-foreground">
                                   {fmtSalary(w.attendanceSalary)}
                                 </span>
-                                <span className="text-right tabular-nums text-muted-foreground">
+                                <span className="text-end tabular-nums text-muted-foreground">
                                   {w.transport > 0 ? fmtSalary(dailyTransport) : <span className="opacity-40">—</span>}
                                 </span>
-                                <span className="text-right tabular-nums text-sky-600 dark:text-sky-400">
+                                <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">
                                   {fmtSalary(daily)}
                                 </span>
                               </div>
@@ -128,13 +128,13 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                           })}
                           <div className="grid grid-cols-4 gap-1 text-xs pt-1.5 border-t mt-1">
                             <span className="font-medium text-muted-foreground">Total</span>
-                            <span className="text-right tabular-nums font-semibold text-foreground">
+                            <span className="text-end tabular-nums font-semibold text-foreground">
                               {fmtSalary(attSalaryTotal ?? 0)}
                             </span>
-                            <span className="text-right tabular-nums font-semibold text-foreground">
+                            <span className="text-end tabular-nums font-semibold text-foreground">
                               {ms && ms.daysInMonth > 0 ? fmtSalary((attTransportTotal ?? 0) / ms.daysInMonth) : "—"}
                             </span>
-                            <span className="text-right tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+                            <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
                               {ms && ms.daysInMonth > 0
                                 ? fmtSalary((ms.totalWorkerBaseSalary + ms.totalWorkerTransport) / ms.daysInMonth)
                                 : "—"}
@@ -196,7 +196,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         {ms && ms.currentDay > 0 && ms.daysInMonth > 0 && (
                           <p className="text-sm font-semibold tabular-nums text-muted-foreground">
                             {fmtSalary(workerTotal / ms.currentDay + ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-                            <span className="text-xs font-normal opacity-60 ml-1">/day</span>
+                            <span className="text-xs font-normal opacity-60 ms-1">/day</span>
                           </p>
                         )}
                       </div>

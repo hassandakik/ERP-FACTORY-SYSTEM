@@ -224,10 +224,10 @@ export function SectionTable({ title, current, previous }: { title: string; curr
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left">
+            <tr className="border-b text-start">
               <th className="p-2">Account / party</th>
-              <th className="p-2 text-right">Current USD</th>
-              {previous && <th className="p-2 text-right">Comparison USD</th>}
+              <th className="p-2 text-end">Current USD</th>
+              {previous && <th className="p-2 text-end">Comparison USD</th>}
             </tr>
           </thead>
           <tbody>
@@ -240,9 +240,9 @@ export function SectionTable({ title, current, previous }: { title: string; curr
                     <span className="text-xs text-muted-foreground"> (opening side assumed)</span>
                   )}
                 </td>
-                <td className="p-2 text-right tabular-nums">{number(line.amountUsd)}</td>
+                <td className="p-2 text-end tabular-nums">{number(line.amountUsd)}</td>
                 {previous && (
-                  <td className="p-2 text-right tabular-nums">
+                  <td className="p-2 text-end tabular-nums">
                     {previousMap.has(`${line.kind}:${line.id}`)
                       ? number(previousMap.get(`${line.kind}:${line.id}`) ?? "0")
                       : "—"}
@@ -254,8 +254,8 @@ export function SectionTable({ title, current, previous }: { title: string; curr
           <tfoot>
             <tr className="font-semibold border-t">
               <td className="p-2">TOTAL {title.toUpperCase()}</td>
-              <td className="p-2 text-right tabular-nums">{number(current.totalUsd)}</td>
-              {previous && <td className="p-2 text-right tabular-nums">{number(previous.totalUsd)}</td>}
+              <td className="p-2 text-end tabular-nums">{number(current.totalUsd)}</td>
+              {previous && <td className="p-2 text-end tabular-nums">{number(previous.totalUsd)}</td>}
             </tr>
           </tfoot>
         </table>

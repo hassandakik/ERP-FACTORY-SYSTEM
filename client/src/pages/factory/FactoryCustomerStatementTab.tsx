@@ -192,12 +192,12 @@ export function FactoryCustomerStatementFilters({
           }}
           data-testid="button-clear-filters"
         >
-          <X className="h-4 w-4 mr-1" />
+          <X className="h-4 w-4 me-1" />
           Clear filters
         </Button>
       )}
       {rowCount && (
-        <p className="text-xs text-muted-foreground ml-auto self-end">
+        <p className="text-xs text-muted-foreground ms-auto self-end">
           {rowCount.visible} of {rowCount.total} rows
         </p>
       )}

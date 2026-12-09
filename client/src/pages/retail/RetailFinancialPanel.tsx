@@ -220,7 +220,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
             )}
             {recordChanges.allowed && (
               <Button disabled={!draft || saveMutation.isPending} onClick={() => saveMutation.mutate()}>
-                <Save className="mr-2 h-4 w-4" /> {t("retail.retailFinancialPanel.saveMapping")}
+                <Save className="me-2 h-4 w-4" /> {t("retail.retailFinancialPanel.saveMapping")}
               </Button>
             )}
           </CardContent>

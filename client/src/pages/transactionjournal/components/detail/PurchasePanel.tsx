@@ -113,49 +113,49 @@ export function PurchasePanel({
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Item</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">Rate</TableHead>
+                  <TableHead className="text-end">Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {viewPurchaseItems.map((r) => (
                   <TableRow key={r.id} data-testid={`row-po-item-${r.id}`}>
                     <TableCell className="font-medium">{r.accountName}</TableCell>
-                    <TableCell className="text-right font-mono">{fmtNum(r.quantity)}</TableCell>
-                    <TableCell className="text-right font-mono">{fmt(r.rate)}</TableCell>
-                    <TableCell className="text-right font-mono">{fmt(r.totalAmount)}</TableCell>
+                    <TableCell className="text-end font-mono">{fmtNum(r.quantity)}</TableCell>
+                    <TableCell className="text-end font-mono">{fmt(r.rate)}</TableCell>
+                    <TableCell className="text-end font-mono">{fmt(r.totalAmount)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/30">
-                  <TableCell colSpan={3} className="text-right font-medium">
+                  <TableCell colSpan={3} className="text-end font-medium">
                     Items Subtotal
                   </TableCell>
-                  <TableCell className="text-right font-mono font-semibold">{fmt(itemsTotal)}</TableCell>
+                  <TableCell className="text-end font-mono font-semibold">{fmt(itemsTotal)}</TableCell>
                 </TableRow>
                 {charges.map((c) => (
                   <TableRow key={c.label}>
-                    <TableCell colSpan={3} className="text-right text-muted-foreground">
+                    <TableCell colSpan={3} className="text-end text-muted-foreground">
                       {c.label}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{fmt(c.value)}</TableCell>
+                    <TableCell className="text-end font-mono">{fmt(c.value)}</TableCell>
                   </TableRow>
                 ))}
                 {discount > 0 && (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-right text-muted-foreground">
+                    <TableCell colSpan={3} className="text-end text-muted-foreground">
                       Discount
                     </TableCell>
-                    <TableCell className="text-right font-mono text-red-600 dark:text-red-400">
+                    <TableCell className="text-end font-mono text-red-600 dark:text-red-400">
                       - {fmt(discount)}
                     </TableCell>
                   </TableRow>
                 )}
                 <TableRow className="font-bold bg-muted/50">
-                  <TableCell colSpan={3} className="text-right">
+                  <TableCell colSpan={3} className="text-end">
                     Grand Total
                   </TableCell>
-                  <TableCell className="text-right font-mono">{fmt(grandTotal)}</TableCell>
+                  <TableCell className="text-end font-mono">{fmt(grandTotal)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -179,7 +179,7 @@ export function PurchasePanel({
                           <div className="text-xs text-muted-foreground">Balance: {fmt(entryBalances[e.id])}</div>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-mono">{fmt(amount)}</TableCell>
+                      <TableCell className="text-end font-mono">{fmt(amount)}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -212,7 +212,7 @@ export function LedgerEntriesPanel({
           <TableHeader>
             <TableRow>
               <TableHead>Account</TableHead>
-              <TableHead className="text-right w-32">Amount</TableHead>
+              <TableHead className="text-end w-32">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -227,11 +227,11 @@ export function LedgerEntriesPanel({
                       <p className="text-xs text-muted-foreground">Balance: {fmt(parseFloat(bal))}</p>
                     )}
                   </TableCell>
-                  <TableCell className="text-right text-sm font-mono py-2">
+                  <TableCell className="text-end text-sm font-mono py-2">
                     {fmt(amount)}
                     {/* Side of the entry, as the Daybook view shows it. */}
                     {amount > 0 && (
-                      <span className="ml-1 text-[11px] font-sans text-muted-foreground">
+                      <span className="ms-1 text-[11px] font-sans text-muted-foreground">
                         {parseFloat(e.debitAmount || "0") >= parseFloat(e.creditAmount || "0") ? "Dr" : "Cr"}
                       </span>
                     )}
@@ -242,7 +242,7 @@ export function LedgerEntriesPanel({
             {entries.length > 0 && (
               <TableRow className="border-t font-semibold bg-muted/20">
                 <TableCell className="py-2 text-sm">Total</TableCell>
-                <TableCell className="text-right text-sm font-mono py-2">{fmt(grandTotal)}</TableCell>
+                <TableCell className="text-end text-sm font-mono py-2">{fmt(grandTotal)}</TableCell>
               </TableRow>
             )}
           </TableBody>

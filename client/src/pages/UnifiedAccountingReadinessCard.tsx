@@ -61,7 +61,7 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
         <div className="overflow-x-auto max-h-[420px]">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left border-b">
+              <tr className="text-start border-b">
                 <th className="p-2">Table</th>
                 <th className="p-2">Exists</th>
                 <th className="p-2">RLS</th>

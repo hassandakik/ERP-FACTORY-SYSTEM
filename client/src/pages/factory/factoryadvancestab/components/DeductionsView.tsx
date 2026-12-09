@@ -64,7 +64,7 @@ export function DeductionsView() {
       <div className="flex flex-wrap items-center gap-2">
         {recordChanges.allowed && (
           <Button onClick={() => setAddOpen(true)} size="sm" data-testid="button-add-deduction">
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-4 w-4 me-1" />
             Add Deduction
           </Button>
         )}
@@ -102,7 +102,7 @@ export function DeductionsView() {
             { header: "Status", value: (d) => (d.applied ? "Applied" : "Pending") },
           ]}
           resource="factory.payroll"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-deductions"
         />
       </div>
@@ -116,7 +116,7 @@ export function DeductionsView() {
                   <TableHead>Worker</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Reason</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
@@ -148,7 +148,7 @@ export function DeductionsView() {
                         {d.reason || "\u2014"}
                       </TableCell>
                       <TableCell
-                        className="text-right font-mono text-destructive"
+                        className="text-end font-mono text-destructive"
                         data-testid={`text-deduction-amount-${d.id}`}
                       >
                         {fmt(d.amount)}
@@ -247,7 +247,7 @@ export function DeductionsView() {
               disabled={!form.workerId || !form.amount || !form.deductionDate || createMutation.isPending}
               data-testid="button-submit-deduction"
             >
-              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Save Deduction
             </Button>
           </DialogFooter>
@@ -274,7 +274,7 @@ export function DeductionsView() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-deduction"
             >
-              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Delete
             </Button>
           </DialogFooter>

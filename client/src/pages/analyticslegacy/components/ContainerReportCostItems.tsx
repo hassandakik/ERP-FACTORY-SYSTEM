@@ -29,13 +29,13 @@ export function ContainerCostTableRow({
       {isAllCompanies && <TableCell className="text-sm">{item.container.companyName}</TableCell>}
       <TableCell className="text-sm">{item.container.status}</TableCell>
       <TableCell className="text-sm">{getDate(item.container)}</TableCell>
-      <TableCell className="text-right font-mono text-sm">
+      <TableCell className="text-end font-mono text-sm">
         {formatAmount(parseFloat(item.container.grandTotal || "0"))}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">
+      <TableCell className="text-end font-mono text-sm">
         {formatAmount(parseFloat(item.container.offloadingCharges || "0"))}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">
+      <TableCell className="text-end font-mono text-sm">
         <CostBreakdownButton container={item.container} formatAmount={formatAmount} />
       </TableCell>
     </TableRow>
@@ -45,9 +45,9 @@ export function ContainerCostTableRow({
         {item.group.supplierName} — {item.group.containers.length} container
         {item.group.containers.length !== 1 ? "s" : ""}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">{formatAmount(item.group.grandTotal)}</TableCell>
-      <TableCell className="text-right font-mono text-sm">{formatAmount(item.group.offloadingCharges)}</TableCell>
-      <TableCell className="text-right font-mono text-sm">{formatAmount(item.group.totalContainerCost)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.grandTotal)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.offloadingCharges)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.totalContainerCost)}</TableCell>
     </TableRow>
   );
 }

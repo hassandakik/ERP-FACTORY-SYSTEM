@@ -198,9 +198,9 @@ export function FxRatesCard() {
             />
             <Button onClick={handleAdd} disabled={saveMutation.isPending} data-testid="button-add-fxrate">
               {saveMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : (
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
               )}
               Add / Update Rate
             </Button>
@@ -215,7 +215,7 @@ export function FxRatesCard() {
               disabled={saveFetchedMutation.isPending}
               data-testid="button-save-fetched-fxrate"
             >
-              {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Save today's market rate
             </Button>
           </div>

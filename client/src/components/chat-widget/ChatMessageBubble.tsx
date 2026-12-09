@@ -43,8 +43,8 @@ export function ChatMessageBubble({
           className={cn(
             "px-4 py-2.5 text-sm leading-relaxed",
             msg.role === "user"
-              ? "bg-blue-50 text-blue-900 dark:bg-blue-900/50 dark:text-blue-100 rounded-2xl rounded-tr-sm"
-              : "bg-gray-50 dark:bg-zinc-800/80 rounded-2xl rounded-tl-sm"
+              ? "bg-blue-50 text-blue-900 dark:bg-blue-900/50 dark:text-blue-100 rounded-2xl rounded-se-sm"
+              : "bg-gray-50 dark:bg-zinc-800/80 rounded-2xl rounded-ss-sm"
           )}
         >
           {msg.role === "assistant" ? (
@@ -58,12 +58,12 @@ export function ChatMessageBubble({
                     </div>
                   ),
                   th: ({ children }) => (
-                    <th className="border border-border px-2 py-1 bg-muted font-medium text-left">{children}</th>
+                    <th className="border border-border px-2 py-1 bg-muted font-medium text-start">{children}</th>
                   ),
                   td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
                   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                  ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
-                  ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
+                  ul: ({ children }) => <ul className="list-disc ps-4 mb-2 space-y-1">{children}</ul>,
+                  ol: ({ children }) => <ol className="list-decimal ps-4 mb-2 space-y-1">{children}</ol>,
                   li: ({ children }) => <li className="text-sm">{children}</li>,
                   code: ({ children, className }) => {
                     const isInline = !className;
@@ -86,7 +86,7 @@ export function ChatMessageBubble({
         </div>
 
         {msg.role === "assistant" && (
-          <div className="flex items-center gap-1 mt-1 ml-1 flex-wrap">
+          <div className="flex items-center gap-1 mt-1 ms-1 flex-wrap">
             <Button
               aria-label="Helpful"
               variant="ghost"
@@ -111,7 +111,7 @@ export function ChatMessageBubble({
             </Button>
             {lastUsedProvider && history[history.length - 1]?.id === msg.id && (
               <span
-                className="flex items-center gap-1 text-[11px] text-muted-foreground/70 ml-1"
+                className="flex items-center gap-1 text-[11px] text-muted-foreground/70 ms-1"
                 data-testid={`provider-badge-${msg.id}`}
               >
                 <Cpu className="h-2.5 w-2.5" />

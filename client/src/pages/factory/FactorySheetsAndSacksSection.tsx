@@ -88,7 +88,7 @@ export function FactorySheetsAndSacksSection({
             <p className="text-xs font-semibold text-muted-foreground">Visible columns (saved)</p>
             <div className="flex items-center gap-2 rounded-md p-1.5 text-sm">
               <Check className="h-4 w-4 text-emerald-500" /> Name{" "}
-              <span className="ml-auto text-[10px] text-muted-foreground">Always shown</span>
+              <span className="ms-auto text-[10px] text-muted-foreground">Always shown</span>
             </div>
             {OPTIONAL_COLUMNS.map((column) => (
               <label

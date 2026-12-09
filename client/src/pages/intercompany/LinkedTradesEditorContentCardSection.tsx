@@ -100,9 +100,9 @@ export function LinkedTradesEditorContentCardSection({
                 <TableRow>
                   <TableHead>Original PO</TableHead>
                   <TableHead>Item description</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Rate (USD)</TableHead>
-                  <TableHead className="text-right">Original line total</TableHead>
+                  <TableHead className="text-end">Quantity</TableHead>
+                  <TableHead className="text-end">Rate (USD)</TableHead>
+                  <TableHead className="text-end">Original line total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -129,7 +129,7 @@ export function LinkedTradesEditorContentCardSection({
                           aria-label={"Quantity for line " + line.lineLinkId}
                           value={edited?.quantity ?? line.quantity}
                           inputMode="decimal"
-                          className="text-right tabular-nums"
+                          className="text-end tabular-nums"
                           onChange={(e) =>
                             setRows((old) =>
                               old.map((row) =>
@@ -144,7 +144,7 @@ export function LinkedTradesEditorContentCardSection({
                           aria-label={"Rate for line " + line.lineLinkId}
                           value={edited?.rate ?? line.rate}
                           inputMode="decimal"
-                          className="text-right tabular-nums"
+                          className="text-end tabular-nums"
                           onChange={(e) =>
                             setRows((old) =>
                               old.map((row) =>
@@ -154,7 +154,7 @@ export function LinkedTradesEditorContentCardSection({
                           }
                         />
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{formatUsd(line.lineTotal || 0)}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatUsd(line.lineTotal || 0)}</TableCell>
                     </TableRow>
                   );
                 })}

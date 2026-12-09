@@ -141,7 +141,7 @@ export function FactoryBaleTrackingDetailsCard({
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Batch</p>
                 <button
-                  className="max-w-full break-all text-left font-mono font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  className="max-w-full break-all text-start font-mono font-semibold text-blue-600 hover:underline dark:text-blue-400"
                   onClick={() => navigate(`/factory/dispatch-batches/${result.dispatch!.batchId}`)}
                   data-testid="link-batch"
                 >
@@ -214,7 +214,7 @@ export function FactoryBaleTrackingDetailsCard({
                   onClick={() => navigate(`/factory/sales/invoices/${result.dispatch!.orderId}`)}
                   data-testid="button-view-invoice"
                 >
-                  <FileText className="w-3.5 h-3.5 mr-1.5" />
+                  <FileText className="w-3.5 h-3.5 me-1.5" />
                   View Invoice
                 </Button>
               </div>
@@ -228,7 +228,7 @@ export function FactoryBaleTrackingDetailsCard({
                 onClick={() => navigate(`/factory/dispatch-batches/${result.dispatch!.batchId}`)}
                 data-testid="button-view-batch"
               >
-                <ArrowRight className="w-3.5 h-3.5 mr-1.5" />
+                <ArrowRight className="w-3.5 h-3.5 me-1.5 rtl:-scale-x-100" />
                 View Dispatch Batch
               </Button>
             </div>

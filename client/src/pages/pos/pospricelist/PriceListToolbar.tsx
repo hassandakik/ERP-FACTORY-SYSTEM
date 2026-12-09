@@ -121,7 +121,7 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
                   : "bg-muted text-foreground border-transparent hover-elevate"
               )}
             >
-              {isHidden ? <EyeOff className="w-3 h-3 mr-1 opacity-60" /> : null}
+              {isHidden ? <EyeOff className="w-3 h-3 me-1 opacity-60" /> : null}
               {m.name}
             </button>
           );
@@ -135,7 +135,7 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
           onClick={() => model.setHiddenLocations(new Set())}
           data-testid="button-show-all-locations"
         >
-          <Eye className="w-3 h-3 mr-1" />
+          <Eye className="w-3 h-3 me-1" />
           {t("pos.priceListToolbar.showAll")}
         </Button>
         <Button
@@ -145,7 +145,7 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
           onClick={() => model.setHiddenLocations(new Set(masters.map((m) => m.id)))}
           data-testid="button-hide-all-locations"
         >
-          <EyeOff className="w-3 h-3 mr-1" />
+          <EyeOff className="w-3 h-3 me-1" />
           {t("pos.priceListToolbar.hideAll")}
         </Button>
       </div>

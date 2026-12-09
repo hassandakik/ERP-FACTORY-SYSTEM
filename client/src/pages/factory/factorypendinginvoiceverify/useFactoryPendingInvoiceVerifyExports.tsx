@@ -112,7 +112,7 @@ export function useFactoryPendingInvoiceVerifyExports({
             className="text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
             data-testid="badge-match"
           >
-            <CheckCircle className="h-3 w-3 mr-1" />
+            <CheckCircle className="h-3 w-3 me-1" />
             Match
           </Badge>
         );

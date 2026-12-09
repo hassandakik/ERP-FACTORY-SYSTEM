@@ -124,20 +124,20 @@ export function StockGroupsViewContent({
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-[#172447]">
-                <th className="text-left px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
+                <th className="text-start px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
                 <th className="text-center px-4 py-3 font-medium">
                   {renderGroupHeader?.("items", "desktop") ?? "Items"}
                 </th>
-                <th className="text-right px-4 py-3 font-medium">
+                <th className="text-end px-4 py-3 font-medium">
                   {renderGroupHeader?.("quantity", "desktop") ?? "Total Qty (BL)"}
                 </th>
                 {canViewCost && (
                   <>
-                    <th className="text-right px-4 py-3 font-medium">Avg Rate</th>
-                    <th className="text-right px-4 py-3 font-medium">Total Value</th>
+                    <th className="text-end px-4 py-3 font-medium">Avg Rate</th>
+                    <th className="text-end px-4 py-3 font-medium">Total Value</th>
                   </>
                 )}
-                <th className="text-right px-4 py-3 font-medium">Export</th>
+                <th className="text-end px-4 py-3 font-medium">Export</th>
               </tr>
             </thead>
             <tbody>
@@ -174,19 +174,19 @@ export function StockGroupsViewContent({
                       {g.itemCount}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono">
+                  <td className="px-4 py-3 text-end font-mono">
                     {formatStockGroupQuantity(g.totalQuantity, !!renderGroupHeader)}
-                    <span className="ml-1 text-xs text-muted-foreground font-normal">BL</span>
+                    <span className="ms-1 text-xs text-muted-foreground font-normal">BL</span>
                   </td>
                   {canViewCost && (
                     <>
-                      <td className="px-4 py-3 text-right font-mono text-muted-foreground">
+                      <td className="px-4 py-3 text-end font-mono text-muted-foreground">
                         {formatAmount(g.averageRate)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold">{formatAmount(g.totalValue)}</td>
+                      <td className="px-4 py-3 text-end font-mono font-semibold">{formatAmount(g.totalValue)}</td>
                     </>
                   )}
-                  <StopRowActivation className="px-4 py-3 text-right" as="td">
+                  <StopRowActivation className="px-4 py-3 text-end" as="td">
                     {groupExportMenu(g)}
                   </StopRowActivation>
                 </tr>
@@ -200,17 +200,17 @@ export function StockGroupsViewContent({
                 <td className="px-4 py-3 text-center">
                   <Badge variant="secondary">{filteredStockGroups.reduce((s, g) => s + g.itemCount, 0)}</Badge>
                 </td>
-                <td className="px-4 py-3 text-right font-mono font-bold">
+                <td className="px-4 py-3 text-end font-mono font-bold">
                   {formatStockGroupQuantity(
                     filteredStockGroups.reduce((s, g) => s + g.totalQuantity, 0),
                     !!renderGroupHeader
                   )}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">BL</span>
+                  <span className="ms-1 text-xs font-normal text-muted-foreground">BL</span>
                 </td>
                 {canViewCost && (
                   <>
                     <td className="px-4 py-3" />
-                    <td className="px-4 py-3 text-right font-mono font-bold">
+                    <td className="px-4 py-3 text-end font-mono font-bold">
                       {formatAmount(filteredStockGroups.reduce((s, g) => s + g.totalValue, 0))}
                     </td>
                   </>

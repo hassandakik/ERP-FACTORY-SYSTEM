@@ -132,7 +132,7 @@ export function useFactoryPendingLoadingCardRenderer({
       key={load.id}
       className={
         "group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:border-primary/50 hover:shadow-md " +
-        (nested ? "border-l-4 border-l-primary" : "border-l-4 border-l-primary")
+        (nested ? "border-s-4 border-s-primary" : "border-s-4 border-s-primary")
       }
       data-testid={"card-load-" + load.id}
     >
@@ -229,7 +229,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 data-testid={"button-link-proforma-" + load.id}
                 title="Link proforma"
               >
-                <Link className="mr-1.5 h-4 w-4" />
+                <Link className="me-1.5 h-4 w-4" />
                 {load.proformaIdUsed ? "Change Proforma" : "Link Proforma"}
               </Button>
               <Button
@@ -249,7 +249,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 onClick={() => navigate("/factory/sales/loading/new?orderId=" + load.id)}
                 data-testid={"button-resume-" + load.id}
               >
-                <Play className="mr-1.5 h-4 w-4" />
+                <Play className="me-1.5 h-4 w-4" />
                 Resume
               </Button>
             </>

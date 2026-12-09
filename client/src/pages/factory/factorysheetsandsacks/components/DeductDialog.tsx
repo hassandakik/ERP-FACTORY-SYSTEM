@@ -130,7 +130,7 @@ function DeductDialog({ open, onClose, item }: { open: boolean; onClose: () => v
             onClick={() => deductMutation.mutate()}
             disabled={pcsToDeduct <= 0 || deductMutation.isPending}
           >
-            {deductMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {deductMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
             Deduct {pcsToDeduct > 0 ? `${pcsToDeduct.toLocaleString()} pcs` : ""}
           </Button>
         </DialogFooter>

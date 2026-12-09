@@ -269,7 +269,7 @@ export function CommandPalette({
             }}
             data-testid="command-ask-ai"
           >
-            <Sparkles className="mr-2 h-4 w-4 text-primary" />
+            <Sparkles className="me-2 h-4 w-4 text-primary" />
             <div className="flex flex-col">
               <span>Ask AI Assistant</span>
               <span className="text-xs text-muted-foreground">Open the ERP AI chatbot</span>

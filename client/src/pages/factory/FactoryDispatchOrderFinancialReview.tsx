@@ -132,7 +132,7 @@ export default function FactoryDispatchOrderFinancialReview({
             <Loader2 className="h-4 w-4 animate-spin" /> Comparing posted financial evidence…
           </p>}
           {error && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
-            <AlertTriangle className="mr-1.5 inline h-4 w-4" />{error}
+            <AlertTriangle className="me-1.5 inline h-4 w-4" />{error}
           </p>}
           {value && (
             <>
@@ -227,7 +227,7 @@ export default function FactoryDispatchOrderFinancialReview({
                   disabled={!value.canApprove || mutation.isPending}
                   onClick={()=>{setOpen(true);setChecked(false);}}
                   data-testid="button-sign-dispatch-order-reconciliation">
-                  <FileCheck2 className="mr-2 h-4 w-4" />
+                  <FileCheck2 className="me-2 h-4 w-4" />
                   Approve all-truck reconciliation
                 </Button>
               )}
@@ -269,7 +269,7 @@ export default function FactoryDispatchOrderFinancialReview({
             <Button type="button" disabled={mutation.isPending || !checked ||
               reason.trim().length<10 || reason.trim().length>1000 || !value?.canApprove}
               onClick={()=>mutation.mutate()}>
-              {mutation.isPending&&<Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Sign reconciliation
             </Button>
           </DialogFooter>

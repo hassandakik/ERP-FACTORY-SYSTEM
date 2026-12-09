@@ -106,7 +106,7 @@ export function DeletedItemsCardSection({
                 onClick={() => setSelectedItems(new Set())}
                 data-testid="button-clear-selection"
               >
-                <X className="h-4 w-4 mr-1" />
+                <X className="h-4 w-4 me-1" />
                 Clear
               </Button>
               <Button
@@ -115,7 +115,7 @@ export function DeletedItemsCardSection({
                 onClick={() => setShowBulkDeleteDialog(true)}
                 data-testid="button-bulk-delete"
               >
-                <Trash2 className="h-4 w-4 mr-1" />
+                <Trash2 className="h-4 w-4 me-1" />
                 Delete All Selected
               </Button>
             </div>

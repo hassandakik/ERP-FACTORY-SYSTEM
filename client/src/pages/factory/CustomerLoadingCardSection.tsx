@@ -94,7 +94,7 @@ export function CustomerLoadingCardSection({
             className="shrink-0 border-violet-300 bg-violet-100/80 text-violet-900 hover:bg-violet-200 dark:border-violet-400/65 dark:bg-violet-500/25 dark:text-violet-100 dark:hover:bg-violet-500/40"
             title="Filter to loaded products; click a Loaded status to inspect its history"
           >
-            <History className="mr-2 h-4 w-4" />
+            <History className="me-2 h-4 w-4" />
             Browse Loading History
           </Button>
         </div>

@@ -78,19 +78,19 @@ export default function StockItemVouchers() {
             <Table className="text-sm">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead rowSpan={2} className="align-bottom border-r w-[80px]">
+                  <TableHead rowSpan={2} className="align-bottom border-e w-[80px]">
                     Date
                   </TableHead>
-                  <TableHead rowSpan={2} className="align-bottom border-r">
+                  <TableHead rowSpan={2} className="align-bottom border-e">
                     Particulars
                   </TableHead>
-                  <TableHead rowSpan={2} className="align-bottom border-r">
+                  <TableHead rowSpan={2} className="align-bottom border-e">
                     Vch Type
                   </TableHead>
-                  <TableHead colSpan={3} className="text-center border-r">
+                  <TableHead colSpan={3} className="text-center border-e">
                     Inwards
                   </TableHead>
-                  <TableHead colSpan={3} className="text-center border-r">
+                  <TableHead colSpan={3} className="text-center border-e">
                     Outwards
                   </TableHead>
                   <TableHead colSpan={3} className="text-center">
@@ -98,15 +98,15 @@ export default function StockItemVouchers() {
                   </TableHead>
                 </TableRow>
                 <TableRow>
-                  <TableHead className="text-right w-[60px]">Qty</TableHead>
-                  <TableHead className="text-right w-[60px]">Rate</TableHead>
-                  <TableHead className="text-right border-r w-[80px]">Value</TableHead>
-                  <TableHead className="text-right w-[60px]">Qty</TableHead>
-                  <TableHead className="text-right w-[60px]">Rate</TableHead>
-                  <TableHead className="text-right border-r w-[80px]">Value</TableHead>
-                  <TableHead className="text-right w-[60px]">Qty</TableHead>
-                  <TableHead className="text-right w-[60px]">Rate</TableHead>
-                  <TableHead className="text-right w-[80px]">Value</TableHead>
+                  <TableHead className="text-end w-[60px]">Qty</TableHead>
+                  <TableHead className="text-end w-[60px]">Rate</TableHead>
+                  <TableHead className="text-end border-e w-[80px]">Value</TableHead>
+                  <TableHead className="text-end w-[60px]">Qty</TableHead>
+                  <TableHead className="text-end w-[60px]">Rate</TableHead>
+                  <TableHead className="text-end border-e w-[80px]">Value</TableHead>
+                  <TableHead className="text-end w-[60px]">Qty</TableHead>
+                  <TableHead className="text-end w-[60px]">Rate</TableHead>
+                  <TableHead className="text-end w-[80px]">Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -116,14 +116,14 @@ export default function StockItemVouchers() {
                     data-testid={`row-txn-${idx}`}
                     className={txn.isOpeningBalance ? "bg-muted/30 font-medium" : ""}
                   >
-                    <TableCell className="border-r tabular-nums">
+                    <TableCell className="border-e tabular-nums">
                       {txn.isOpeningBalance ? "" : formatDate(txn.date)}
                     </TableCell>
-                    <TableCell className={`border-r ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
+                    <TableCell className={`border-e ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
                       {getTransactionEditUrl(txn) ? (
                         <button
                           onClick={() => handleParticularsClick(txn)}
-                          className="text-left text-primary hover:underline cursor-pointer"
+                          className="text-start text-primary hover:underline cursor-pointer"
                           data-testid={`link-particulars-${idx}`}
                         >
                           {txn.particulars}
@@ -132,22 +132,22 @@ export default function StockItemVouchers() {
                         txn.particulars
                       )}
                     </TableCell>
-                    <TableCell className="border-r text-xs">{txn.vchType}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(txn.inwardQty, 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(txn.inwardRate)}</TableCell>
-                    <TableCell className="text-right tabular-nums border-r">{formatAmount(txn.inwardValue)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(txn.outwardQty, 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="border-e text-xs">{txn.vchType}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatNumber(txn.inwardQty, 0)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatAmount(txn.inwardRate)}</TableCell>
+                    <TableCell className="text-end tabular-nums border-e">{formatAmount(txn.inwardValue)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatNumber(txn.outwardQty, 0)}</TableCell>
+                    <TableCell className="text-end tabular-nums">
                       {formatAmount(txn.isPOS && txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums border-r">
+                    <TableCell className="text-end tabular-nums border-e">
                       {formatAmount(txn.isPOS && txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
+                    <TableCell className="text-end tabular-nums font-medium">
                       {formatNumber(txn.closingQty, 0)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(txn.closingRate)}</TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
+                    <TableCell className="text-end tabular-nums">{formatAmount(txn.closingRate)}</TableCell>
+                    <TableCell className="text-end tabular-nums font-medium">
                       {formatAmount(txn.closingValue)}
                     </TableCell>
                   </TableRow>
@@ -163,22 +163,22 @@ export default function StockItemVouchers() {
 
                 {data && data.transactions.length > 0 && (
                   <TableRow className="bg-muted/50 font-bold">
-                    <TableCell colSpan={3} className="border-r">
+                    <TableCell colSpan={3} className="border-e">
                       Totals
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(data.totals.inwardQty, 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(data.totals.inwardRate)}</TableCell>
-                    <TableCell className="text-right tabular-nums border-r">
+                    <TableCell className="text-end tabular-nums">{formatNumber(data.totals.inwardQty, 0)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatAmount(data.totals.inwardRate)}</TableCell>
+                    <TableCell className="text-end tabular-nums border-e">
                       {formatAmount(data.totals.inwardValue)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(data.totals.outwardQty, 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(data.totals.outwardRate)}</TableCell>
-                    <TableCell className="text-right tabular-nums border-r">
+                    <TableCell className="text-end tabular-nums">{formatNumber(data.totals.outwardQty, 0)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatAmount(data.totals.outwardRate)}</TableCell>
+                    <TableCell className="text-end tabular-nums border-e">
                       {formatAmount(data.totals.outwardValue)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(data.totals.closingQty, 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(data.totals.closingRate)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatAmount(data.totals.closingValue)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatNumber(data.totals.closingQty, 0)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatAmount(data.totals.closingRate)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{formatAmount(data.totals.closingValue)}</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -200,7 +200,7 @@ export default function StockItemVouchers() {
                     {getTransactionEditUrl(txn) ? (
                       <button
                         onClick={() => handleParticularsClick(txn)}
-                        className="text-left text-primary hover:underline cursor-pointer font-medium truncate block w-full"
+                        className="text-start text-primary hover:underline cursor-pointer font-medium truncate block w-full"
                         data-testid={`link-particulars-${idx}`}
                       >
                         {txn.particulars}

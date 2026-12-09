@@ -37,11 +37,11 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                           : "border-blue-500/40 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700"
                       )}
                     >
-                      <Warehouse className="absolute left-3 h-4 w-4 opacity-85" aria-hidden="true" />
+                      <Warehouse className="absolute start-3 h-4 w-4 opacity-85" aria-hidden="true" />
                       <span className="mx-auto px-5 text-center text-sm font-extrabold uppercase tracking-wide">
                         {shop}
                       </span>
-                      <span className="absolute right-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
+                      <span className="absolute end-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
                         {count} container{count !== 1 ? "s" : ""}
                       </span>
                     </div>

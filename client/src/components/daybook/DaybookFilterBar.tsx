@@ -74,7 +74,7 @@ export function DaybookFilterBar({
           aria-label="Previous day"
           data-testid="button-prev-day"
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
       )}
       <div className="min-w-0 flex-1">
@@ -91,7 +91,7 @@ export function DaybookFilterBar({
           aria-label="Next day"
           data-testid="button-next-day"
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
       )}
     </div>

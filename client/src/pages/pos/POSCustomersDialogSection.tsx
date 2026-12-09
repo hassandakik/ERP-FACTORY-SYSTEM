@@ -142,9 +142,9 @@ export function POSCustomersDialogSection({
                       <span className="sm:hidden">{mt("pos.pOSCustomersDialogSection.description")}</span>
                       <span className="hidden sm:inline">{statementHeaders.render("description", "desktop")}</span>
                     </TableHead>
-                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.debit")}</TableHead>
-                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.credit")}</TableHead>
-                    <TableHead className="text-right">{mt("pos.pOSCustomersDialogSection.balance2")}</TableHead>
+                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.debit")}</TableHead>
+                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.credit")}</TableHead>
+                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.balance2")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -154,7 +154,7 @@ export function POSCustomersDialogSection({
                       <TableCell className="italic">{mt("pos.pOSCustomersDialogSection.openingBalance")}</TableCell>
                       <TableCell />
                       <TableCell />
-                      <TableCell className="text-right font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
+                      <TableCell className="text-end font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
                     </TableRow>
                   )}
                   {statementHeaders.filteredRows.map((t, i) => {
@@ -168,12 +168,12 @@ export function POSCustomersDialogSection({
                         <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
                           {t.description}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">{dr > 0 ? formatAmount(dr) : ""}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{cr > 0 ? formatAmount(cr) : ""}</TableCell>
-                        <TableCell className="text-right font-mono text-sm font-medium">
+                        <TableCell className="text-end font-mono text-sm">{dr > 0 ? formatAmount(dr) : ""}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{cr > 0 ? formatAmount(cr) : ""}</TableCell>
+                        <TableCell className="text-end font-mono text-sm font-medium">
                           {formatAmount(Math.abs(t.runningBalance))}
                           <span
-                            className={`text-xs font-semibold ml-1 ${drCrClass(t.runningBalance >= 0 ? "Dr" : "Cr")}`}
+                            className={`text-xs font-semibold ms-1 ${drCrClass(t.runningBalance >= 0 ? "Dr" : "Cr")}`}
                           >
                             {t.runningBalance >= 0 ? "Dr" : "Cr"}
                           </span>
@@ -192,12 +192,12 @@ export function POSCustomersDialogSection({
                 <TableHeader className="border-t-2">
                   <TableRow className="font-semibold">
                     <TableHead colSpan={2}>{mt("pos.pOSCustomersDialogSection.total")}</TableHead>
-                    <TableHead className="text-right font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
-                    <TableHead className="text-right font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
-                    <TableHead className="text-right font-mono text-foreground">
+                    <TableHead className="text-end font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
+                    <TableHead className="text-end font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
+                    <TableHead className="text-end font-mono text-foreground">
                       {formatAmount(Math.abs(closingBalance))}
                       <span
-                        className={`text-xs font-semibold ml-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
+                        className={`text-xs font-semibold ms-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
                       >
                         {statementCustomer?.balanceSide || "Dr"}
                       </span>

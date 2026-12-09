@@ -57,7 +57,7 @@ export function WhatsAppExportSectionContent({
           disabled={!settings?.hasCredentials || loadingChats}
           data-testid="button-wa-fetch-groups"
         >
-          <Users className="h-4 w-4 mr-2" />
+          <Users className="h-4 w-4 me-2" />
           {loadingChats ? "Loading…" : "Pick from WhatsApp Groups"}
         </Button>
       </div>
@@ -93,7 +93,7 @@ export function WhatsAppExportSectionContent({
                       disabled={addFromChat.isPending}
                       data-testid={`button-add-group-${g.id}`}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      <Plus className="h-3.5 w-3.5 me-1" />
                       Add
                     </Button>
                   )}
@@ -131,7 +131,7 @@ export function WhatsAppExportSectionContent({
             disabled={!newChatId.trim() || addRecipient.isPending}
             data-testid="button-wa-add-recipient"
           >
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-4 w-4 me-1" />
             Add
           </Button>
         </div>

@@ -72,7 +72,7 @@ export function DeletedItemsCardSectionContent({
               <TableHead>Code</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Deleted At</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -120,7 +120,7 @@ export function DeletedItemsCardSectionContent({
                       ? `${formatDisplayDate(item.deletedAt)} ${format(new Date(item.deletedAt), "h:mm a")}`
                       : "-"}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-2">
                       <Button
                         aria-label="View"
@@ -147,7 +147,7 @@ export function DeletedItemsCardSectionContent({
                           disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                           data-testid={`button-restore-${item.type}-${item.id}`}
                         >
-                          <RotateCcw className="h-4 w-4 mr-1" />
+                          <RotateCcw className="h-4 w-4 me-1" />
                           Restore
                         </Button>
                       )}
@@ -161,7 +161,7 @@ export function DeletedItemsCardSectionContent({
                         disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                         data-testid={`button-delete-permanent-${item.type}-${item.id}`}
                       >
-                        <Trash2 className="h-4 w-4 mr-1" />
+                        <Trash2 className="h-4 w-4 me-1" />
                         Delete Forever
                       </Button>
                     </div>
@@ -214,7 +214,7 @@ export function DeletedItemsCardSectionContent({
                     }}
                     disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                   >
-                    <RotateCcw className="h-4 w-4 mr-1" />
+                    <RotateCcw className="h-4 w-4 me-1" />
                     Restore
                   </Button>
                 )}
@@ -227,7 +227,7 @@ export function DeletedItemsCardSectionContent({
                   }}
                   disabled={restoreMutation.isPending || permanentDeleteMutation.isPending}
                 >
-                  <Trash2 className="h-4 w-4 mr-1" />
+                  <Trash2 className="h-4 w-4 me-1" />
                   Delete
                 </Button>
               </div>

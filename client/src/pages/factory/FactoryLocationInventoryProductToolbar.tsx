@@ -70,18 +70,18 @@ export function FactoryLocationInventoryProductToolbar({
                 : inventory.categoryFilter.length === 1
                   ? inventory.categoryFilter[0]
                   : `${inventory.categoryFilter.length} categories`}
-              <ChevronDown className="h-3 w-3 opacity-50 ml-0.5" />
+              <ChevronDown className="h-3 w-3 opacity-50 ms-0.5" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-64 p-1" align="start">
             <div className="relative p-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 value={categorySearch}
                 onChange={(event) => setCategorySearch(event.target.value)}
                 placeholder="Search categories..."
                 aria-label="Search categories"
-                className="h-8 pl-8 text-xs"
+                className="h-8 ps-8 text-xs"
                 data-testid="input-search-categories"
               />
             </div>
@@ -164,13 +164,13 @@ export function FactoryLocationInventoryProductToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="inventory-columns-button gap-1.5 ml-auto"
+              className="inventory-columns-button gap-1.5 ms-auto"
               data-testid="button-columns"
             >
               <SlidersHorizontal className="h-4 w-4" />
               Columns
               {inventory.hiddenColumns.size > 0 && (
-                <Badge variant="secondary" className="ml-1 text-xs px-1 py-0">
+                <Badge variant="secondary" className="ms-1 text-xs px-1 py-0">
                   {inventory.hiddenColumns.size}
                 </Badge>
               )}

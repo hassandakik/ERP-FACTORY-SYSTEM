@@ -25,7 +25,7 @@ export function PosImportValidationErrors({ model }: { model: PosImportModel }) 
         <CardTitle className="text-destructive flex items-center gap-2">
           <XCircle className="h-5 w-5" />
           {t("pos.posImportResults.validationErrors")}
-          <span className="ml-auto text-sm font-normal bg-destructive text-destructive-foreground rounded-full px-2 py-0.5">
+          <span className="ms-auto text-sm font-normal bg-destructive text-destructive-foreground rounded-full px-2 py-0.5">
             {tNode("pos.posImportResults.error", { count: validationResult.errors.length })}
             {validationResult.errors.length !== 1 ? "s" : ""}
           </span>
@@ -33,15 +33,13 @@ export function PosImportValidationErrors({ model }: { model: PosImportModel }) 
         <p className="text-sm text-muted-foreground">{t("pos.posImportResults.fixTheseBarcodesOrRemoveThe")}</p>
       </CardHeader>
       <CardContent>
-        <ul className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+        <ul className="max-h-72 overflow-y-auto space-y-1.5 pe-1">
           {validationResult.errors.map((error: string, index: number) => (
             <li
               key={index}
               className="flex items-start gap-2 text-sm text-destructive bg-destructive/5 rounded-sm px-2 py-1"
             >
-              <span className="font-mono text-xs text-muted-foreground shrink-0 mt-0.5 w-6 text-right">
-                {index + 1}.
-              </span>
+              <span className="font-mono text-xs text-muted-foreground shrink-0 mt-0.5 w-6 text-end">{index + 1}.</span>
               {error}
             </li>
           ))}
@@ -106,7 +104,7 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
         <CardDescription>
           {tNode("pos.posImportResults.totalSalesValue", { prefix, totalValue: formatNumber(preview.totalValue) })}
           {saleCurrency === "CFA" && exchangeRate && (
-            <span className="ml-2 text-muted-foreground">
+            <span className="ms-2 text-muted-foreground">
               {tNode("pos.posImportResults.usdAfterConversion", {
                 value: formatNumber(preview.totalValue / exchangeRate),
               })}
@@ -121,9 +119,9 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
               <TableRow>
                 <TableHead>{t("pos.posImportResults.barcode")}</TableHead>
                 <TableHead>{t("pos.posImportResults.itemName")}</TableHead>
-                <TableHead className="text-right">{t("pos.posImportResults.quantity")}</TableHead>
-                <TableHead className="text-right">{tNode("pos.posImportResults.rate", { saleCurrency })}</TableHead>
-                <TableHead className="text-right">{tNode("pos.posImportResults.total", { saleCurrency })}</TableHead>
+                <TableHead className="text-end">{t("pos.posImportResults.quantity")}</TableHead>
+                <TableHead className="text-end">{tNode("pos.posImportResults.rate", { saleCurrency })}</TableHead>
+                <TableHead className="text-end">{tNode("pos.posImportResults.total", { saleCurrency })}</TableHead>
                 <TableHead>{t("pos.posImportResults.status")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -140,12 +138,12 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
                         <span className="text-muted-foreground italic">{t("pos.posImportResults.unknown")}</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">{item.quantity}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">{item.quantity}</TableCell>
+                    <TableCell className="text-end">
                       {prefix}
                       {formatNumber(Number(item.rate))}
                     </TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-end font-medium">
                       {prefix}
                       {formatNumber(Number(item.quantity) * Number(item.rate))}
                     </TableCell>

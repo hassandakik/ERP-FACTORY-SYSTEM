@@ -79,7 +79,7 @@ export function ContainerFormBody({
     setOtherChargeLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
 
   return (
-    <div className="max-h-[62vh] overflow-y-auto space-y-6 pr-1">
+    <div className="max-h-[62vh] overflow-y-auto space-y-6 pe-1">
       {/* ── Section 1: Basic ───────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">

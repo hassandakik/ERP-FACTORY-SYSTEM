@@ -102,7 +102,7 @@ export function FactoryEmployeeAdvancesTabDialog({
             disabled={addMutation.isPending || !addForm.employeeId || !addForm.amount}
             data-testid="button-confirm-add-advance"
           >
-            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             Save Advance
           </Button>
         </DialogFooter>

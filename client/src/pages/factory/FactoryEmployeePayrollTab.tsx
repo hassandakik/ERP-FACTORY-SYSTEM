@@ -79,7 +79,7 @@ export default function FactoryEmployeePayrollTab() {
             data-testid="button-run-payroll"
             className="h-11 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:from-blue-700 hover:to-blue-600 hover:shadow-lg hover:shadow-blue-500/25"
           >
-            {previewLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
+            {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
             Run Payroll
           </Button>
         )}
@@ -100,7 +100,7 @@ export default function FactoryEmployeePayrollTab() {
                 <button
                   type="button"
                   aria-expanded={isExpanded}
-                  className="w-full rounded-2xl text-left outline-none transition-colors hover:bg-blue-500/[0.045] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                  className="w-full rounded-2xl text-start outline-none transition-colors hover:bg-blue-500/[0.045] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
                   onClick={() => setExpandedGroup(isExpanded ? null : dept)}
                   data-testid={`button-toggle-dept-${dept}`}
                 >
@@ -109,7 +109,7 @@ export default function FactoryEmployeePayrollTab() {
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4 shrink-0" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 shrink-0" />
+                        <ChevronRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" />
                       )}
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-500/15 bg-blue-500/10 text-blue-600 dark:text-sky-300">
                         <Building2 className="h-4 w-4" aria-hidden="true" />
@@ -119,14 +119,14 @@ export default function FactoryEmployeePayrollTab() {
                       </span>
                       <Badge
                         variant="secondary"
-                        className="ml-1 border border-border/60 bg-muted/80 px-2.5 py-0.5 font-semibold tabular-nums"
+                        className="ms-1 border border-border/60 bg-muted/80 px-2.5 py-0.5 font-semibold tabular-nums"
                       >
                         {emps.length}
                       </Badge>
                     </CardTitle>
-                    <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-foreground sm:text-base">
+                    <span className="shrink-0 text-end text-sm font-semibold tabular-nums text-foreground sm:text-base">
                       {fmt(deptTotal)}
-                      <span className="ml-0.5 text-xs font-normal text-muted-foreground sm:text-sm">/mo</span>
+                      <span className="ms-0.5 text-xs font-normal text-muted-foreground sm:text-sm">/mo</span>
                     </span>
                   </CardHeader>
                 </button>
@@ -136,22 +136,22 @@ export default function FactoryEmployeePayrollTab() {
                       <Table mobileLayout="cards">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
-                            <TableHead className="pl-6">Employee</TableHead>
+                            <TableHead className="ps-6">Employee</TableHead>
                             <TableHead>Code</TableHead>
-                            <TableHead className="text-right">Monthly Salary</TableHead>
-                            <TableHead className="text-right">Balance</TableHead>
+                            <TableHead className="text-end">Monthly Salary</TableHead>
+                            <TableHead className="text-end">Balance</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {emps.map((emp) => (
                             <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
-                              <TableCell className="pl-6 font-medium">
+                              <TableCell className="ps-6 font-medium">
                                 {emp.firstName} {emp.lastName}
                               </TableCell>
                               <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
-                              <TableCell className="text-right font-mono">{fmt(emp.monthlySalary)}</TableCell>
+                              <TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell>
                               <TableCell
-                                className={`text-right font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                                className={`text-end font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
                               >
                                 {fmt(emp.currentBalance)}
                               </TableCell>

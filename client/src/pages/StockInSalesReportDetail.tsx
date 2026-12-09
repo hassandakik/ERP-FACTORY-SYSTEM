@@ -65,7 +65,7 @@ export default function StockInSalesReportDetail() {
                     {formatNumber(m.summary.openingStockQty, 0)}
                   </p>
                 </div>
-                <div className="min-w-0 text-right">
+                <div className="min-w-0 text-end">
                   <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Value</p>
                   <p className="mt-1 whitespace-nowrap font-mono text-[15px] font-semibold leading-none tracking-tight tabular-nums 2xl:text-[16px]">
                     {m.roundedMoney(m.summary.openingStockValue)}
@@ -94,7 +94,7 @@ export default function StockInSalesReportDetail() {
                     {formatNumber(m.summary.closingStockQty, 0)}
                   </p>
                 </div>
-                <div className="min-w-0 text-right">
+                <div className="min-w-0 text-end">
                   <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Value</p>
                   <p className="mt-1 whitespace-nowrap font-mono text-[15px] font-semibold leading-none tracking-tight tabular-nums 2xl:text-[16px]">
                     {m.roundedMoney(m.summary.closingStockValue)}
@@ -157,9 +157,9 @@ export default function StockInSalesReportDetail() {
                       <TableHead>Direction</TableHead>
                       <TableHead>Location</TableHead>
                       <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Rate</TableHead>
-                      <TableHead className="text-right">Value</TableHead>
+                      <TableHead className="text-end">Qty</TableHead>
+                      <TableHead className="text-end">Rate</TableHead>
+                      <TableHead className="text-end">Value</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -188,9 +188,9 @@ export default function StockInSalesReportDetail() {
                           </TableCell>
                           <TableCell>{row.locationName}</TableCell>
                           <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                          <TableCell className="text-right font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                          <TableCell className="text-right font-mono">{m.rate(row.unitRate)}</TableCell>
-                          <TableCell className="text-right font-mono">{m.formatAmount(row.totalValue)}</TableCell>
+                          <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+                          <TableCell className="text-end font-mono">{m.rate(row.unitRate)}</TableCell>
+                          <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
                         </TableRow>
                       ))
                     )}

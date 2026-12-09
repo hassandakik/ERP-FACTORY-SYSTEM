@@ -189,7 +189,7 @@ export default function POSContainerDetail() {
             {error instanceof Error ? error.message : "Container not found"}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => setLocation("/pos-containers")}>
-            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
             {t("pos.pOSContainerDetail.backToContainers")}
           </Button>
         </div>

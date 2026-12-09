@@ -25,7 +25,7 @@ function StatusRowLabelCell({
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
 }) {
   return (
-    <td className="border-b border-r border-border/50 bg-muted/20 px-2 py-1 group-hover:bg-muted/40">
+    <td className="border-b border-e border-border/50 bg-muted/20 px-2 py-1 group-hover:bg-muted/40">
       <div className="flex items-center gap-1">
         <Input
           value={fmtLabel(label)}

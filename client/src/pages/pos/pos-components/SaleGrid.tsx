@@ -189,7 +189,7 @@ export function SaleGrid({
                   }}
                   readOnly={col.key === "amount"}
                   className={`w-full h-full px-1.5 sm:px-3 bg-transparent outline-hidden focus:bg-accent/20 text-xs sm:text-sm ${
-                    col.key === "quantity" || col.key === "rate" || col.key === "amount" ? "font-mono text-right" : ""
+                    col.key === "quantity" || col.key === "rate" || col.key === "amount" ? "font-mono text-end" : ""
                   } ${col.key === "amount" ? "cursor-not-allowed" : ""} ${
                     col.key === "quantity" && getStockWarning(row) ? "text-destructive font-bold" : ""
                   }`}

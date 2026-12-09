@@ -81,15 +81,15 @@ export function FactoryWorkersRosterPanelTableHeaderSection() {
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
-        <TableHead className={`w-10 text-center pl-3 pr-1 ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
+        <TableHead className={`w-10 text-center ps-3 pe-1 ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
         <TableHead className={`w-[18%] ${PEOPLE_TABLE_HEAD_CLASS}`}>Worker</TableHead>
         <TableHead className={`w-[16%] ${PEOPLE_TABLE_HEAD_CLASS}`}>Position</TableHead>
         <TableHead className={`w-[11%] ${PEOPLE_TABLE_HEAD_CLASS}`}>Nationality</TableHead>
         <TableHead className={`w-[12%] ${PEOPLE_TABLE_HEAD_CLASS}`}>Location</TableHead>
-        <TableHead className={`w-[10%] text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Salary</TableHead>
-        <TableHead className={`w-[8%] text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Transport</TableHead>
-        <TableHead className={`w-[8%] text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Advance</TableHead>
-        <TableHead className={`w-[10%] text-right ${PEOPLE_TABLE_HEAD_CLASS}`}>Due Today</TableHead>
+        <TableHead className={`w-[10%] text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Salary</TableHead>
+        <TableHead className={`w-[8%] text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Transport</TableHead>
+        <TableHead className={`w-[8%] text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Advance</TableHead>
+        <TableHead className={`w-[10%] text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>Due Today</TableHead>
         <TableHead className={`w-[80px] ${PEOPLE_TABLE_HEAD_CLASS}`}>Status</TableHead>
         <TableHead className="w-[64px] py-2">
           <span className="sr-only">Worker actions</span>

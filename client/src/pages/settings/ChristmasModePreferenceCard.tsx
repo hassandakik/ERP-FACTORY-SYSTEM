@@ -76,7 +76,7 @@ export function ChristmasModePreferenceCard() {
             type="button"
             variant="outline"
             size="sm"
-            className="mt-3 ml-2"
+            className="mt-3 ms-2"
             data-testid="button-preview-christmas-gift"
             onClick={() => window.dispatchEvent(new Event("christmas:gift-preview"))}
           >

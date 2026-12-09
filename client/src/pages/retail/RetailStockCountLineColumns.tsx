@@ -79,7 +79,7 @@ export function countLineColumns({
           <Input
             {...COUNT_INPUT}
             defaultValue={line.countedQuantity ?? ""}
-            className="h-8 w-24 text-right"
+            className="h-8 w-24 text-end"
             onBlur={(event) => {
               const raw = event.target.value;
               if (raw === "") return;
@@ -111,7 +111,7 @@ export function countLineColumns({
         <>
           {LINE_STATUS_LABELS[line.status]}
           {line.recountRequired && (
-            <span className="ml-1 text-xs">
+            <span className="ms-1 text-xs">
               <RetailMessage k="retail.retailStockCountLineColumns.recount" />
             </span>
           )}

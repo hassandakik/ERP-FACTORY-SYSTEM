@@ -40,8 +40,8 @@ export function AdvanceTableRow({
         <span className="font-medium">{advance.employeeName}</span>
       </TableCell>
       <TableCell>{formatDisplayDate(advance.advanceDate)}</TableCell>
-      <TableCell className="text-right font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
-      <TableCell className="text-right font-mono font-bold text-amber-600 dark:text-amber-400">
+      <TableCell className="text-end font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
+      <TableCell className="text-end font-mono font-bold text-amber-600 dark:text-amber-400">
         {formatAmount(parseFloat(advance.remainingBalance))}
       </TableCell>
       <TableCell>
@@ -61,7 +61,7 @@ export function AdvanceTableRow({
         )}
       </TableCell>
       <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex justify-end gap-1">
           {canReassignAdvance && (
             <Button

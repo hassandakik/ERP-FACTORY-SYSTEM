@@ -75,7 +75,7 @@ export function ChatCardSection({
                 </AvatarFallback>
               </Avatar>
               {selectedUser?.isOnline && (
-                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
+                <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
               )}
             </div>
             <div className="flex-1 min-w-0">

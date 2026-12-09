@@ -22707,6 +22707,16 @@
         "pages/transporterstatement": 13,
         "pages/vouchers": 358
       }
+    },
+    "rtl-physical-utilities": {
+      "schemaVersion": 1,
+      "description": "Physical left/right Tailwind utilities (ml-/mr-, pl-/pr-, left-/right-, text-left/right, border-l/r, rounded-l/r/tl/tr/bl/br, float-left/right) in client class strings, per module, counted by scripts/audit-rtl-physical-utilities.mjs. System audit 2026-12-09 item 3.3: they stay on the left in Arabic; scripts/codemods/rtl-logical-utilities.mjs converts them to logical utilities. Counts may only fall. Baseline taken on 2026-12-09 at c4ab48f5 (6251) before the codemod; what remains afterwards is deliberate (strings with hand-written rtl:/ltr: variants and the left-1/2 -translate-x-1/2 centring idiom).",
+      "total": 9,
+      "modules": {
+        "components/ui": 5,
+        "pages/factory": 1,
+        "pages/settings": 3
+      }
     }
   }
 }

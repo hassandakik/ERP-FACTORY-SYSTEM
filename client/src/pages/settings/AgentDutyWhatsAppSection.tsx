@@ -111,7 +111,7 @@ export function AgentDutyWhatsAppSection() {
       >
         <div className="flex items-center gap-3">
           <MessageCircle className="h-4 w-4 text-green-500" />
-          <div className="text-left">
+          <div className="text-start">
             <p className="text-sm font-medium">Agent / Duty — WhatsApp</p>
             <p className="text-xs text-muted-foreground">
               Map each clearing agent (NCA, Nahli, etc.) to a WhatsApp group for the balance allocation image send.
@@ -131,7 +131,7 @@ export function AgentDutyWhatsAppSection() {
           {expanded ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
           )}
         </div>
       </button>
@@ -201,9 +201,9 @@ export function AgentDutyWhatsAppSection() {
                           data-testid={`button-pick-group-${name}`}
                         >
                           {chatsLoading && pickerFor === name ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                           ) : (
-                            <Users className="h-3.5 w-3.5 mr-1.5" />
+                            <Users className="h-3.5 w-3.5 me-1.5" />
                           )}
                           {chatId ? "Change" : "Pick Group"}
                         </Button>
@@ -219,17 +219,17 @@ export function AgentDutyWhatsAppSection() {
                       </div>
 
                       {pickerFor === name && chats.length > 0 && (
-                        <div className="ml-26 space-y-1 max-h-40 overflow-y-auto rounded-md border p-1 ml-28">
+                        <div className="ms-26 space-y-1 max-h-40 overflow-y-auto rounded-md border p-1 ms-28">
                           {chats.map((c) => (
                             <button
                               key={c.id}
                               type="button"
-                              className={`w-full text-left px-3 py-2 rounded-sm text-xs hover-elevate ${chatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
+                              className={`w-full text-start px-3 py-2 rounded-sm text-xs hover-elevate ${chatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
                               onClick={() => assignGroup(name, c.id)}
                               data-testid={`option-wa-group-${name}-${c.id}`}
                             >
                               {c.name}
-                              <span className="text-muted-foreground ml-2 font-mono">{c.id}</span>
+                              <span className="text-muted-foreground ms-2 font-mono">{c.id}</span>
                             </button>
                           ))}
                         </div>
@@ -256,7 +256,7 @@ export function AgentDutyWhatsAppSection() {
                     disabled={!newAgentName.trim()}
                     data-testid="button-add-agent"
                   >
-                    <Plus className="h-3.5 w-3.5 mr-1.5" />
+                    <Plus className="h-3.5 w-3.5 me-1.5" />
                     Add Agent
                   </Button>
                 </div>
@@ -271,7 +271,7 @@ export function AgentDutyWhatsAppSection() {
                   disabled={saveMutation.isPending}
                   data-testid="button-save-agent-duty-wa"
                 >
-                  {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                  {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />}
                   Save Settings
                 </Button>
                 <Button
@@ -282,9 +282,9 @@ export function AgentDutyWhatsAppSection() {
                   data-testid="button-refresh-agent-duty-wa-chats"
                 >
                   {chatsLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                   ) : (
-                    <Users className="h-3.5 w-3.5 mr-1.5" />
+                    <Users className="h-3.5 w-3.5 me-1.5" />
                   )}
                   Refresh Groups
                 </Button>

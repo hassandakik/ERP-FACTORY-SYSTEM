@@ -175,10 +175,10 @@ export function appendDaybookExpandedEntries(
                           (e as unknown as ViewVoucherEntry & { assetName: React.ReactNode }).assetName ||
                           "—"}
                         {e.narration && (
-                          <span className="ml-2 text-xs italic text-muted-foreground">{e.narration}</span>
+                          <span className="ms-2 text-xs italic text-muted-foreground">{e.narration}</span>
                         )}
                       </span>
-                      <div className="flex items-center gap-4 shrink-0 ml-4">
+                      <div className="flex items-center gap-4 shrink-0 ms-4">
                         {parseFloat(e.debitAmount || "0") > 0 && !hideAmounts && (
                           <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300">
                             Dr{" "}

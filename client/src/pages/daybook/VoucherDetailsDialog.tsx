@@ -139,7 +139,7 @@ export function VoucherDetailsDialog({
                   </span>
                   <p className="text-sm leading-relaxed">{selectedVoucher.description || "No description provided."}</p>
                 </div>
-                <div className="space-y-1 md:text-right">
+                <div className="space-y-1 md:text-end">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
                   <p className="text-sm font-mono">
                     {formatDisplayDate(selectedVoucher.createdAt)} {formatDisplayTime(selectedVoucher.createdAt)}

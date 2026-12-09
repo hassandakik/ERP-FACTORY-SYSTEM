@@ -81,7 +81,7 @@ export default function POSCustomers() {
           {canCreateCustomer && (
             <DialogTrigger asChild>
               <Button size="sm" data-testid="button-create-customer">
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="me-2 h-4 w-4" />
                 {t("pos.pOSCustomers.newCustomer")}
               </Button>
             </DialogTrigger>
@@ -238,7 +238,7 @@ export default function POSCustomers() {
                       <TableHead className="text-xs hidden sm:table-cell">
                         {customerHeaders.render("phone", "desktop")}
                       </TableHead>
-                      <TableHead className="text-xs text-right">{t("pos.pOSCustomers.balance")}</TableHead>
+                      <TableHead className="text-xs text-end">{t("pos.pOSCustomers.balance")}</TableHead>
                       <TableHead className="text-xs">{t("pos.pOSCustomers.side")}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -256,7 +256,7 @@ export default function POSCustomers() {
                         <TableCell className="text-sm hidden sm:table-cell text-muted-foreground">
                           {customer.phone || "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatCashAmount(customer.balance || 0)}
                         </TableCell>
                         <TableCell>

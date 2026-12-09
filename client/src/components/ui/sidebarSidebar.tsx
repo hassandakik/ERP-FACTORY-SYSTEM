@@ -42,7 +42,7 @@ export function Sidebar({
           data-mobile="true"
           // Safe-area padding keeps the first and last rows clear of the notch and home
           // indicator; the sheet's close control becomes a bordered 40px button at the top edge.
-          className="w-(--sidebar-width) max-w-(--sidebar-width) overflow-x-hidden overscroll-contain bg-sidebar p-0 pb-[var(--safe-area-bottom)] pt-[var(--safe-area-top)] text-sidebar-foreground [&>button]:right-3 [&>button]:top-[max(0.75rem,var(--safe-area-top))] [&>button]:z-30 [&>button]:inline-flex [&>button]:h-10 [&>button]:w-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-lg [&>button]:border [&>button]:border-sidebar-border [&>button]:bg-sidebar/95 [&>button]:opacity-100 [&>button]:backdrop-blur [&_a[data-testid^=link-]]:min-h-11 [&_a[data-testid^=link-]]:touch-manipulation [&_button[data-testid^=button-section-]]:min-h-11 [&_button[data-testid^=button-section-]]:touch-manipulation"
+          className="w-(--sidebar-width) max-w-(--sidebar-width) overflow-x-hidden overscroll-contain bg-sidebar p-0 pb-[var(--safe-area-bottom)] pt-[var(--safe-area-top)] text-sidebar-foreground [&>button]:end-3 [&>button]:top-[max(0.75rem,var(--safe-area-top))] [&>button]:z-30 [&>button]:inline-flex [&>button]:h-10 [&>button]:w-10 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-lg [&>button]:border [&>button]:border-sidebar-border [&>button]:bg-sidebar/95 [&>button]:opacity-100 [&>button]:backdrop-blur [&_a[data-testid^=link-]]:min-h-11 [&_a[data-testid^=link-]]:touch-manipulation [&_button[data-testid^=button-section-]]:min-h-11 [&_button[data-testid^=button-section-]]:touch-manipulation"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -97,12 +97,12 @@ export function Sidebar({
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
           side === "left"
-            ? "left-0 group-data-[collapsible=offcanvas]:-left-(--sidebar-width)"
-            : "right-0 group-data-[collapsible=offcanvas]:-right-(--sidebar-width)",
+            ? "start-0 group-data-[collapsible=offcanvas]:-start-(--sidebar-width)"
+            : "end-0 group-data-[collapsible=offcanvas]:-end-(--sidebar-width)",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+var(--spacing-4)+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-e group-data-[side=right]:border-s",
           className
         )}
         {...props}
@@ -158,8 +158,8 @@ export function SidebarRail({ className, ...props }: React.ComponentProps<"butto
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:hover:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        "[[data-side=left][data-collapsible=offcanvas]_&]:-end-2",
+        "[[data-side=right][data-collapsible=offcanvas]_&]:-start-2",
         className
       )}
       {...props}
@@ -173,7 +173,7 @@ export function SidebarInset({ className, ...props }: React.ComponentProps<"main
       data-slot="sidebar-inset"
       className={cn(
         "bg-background relative flex w-full flex-1 flex-col",
-        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-xs md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2",
+        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-xs md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ms-2",
         className
       )}
       {...props}

@@ -95,7 +95,7 @@ export function RetailSupplierImportPreview({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-md border px-2 py-1">
-          <Package className="mr-1 inline h-4 w-4" />
+          <Package className="me-1 inline h-4 w-4" />
           {tNode("retail.retailSupplierImportPreview.lines", { totalRows: summary.totalRows })}
         </span>
         <span className="rounded-md border px-2 py-1">
@@ -112,7 +112,7 @@ export function RetailSupplierImportPreview({
         </span>
         {summary.invalidRows > 0 && (
           <span className="text-destructive">
-            <AlertTriangle className="mr-1 inline h-4 w-4" />
+            <AlertTriangle className="me-1 inline h-4 w-4" />
             {tNode("retail.retailSupplierImportPreview.invalidLines", { invalidRows: summary.invalidRows })}
           </span>
         )}

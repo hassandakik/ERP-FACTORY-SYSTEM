@@ -117,7 +117,7 @@ export function RetailErpPosSaleGrid({
             >
               <button
                 type="button"
-                className="min-h-9 w-full rounded border border-border px-1 text-right font-mono hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-9 w-full rounded border border-border px-1 text-end font-mono hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => onRateAdjust(line)}
                 aria-label={`Edit rate for ${line.name}`}
                 title="Price override"
@@ -133,7 +133,7 @@ export function RetailErpPosSaleGrid({
             >
               {money(amount)}
             </PosCartCell>
-            <PosCartCell width={RETAIL_CART_COLUMNS[4].width} className="flex items-center justify-center border-r-0">
+            <PosCartCell width={RETAIL_CART_COLUMNS[4].width} className="flex items-center justify-center border-e-0">
               <Button
                 type="button"
                 size="icon"
@@ -211,7 +211,7 @@ export function RetailErpPosItemPicker({
       <div className="border-b p-3">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <ScanLine className="h-4 w-4" /> {t("pos.retailErpPosWorkspace.items")}
-          <span className="ml-auto text-xs font-normal text-muted-foreground">
+          <span className="ms-auto text-xs font-normal text-muted-foreground">
             {t("pos.retailErpPosWorkspace.exactColorSize")}
           </span>
         </div>
@@ -223,7 +223,7 @@ export function RetailErpPosItemPicker({
           }}
         >
           <div className="relative min-w-0 flex-1">
-            <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <ScanLine className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={scanInputRef}
               autoFocus
@@ -233,7 +233,7 @@ export function RetailErpPosItemPicker({
               value={searchText}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={t("pos.retailErpPosWorkspace.scanBarcodeOrSearch")}
-              className="pl-9"
+              className="ps-9"
               aria-label={t("pos.retailErpPosWorkspace.scanBarcodeOrSearchRetailItems")}
               data-testid="retail-pos-scan"
             />
@@ -307,7 +307,7 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
               type="button"
               onClick={() => onPick(item)}
               disabled={remaining === 0}
-              className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-w-0 flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={t("pos.retailErpPosWorkspace.addSizeToSale", {
                 name: String(item.name),
                 color: String(item.color),

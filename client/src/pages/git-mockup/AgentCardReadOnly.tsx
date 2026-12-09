@@ -56,15 +56,15 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
-        <table className="w-full text-xs text-left">
+        <table className="w-full text-xs text-start">
           <thead className="bg-slate-100 text-slate-700 dark:bg-violet-950/60 dark:text-violet-100">
             <tr>
               <th className="p-2">Container</th>
               <th className="p-2">Supplier</th>
               <th className="p-2">Offload date</th>
               <th className="p-2">Transporter</th>
-              <th className="p-2 text-right">Duty</th>
-              <th className="p-2 text-right">Remaining</th>
+              <th className="p-2 text-end">Duty</th>
+              <th className="p-2 text-end">Remaining</th>
             </tr>
           </thead>
           <tbody>
@@ -74,8 +74,8 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
                 <td className="p-2">{fmtD(r.offloadDate)}</td>
                 <td className="p-2">{r.transporter || "—"}</td>
-                <td className="p-2 text-right">$ {fmt(r.dutyFee, 2)}</td>
-                <td className="p-2 text-right">$ {fmt(r.remainingAmount, 2)}</td>
+                <td className="p-2 text-end">$ {fmt(r.dutyFee, 2)}</td>
+                <td className="p-2 text-end">$ {fmt(r.remainingAmount, 2)}</td>
               </tr>
             ))}
             {rows.length === 0 && (

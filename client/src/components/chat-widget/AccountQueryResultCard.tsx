@@ -86,7 +86,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                         </p>
                         <span className="text-[11px] text-muted-foreground">{tx.voucherDate}</span>
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-end shrink-0">
                         <p
                           className={`text-xs font-semibold ${isDebit ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
                         >
@@ -126,7 +126,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                       <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{m.description || "—"}</p>
                       <span className="text-[11px] text-muted-foreground">{m.voucherDate}</span>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <p className="text-[11px] text-muted-foreground">Balance after</p>
                       <p className="text-xs font-semibold">{fmt(m.balanceAfter)}</p>
                     </div>

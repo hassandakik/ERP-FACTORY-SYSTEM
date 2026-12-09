@@ -76,9 +76,9 @@ export function EditableTransferDetailSection({
       <div className="grid grid-cols-[2rem_1fr_5rem_5rem] sm:grid-cols-[2rem_1fr_5.5rem_6.5rem_6rem_2rem] bg-muted/60 border-b px-3 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider gap-2">
         <span>#</span>
         <span>{t("pos.editableTransferDetailSection.item")}</span>
-        <span className="hidden sm:block text-right">{t("pos.editableTransferDetailSection.original")}</span>
+        <span className="hidden sm:block text-end">{t("pos.editableTransferDetailSection.original")}</span>
         <span className="text-center">{t("pos.editableTransferDetailSection.adj")}</span>
-        <span className="text-right">{t("pos.editableTransferDetailSection.newQty")}</span>
+        <span className="text-end">{t("pos.editableTransferDetailSection.newQty")}</span>
         <span className="hidden sm:block" />
       </div>
 
@@ -93,7 +93,7 @@ export function EditableTransferDetailSection({
             key={item.id}
             className={cn(
               "grid grid-cols-[2rem_1fr_5rem_5rem] sm:grid-cols-[2rem_1fr_5.5rem_6.5rem_6rem_2rem] items-center px-3 py-2.5 gap-2 border-b last:border-b-0",
-              changed ? "bg-primary/5 border-l-2 border-l-primary" : "border-l-2 border-l-transparent"
+              changed ? "bg-primary/5 border-s-2 border-s-primary" : "border-s-2 border-s-transparent"
             )}
             data-testid={`row-item-${item.id}`}
           >
@@ -102,14 +102,14 @@ export function EditableTransferDetailSection({
             <button
               type="button"
               onClick={() => openPanel()}
-              className="text-sm font-medium text-left truncate hover:text-primary transition-colors"
+              className="text-sm font-medium text-start truncate hover:text-primary transition-colors"
               title={item.stockItemName}
               data-testid={`button-item-name-${item.id}`}
             >
               {item.stockItemName}
             </button>
 
-            <span className="hidden sm:block text-sm font-mono text-right tabular-nums text-muted-foreground">
+            <span className="hidden sm:block text-sm font-mono text-end tabular-nums text-muted-foreground">
               {fmtQty(original)}
             </span>
 
@@ -141,7 +141,7 @@ export function EditableTransferDetailSection({
 
             <span
               className={cn(
-                "font-mono font-bold text-right tabular-nums",
+                "font-mono font-bold text-end tabular-nums",
                 changed
                   ? deltaNum > 0
                     ? "text-base text-green-600 dark:text-green-400"
@@ -163,7 +163,7 @@ export function EditableTransferDetailSection({
         return (
           <div
             key={`extra-${item.stockItemId}`}
-            className="grid grid-cols-[2rem_1fr_5rem_5rem] sm:grid-cols-[2rem_1fr_5.5rem_6.5rem_6rem_2rem] items-center px-3 py-2.5 gap-2 border-b last:border-b-0 bg-primary/5 border-l-2 border-l-primary"
+            className="grid grid-cols-[2rem_1fr_5rem_5rem] sm:grid-cols-[2rem_1fr_5.5rem_6.5rem_6rem_2rem] items-center px-3 py-2.5 gap-2 border-b last:border-b-0 bg-primary/5 border-s-2 border-s-primary"
             data-testid={`row-extra-${item.stockItemId}`}
           >
             <span className="text-xs text-muted-foreground tabular-nums font-mono">{myItems.length + idx + 1}</span>
@@ -185,7 +185,7 @@ export function EditableTransferDetailSection({
               </button>
             </div>
 
-            <span className="hidden sm:block text-sm font-mono text-right text-muted-foreground">—</span>
+            <span className="hidden sm:block text-sm font-mono text-end text-muted-foreground">—</span>
 
             <div className="flex justify-center">
               <input
@@ -208,7 +208,7 @@ export function EditableTransferDetailSection({
 
             <span
               className={cn(
-                "font-mono font-bold text-right tabular-nums",
+                "font-mono font-bold text-end tabular-nums",
                 qty > 0 ? "text-base text-green-600 dark:text-green-400" : "text-sm text-muted-foreground"
               )}
             >

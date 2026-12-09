@@ -119,7 +119,7 @@ export default function DeletedItems() {
               }}
               data-testid="button-confirm-bulk-delete"
             >
-              {bulkDeleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {bulkDeleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Delete Forever
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -165,7 +165,7 @@ export default function DeletedItems() {
               data-testid="button-confirm-dialog"
             >
               {restoreMutation.isPending || permanentDeleteMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : null}
               {confirmDialog.action === "restore" ? "Restore" : "Delete Forever"}
             </AlertDialogAction>

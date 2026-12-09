@@ -59,9 +59,9 @@ export function InventoryRepairValueRepairControls({
           data-testid="button-preview-value-repair"
         >
           {valueRepairState === "previewing" ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="me-2 h-4 w-4 animate-spin" />
           ) : (
-            <Search className="mr-2 h-4 w-4" />
+            <Search className="me-2 h-4 w-4" />
           )}
           Preview Inventory Value Repair
         </Button>
@@ -74,9 +74,9 @@ export function InventoryRepairValueRepairControls({
               data-testid="button-finalize-value-repair"
             >
               {valueRepairState === "finalizing" ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
               ) : (
-                <Wrench className="mr-2 h-4 w-4" />
+                <Wrench className="me-2 h-4 w-4" />
               )}
               Finalize Repair
             </Button>

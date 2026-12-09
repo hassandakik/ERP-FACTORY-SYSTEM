@@ -113,9 +113,9 @@ export function DeletedItemsSheet({
                       <table className="w-full text-sm">
                         <thead className="sticky top-0 z-30 bg-muted">
                           <tr className="border-b bg-muted/40">
-                            <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Account</th>
-                            <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground">Debit</th>
-                            <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground">Credit</th>
+                            <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground">Account</th>
+                            <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Debit</th>
+                            <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground">Credit</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -127,12 +127,12 @@ export function DeletedItemsSheet({
                                   <p className="text-xs text-muted-foreground mt-0.5">{entry.description}</p>
                                 )}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs">
+                              <td className="px-3 py-2 text-end font-mono text-xs">
                                 {parseFloat(entry.debitAmount || "0") > 0
                                   ? formatUsd(parseFloat(entry.debitAmount || "0"), 2)
                                   : "—"}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs">
+                              <td className="px-3 py-2 text-end font-mono text-xs">
                                 {parseFloat(entry.creditAmount || "0") > 0
                                   ? formatUsd(parseFloat(entry.creditAmount || "0"), 2)
                                   : "—"}
@@ -143,13 +143,13 @@ export function DeletedItemsSheet({
                         <tfoot className="sticky bottom-0 z-20 bg-background">
                           <tr className="bg-muted/50 font-semibold">
                             <td className="px-3 py-2 text-xs">Total</td>
-                            <td className="px-3 py-2 text-right font-mono text-xs">
+                            <td className="px-3 py-2 text-end font-mono text-xs">
                               {formatUsd(
                                 voucherEntries.reduce((s: number, e) => s + parseFloat(e.debitAmount || "0"), 0),
                                 2
                               )}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono text-xs">
+                            <td className="px-3 py-2 text-end font-mono text-xs">
                               {formatUsd(
                                 voucherEntries.reduce((s: number, e) => s + parseFloat(e.creditAmount || "0"), 0),
                                 2
@@ -183,7 +183,7 @@ export function DeletedItemsSheet({
                   disabled={restoreMutation.isPending}
                   data-testid="button-restore-detail"
                 >
-                  <RotateCcw className="h-4 w-4 mr-2" />
+                  <RotateCcw className="h-4 w-4 me-2" />
                   Restore
                 </Button>
               )}
@@ -196,7 +196,7 @@ export function DeletedItemsSheet({
                 disabled={permanentDeleteMutation.isPending}
                 data-testid="button-delete-detail"
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="h-4 w-4 me-2" />
                 Delete Forever
               </Button>
             </div>

@@ -94,7 +94,7 @@ export function BulkBonusReviewStep({
               <TableRow>
                 <TableHead>Employee</TableHead>
                 <TableHead>Description</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -110,7 +110,7 @@ export function BulkBonusReviewStep({
                       <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
                         {pending?.description || bulkBonusNotes || "Bonus"}
                       </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">
+                      <TableCell className="text-end font-mono font-semibold">
                         {formatAmount(parseFloat(bulkBonusAmounts[emp.id] || "0"))}
                       </TableCell>
                     </TableRow>
@@ -127,17 +127,17 @@ export function BulkBonusReviewStep({
           <span className="font-semibold font-mono">
             {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
           </span>
-          <span className="text-muted-foreground ml-2">
+          <span className="text-muted-foreground ms-2">
             ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
           </span>
-          {bulkBonusDate && <span className="text-muted-foreground ml-2">· {bulkBonusDate}</span>}
+          {bulkBonusDate && <span className="text-muted-foreground ms-2">· {bulkBonusDate}</span>}
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setBulkBonusStep("edit")} data-testid="button-back-bulk-bonus">
             Back
           </Button>
           <Button variant="outline" onClick={handlePrintBulkBonus} data-testid="button-print-bulk-bonus">
-            <Printer className="h-4 w-4 mr-2" />
+            <Printer className="h-4 w-4 me-2" />
             Print
           </Button>
           <Button

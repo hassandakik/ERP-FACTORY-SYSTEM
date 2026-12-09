@@ -38,7 +38,7 @@ export function ProductEditorSection(
           variant="outline"
           onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant()] }))}
         >
-          <Plus className="mr-1 h-4 w-4" /> {t("retail.productEditorSection.addVariant")}
+          <Plus className="me-1 h-4 w-4" /> {t("retail.productEditorSection.addVariant")}
         </Button>
       </div>
 

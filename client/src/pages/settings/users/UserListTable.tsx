@@ -93,7 +93,7 @@ export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }
           <button
             key={user.id}
             type="button"
-            className={`w-full text-left rounded-md border px-4 py-3 flex items-center gap-4 transition-colors hover-elevate ${
+            className={`w-full text-start rounded-md border px-4 py-3 flex items-center gap-4 transition-colors hover-elevate ${
               isSelected ? "border-primary bg-accent" : "bg-card"
             }`}
             onClick={() => onSelectUser(user)}

@@ -34,7 +34,7 @@ export function SectionSaveBar({
       data-testid={testId}
       data-dirty={isDirty ? "true" : "false"}
     >
-      <p className="mr-auto text-xs text-muted-foreground" role="status" data-testid={`${testId}-status`}>
+      <p className="me-auto text-xs text-muted-foreground" role="status" data-testid={`${testId}-status`}>
         {isDirty ? (
           <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
             <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />

@@ -89,7 +89,7 @@ export function useFactoryInsuranceState() {
         description: (
           <span>
             {data.membersCount} member(s) · Total {formatUsd(parseFloat(data.totalAmount), 2)}{" "}
-            <button className="underline font-medium ml-1" onClick={() => navigate("/factory/daybook")}>
+            <button className="underline font-medium ms-1" onClick={() => navigate("/factory/daybook")}>
               View in Daybook
             </button>
           </span>

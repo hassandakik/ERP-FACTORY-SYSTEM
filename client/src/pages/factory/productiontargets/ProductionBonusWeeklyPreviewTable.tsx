@@ -101,13 +101,13 @@ export function ProductionBonusWeeklyPreviewTable({
       )}
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-left">
+          <thead className="bg-muted/40 text-start">
             <tr>
               <th className="px-3 py-2">Worker</th>
-              <th className="px-3 py-2 text-right">Weekly target</th>
-              <th className="px-3 py-2 text-right">Credited</th>
-              <th className="px-3 py-2 text-right">Extra</th>
-              <th className="px-3 py-2 text-right">Flat bonus USD</th>
+              <th className="px-3 py-2 text-end">Weekly target</th>
+              <th className="px-3 py-2 text-end">Credited</th>
+              <th className="px-3 py-2 text-end">Extra</th>
+              <th className="px-3 py-2 text-end">Flat bonus USD</th>
               <th className="px-3 py-2">Eligibility / review</th>
             </tr>
           </thead>
@@ -135,10 +135,10 @@ export function ProductionBonusWeeklyPreviewTable({
                       </div>
                     </details>
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{worker.targetBales}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{worker.creditedBales}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{worker.extraBales}</td>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                  <td className="px-3 py-2 text-end tabular-nums">{worker.targetBales}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{worker.creditedBales}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{worker.extraBales}</td>
+                  <td className="px-3 py-2 text-end font-semibold tabular-nums">
                     {recorded?.amount ?? worker.proposedBonusUsd}
                   </td>
                   <td className="px-3 py-2">

@@ -68,7 +68,7 @@ export function StockItemsViewSection({
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
-                    className="stock-items-grid-name text-left font-semibold hover:underline"
+                    className="stock-items-grid-name text-start font-semibold hover:underline"
                     onClick={() => handleStockItemClick(item.id, item.name)}
                   >
                     {item.name}

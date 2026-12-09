@@ -38,12 +38,12 @@ export function ScheduledContainersTable() {
         <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${expanded ? "border-b" : ""}`}>
           <button
             type="button"
-            className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((value) => !value)}
             aria-expanded={expanded}
             data-testid="button-toggle-scheduled"
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             <span>Scheduled Containers</span>
             <span className="text-xs text-muted-foreground">({activeRows.length})</span>
           </button>
@@ -57,7 +57,7 @@ export function ScheduledContainersTable() {
               disabled={adding}
               data-testid="button-add-scheduled"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Row
+              <Plus className="h-3.5 w-3.5 me-1" /> Add Row
             </Button>
           )}
         </div>
@@ -79,7 +79,7 @@ export function ScheduledContainersTable() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
+                      <Loader2 className="h-4 w-4 animate-spin inline me-2" />
                       Loading…
                     </TableCell>
                   </TableRow>
@@ -87,7 +87,7 @@ export function ScheduledContainersTable() {
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-destructive">
                       Could not load scheduled containers.
-                      <Button size="sm" variant="outline" className="ml-3" onClick={() => void refetch()}>
+                      <Button size="sm" variant="outline" className="ms-3" onClick={() => void refetch()}>
                         Retry
                       </Button>
                     </TableCell>

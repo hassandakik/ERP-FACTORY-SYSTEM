@@ -72,7 +72,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
             </p>
             <a href={downloadUrl(draft.proformas[0].id)} target="_blank" rel="noreferrer">
               <Button size="sm" className="w-full h-7 text-xs" data-testid="button-download-verify-excel">
-                <Download className="h-3 w-3 mr-1.5" />
+                <Download className="h-3 w-3 me-1.5" />
                 Download Verification Excel
               </Button>
             </a>
@@ -89,7 +89,7 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
                     className="w-full h-7 text-xs justify-start"
                     data-testid={`button-verify-proforma-${p.id}`}
                   >
-                    <Download className="h-3 w-3 mr-1.5 shrink-0" />
+                    <Download className="h-3 w-3 me-1.5 shrink-0" />
                     {p.reference}
                   </Button>
                 </a>
@@ -157,7 +157,7 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
               <thead>
                 <tr className="bg-muted/40 border-b border-border">
                   {result.table.headers.map((h, i) => (
-                    <th key={i} className="text-left py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">
+                    <th key={i} className="text-start py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">
                       {h}
                     </th>
                   ))}

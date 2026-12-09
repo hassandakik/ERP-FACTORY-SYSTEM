@@ -63,7 +63,7 @@ export function SectionTable({
                 {open ? (
                   <ChevronDown className="w-4 h-4 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                  <ChevronRight className="w-4 h-4 text-muted-foreground rtl:-scale-x-100" />
                 )}
                 <div className="flex items-center gap-2">
                   {icon}
@@ -93,14 +93,14 @@ export function SectionTable({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs py-2 px-3">Product</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-right">Bales</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-right">Weight (kg)</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-right">Avg Sell/Bale</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-right">Total Sell Value</TableHead>
+                    <TableHead className="text-xs py-2 px-3 text-end">Bales</TableHead>
+                    <TableHead className="text-xs py-2 px-3 text-end">Weight (kg)</TableHead>
+                    <TableHead className="text-xs py-2 px-3 text-end">Avg Sell/Bale</TableHead>
+                    <TableHead className="text-xs py-2 px-3 text-end">Total Sell Value</TableHead>
                     {showSoldPrice && (
                       <>
-                        <TableHead className="text-xs py-2 px-3 text-right">Avg Sold Rate</TableHead>
-                        <TableHead className="text-xs py-2 px-3 text-right">Total Sold</TableHead>
+                        <TableHead className="text-xs py-2 px-3 text-end">Avg Sold Rate</TableHead>
+                        <TableHead className="text-xs py-2 px-3 text-end">Total Sold</TableHead>
                       </>
                     )}
                   </TableRow>
@@ -140,9 +140,9 @@ export function SectionTable({
                             data-testid={`row-product-${r.productId ?? i}`}
                             className={isOpen ? "bg-muted/10" : ""}
                           >
-                            <TableCell className="py-2 px-3 pl-5">
+                            <TableCell className="py-2 px-3 ps-5">
                               <button
-                                className="text-xs font-medium text-left hover:underline cursor-pointer flex items-center gap-1 group"
+                                className="text-xs font-medium text-start hover:underline cursor-pointer flex items-center gap-1 group"
                                 onClick={() => toggleRow(rowKey)}
                                 data-testid={`btn-expand-${r.productId ?? i}`}
                                 title="Click to see individual bale details"
@@ -150,23 +150,23 @@ export function SectionTable({
                                 {isOpen ? (
                                   <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
                                 ) : (
-                                  <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
+                                  <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                                 )}
                                 {r.productName}
                               </button>
                             </TableCell>
-                            <TableCell className="py-2 px-3 text-right text-xs">{fmtN(r.baleCount)}</TableCell>
-                            <TableCell className="py-2 px-3 text-right text-xs">{fmtKg(r.totalWeightKg)}</TableCell>
-                            <TableCell className="py-2 px-3 text-right text-xs text-muted-foreground">
+                            <TableCell className="py-2 px-3 text-end text-xs">{fmtN(r.baleCount)}</TableCell>
+                            <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(r.totalWeightKg)}</TableCell>
+                            <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
                               {rowAvgRate > 0 ? fmtMoney(rowAvgRate) : "—"}
                             </TableCell>
-                            <TableCell className="py-2 px-3 text-right text-xs font-medium">
+                            <TableCell className="py-2 px-3 text-end text-xs font-medium">
                               {r.totalCost > 0 ? fmtMoney(r.totalCost) : "—"}
                             </TableCell>
                             {showSoldPrice && (
                               <>
-                                <TableCell className="py-2 px-3 text-right text-xs text-muted-foreground">—</TableCell>
-                                <TableCell className="py-2 px-3 text-right text-xs text-muted-foreground">—</TableCell>
+                                <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">—</TableCell>
+                                <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">—</TableCell>
                               </>
                             )}
                           </TableRow>,
@@ -188,18 +188,18 @@ export function SectionTable({
                   })}
                   <TableRow className="bg-muted/30 font-semibold">
                     <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
-                    <TableCell className="text-right text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
-                    <TableCell className="text-right text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
-                    <TableCell className="text-right text-xs py-2 px-3 text-muted-foreground">
+                    <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
+                    <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
+                    <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
                       {avgRate > 0 ? fmtMoney(avgRate) : "—"}
                     </TableCell>
-                    <TableCell className="text-right text-xs py-2 px-3">
+                    <TableCell className="text-end text-xs py-2 px-3">
                       {total.totalCost > 0 ? fmtMoney(total.totalCost) : "—"}
                     </TableCell>
                     {showSoldPrice && (
                       <>
-                        <TableCell className="text-right text-xs py-2 px-3 text-muted-foreground">—</TableCell>
-                        <TableCell className="text-right text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
                       </>
                     )}
                   </TableRow>

@@ -68,7 +68,7 @@ export function InlineTextCell({
       }}
       title="Click to edit"
       className={cn(
-        "cursor-text text-left underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
+        "cursor-text text-start underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
         mono && "font-mono"
       )}
     >

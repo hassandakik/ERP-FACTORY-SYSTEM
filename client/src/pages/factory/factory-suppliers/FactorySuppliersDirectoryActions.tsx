@@ -46,7 +46,7 @@ export function FactorySuppliersDirectoryActions({
         onClick={openSupplier}
         data-testid={`btn-view-supplier-${supplier.id}`}
       >
-        <Eye className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        <Eye className="me-1.5 h-4 w-4" aria-hidden="true" />
         View
       </Button>
       {(model.canChangeExistingRecords || model.canCreateSupplier || model.canRecordFxTransfer) && (
@@ -79,7 +79,7 @@ export function FactorySuppliersDirectoryActions({
                   model.setFormRole(supplier.parentId ? "linked" : isBroker ? "broker" : "standalone");
                 }}
               >
-                <Pencil className="h-4 w-4 mr-2" />
+                <Pencil className="h-4 w-4 me-2" />
                 Edit
               </DropdownMenuItem>
             )}
@@ -93,7 +93,7 @@ export function FactorySuppliersDirectoryActions({
                 }
                 data-testid={`btn-make-broker-${supplier.id}`}
               >
-                <GitBranch className="h-4 w-4 mr-2" />
+                <GitBranch className="h-4 w-4 me-2" />
                 Make Broker
               </DropdownMenuItem>
             )}
@@ -106,7 +106,7 @@ export function FactorySuppliersDirectoryActions({
                 }}
                 data-testid={`btn-add-linked-${supplier.id}`}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add Linked Supplier
               </DropdownMenuItem>
             )}
@@ -118,7 +118,7 @@ export function FactorySuppliersDirectoryActions({
                     key={balance.currencyCode}
                     onClick={() => openFx(balance.currencyCode, balance.balance)}
                   >
-                    <ArrowRightLeft className="h-4 w-4 mr-2 text-blue-500" />
+                    <ArrowRightLeft className="h-4 w-4 me-2 text-blue-500" />
                     FX Settlement ({balance.currencyCode})
                   </DropdownMenuItem>
                 ))}
@@ -140,7 +140,7 @@ export function FactorySuppliersDirectoryActions({
                   model.setBulkFxOpen(true);
                 }}
               >
-                <Layers className="h-4 w-4 mr-2 text-blue-500" />
+                <Layers className="h-4 w-4 me-2 text-blue-500" />
                 Bulk FX Settlement
               </DropdownMenuItem>
             )}
@@ -153,7 +153,7 @@ export function FactorySuppliersDirectoryActions({
                       model.wrapAdminAction(() => model.deactivateMutation.mutate(supplier.id), "Deactivate Supplier")
                     }
                   >
-                    <EyeOff className="h-4 w-4 mr-2" />
+                    <EyeOff className="h-4 w-4 me-2" />
                     Deactivate
                   </DropdownMenuItem>
                 ) : (
@@ -162,7 +162,7 @@ export function FactorySuppliersDirectoryActions({
                       model.wrapAdminAction(() => model.reactivateMutation.mutate(supplier.id), "Reactivate Supplier")
                     }
                   >
-                    <Eye className="h-4 w-4 mr-2" />
+                    <Eye className="h-4 w-4 me-2" />
                     Reactivate
                   </DropdownMenuItem>
                 )}
@@ -171,7 +171,7 @@ export function FactorySuppliersDirectoryActions({
                   className="text-destructive"
                   onClick={() => model.setPendingDelete(() => () => model.permanentDeleteMutation.mutate(supplier.id))}
                 >
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2 className="h-4 w-4 me-2" />
                   Delete Permanently
                 </DropdownMenuItem>
               </>
@@ -186,7 +186,7 @@ export function FactorySuppliersDirectoryActions({
         aria-label={`Open ${supplier.name}`}
         onClick={openSupplier}
       >
-        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
       </Button>
     </div>
   );

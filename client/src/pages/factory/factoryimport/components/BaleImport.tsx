@@ -77,14 +77,14 @@ export function BaleImport() {
                 }}
                 data-testid="button-back-csv-bales"
               >
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={importMutation.isPending}
                 data-testid="button-confirm-import-bales"
               >
-                {importMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
                 Import {csvData.length} Bales
               </Button>
             </div>

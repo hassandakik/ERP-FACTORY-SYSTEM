@@ -31,7 +31,7 @@ function VariantImageThumb({
         type="button"
         size="icon"
         variant="destructive"
-        className="no-default-hover-elevate no-default-active-elevate absolute right-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
+        className="no-default-hover-elevate no-default-active-elevate absolute end-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
         title={t("retail.productVariantImages.deletePhoto")}
         onClick={() =>
           updateVariant(variantIndex, {
@@ -43,13 +43,13 @@ function VariantImageThumb({
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
       {imageIndex === 0 ? (
-        <span className="absolute bottom-1 left-1 rounded bg-primary px-1 py-0.5 text-[10px] font-semibold text-primary-foreground">
+        <span className="absolute bottom-1 start-1 rounded bg-primary px-1 py-0.5 text-[10px] font-semibold text-primary-foreground">
           {t("retail.productVariantImages.main")}
         </span>
       ) : (
         <button
           type="button"
-          className="absolute bottom-1 left-1 rounded bg-background/95 px-1 py-0.5 text-[10px] font-semibold shadow hover:bg-background"
+          className="absolute bottom-1 start-1 rounded bg-background/95 px-1 py-0.5 text-[10px] font-semibold shadow hover:bg-background"
           onClick={() =>
             updateVariant(variantIndex, {
               imageUrls: putPhotoFirst(variant.imageUrls, imageIndex),

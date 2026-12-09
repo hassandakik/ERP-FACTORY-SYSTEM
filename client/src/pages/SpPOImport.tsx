@@ -59,7 +59,7 @@ export default function SpPOImport() {
       <PageHeader title={copy.pageHeading}>
         <Button variant="outline" asChild>
           <a href="/api/po-import/template" download="po-import-template.xlsx">
-            <Download className="h-4 w-4 mr-2" /> {copy.downloadTemplate}
+            <Download className="h-4 w-4 me-2" /> {copy.downloadTemplate}
           </a>
         </Button>
       </PageHeader>
@@ -140,9 +140,9 @@ export default function SpPOImport() {
                   <TableRow>
                     <TableHead>{copy.poNumber}</TableHead>
                     <TableHead>{copy.itemName}</TableHead>
-                    <TableHead className="text-right">{copy.quantity}</TableHead>
-                    <TableHead className="text-right">{copy.rate}</TableHead>
-                    <TableHead className="text-right">{copy.lineTotal}</TableHead>
+                    <TableHead className="text-end">{copy.quantity}</TableHead>
+                    <TableHead className="text-end">{copy.rate}</TableHead>
+                    <TableHead className="text-end">{copy.lineTotal}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -150,9 +150,9 @@ export default function SpPOImport() {
                     <TableRow key={index} className={isDiscountOrNegativeLine(line) ? "text-red-500" : undefined}>
                       <TableCell>{line.poNumber}</TableCell>
                       <TableCell>{line.description}</TableCell>
-                      <TableCell className="text-right">{line.qty}</TableCell>
-                      <TableCell className="text-right">{money(line.unitRateUsd)}</TableCell>
-                      <TableCell className="text-right">{money(line.lineTotal)}</TableCell>
+                      <TableCell className="text-end">{line.qty}</TableCell>
+                      <TableCell className="text-end">{money(line.unitRateUsd)}</TableCell>
+                      <TableCell className="text-end">{money(line.lineTotal)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -210,7 +210,7 @@ export default function SpPOImport() {
                 {validateMutation.isPending ? copy.validating : copy.validate}
               </Button>
               <Button data-testid="button-import" onClick={() => importMutation.mutate()} disabled={!canImport}>
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 {importMutation.isPending ? copy.importing : copy.import}
               </Button>
             </div>

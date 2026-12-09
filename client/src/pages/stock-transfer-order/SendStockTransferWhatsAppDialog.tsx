@@ -120,7 +120,7 @@ export function SendStockTransferWhatsAppDialog({
         </div>
         {mode === "approval" ? (
           <>
-            <div className="max-h-[65vh] overflow-y-auto pr-1">
+            <div className="max-h-[65vh] overflow-y-auto pe-1">
               <StockTransferOrderApprovalRequestPanel model={model} open={open} />
             </div>
             <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Close</Button></DialogFooter>
@@ -195,9 +195,9 @@ export function SendStockTransferWhatsAppDialog({
             data-testid="transfer-wa-send-selected"
           >
             {send.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <MessageCircle className="h-4 w-4 mr-2" />
+              <MessageCircle className="h-4 w-4 me-2" />
             )}
             Send to {selectedGroupIds.length || ""} Group{selectedGroupIds.length === 1 ? "" : "s"}
           </Button>

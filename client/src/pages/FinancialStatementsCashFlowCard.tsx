@@ -72,10 +72,10 @@ export function FinancialStatementsCashFlowCard({
         <div className="max-h-[470px] overflow-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left">
+              <tr className="border-b text-start">
                 <th className="p-2">Voucher</th>
                 <th className="p-2">Date</th>
-                <th className="p-2 text-right">Cash delta USD</th>
+                <th className="p-2 text-end">Cash delta USD</th>
                 <th className="p-2">Provisional classification</th>
               </tr>
             </thead>
@@ -84,7 +84,7 @@ export function FinancialStatementsCashFlowCard({
                 <tr key={v.voucherId} className="border-b">
                   <td className="p-2">{v.voucherNumber}</td>
                   <td className="p-2">{v.bookedOn}</td>
-                  <td className="p-2 text-right tabular-nums">{number(v.changeUsd)}</td>
+                  <td className="p-2 text-end tabular-nums">{number(v.changeUsd)}</td>
                   <td className="p-2">{v.classification}</td>
                 </tr>
               ))}

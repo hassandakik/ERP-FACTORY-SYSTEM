@@ -86,25 +86,25 @@ export function OffloadDetailItemsAndCharges({
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="border-b bg-muted/40">
-                  <th className="text-left p-3 font-medium">
+                  <th className="text-start p-3 font-medium">
                     <span className="sm:hidden">Item</span>
                     <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
                   </th>
-                  <th className="text-right p-3 font-medium">
+                  <th className="text-end p-3 font-medium">
                     <span className="sm:hidden">{copy.offloaded}</span>
                     <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
                   </th>
-                  <th className="text-right p-3 font-medium">Rate</th>
-                  <th className="text-right p-3 font-medium">{copy.originalLanded}</th>
+                  <th className="text-end p-3 font-medium">Rate</th>
+                  <th className="text-end p-3 font-medium">{copy.originalLanded}</th>
                 </tr>
               </thead>
               <tbody>
                 {itemHeaders.filteredRows.map((item) => (
                   <tr key={item.id} className="border-b last:border-0">
                     <td className="p-3">{offloadItemDisplayName(item)}</td>
-                    <td className="p-3 text-right font-mono">{formatNumber(Number(item.quantity))}</td>
-                    <td className="p-3 text-right font-mono">{formatAmount(Number(item.rate))}</td>
-                    <td className="p-3 text-right font-mono">{formatAmount(Number(item.totalValue))}</td>
+                    <td className="p-3 text-end font-mono">{formatNumber(Number(item.quantity))}</td>
+                    <td className="p-3 text-end font-mono">{formatAmount(Number(item.rate))}</td>
+                    <td className="p-3 text-end font-mono">{formatAmount(Number(item.totalValue))}</td>
                   </tr>
                 ))}
                 {itemHeaders.filteredRows.length === 0 && (
@@ -116,11 +116,11 @@ export function OffloadDetailItemsAndCharges({
                 )}
                 <tr className="border-t-2 bg-muted/20 font-medium">
                   <td className="p-3">Total</td>
-                  <td className="p-3 text-right font-mono">
+                  <td className="p-3 text-end font-mono">
                     {formatNumber(offload.items.reduce((s, i) => s + Number(i.quantity), 0))}
                   </td>
                   <td></td>
-                  <td className="p-3 text-right font-mono">{formatAmount(itemsTotal)}</td>
+                  <td className="p-3 text-end font-mono">{formatAmount(itemsTotal)}</td>
                 </tr>
               </tbody>
             </table>
@@ -157,8 +157,8 @@ export function OffloadDetailItemsAndCharges({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/40">
-                <th className="text-left p-3 font-medium">Charge</th>
-                <th className="text-right p-3 font-medium w-36">Amount</th>
+                <th className="text-start p-3 font-medium">Charge</th>
+                <th className="text-end p-3 font-medium w-36">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -207,8 +207,8 @@ export function OffloadDetailItemsAndCharges({
                 .filter((c) => Number(c.amount) !== 0)
                 .map((c) => (
                   <tr key={c.id} className="border-b">
-                    <td className="p-3 pl-5">{c.chargeType}</td>
-                    <td className="p-3 text-right font-mono">{formatAmount(Number(c.amount))}</td>
+                    <td className="p-3 ps-5">{c.chargeType}</td>
+                    <td className="p-3 text-end font-mono">{formatAmount(Number(c.amount))}</td>
                   </tr>
                 ))}
               {live?.localRows?.map((row) => (
@@ -216,7 +216,7 @@ export function OffloadDetailItemsAndCharges({
               ))}
               {displayAddlCharges > 0 && !live?.localRows && (
                 <tr className="border-b">
-                  <td className="p-3 pl-5 flex items-center gap-1">
+                  <td className="p-3 ps-5 flex items-center gap-1">
                     Additional Charges
                     {live?.hasVouchers && (
                       <Badge variant="outline" className="text-[11px] px-1 py-0 gap-0.5">
@@ -225,13 +225,13 @@ export function OffloadDetailItemsAndCharges({
                       </Badge>
                     )}
                   </td>
-                  <td className="p-3 text-right font-mono">{formatAmount(displayAddlCharges)}</td>
+                  <td className="p-3 text-end font-mono">{formatAmount(displayAddlCharges)}</td>
                 </tr>
               )}
               {/* ── Grand Total + Cost/Bale ── */}
               <tr className="bg-muted/30 font-semibold border-t-2">
                 <td className="p-3">Total Charges</td>
-                <td className="p-3 text-right font-mono">{formatAmount(displayOffloadTotal)}</td>
+                <td className="p-3 text-end font-mono">{formatAmount(displayOffloadTotal)}</td>
               </tr>
               <tr className="text-muted-foreground">
                 <td className="p-3 text-sm">
@@ -240,7 +240,7 @@ export function OffloadDetailItemsAndCharges({
                     ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
                   </span>
                 </td>
-                <td className="p-3 text-right font-mono font-semibold text-amber-600 dark:text-amber-400">
+                <td className="p-3 text-end font-mono font-semibold text-amber-600 dark:text-amber-400">
                   {Number(offload.totalBales) > 0
                     ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
                     : formatAmount(0)}{" "}
@@ -266,7 +266,7 @@ export function OffloadDetailItemsAndCharges({
           onClick={() => navigate(`/containers/${offload.containerId}`)}
           data-testid="button-goto-container"
         >
-          <ExternalLink className="w-4 h-4 mr-2" />
+          <ExternalLink className="w-4 h-4 me-2" />
           Open Container
         </Button>
       </div>

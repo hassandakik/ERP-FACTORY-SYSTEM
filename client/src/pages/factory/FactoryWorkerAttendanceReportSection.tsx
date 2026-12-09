@@ -63,7 +63,7 @@ export function FactoryWorkerAttendanceReportSection({
         >
           All
           {data && (
-            <Badge variant="secondary" className="ml-1.5 text-[11px] px-1.5 py-0 h-4">
+            <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
               {sortedWorkers.length}
             </Badge>
           )}
@@ -82,7 +82,7 @@ export function FactoryWorkerAttendanceReportSection({
         >
           No Absences
           {data && (
-            <Badge variant="outline" className="ml-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
+            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
               {presentCount}
             </Badge>
           )}
@@ -101,7 +101,7 @@ export function FactoryWorkerAttendanceReportSection({
         >
           Has Absences
           {data && (
-            <Badge variant="outline" className="ml-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
+            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
               {absentCount}
             </Badge>
           )}
@@ -168,7 +168,7 @@ export function FactoryWorkerAttendanceReportSection({
       >
         <Pencil className="h-3.5 w-3.5" />
         {editMode ? "Editing" : "Edit"}
-        {saveMutation.isPending && <Loader2 className="h-3 w-3 animate-spin ml-1" />}
+        {saveMutation.isPending && <Loader2 className="h-3 w-3 animate-spin ms-1" />}
       </Button>
     </div>
   );
@@ -227,7 +227,7 @@ export function FactoryWorkerAttendancePeriodNav({
             data-testid="button-prev-month"
             className="h-7 w-7"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
           </Button>
           <span className="text-xs font-semibold px-2 select-none" data-testid="text-current-month">
             {rangeLabel}
@@ -240,7 +240,7 @@ export function FactoryWorkerAttendancePeriodNav({
             data-testid="button-next-month"
             className="h-7 w-7"
           >
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
           </Button>
         </div>
       )}

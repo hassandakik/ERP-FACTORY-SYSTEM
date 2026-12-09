@@ -55,7 +55,7 @@ export function FactoryCustomerPriceListTab({
             onClick={handlePriceListTemplateDownload}
             data-testid="button-download-pricelist-template"
           >
-            <Download className="h-4 w-4 mr-2" /> Download Template
+            <Download className="h-4 w-4 me-2" /> Download Template
           </Button>
           {recordChanges.allowed && (
             <>
@@ -74,7 +74,7 @@ export function FactoryCustomerPriceListTab({
                 disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
                 data-testid="button-upload-excel-pricelist"
               >
-                <Upload className="h-4 w-4 mr-2" /> Upload Excel
+                <Upload className="h-4 w-4 me-2" /> Upload Excel
               </Button>
             </>
           )}
@@ -85,7 +85,7 @@ export function FactoryCustomerPriceListTab({
               disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
               data-testid="button-save-pricelist"
             >
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4 me-2" />
               {savePricesMutation.isPending ? "Saving…" : "Save"}
             </Button>
           )}

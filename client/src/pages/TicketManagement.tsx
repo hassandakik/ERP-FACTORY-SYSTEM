@@ -199,7 +199,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
               <button
                 key={t.id}
                 type="button"
-                className="flex w-full flex-col gap-2 rounded-lg border bg-card p-3 text-left hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                className="flex w-full flex-col gap-2 rounded-lg border bg-card p-3 text-start hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
                 onClick={() => {
                   setTicketId(t.id);
                   navigate(`${sourceMode === "factory" ? "/factory/tickets" : "/tickets"}?ticketId=${t.id}`);
@@ -207,7 +207,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
               >
                 <span className="min-w-0">
                   <span className="text-sm font-semibold">{t.ticketNumber}</span>
-                  <span className="ml-2 break-words text-sm">{t.title}</span>
+                  <span className="ms-2 break-words text-sm">{t.title}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {t.category} • Assigned: {names.get(t.assignedTo) ?? "Employee"} • {t.sourceMode.toUpperCase()} •{" "}
                     {new Date(t.createdAt).toLocaleDateString()}

@@ -210,7 +210,7 @@ export function PriceGroupsTab() {
           onClick={addGroup}
           disabled={locations.length === 0}
         >
-          <Plus className="w-3.5 h-3.5 mr-1.5" />
+          <Plus className="w-3.5 h-3.5 me-1.5" />
           Add Group
         </Button>
 
@@ -221,7 +221,7 @@ export function PriceGroupsTab() {
             onClick={() => saveMutation.mutate(groups)}
             disabled={saveMutation.isPending}
           >
-            <Save className="w-3.5 h-3.5 mr-1.5" />
+            <Save className="w-3.5 h-3.5 me-1.5" />
             {saveMutation.isPending ? "Saving…" : "Save Changes"}
           </Button>
         )}

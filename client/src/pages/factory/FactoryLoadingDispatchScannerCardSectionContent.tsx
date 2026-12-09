@@ -70,8 +70,8 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
       <table
         className={
           embedded
-            ? "w-full min-w-[350px] border-collapse text-left text-xs"
-            : "w-full min-w-[600px] border-collapse text-left text-xs"
+            ? "w-full min-w-[350px] border-collapse text-start text-xs"
+            : "w-full min-w-[600px] border-collapse text-start text-xs"
         }
       >
         <thead className="sticky top-0 bg-slate-100 text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
@@ -88,9 +88,9 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
             )}
             <th className="px-3 py-2 font-medium">Reference / Article</th>
             {!embedded && <th className="px-3 py-2 font-medium">Product</th>}
-            <th className="px-3 py-2 text-right font-medium">Kg</th>
+            <th className="px-3 py-2 text-end font-medium">Kg</th>
             {!embedded && <th className="px-3 py-2 font-medium">Scanned by / Time</th>}
-            <th className="px-3 py-2 text-right font-medium">Action</th>
+            <th className="px-3 py-2 text-end font-medium">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -144,14 +144,14 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                   )}
                 </td>
               )}
-              <td className="px-3 py-2 text-right font-mono">{fmtKg(Number(scan.weightKg))}</td>
+              <td className="px-3 py-2 text-end font-mono">{fmtKg(Number(scan.weightKg))}</td>
               {!embedded && (
                 <td className="px-3 py-2">
                   <p className="font-medium">{scan.scannedByUsername}</p>
                   <p className="text-muted-foreground">{formatDisplayDateTime(scan.scannedAt)}</p>
                 </td>
               )}
-              <td className="px-3 py-2 text-right">
+              <td className="px-3 py-2 text-end">
                 {canCorrect ? (
                   <Button
                     size="icon"
@@ -168,7 +168,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 ) : (
-                  <ShieldCheck className="ml-auto h-4 w-4 text-emerald-600" />
+                  <ShieldCheck className="ms-auto h-4 w-4 text-emerald-600" />
                 )}
               </td>
             </tr>

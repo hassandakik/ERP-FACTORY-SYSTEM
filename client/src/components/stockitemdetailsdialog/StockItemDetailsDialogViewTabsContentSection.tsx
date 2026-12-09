@@ -94,7 +94,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
               size="sm"
               data-testid="button-add-location-price"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Price
             </Button>
           </div>

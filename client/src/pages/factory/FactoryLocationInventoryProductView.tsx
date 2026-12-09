@@ -56,7 +56,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
         meta={
           <>
             <Badge variant="outline" className="text-xs font-medium no-default-active-elevate">
-              <MapPin className="h-3 w-3 mr-1" />
+              <MapPin className="h-3 w-3 me-1" />
               Location Inventory
             </Badge>
             <span className="text-xs text-muted-foreground" data-testid="text-subtitle">
@@ -83,7 +83,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             onClick={inventory.toggleProformaMode}
             data-testid="button-toggle-proforma-mode"
           >
-            <ClipboardList className="h-4 w-4 mr-1.5" />
+            <ClipboardList className="h-4 w-4 me-1.5" />
             {inventory.proformaMode ? "Exit Proforma" : "Proforma Mode"}
           </Button>
         )}
@@ -205,7 +205,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               <span className="text-sm font-medium text-primary">
                 Editing proforma: <span className="font-bold">{inventory.proformaName}</span>
               </span>
-              <span className="text-xs text-muted-foreground ml-1 flex-1">
+              <span className="text-xs text-muted-foreground ms-1 flex-1">
                 {inventory.proformaAutoSave
                   ? "— Changes auto-save 2 s after you stop editing"
                   : "— Select items and click Update Proforma to save changes"}
@@ -232,10 +232,10 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             </div>
           )}
           <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
-            <Check className="h-4 w-4 mr-1" /> Select All
+            <Check className="h-4 w-4 me-1" /> Select All
           </Button>
           <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
-            <X className="h-4 w-4 mr-1" /> Deselect All
+            <X className="h-4 w-4 me-1" /> Deselect All
           </Button>
           {inventory.selections.size > 0 && (
             <>
@@ -257,7 +257,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               </Button>
             </>
           )}
-          <div className="flex items-center gap-1.5 ml-2">
+          <div className="flex items-center gap-1.5 ms-2">
             <Checkbox
               checked={inventory.showSelectedOnly}
               onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
@@ -277,7 +277,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
           </Button>
           {inventory.selections.size > 0 && (
-            <Badge variant="secondary" className="text-sm ml-auto">
+            <Badge variant="secondary" className="text-sm ms-auto">
               {inventory.selections.size} items,{" "}
               {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
             </Badge>

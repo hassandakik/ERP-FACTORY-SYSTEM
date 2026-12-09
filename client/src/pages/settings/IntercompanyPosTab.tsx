@@ -150,7 +150,7 @@ export function IntercompanyPosTab() {
                 >
                   {saveMutation.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       Saving…
                     </>
                   ) : (
@@ -198,7 +198,7 @@ export function IntercompanyPosTab() {
                 disabled={!rebuildFrom || !rebuildTo || rebuildMutation.isPending}
                 data-testid="button-interco-rebuild"
               >
-                {rebuildMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                {rebuildMutation.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
                 Rebuild
               </Button>
             </div>

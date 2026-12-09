@@ -233,10 +233,10 @@ export function StockNameUpdateImport() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
-                  <th className="p-2 text-left">Code</th>
-                  <th className="p-2 text-left">Current Name</th>
-                  <th className="p-2 text-left">New Name</th>
-                  <th className="p-2 text-left">Status</th>
+                  <th className="p-2 text-start">Code</th>
+                  <th className="p-2 text-start">Current Name</th>
+                  <th className="p-2 text-start">New Name</th>
+                  <th className="p-2 text-start">Status</th>
                 </tr>
               </thead>
               <tbody>

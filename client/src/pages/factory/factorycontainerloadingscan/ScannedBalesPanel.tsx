@@ -50,7 +50,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
               <TableRow>
                 <TableHead>{model.tr("reference")}</TableHead>
                 <TableHead>{model.tr("article")}</TableHead>
-                <TableHead className="text-right">{model.tr("weight")}</TableHead>
+                <TableHead className="text-end">{model.tr("weight")}</TableHead>
                 <TableHead>{model.tr("removedBy")}</TableHead>
                 <TableHead>{model.tr("time")}</TableHead>
               </TableRow>
@@ -62,7 +62,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
                     {r.referenceNumber}
                   </TableCell>
                   <TableCell>{r.articleCode || "—"}</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {r.weightKg ? (
                       <>
                         {formatNumber(parseFloat(r.weightKg), 2)} {model.tr("kgUnit")}
@@ -171,7 +171,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
                 title="Open truck dispatch verification for this loading"
                 data-testid="button-loading-dispatch"
               >
-                <Truck className="mr-1.5 h-3.5 w-3.5" />
+                <Truck className="me-1.5 h-3.5 w-3.5" />
                 Dispatch
               </Button>
             )}
@@ -187,7 +187,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
                 title={model.tr("emptyContainerTitle")}
                 data-testid="button-empty-container"
               >
-                <Trash2 className="h-3.5 w-3.5 shrink-0 sm:mr-1.5" />
+                <Trash2 className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
                 <span className="hidden sm:inline">
                   {model.emptyContainerMutation.isPending ? model.tr("emptying") : model.tr("empty")}
                 </span>
@@ -232,7 +232,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
             </div>
           )}
 
-          <div className="min-w-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-w-0 flex-1 overflow-y-auto pe-0.5">
             <BaleGroups model={model} scanAuditByBaleId={scanAuditByBaleId} />
           </div>
         </div>

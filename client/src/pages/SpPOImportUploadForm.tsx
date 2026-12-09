@@ -96,7 +96,7 @@ export function SpPOImportUploadForm({
             disabled={!file || parseMutation.isPending}
             onClick={() => parseMutation.mutate()}
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {parseMutation.isPending ? copy.parsing : copy.parse}
           </Button>
         </div>

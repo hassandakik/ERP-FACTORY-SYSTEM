@@ -58,7 +58,7 @@ export function ErpInventoryReconciliation({
         </span>
         {net !== null && (
           <span
-            className={`ml-auto font-mono font-bold tabular-nums ${side === "liability" ? "text-rose-600 dark:text-rose-400" : side === "asset" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+            className={`ms-auto font-mono font-bold tabular-nums ${side === "liability" ? "text-rose-600 dark:text-rose-400" : side === "asset" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
           >
             {net > 0 ? "+" : ""}
             {usd.format(net)}

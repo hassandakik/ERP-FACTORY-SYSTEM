@@ -34,11 +34,11 @@ export function LedgerViewSection({
       <table className="w-full text-sm" {...ledgerCards.tableProps}>
         <thead className="bg-muted/50 text-xs uppercase">
           <tr>
-            <th className="text-left px-3 py-2">Month</th>
-            <th className="text-right px-3 py-2">Expected</th>
-            <th className="text-right px-3 py-2">Paid</th>
-            <th className="text-right px-3 py-2">Outstanding</th>
-            <th className="text-left px-3 py-2">Notes</th>
+            <th className="text-start px-3 py-2">Month</th>
+            <th className="text-end px-3 py-2">Expected</th>
+            <th className="text-end px-3 py-2">Paid</th>
+            <th className="text-end px-3 py-2">Outstanding</th>
+            <th className="text-start px-3 py-2">Notes</th>
           </tr>
         </thead>
         <tbody>
@@ -100,12 +100,12 @@ export function LedgerViewSection({
                     )}
                   </span>
                 </td>
-                <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">
+                <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">
                   {isDue ? fmtMoneyCurrency(expected, contract.currency) : "—"}
                 </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{fmtMoneyCurrency(paid, contract.currency)}</td>
+                <td className="px-3 py-1.5 text-end tabular-nums">{fmtMoneyCurrency(paid, contract.currency)}</td>
                 <td
-                  className={`px-3 py-1.5 text-right tabular-nums font-semibold ${outstanding > 0.005 ? "text-red-600 dark:text-red-400" : credit > 0.005 || showAsCreditRow ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                  className={`px-3 py-1.5 text-end tabular-nums font-semibold ${outstanding > 0.005 ? "text-red-600 dark:text-red-400" : credit > 0.005 || showAsCreditRow ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
                 >
                   {credit > 0.005 || showAsCreditRow
                     ? `${fmtMoneyCurrency(showAsCreditRow ? paid : credit, contract.currency)} CR`
@@ -124,10 +124,10 @@ export function LedgerViewSection({
             <td className="px-3 py-2">
               TOTALS <span className="font-normal text-[11px] text-muted-foreground">(as of today)</span>
             </td>
-            <td className="px-3 py-2 text-right tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalExpected, contract.currency)}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{fmtMoneyCurrency(totalPaid, contract.currency)}</td>
             <td
-              className={`px-3 py-2 text-right tabular-nums ${balance > 0 ? "text-red-600 dark:text-red-400" : balance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+              className={`px-3 py-2 text-end tabular-nums ${balance > 0 ? "text-red-600 dark:text-red-400" : balance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
             >
               {balance < 0
                 ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`

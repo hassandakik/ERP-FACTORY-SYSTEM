@@ -34,7 +34,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
         <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
           <div className="relative min-w-0 flex-1 lg:w-72">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
             <Input
@@ -43,7 +43,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               placeholder="Search suppliers..."
               aria-label="Search suppliers"
               data-testid="input-search-suppliers"
-              className="h-10 w-full rounded-xl border-slate-200 bg-white pl-10 text-slate-900 placeholder:text-slate-400 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white dark:placeholder:text-slate-400"
+              className="h-10 w-full rounded-xl border-slate-200 bg-white ps-10 text-slate-900 placeholder:text-slate-400 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white dark:placeholder:text-slate-400"
             />
           </div>
           {model.canCreateSupplier && (
@@ -54,7 +54,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 model.setCreateOpen(true);
               }}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="me-2 h-4 w-4" />
               Add Supplier
             </Button>
           )}
@@ -140,7 +140,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
             Include OTW
           </label>
         </div>
-        <span className="ml-auto text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+        <span className="ms-auto text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
           Showing {visibleSuppliers.length} of {model.filteredTopLevel.length} suppliers
         </span>
         <SuppliersDirectoryExport model={model} suppliers={visibleSuppliers} />
@@ -197,8 +197,8 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               <div
                 className={
                   isBroker
-                    ? "absolute inset-y-3 left-0 w-1 rounded-r-full bg-emerald-500"
-                    : "absolute inset-y-3 left-0 w-1 rounded-r-full bg-blue-500"
+                    ? "absolute inset-y-3 start-0 w-1 rounded-e-full bg-emerald-500"
+                    : "absolute inset-y-3 start-0 w-1 rounded-e-full bg-blue-500"
                 }
                 aria-hidden="true"
               />
@@ -211,7 +211,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               />
 
               <div
-                className="min-w-0 space-y-1 text-left lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-right"
+                className="min-w-0 space-y-1 text-start lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-end"
                 data-testid={`supplier-directory-balance-${supplier.id}`}
               >
                 <div className="text-xs text-slate-500 dark:text-slate-300">

@@ -64,9 +64,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
               <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
               <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
               <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-              <td className="py-0.5 px-2 text-right">{formatUsd(r.dutyFee, 0)}</td>
+              <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center text-muted-foreground">—</td>
-              <td className="py-0.5 px-2 text-right font-semibold">{formatUsd(r.dutyFee, 0)}</td>
+              <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.dutyFee, 0)}</td>
               <td className="py-0.5 px-2 text-center">
                 <Badge
                   variant="outline"
@@ -132,11 +132,11 @@ export function AgentCardTable(props: AgentCardTableProps) {
                 <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                 <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                 <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                <td className="py-0.5 px-2 text-right">{formatUsd(r.dutyFee, 0)}</td>
-                <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">
+                <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
+                <td className="py-0.5 px-2 text-end text-green-600 dark:text-green-500">
                   {r.clearedAmount > 0 ? formatUsd(r.clearedAmount, 0) : "—"}
                 </td>
-                <td className="py-0.5 px-2 text-right font-semibold">{formatUsd(r.remainingAmount, 0)}</td>
+                <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(r.remainingAmount, 0)}</td>
                 <td className="py-0.5 px-2 text-center">
                   {r.allocationStatus === "Partially Cleared" ? (
                     <Badge
@@ -204,9 +204,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                         Account Balance
                       </td>
-                      <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                      <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                         {formatUsd(Math.abs(rawBal), 0)}
-                        {balLabel && <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
+                        {balLabel && <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
                       </td>
                       <td colSpan={2} />
                     </tr>
@@ -226,9 +226,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
                     <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                       Account Balance
                     </td>
-                    <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                    <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                       {formatUsd(adjAbs, 0)}
-                      <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({adjLabel})</span>
+                      <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({adjLabel})</span>
                     </td>
                     <td colSpan={2} />
                   </tr>
@@ -239,9 +239,9 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   <td colSpan={9} className="py-2 px-3 text-[11px] uppercase tracking-widest font-semibold">
                     Account Balance
                   </td>
-                  <td className="py-2 px-3 text-right text-sm font-bold tabular-nums" data-label="Balance">
+                  <td className="py-2 px-3 text-end text-sm font-bold tabular-nums" data-label="Balance">
                     {formatUsd(Math.abs(rawBal), 0)}
-                    {balLabel && <span className="ml-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
+                    {balLabel && <span className="ms-1.5 text-[11px] opacity-80 font-semibold">({balLabel})</span>}
                   </td>
                   <td />
                   <td />

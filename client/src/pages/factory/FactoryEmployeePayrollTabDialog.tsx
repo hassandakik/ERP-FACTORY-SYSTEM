@@ -136,12 +136,12 @@ export function FactoryEmployeePayrollTabDialog({
           {/* Column headers */}
           <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
             <span>Employee</span>
-            <span className="text-right">Days</span>
-            <span className="text-right">Salary</span>
-            <span className="text-right">Advance</span>
+            <span className="text-end">Days</span>
+            <span className="text-end">Salary</span>
+            <span className="text-end">Advance</span>
             <span />
-            <span className="text-right">Deduct</span>
-            <span className="text-right">Net</span>
+            <span className="text-end">Deduct</span>
+            <span className="text-end">Net</span>
           </div>
 
           <div className="rounded-md border divide-y">
@@ -161,7 +161,7 @@ export function FactoryEmployeePayrollTabDialog({
                     </p>
                     <p className="text-xs text-muted-foreground">{emp.code || emp.department || ""}</p>
                   </div>
-                  <div className="text-right text-xs text-muted-foreground">
+                  <div className="text-end text-xs text-muted-foreground">
                     {p ? (
                       <span title={`Effective: ${p.presentDays}, Half: ${p.halfDays}, Absent: ${p.absentDays}`}>
                         {`${p.presentDays}/${p.daysInMonth}`}
@@ -171,13 +171,13 @@ export function FactoryEmployeePayrollTabDialog({
                     )}
                   </div>
                   <NumericInput
-                    className="w-20 text-right text-sm"
+                    className="w-20 text-end text-sm"
                     placeholder="0.00"
                     value={amounts[emp.id] || ""}
                     onChange={(e) => setAmounts((a) => ({ ...a, [emp.id]: e.target.value }))}
                     data-testid={`input-payroll-amount-${emp.id}`}
                   />
-                  <div className="text-right text-xs text-muted-foreground">
+                  <div className="text-end text-xs text-muted-foreground">
                     {p && parseFloat(p.outstandingAdvance) > 0 ? (
                       <span className="text-amber-600 dark:text-amber-400">{fmt(p.outstandingAdvance)}</span>
                     ) : (
@@ -186,7 +186,7 @@ export function FactoryEmployeePayrollTabDialog({
                   </div>
                   <Minus className="h-3.5 w-3.5 text-muted-foreground shrink-0 mx-auto" />
                   <NumericInput
-                    className="w-20 text-right text-sm"
+                    className="w-20 text-end text-sm"
                     placeholder="0.00"
                     min="0"
                     value={deductions[emp.id] || ""}
@@ -194,7 +194,7 @@ export function FactoryEmployeePayrollTabDialog({
                     data-testid={`input-payroll-deduction-${emp.id}`}
                   />
                   <div
-                    className={`text-right font-mono text-sm font-semibold ${ded > 0 ? "text-amber-600 dark:text-amber-400" : ""}`}
+                    className={`text-end font-mono text-sm font-semibold ${ded > 0 ? "text-amber-600 dark:text-amber-400" : ""}`}
                   >
                     {fmt(net)}
                   </div>
@@ -218,9 +218,9 @@ export function FactoryEmployeePayrollTabDialog({
             data-testid="button-confirm-payroll"
           >
             {payrollMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              <Loader2 className="h-4 w-4 animate-spin me-2" />
             ) : (
-              <DollarSign className="h-4 w-4 mr-2" />
+              <DollarSign className="h-4 w-4 me-2" />
             )}
             Pay {fmt(totalNet)}
           </Button>

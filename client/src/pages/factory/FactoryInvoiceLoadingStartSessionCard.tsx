@@ -43,10 +43,10 @@ export function FactoryInvoiceLoadingScanCardSection({
                 <TableRow>
                   <TableHead>Article Code</TableHead>
                   <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Invoice Qty</TableHead>
-                  <TableHead className="text-right">Loaded</TableHead>
-                  {activeSessionId && <TableHead className="text-right">This Session</TableHead>}
-                  <TableHead className="text-right">Remaining</TableHead>
+                  <TableHead className="text-end">Invoice Qty</TableHead>
+                  <TableHead className="text-end">Loaded</TableHead>
+                  {activeSessionId && <TableHead className="text-end">This Session</TableHead>}
+                  <TableHead className="text-end">Remaining</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -55,7 +55,7 @@ export function FactoryInvoiceLoadingScanCardSection({
                     <TableCell className="font-mono text-xs">{line.articleCode}</TableCell>
                     <TableCell className="text-sm">
                       <button
-                        className="text-left hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
+                        className="text-start hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
                         onClick={() => setBaleRefLine({ code: line.articleCode, name: line.productName })}
                         data-testid={`button-scan-bale-refs-${line.lineId}`}
                         title="Click to see all reference numbers"
@@ -63,16 +63,16 @@ export function FactoryInvoiceLoadingScanCardSection({
                         {line.productName}
                       </button>
                     </TableCell>
-                    <TableCell className="text-right text-sm">{line.invoiceQty}</TableCell>
-                    <TableCell className="text-right text-sm text-green-700 dark:text-green-400">
+                    <TableCell className="text-end text-sm">{line.invoiceQty}</TableCell>
+                    <TableCell className="text-end text-sm text-green-700 dark:text-green-400">
                       {line.alreadyLoaded}
                     </TableCell>
                     {activeSessionId && (
-                      <TableCell className="text-right text-sm text-blue-700 dark:text-blue-400">
+                      <TableCell className="text-end text-sm text-blue-700 dark:text-blue-400">
                         {line.currentSessionLoaded}
                       </TableCell>
                     )}
-                    <TableCell className="text-right text-sm font-bold text-amber-700 dark:text-amber-400">
+                    <TableCell className="text-end text-sm font-bold text-amber-700 dark:text-amber-400">
                       {line.remaining}
                     </TableCell>
                   </TableRow>
@@ -117,7 +117,7 @@ export function FactoryInvoiceLoadingStartSessionCard({
           <CardTitle className="text-sm font-medium">Start New Loading Session</CardTitle>
           {!showStartForm && (
             <Button size="sm" onClick={() => setShowStartForm(true)} data-testid="button-show-start-form">
-              <Play className="h-4 w-4 mr-1" />
+              <Play className="h-4 w-4 me-1" />
               Start Loading
             </Button>
           )}
@@ -174,7 +174,7 @@ export function FactoryInvoiceLoadingStartSessionCard({
               disabled={createSessionMutation.isPending}
               data-testid="button-create-session"
             >
-              <Play className="h-4 w-4 mr-1" />
+              <Play className="h-4 w-4 me-1" />
               {createSessionMutation.isPending ? "Starting…" : "Start Session"}
             </Button>
             <Button variant="ghost" onClick={() => setShowStartForm(false)} data-testid="button-cancel-start-form">

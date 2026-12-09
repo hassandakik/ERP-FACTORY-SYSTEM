@@ -109,7 +109,7 @@ export default function POSItemReplacement() {
             </div>
 
             <div className="hidden xl:flex justify-center pb-2">
-              <ArrowRight className="h-5 w-5 text-muted-foreground" />
+              <ArrowRight className="h-5 w-5 text-muted-foreground rtl:-scale-x-100" />
             </div>
 
             <div className="space-y-2">
@@ -160,7 +160,7 @@ export default function POSItemReplacement() {
                 onClick={() => void refetchCandidates()}
                 disabled={candidatesFetching}
               >
-                <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${candidatesFetching ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${candidatesFetching ? "animate-spin" : ""}`} />
                 Refresh sales
               </Button>
               <Badge variant="secondary">
@@ -211,9 +211,9 @@ export default function POSItemReplacement() {
                 className="min-w-[210px]"
               >
                 {replacementMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <Replace className="h-4 w-4 mr-2" />
+                  <Replace className="h-4 w-4 me-2" />
                 )}
                 Apply {selectedReplacements.length} replacement{selectedReplacements.length === 1 ? "" : "s"}
               </Button>

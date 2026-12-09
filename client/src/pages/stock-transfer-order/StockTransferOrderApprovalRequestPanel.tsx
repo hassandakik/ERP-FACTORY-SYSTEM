@@ -179,7 +179,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
                 enrollLegacy.mutate();
             }}
           >
-            {enrollLegacy.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {enrollLegacy.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
             Enable {legacyIds.length} older orders
           </Button>
         </div>
@@ -201,7 +201,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
         onClick={() => send.mutate()}
         data-testid="sto-wa-send-approval-request"
       >
-        {send.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+        {send.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 me-2" />}
         Request WhatsApp Approval — {selectedIds.length} Order{selectedIds.length === 1 ? "" : "s"}
       </Button>
       {result && (

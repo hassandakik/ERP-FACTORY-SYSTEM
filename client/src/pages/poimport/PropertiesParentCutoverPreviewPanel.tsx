@@ -68,7 +68,7 @@ export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerP
       return <div key={c.id} className="space-y-2 rounded border p-3">
         <p className="font-medium">{c.name} (#{c.id}, {c.companyType}{!c.active?", inactive":""})</p>
         <label className="block text-sm">Relationship decision
-          <select className="ml-2 rounded border bg-background p-2" value={d.action} disabled={preview.isPending}
+          <select className="ms-2 rounded border bg-background p-2" value={d.action} disabled={preview.isPending}
             onChange={e=>change(c.id,{action:e.target.value as Decision["action"]})}>
             <option value="">Unreviewed</option><option value="keep">Keep original parent</option>
             {c.active&&c.companyType==="erp"&&c.baseCurrency==="USD"&&<option value="reparent">Move to Properties</option>}

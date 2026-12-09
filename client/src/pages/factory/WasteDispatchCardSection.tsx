@@ -92,10 +92,10 @@ export function WasteDispatchCardSection({
                   <TableHead className="w-8 py-2 px-3"></TableHead>
                   <TableHead className="py-2 px-3 text-xs">Product</TableHead>
                   <TableHead className="py-2 px-3 text-xs">Category</TableHead>
-                  <TableHead className="py-2 px-3 text-right text-xs">Bales</TableHead>
-                  <TableHead className="py-2 px-3 text-right text-xs">Weight (kg)</TableHead>
-                  <TableHead className="py-2 px-3 text-right text-xs">Avg Rate</TableHead>
-                  <TableHead className="py-2 px-3 text-right text-xs">Total Cost</TableHead>
+                  <TableHead className="py-2 px-3 text-end text-xs">Bales</TableHead>
+                  <TableHead className="py-2 px-3 text-end text-xs">Weight (kg)</TableHead>
+                  <TableHead className="py-2 px-3 text-end text-xs">Avg Rate</TableHead>
+                  <TableHead className="py-2 px-3 text-end text-xs">Total Cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -128,11 +128,11 @@ export function WasteDispatchCardSection({
                             {isExpanded ? (
                               <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                             ) : (
-                              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                             )}
                             <span className="text-sm font-semibold">{group.productName}</span>
                             {groupSelectedCount > 0 && (
-                              <Badge variant="outline" className="text-xs text-destructive border-destructive/30 ml-1">
+                              <Badge variant="outline" className="text-xs text-destructive border-destructive/30 ms-1">
                                 {groupSelectedCount} selected
                               </Badge>
                             )}
@@ -143,26 +143,20 @@ export function WasteDispatchCardSection({
                             {group.categoryName}
                           </Badge>
                         </TableCell>
-                        <TableCell
-                          className="py-2 px-3 text-right text-sm"
-                          onClick={() => toggleExpandGroup(group.key)}
-                        >
+                        <TableCell className="py-2 px-3 text-end text-sm" onClick={() => toggleExpandGroup(group.key)}>
                           {group.bales.length}
                         </TableCell>
-                        <TableCell
-                          className="py-2 px-3 text-right text-sm"
-                          onClick={() => toggleExpandGroup(group.key)}
-                        >
+                        <TableCell className="py-2 px-3 text-end text-sm" onClick={() => toggleExpandGroup(group.key)}>
                           {fmtKg(group.totalWeight)}
                         </TableCell>
                         <TableCell
-                          className="py-2 px-3 text-right text-xs text-muted-foreground"
+                          className="py-2 px-3 text-end text-xs text-muted-foreground"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
                           {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
                         </TableCell>
                         <TableCell
-                          className="py-2 px-3 text-right text-sm font-medium"
+                          className="py-2 px-3 text-end text-sm font-medium"
                           onClick={() => toggleExpandGroup(group.key)}
                         >
                           {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
@@ -177,14 +171,14 @@ export function WasteDispatchCardSection({
                             onClick={() => toggleBale(b.id)}
                             data-testid={`row-bale-${b.id}`}
                           >
-                            <TableCell className="py-1.5 px-3 pl-5" onClick={(e) => e.stopPropagation()}>
+                            <TableCell className="py-1.5 px-3 ps-5" onClick={(e) => e.stopPropagation()}>
                               <Checkbox
                                 checked={selected.has(b.id)}
                                 onCheckedChange={() => toggleBale(b.id)}
                                 data-testid={`checkbox-bale-${b.id}`}
                               />
                             </TableCell>
-                            <TableCell className="py-1.5 px-3 pl-8" colSpan={2}>
+                            <TableCell className="py-1.5 px-3 ps-8" colSpan={2}>
                               <div className="flex items-center gap-2">
                                 <span className="font-mono text-xs font-semibold text-primary">
                                   {b.referenceNumber}
@@ -192,12 +186,12 @@ export function WasteDispatchCardSection({
                                 <span className="text-xs text-muted-foreground">{b.locationName}</span>
                               </div>
                             </TableCell>
-                            <TableCell className="py-1.5 px-3 text-right text-xs">1</TableCell>
-                            <TableCell className="py-1.5 px-3 text-right text-xs">{fmtKg(b.weightKg)}</TableCell>
-                            <TableCell className="py-1.5 px-3 text-right text-xs text-muted-foreground">
+                            <TableCell className="py-1.5 px-3 text-end text-xs">1</TableCell>
+                            <TableCell className="py-1.5 px-3 text-end text-xs">{fmtKg(b.weightKg)}</TableCell>
+                            <TableCell className="py-1.5 px-3 text-end text-xs text-muted-foreground">
                               {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
                             </TableCell>
-                            <TableCell className="py-1.5 px-3 text-right text-xs">
+                            <TableCell className="py-1.5 px-3 text-end text-xs">
                               {b.totalCost > 0 ? fmt(b.totalCost) : "—"}
                             </TableCell>
                           </TableRow>
@@ -212,12 +206,12 @@ export function WasteDispatchCardSection({
                   <TableCell className="py-2 px-3 text-xs" colSpan={2}>
                     TOTAL — {productGroups.length} product{productGroups.length !== 1 ? "s" : ""}
                   </TableCell>
-                  <TableCell className="py-2 px-3 text-right text-xs">{grandTotals.bales}</TableCell>
-                  <TableCell className="py-2 px-3 text-right text-xs">{fmtKg(grandTotals.weight)}</TableCell>
-                  <TableCell className="py-2 px-3 text-right text-xs text-muted-foreground">
+                  <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
+                  <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
+                  <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
                     {grandTotals.bales > 0 && grandTotals.cost > 0 ? fmt(grandTotals.cost / grandTotals.bales) : "—"}
                   </TableCell>
-                  <TableCell className="py-2 px-3 text-right text-xs">
+                  <TableCell className="py-2 px-3 text-end text-xs">
                     {grandTotals.cost > 0 ? fmt(grandTotals.cost) : "—"}
                   </TableCell>
                 </TableRow>

@@ -92,12 +92,12 @@ export default function RetailSalesHistory() {
                   <button
                     key={entry.id}
                     type="button"
-                    className="flex w-full items-center justify-between rounded-sm border px-2 py-1.5 text-left text-sm hover:bg-muted/50"
+                    className="flex w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50"
                     onClick={() => setCustomer(entry)}
                     data-no-translate
                   >
                     <span className="truncate">{entry.legalName}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{entry.code}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{entry.code}</span>
                   </button>
                 ))}
               </div>

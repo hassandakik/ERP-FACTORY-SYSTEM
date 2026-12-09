@@ -53,7 +53,7 @@ export function GroupsView({
 
           {/* Stats */}
           <div className="hidden sm:flex items-center gap-6 shrink-0">
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs text-muted-foreground">OTW</p>
               {g.otwQty > 0 ? (
                 <p className="text-sm font-mono font-semibold text-blue-600 dark:text-blue-400">
@@ -63,27 +63,27 @@ export function GroupsView({
                 <p className="text-sm font-mono text-muted-foreground">—</p>
               )}
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs text-muted-foreground">In-Hand</p>
               <p className="text-sm font-mono">{formatNumber(g.inHandQty, 0)}</p>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs text-muted-foreground">Total</p>
               <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
             </div>
-            <div className="text-right hidden md:block">
+            <div className="text-end hidden md:block">
               <p className="text-xs text-muted-foreground">Value</p>
               <p className="text-sm font-mono">{g.combinedValue > 0 ? formatAmount(g.combinedValue) : "—"}</p>
             </div>
           </div>
 
           {/* Mobile: show total qty only */}
-          <div className="sm:hidden text-right shrink-0">
+          <div className="sm:hidden text-end shrink-0">
             <p className="text-xs text-muted-foreground">Total</p>
             <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
           </div>
 
-          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
         </div>
       ))}
 
@@ -95,7 +95,7 @@ export function GroupsView({
           </span>
         </div>
         <div className="hidden sm:flex items-center gap-6 shrink-0">
-          <div className="text-right w-16">
+          <div className="text-end w-16">
             <p className="text-xs text-muted-foreground">OTW</p>
             <p className="text-sm font-mono font-semibold text-blue-600 dark:text-blue-400" data-testid="total-otw-qty">
               {formatNumber(
@@ -104,7 +104,7 @@ export function GroupsView({
               )}
             </p>
           </div>
-          <div className="text-right w-20">
+          <div className="text-end w-20">
             <p className="text-xs text-muted-foreground">In-Hand</p>
             <p className="text-sm font-mono font-semibold" data-testid="total-inhand-qty">
               {formatNumber(
@@ -113,7 +113,7 @@ export function GroupsView({
               )}
             </p>
           </div>
-          <div className="text-right w-20">
+          <div className="text-end w-20">
             <p className="text-xs text-muted-foreground">Total</p>
             <p className="text-sm font-mono font-semibold" data-testid="total-combined-qty">
               {formatNumber(
@@ -122,7 +122,7 @@ export function GroupsView({
               )}
             </p>
           </div>
-          <div className="text-right hidden md:block w-28">
+          <div className="text-end hidden md:block w-28">
             <p className="text-xs text-muted-foreground">Value</p>
             <p className="text-sm font-mono font-semibold" data-testid="total-combined-value">
               {formatAmount(groups.reduce((s, g) => s + g.combinedValue, 0))}
@@ -166,11 +166,11 @@ export function ItemsTable({
           <TableHeader className="bg-muted">
             <TableRow>
               <TableHead>Item Name</TableHead>
-              <TableHead className="text-right">OTW Qty</TableHead>
-              <TableHead className="text-right">In-Hand Qty</TableHead>
-              <TableHead className="text-right">Total Qty</TableHead>
-              <TableHead className="text-right">Avg Rate</TableHead>
-              <TableHead className="text-right">Total Value</TableHead>
+              <TableHead className="text-end">OTW Qty</TableHead>
+              <TableHead className="text-end">In-Hand Qty</TableHead>
+              <TableHead className="text-end">Total Qty</TableHead>
+              <TableHead className="text-end">Avg Rate</TableHead>
+              <TableHead className="text-end">Total Value</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -182,14 +182,14 @@ export function ItemsTable({
                 <TableCell className="font-medium">
                   {row.stockItemName}
                   {row.stockGroupName && (
-                    <span className="ml-2">
+                    <span className="ms-2">
                       <Badge variant="outline" className="text-xs font-normal">
                         {row.stockGroupName}
                       </Badge>
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {row.otwQty > 0 ? (
                     <span className="text-blue-600 dark:text-blue-400 font-semibold">
                       {formatNumber(row.otwQty, 0)}
@@ -198,18 +198,18 @@ export function ItemsTable({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {row.inHandQty > 0 ? (
                     formatNumber(row.inHandQty, 0)
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-mono font-semibold">{formatNumber(row.totalQty, 0)}</TableCell>
-                <TableCell className="text-right font-mono text-muted-foreground">
+                <TableCell className="text-end font-mono font-semibold">{formatNumber(row.totalQty, 0)}</TableCell>
+                <TableCell className="text-end font-mono text-muted-foreground">
                   {row.avgRate > 0 ? formatAmount(row.avgRate) : <span>—</span>}
                 </TableCell>
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {row.combinedValue > 0 ? (
                     formatAmount(row.combinedValue)
                   ) : (
@@ -224,13 +224,13 @@ export function ItemsTable({
               <TableCell>
                 Total ({rows.length} item{rows.length !== 1 ? "s" : ""})
               </TableCell>
-              <TableCell className="text-right font-mono text-blue-600 dark:text-blue-400">
+              <TableCell className="text-end font-mono text-blue-600 dark:text-blue-400">
                 {formatNumber(totals.otwQty, 0)}
               </TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(totals.inHandQty, 0)}</TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(totals.totalQty, 0)}</TableCell>
-              <TableCell className="text-right font-mono"></TableCell>
-              <TableCell className="text-right font-mono">{formatAmount(totals.combinedValue)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(totals.inHandQty, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(totals.totalQty, 0)}</TableCell>
+              <TableCell className="text-end font-mono"></TableCell>
+              <TableCell className="text-end font-mono">{formatAmount(totals.combinedValue)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>
@@ -278,7 +278,7 @@ export function ItemsTable({
         {/* Mobile total */}
         <div className="bg-muted/40 rounded-xl px-4 py-3 flex justify-between items-center">
           <span className="text-sm font-semibold">Total ({rows.length} items)</span>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-sm font-mono font-semibold">{formatAmount(totals.combinedValue)}</p>
             <p className="text-xs text-muted-foreground font-mono">{formatNumber(totals.totalQty, 0)} units</p>
           </div>

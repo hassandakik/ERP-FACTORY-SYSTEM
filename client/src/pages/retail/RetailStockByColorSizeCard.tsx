@@ -80,7 +80,7 @@ export function RetailStockByColorSizeCard({
           title={recordChanges.reason ?? undefined}
           aria-label={recordChanges.reason ?? "Edit product"}
         >
-          <Pencil className="mr-2 h-4 w-4" /> {t("retail.retailStockByColorSizeCard.editProduct")}
+          <Pencil className="me-2 h-4 w-4" /> {t("retail.retailStockByColorSizeCard.editProduct")}
         </Button>
       </PageHeader>
 

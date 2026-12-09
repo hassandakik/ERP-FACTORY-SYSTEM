@@ -92,7 +92,7 @@ export function StockItemsToolbar({
             <Package className="h-4 w-4" />
             <span className="hidden sm:inline">Assign Category</span>
             <span className="sm:hidden">Category</span>
-            <Badge variant="secondary" className="ml-1">
+            <Badge variant="secondary" className="ms-1">
               {selectedIds.length}
             </Badge>
           </Button>
@@ -135,7 +135,7 @@ export function StockItemsToolbar({
               title={recordChangeReason}
               data-testid="menu-import"
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Import
             </DropdownMenuItem>
           )}
@@ -148,15 +148,15 @@ export function StockItemsToolbar({
             title={recordChangeReason}
             data-testid="menu-adjust-stock"
           >
-            <Edit className="h-4 w-4 mr-2" />
+            <Edit className="h-4 w-4 me-2" />
             Adjust Stock
           </DropdownMenuItem>
           <DropdownMenuItem onClick={exportToExcel} disabled={exportingStockItems} data-testid="menu-export">
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             {exportingStockItems ? "Exporting all matching items..." : "Export Stock Items"}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={exportSalesHistory} data-testid="menu-export-sales-history">
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             Export Sales History
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -170,7 +170,7 @@ export function StockItemsToolbar({
             title={recordChangeReason}
             data-testid="menu-manage-grades"
           >
-            <Tag className="h-4 w-4 mr-2" />
+            <Tag className="h-4 w-4 me-2" />
             Manage Grades
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -183,7 +183,7 @@ export function StockItemsToolbar({
             title={recordChangeReason}
             data-testid="menu-manage-categories"
           >
-            <Layers className="h-4 w-4 mr-2" />
+            <Layers className="h-4 w-4 me-2" />
             Manage Categories
           </DropdownMenuItem>
         </DropdownMenuContent>

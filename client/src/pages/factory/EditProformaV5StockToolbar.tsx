@@ -53,7 +53,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
         </div>
       )}
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="ms-auto flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           variant={m.appliedPrice === "sell" ? "secondary" : "outline"}
@@ -65,7 +65,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
             m.appliedPrice === "sell" && "ring-2 ring-violet-500/40"
           )}
         >
-          {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
+          {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
           Apply Sell Price
         </Button>
         <Button
@@ -79,7 +79,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
             m.appliedPrice === "prod" && "ring-2 ring-violet-500/40"
           )}
         >
-          {m.appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
+          {m.appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
           Apply Prod Price
         </Button>
         <Button
@@ -105,11 +105,11 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
             m.appliedPrice === "customer" && "ring-2 ring-violet-500/40"
           )}
         >
-          {m.appliedPrice === "customer" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
-          <BookmarkCheck className="h-3.5 w-3.5 mr-1.5" />
+          {m.appliedPrice === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
+          <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
           Apply Saved Agreed Prices
           {m.customerPriceListQuery.data && m.customerPriceListQuery.data.length > 0 && (
-            <span className="ml-1 text-[11px] opacity-70">({m.customerPriceListQuery.data.length})</span>
+            <span className="ms-1 text-[11px] opacity-70">({m.customerPriceListQuery.data.length})</span>
           )}
         </Button>
       </div>

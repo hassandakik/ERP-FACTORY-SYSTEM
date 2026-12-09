@@ -56,22 +56,22 @@ export default function FactoryOthers() {
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Other factory reports">
             {visibleTabs.includes("comparison") && (
               <TabsTrigger value="comparison" data-testid="tab-others-comparison">
-                <GitCompareArrows className="mr-1.5 h-4 w-4" /> Comparison
+                <GitCompareArrows className="me-1.5 h-4 w-4" /> Comparison
               </TabsTrigger>
             )}
             {visibleTabs.includes("product-comparison") && (
               <TabsTrigger value="product-comparison" data-testid="tab-others-product-comparison">
-                <BarChart3 className="mr-1.5 h-4 w-4" /> Product Comparison
+                <BarChart3 className="me-1.5 h-4 w-4" /> Product Comparison
               </TabsTrigger>
             )}
             {mayReturnToSupplier && (
               <TabsTrigger value="supplier-returns" data-testid="tab-others-supplier-returns">
-                <PackageMinus className="mr-1.5 h-4 w-4" /> {copy.tab}
+                <PackageMinus className="me-1.5 h-4 w-4" /> {copy.tab}
               </TabsTrigger>
             )}
             {mayReturnToSupplier && (
               <TabsTrigger value="sale-returns" data-testid="tab-others-sale-returns">
-                <RotateCcw className="mr-1.5 h-4 w-4" /> {returnCopy.tabLabel}
+                <RotateCcw className="me-1.5 h-4 w-4" /> {returnCopy.tabLabel}
               </TabsTrigger>
             )}
           </TabsList>

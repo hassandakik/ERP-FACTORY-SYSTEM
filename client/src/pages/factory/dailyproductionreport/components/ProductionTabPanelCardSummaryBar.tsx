@@ -189,9 +189,9 @@ export function ProductionTabPanelExpandableCardSection({
                 <TableHead>Batch Code</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Weight (kg)</TableHead>
-                {!costsHidden && <TableHead className="text-right">Cost / kg</TableHead>}
-                {!costsHidden && <TableHead className="text-right">Total Cost</TableHead>}
+                <TableHead className="text-end">Weight (kg)</TableHead>
+                {!costsHidden && <TableHead className="text-end">Cost / kg</TableHead>}
+                {!costsHidden && <TableHead className="text-end">Total Cost</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -216,14 +216,14 @@ export function ProductionTabPanelExpandableCardSection({
                   <TableCell className="text-sm text-muted-foreground">
                     {b.batchDate || b.createdAt?.slice(0, 10) || "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
+                  <TableCell className="text-end font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
                   {!costsHidden && (
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">
                       {`${Number(b.costPerKg || 0).toFixed(4)}`}
                     </TableCell>
                   )}
                   {!costsHidden && (
-                    <TableCell className="text-right font-mono font-semibold">
+                    <TableCell className="text-end font-mono font-semibold">
                       {fmtMoney(parseFloat(b.totalCost))}
                     </TableCell>
                   )}
@@ -235,12 +235,12 @@ export function ProductionTabPanelExpandableCardSection({
                 <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
                   Totals
                 </td>
-                <td className="px-4 py-2 text-right font-mono font-bold">
+                <td className="px-4 py-2 text-end font-mono font-bold">
                   {fmtKg(data?.rawMaterial.totalWeightKg ?? 0)}
                 </td>
                 {!costsHidden && <td />}
                 {!costsHidden && (
-                  <td className="px-4 py-2 text-right font-mono font-bold">
+                  <td className="px-4 py-2 text-end font-mono font-bold">
                     {fmtMoney(data?.rawMaterial.totalCost ?? 0)}
                   </td>
                 )}

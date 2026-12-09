@@ -228,7 +228,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           disabled={saveMutation.isPending}
           data-testid="button-cancel-role"
         >
-          <X className="h-3.5 w-3.5 mr-1" />
+          <X className="h-3.5 w-3.5 me-1" />
           Cancel
         </Button>
         <Button
@@ -242,7 +242,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           }
           data-testid="button-save-role"
         >
-          <Check className="h-3.5 w-3.5 mr-1" />
+          <Check className="h-3.5 w-3.5 me-1" />
           {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
         </Button>
       </div>

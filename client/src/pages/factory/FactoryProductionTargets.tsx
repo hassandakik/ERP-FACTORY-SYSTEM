@@ -84,10 +84,10 @@ export default function FactoryProductionTargets() {
       />
 
       <div className="pt-note">
-        <CalendarDays className="mr-1.5 inline h-3.5 w-3.5" />
+        <CalendarDays className="me-1.5 inline h-3.5 w-3.5" />
         {period.start}
         {period.end !== period.start ? ` — ${period.end}` : ""}
-        <span className="ml-3">
+        <span className="ms-3">
           {periodType === "daily"
             ? tr("useEditorToManageTargets")
             : "Targets and attendance are summed from each date in this period; edit individual days in Daily view."}

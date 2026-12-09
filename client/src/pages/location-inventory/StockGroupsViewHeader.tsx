@@ -221,7 +221,7 @@ export function StockGroupsActionsBar({
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
+              className="ms-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
               data-testid="button-location-menu"
             >
               Location <ChevronDown className="h-3 w-3" />
@@ -229,11 +229,11 @@ export function StockGroupsActionsBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => openRenameDialog(selectedLocationLocal)}>
-              <Pencil className="h-4 w-4 mr-2" /> Edit / Rename
+              <Pencil className="h-4 w-4 me-2" /> Edit / Rename
             </DropdownMenuItem>
             {canManageWhatsapp && (
               <DropdownMenuItem onClick={() => openWaGroupDialog(selectedLocationLocal)}>
-                <MessageCircle className="h-4 w-4 mr-2" /> WhatsApp Stock Reports
+                <MessageCircle className="h-4 w-4 me-2" /> WhatsApp Stock Reports
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -242,7 +242,7 @@ export function StockGroupsActionsBar({
               onClick={() => setDeleteDialogOpen(true)}
               data-testid="menu-delete-location"
             >
-              <Trash2 className="h-4 w-4 mr-2" /> Delete Location
+              <Trash2 className="h-4 w-4 me-2" /> Delete Location
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

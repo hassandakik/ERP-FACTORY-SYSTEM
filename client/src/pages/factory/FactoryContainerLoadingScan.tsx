@@ -41,7 +41,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
         className="max-w-full truncate bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
         data-testid="badge-resuming"
       >
-        <Clock className="mr-1 h-3 w-3 shrink-0" />
+        <Clock className="me-1 h-3 w-3 shrink-0" />
         <span className="truncate">{model.tr("resuming", { orderId })}</span>
       </Badge>
     ) : (
@@ -124,7 +124,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
                 onClick={() => model.navigate("/factory/sales/loading/pending")}
                 data-testid="button-save-exit"
               >
-                <Save className="mr-2 h-4 w-4" />
+                <Save className="me-2 h-4 w-4" />
                 {model.tr("saveAndExit")}
               </Button>
               {model.canChangeExistingRecords && (
@@ -134,7 +134,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
                   disabled={model.bales.length === 0 || model.finalizeMutation.isPending}
                   data-testid="button-finalize-loading"
                 >
-                  <CheckCircle className="mr-2 h-5 w-5" />
+                  <CheckCircle className="me-2 h-5 w-5" />
                   {model.tr("validateFinalize")}
                 </Button>
               )}

@@ -27,7 +27,7 @@ export function StatusBadge({
         variant="outline"
         className={`${BADGE_BASE} border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-300`}
       >
-        <CheckCircle className="mr-1 h-3 w-3" />
+        <CheckCircle className="me-1 h-3 w-3" />
         {model.tr("loaded")}
       </Badge>
     );
@@ -68,7 +68,7 @@ export function StatusBadge({
 
   return (
     <Badge variant="outline" className={`${BADGE_BASE} text-muted-foreground`}>
-      <Info className="mr-1 h-3 w-3" />
+      <Info className="me-1 h-3 w-3" />
       {model.tr("onProforma")}
     </Badge>
   );

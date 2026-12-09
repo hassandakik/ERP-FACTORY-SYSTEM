@@ -46,7 +46,7 @@ export function QuantityPickerDialog({
             <Label htmlFor="picker-quantity">
               Quantity
               {editVoucherId ? (
-                <span className="text-muted-foreground font-normal ml-1 text-xs">(negative = reduce, e.g. -1)</span>
+                <span className="text-muted-foreground font-normal ms-1 text-xs">(negative = reduce, e.g. -1)</span>
               ) : (
                 ""
               )}

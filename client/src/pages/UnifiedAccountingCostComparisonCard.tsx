@@ -103,11 +103,11 @@ export function UnifiedAccountingCostComparisonCard({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left">
+                  <tr className="border-b text-start">
                     <th className="p-2">Account</th>
-                    <th className="p-2 text-right">Booked GL USD</th>
-                    <th className="p-2 text-right">Stock cost USD</th>
-                    <th className="p-2 text-right">Difference USD</th>
+                    <th className="p-2 text-end">Booked GL USD</th>
+                    <th className="p-2 text-end">Stock cost USD</th>
+                    <th className="p-2 text-end">Difference USD</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -117,11 +117,11 @@ export function UnifiedAccountingCostComparisonCard({
                         {line.accountCode}
                         <div className="text-xs text-muted-foreground">{line.reason}</div>
                       </td>
-                      <td className="p-2 text-right tabular-nums">{money(line.bookedGlUsd)}</td>
-                      <td className="p-2 text-right tabular-nums">
+                      <td className="p-2 text-end tabular-nums">{money(line.bookedGlUsd)}</td>
+                      <td className="p-2 text-end tabular-nums">
                         {line.operationalCostUsd === null ? "—" : money(line.operationalCostUsd)}
                       </td>
-                      <td className="p-2 text-right tabular-nums">
+                      <td className="p-2 text-end tabular-nums">
                         {line.comparable && line.differenceUsd !== null ? money(line.differenceUsd) : "Not comparable"}
                       </td>
                     </tr>

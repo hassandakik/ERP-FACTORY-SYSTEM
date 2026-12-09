@@ -71,7 +71,7 @@ export function TransferWhatsAppSection() {
       >
         <div className="flex items-center gap-3">
           <ArrowLeftRight className="h-4 w-4 text-blue-500" />
-          <div className="text-left">
+          <div className="text-start">
             <p className="text-sm font-medium">Stock Transfers — WhatsApp</p>
             <p className="text-xs text-muted-foreground">
               Send a transfer image to a specific group per destination location, or fall back to a company-wide group.
@@ -87,7 +87,7 @@ export function TransferWhatsAppSection() {
           {expanded ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
           )}
         </div>
       </button>
@@ -235,13 +235,13 @@ export function TransferWhatsAppSection() {
             ) : (
               <>
                 <button
-                  className={`w-full text-left px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
+                  className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
                   onClick={() => setSelectedChatId("")}
                   data-testid="option-loc-transfer-no-group"
                 >
                   <X className="h-3.5 w-3.5 text-muted-foreground" />
                   Use company fallback
-                  {!selectedChatId && <Check className="h-4 w-4 ml-auto text-green-600 dark:text-green-400" />}
+                  {!selectedChatId && <Check className="h-4 w-4 ms-auto text-green-600 dark:text-green-400" />}
                 </button>
                 {filteredChats.length === 0 && (
                   <p className="text-center text-muted-foreground text-sm py-4 px-3">
@@ -253,14 +253,14 @@ export function TransferWhatsAppSection() {
                 {filteredChats.map((chat) => (
                   <button
                     key={chat.id}
-                    className={`w-full text-left px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
+                    className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
                     onClick={() => setSelectedChatId(chat.id)}
                     data-testid={`option-loc-transfer-chat-${chat.id}`}
                   >
                     <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="truncate">{chat.name}</span>
                     {selectedChatId === chat.id && (
-                      <Check className="h-4 w-4 ml-auto shrink-0 text-green-600 dark:text-green-400" />
+                      <Check className="h-4 w-4 ms-auto shrink-0 text-green-600 dark:text-green-400" />
                     )}
                   </button>
                 ))}
@@ -287,7 +287,7 @@ export function TransferWhatsAppSection() {
               disabled={saveLocGroupMutation.isPending}
               data-testid="button-save-loc-transfer-wa"
             >
-              {saveLocGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              {saveLocGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
               Save
             </Button>
           </DialogFooter>

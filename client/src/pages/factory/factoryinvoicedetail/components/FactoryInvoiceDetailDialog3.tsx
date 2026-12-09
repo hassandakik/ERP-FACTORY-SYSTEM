@@ -64,7 +64,7 @@ export function FactoryInvoiceDetailDialog3({ model }: { model: Model }) {
               disabled={!selectedProformaId || applyProformaMutation.isPending}
               data-testid="button-confirm-proforma"
             >
-              <DollarSign className="mr-2 h-4 w-4" />
+              <DollarSign className="me-2 h-4 w-4" />
               {applyProformaMutation.isPending ? "Applying…" : "Apply Prices"}
             </Button>
           </div>

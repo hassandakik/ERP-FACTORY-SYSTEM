@@ -53,7 +53,7 @@ export function NotesCell({
   return (
     <button
       type="button"
-      className="inline-flex min-h-8 w-full max-w-[180px] items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-blue-500/40 hover:bg-blue-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+      className="inline-flex min-h-8 w-full max-w-[180px] items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-2.5 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-blue-500/40 hover:bg-blue-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
       onClick={startEdit}
       disabled={readOnly}
       data-testid={"text-notes-" + containerId}

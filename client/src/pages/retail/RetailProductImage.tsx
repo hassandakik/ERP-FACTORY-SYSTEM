@@ -151,7 +151,7 @@ export function RetailPhotoGallery({
         <button
           type="button"
           className={cn(
-            "group relative block shrink-0 overflow-hidden rounded-xl text-left shadow-sm transition-transform hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "group relative block shrink-0 overflow-hidden rounded-xl text-start shadow-sm transition-transform hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             className
           )}
           aria-label={t("retail.retailProductImage.viewAllPhotosOf", { title: String(title) })}
@@ -160,8 +160,8 @@ export function RetailPhotoGallery({
           data-testid="retail-gallery-trigger"
         >
           <RetailImage src={sources[0]} alt={title} className={imageClassName} />
-          <span className="absolute bottom-1 right-1 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            <Images className="mr-1 inline h-3 w-3" aria-hidden="true" />
+          <span className="absolute bottom-1 end-1 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            <Images className="me-1 inline h-3 w-3" aria-hidden="true" />
             {sources.length}
           </span>
           <span className="sr-only">{t("retail.retailProductImage.openPhotoGallery")}</span>
@@ -173,7 +173,7 @@ export function RetailPhotoGallery({
         onKeyDown={handleKeys}
         data-testid="retail-photo-gallery"
       >
-        <DialogHeader className="border-b border-border/60 pb-3 pr-8">
+        <DialogHeader className="border-b border-border/60 pb-3 pe-8">
           <DialogTitle className="text-xl font-bold tracking-tight" data-no-translate>
             {title}
           </DialogTitle>
@@ -197,21 +197,21 @@ export function RetailPhotoGallery({
                 type="button"
                 size="icon"
                 variant="secondary"
-                className="absolute left-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:left-3"
+                className="absolute start-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:start-3"
                 onClick={() => show(selectedIndex - 1)}
                 aria-label={t("retail.retailProductImage.previousPhoto")}
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" />
               </Button>
               <Button
                 type="button"
                 size="icon"
                 variant="secondary"
-                className="absolute right-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:right-3"
+                className="absolute end-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:end-3"
                 onClick={() => show(selectedIndex + 1)}
                 aria-label={t("retail.retailProductImage.nextPhoto")}
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
               </Button>
             </>
           )}

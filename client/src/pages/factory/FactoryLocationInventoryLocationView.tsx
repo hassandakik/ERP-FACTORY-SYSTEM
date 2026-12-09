@@ -131,7 +131,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                   )}
-                  <ChevronRight className="inventory-location-chevron h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                  <ChevronRight className="inventory-location-chevron h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:-scale-x-100" />
                 </div>
               ))}
             </div>

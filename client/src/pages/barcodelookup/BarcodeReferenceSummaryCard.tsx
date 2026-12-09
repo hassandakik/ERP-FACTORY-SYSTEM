@@ -88,7 +88,7 @@ export function BarcodeReferenceSummaryCard({
           </p>
           {baleInfo && baleInfo.status !== "LOST" && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
             <button
-              className="group flex items-center gap-2 rounded-md text-left transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
+              className="group flex items-center gap-2 rounded-md text-start transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
               onClick={() =>
                 model.setWeightEditBale({
                   id: baleInfo.id,
@@ -130,12 +130,12 @@ export function BarcodeReferenceSummaryCard({
           </div>
         )}
         {labelPrint?.scannedAt ? (
-          <div className="ml-auto flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+          <div className="ms-auto flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 text-green-500" />
             Scanned {model.formatDateOnly(labelPrint.scannedAt)}
           </div>
         ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
-          <div className="ml-auto">
+          <div className="ms-auto">
             <Button
               size="sm"
               variant="outline"

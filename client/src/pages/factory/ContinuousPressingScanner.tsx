@@ -125,7 +125,7 @@ export function ContinuousPressingScanner(props: {
               }
               aria-hidden="true"
             >
-              <div className="absolute left-0 right-0 top-1/2 border-t border-white/50" />
+              <div className="absolute start-0 end-0 top-1/2 border-t border-white/50" />
             </div>
             {activeStatus === "starting" && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white">
@@ -149,7 +149,7 @@ export function ContinuousPressingScanner(props: {
             onClick={() => setRetryAttempt((attempt) => attempt + 1)}
             data-testid="button-pressing-simple-camera-retry"
           >
-            <RotateCcw className="mr-2 h-4 w-4" /> Retry camera
+            <RotateCcw className="me-2 h-4 w-4" /> Retry camera
           </Button>
         )}
         {!simpleControls && running && (
@@ -181,24 +181,24 @@ export function ContinuousPressingScanner(props: {
                   setRequested(true);
                 }}
               >
-                <Camera className="mr-2 h-4 w-4" />
+                <Camera className="me-2 h-4 w-4" />
                 Start scanner
               </Button>
             ) : (
               <Button type="button" variant="destructive" onClick={() => setRequested(false)}>
-                <CameraOff className="mr-2 h-4 w-4" />
+                <CameraOff className="me-2 h-4 w-4" />
                 Stop scanner
               </Button>
             )}
             {requested && (activeStatus === "error" || activeStatus === "manual") && (
               <Button type="button" variant="outline" onClick={() => setRetryAttempt((n) => n + 1)}>
-                <RotateCcw className="mr-2 h-4 w-4" />
+                <RotateCcw className="me-2 h-4 w-4" />
                 Retry camera
               </Button>
             )}
             {requested && torchAvailable && (
               <Button type="button" variant="outline" onClick={() => void toggleTorch()}>
-                {torchOn ? <FlashlightOff className="mr-2 h-4 w-4" /> : <Flashlight className="mr-2 h-4 w-4" />}
+                {torchOn ? <FlashlightOff className="me-2 h-4 w-4" /> : <Flashlight className="me-2 h-4 w-4" />}
                 {torchOn ? "Light off" : "Light on"}
               </Button>
             )}

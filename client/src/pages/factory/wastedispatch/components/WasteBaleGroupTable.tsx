@@ -85,7 +85,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               onClick={() => selectAllMutation.mutate()}
               data-testid="button-select-all-waste"
             >
-              {selectAllMutation.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {selectAllMutation.isPending && <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />}
               Select all matching
             </Button>
           </div>
@@ -114,10 +114,10 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
                     <TableHead className="px-3 py-2 text-xs">Product</TableHead>
                     <TableHead className="px-3 py-2 text-xs">Category</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Bales</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Weight (kg)</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Avg Rate</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Total Cost</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -130,14 +130,14 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <TableCell className="px-3 py-2 text-xs" colSpan={2}>
                       TOTAL — {summaryPagination.total} product{summaryPagination.total !== 1 ? "s" : ""}
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">{summaryTotals.bales}</TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs text-muted-foreground">
+                    <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
+                    <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
+                    <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
                       {summaryTotals.bales > 0 && summaryTotals.cost > 0
                         ? fmt(summaryTotals.cost / summaryTotals.bales)
                         : "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">
+                    <TableCell className="px-3 py-2 text-end text-xs">
                       {summaryTotals.cost > 0 ? fmt(summaryTotals.cost) : "—"}
                     </TableCell>
                   </TableRow>
@@ -208,7 +208,11 @@ function WasteBaleGroupRow({
         </TableCell>
         <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
           <div className="flex items-center gap-2">
-            {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {isExpanded ? (
+              <ChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            )}
             <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
             {selectedInGroup > 0 && (
               <Badge variant="outline" className="text-xs">
@@ -230,25 +234,25 @@ function WasteBaleGroupRow({
           </Badge>
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm"
+          className="cursor-pointer px-3 py-2 text-end text-sm"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.baleCount}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm"
+          className="cursor-pointer px-3 py-2 text-end text-sm"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {fmtKg(group.totalWeight)}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-xs text-muted-foreground"
+          className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm font-medium"
+          className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
@@ -278,21 +282,21 @@ function WasteBaleGroupRow({
             onClick={() => toggleBale(bale)}
             data-testid={`row-bale-${bale.id}`}
           >
-            <TableCell className="px-3 py-1.5 pl-5" onClick={(event) => event.stopPropagation()}>
+            <TableCell className="px-3 py-1.5 ps-5" onClick={(event) => event.stopPropagation()}>
               <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
             </TableCell>
-            <TableCell className="px-3 py-1.5 pl-8" colSpan={2}>
+            <TableCell className="px-3 py-1.5 ps-8" colSpan={2}>
               <div className="flex items-center gap-2">
                 <span className="font-mono font-semibold text-primary">{bale.referenceNumber}</span>
                 <span className="text-muted-foreground">{bale.locationName}</span>
               </div>
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-right">1</TableCell>
-            <TableCell className="px-3 py-1.5 text-right">{fmtKg(bale.weightKg)}</TableCell>
-            <TableCell className="px-3 py-1.5 text-right text-muted-foreground">
+            <TableCell className="px-3 py-1.5 text-end">1</TableCell>
+            <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
+            <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
               {bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-right">{bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}</TableCell>
+            <TableCell className="px-3 py-1.5 text-end">{bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}</TableCell>
           </TableRow>
         ))}
     </Fragment>

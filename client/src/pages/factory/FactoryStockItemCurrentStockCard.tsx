@@ -94,24 +94,24 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Location</TableHead>
-                      <TableHead className="text-right">Bales</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Bales</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.currentStock.locations.map((loc) => (
                       <TableRow key={loc.locationId} data-testid={`row-stock-location-${loc.locationId}`}>
                         <TableCell className="text-sm">{loc.locationName}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{loc.qty}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{fmt(loc.totalWeight)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{loc.qty}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{fmt(loc.totalWeight)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                   <TableFooter className="sticky bottom-0 z-20 bg-background">
                     <TableRow className="font-semibold text-sm">
                       <TableCell>Total</TableCell>
-                      <TableCell className="text-right font-mono">{data.currentStock.totalQty}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(data.currentStock.totalWeight)}</TableCell>
+                      <TableCell className="text-end font-mono">{data.currentStock.totalQty}</TableCell>
+                      <TableCell className="text-end font-mono">{fmt(data.currentStock.totalWeight)}</TableCell>
                     </TableRow>
                   </TableFooter>
                 </Table>

@@ -118,12 +118,12 @@ export function FactoryEmployeeWithdrawDialog({
           >
             {withdrawMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Posting...
               </>
             ) : (
               <>
-                <TrendingDown className="h-4 w-4 mr-2" />
+                <TrendingDown className="h-4 w-4 me-2" />
                 Post Withdrawal
               </>
             )}

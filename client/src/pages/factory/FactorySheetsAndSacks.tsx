@@ -143,7 +143,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               <CardContent className="relative flex min-h-32 flex-col justify-between p-4 sm:p-5">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-14 -right-10 h-28 w-36 rounded-full border-[16px] border-white/20 dark:border-white/5"
+                  className="pointer-events-none absolute -bottom-14 -end-10 h-28 w-36 rounded-full border-[16px] border-white/20 dark:border-white/5"
                 />
                 <div className="flex items-center gap-2.5">
                   <span
@@ -278,7 +278,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)}
               disabled={deleteMutation.isPending}
             >
-              {deleteMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {deleteMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -62,7 +62,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-supplier"
         >
-          <Package className="h-3 w-3 mr-1" /> Supplier Stock
+          <Package className="h-3 w-3 me-1" /> Supplier Stock
         </Button>
         <Button
           type="button"
@@ -76,7 +76,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-batch"
         >
-          <Layers className="h-3 w-3 mr-1" /> Existing Batch
+          <Layers className="h-3 w-3 me-1" /> Existing Batch
         </Button>
       </div>
 
@@ -140,7 +140,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked || !selectedSourceId || !weightInput || selectedSourceId === "__none__"}
           data-testid="button-add-source"
         >
-          <Plus className="h-4 w-4 mr-2" /> Add
+          <Plus className="h-4 w-4 me-2" /> Add
         </Button>
       </div>
     </div>

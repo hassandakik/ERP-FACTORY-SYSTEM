@@ -93,7 +93,7 @@ export function CostCentersCard({
                     {row.voucherId ? (
                       <button
                         type="button"
-                        className="font-medium text-primary hover:underline text-left"
+                        className="font-medium text-primary hover:underline text-start"
                         onClick={() =>
                           navigate((isFactory ? "/factory/voucher-detail/" : "/voucher-detail/") + row.voucherId)
                         }
@@ -102,7 +102,7 @@ export function CostCentersCard({
                       </button>
                     ) : row.factoryDaybookEntryId && isFactory ? (
                       <button
-                        className="font-medium text-primary hover:underline text-left"
+                        className="font-medium text-primary hover:underline text-start"
                         type="button"
                         onClick={() => navigate("/factory/daybook?entryId=" + row.factoryDaybookEntryId)}
                       >

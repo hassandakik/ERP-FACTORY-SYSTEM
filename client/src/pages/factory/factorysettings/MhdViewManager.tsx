@@ -174,7 +174,7 @@ export function MhdViewManager() {
             onClick={() => void downloadTemplate(false)}
             disabled={isLoading || busy}
           >
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="me-2 h-4 w-4" />
             {t("mhd.downloadTemplate")}
           </Button>
           <ExportButton
@@ -187,7 +187,7 @@ export function MhdViewManager() {
           {data?.canEdit && (
             <>
               <Button type="button" onClick={() => fileRef.current?.click()} disabled={busy}>
-                <FileUp className="mr-2 h-4 w-4" />
+                <FileUp className="me-2 h-4 w-4" />
                 {t("mhd.uploadExcel")}
               </Button>
               <Input
@@ -233,7 +233,7 @@ export function MhdViewManager() {
               {t("mhd.uploadPreview")} · {preview.length} {t("mhd.rows")} · {issues.length} {t("mhd.errors")}
             </p>
             <div className="max-h-72 overflow-auto rounded-lg border">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead>
                   <tr className="bg-muted">
                     <th className="p-2">{t("mhd.order")}</th>
@@ -260,7 +260,7 @@ export function MhdViewManager() {
             </div>
             {preview.length > 250 && <p className="text-xs text-muted-foreground">{t("mhd.previewLimit")}</p>}
             <Button type="button" onClick={() => void publish()} disabled={busy || issues.length > 0 || !data?.canEdit}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
               {t("mhd.publish")}
             </Button>
           </div>

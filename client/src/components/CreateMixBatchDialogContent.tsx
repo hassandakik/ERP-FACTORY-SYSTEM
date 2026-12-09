@@ -18,9 +18,9 @@ export function CreateMixBatchDialogContent({
           <TableRow>
             <TableHead>Type</TableHead>
             <TableHead>Source</TableHead>
-            <TableHead className="text-right">Weight (kg)</TableHead>
-            <TableHead className="text-right">Cost/kg</TableHead>
-            <TableHead className="text-right">Total Cost</TableHead>
+            <TableHead className="text-end">Weight (kg)</TableHead>
+            <TableHead className="text-end">Cost/kg</TableHead>
+            <TableHead className="text-end">Total Cost</TableHead>
             <TableHead className="w-12"></TableHead>
           </TableRow>
         </TableHeader>
@@ -33,11 +33,11 @@ export function CreateMixBatchDialogContent({
                 </Badge>
               </TableCell>
               <TableCell className="font-medium">{selection.label}</TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className="text-end font-mono">
                 {formatNumber(selection.weightKg, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
               </TableCell>
-              <TableCell className="text-right font-mono">{formatUsd(selection.costPerKg, 4)}</TableCell>
-              <TableCell className="text-right font-mono">{formatUsd(selection.totalCost, 0, 2)}</TableCell>
+              <TableCell className="text-end font-mono">{formatUsd(selection.costPerKg, 4)}</TableCell>
+              <TableCell className="text-end font-mono">{formatUsd(selection.totalCost, 0, 2)}</TableCell>
               <TableCell>
                 <Button
                   aria-label="Remove"

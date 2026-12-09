@@ -78,9 +78,9 @@ export function StockEntryCartTable({
           <TableRow className="stock-entry-table-header bg-muted/30">
             <TableHead className="w-[40%]">Product</TableHead>
             <TableHead className="w-[15%] text-center">Bale Qty</TableHead>
-            <TableHead className="w-[15%] text-right">Kg / Bale</TableHead>
+            <TableHead className="w-[15%] text-end">Kg / Bale</TableHead>
             <TableHead className="w-[20%]">Finalized By</TableHead>
-            <ActionsTableHead className="w-[10%] text-right" />
+            <ActionsTableHead className="w-[10%] text-end" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -147,7 +147,7 @@ export function StockEntryCartTable({
                     value={item.weightPerBaleKg}
                     onChange={(e) => onUpdateWeight(item.productId, parseFloat(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "weight")}
-                    className="h-7 w-16 text-right font-medium"
+                    className="h-7 w-16 text-end font-medium"
                     step="0.1"
                     {...weightInputProps(item)}
                   />
@@ -182,7 +182,7 @@ export function StockEntryCartTable({
                   />
                 </div>
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <Button
                   variant="ghost"
                   size="icon"

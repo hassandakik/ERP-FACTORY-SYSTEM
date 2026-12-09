@@ -48,10 +48,10 @@ export function LegacyAccountGroupsSection({
   return (
     <div className="flex h-[calc(100dvh-73px)] max-md:h-auto max-md:min-h-0 max-md:flex-col">
       {/* Left panel */}
-      <div className="w-72 border-r flex flex-col shrink-0 max-md:w-full max-md:max-h-[min(44dvh,24rem)] max-md:flex-none max-md:border-r-0 max-md:border-b">
+      <div className="w-72 border-e flex flex-col shrink-0 max-md:w-full max-md:max-h-[min(44dvh,24rem)] max-md:flex-none max-md:border-e-0 max-md:border-b">
         <div className="p-4 border-b space-y-3">
           <Button className="w-full" onClick={() => setCreateOpen(true)} data-testid="button-create-group">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 me-2" />
             New Group
           </Button>
           <SearchField
@@ -74,7 +74,7 @@ export function LegacyAccountGroupsSection({
               <button
                 key={group.id}
                 onClick={() => setSelectedGroupId(group.id)}
-                className={`w-full text-left rounded-md p-3 transition-colors hover-elevate ${
+                className={`w-full text-start rounded-md p-3 transition-colors hover-elevate ${
                   selectedGroupId === group.id ? "bg-primary/10 text-primary" : ""
                 }`}
                 data-testid={`button-group-${group.id}`}
@@ -141,7 +141,7 @@ export function LegacyAccountGroupsSection({
                   onClick={() => setDissolveConfirmId(selectedGroup.id)}
                   data-testid="button-dissolve-group"
                 >
-                  <X className="h-4 w-4 mr-2" />
+                  <X className="h-4 w-4 me-2" />
                   Dissolve Group
                 </Button>
                 <Button
@@ -152,7 +152,7 @@ export function LegacyAccountGroupsSection({
                   }}
                   data-testid="button-add-accounts"
                 >
-                  <UserPlus className="h-4 w-4 mr-2" />
+                  <UserPlus className="h-4 w-4 me-2" />
                   Add Accounts
                 </Button>
               </div>
@@ -177,7 +177,7 @@ export function LegacyAccountGroupsSection({
                       >
                         <div className="min-w-0">
                           <span className="font-medium text-sm">{child.name}</span>
-                          <span className="text-xs text-muted-foreground ml-2">{child.code}</span>
+                          <span className="text-xs text-muted-foreground ms-2">{child.code}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge

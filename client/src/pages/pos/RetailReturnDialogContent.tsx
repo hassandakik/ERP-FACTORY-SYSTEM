@@ -97,7 +97,7 @@ export function RetailReturnDialogContent({
           autoFocus
         />
         <Button type="submit" disabled={searching || !locationId}>
-          <Search className="mr-1 h-4 w-4" />
+          <Search className="me-1 h-4 w-4" />
           {searching ? "Finding…" : "Find sale"}
         </Button>
       </form>
@@ -167,7 +167,7 @@ export function RetailReturnDialogContent({
                   onOpenChange(false);
                 }}
               >
-                <ArrowLeftRight className="mr-1 h-4 w-4" /> {t("pos.retailReturnDialogContent.exchange")}
+                <ArrowLeftRight className="me-1 h-4 w-4" /> {t("pos.retailReturnDialogContent.exchange")}
               </Button>
             </div>
           </div>
@@ -237,7 +237,7 @@ export function RetailReturnDialogContent({
               disabled={submitting || !returned.length || (destination === "account" && !refundAccount)}
               onClick={() => void submit()}
             >
-              <RotateCcw className="mr-2 h-4 w-4" />
+              <RotateCcw className="me-2 h-4 w-4" />
               {submitting ? "Refunding…" : "Confirm return"}
             </Button>
           </div>

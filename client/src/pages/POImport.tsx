@@ -60,7 +60,7 @@ function ErpPOImport() {
       <PageHeader title="PO Import (Excel)">
         <Button variant="outline" asChild data-testid="button-download-template">
           <a href="/api/po-import/template" download="po-import-template.xlsx">
-            <Download className="w-4 h-4 mr-2" />
+            <Download className="w-4 h-4 me-2" />
             Download Template
           </a>
         </Button>
@@ -109,7 +109,7 @@ function ErpPOImport() {
                 disabled={refreshStockItemsMutation.isPending}
                 data-testid="button-refresh-po-stock-items"
               >
-                <RefreshCw className="w-4 h-4 mr-2" />
+                <RefreshCw className="w-4 h-4 me-2" />
                 {refreshStockItemsMutation.isPending ? "Refreshing..." : "Refresh stock items"}
               </Button>
             </div>
@@ -166,9 +166,9 @@ function ErpPOImport() {
                       <TableRow>
                         <TableHead>PO Number</TableHead>
                         <TableHead>Item Name</TableHead>
-                        <TableHead className="text-right">Quantity</TableHead>
-                        <TableHead className="text-right">Rate</TableHead>
-                        <TableHead className="text-right">Line Total</TableHead>
+                        <TableHead className="text-end">Quantity</TableHead>
+                        <TableHead className="text-end">Rate</TableHead>
+                        <TableHead className="text-end">Line Total</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -176,12 +176,12 @@ function ErpPOImport() {
                         <TableRow key={itemIdx}>
                           <TableCell>{item.poNumber}</TableCell>
                           <TableCell>{item.itemName || item.barcode || "Unmatched item"}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(Number(item.quantity))}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">{formatCurrency(Number(item.quantity))}</TableCell>
+                          <TableCell className="text-end">
                             {priceSymbol}
                             {formatCurrency(Number(item.rate))}
                           </TableCell>
-                          <TableCell className="text-right font-medium">
+                          <TableCell className="text-end font-medium">
                             {priceSymbol}
                             {formatCurrency(Number(item.lineTotal))}
                           </TableCell>

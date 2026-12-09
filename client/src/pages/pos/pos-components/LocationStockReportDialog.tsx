@@ -56,8 +56,8 @@ export function LocationStockReportDialog({
             <table className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
-                  <th className="text-left p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
-                  <th className="text-right p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
+                  <th className="text-start p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
+                  <th className="text-end p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -67,7 +67,7 @@ export function LocationStockReportDialog({
                       <div className="font-medium">{item.stockItemName}</div>
                       <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
                     </td>
-                    <td className={`p-2 text-right font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
+                    <td className={`p-2 text-end font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
                       {item.stock}
                     </td>
                   </tr>

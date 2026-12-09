@@ -51,7 +51,7 @@ export function FactorySettingsAdminToolsCardSection({
       <CardContent className="space-y-4">
         <div className="text-sm text-muted-foreground space-y-1">
           <p>Your Excel file should have these column headers:</p>
-          <ul className="list-disc list-inside ml-2 space-y-0.5">
+          <ul className="list-disc list-inside ms-2 space-y-0.5">
             <li>
               <span className="font-mono text-xs">ITEM BARCODE</span> (required) - article code to match existing
               products (e.g. HMD11298)
@@ -93,7 +93,7 @@ export function FactorySettingsAdminToolsCardSection({
             }}
             data-testid="button-download-bale-template"
           >
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
         </div>
@@ -107,7 +107,7 @@ export function FactorySettingsAdminToolsCardSection({
               setBaleImportResult(null);
               setBaleValidationResult(null);
             }}
-            className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+            className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
             data-testid="input-bale-import-file"
           />
           <Button
@@ -116,9 +116,9 @@ export function FactorySettingsAdminToolsCardSection({
             data-testid="button-validate-bales"
           >
             {baleValidateMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              <Loader2 className="h-4 w-4 animate-spin me-2" />
             ) : (
-              <Search className="h-4 w-4 mr-2" />
+              <Search className="h-4 w-4 me-2" />
             )}
             {baleValidateMutation.isPending ? "Validating..." : "Validate"}
           </Button>
@@ -155,8 +155,8 @@ export function FactorySettingsAdminToolsCardSection({
                       <TableHead className="w-12">Row</TableHead>
                       <TableHead>Article Code</TableHead>
                       <TableHead>Product Name</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Qty</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
                       <TableHead>Production Date</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -166,8 +166,8 @@ export function FactorySettingsAdminToolsCardSection({
                         <TableCell className="text-muted-foreground text-xs">{row.rowIndex}</TableCell>
                         <TableCell className="font-mono text-xs">{row.articleCode}</TableCell>
                         <TableCell>{row.productName}</TableCell>
-                        <TableCell className="text-right">{row.quantity}</TableCell>
-                        <TableCell className="text-right">{row.weight}</TableCell>
+                        <TableCell className="text-end">{row.quantity}</TableCell>
+                        <TableCell className="text-end">{row.weight}</TableCell>
                         <TableCell>{row.productionDate}</TableCell>
                       </TableRow>
                     ))}
@@ -195,9 +195,9 @@ export function FactorySettingsAdminToolsCardSection({
                   data-testid="button-finalize-import-bales"
                 >
                   {baleImportMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin me-2" />
                   ) : (
-                    <Upload className="h-4 w-4 mr-2" />
+                    <Upload className="h-4 w-4 me-2" />
                   )}
                   {baleImportMutation.isPending
                     ? "Importing..."

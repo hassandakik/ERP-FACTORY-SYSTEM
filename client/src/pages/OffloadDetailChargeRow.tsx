@@ -99,7 +99,7 @@ function LiveBadge({ original, live }: { original: number; live: number }) {
       <TooltipTrigger asChild>
         <Badge
           variant="outline"
-          className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1 ml-2 text-[11px] px-1 py-0"
+          className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1 ms-2 text-[11px] px-1 py-0"
         >
           <Zap className="w-2.5 h-2.5" />
           updated
@@ -132,11 +132,11 @@ export function ChargeRow({
   if (displayValue === 0 && (live === undefined || live === 0)) return null;
   return (
     <tr className={isSubtotal ? "border-t bg-muted/20 font-medium" : "border-b"}>
-      <td className={`p-3 ${indent ? "pl-5" : ""} flex items-center gap-1`}>
+      <td className={`p-3 ${indent ? "ps-5" : ""} flex items-center gap-1`}>
         {label}
         {live !== undefined && <LiveBadge original={original} live={live} />}
       </td>
-      <td className={`p-3 text-right font-mono ${isNegative ? "text-red-600 dark:text-red-400" : ""}`}>
+      <td className={`p-3 text-end font-mono ${isNegative ? "text-red-600 dark:text-red-400" : ""}`}>
         {isNegative ? `-${formatAmount(displayValue)}` : formatAmount(displayValue)}
       </td>
     </tr>

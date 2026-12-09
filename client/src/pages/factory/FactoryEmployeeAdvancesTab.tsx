@@ -89,7 +89,7 @@ export default function FactoryEmployeeAdvancesTab() {
             </span>
           </div>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           <RowsExportMenu
             title="Employee Advances"
             rows={advances}
@@ -111,7 +111,7 @@ export default function FactoryEmployeeAdvancesTab() {
           />
           {recordChanges.canCreate("POST", "/api/factory/employee-advances") && (
             <Button onClick={() => setAddOpen(true)} data-testid="button-add-advance">
-              <Plus className="h-4 w-4 mr-2" /> Add Advance
+              <Plus className="h-4 w-4 me-2" /> Add Advance
             </Button>
           )}
         </div>
@@ -201,7 +201,7 @@ export default function FactoryEmployeeAdvancesTab() {
               disabled={repayMutation.isPending || !repayForm.amount}
               data-testid="button-confirm-repay"
             >
-              {repayMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {repayMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Record Repayment
             </Button>
           </DialogFooter>
@@ -227,7 +227,7 @@ export default function FactoryEmployeeAdvancesTab() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-advance"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Delete
             </Button>
           </DialogFooter>

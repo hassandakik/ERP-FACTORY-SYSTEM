@@ -129,7 +129,7 @@ export function LocationDialogs({
               disabled={renameLocationMutation.isPending || !renameInput.trim()}
               data-testid="button-confirm-rename"
             >
-              {renameLocationMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {renameLocationMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save
             </Button>
           </DialogFooter>
@@ -157,7 +157,7 @@ export function LocationDialogs({
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete-location"
             >
-              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {isDeleting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
               Delete Location
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -186,7 +186,7 @@ export function LocationDialogs({
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-archive-group"
             >
-              {isArchiving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {isArchiving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
               Archive Group
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -95,7 +95,7 @@ export default function PurchaseOrderEdit() {
           <CardContent className="pt-6">
             <p className="text-destructive">Failed to load purchase order. {error?.message}</p>
             <Button variant="outline" onClick={() => navigate("/daybook")} className="mt-4">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
               Back to Daybook
             </Button>
           </CardContent>
@@ -119,7 +119,7 @@ export default function PurchaseOrderEdit() {
       />
 
       <div className="flex flex-col sm:flex-row gap-4 relative" ref={containerRef}>
-        <Card className={`flex-1 transition-all ${showItemSidebar ? "sm:mr-[340px]" : ""}`}>
+        <Card className={`flex-1 transition-all ${showItemSidebar ? "sm:me-[340px]" : ""}`}>
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               <span>PO Details</span>
@@ -226,9 +226,9 @@ export default function PurchaseOrderEdit() {
               data-testid="button-sync-parent-jv"
             >
               {syncParentJvMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className="h-4 w-4 me-2" />
               )}
               Sync PO &amp; Parent JV
             </Button>}
@@ -238,9 +238,9 @@ export default function PurchaseOrderEdit() {
               </Button>
               <Button onClick={handleSave} disabled={updateMutation.isPending||!!linked&&(!linked.editable||adjustmentReason.trim().length<(historical?8:3)||historical&&(!adjustmentConfirmed||adjustmentReference.trim().length<5))} data-testid="button-save">
                 {updateMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
                 ) : (
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-4 w-4 me-2" />
                 )}
                 Save
               </Button>
@@ -250,7 +250,7 @@ export default function PurchaseOrderEdit() {
 
         {showItemSidebar && (
           <Card
-            className="w-full sm:w-80 shrink-0 sm:absolute sm:right-0 z-10"
+            className="w-full sm:w-80 shrink-0 sm:absolute sm:end-0 z-10"
             style={{ top: `${sidebarTop}px` }}
             ref={sidebarRef}
           >
@@ -272,7 +272,7 @@ export default function PurchaseOrderEdit() {
                         <button
                           key={item.id}
                           type="button"
-                          className={`w-full text-left px-3 py-2 rounded-md hover-elevate active-elevate-2 ${isHighlighted ? "bg-accent" : ""}`}
+                          className={`w-full text-start px-3 py-2 rounded-md hover-elevate active-elevate-2 ${isHighlighted ? "bg-accent" : ""}`}
                           data-testid={`button-suggest-item-${item.id}`}
                           onMouseDown={(event) => {
                             event.preventDefault();

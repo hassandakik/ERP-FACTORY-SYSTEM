@@ -94,7 +94,7 @@ export function RetailSupplierImportHistory({
             }}
           />
           <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw className="me-2 h-4 w-4" />
             {t("retail.retailSupplierImportHistory.refresh")}
           </Button>
         </div>
@@ -257,7 +257,7 @@ export function RetailSupplierImportHistory({
                   </a>
                 )}
                 <Button type="button" variant="outline" disabled={!receipt.reprintAllowed} onClick={handleReprint}>
-                  <Printer className="mr-2 h-4 w-4" />
+                  <Printer className="me-2 h-4 w-4" />
                   {receipt.sackCode ? "Print sack labels" : "Reprint received labels"}
                 </Button>
               </div>

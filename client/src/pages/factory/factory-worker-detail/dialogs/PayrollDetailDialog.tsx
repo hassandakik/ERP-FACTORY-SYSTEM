@@ -39,7 +39,7 @@ export function PayrollDetailDialog({
             <DollarSign className="h-4 w-4" />
             Payroll Detail
             {payrollDetail && (
-              <span className="text-sm font-normal text-muted-foreground ml-1">
+              <span className="text-sm font-normal text-muted-foreground ms-1">
                 {payrollDetail.payroll.periodStart?.slice(0, 10)} – {payrollDetail.payroll.periodEnd?.slice(0, 10)}
               </span>
             )}
@@ -128,7 +128,7 @@ export function PayrollDetailDialog({
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                 Daily Attendance
                 {payrollDetail.attendance.length > 0 && (
-                  <span className="ml-2 normal-case font-normal">({payrollDetail.attendance.length} records)</span>
+                  <span className="ms-2 normal-case font-normal">({payrollDetail.attendance.length} records)</span>
                 )}
               </p>
               {payrollDetail.attendance.length === 0 ? (

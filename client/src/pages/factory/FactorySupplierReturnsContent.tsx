@@ -34,7 +34,7 @@ export function FactorySupplierReturnsContent({
             copy.costs,
             copy.status,
           ].map((h) => (
-            <th key={h} className="text-left p-2 whitespace-nowrap">
+            <th key={h} className="text-start p-2 whitespace-nowrap">
               {h}
             </th>
           ))}

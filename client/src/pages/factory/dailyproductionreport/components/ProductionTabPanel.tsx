@@ -71,7 +71,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
               data-testid="button-date-prev"
               title="Previous day"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
 
             <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
@@ -115,7 +115,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
               data-testid="button-date-next"
               title="Next day"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
 
             <RowsExportMenu

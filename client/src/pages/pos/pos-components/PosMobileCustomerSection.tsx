@@ -78,7 +78,7 @@ export function PosMobileCustomerSection({
             label={t("pos.posMobileCustomerSection.location")}
             testId="select-mobile-location"
             className="min-h-11 w-full min-w-0"
-            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+            iconClassName="me-1 h-4 w-4 shrink-0 text-muted-foreground"
           />
         ) : posAssignedLocations.length > 1 ? (
           <PosLocationSelect
@@ -89,7 +89,7 @@ export function PosMobileCustomerSection({
             label={t("pos.posMobileCustomerSection.location")}
             testId="select-mobile-pos-location"
             className="min-h-11 w-full min-w-0"
-            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+            iconClassName="me-1 h-4 w-4 shrink-0 text-muted-foreground"
           />
         ) : (
           <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm">
@@ -143,7 +143,7 @@ export function PosMobileCustomerSection({
                 data-testid="select-mobile-customer"
               >
                 <User className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-left">
+                <span className="min-w-0 flex-1 truncate text-start">
                   {selectedCustomerId
                     ? customerAccounts.find((account) => String(account.id) === selectedCustomerId)?.name || "Customer"
                     : "Select customer…"}
@@ -167,7 +167,7 @@ export function PosMobileCustomerSection({
                         }}
                       >
                         <Check
-                          className={`mr-2 h-4 w-4 shrink-0 ${
+                          className={`me-2 h-4 w-4 shrink-0 ${
                             selectedCustomerId === String(account.id) ? "opacity-100" : "opacity-0"
                           }`}
                         />

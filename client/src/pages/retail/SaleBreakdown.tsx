@@ -18,12 +18,12 @@ export function SaleBreakdown({
     <div className="space-y-2">
       <div className="hidden grid-cols-[minmax(0,1fr)_4rem_6rem_6rem] gap-3 px-2 text-xs font-medium text-muted-foreground sm:grid">
         <span>{t("retail.saleBreakdown.item")}</span>
-        <span className="text-right">{t("retail.saleBreakdown.qty")}</span>
-        <span className="text-right">
+        <span className="text-end">{t("retail.saleBreakdown.qty")}</span>
+        <span className="text-end">
           {t("retail.saleBreakdown.rate")}
           {sale.taxEnabled ? " (incl. tax)" : ""}
         </span>
-        <span className="text-right">{t("retail.saleBreakdown.total")}</span>
+        <span className="text-end">{t("retail.saleBreakdown.total")}</span>
       </div>
       {sale.items.map((item) => {
         const paidUnit = item.grossUnitPrice ?? item.unitPrice;
@@ -54,11 +54,11 @@ export function SaleBreakdown({
                 )}
               </div>
             </div>
-            <div className="text-right tabular-nums">
+            <div className="text-end tabular-nums">
               <span className="block text-xs text-muted-foreground sm:hidden">{t("retail.saleBreakdown.qty")}</span>
               {item.quantity}
             </div>
-            <div className="text-right tabular-nums">
+            <div className="text-end tabular-nums">
               <span className="block text-xs text-muted-foreground sm:hidden">
                 {t("retail.saleBreakdown.rate")}
                 {sale.taxEnabled ? " (incl. tax)" : ""}
@@ -72,7 +72,7 @@ export function SaleBreakdown({
                 </div>
               )}
             </div>
-            <div className="text-right font-medium tabular-nums">
+            <div className="text-end font-medium tabular-nums">
               <span className="block text-xs font-normal text-muted-foreground sm:hidden">
                 {t("retail.saleBreakdown.total")}
               </span>

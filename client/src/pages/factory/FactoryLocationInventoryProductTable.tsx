@@ -189,7 +189,7 @@ function SpecialMobileCards({ view }: { view: InventoryView }) {
           <span className="font-mono">{inventory.fmt(metrics.spTotalKg)} KG</span>
         </div>
         {!inventory.hideSellingPrice && (
-          <div className="text-right text-sm font-mono font-bold">
+          <div className="text-end text-sm font-mono font-bold">
             {inventory.formatAmount(metrics.spTotalSellValue)} sell
           </div>
         )}

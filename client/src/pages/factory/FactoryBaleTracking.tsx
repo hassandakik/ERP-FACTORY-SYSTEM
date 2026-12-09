@@ -87,10 +87,10 @@ export default function FactoryBaleTracking() {
           </p>
           <div className="flex flex-col gap-2 min-[420px]:flex-row">
             <div className="relative min-w-0 flex-1">
-              <ScanLine className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <ScanLine className="absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 ref={inputRef}
-                className="pl-9"
+                className="ps-9"
                 placeholder="Bale reference (e.g. B-2025-001234)"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -105,7 +105,7 @@ export default function FactoryBaleTracking() {
               className="w-full min-[420px]:w-auto"
               data-testid="button-search-bale"
             >
-              <Search className="w-4 h-4 mr-1.5" />
+              <Search className="w-4 h-4 me-1.5" />
               Search
             </Button>
           </div>

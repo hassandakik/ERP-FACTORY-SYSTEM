@@ -89,12 +89,12 @@ export function FactoryInvoiceCreateContent({
                           >
                             {bale.referenceNumber}
                           </TableCell>
-                          <TableCell className="text-right text-sm text-muted-foreground" data-label="Weight">
+                          <TableCell className="text-end text-sm text-muted-foreground" data-label="Weight">
                             {formatNumber(parseFloat(bale.weight || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
                             kg
                           </TableCell>
                           <TableCell
-                            className="text-right font-mono text-sm"
+                            className="text-end font-mono text-sm"
                             data-label="Price"
                             data-testid={`text-bale-price-${bale.id}`}
                           >

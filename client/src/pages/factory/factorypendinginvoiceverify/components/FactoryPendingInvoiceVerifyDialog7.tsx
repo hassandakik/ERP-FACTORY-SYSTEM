@@ -40,7 +40,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
               Auto-Recover from Stock
             </button>
             <button
-              className={`flex-1 px-3 py-2 font-medium transition-colors border-l ${recoverTab === "manual" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
+              className={`flex-1 px-3 py-2 font-medium transition-colors border-s ${recoverTab === "manual" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
               onClick={() => setRecoverTab("manual")}
               data-testid="tab-manual-recover"
             >
@@ -71,7 +71,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                   disabled={autoRecoverMutation.isPending}
                   data-testid="button-confirm-auto-recover"
                 >
-                  <RefreshCw className={`mr-2 h-4 w-4 ${autoRecoverMutation.isPending ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`me-2 h-4 w-4 ${autoRecoverMutation.isPending ? "animate-spin" : ""}`} />
                   {autoRecoverMutation.isPending ? "Recovering…" : "Auto-Recover from Stock"}
                 </Button>
               </div>
@@ -118,7 +118,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                   disabled={recoverBalesMutation.isPending || !recoverInput.trim()}
                   data-testid="button-confirm-recover"
                 >
-                  <RefreshCw className={`mr-2 h-4 w-4 ${recoverBalesMutation.isPending ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`me-2 h-4 w-4 ${recoverBalesMutation.isPending ? "animate-spin" : ""}`} />
                   {recoverBalesMutation.isPending
                     ? "Recovering…"
                     : `Recover ${recoverInput.split("\n").filter((r) => r.trim()).length} Bale(s)`}

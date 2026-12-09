@@ -19,7 +19,7 @@ export function RawStockDesktopRowActions({
   onAddToBatch: (row: RawStockRow) => void;
 }) {
   return (
-    <TableCell className="py-3 text-right pr-4">
+    <TableCell className="py-3 text-end pe-4">
       {recordChanges.allowed && (
         <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100">
           <Button

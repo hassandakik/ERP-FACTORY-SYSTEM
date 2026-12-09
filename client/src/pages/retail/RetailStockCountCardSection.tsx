@@ -37,14 +37,14 @@ export function RetailStockCountSection({
       }}
     >
       <div className="relative flex-1">
-        <ScanLine className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <ScanLine className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={scanRef}
           autoFocus
           value={scanText}
           onChange={(event) => setScanText(event.target.value)}
           placeholder={t("retail.retailStockCountCardSection.scanABarcodeToAddOne")}
-          className="h-11 pl-10"
+          className="h-11 ps-10"
           data-testid="stock-count-scan"
         />
       </div>
@@ -193,7 +193,7 @@ export function RetailStockCountCardSection2({
             type="button"
             onClick={() => setSelectedId(entry.id)}
             className={cn(
-              "flex w-full flex-col gap-1 rounded-lg border p-3 text-left text-sm transition hover:bg-muted/40",
+              "flex w-full flex-col gap-1 rounded-lg border p-3 text-start text-sm transition hover:bg-muted/40",
               selectedId === entry.id && "border-primary"
             )}
             data-testid="stock-count-session"
@@ -296,7 +296,7 @@ export function RetailStockCountSection3({
           onClick={() => createMutation.mutate()}
           data-testid="stock-count-create"
         >
-          <Play className="mr-1 h-4 w-4" /> {createMutation.isPending ? "Creating…" : "New count"}
+          <Play className="me-1 h-4 w-4" /> {createMutation.isPending ? "Creating…" : "New count"}
         </Button>
       )}
     </div>

@@ -61,7 +61,7 @@ export function LinkedSupplierExposure({
           }}
           data-testid="button-export-linked-statement"
         >
-          <FileText className="h-3.5 w-3.5 mr-1.5" />
+          <FileText className="h-3.5 w-3.5 me-1.5" />
           Export Excel
         </Button>
       </div>
@@ -74,13 +74,13 @@ export function LinkedSupplierExposure({
                   <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                     Supplier
                   </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+                  <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                     Containers
                   </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+                  <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                     Last Activity
                   </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+                  <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
                     Exposure / Balances
                   </TableHead>
                   <TableHead className="w-12 py-2"></TableHead>
@@ -95,16 +95,16 @@ export function LinkedSupplierExposure({
                           setStatementReturnToParent(true);
                           setStatementSupplierId(group.supplierId);
                         }}
-                        className="hover:underline text-left"
+                        className="hover:underline text-start"
                       >
                         {group.supplierName}
                       </button>
                     </TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">{group.containerCount}</TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground">
+                    <TableCell className="text-end text-sm tabular-nums">{group.containerCount}</TableCell>
+                    <TableCell className="text-end text-sm text-muted-foreground">
                       {group.lastActivity ? formatDate(group.lastActivity) : "—"}
                     </TableCell>
-                    <TableCell className="text-right py-2">
+                    <TableCell className="text-end py-2">
                       <div className="space-y-1.5">
                         {(group.currencyGroups || [])
                           .filter(
@@ -161,7 +161,7 @@ export function LinkedSupplierExposure({
                           })}
                       </div>
                     </TableCell>
-                    <TableCell className="py-2 text-right">
+                    <TableCell className="py-2 text-end">
                       <Button
                         aria-label="Statement"
                         variant="ghost"
@@ -171,7 +171,7 @@ export function LinkedSupplierExposure({
                           setStatementSupplierId(group.supplierId);
                         }}
                       >
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                       </Button>
                     </TableCell>
                   </TableRow>

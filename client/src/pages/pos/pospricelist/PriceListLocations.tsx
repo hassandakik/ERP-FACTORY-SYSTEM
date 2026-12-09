@@ -20,12 +20,12 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
 
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
-    <div className="hidden sm:flex w-52 shrink-0 border-r flex-col overflow-hidden bg-sidebar">
+    <div className="hidden sm:flex w-52 shrink-0 border-e flex-col overflow-hidden bg-sidebar">
       <div className="flex items-center gap-2 px-3 py-3 border-b">
         <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
         <span className="text-sm font-semibold text-sidebar-foreground">{t("pos.priceListLocations.locations")}</span>
         {!locationsLoading && locations.length > 0 && (
-          <Badge variant="secondary" className="ml-auto text-xs px-1.5 py-0">
+          <Badge variant="secondary" className="ms-auto text-xs px-1.5 py-0">
             {locations.length}
           </Badge>
         )}
@@ -46,7 +46,7 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid="button-location-all"
                 onClick={() => model.selectLocation(ALL_LOCATIONS_ID)}
                 className={cn(
-                  "w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
                   selectedLocationId === ALL_LOCATIONS_ID
                     ? "bg-primary text-primary-foreground font-medium"
                     : "text-sidebar-foreground"
@@ -62,7 +62,7 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid={`button-location-${loc.id}`}
                 onClick={() => model.selectLocation(loc.id)}
                 className={cn(
-                  "w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
                   selectedLocationId === loc.id
                     ? "bg-primary text-primary-foreground font-medium"
                     : "bg-sidebar-accent/30 text-sidebar-foreground hover:bg-sidebar-accent/50"

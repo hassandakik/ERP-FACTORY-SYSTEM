@@ -50,7 +50,7 @@ export function FactoryLoadingDispatchBaleManifest({
       )}
       {report.manifestAvailable ? (
         <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-          <table className="w-full min-w-[690px] text-left text-xs">
+          <table className="w-full min-w-[690px] text-start text-xs">
             <thead className="bg-slate-100 dark:bg-slate-800">
               <tr>
                 {!report.trip && (
@@ -70,7 +70,7 @@ export function FactoryLoadingDispatchBaleManifest({
                 <th className="px-2 py-2">
                   <FactoryDispatchReportColumnLabel control={headers.render("product", "desktop")} label="Product" />
                 </th>
-                <th className="px-2 py-2 text-right">
+                <th className="px-2 py-2 text-end">
                   <FactoryDispatchReportColumnLabel control={headers.render("kg", "desktop")} label="KG" />
                 </th>
                 <th className="px-2 py-2">
@@ -117,7 +117,7 @@ function BaleRow({
       <td className="px-2 py-1.5 font-mono">{s.baleReference}</td>
       <td className="px-2 py-1.5">{s.articleCode}</td>
       <td className="px-2 py-1.5">{s.productName}</td>
-      <td className="px-2 py-1.5 text-right font-mono">{kg(s.weightKg)}</td>
+      <td className="px-2 py-1.5 text-end font-mono">{kg(s.weightKg)}</td>
       <td className="px-2 py-1.5">{s.scannedBy || "—"}</td>
       <td className="px-2 py-1.5">{s.scannedAt ? formatDisplayDateTime(s.scannedAt) : "—"}</td>
     </tr>

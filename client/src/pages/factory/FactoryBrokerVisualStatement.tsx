@@ -108,7 +108,7 @@ export default function FactoryBrokerVisualStatement() {
               <CardTitle className="text-base flex items-center gap-2">
                 <CreditCard className="h-4 w-4" />
                 Payments &amp; Conversions
-                <Badge variant="secondary" className="ml-1">
+                <Badge variant="secondary" className="ms-1">
                   {statement.payments?.length ?? 0}
                 </Badge>
               </CardTitle>
@@ -124,9 +124,9 @@ export default function FactoryBrokerVisualStatement() {
                       <TableHead className="h-8">Type</TableHead>
                       <TableHead className="h-8">Supplier / Details</TableHead>
                       <TableHead className="h-8">Currency</TableHead>
-                      <TableHead className="h-8 text-right">Amount</TableHead>
-                      <TableHead className="h-8 text-right">FX Rate</TableHead>
-                      <TableHead className="h-8 text-right">$ USD</TableHead>
+                      <TableHead className="h-8 text-end">Amount</TableHead>
+                      <TableHead className="h-8 text-end">FX Rate</TableHead>
+                      <TableHead className="h-8 text-end">$ USD</TableHead>
                       <TableHead className="h-8">Notes</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -166,14 +166,14 @@ export default function FactoryBrokerVisualStatement() {
                               {p.fromCurrency}
                             </Badge>
                           </TableCell>
-                          <TableCell className={`py-1.5 text-right tabular-nums font-medium ${amtColor}`}>
+                          <TableCell className={`py-1.5 text-end tabular-nums font-medium ${amtColor}`}>
                             {p.fromCurrency === "USD" ? "" : ccySymbol(p.fromCurrency)}
                             {fmtSigned(p.fromAmount)}
                           </TableCell>
-                          <TableCell className="py-1.5 text-right tabular-nums text-muted-foreground">
+                          <TableCell className="py-1.5 text-end tabular-nums text-muted-foreground">
                             {p.fxRate ? p.fxRate.toFixed(4) : "—"}
                           </TableCell>
-                          <TableCell className={`py-1.5 text-right tabular-nums font-semibold ${amtColor}`}>
+                          <TableCell className={`py-1.5 text-end tabular-nums font-semibold ${amtColor}`}>
                             {fmtSigned(p.usdAmount)}
                           </TableCell>
                           <TableCell className="py-1.5 text-muted-foreground max-w-[160px] truncate">
@@ -188,7 +188,7 @@ export default function FactoryBrokerVisualStatement() {
                       <TableCell colSpan={4} className="py-2">
                         TOTAL PAID
                       </TableCell>
-                      <TableCell className="py-2 text-right tabular-nums" colSpan={2}>
+                      <TableCell className="py-2 text-end tabular-nums" colSpan={2}>
                         {Object.entries(paymentTotals)
                           .filter(([, v]) => v !== 0)
                           .map(([cc, v]) => (
@@ -198,7 +198,7 @@ export default function FactoryBrokerVisualStatement() {
                             </span>
                           ))}
                       </TableCell>
-                      <TableCell className="py-2 text-right tabular-nums font-bold">
+                      <TableCell className="py-2 text-end tabular-nums font-bold">
                         {fmt(statement.payments.reduce((s: number, p) => s + p.usdAmount, 0))}
                       </TableCell>
                       <TableCell />

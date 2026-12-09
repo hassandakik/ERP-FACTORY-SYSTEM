@@ -99,7 +99,7 @@ export function ImportTransferExcelDialog({
               className="mt-6"
               data-testid="button-download-import-template"
             >
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4 me-2" />
               Template
             </Button>
           </div>
@@ -152,7 +152,7 @@ export function ImportTransferExcelDialog({
               variant="outline"
               data-testid="button-import-parse"
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               {importParseMutation.isPending ? "Parsing..." : "Parse File"}
             </Button>
             <Button
@@ -163,9 +163,9 @@ export function ImportTransferExcelDialog({
             >
               {importIsValidated ? (
                 importHasErrors ? (
-                  <XCircle className="h-4 w-4 mr-2 text-destructive" />
+                  <XCircle className="h-4 w-4 me-2 text-destructive" />
                 ) : (
-                  <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                  <CheckCircle className="h-4 w-4 me-2 text-green-600" />
                 )
               ) : null}
               {importValidateMutation.isPending ? "Validating..." : "Validate"}
@@ -175,7 +175,7 @@ export function ImportTransferExcelDialog({
               disabled={!importIsValidated || importMutation.isPending}
               data-testid="button-import-submit"
             >
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               {importMutation.isPending
                 ? "Importing..."
                 : importHasErrors

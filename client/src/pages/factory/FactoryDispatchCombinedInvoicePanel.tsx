@@ -116,7 +116,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
             <Loader2 className="h-4 w-4 animate-spin"/> Loading approved invoice totals…
           </p>}
           {preview.isError&&<p className="rounded-lg border border-amber-300 p-3 text-xs text-amber-700">
-            <AlertTriangle className="mr-1 inline h-4 w-4"/>{errorText(preview.error)}
+            <AlertTriangle className="me-1 inline h-4 w-4"/>{errorText(preview.error)}
           </p>}
           {value?.finalized&&(
             <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-xs dark:bg-emerald-950/20">
@@ -187,7 +187,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
                   onClick={()=>{setDialog(true);setCheckCharges(false);setCheckNoDouble(false);}}
                   disabled={!canFinalize||mutation.isPending}
                   data-testid="button-finalize-combined-factory-invoice">
-                  <FileCheck2 className="mr-2 h-4 w-4"/> Finalize one combined invoice
+                  <FileCheck2 className="me-2 h-4 w-4"/> Finalize one combined invoice
                 </Button>
               )}
               <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
@@ -230,7 +230,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
             <Button disabled={!canFinalize||mutation.isPending||!checkCharges||!checkNoDouble||
               reason.trim().length<10||reason.trim().length>1000}
               onClick={()=>mutation.mutate()} data-testid="button-confirm-combined-invoice">
-              {mutation.isPending&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+              {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin"/>}
               Confirm final invoice
             </Button>
           </DialogFooter>

@@ -62,7 +62,7 @@ export function POImportSuccessSummary({
                 void downloadVerification(result.availableProformas[0].id, result.availableProformas[0].reference)
               }
             >
-              <Download className="h-3 w-3 mr-1.5" />
+              <Download className="h-3 w-3 me-1.5" />
               {result.availableProformas[0].reference}
             </Button>
           ) : (
@@ -76,7 +76,7 @@ export function POImportSuccessSummary({
                   data-testid={`button-download-proforma-${p.id}`}
                   onClick={() => void downloadVerification(p.id, p.reference)}
                 >
-                  <Download className="h-3 w-3 mr-1.5 shrink-0" />
+                  <Download className="h-3 w-3 me-1.5 shrink-0" />
                   {p.reference}
                 </Button>
               ))}

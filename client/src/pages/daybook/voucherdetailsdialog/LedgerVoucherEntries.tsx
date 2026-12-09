@@ -31,13 +31,13 @@ function CashAccountBanner({
   return (
     <div className="flex items-center justify-between rounded-md border bg-muted/30 px-4 py-2.5 text-sm">
       <div>
-        <span className="text-xs text-muted-foreground uppercase tracking-wide mr-2">
+        <span className="text-xs text-muted-foreground uppercase tracking-wide me-2">
           {isPayment ? "Paid from" : "Received into"}
         </span>
         <span className="font-medium">{resolveEntryName(counterEntry)}</span>
       </div>
-      <div className="text-right">
-        <span className="text-xs text-muted-foreground mr-1">Balance:</span>
+      <div className="text-end">
+        <span className="text-xs text-muted-foreground me-1">Balance:</span>
         <span className="font-mono font-medium">{formatAmount(cashAccountBalance)}</span>
       </div>
     </div>
@@ -87,11 +87,11 @@ function StockEntryRows({
                 {entry.sourceLocationName || transferDetail?.sourceLocationName || "—"}
               </TableCell>
             )}
-            <TableCell className="text-right font-mono">{Math.round(Math.abs(qty)).toLocaleString()}</TableCell>
+            <TableCell className="text-end font-mono">{Math.round(Math.abs(qty)).toLocaleString()}</TableCell>
             {!isPOSUser && (
               <>
-                <TableCell className="text-right font-mono">{formatAmount(rate)}</TableCell>
-                <TableCell className="text-right font-mono">{formatAmount(totalAmount)}</TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(rate)}</TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(totalAmount)}</TableCell>
               </>
             )}
           </TableRow>
@@ -119,11 +119,11 @@ function TotalsRow({
       {isNonMixedStock ? (
         <>
           <TableCell>Total</TableCell>
-          <TableCell className="text-right font-mono">{quantityTotal}</TableCell>
+          <TableCell className="text-end font-mono">{quantityTotal}</TableCell>
           {user && user?.role !== "POS" && (
             <>
               <TableCell></TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className="text-end font-mono">
                 {formatAmount(
                   viewVoucherEntries.reduce((sum, e) => {
                     if (e.totalAmount != null) return sum + Math.abs(parseFloat(e.totalAmount));
@@ -139,7 +139,7 @@ function TotalsRow({
       ) : isSingleAmountVoucherType(selectedVoucher.voucherType) ? (
         <>
           <TableCell>Total</TableCell>
-          <TableCell className="text-right font-mono">
+          <TableCell className="text-end font-mono">
             {formatAmount(
               Math.max(
                 viewVoucherEntries.reduce((sum, e) => sum + parseFloat(e.debitAmount || "0"), 0),
@@ -151,10 +151,10 @@ function TotalsRow({
       ) : (
         <>
           <TableCell>Total</TableCell>
-          <TableCell className="text-right font-mono">
+          <TableCell className="text-end font-mono">
             {formatAmount(viewVoucherEntries.reduce((sum, e) => sum + parseFloat(e.debitAmount || "0"), 0))}
           </TableCell>
-          <TableCell className="text-right font-mono">
+          <TableCell className="text-end font-mono">
             {formatAmount(viewVoucherEntries.reduce((sum, e) => sum + parseFloat(e.creditAmount || "0"), 0))}
           </TableCell>
           <TableCell></TableCell>
@@ -222,24 +222,24 @@ export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
                   <TableHead>Item Name</TableHead>
                   {selectedVoucher.voucherType === "Mixed" && <TableHead>Type</TableHead>}
                   {isStockTransferType && <TableHead>Source Location</TableHead>}
-                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
                   {user && user?.role !== "POS" && (
                     <>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead className="text-right">Total Amount</TableHead>
+                      <TableHead className="text-end">Amount</TableHead>
+                      <TableHead className="text-end">Total Amount</TableHead>
                     </>
                   )}
                 </>
               ) : isSingleAmount ? (
                 <>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                 </>
               ) : (
                 <>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Debit</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
+                  <TableHead className="text-end">Debit</TableHead>
+                  <TableHead className="text-end">Credit</TableHead>
                   <TableHead>Narration</TableHead>
                 </>
               )}

@@ -18,7 +18,7 @@ export function EditorToolbar({ doc, readOnly, canSave, save }: ToolbarProps) {
   const { disabled, dirty, history } = doc;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="mr-auto text-lg font-semibold">Report layout editor</h2>
+      <h2 className="me-auto text-lg font-semibold">Report layout editor</h2>
       <span role="status" className="text-sm text-muted-foreground">
         {saveStatus(readOnly, dirty)}
       </span>

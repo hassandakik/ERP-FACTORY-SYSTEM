@@ -119,7 +119,7 @@ export default function StockTransfers(props: StockTransfersProps) {
         actions={
           hasActiveFilters ? (
             <Button variant="outline" size="sm" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-              <X className="mr-2 h-4 w-4" />
+              <X className="me-2 h-4 w-4" />
               Reset filters
             </Button>
           ) : undefined

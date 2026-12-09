@@ -49,7 +49,7 @@ export function VoucherDetailsDialogFooter({
           }}
           data-testid="button-edit-from-view-dialog"
         >
-          <Pencil className="w-4 h-4 mr-2" />
+          <Pencil className="w-4 h-4 me-2" />
           Edit
         </Button>
       )}

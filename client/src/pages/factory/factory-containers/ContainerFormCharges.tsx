@@ -188,7 +188,7 @@ export function ContainerFormCharges({
             }
             data-testid="button-add-other-charge"
           >
-            <Plus className="h-3 w-3 mr-1" /> Add Line
+            <Plus className="h-3 w-3 me-1" /> Add Line
           </Button>
         </div>
         {otherChargeLines.length === 0 && (
@@ -259,7 +259,7 @@ export function ContainerFormCharges({
           </div>
         )}
         {otherChargeLines.length > 0 && (
-          <div className="text-xs text-muted-foreground text-right pt-1 space-y-0.5">
+          <div className="text-xs text-muted-foreground text-end pt-1 space-y-0.5">
             {(() => {
               const totals: Record<string, number> = {};
               for (const l of otherChargeLines) {

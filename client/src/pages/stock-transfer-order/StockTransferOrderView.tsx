@@ -151,7 +151,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         secondary={
           <>
             <Button type="button" variant="outline" onClick={model.handleValidate} data-testid="button-validate-order">
-              <Check className="h-4 w-4 mr-1" />
+              <Check className="h-4 w-4 me-1" />
               Validate
             </Button>
             {editVoucherId && existingTransfer?.id && (
@@ -162,7 +162,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
                 disabled={isSavingRevision || !model.destinationLocationId}
                 data-testid="button-save-as-revision"
               >
-                <GitBranch className="h-4 w-4 mr-1" />
+                <GitBranch className="h-4 w-4 me-1" />
                 Save as Revision
               </Button>
             )}

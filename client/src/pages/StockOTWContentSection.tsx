@@ -169,7 +169,7 @@ export function StockOTWContentSection({
       )}
       {hasActiveFilters && (
         <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters">
-          <X className="h-4 w-4 mr-1" />
+          <X className="h-4 w-4 me-1" />
           Clear
         </Button>
       )}

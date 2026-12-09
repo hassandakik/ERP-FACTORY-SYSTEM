@@ -128,7 +128,7 @@ export function LocationDialogsContent({
                   key={chat.id}
                   onClick={() => setWaGroupSelectedId(chat.id)}
                   className={cn(
-                    "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-left transition-colors",
+                    "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-start transition-colors",
                     waGroupSelectedId === chat.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
                   )}
                   data-testid={`option-location-wa-group-${chat.id}`}
@@ -211,9 +211,9 @@ export function LocationDialogsContent({
             data-testid="button-test-location-wa-group"
           >
             {waTestMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <Send className="mr-2 h-4 w-4" />
+              <Send className="me-2 h-4 w-4" />
             )}
             Send Test
           </Button>
@@ -236,7 +236,7 @@ export function LocationDialogsContent({
               disabled={waGroupMutation.isPending || waTestMutation.isPending}
               data-testid="button-confirm-wa-group"
             >
-              {waGroupMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {waGroupMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save Settings
             </Button>
           </div>

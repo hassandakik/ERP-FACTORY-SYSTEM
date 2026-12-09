@@ -43,8 +43,8 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                   id: "bucket",
                   header: "Bucket",
                   phone: "title",
-                  headerClassName: "pl-4",
-                  className: "font-medium text-sm pl-4",
+                  headerClassName: "ps-4",
+                  className: "font-medium text-sm ps-4",
                   cell: (bucket) => bucket.bucket,
                 },
                 {
@@ -73,8 +73,8 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                   id: "accounts",
                   header: "Accounts",
                   numeric: true,
-                  headerClassName: "pr-4",
-                  className: "text-sm pr-4",
+                  headerClassName: "pe-4",
+                  className: "text-sm pe-4",
                   cell: (bucket) => bucket.accountsInBucket,
                 },
               ]}
@@ -129,8 +129,8 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                         id: "component",
                         header: "Component",
                         phone: "title",
-                        headerClassName: "pl-4",
-                        className: "font-medium text-sm pl-4",
+                        headerClassName: "ps-4",
+                        className: "font-medium text-sm ps-4",
                         cell: (comp) => comp.label,
                       },
                       {
@@ -160,9 +160,9 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                         id: "variance",
                         header: "Variance",
                         numeric: true,
-                        headerClassName: "pr-4",
+                        headerClassName: "pe-4",
                         className: (comp) =>
-                          `font-mono text-sm pr-4 ${comp.variance && Math.abs(comp.variance) > 0.5 ? "text-destructive font-bold" : ""}`,
+                          `font-mono text-sm pe-4 ${comp.variance && Math.abs(comp.variance) > 0.5 ? "text-destructive font-bold" : ""}`,
                         cell: (comp) => (comp.ledgerVerified ? m.formatAmount(comp.variance || 0) : "—"),
                       },
                     ]}

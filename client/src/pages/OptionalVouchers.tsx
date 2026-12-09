@@ -141,7 +141,7 @@ export default function OptionalVouchers() {
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-5 w-20 rounded-full" />
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-20 ml-auto" />
+              <Skeleton className="h-4 w-20 ms-auto" />
             </div>
           ))}
         </div>

@@ -81,7 +81,7 @@ export function FactoryProformasContent({
           action={
             !recordChanges.isCreateOnly ? (
               <Button size="sm" onClick={() => model.setIsCreateOpen(true)}>
-                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                <Plus className="me-1.5 h-3.5 w-3.5" />
                 New Proforma
               </Button>
             ) : undefined
@@ -112,7 +112,7 @@ export function FactoryProformasContent({
                 ) : (
                   <div />
                 )}
-                <div className="flex items-center gap-2 ml-auto">
+                <div className="flex items-center gap-2 ms-auto">
                   <Button
                     variant="ghost"
                     size="sm"

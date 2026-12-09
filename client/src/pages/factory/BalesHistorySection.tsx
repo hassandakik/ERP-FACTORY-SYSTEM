@@ -82,7 +82,7 @@ export function BalesHistorySection({
           disabled={!dateFilter}
           {...PREV_DATE_BUTTON}
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <Input
           type="date"
@@ -100,7 +100,7 @@ export function BalesHistorySection({
           disabled={!dateFilter}
           {...NEXT_DATE_BUTTON}
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         {dateFilter && (
           <Button variant="ghost" size="sm" onClick={() => setDateFilter("")} data-testid="button-clear-date">
@@ -130,7 +130,7 @@ export function BalesHistorySection({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" data-testid="button-tools-menu">
             Tools
-            <ChevronDown className="h-3.5 w-3.5 ml-1.5" />
+            <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -145,7 +145,7 @@ export function BalesHistorySection({
             }}
             data-testid="button-export-bales-full"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             Export Excel (Bales, {dateFilter || "Today"})
           </DropdownMenuItem>
           {canChangeExistingRecords && (
@@ -154,7 +154,7 @@ export function BalesHistorySection({
               disabled={reimportMutation.isPending || reimporting}
               data-testid="button-reimport-bales"
             >
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               {reimportMutation.isPending ? "Reimporting..." : "Reimport Bales"}
             </DropdownMenuItem>
           )}
@@ -165,7 +165,7 @@ export function BalesHistorySection({
             }
             data-testid="button-export-bale-names"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             Export Excel (Names)
           </DropdownMenuItem>
           {canChangeExistingRecords && (
@@ -174,7 +174,7 @@ export function BalesHistorySection({
               disabled={bulkUpdateNamesMutation.isPending || importingNames}
               data-testid="button-import-bale-names"
             >
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               {bulkUpdateNamesMutation.isPending ? "Importing..." : "Import Names"}
             </DropdownMenuItem>
           )}

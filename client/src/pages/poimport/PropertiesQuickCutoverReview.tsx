@@ -216,7 +216,7 @@ export function PropertiesQuickCutoverReview(props:Props){
               onChange={e=>edit({proofs:{...draft.proofs,[key]:{...p,[f]:e.target.value}}})}/></label>)}</div>
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>{const proofs={...draft.proofs};delete proofs[key];edit({proofs});setExtra(old=>old.filter(x=>x!==key));}}>Clear exception</Button>
         </div>})}
-        <label className="text-sm">Add another parent-journal exception<select value="" className="ml-2 max-w-full rounded border bg-background p-2" disabled={busy}
+        <label className="text-sm">Add another parent-journal exception<select value="" className="ms-2 max-w-full rounded border bg-background p-2" disabled={busy}
           onChange={e=>{if(e.target.value)setExtra(old=>[...new Set([...old,e.target.value])]);}}>
           <option value="">Choose container (optional)</option>{exceptionCandidates.filter(c=>!visibleExceptions.some(v=>v.containerId===c.containerId)).map(c=><option key={keyFor(c)} value={keyFor(c)}>{c.containerNumber} — {name(c.companyId)}</option>)}</select></label>
       </div>

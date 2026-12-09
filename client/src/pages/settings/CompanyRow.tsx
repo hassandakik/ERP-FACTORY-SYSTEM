@@ -91,12 +91,12 @@ export function CompanyRow({
           >
             {chatsLoading ? (
               <>
-                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />
                 Loading groups…
               </>
             ) : (
               <>
-                <Users aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" />
+                <Users aria-hidden="true" className="h-3.5 w-3.5 me-1.5" />
                 {groupChatId ? "Change Group" : "Select Group"}
               </>
             )}
@@ -109,7 +109,7 @@ export function CompanyRow({
               <button
                 key={c.id}
                 type="button"
-                className={`w-full text-left px-3 py-2 rounded text-xs hover-elevate ${
+                className={`w-full text-start px-3 py-2 rounded text-xs hover-elevate ${
                   groupChatId === c.id ? "bg-primary/10 text-primary font-medium" : ""
                 }`}
                 onClick={() => {
@@ -119,7 +119,7 @@ export function CompanyRow({
                 data-testid={`option-transfer-wa-group-${company.companyId}-${c.id}`}
               >
                 {c.name}
-                <span className="text-muted-foreground ml-2 font-mono text-xs">{c.id}</span>
+                <span className="text-muted-foreground ms-2 font-mono text-xs">{c.id}</span>
               </button>
             ))}
           </div>
@@ -140,7 +140,7 @@ export function CompanyRow({
           aria-busy={isSaving}
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
-          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
           Save
         </Button>
       )}
@@ -154,7 +154,7 @@ export function CompanyRow({
           aria-busy={isSaving}
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
-          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+          {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
           Save
         </Button>
       )}

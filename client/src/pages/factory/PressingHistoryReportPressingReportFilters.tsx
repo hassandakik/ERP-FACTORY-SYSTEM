@@ -46,7 +46,7 @@ export function PressingHistoryReportPressingReportFilters({
               update({ from: day, to: day, fromTime: undefined, toTime: undefined });
             }}
           >
-            <CalendarDays className="mr-1 h-3.5 w-3.5" />
+            <CalendarDays className="me-1 h-3.5 w-3.5" />
             Today
           </Button>
           <Button

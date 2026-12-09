@@ -277,7 +277,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               disabled={deleteProductMutation.isPending}
               data-testid="button-delete-edit-product"
             >
-              <Trash2 className="h-4 w-4 mr-1" />
+              <Trash2 className="h-4 w-4 me-1" />
               {deleteProductMutation.isPending ? "Deleting..." : "Delete"}
             </Button>
             <div className="flex gap-2">

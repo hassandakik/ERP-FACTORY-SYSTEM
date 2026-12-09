@@ -112,7 +112,7 @@ export function RetailVariantRow({
       <div className="min-w-[150px] flex-1 space-y-2" data-no-translate>
         <div className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-foreground">
           {variant.color} / {variant.size}
-          {!variant.active && <span className="ml-1 text-xs font-normal">(archived)</span>}
+          {!variant.active && <span className="ms-1 text-xs font-normal">(archived)</span>}
         </div>
         <div className="break-all font-mono text-xs text-muted-foreground">Barcode: {variant.barcode}</div>
         <div className="text-sm text-muted-foreground">
@@ -123,7 +123,7 @@ export function RetailVariantRow({
       <div className="hidden min-w-32 text-xs text-muted-foreground md:block" data-no-translate>
         {variantStockSummary(variant, locationId)}
       </div>
-      <div className="ml-auto flex gap-1 rounded-lg border border-border/50 bg-muted/20 p-1">
+      <div className="ms-auto flex gap-1 rounded-lg border border-border/50 bg-muted/20 p-1">
         <Button
           size="icon"
           variant="ghost"

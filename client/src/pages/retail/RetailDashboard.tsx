@@ -104,11 +104,11 @@ export default function RetailDashboard() {
       >
         <RetailSackProfitabilityLink companyId={companyKey} basePath="/retail/reports" />
         <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
-          <Boxes className="mr-2 h-4 w-4" />
+          <Boxes className="me-2 h-4 w-4" />
           {t("retail.retailDashboard.inventory")}
         </Button>
         <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+          <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
           {t("retail.retailDashboard.refresh")}
         </Button>
         {data && (

@@ -43,7 +43,7 @@ export function RetailSupplierImportFileUploads({
           )
         }
       >
-        <FileSpreadsheet className="mr-2 h-4 w-4" /> {t("retail.retailSupplierImportFileUploads.downloadTemplate")}
+        <FileSpreadsheet className="me-2 h-4 w-4" /> {t("retail.retailSupplierImportFileUploads.downloadTemplate")}
       </Button>
       <div className="space-y-1.5">
         <Label htmlFor="retail-supplier-excel">{t("retail.retailSupplierImportFileUploads.uploadExcelCsv")}</Label>

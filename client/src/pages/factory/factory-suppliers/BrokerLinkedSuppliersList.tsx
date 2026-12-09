@@ -61,7 +61,7 @@ export function BrokerLinkedSuppliersList({
             action={
               canAddLinkedSupplier ? (
                 <Button variant="outline" size="sm" onClick={onAddLinkedSupplier}>
-                  <Plus className="h-3.5 w-3.5 mr-1.5" />
+                  <Plus className="h-3.5 w-3.5 me-1.5" />
                   Add Linked Supplier
                 </Button>
               ) : undefined
@@ -80,7 +80,7 @@ export function BrokerLinkedSuppliersList({
                     <GitBranch className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <button
                       onClick={() => openChildStatement(child.id)}
-                      className="font-semibold hover:underline text-left"
+                      className="font-semibold hover:underline text-start"
                       data-testid={`link-child-statement-${child.id}`}
                     >
                       {child.name}
@@ -119,7 +119,7 @@ export function BrokerLinkedSuppliersList({
                       data-testid={`button-manage-supplier-link-${child.id}`}
                       className="text-xs"
                     >
-                      <ArrowRightLeft className="h-3.5 w-3.5 mr-1" />
+                      <ArrowRightLeft className="h-3.5 w-3.5 me-1" />
                       Change Broker / Unlink
                     </Button>
                   )}
@@ -133,7 +133,7 @@ export function BrokerLinkedSuppliersList({
                       data-testid={`button-assign-containers-${child.id}`}
                       className="text-xs"
                     >
-                      <Package className="h-3.5 w-3.5 mr-1" />
+                      <Package className="h-3.5 w-3.5 me-1" />
                       Assign Containers
                     </Button>
                   )}
@@ -174,7 +174,7 @@ export function BrokerLinkedSuppliersList({
                     onClick={() => openChildStatement(child.id)}
                     data-testid={`button-view-child-statement-${child.id}`}
                   >
-                    <ChevronRight className="h-5 w-5" />
+                    <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
                   </Button>
                 </div>
               </div>

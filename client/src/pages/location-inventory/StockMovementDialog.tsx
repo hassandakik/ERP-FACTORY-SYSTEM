@@ -55,7 +55,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
           }
         }}
       >
-        <DialogHeader className="shrink-0 border-b border-border/60 bg-linear-to-b from-muted/30 to-card px-5 py-5 pr-14 md:px-7 md:py-6 md:pr-16">
+        <DialogHeader className="shrink-0 border-b border-border/60 bg-linear-to-b from-muted/30 to-card px-5 py-5 pe-14 md:px-7 md:py-6 md:pe-16">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">
@@ -84,7 +84,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
               <div className="flex flex-col items-start gap-1.5 sm:items-end">
                 <PeriodFilter value={stockMovementPeriod} onChange={setStockMovementPeriod} />
                 {isAllTime && (
-                  <span className="pr-1 text-[11px] text-muted-foreground">Only months with movement are shown</span>
+                  <span className="pe-1 text-[11px] text-muted-foreground">Only months with movement are shown</span>
                 )}
               </div>
             )}
@@ -145,7 +145,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 onClick={() => setDrillMonth(null)}
                 data-testid="button-sm-back-to-months"
               >
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
                 Back to months
               </Button>
             ) : (
@@ -182,7 +182,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 }}
                 data-testid="button-sm-open-full"
               >
-                <ArrowRight className="mr-1.5 h-4 w-4" />
+                <ArrowRight className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
                 {drillMonth ? "Open in full view" : "Open full history"}
               </Button>
             )}

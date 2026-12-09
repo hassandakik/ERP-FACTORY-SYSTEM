@@ -119,8 +119,8 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                     <TableHead>Date</TableHead>
                     <TableHead>Voucher</TableHead>
                     <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Credit</TableHead>
-                    <TableHead className="text-right">Debit</TableHead>
+                    <TableHead className="text-end">Credit</TableHead>
+                    <TableHead className="text-end">Debit</TableHead>
                   </TableRow>
                 </TableHeader>
                 <DirectoryChunks
@@ -135,10 +135,10 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                         <TableCell className="text-muted-foreground text-sm max-w-xs truncate">
                           {e.narration || e.description || "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {parseFloat(e.creditAmount || "0") > 0 ? formatUsd(parseFloat(e.creditAmount!), 2) : "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {parseFloat(e.debitAmount || "0") > 0 ? formatUsd(parseFloat(e.debitAmount!), 2) : "—"}
                         </TableCell>
                       </TableRow>

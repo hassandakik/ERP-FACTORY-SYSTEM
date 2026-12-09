@@ -190,7 +190,7 @@ export function CreateTransferDialog({
                         key={itemId}
                         type="button"
                         onClick={() => addItem(inv)}
-                        className="w-full text-left px-3 py-2 text-sm border-b last:border-b-0 flex items-center justify-between gap-2 hover-elevate"
+                        className="w-full text-start px-3 py-2 text-sm border-b last:border-b-0 flex items-center justify-between gap-2 hover-elevate"
                         data-testid={`button-add-item-${itemId}`}
                       >
                         <span className="font-medium truncate">{inv.stockItemName ?? inv.name}</span>
@@ -239,9 +239,9 @@ export function CreateTransferDialog({
               data-testid="button-submit-create"
             >
               {createMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                <Loader2 className="h-4 w-4 animate-spin me-1.5" />
               ) : (
-                <Save className="h-4 w-4 mr-1.5" />
+                <Save className="h-4 w-4 me-1.5" />
               )}
               {t("pos.createTransferDialog.submitForReview")}
             </Button>

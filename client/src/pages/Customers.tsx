@@ -57,7 +57,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogTrigger asChild>
           <Button data-testid="button-create-customer">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Customer
           </Button>
         </DialogTrigger>
@@ -134,7 +134,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
             onClick={() => setFilter("hideZero", !hideZero)}
             data-testid="button-toggle-hide-zero"
           >
-            {hideZero ? <Eye className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+            {hideZero ? <Eye className="me-2 h-4 w-4" /> : <EyeOff className="me-2 h-4 w-4" />}
             {hideZero ? "Show Zero" : "Hide Zero"}
           </Button>
         }

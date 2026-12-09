@@ -36,7 +36,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             data-remote-control-safe="true"
             data-remote-control-action="toggle-view"
           >
-            <AlignJustify className="w-3 h-3 mr-1" /> Condensed
+            <AlignJustify className="w-3 h-3 me-1" /> Condensed
           </Button>
           <Button
             variant={seh.viewMode === "detailed" ? "default" : "ghost"}
@@ -47,7 +47,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             data-remote-control-safe="true"
             data-remote-control-action="toggle-view"
           >
-            <List className="w-3 h-3 mr-1" /> Detailed
+            <List className="w-3 h-3 me-1" /> Detailed
           </Button>
         </div>
       </div>
@@ -104,22 +104,22 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         <div className="rounded-xl border overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
-              <tr className="text-left">
+              <tr className="text-start">
                 <td className="px-3 py-2.5 w-6" />
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
+                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
                   No. Workers
                 </th>
                 <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Worker</th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
+                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
                   Target
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
+                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
                   Shortage
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
+                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
                   Bales
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground tracking-wide">
+                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
                   Total kg
                 </th>
               </tr>
@@ -161,9 +161,13 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                     data-testid={`row-worker-${workerGroup.workerKey}`}
                   >
                     <td className="px-3 py-2 text-muted-foreground">
-                      {workerExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      {workerExpanded ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 rtl:-scale-x-100" />
+                      )}
                     </td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">
+                    <td className="px-3 py-2 text-end text-muted-foreground">
                       {targetInfo && workerCount > 0 ? (
                         workerCount
                       ) : (
@@ -173,10 +177,10 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                     <td className="px-3 py-2 font-semibold">
                       {workerGroup.workerName || <span className="italic text-muted-foreground">Unassigned</span>}
                     </td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">
+                    <td className="px-3 py-2 text-end text-muted-foreground">
                       {targetInfo ? target : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold">
+                    <td className="px-3 py-2 text-end font-semibold">
                       {targetInfo ? (
                         <span
                           className={
@@ -189,8 +193,8 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold">{workerGroup.totalBales}</td>
-                    <td className="px-3 py-2 text-right font-semibold">{formatDailyNum(workerGroup.totalWeight)}</td>
+                    <td className="px-3 py-2 text-end font-semibold">{workerGroup.totalBales}</td>
+                    <td className="px-3 py-2 text-end font-semibold">{formatDailyNum(workerGroup.totalWeight)}</td>
                   </tr>,
                   workerExpanded && (
                     <StockEntryHistoryWorkerEntries

@@ -50,7 +50,7 @@ export function AccountEntryRows({
             {entry.narration && <div className="text-xs text-muted-foreground/80 mt-0.5 italic">{entry.narration}</div>}
           </TableCell>
           {isSingleAmount ? (
-            <TableCell className="text-right font-mono">
+            <TableCell className="text-end font-mono">
               {formatAmount(Math.max(parseFloat(entry.debitAmount || "0"), parseFloat(entry.creditAmount || "0")))}
               {txCurrencyLabel(entry) && (
                 <div className="text-xs text-muted-foreground mt-0.5">{txCurrencyLabel(entry)}</div>
@@ -60,7 +60,7 @@ export function AccountEntryRows({
             <>
               {/* Phone cards drop the empty side, so each entry shows only its own amount. */}
               <TableCell
-                className="text-right font-mono"
+                className="text-end font-mono"
                 data-mobile-cell={parseFloat(entry.debitAmount) > 0 ? undefined : "hidden"}
               >
                 {parseFloat(entry.debitAmount) > 0 ? (
@@ -75,7 +75,7 @@ export function AccountEntryRows({
                 )}
               </TableCell>
               <TableCell
-                className="text-right font-mono"
+                className="text-end font-mono"
                 data-mobile-cell={parseFloat(entry.creditAmount) > 0 ? undefined : "hidden"}
               >
                 {parseFloat(entry.creditAmount) > 0 ? (

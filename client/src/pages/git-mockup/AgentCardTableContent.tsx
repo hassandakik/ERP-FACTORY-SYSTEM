@@ -22,9 +22,9 @@ export function AgentCardTableContent({
             <td className="py-0.5 px-2 text-muted-foreground">{fmtD(r.borderDate)}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.transporter ?? "—"}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.location ?? "—"}</td>
-            <td className="py-0.5 px-2 text-right text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
-            <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">{formatUsd(r.dutyFee, 0)}</td>
-            <td className="py-0.5 px-2 text-right text-muted-foreground">—</td>
+            <td className="py-0.5 px-2 text-end text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
+            <td className="py-0.5 px-2 text-end text-green-600 dark:text-green-500">{formatUsd(r.dutyFee, 0)}</td>
+            <td className="py-0.5 px-2 text-end text-muted-foreground">—</td>
             <td className="py-0.5 px-2 text-center">
               <Badge
                 variant="outline"
@@ -47,11 +47,11 @@ export function AgentCardTableContent({
             <td className="py-0.5 px-2 text-muted-foreground">{fmtD(r.borderDate)}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.transporter ?? "—"}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.location ?? "—"}</td>
-            <td className="py-0.5 px-2 text-right text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
-            <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">
+            <td className="py-0.5 px-2 text-end text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
+            <td className="py-0.5 px-2 text-end text-green-600 dark:text-green-500">
               {r.clearedAmount > 0 ? formatUsd(r.clearedAmount, 0) : "—"}
             </td>
-            <td className="py-0.5 px-2 text-right text-muted-foreground">—</td>
+            <td className="py-0.5 px-2 text-end text-muted-foreground">—</td>
             <td className="py-0.5 px-2 text-center">
               <Badge
                 variant="outline"

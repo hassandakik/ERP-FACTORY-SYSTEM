@@ -31,9 +31,9 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
   const mixedCurrency = f.purchaseCurrencies.length > 1;
   return (
     <>
-      <TableCell className="text-right tabular-nums">{formatNumber(f.importCount)}</TableCell>
-      <TableCell className="text-right tabular-nums">{formatNumber(f.importedQty)}</TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="text-end tabular-nums">{formatNumber(f.importCount)}</TableCell>
+      <TableCell className="text-end tabular-nums">{formatNumber(f.importedQty)}</TableCell>
+      <TableCell className="text-end tabular-nums">
         {mixedCurrency ? (
           <span className="text-xs text-muted-foreground">Mixed currencies</span>
         ) : (
@@ -43,23 +43,23 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
           )
         )}
       </TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="text-end tabular-nums">
         {formatNativePurchase(
           m.includeOffloadingCost ? f.weightedPurchaseCostWithOffloading : f.weightedPurchaseCost,
           f.purchaseCurrencies
         )}
       </TableCell>
-      <TableCell className="text-right tabular-nums">{formatNumber(f.soldQty)}</TableCell>
-      <TableCell className="text-right tabular-nums">{m.formatAmount(f.avgSellingPrice)}</TableCell>
-      <TableCell className="text-right tabular-nums">{m.formatAmount(f.revenue)}</TableCell>
+      <TableCell className="text-end tabular-nums">{formatNumber(f.soldQty)}</TableCell>
+      <TableCell className="text-end tabular-nums">{m.formatAmount(f.avgSellingPrice)}</TableCell>
+      <TableCell className="text-end tabular-nums">{m.formatAmount(f.revenue)}</TableCell>
       <TableCell
-        className={`text-right font-medium tabular-nums ${
+        className={`text-end font-medium tabular-nums ${
           f.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"
         }`}
       >
         {m.formatAmount(f.profit)}
       </TableCell>
-      <TableCell className="text-right tabular-nums">{f.marginPct.toFixed(1)}%</TableCell>
+      <TableCell className="text-end tabular-nums">{f.marginPct.toFixed(1)}%</TableCell>
     </>
   );
 }
@@ -86,19 +86,17 @@ function CompanyBreakdownHead({ m }: { m: ItemMarketAnalysisModel }) {
     <TableHeader>
       <TableRow>
         <TableHead>Company</TableHead>
-        <TableHead className="text-right">Imports</TableHead>
-        <TableHead className="text-right">Imported Qty</TableHead>
-        <TableHead className="text-right">
+        <TableHead className="text-end">Imports</TableHead>
+        <TableHead className="text-end">Imported Qty</TableHead>
+        <TableHead className="text-end">
           {m.includeOffloadingCost ? "Purchase + Offloading" : "Purchase Value"}
         </TableHead>
-        <TableHead className="text-right">
-          {m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}
-        </TableHead>
-        <TableHead className="text-right">Sold Qty</TableHead>
-        <TableHead className="text-right">Avg Sell</TableHead>
-        <TableHead className="text-right">Revenue</TableHead>
-        <TableHead className="text-right">Profit</TableHead>
-        <TableHead className="text-right">Margin</TableHead>
+        <TableHead className="text-end">{m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}</TableHead>
+        <TableHead className="text-end">Sold Qty</TableHead>
+        <TableHead className="text-end">Avg Sell</TableHead>
+        <TableHead className="text-end">Revenue</TableHead>
+        <TableHead className="text-end">Profit</TableHead>
+        <TableHead className="text-end">Margin</TableHead>
         <TableHead>Status</TableHead>
       </TableRow>
     </TableHeader>
@@ -162,7 +160,7 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
             }}
             data-testid={`button-item-market-expand-${group.itemKey}`}
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             {m.selectedCompanyNames.length} Companies
           </Button>
         </TableCell>
@@ -218,7 +216,7 @@ export function MarketItemRows({ row, m }: { row: MarketRow; m: ItemMarketAnalys
             {salePriceExpanded ? (
               <ChevronDown className="h-4 w-4 shrink-0" />
             ) : (
-              <ChevronRight className="h-4 w-4 shrink-0" />
+              <ChevronRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" />
             )}
             <span className="truncate font-medium">{row.name}</span>
           </Button>

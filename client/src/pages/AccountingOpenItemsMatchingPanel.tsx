@@ -73,13 +73,13 @@ export function AccountingOpenItemsMatchingPanel({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left">
+                <tr className="border-b text-start">
                   <th className="p-2">Voucher</th>
                   <th className="p-2">Date</th>
                   <th className="p-2">Type</th>
-                  <th className="p-2 text-right">Original</th>
-                  <th className="p-2 text-right">Matched</th>
-                  <th className="p-2 text-right">Remaining</th>
+                  <th className="p-2 text-end">Original</th>
+                  <th className="p-2 text-end">Matched</th>
+                  <th className="p-2 text-end">Remaining</th>
                   <th className="p-2">Action / links</th>
                 </tr>
               </thead>
@@ -102,14 +102,14 @@ export function AccountingOpenItemsMatchingPanel({
                     <td className="p-2">
                       {item.side} · {item.voucherType}
                     </td>
-                    <td className="p-2 text-right tabular-nums">
+                    <td className="p-2 text-end tabular-nums">
                       {item.originalAmount} {item.currency}
                       {!item.currencyVerified && (
                         <div className="text-xs text-destructive">Currency unverified — USD base displayed</div>
                       )}
                     </td>
-                    <td className="p-2 text-right tabular-nums">{item.matchedAmount}</td>
-                    <td className="p-2 text-right tabular-nums">
+                    <td className="p-2 text-end tabular-nums">{item.matchedAmount}</td>
+                    <td className="p-2 text-end tabular-nums">
                       {item.outstandingAmount} <div className="text-xs">{item.status}</div>
                     </td>
                     <td className="p-2">

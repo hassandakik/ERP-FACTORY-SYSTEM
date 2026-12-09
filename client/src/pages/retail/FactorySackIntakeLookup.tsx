@@ -248,7 +248,7 @@ function Candidates({ view }: { view: BaleSearchView }) {
             key={c.financialId + ":" + c.baleId}
             variant={chosen?.financialId === c.financialId && chosen.baleId === c.baleId ? "default" : "outline"}
             disabled={locked}
-            className="mr-2 h-auto whitespace-normal text-left"
+            className="me-2 h-auto whitespace-normal text-start"
             onClick={() => setChosen(c)}
           >
             {tNode("retail.factorySackIntakeLookup.usdPayableDispatch", {

@@ -15,7 +15,7 @@ type WorkerDue = NonNullable<PanelState["amountDue"][number]>;
 export function WorkerRosterSkeletonRow() {
   return (
     <TableRow>
-      <TableCell className="pl-3 pr-1">
+      <TableCell className="ps-3 pe-1">
         <Skeleton className="h-4 w-5 mx-auto" />
       </TableCell>
       <TableCell>
@@ -34,7 +34,7 @@ export function WorkerRosterSkeletonRow() {
         <Skeleton className="h-4 w-16" />
       </TableCell>
       <TableCell>
-        <Skeleton className="h-4 w-14 ml-auto" />
+        <Skeleton className="h-4 w-14 ms-auto" />
       </TableCell>
       <TableCell></TableCell>
       <TableCell></TableCell>
@@ -111,7 +111,7 @@ function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) 
       <PopoverTrigger asChild>
         <button
           className={[
-            "flex items-center gap-1 ml-auto rounded-sm px-1.5 py-0.5 transition-colors",
+            "flex items-center gap-1 ms-auto rounded-sm px-1.5 py-0.5 transition-colors",
             "hover:bg-muted/60 cursor-pointer select-none",
             due.net > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/50",
           ].join(" ")}
@@ -128,7 +128,7 @@ function WorkerDueTodayValue({ due }: { due: PanelState["amountDue"][number] }) 
 function WorkerDocsDot({ worker, docCount }: { worker: RosterWorker; docCount: number | undefined }) {
   return (
     <span
-      className={`absolute bottom-0 right-0 h-2 w-2 rounded-full border-2 border-background ${(docCount ?? 0) > 0 ? "bg-emerald-500" : "bg-red-400"}`}
+      className={`absolute bottom-0 end-0 h-2 w-2 rounded-full border-2 border-background ${(docCount ?? 0) > 0 ? "bg-emerald-500" : "bg-red-400"}`}
       title={(docCount ?? 0) > 0 ? `${docCount} document(s) uploaded` : "No documents uploaded"}
       data-testid={`dot-docs-${worker.id}`}
     />
@@ -158,21 +158,21 @@ function WorkerProfileCells({ worker }: { worker: RosterWorker }) {
 function WorkerPayCells({ worker }: { worker: RosterWorker }) {
   return (
     <>
-      <TableCell className="py-3 text-right font-mono text-sm tabular-nums text-muted-foreground">
+      <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
         {worker.baseSalary ? (
           formatUsd(parseFloat(worker.baseSalary), 0, 3)
         ) : (
           <span className="text-muted-foreground/40">—</span>
         )}
       </TableCell>
-      <TableCell className="py-3 text-right font-mono text-sm tabular-nums text-muted-foreground">
+      <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
         {parseFloat(worker.transportAllowance || "0") > 0 ? (
           formatUsd(parseFloat(worker.transportAllowance || "0"), 0, 3)
         ) : (
           <span className="text-muted-foreground/40">—</span>
         )}
       </TableCell>
-      <TableCell className="py-3 text-right font-mono text-sm">
+      <TableCell className="py-3 text-end font-mono text-sm">
         {parseFloat(worker.pendingAdvanceBalance || "0") > 0 ? (
           <span className="text-amber-600 dark:text-amber-400">
             {formatUsd(parseFloat(worker.pendingAdvanceBalance || "0"), 0, 3)}
@@ -211,7 +211,7 @@ export function WorkerRosterRow({
       onClick={() => setLocation(`/factory/workers/${worker.id}`)}
       data-testid={`row-worker-${worker.id}`}
     >
-      <TableCell className="py-3 pl-3 pr-1 text-center text-xs text-muted-foreground font-mono tabular-nums">
+      <TableCell className="py-3 ps-3 pe-1 text-center text-xs text-muted-foreground font-mono tabular-nums">
         {idx + 1}
       </TableCell>
       <TableCell className="py-3">
@@ -227,7 +227,7 @@ export function WorkerRosterRow({
       <WorkerPayCells worker={worker} />
 
       {/* ── Due Today ─────────────────────────────────── */}
-      <TableCell className="py-3 text-right font-mono text-sm" onClick={(e) => e.stopPropagation()}>
+      <TableCell className="py-3 text-end font-mono text-sm" onClick={(e) => e.stopPropagation()}>
         <WorkerDueTodayValue due={amountDue[worker.id]} />
       </TableCell>
 

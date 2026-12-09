@@ -148,7 +148,7 @@ export function RetailLedgerPanel({
           ))}
           {recordChanges.allowed && (
             <Button disabled={saveReasons.isPending || !reasonsQuery.data} onClick={() => saveReasons.mutate()}>
-              <Save className="mr-2 h-4 w-4" /> {t("retail.retailLedgerPanel.saveCashMovementAccounts")}
+              <Save className="me-2 h-4 w-4" /> {t("retail.retailLedgerPanel.saveCashMovementAccounts")}
             </Button>
           )}
         </CardContent>

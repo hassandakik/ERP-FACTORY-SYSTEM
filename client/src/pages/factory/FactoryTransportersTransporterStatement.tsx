@@ -61,7 +61,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
           <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
           <div>
             <h2 className="text-xl font-bold">{data.name}</h2>
@@ -87,7 +87,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                 Record Payment
               </Button>
               <Button size="sm" onClick={() => setChargeOpen(true)} data-testid="button-record-charge">
-                <Plus className="h-4 w-4 mr-1" /> Record Charge
+                <Plus className="h-4 w-4 me-1" /> Record Charge
               </Button>
             </>
           )}
@@ -142,13 +142,13 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
             ) : (
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-30 bg-muted">
-                  <tr className="border-b text-left text-muted-foreground">
+                  <tr className="border-b text-start text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Date</th>
                     <th className="px-3 py-2 font-medium">Type</th>
                     <th className="px-3 py-2 font-medium">Description</th>
-                    <th className="px-3 py-2 text-right font-medium">Charge</th>
-                    <th className="px-3 py-2 text-right font-medium">Payment</th>
-                    <th className="px-3 py-2 text-right font-medium">Balance</th>
+                    <th className="px-3 py-2 text-end font-medium">Charge</th>
+                    <th className="px-3 py-2 text-end font-medium">Payment</th>
+                    <th className="px-3 py-2 text-end font-medium">Balance</th>
                     <th className="px-3 py-2 print:hidden"></th>
                   </tr>
                 </thead>
@@ -162,10 +162,10 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                         </Badge>
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">{tx.description || "—"}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-end tabular-nums">
                         {tx.txType === "charge" ? <span>{fmtUsd(Number(tx.amount))}</span> : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-end tabular-nums">
                         {tx.txType === "payment" ? (
                           <span className="text-green-600 dark:text-green-400">{fmtUsd(Number(tx.amount))}</span>
                         ) : (
@@ -173,7 +173,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                         )}
                       </td>
                       <td
-                        className={`px-3 py-2 text-right tabular-nums font-medium ${tx.runningBalance > 0 ? "text-red-600 dark:text-red-400" : tx.runningBalance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                        className={`px-3 py-2 text-end tabular-nums font-medium ${tx.runningBalance > 0 ? "text-red-600 dark:text-red-400" : tx.runningBalance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
                       >
                         {fmtUsd(tx.runningBalance)}
                       </td>
@@ -204,12 +204,12 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                     <td className="px-3 py-2" colSpan={3}>
                       TOTALS
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{fmtUsd(data.totalCharged)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-green-600 dark:text-green-400">
+                    <td className="px-3 py-2 text-end tabular-nums">{fmtUsd(data.totalCharged)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums text-green-600 dark:text-green-400">
                       {fmtUsd(data.totalPaid)}
                     </td>
                     <td
-                      className={`px-3 py-2 text-right tabular-nums ${data.outstanding > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+                      className={`px-3 py-2 text-end tabular-nums ${data.outstanding > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
                     >
                       {fmtUsd(data.outstanding)}
                     </td>

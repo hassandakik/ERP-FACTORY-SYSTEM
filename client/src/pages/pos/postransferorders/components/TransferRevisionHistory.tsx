@@ -43,7 +43,7 @@ export function TransferRevisionHistory({ revisions }: { revisions: TransferDeta
                   </Badge>
                 ) : (
                   <Badge variant="default" className="text-xs" data-testid={`badge-approved-${rev.id}`}>
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                    <CheckCircle2 className="h-3 w-3 me-1" />
                     {t("pos.transferRevisionHistory.approved")}
                   </Badge>
                 )}
@@ -52,9 +52,9 @@ export function TransferRevisionHistory({ revisions }: { revisions: TransferDeta
               <div className="rounded-md border overflow-hidden">
                 <div className="grid grid-cols-[1fr_auto_auto_auto] bg-muted/30 border-b px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-x-4">
                   <span>{t("pos.transferRevisionHistory.item")}</span>
-                  <span className="text-right">{t("pos.transferRevisionHistory.was")}</span>
-                  <span className="text-right">{t("pos.transferRevisionHistory.now")}</span>
-                  <span className="text-right">{t("pos.transferRevisionHistory.change")}</span>
+                  <span className="text-end">{t("pos.transferRevisionHistory.was")}</span>
+                  <span className="text-end">{t("pos.transferRevisionHistory.now")}</span>
+                  <span className="text-end">{t("pos.transferRevisionHistory.change")}</span>
                 </div>
                 <TransferRevisionItems items={rev.items} revisionId={rev.id} />
               </div>
@@ -86,11 +86,11 @@ function TransferRevisionItems({
               data-testid={`text-rev-item-${revisionId}-${i}`}
             >
               <span className="font-medium">{ri.stockItemName}</span>
-              <span className="font-mono text-right text-muted-foreground">{fmtQty(ri.originalQuantity)}</span>
-              <span className="font-mono font-semibold text-right">{fmtQty(ri.newQuantity)}</span>
+              <span className="font-mono text-end text-muted-foreground">{fmtQty(ri.originalQuantity)}</span>
+              <span className="font-mono font-semibold text-end">{fmtQty(ri.newQuantity)}</span>
               <span
                 className={cn(
-                  "font-mono font-semibold text-right",
+                  "font-mono font-semibold text-end",
                   delta > 0 ? "text-green-600 dark:text-green-400" : "text-destructive"
                 )}
               >

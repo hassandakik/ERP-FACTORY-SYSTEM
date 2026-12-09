@@ -89,7 +89,7 @@ export function InvoiceOrderRowTableCell({
               onClick={() => onDownload(`/api/factory/customer-orders/${order.id}/export/excel`, "invoice.xlsx")}
               data-testid={`button-download-excel-${order.id}`}
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Excel
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -101,14 +101,14 @@ export function InvoiceOrderRowTableCell({
               }
               data-testid={`button-download-excel-no-charges-${order.id}`}
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Excel (No Charges)
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => onDownload(`/api/factory/customer-orders/${order.id}/export-pdf`, "invoice.pdf")}
               data-testid={`button-download-pdf-${order.id}`}
             >
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="h-4 w-4 me-2" />
               PDF
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -117,7 +117,7 @@ export function InvoiceOrderRowTableCell({
               }
               data-testid={`button-download-pdf-no-charges-${order.id}`}
             >
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="h-4 w-4 me-2" />
               PDF (No Charges)
             </DropdownMenuItem>
             {isAdmin && (
@@ -127,7 +127,7 @@ export function InvoiceOrderRowTableCell({
                 }
                 data-testid={`button-download-loading-status-${order.id}`}
               >
-                <Container className="h-4 w-4 mr-2" />
+                <Container className="h-4 w-4 me-2" />
                 Loading Status + Bale Refs
               </DropdownMenuItem>
             )}

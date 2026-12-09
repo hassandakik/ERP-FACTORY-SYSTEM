@@ -94,8 +94,8 @@ export function SessionHistoryCard({
                 <TableHead>Truck / Driver</TableHead>
                 <TableHead>Started</TableHead>
                 <TableHead>Completed</TableHead>
-                <TableHead className="text-right">Bales</TableHead>
-                <ActionsTableHead className="text-right w-16" />
+                <TableHead className="text-end">Bales</TableHead>
+                <ActionsTableHead className="text-end w-16" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,8 +118,8 @@ export function SessionHistoryCard({
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {fmtTime(s.completedAt)}
                   </TableCell>
-                  <TableCell className="text-right font-medium">{s.totalBales}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end font-medium">{s.totalBales}</TableCell>
+                  <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-1">
                       {s.status !== "CANCELLED" && (
                         <Button
@@ -140,7 +140,7 @@ export function SessionHistoryCard({
                           data-testid={`button-resume-session-${s.id}`}
                           title="Resume this session"
                         >
-                          <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                          <RotateCcw className="h-3.5 w-3.5 me-1" />
                           Resume
                         </Button>
                       )}

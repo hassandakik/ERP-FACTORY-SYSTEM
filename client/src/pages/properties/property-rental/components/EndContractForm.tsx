@@ -89,7 +89,7 @@ function EndContractForm({
     <div className="space-y-3 pt-3">
       <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-md p-3 text-sm">
         <p className="font-semibold text-red-700 dark:text-red-400">Warning — Ending the contract will:</p>
-        <ul className="list-disc pl-5 mt-1 text-red-600 dark:text-red-400 text-xs">
+        <ul className="list-disc ps-5 mt-1 text-red-600 dark:text-red-400 text-xs">
           <li>Mark the unit as vacant</li>
           <li>Stop monthly auto-generation</li>
           <li>Remove future unpaid ledger rows beyond the end date</li>
@@ -132,7 +132,7 @@ function EndContractForm({
                   {fmtMoneyCurrency(remainingGuarantee, contract.currency)}
                 </span>
                 {usedAmount > 0 && (
-                  <span className="ml-2 text-muted-foreground">
+                  <span className="ms-2 text-muted-foreground">
                     ({fmtMoneyCurrency(usedAmount, contract.currency)} already applied as rent)
                   </span>
                 )}

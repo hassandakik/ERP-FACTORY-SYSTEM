@@ -182,7 +182,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
                       disabled={createAliasMutation.isPending}
                       data-testid="button-add-alias"
                     >
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 me-2" />
                       Add Alias
                     </Button>
                   </div>

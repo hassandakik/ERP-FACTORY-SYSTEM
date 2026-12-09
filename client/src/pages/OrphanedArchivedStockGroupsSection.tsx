@@ -40,9 +40,9 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                 <TableRow>
                   <TableHead>Stock Group</TableHead>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Items</TableHead>
-                  <TableHead className="text-right">Total Qty</TableHead>
-                  <TableHead className="text-right">Total Value</TableHead>
+                  <TableHead className="text-end">Items</TableHead>
+                  <TableHead className="text-end">Total Qty</TableHead>
+                  <TableHead className="text-end">Total Value</TableHead>
                   <TableHead>Archived Date</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -54,13 +54,13 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                       {archive.stockGroupName}
                     </TableCell>
                     <TableCell data-testid={`text-archive-location-${archive.id}`}>{archive.locationName}</TableCell>
-                    <TableCell className="text-right" data-testid={`text-archive-items-${archive.id}`}>
+                    <TableCell className="text-end" data-testid={`text-archive-items-${archive.id}`}>
                       {archive.itemCount}
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-archive-qty-${archive.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-archive-qty-${archive.id}`}>
                       {parseFloat(archive.totalQuantity).toFixed(3)}
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-archive-value-${archive.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
                       {orp.formatAmount(archive.totalValue)}
                     </TableCell>
                     <TableCell data-testid={`text-archive-date-${archive.id}`}>
@@ -75,7 +75,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                           disabled={orp.restoreArchiveMutation.isPending}
                           data-testid={`button-restore-archive-${archive.id}`}
                         >
-                          <RotateCcw className="h-4 w-4 mr-1" />
+                          <RotateCcw className="h-4 w-4 me-1" />
                           Restore
                         </Button>
                         <Button
@@ -85,7 +85,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                           disabled={orp.deleteArchiveMutation.isPending}
                           data-testid={`button-delete-archive-${archive.id}`}
                         >
-                          <Trash2 className="h-4 w-4 mr-1" />
+                          <Trash2 className="h-4 w-4 me-1" />
                           Delete
                         </Button>
                       </div>
@@ -124,7 +124,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     onClick={() => orp.restoreArchiveMutation.mutate(archive.id)}
                     disabled={orp.restoreArchiveMutation.isPending}
                   >
-                    <RotateCcw className="h-4 w-4 mr-1" />
+                    <RotateCcw className="h-4 w-4 me-1" />
                     Restore
                   </Button>
                   <Button
@@ -133,7 +133,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     onClick={() => orp.deleteArchiveMutation.mutate({ archiveId: archive.id, permanent: true })}
                     disabled={orp.deleteArchiveMutation.isPending}
                   >
-                    <Trash2 className="h-4 w-4 mr-1" />
+                    <Trash2 className="h-4 w-4 me-1" />
                     Delete
                   </Button>
                 </div>

@@ -150,7 +150,7 @@ export function FactoryInvoiceCreateSection({
 
         <div>
           <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
-            <MapPin className="inline h-3 w-3 mr-1" />
+            <MapPin className="inline h-3 w-3 me-1" />
             Picking Location
           </label>
           <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
@@ -169,7 +169,7 @@ export function FactoryInvoiceCreateSection({
 
         <div>
           <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
-            <ScanLine className="inline h-3 w-3 mr-1" />
+            <ScanLine className="inline h-3 w-3 me-1" />
             Scan Bale
           </label>
           <Input
@@ -256,7 +256,7 @@ export function FactoryInvoiceCreateSection({
           disabled={repriceMutation.isPending}
           data-testid="button-apply-prices"
         >
-          <RefreshCw className={`mr-2 h-4 w-4 ${repriceMutation.isPending ? "animate-spin" : ""}`} />
+          <RefreshCw className={`me-2 h-4 w-4 ${repriceMutation.isPending ? "animate-spin" : ""}`} />
           Apply Current Prices
         </Button>
       )}
@@ -268,7 +268,7 @@ export function FactoryInvoiceCreateSection({
         disabled={!orderId || bales.length === 0 || finalizeMutation.isPending}
         data-testid="button-finalize"
       >
-        <PackageCheck className="mr-2 h-5 w-5" />
+        <PackageCheck className="me-2 h-5 w-5" />
         Finalize Invoice
       </Button>
     </div>

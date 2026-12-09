@@ -53,7 +53,7 @@ export default function BatchDetail(props: BatchDetailProps) {
     return (
       <div className="space-y-4">
         <Button variant="ghost" onClick={onBack} data-testid="button-back">
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
           Back
         </Button>
         <div className="text-center py-12 text-muted-foreground">
@@ -81,7 +81,7 @@ export default function BatchDetail(props: BatchDetailProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <Button variant="ghost" onClick={onBack} data-testid="button-back">
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
           Back
         </Button>
         <div className="flex items-center gap-2">
@@ -144,8 +144,8 @@ export default function BatchDetail(props: BatchDetailProps) {
                       <TableHead>Bale Code</TableHead>
                       <TableHead>Product Name</TableHead>
                       <TableHead>Article Code</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
-                      <TableHead className="text-right">Cost/kg</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Cost/kg</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Location</TableHead>
                       <TableHead>Date</TableHead>
@@ -163,10 +163,10 @@ export default function BatchDetail(props: BatchDetailProps) {
                           <TableCell className="text-xs text-muted-foreground">
                             {product?.articleCode || bale.category || "-"}
                           </TableCell>
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-end font-mono">
                             {formatNumber(parseFloat(bale.weightKg || "0"))}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-muted-foreground">
+                          <TableCell className="text-end font-mono text-muted-foreground">
                             {costPerKgText(parseFloat(bale.costPerKg || "0"))}
                           </TableCell>
                           <TableCell>

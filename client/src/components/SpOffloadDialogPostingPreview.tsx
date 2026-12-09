@@ -66,20 +66,20 @@ export function SpOffloadDialogPostingPreview({
             <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
               <div className="grid grid-cols-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
                 <span className="col-span-2">Account</span>
-                <span className="text-right">Dr / Cr</span>
+                <span className="text-end">Dr / Cr</span>
               </div>
               <div className="grid grid-cols-3 text-xs py-0.5">
                 <span className="col-span-2 font-medium">
                   {costs.otwClrAcct?.name ?? "Goods OTW Clearing"}{" "}
-                  <Badge variant="secondary" className="text-xs ml-1">
+                  <Badge variant="secondary" className="text-xs ms-1">
                     Dr
                   </Badge>
                 </span>
-                <span className="text-right tabular-nums font-semibold">{fmt2(costs.invoiceTotal)}</span>
+                <span className="text-end tabular-nums font-semibold">{fmt2(costs.invoiceTotal)}</span>
               </div>
               <div className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground">
-                <span className="col-span-2 pl-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
-                <span className="text-right tabular-nums">{fmt2(costs.invoiceTotal)}</span>
+                <span className="col-span-2 ps-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
+                <span className="text-end tabular-nums">{fmt2(costs.invoiceTotal)}</span>
               </div>
             </div>
           </div>
@@ -95,29 +95,29 @@ export function SpOffloadDialogPostingPreview({
             <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
               <div className="grid grid-cols-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
                 <span className="col-span-2">Account</span>
-                <span className="text-right">Dr / Cr</span>
+                <span className="text-end">Dr / Cr</span>
               </div>
               <div className="grid grid-cols-3 text-xs py-0.5">
                 <span className="col-span-2 font-medium">
                   {costs.stockAcct?.name ?? "SP Stock on Floor"}{" "}
-                  <Badge variant="secondary" className="text-xs ml-1">
+                  <Badge variant="secondary" className="text-xs ms-1">
                     Dr
                   </Badge>
                 </span>
-                <span className="text-right tabular-nums font-semibold">{fmt2(costs.totalFinalCost)}</span>
+                <span className="text-end tabular-nums font-semibold">{fmt2(costs.totalFinalCost)}</span>
               </div>
               <div className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground">
-                <span className="col-span-2 pl-4">
+                <span className="col-span-2 ps-4">
                   {costs.costClrAcct?.name ?? "SP Cost Clearing"} — base supplier cost (Cr)
                 </span>
-                <span className="text-right tabular-nums">{fmt2(costs.totalBaseCost)}</span>
+                <span className="text-end tabular-nums">{fmt2(costs.totalBaseCost)}</span>
               </div>
               {costs.invoiceCharges.map((c) => (
                 <div key={c.kind} className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground">
-                  <span className="col-span-2 pl-4">
+                  <span className="col-span-2 ps-4">
                     {costs.costClrAcct?.name ?? "Cost Clearing"} (Cr) — {c.description}
                   </span>
-                  <span className="text-right tabular-nums">{fmt2(c.amountUsd)}</span>
+                  <span className="text-end tabular-nums">{fmt2(c.amountUsd)}</span>
                 </div>
               ))}
               {costs.activeCharges.map((c, idx) => {
@@ -142,17 +142,17 @@ export function SpOffloadDialogPostingPreview({
                 }
                 return (
                   <div key={idx} className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground">
-                    <span className="col-span-2 pl-4">
+                    <span className="col-span-2 ps-4">
                       {creditLabel} (Cr){c.description ? ` — ${c.description}` : ""}
                     </span>
-                    <span className="text-right tabular-nums">{fmt2(amt)}</span>
+                    <span className="text-end tabular-nums">{fmt2(amt)}</span>
                   </div>
                 );
               })}
               {costs.activeCharges.length === 0 && costs.invoiceCharges.length === 0 && (
                 <div className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground">
-                  <span className="col-span-2 pl-4">No landed charges — Cr equals base cost only</span>
-                  <span className="text-right tabular-nums">—</span>
+                  <span className="col-span-2 ps-4">No landed charges — Cr equals base cost only</span>
+                  <span className="text-end tabular-nums">—</span>
                 </div>
               )}
             </div>
@@ -170,7 +170,7 @@ export function SpOffloadDialogPostingPreview({
               <div className="rounded-md border border-border bg-muted/20 p-3 space-y-1">
                 <div className="grid grid-cols-3 text-xs text-muted-foreground font-medium pb-1 border-b border-border/40">
                   <span className="col-span-2">Account</span>
-                  <span className="text-right">Dr / Cr</span>
+                  <span className="text-end">Dr / Cr</span>
                 </div>
                 {costs.agentCharges.map((c, idx) => {
                   const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
@@ -178,25 +178,25 @@ export function SpOffloadDialogPostingPreview({
                     <div key={idx} className="grid grid-cols-3 text-xs py-0.5">
                       <span className="col-span-2 font-medium">
                         {agent?.account_name ?? "Agent Account"}{" "}
-                        <Badge variant="secondary" className="text-xs ml-1">
+                        <Badge variant="secondary" className="text-xs ms-1">
                           Dr
                         </Badge>
-                        {c.description ? <span className="text-muted-foreground ml-1">— {c.description}</span> : null}
+                        {c.description ? <span className="text-muted-foreground ms-1">— {c.description}</span> : null}
                       </span>
-                      <span className="text-right tabular-nums font-semibold">
+                      <span className="text-end tabular-nums font-semibold">
                         {fmt2(parseFloat(c.amountUsd || "0"))}
                       </span>
                     </div>
                   );
                 })}
                 <div className="grid grid-cols-3 text-xs py-0.5 text-muted-foreground border-t border-border/40 pt-1 mt-1">
-                  <span className="col-span-2 pl-4">
+                  <span className="col-span-2 ps-4">
                     {costs.hadiIcAcct?.name ?? "SP Test Co — Intercompany"} (Cr)
-                    <Badge variant="outline" className="text-xs ml-1">
+                    <Badge variant="outline" className="text-xs ms-1">
                       excluded from Net Position
                     </Badge>
                   </span>
-                  <span className="text-right tabular-nums">{fmt2(costs.totalAgentCharges)}</span>
+                  <span className="text-end tabular-nums">{fmt2(costs.totalAgentCharges)}</span>
                 </div>
               </div>
             </div>

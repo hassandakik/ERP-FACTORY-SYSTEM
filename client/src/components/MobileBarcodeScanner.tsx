@@ -115,7 +115,7 @@ export function MobileBarcodeScanner({
           </div>
           {torchAvailable && !error && (
             <Button type="button" variant="outline" size="sm" onClick={() => void toggleTorch()}>
-              <Flashlight className="mr-2 h-4 w-4" />
+              <Flashlight className="me-2 h-4 w-4" />
               {torchOn ? "Turn off light" : "Turn on light"}
             </Button>
           )}

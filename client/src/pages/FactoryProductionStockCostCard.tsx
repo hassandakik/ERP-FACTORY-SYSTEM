@@ -138,18 +138,18 @@ export function FactoryProductionStockCostCard({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left">
+              <tr className="border-b text-start">
                 <th className="p-2">Control account</th>
-                <th className="p-2 text-right">Posted GL (USD)</th>
-                <th className="p-2 text-right">GL − cost difference</th>
+                <th className="p-2 text-end">Posted GL (USD)</th>
+                <th className="p-2 text-end">GL − cost difference</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(report.valuation.ledger).map(([code, item]) => (
                 <tr key={code} className="border-b">
                   <td className="p-2">{code.replaceAll("_", " ")}</td>
-                  <td className="p-2 text-right tabular-nums">{item.amount}</td>
-                  <td className="p-2 text-right tabular-nums">{item.difference ?? "Not comparable"}</td>
+                  <td className="p-2 text-end tabular-nums">{item.amount}</td>
+                  <td className="p-2 text-end tabular-nums">{item.difference ?? "Not comparable"}</td>
                 </tr>
               ))}
             </tbody>

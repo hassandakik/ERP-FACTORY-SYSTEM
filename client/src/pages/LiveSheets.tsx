@@ -222,7 +222,7 @@ export default function LiveSheets() {
       <PageHeader title="Live Sheets" subtitle="Shared Google Sheets — click Open to view or edit the live file">
         {isAdmin && (
           <Button onClick={openAdd} data-testid="button-add-sheet">
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4 me-2" />
             Add Sheet
           </Button>
         )}

@@ -92,7 +92,7 @@ export function ActiveUsersSection() {
                   <h3 className="font-medium">
                     {companyId === "unassigned" ? "No Company Selected" : getCompanyName(Number(companyId))}
                   </h3>
-                  <Badge variant="secondary" className="ml-2">
+                  <Badge variant="secondary" className="ms-2">
                     {users.length}
                   </Badge>
                 </div>
@@ -130,7 +130,7 @@ export function ActiveUsersSection() {
                                 setWatchingUser({ userId: String(presence.userId), username: presence.username })
                               }
                             >
-                              <Eye className="h-3.5 w-3.5 mr-1" />
+                              <Eye className="h-3.5 w-3.5 me-1" />
                               Watch
                             </Button>
                           </TableCell>
@@ -161,7 +161,7 @@ export function ActiveUsersSection() {
                               setWatchingUser({ userId: String(presence.userId), username: presence.username })
                             }
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            <Eye className="h-3.5 w-3.5 me-1" />
                             Watch
                           </Button>
                         )}

@@ -51,7 +51,7 @@ export default function FactoryOpeningBalanceEdit() {
         <AlertTriangle className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
         <p className="text-lg font-semibold">Record not found</p>
         <Button className="mt-4" variant="outline" onClick={() => navigate("/factory/raw-materials")}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
           Back to Raw Materials
         </Button>
       </div>
@@ -72,13 +72,13 @@ export default function FactoryOpeningBalanceEdit() {
           onClick={() => navigate("/factory/raw-materials")}
           data-testid="button-back"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div>
           <PageHeader title="Factory Opening Balance" />
           <p className="text-sm text-muted-foreground">{record.containerNumber}</p>
         </div>
-        <Badge variant="secondary" className="ml-auto">
+        <Badge variant="secondary" className="ms-auto">
           Opening Balance
         </Badge>
       </div>
@@ -213,7 +213,7 @@ export default function FactoryOpeningBalanceEdit() {
 
       <div className="flex items-center justify-between gap-2">
         <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} data-testid="button-delete">
-          <Trash2 className="h-4 w-4 mr-2" />
+          <Trash2 className="h-4 w-4 me-2" />
           Delete
         </Button>
         <div className="flex gap-2">
@@ -221,7 +221,7 @@ export default function FactoryOpeningBalanceEdit() {
             Cancel
           </Button>
           <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending} data-testid="button-save">
-            <Save className="h-4 w-4 mr-2" />
+            <Save className="h-4 w-4 me-2" />
             {updateMutation.isPending ? "Saving..." : "Save Changes"}
           </Button>
         </div>

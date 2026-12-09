@@ -63,7 +63,7 @@ export function LocationInventoryAllStockView({
     <div className="py-3 sm:p-6">
       <div className="flex items-center gap-2 mb-4">
         <Button variant="ghost" size="sm" className="gap-1" onClick={() => setShowAllStock(false)}>
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Back
         </Button>
       </div>
       <CombinedStockView

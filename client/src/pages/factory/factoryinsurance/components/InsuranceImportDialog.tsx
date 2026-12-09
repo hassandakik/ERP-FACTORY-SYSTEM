@@ -101,7 +101,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                 </a>
               </Button>
             </div>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
+            <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
               <li>Name sheets “January”, “February”, etc. The selected year below is used for plain month names.</li>
               <li>Sheet names such as “January 2026” or “2026-01” keep their own year.</li>
               <li>Each sheet needs columns named “Name” and “Monthly Amount”.</li>
@@ -151,9 +151,9 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               data-testid="button-preview-insurance-import"
             >
               {previewMutation.isPending ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loader2 className="me-1 h-4 w-4 animate-spin" />
               ) : (
-                <Upload className="mr-1 h-4 w-4" />
+                <Upload className="me-1 h-4 w-4" />
               )}
               Preview
             </Button>
@@ -186,7 +186,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Workbook errors</AlertTitle>
                   <AlertDescription>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                    <ul className="mt-1 list-disc space-y-1 ps-5">
                       {preview.errors.slice(0, 20).map((issue, index) => (
                         <li key={`${issue.sheetName}-${issue.row}-${index}`}>
                           {issue.sheetName || "Workbook"}
@@ -203,7 +203,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Warnings</AlertTitle>
                   <AlertDescription>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                    <ul className="mt-1 list-disc space-y-1 ps-5">
                       {preview.warnings.slice(0, 20).map((issue, index) => (
                         <li key={`${issue.sheetName}-${index}`}>
                           {issue.sheetName || "Workbook"}: {issue.message}
@@ -237,7 +237,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               disabled={!preview || preview.errors.length > 0 || preview.rows.length === 0 || applyMutation.isPending}
               data-testid="button-apply-insurance-import"
             >
-              {applyMutation.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {applyMutation.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
               Import {preview?.rows.length ?? 0} Rows
             </Button>
           )}

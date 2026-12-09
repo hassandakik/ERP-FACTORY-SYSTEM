@@ -43,8 +43,8 @@ export function FactoryWorkerAdvancesHistoryTab({
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Remaining</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
+                  <TableHead className="text-end">Remaining</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Notes</TableHead>
@@ -56,8 +56,8 @@ export function FactoryWorkerAdvancesHistoryTab({
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                       {model.formatDate(adv.advanceDate)}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm">${fmtNum(adv.amount)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">${fmtNum(adv.remainingBalance)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">${fmtNum(adv.amount)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">${fmtNum(adv.remainingBalance)}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="text-xs">
                         {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"}

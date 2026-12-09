@@ -167,8 +167,8 @@ export function FactoryInvoiceLoadingActiveSession({
                   <TableHead>Reference</TableHead>
                   <TableHead>Article</TableHead>
                   <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Weight (kg)</TableHead>
-                  <ActionsTableHead className="text-right w-8" />
+                  <TableHead className="text-end">Weight (kg)</TableHead>
+                  <ActionsTableHead className="text-end w-8" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -178,10 +178,10 @@ export function FactoryInvoiceLoadingActiveSession({
                     <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
                     <TableCell className="text-xs">{b.articleCode || "—"}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{b.productName || "—"}</TableCell>
-                    <TableCell className="text-right text-sm font-mono">
+                    <TableCell className="text-end text-sm font-mono">
                       {parseFloat(b.weightKg || "0").toFixed(3)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -212,17 +212,17 @@ export function FactoryInvoiceLoadingActiveSession({
               disabled={currentBales.length === 0 || completeSessionMutation.isPending}
               data-testid="button-complete-session"
             >
-              <CheckCircle className="h-4 w-4 mr-1" />
+              <CheckCircle className="h-4 w-4 me-1" />
               Complete Loading
             </Button>
             <Button variant="outline" onClick={() => setCancelDialogOpen(true)} data-testid="button-cancel-session">
-              <XCircle className="h-4 w-4 mr-1" />
+              <XCircle className="h-4 w-4 me-1" />
               Cancel Session
             </Button>
           </FactoryMobileActionBar>
           <ReportExportMenu
             size="sm"
-            className="ml-auto"
+            className="ms-auto"
             data-testid="button-export-session"
             options={[
               {

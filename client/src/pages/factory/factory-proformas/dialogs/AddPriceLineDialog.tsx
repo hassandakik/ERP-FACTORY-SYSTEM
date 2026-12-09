@@ -129,7 +129,7 @@ export function AddPriceLineDialog({
                         return filtered.map((item) => (
                           <button
                             key={item.id}
-                            className="w-full flex items-center justify-between px-3 py-2.5 text-left hover-elevate border-b last:border-b-0"
+                            className="w-full flex items-center justify-between px-3 py-2.5 text-start hover-elevate border-b last:border-b-0"
                             onClick={() => {
                               setCatalogSelectedItem(item);
                               setNewLine((prev) => ({
@@ -145,7 +145,7 @@ export function AddPriceLineDialog({
                               <p className="text-sm font-medium">{item.name}</p>
                               {item.code && <p className="text-xs text-muted-foreground font-mono">{item.code}</p>}
                             </div>
-                            <div className="flex items-center gap-2 ml-2 shrink-0">
+                            <div className="flex items-center gap-2 ms-2 shrink-0">
                               {item.code && priceListMap[item.code] && (
                                 <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
                                   ${parseFloat(priceListMap[item.code]).toFixed(2)}

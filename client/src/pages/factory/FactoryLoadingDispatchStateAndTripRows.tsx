@@ -261,14 +261,14 @@ export function FactoryLoadingDispatchTripRows({
           </td>
           <td className="px-4 py-3 font-mono">
             {printNumber(numberValue(trip.scannedBales))}
-            <span className="ml-2 font-sans text-xs text-muted-foreground">
+            <span className="ms-2 font-sans text-xs text-muted-foreground">
               ({printNumber(numberValue(trip.scannedWeightKg), 2)} kg)
             </span>
           </td>
           <td className="px-4 py-3">
             <TripStatusBadge status={trip.status} />
           </td>
-          <td className="px-4 py-3 text-right">
+          <td className="px-4 py-3 text-end">
             <Button
               type="button"
               size="sm"
@@ -277,7 +277,7 @@ export function FactoryLoadingDispatchTripRows({
               data-testid={"dispatch-trip-" + trip.id}
               aria-label={"Open trip " + trip.dispatchNumber}
             >
-              Open <ArrowRight className="ml-1.5 h-4 w-4" />
+              Open <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </td>
         </tr>

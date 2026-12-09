@@ -147,7 +147,7 @@ function InventoryDetail({ state }: { state: InventoryState }) {
         <p data-i18n-ui>{detailFailed ? "Retail product not found" : "Loading product…"}</p>
         {detailFailed && (
           <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> {t("retail.retailInventory.inventory")}
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {t("retail.retailInventory.inventory")}
           </Button>
         )}
       </div>

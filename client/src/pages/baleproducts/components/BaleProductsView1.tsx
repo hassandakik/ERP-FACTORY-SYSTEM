@@ -225,7 +225,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                           disabled={bulkToggleActiveMutation.isPending}
                           data-testid={`button-unhide-product-${product.id}`}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
+                          <Eye className="h-4 w-4 me-1" />
                           Unhide
                         </Button>
                       )}

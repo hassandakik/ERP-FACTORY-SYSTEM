@@ -74,7 +74,7 @@ export default function FactoryNetPositionDetails() {
             )}
             {asOf && (
               <button
-                className="mt-3 ml-4 text-sm underline text-muted-foreground"
+                className="mt-3 ms-4 text-sm underline text-muted-foreground"
                 onClick={() => setAsOf("")}
                 data-testid="button-error-back-today"
               >
@@ -118,7 +118,7 @@ export default function FactoryNetPositionDetails() {
               <summary className="cursor-pointer">
                 Historical data limitations ({data.historyWarnings.length - 1})
               </summary>
-              <ul className="list-disc pl-5 mt-1 space-y-1">
+              <ul className="list-disc ps-5 mt-1 space-y-1">
                 {data.historyWarnings.slice(1).map((warning, index) => (
                   <li key={index}>{warning}</li>
                 ))}
@@ -164,7 +164,7 @@ export default function FactoryNetPositionDetails() {
                 {formatAmount(net)}
               </span>
             </div>
-            <Badge variant={isPositive ? "default" : "destructive"} className="ml-auto sm:ml-2">
+            <Badge variant={isPositive ? "default" : "destructive"} className="ms-auto sm:ms-2">
               {data?.netPositionLabel || "Net Position"}
             </Badge>
           </div>

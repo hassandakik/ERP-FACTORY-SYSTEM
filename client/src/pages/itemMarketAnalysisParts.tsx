@@ -174,11 +174,11 @@ export function SalePriceBreakdown({
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>
-              <TableHead className="text-right">Sold Price</TableHead>
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
-              <TableHead className="text-right">Profit</TableHead>
-              <TableHead className="text-right">Transactions</TableHead>
+              <TableHead className="text-end">Sold Price</TableHead>
+              <TableHead className="text-end">Qty</TableHead>
+              <TableHead className="text-end">Revenue</TableHead>
+              <TableHead className="text-end">Profit</TableHead>
+              <TableHead className="text-end">Transactions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -190,19 +190,19 @@ export function SalePriceBreakdown({
                       {priceRow.activityType === "return" ? "Return" : "Sale"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="text-end font-medium tabular-nums">
                     {formatAmount(priceRow.unitPrice)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatNumber(priceRow.quantity)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatAmount(priceRow.revenue)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatNumber(priceRow.quantity)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatAmount(priceRow.revenue)}</TableCell>
                   <TableCell
-                    className={`text-right font-medium tabular-nums ${
+                    className={`text-end font-medium tabular-nums ${
                       priceRow.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"
                     }`}
                   >
                     {formatAmount(priceRow.profit)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatNumber(priceRow.transactionCount)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatNumber(priceRow.transactionCount)}</TableCell>
                 </TableRow>
               );
             })}

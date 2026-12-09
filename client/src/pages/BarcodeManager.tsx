@@ -52,11 +52,11 @@ export default function BarcodeManager() {
         icon={<Barcode className="h-5 w-5" />}
       >
         <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload">
-          <FileSpreadsheet className="h-4 w-4 mr-2" />
+          <FileSpreadsheet className="h-4 w-4 me-2" />
           Import Excel
         </Button>
         <Button onClick={handlePrint} disabled={unusedBarcodes.length === 0} data-testid="button-print">
-          <Printer className="h-4 w-4 mr-2" />
+          <Printer className="h-4 w-4 me-2" />
           Print Labels {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
         </Button>
       </PageHeader>
@@ -92,7 +92,7 @@ export default function BarcodeManager() {
               disabled={deleteBarcode.isPending}
               data-testid="button-delete-selected"
             >
-              <Trash2 className="h-4 w-4 mr-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               Delete Selected ({selectedIds.length})
             </Button>
           )}
@@ -125,7 +125,7 @@ export default function BarcodeManager() {
                     <TableHead>Barcode</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-end">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -141,7 +141,7 @@ export default function BarcodeManager() {
                       <TableCell>
                         {barcode.printed ? (
                           <Badge variant="secondary">
-                            <Check className="h-3 w-3 mr-1" />
+                            <Check className="h-3 w-3 me-1" />
                             Printed
                           </Badge>
                         ) : (
@@ -149,7 +149,7 @@ export default function BarcodeManager() {
                         )}
                       </TableCell>
                       <TableCell>{formatDisplayDate(barcode.createdAt)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <Button
                           aria-label="Delete"
                           variant="ghost"
@@ -202,7 +202,7 @@ export default function BarcodeManager() {
                       <div className="flex items-center gap-2 mt-1">
                         {barcode.printed ? (
                           <Badge variant="secondary">
-                            <Check className="h-3 w-3 mr-1" />
+                            <Check className="h-3 w-3 me-1" />
                             Printed
                           </Badge>
                         ) : (
@@ -237,7 +237,7 @@ export default function BarcodeManager() {
                   <TableCell className="font-mono">{barcode.barcode}</TableCell>
                   <TableCell>
                     <Badge variant="default">
-                      <Check className="h-3 w-3 mr-1" />
+                      <Check className="h-3 w-3 me-1" />
                       In Inventory
                     </Badge>
                   </TableCell>

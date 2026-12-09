@@ -133,7 +133,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
           title={recordChanges.reason ?? (value || "Click to edit")}
           onClick={startEdit}
           disabled={!recordChanges.allowed}
-          className="group flex w-full min-h-7 items-center gap-1 text-left hover:text-foreground"
+          className="group flex w-full min-h-7 items-center gap-1 text-start hover:text-foreground"
           aria-label={recordChanges.reason ?? `Edit ${field}`}
           data-testid={`edit-inline-${field}-${orderId}`}
         >

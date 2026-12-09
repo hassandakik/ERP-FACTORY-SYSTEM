@@ -48,7 +48,7 @@ export function CreateMixBatchDialogSection({
           }}
           data-testid="button-source-type-supplier"
         >
-          <Package className="h-3 w-3 mr-1" />
+          <Package className="h-3 w-3 me-1" />
           Supplier Stock
         </Button>
         <Button
@@ -62,7 +62,7 @@ export function CreateMixBatchDialogSection({
           }}
           data-testid="button-source-type-batch"
         >
-          <Layers className="h-3 w-3 mr-1" />
+          <Layers className="h-3 w-3 me-1" />
           Existing Batch
         </Button>
       </div>
@@ -127,7 +127,7 @@ export function CreateMixBatchDialogSection({
           disabled={!selectedSourceId || !weightInput || selectedSourceId === "__none__"}
           data-testid="button-add-source"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           Add
         </Button>
       </div>

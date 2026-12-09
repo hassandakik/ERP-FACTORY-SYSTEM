@@ -69,7 +69,7 @@ export function AlertPanel({
           size="icon"
           variant="ghost"
           onClick={onDismiss}
-          className="-mr-1 -mt-1 h-8 w-8 shrink-0 touch-manipulation"
+          className="-me-1 -mt-1 h-8 w-8 shrink-0 touch-manipulation"
           aria-label={dismissLabel}
           data-testid="button-alert-dismiss"
         >

@@ -59,7 +59,7 @@ export function createFactoryLocationProductRenderers(
             onClick={() =>
               !proformaMode && navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)
             }
-            className={`text-left font-medium flex-1 ${proformaMode ? "" : "text-primary hover:underline cursor-pointer"}`}
+            className={`text-start font-medium flex-1 ${proformaMode ? "" : "text-primary hover:underline cursor-pointer"}`}
             data-testid={`link-mobile${testIdSuffix}-${prod.productId}`}
           >
             {nameFor(prod.articleCode, prod.productName)}
@@ -70,7 +70,7 @@ export function createFactoryLocationProductRenderers(
             </Badge>
           )}
           {!proformaMode && (
-            <div className="flex items-center gap-0.5 ml-auto">
+            <div className="flex items-center gap-0.5 ms-auto">
               {availableBales > 0 && canReprint && (
                 <Button
                   size="icon"
@@ -110,7 +110,7 @@ export function createFactoryLocationProductRenderers(
             <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
             {!proformaMode && !!prod.lostCount && <Badge variant="outline" className="text-amber-600 dark:text-amber-400">{prod.lostCount} lost · {availableBales} available</Badge>}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <span className="text-muted-foreground">Wt/Bale: </span>
             <span className="font-mono">{fmt(weightPerBale)} KG</span>
           </div>
@@ -119,7 +119,7 @@ export function createFactoryLocationProductRenderers(
             <span className="font-mono">{fmt(prod.totalWeight)}</span>
           </div>
           {!hideSellingPrice && (
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground">Sell Value: </span>
               <span className="font-mono font-medium">
                 {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
@@ -133,16 +133,16 @@ export function createFactoryLocationProductRenderers(
             <NumericInput
               value={selection.selectedQty}
               onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
-              className="w-20 text-right"
+              className="w-20 text-end"
               {...QTY_INPUT}
               data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
             />
             <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
-            <span className="text-xs text-muted-foreground ml-2">Price:</span>
+            <span className="text-xs text-muted-foreground ms-2">Price:</span>
             <NumericInput
               value={selection.pricePerBale}
               onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
-              className="w-24 text-right"
+              className="w-24 text-end"
               {...PRICE_INPUT}
               data-testid={`input-price-mobile${testIdSuffix}-${prod.productId}`}
             />

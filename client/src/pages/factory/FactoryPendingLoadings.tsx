@@ -88,7 +88,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
               >
                 {/* Countdown bar */}
                 <div
-                  className="absolute bottom-0 left-0 h-0.5 bg-amber-400 transition-none"
+                  className="absolute bottom-0 start-0 h-0.5 bg-amber-400 transition-none"
                   style={{ width: `${pct}%` }}
                 />
                 <div className="flex items-center gap-2 min-w-0">
@@ -106,7 +106,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                     disabled={restoreMutation.isPending}
                     data-testid={`button-undo-${item.load.id}`}
                   >
-                    <Undo2 className="h-3.5 w-3.5 mr-1.5" />
+                    <Undo2 className="h-3.5 w-3.5 me-1.5" />
                     Undo
                   </Button>
                   <Button
@@ -130,7 +130,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             onClick={() => navigate("/factory/sales/loading/new")}
             data-testid="button-start-new"
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Create New Loading
           </Button>
         </div>

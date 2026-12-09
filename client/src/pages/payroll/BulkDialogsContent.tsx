@@ -129,8 +129,8 @@ export function BulkDialogsContent({
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
                     <TableHead>Employee</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
-                    <TableHead className="text-right w-40">Withdrawal Amount ({fx.currency})</TableHead>
+                    <TableHead className="text-end">Balance</TableHead>
+                    <TableHead className="text-end w-40">Withdrawal Amount ({fx.currency})</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -139,15 +139,15 @@ export function BulkDialogsContent({
                       <TableCell>
                         {emp.firstName} {emp.lastName}
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {formatAmount(parseFloat(emp.calculatedBalance || "0"))}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <NumericInput
                           step="0.01"
                           min="0"
                           placeholder="0.00"
-                          className="text-right font-mono w-32 ml-auto"
+                          className="text-end font-mono w-32 ms-auto"
                           value={bulkWithdrawalAmounts[emp.id] || ""}
                           onChange={(e) => setBulkWithdrawalAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
                           data-testid={`input-withdrawal-${emp.id}`}
@@ -166,7 +166,7 @@ export function BulkDialogsContent({
               <span className="font-semibold font-mono">
                 {total.toFixed(2)} {fx.currency}
               </span>
-              <span className="text-muted-foreground ml-2">
+              <span className="text-muted-foreground ms-2">
                 ({Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
               </span>
             </div>

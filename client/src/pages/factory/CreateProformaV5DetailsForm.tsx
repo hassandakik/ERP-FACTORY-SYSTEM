@@ -186,7 +186,7 @@ export function CreateProformaV5DetailsForm({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5 border-l pl-3">
+        <div className="flex flex-col gap-1.5 border-s ps-3">
           <Label className="text-xs font-medium flex items-center gap-1">
             <Container className="h-3 w-3" />
             Send to Loading

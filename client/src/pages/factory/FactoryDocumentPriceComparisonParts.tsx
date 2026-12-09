@@ -82,13 +82,13 @@ function ComparisonRowCells({ row, categoryNames }: { row: ComparisonRow; catego
     <TableRow>
       <TableCell className="font-medium text-muted-foreground">{row.articleCode}</TableCell>
       <TableCell className="font-semibold">{row.name}</TableCell>
-      <TableCell className="text-right">{row.quantity ?? "—"}</TableCell>
-      <TableCell className="text-right">{fmt(row.documentUnit)}</TableCell>
-      <TableCell className="text-right">{fmt(row.currentUnit)}</TableCell>
-      <TableCell className="text-right">{fmt(row.documentAmount)}</TableCell>
-      <TableCell className="text-right">{fmt(row.currentAmount)}</TableCell>
-      <TableCell className={"text-right font-semibold " + tone(row.difference)}>{fmt(row.difference)}</TableCell>
-      <TableCell className={"text-right " + tone(row.difference)}>{fmt(rangeValue(row, "unitDifference"))}</TableCell>
+      <TableCell className="text-end">{row.quantity ?? "—"}</TableCell>
+      <TableCell className="text-end">{fmt(row.documentUnit)}</TableCell>
+      <TableCell className="text-end">{fmt(row.currentUnit)}</TableCell>
+      <TableCell className="text-end">{fmt(row.documentAmount)}</TableCell>
+      <TableCell className="text-end">{fmt(row.currentAmount)}</TableCell>
+      <TableCell className={"text-end font-semibold " + tone(row.difference)}>{fmt(row.difference)}</TableCell>
+      <TableCell className={"text-end " + tone(row.difference)}>{fmt(rangeValue(row, "unitDifference"))}</TableCell>
       <TableCell>{categoryLabel(categoryKey(row), categoryNames)}</TableCell>
       <TableCell>
         <Badge
@@ -107,12 +107,12 @@ function ComparisonTotalsRow({ shown, totalLabel }: { shown: ComparisonSummary; 
     <TableFooter className="sticky bottom-0 z-30 bg-muted shadow-[0_-1px_0_hsl(var(--border))]">
       <TableRow className="font-bold bg-muted hover:bg-muted [&>td]:py-3">
         <TableCell colSpan={2}>{totalLabel}</TableCell>
-        <TableCell className="text-right">{shown.complete ? shown.quantity : "—"}</TableCell>
+        <TableCell className="text-end">{shown.complete ? shown.quantity : "—"}</TableCell>
         <TableCell />
         <TableCell />
-        <TableCell className="text-right">{fmt(shown.matchedDocument)}</TableCell>
-        <TableCell className="text-right">{fmt(shown.currentTotal)}</TableCell>
-        <TableCell className={"text-right " + tone(shown.difference)}>{fmt(shown.difference)}</TableCell>
+        <TableCell className="text-end">{fmt(shown.matchedDocument)}</TableCell>
+        <TableCell className="text-end">{fmt(shown.currentTotal)}</TableCell>
+        <TableCell className={"text-end " + tone(shown.difference)}>{fmt(shown.difference)}</TableCell>
         <TableCell />
         <TableCell />
         <TableCell />
@@ -156,7 +156,7 @@ export function ComparisonTable(props: {
         <TableHeader className="shadow-[0_1px_0_hsl(var(--border))]">
           <TableRow className="bg-muted hover:bg-muted">
             {columns.map((c, i) => (
-              <TableHead key={c.header} className={i >= 2 && i <= 8 ? "text-right" : undefined}>
+              <TableHead key={c.header} className={i >= 2 && i <= 8 ? "text-end" : undefined}>
                 {c.header}
               </TableHead>
             ))}

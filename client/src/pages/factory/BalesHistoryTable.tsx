@@ -93,10 +93,10 @@ export function BalesHistoryTable({
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Article
             </TableHead>
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Qty
             </TableHead>
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Weight (kg)
             </TableHead>
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -105,7 +105,7 @@ export function BalesHistoryTable({
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Last Printed
             </TableHead>
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Actions
             </TableHead>
           </TableRow>

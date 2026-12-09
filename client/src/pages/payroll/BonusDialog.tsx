@@ -70,11 +70,11 @@ export function BonusDialog({
         >
           <TabsList className="w-full" aria-label="Bonus calculation method">
             <TabsTrigger value="sales" className="flex-1" data-testid="tab-sales-bonus">
-              <Percent className="h-4 w-4 mr-1" />
+              <Percent className="h-4 w-4 me-1" />
               Sales %
             </TabsTrigger>
             <TabsTrigger value="bales" className="flex-1" data-testid="tab-bales-bonus">
-              <Package className="h-4 w-4 mr-1" />
+              <Package className="h-4 w-4 me-1" />
               Bales / Units
             </TabsTrigger>
           </TabsList>
@@ -157,7 +157,7 @@ export function BonusDialog({
             }
             data-testid="button-save-bonus-to-bulk"
           >
-            <Save className="h-4 w-4 mr-2" />
+            <Save className="h-4 w-4 me-2" />
             Save to Bulk
           </Button>
           <Button

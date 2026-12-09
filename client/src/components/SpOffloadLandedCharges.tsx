@@ -43,7 +43,7 @@ export function SpOffloadLandedCharges({
           <p className="text-xs text-muted-foreground">Added to base cost to compute final unit cost</p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={costs.addCharge} data-testid="button-sp-add-charge">
-          <Plus className="h-3.5 w-3.5 mr-1" />
+          <Plus className="h-3.5 w-3.5 me-1" />
           Add Charge
         </Button>
       </div>

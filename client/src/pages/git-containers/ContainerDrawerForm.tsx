@@ -61,7 +61,7 @@ export function ContainerDrawerForm({
             >
               {fmtDate(maxOffload)}
               {maxOffload && form.transporter && (
-                <span className="text-xs text-muted-foreground ml-1">{transLabel}</span>
+                <span className="text-xs text-muted-foreground ms-1">{transLabel}</span>
               )}
             </p>
           </div>

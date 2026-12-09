@@ -58,7 +58,7 @@ export function FactoryStockAllocationV5ProformaRow({
             </Badge>
             <span className="text-muted-foreground">
               {openQuantities.expected} planned ·
-              <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1">
+              <span className="font-semibold text-amber-600 dark:text-amber-400 ms-1">
                 {openQuantities.remaining} remaining
               </span>
             </span>
@@ -73,7 +73,7 @@ export function FactoryStockAllocationV5ProformaRow({
                     model.openAddContainers(proforma.proformaId, proforma.proformaName, proforma.containerCount)
                   }
                 >
-                  <Plus className="h-2.5 w-2.5 mr-1" />
+                  <Plus className="h-2.5 w-2.5 me-1" />
                   Add Containers
                 </Button>
                 <Button
@@ -90,7 +90,7 @@ export function FactoryStockAllocationV5ProformaRow({
                     });
                   }}
                 >
-                  <Link2 className="h-2.5 w-2.5 mr-1" />
+                  <Link2 className="h-2.5 w-2.5 me-1" />
                   Link Existing
                 </Button>
                 <Button
@@ -100,7 +100,7 @@ export function FactoryStockAllocationV5ProformaRow({
                   data-testid={`button-v5-edit-proforma-${proforma.proformaId}`}
                   onClick={() => setLocation(`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`)}
                 >
-                  <Pencil className="h-2.5 w-2.5 mr-1" />
+                  <Pencil className="h-2.5 w-2.5 me-1" />
                   Edit Proforma
                 </Button>
                 {activeContainers.some((c) => c.status === "DRAFT" && c.loadedQty === 0) && (
@@ -111,7 +111,7 @@ export function FactoryStockAllocationV5ProformaRow({
                     data-testid={`button-v5-edit-draft-${proforma.proformaId}`}
                     onClick={() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)}
                   >
-                    <Pencil className="h-2.5 w-2.5 mr-1" />
+                    <Pencil className="h-2.5 w-2.5 me-1" />
                     Edit Draft Qty
                   </Button>
                 )}
@@ -134,8 +134,8 @@ export function FactoryStockAllocationV5ProformaRow({
                   </Badge>
                   <span className="text-muted-foreground tabular-nums">
                     {c.loadedQty}/{c.expectedQty}
-                    {c.remainingQty > 0 && <span className="text-amber-500 ml-1">-{c.remainingQty}</span>}
-                    {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-green-500 ml-1">✓</span>}
+                    {c.remainingQty > 0 && <span className="text-amber-500 ms-1">-{c.remainingQty}</span>}
+                    {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-green-500 ms-1">✓</span>}
                   </span>
                   {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
                     <button
@@ -149,7 +149,7 @@ export function FactoryStockAllocationV5ProformaRow({
                           status: c.status as "DRAFT" | "LOADING",
                         });
                       }}
-                      className="ml-0.5 text-muted-foreground hover:text-destructive transition-colors"
+                      className="ms-0.5 text-muted-foreground hover:text-destructive transition-colors"
                     >
                       <X className="h-3 w-3" />
                     </button>

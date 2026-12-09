@@ -66,7 +66,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
                     <TableHead className="w-28">{t("pos.priceListImportDialog.code")}</TableHead>
                     <TableHead>{t("pos.priceListImportDialog.itemName")}</TableHead>
                     <TableHead>{t("pos.priceListImportDialog.location")}</TableHead>
-                    <TableHead className="text-right">{t("pos.priceListImportDialog.newPrice")}</TableHead>
+                    <TableHead className="text-end">{t("pos.priceListImportDialog.newPrice")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -88,7 +88,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
                             {c.locationName}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">{c.price}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">{c.price}</TableCell>
                       </TableRow>
                     ))
                   )}

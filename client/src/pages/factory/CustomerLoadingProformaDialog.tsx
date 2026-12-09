@@ -86,11 +86,11 @@ export function CustomerLoadingProformaDialog({
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-muted">
                 <tr>
-                  <th className="px-3 py-2 text-left">Product</th>
-                  <th className="px-3 py-2 text-right">Qty</th>
-                  <th className="px-3 py-2 text-right">KG</th>
-                  <th className="px-3 py-2 text-right">Price</th>
-                  <th className="px-3 py-2 text-right">Total</th>
+                  <th className="px-3 py-2 text-start">Product</th>
+                  <th className="px-3 py-2 text-end">Qty</th>
+                  <th className="px-3 py-2 text-end">KG</th>
+                  <th className="px-3 py-2 text-end">Price</th>
+                  <th className="px-3 py-2 text-end">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -102,20 +102,20 @@ export function CustomerLoadingProformaDialog({
                         {line.product.articleCode || line.product.code}
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{line.quantity}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(line.totalKg, 1)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(line.pricePerBale)}</td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(line.lineTotal)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{line.quantity}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(line.totalKg, 1)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatMoney(line.pricePerBale)}</td>
+                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatMoney(line.lineTotal)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t bg-muted/40 font-semibold">
                   <td className="px-3 py-2">Grand Total</td>
-                  <td className="px-3 py-2 text-right">{formatNumber(totals.quantity)}</td>
-                  <td className="px-3 py-2 text-right">{formatNumber(totals.kg, 1)}</td>
+                  <td className="px-3 py-2 text-end">{formatNumber(totals.quantity)}</td>
+                  <td className="px-3 py-2 text-end">{formatNumber(totals.kg, 1)}</td>
                   <td></td>
-                  <td className="px-3 py-2 text-right">{formatMoney(totals.amount)}</td>
+                  <td className="px-3 py-2 text-end">{formatMoney(totals.amount)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -126,7 +126,7 @@ export function CustomerLoadingProformaDialog({
             Back
           </Button>
           <Button onClick={onCreate} disabled={isPending || !proformaName.trim() || !destination.trim()}>
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create Proforma
+            {isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}Create Proforma
           </Button>
         </DialogFooter>
       </DialogContent>

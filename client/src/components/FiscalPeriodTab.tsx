@@ -158,7 +158,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                     variant="outline"
                     className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/50"
                   >
-                    <CheckCircle className="h-3 w-3 mr-1" />
+                    <CheckCircle className="h-3 w-3 me-1" />
                     {closure.status}
                   </Badge>
                 ),
@@ -204,7 +204,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Reopen fiscal period</AlertDialogTitle>
-            <AlertDialogDescription className="text-left">
+            <AlertDialogDescription className="text-start">
               Reopening removes the closing journal, restores the income and expense opening balances, and unlocks the
               books for this period. Enter a reason; it is recorded in the audit log.
             </AlertDialogDescription>
@@ -239,7 +239,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               Confirm Fiscal Period Closing
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 text-left">
+            <AlertDialogDescription className="space-y-3 text-start">
               <p>
                 This action will close the fiscal period and create closing vouchers that transfer all Income and
                 Expense account balances to Retained Earnings. This operation cannot be undone.

@@ -29,13 +29,13 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead>{m.periodColumnLabel}</TableHead>
-                <TableHead className="text-right">Opening</TableHead>
-                <TableHead className="text-right">Stock In</TableHead>
-                <TableHead className="text-right">Stock Out</TableHead>
-                <TableHead className="text-right">Stock in Hand</TableHead>
-                <TableHead className="text-right">Stock Value</TableHead>
-                <TableHead className="text-right">Sales</TableHead>
-                <TableHead className="text-right">Gross Profit</TableHead>
+                <TableHead className="text-end">Opening</TableHead>
+                <TableHead className="text-end">Stock In</TableHead>
+                <TableHead className="text-end">Stock Out</TableHead>
+                <TableHead className="text-end">Stock in Hand</TableHead>
+                <TableHead className="text-end">Stock Value</TableHead>
+                <TableHead className="text-end">Sales</TableHead>
+                <TableHead className="text-end">Gross Profit</TableHead>
                 <TableHead className="w-8" />
               </TableRow>
             </TableHeader>
@@ -45,7 +45,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                   <TableRow key={index}>
                     {Array.from({ length: 9 }).map((__, cellIndex) => (
                       <TableCell key={cellIndex}>
-                        <Skeleton className={`h-4 ${cellIndex === 0 ? "w-28" : "ml-auto w-20"}`} />
+                        <Skeleton className={`h-4 ${cellIndex === 0 ? "w-28" : "ms-auto w-20"}`} />
                       </TableCell>
                     ))}
                   </TableRow>
@@ -85,34 +85,32 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                         onClick={() => m.openDetail(row)}
                       >
                         <TableCell className="py-3 font-medium">{m.formatPeriodLabel(row)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(row.openingStockQty, 0)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(row.stockInQty, 0)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(row.stockOutQty, 0)}</TableCell>
-                        <TableCell className="text-right font-mono font-semibold">
+                        <TableCell className="text-end font-mono">{formatNumber(row.openingStockQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(row.stockInQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(row.stockOutQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono font-semibold">
                           {formatNumber(row.closingStockQty, 0)}
                         </TableCell>
-                        <TableCell className="text-right font-mono">{m.formatAmount(row.closingStockValue)}</TableCell>
-                        <TableCell className="text-right font-mono">{m.formatAmount(row.totalSales)}</TableCell>
-                        <TableCell className={`text-right font-mono font-semibold ${profitClass}`}>
+                        <TableCell className="text-end font-mono">{m.formatAmount(row.closingStockValue)}</TableCell>
+                        <TableCell className="text-end font-mono">{m.formatAmount(row.totalSales)}</TableCell>
+                        <TableCell className={`text-end font-mono font-semibold ${profitClass}`}>
                           {m.formatSignedAmount(row.costProfit)}
                         </TableCell>
                         <TableCell>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                          <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         </TableCell>
                       </TableRow>
                     );
                   })}
                   <TableRow className="bg-muted/40 font-semibold hover:bg-muted/40">
                     <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.summary.openingStockQty, 0)}</TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.summary.stockInQty, 0)}</TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.summary.stockOutQty, 0)}</TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.summary.closingStockQty, 0)}</TableCell>
-                    <TableCell className="text-right font-mono">
-                      {m.formatAmount(m.summary.closingStockValue)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{m.formatAmount(m.summary.totalSales)}</TableCell>
-                    <TableCell className="text-right font-mono">{m.formatSignedAmount(m.summary.costProfit)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(m.summary.openingStockQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(m.summary.stockInQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(m.summary.stockOutQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(m.summary.closingStockQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{m.formatAmount(m.summary.closingStockValue)}</TableCell>
+                    <TableCell className="text-end font-mono">{m.formatAmount(m.summary.totalSales)}</TableCell>
+                    <TableCell className="text-end font-mono">{m.formatSignedAmount(m.summary.costProfit)}</TableCell>
                     <TableCell />
                   </TableRow>
                 </>

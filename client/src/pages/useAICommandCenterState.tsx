@@ -39,7 +39,7 @@ const STEP_ICON: Record<StepStatus, React.ReactNode> = {
   completed: <CheckCircle2 className="h-4 w-4 text-green-500" />,
   failed: <XCircle className="h-4 w-4 text-red-500" />,
   waiting_approval: <ShieldCheck className="h-4 w-4 text-amber-500" />,
-  skipped: <ChevronRight className="h-4 w-4 text-muted-foreground" />,
+  skipped: <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />,
 };
 
 export function timeAgo(iso: string) {

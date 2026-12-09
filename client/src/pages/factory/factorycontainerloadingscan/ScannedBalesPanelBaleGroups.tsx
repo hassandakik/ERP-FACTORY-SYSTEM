@@ -46,7 +46,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
               title={model.ignoreProforma ? model.tr("ignoreProformaOnTitle") : model.tr("ignoreProformaOffTitle")}
               data-testid="button-ignore-proforma"
             >
-              <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:mr-1.5" />
+              <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
               <span className="hidden truncate min-[360px]:inline">
                 {model.ignoreProforma ? model.tr("ignoreOn") : model.tr("ignoreProforma")}
               </span>
@@ -61,7 +61,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
               className="min-w-0 px-2 sm:px-3"
               data-testid="button-import-excel"
             >
-              <Upload className="h-3.5 w-3.5 shrink-0 sm:mr-1.5" />
+              <Upload className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
               <span className="truncate">{model.tr("importExcel")}</span>
             </Button>
           )}
@@ -92,7 +92,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
 
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <ScanLine className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <ScanLine className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={model.scannerRef}
             value={model.scanCode}
@@ -107,7 +107,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
               model.addBaleMutation.isPending
             }
             title={model.changeDisabledReason ?? undefined}
-            className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white pl-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
+            className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
             autoFocus
             data-testid="input-scan-code"
           />
@@ -149,19 +149,19 @@ export function BaleGroups({
         <div className="relative mb-4 flex h-20 w-20 items-center justify-center rounded-[22px] border border-blue-300/60 bg-white/90 shadow-[0_16px_38px_-20px_hsl(var(--factory-hue)_83%_53%_/_0.6)] dark:border-blue-400/40 dark:bg-blue-500/15">
           <span
             aria-hidden="true"
-            className="absolute -left-2 -top-2 h-4 w-4 rounded-tl-lg border-l-[3px] border-t-[3px] border-sky-500"
+            className="absolute -start-2 -top-2 h-4 w-4 rounded-ss-lg border-s-[3px] border-t-[3px] border-sky-500"
           />
           <span
             aria-hidden="true"
-            className="absolute -right-2 -top-2 h-4 w-4 rounded-tr-lg border-r-[3px] border-t-[3px] border-sky-500"
+            className="absolute -end-2 -top-2 h-4 w-4 rounded-se-lg border-e-[3px] border-t-[3px] border-sky-500"
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-2 -left-2 h-4 w-4 rounded-bl-lg border-b-[3px] border-l-[3px] border-sky-500"
+            className="absolute -bottom-2 -start-2 h-4 w-4 rounded-es-lg border-b-[3px] border-s-[3px] border-sky-500"
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-2 -right-2 h-4 w-4 rounded-br-lg border-b-[3px] border-r-[3px] border-sky-500"
+            className="absolute -bottom-2 -end-2 h-4 w-4 rounded-ee-lg border-b-[3px] border-e-[3px] border-sky-500"
           />
           <Package className="h-10 w-10 text-blue-500 dark:text-sky-300" />
         </div>

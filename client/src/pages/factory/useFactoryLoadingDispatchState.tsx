@@ -71,7 +71,7 @@ export function FactoryLoadingDispatchSection({
           </p>
           {canCreate && trips.length === 0 && (
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="me-2 h-4 w-4" />
               Create first dispatch
             </Button>
           )}
@@ -79,7 +79,7 @@ export function FactoryLoadingDispatchSection({
       )}
       {visibleTrips.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[620px] text-left text-sm" data-testid="dispatch-trips-table">
+          <table className="w-full min-w-[620px] text-start text-sm" data-testid="dispatch-trips-table">
             <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
@@ -94,7 +94,7 @@ export function FactoryLoadingDispatchSection({
                 <th scope="col" className="px-4 py-3 font-medium">
                   Status
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
+                <th scope="col" className="px-4 py-3 text-end font-medium">
                   Action
                 </th>
               </tr>

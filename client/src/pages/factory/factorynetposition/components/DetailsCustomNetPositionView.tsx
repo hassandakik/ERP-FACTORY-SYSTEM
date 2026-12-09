@@ -118,7 +118,7 @@ export function CustomNetPositionView({
                       type="button"
                       onClick={() => toggleKey(key)}
                       data-testid={`button-toggle-${key}`}
-                      className="flex min-w-0 items-center gap-2 text-left"
+                      className="flex min-w-0 items-center gap-2 text-start"
                     >
                       {hidden ? (
                         <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -196,7 +196,7 @@ export function CustomNetPositionView({
                       type="button"
                       onClick={() => toggleKey(key)}
                       data-testid={`button-toggle-${key}`}
-                      className="flex min-w-0 items-center gap-2 text-left"
+                      className="flex min-w-0 items-center gap-2 text-start"
                     >
                       {hidden ? (
                         <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />

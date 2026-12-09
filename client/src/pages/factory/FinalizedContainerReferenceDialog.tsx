@@ -62,7 +62,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
   return (
     <>
       <Button variant="outline" onClick={() => { reset(); setAction("add"); setOpen(true); }} data-testid="button-edit-finalized-refs">
-        <ScanLine className="mr-2 h-4 w-4" /> Add / Remove REF
+        <ScanLine className="me-2 h-4 w-4" /> Add / Remove REF
       </Button>
       <Dialog open={open} onOpenChange={value => { if (!mutation.isPending) { setOpen(value); if (!value) reset(); } }}>
         <DialogContent className="max-w-md">
@@ -74,11 +74,11 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" variant={action === "add" ? "default" : "outline"} disabled={mutation.isPending}
                 onClick={() => { setAction("add"); reset(); }}>
-                <Plus className="mr-2 h-4 w-4" /> Add REF
+                <Plus className="me-2 h-4 w-4" /> Add REF
               </Button>
               <Button type="button" variant={action === "remove" ? "default" : "outline"} disabled={mutation.isPending}
                 onClick={() => { setAction("remove"); reset(); }}>
-                <Minus className="mr-2 h-4 w-4" /> Remove REF
+                <Minus className="me-2 h-4 w-4" /> Remove REF
               </Button>
             </div>
             <div className="space-y-1">

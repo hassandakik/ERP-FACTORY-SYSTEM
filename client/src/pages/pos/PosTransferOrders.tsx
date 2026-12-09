@@ -97,7 +97,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
               onClick={() => setCreateOpen(true)}
               data-testid="button-new-transfer"
             >
-              <Plus className="mr-1.5 h-4 w-4" />
+              <Plus className="me-1.5 h-4 w-4" />
               {t("pos.posTransferOrders.newTransfer")}
             </Button>
           )}
@@ -145,13 +145,13 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
             {t("pos.posTransferOrders.date")}
           </label>
           <div className="relative min-w-0">
-            <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               id="pos-transfer-date-filter"
               type="date"
               value={dateFilter}
               onChange={(event) => setDateFilter(event.target.value)}
-              className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background pl-10 pr-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
+              className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
               data-testid="input-date-filter"
             />
           </div>

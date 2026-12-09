@@ -190,11 +190,11 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
                   disabled={returnToLoadingMutation.isPending || !canChange}
                   data-testid="menu-return-to-loading"
                 >
-                  <RotateCcw className="mr-2 h-4 w-4" />
+                  <RotateCcw className="me-2 h-4 w-4" />
                   Return to Loading
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowViewProformaDialog(true)} data-testid="menu-view-proforma">
-                  <FileText className="mr-2 h-4 w-4" />
+                  <FileText className="me-2 h-4 w-4" />
                   View Proforma
                 </DropdownMenuItem>
               </>

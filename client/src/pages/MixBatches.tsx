@@ -118,8 +118,8 @@ export default function MixBatches() {
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead className="text-right">Total (kg)</TableHead>
-                    <TableHead className="text-right">Cost/kg</TableHead>
+                    <TableHead className="text-end">Total (kg)</TableHead>
+                    <TableHead className="text-end">Cost/kg</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead className="w-20"></TableHead>
                   </TableRow>
@@ -144,8 +144,8 @@ export default function MixBatches() {
                         <TableCell className="font-medium" data-testid={`text-batch-name-${batch.id}`}>
                           {batch.name || batch.batchCode}
                         </TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">{formatNumber(total)}</TableCell>
+                        <TableCell className="text-end font-mono">
                           ${recordedMixBatchCost(batch).costPerKg.toFixed(4)}
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
@@ -192,13 +192,13 @@ export default function MixBatches() {
                           </div>
                         </td>
                         <td
-                          className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                          className="px-4 py-3 text-end font-mono font-semibold text-sm"
                           data-testid="text-summary-total-kg"
                         >
                           {formatNumber(summaryTotal)}
                         </td>
                         <td
-                          className="px-4 py-3 text-right font-mono font-semibold text-sm"
+                          className="px-4 py-3 text-end font-mono font-semibold text-sm"
                           data-testid="text-summary-blended-cost"
                         >
                           ${blendedCost.toFixed(4)}
@@ -235,7 +235,7 @@ export default function MixBatches() {
               action={
                 canCreateBatch && (statusFilter === "all" || statusFilter === "ACTIVE") ? (
                   <Button onClick={() => setCreateDialogOpen(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4 me-2" />
                     Create First Batch
                   </Button>
                 ) : undefined

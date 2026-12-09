@@ -52,7 +52,7 @@ export function RentalsHub({
                   const { label, icon: Icon } = RENTAL_SECTION_DEFINITIONS[section];
                   return (
                     <TabsTrigger key={section} value={section} data-testid={`tab-${prefix}-rentals-${section}`}>
-                      <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
+                      <Icon className="me-2 h-4 w-4" aria-hidden="true" />
                       {label}
                     </TabsTrigger>
                   );

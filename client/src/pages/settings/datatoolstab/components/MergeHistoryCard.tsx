@@ -141,7 +141,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
                 {isUnmerging ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     Unmerging…
                   </>
                 ) : (
@@ -209,7 +209,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
             <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
               {isUnmerging ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Unmerging…
                 </>
               ) : (
@@ -264,7 +264,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
             >
               {isHistoricalRestoring ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Restoring…
                 </>
               ) : (

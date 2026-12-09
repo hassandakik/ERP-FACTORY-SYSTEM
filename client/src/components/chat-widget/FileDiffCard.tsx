@@ -37,7 +37,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   };
 
   return (
-    <div className="my-2 rounded-md border border-border overflow-hidden text-left">
+    <div className="my-2 rounded-md border border-border overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-1.5 bg-muted/60 border-b border-border gap-2">
         <span className="text-xs font-mono text-muted-foreground">{normalizedLang || "code"}</span>
         <div className="flex items-center gap-1">
@@ -174,7 +174,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
   }
 
   return (
-    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-left">
+    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <FileCode className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -219,7 +219,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
                       dl.type === "same" && "text-muted-foreground"
                     )}
                   >
-                    <span className="select-none opacity-50 mr-2 w-3 inline-block">
+                    <span className="select-none opacity-50 me-2 w-3 inline-block">
                       {dl.type === "add" ? "+" : dl.type === "remove" ? "-" : " "}
                     </span>
                     {dl.line}
@@ -243,7 +243,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
                         seg.item.type === "same" && "text-muted-foreground"
                       )}
                     >
-                      <span className="select-none opacity-50 mr-2 w-3 inline-block">
+                      <span className="select-none opacity-50 me-2 w-3 inline-block">
                         {seg.item.type === "add" ? "+" : seg.item.type === "remove" ? "-" : " "}
                       </span>
                       {seg.item.line}

@@ -140,7 +140,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                     disabled={!eligible}
                     onClick={() => onToggle(worker.workerId, !selected.includes(worker.workerId))}
                     aria-label={t("select") + " " + worker.workerName}
-                    className="break-words text-left text-sm font-semibold disabled:cursor-not-allowed"
+                    className="break-words text-start text-sm font-semibold disabled:cursor-not-allowed"
                   >
                     {worker.workerName}
                   </button>

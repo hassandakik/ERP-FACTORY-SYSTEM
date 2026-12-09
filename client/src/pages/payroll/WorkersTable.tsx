@@ -57,7 +57,7 @@ export function WorkersTable({
           <span>Advances</span>
           <span>Deductions</span>
           <span>Pay amount (USD)</span>
-          <span className="text-right">Actions</span>
+          <span className="text-end">Actions</span>
         </div>
 
         <div className="divide-y divide-border/70">
@@ -94,7 +94,7 @@ export function WorkersTable({
                     <button
                       type="button"
                       onClick={() => setStatementEmployee(worker)}
-                      className="block max-w-full truncate text-left text-sm font-semibold hover:underline"
+                      className="block max-w-full truncate text-start text-sm font-semibold hover:underline"
                       data-testid={`link-worker-statement-${worker.id}`}
                     >
                       {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
@@ -136,7 +136,7 @@ export function WorkersTable({
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
                     onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}
-                    className={cn("h-8 w-28 text-right font-mono text-xs", hasNegativePayment && "border-destructive")}
+                    className={cn("h-8 w-28 text-end font-mono text-xs", hasNegativePayment && "border-destructive")}
                     data-testid={`input-amount-${worker.id}`}
                   />
                   {hasNegativePayment && <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />}
@@ -180,7 +180,7 @@ export function WorkersTable({
                   <button
                     type="button"
                     onClick={() => setStatementEmployee(worker)}
-                    className="block max-w-full wrap-break-word text-left font-semibold hover:underline"
+                    className="block max-w-full wrap-break-word text-start font-semibold hover:underline"
                   >
                     {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
                   </button>
@@ -235,7 +235,7 @@ export function WorkersTable({
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
                     onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}
-                    className={cn("h-9 w-28 text-right font-mono text-sm", hasNegativePayment && "border-destructive")}
+                    className={cn("h-9 w-28 text-end font-mono text-sm", hasNegativePayment && "border-destructive")}
                     data-testid={`input-amount-mobile-${worker.id}`}
                   />
                   {hasNegativePayment && <AlertCircle className="h-3.5 w-3.5 text-destructive" />}

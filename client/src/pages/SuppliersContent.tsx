@@ -57,7 +57,7 @@ export function SuppliersContent({
           </div>
 
           {/* Balance */}
-          <div className="shrink-0 text-right hidden sm:block">
+          <div className="shrink-0 text-end hidden sm:block">
             {supplier.balance === 0 ? (
               <span className="text-xs text-muted-foreground" data-testid={`text-balance-${supplier.id}`}>
                 —
@@ -72,7 +72,7 @@ export function SuppliersContent({
                 data-testid={`text-balance-${supplier.id}`}
               >
                 {formatAmount(Math.abs(supplier.balance))}
-                <span className="ml-1 opacity-70 text-[11px]">{supplier.balance > 0 ? "Cr" : "Dr"}</span>
+                <span className="ms-1 opacity-70 text-[11px]">{supplier.balance > 0 ? "Cr" : "Dr"}</span>
               </span>
             )}
           </div>

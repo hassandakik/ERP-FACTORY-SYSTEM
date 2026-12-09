@@ -143,7 +143,7 @@ export function RepaymentsView() {
             { header: "Notes", value: (r) => r.notes },
           ]}
           resource="factory.payroll"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-repayments"
         />
       </div>
@@ -157,7 +157,7 @@ export function RepaymentsView() {
                   <TableHead>Worker</TableHead>
                   <TableHead>Loan Date</TableHead>
                   <TableHead>Repayment Date</TableHead>
-                  <TableHead className="text-right">Amount Paid</TableHead>
+                  <TableHead className="text-end">Amount Paid</TableHead>
                   <TableHead>Cash Account</TableHead>
                   <TableHead>Notes</TableHead>
                 </TableRow>
@@ -179,7 +179,7 @@ export function RepaymentsView() {
                         {formatDate(r.advanceDate)}
                       </TableCell>
                       <TableCell data-testid={`text-repayment-date-${r.id}`}>{formatDate(r.repaymentDate)}</TableCell>
-                      <TableCell className="text-right font-mono" data-testid={`text-repayment-amount-${r.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-repayment-amount-${r.id}`}>
                         {fmt(r.amount)}
                       </TableCell>
                       <TableCell

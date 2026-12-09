@@ -29,7 +29,7 @@ export function FactorySupplierStatementUsdEstimate({
         <CardTitle className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5" />
           Estimated USD Outstanding
-          <Badge variant="outline" className="ml-1">
+          <Badge variant="outline" className="ms-1">
             Admin Only
           </Badge>
         </CardTitle>
@@ -67,7 +67,7 @@ export function FactorySupplierStatementUsdEstimate({
               <div key={g.currencyCode} className="flex justify-between gap-8 max-w-sm text-muted-foreground">
                 <span>
                   {formatNumber(outstanding)} {g.currencyCode}
-                  <span className="text-xs ml-1">(outstanding)</span>
+                  <span className="text-xs ms-1">(outstanding)</span>
                   {rate ? ` × ${rate}` : ""}
                 </span>
                 <span className="font-mono">{rate ? `≈ ${formatNumber(usdEq)} USD` : "—"}</span>

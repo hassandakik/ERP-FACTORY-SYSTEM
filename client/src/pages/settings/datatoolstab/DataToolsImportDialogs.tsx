@@ -42,7 +42,7 @@ export function DataToolsImportDialogs({ model }: Props) {
               size="sm"
               data-testid="button-download-stock-template"
             >
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4 me-2" />
               Download Template
             </Button>
             <div className="space-y-2">

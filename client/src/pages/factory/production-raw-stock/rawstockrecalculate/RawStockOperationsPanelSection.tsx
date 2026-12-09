@@ -139,23 +139,23 @@ export function RawStockOperationsPanelSection({
                         <TableCell className="font-mono text-xs">{row.containerNumber}</TableCell>
                         <TableCell>{statusBadge(row.containerStatus)}</TableCell>
                         <TableCell className="text-sm">{row.supplierName}</TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           {formatNumber(row.receivedKg)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           {row.fullyUsed ? (
                             <span className="text-amber-600">fully used</span>
                           ) : (
                             formatNumber(row.remainingKg)
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           ${(row.old?.costPerKgUsd ?? 0).toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium text-foreground">
+                        <TableCell className="text-end font-mono text-xs font-medium text-foreground">
                           ${(row.next?.costPerKgUsd ?? 0).toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right">{badgePct(row.diffPct)}</TableCell>
+                        <TableCell className="text-end">{badgePct(row.diffPct)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -193,7 +193,7 @@ export function RawStockOperationsPanelSection({
                               {expandedBatchSources.has(b.batchId) ? (
                                 <ChevronDown className="h-3.5 w-3.5" />
                               ) : (
-                                <ChevronRight className="h-3.5 w-3.5" />
+                                <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                               )}
                             </TableCell>
                             <TableCell
@@ -221,26 +221,26 @@ export function RawStockOperationsPanelSection({
                                 {b.status}
                               </Badge>
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
                               {formatNumber(b.totalWeightKg)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
                               {formatNumber(b.weightKgFromSelectedContainers)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
                               ${(b.oldCostPerKg ?? 0).toFixed(6)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs font-medium">
+                            <TableCell className="text-end font-mono text-xs font-medium">
                               ${(b.newCostPerKg ?? 0).toFixed(6)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs">
+                            <TableCell className="text-end font-mono text-xs">
                               {(b.costDifferencePerKg ?? 0) > 0 ? "+" : ""}${(b.costDifferencePerKg ?? 0).toFixed(6)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs">
+                            <TableCell className="text-end font-mono text-xs">
                               {(b.totalCostDifference ?? 0) > 0 ? "+" : ""}${(b.totalCostDifference ?? 0).toFixed(2)}
                             </TableCell>
-                            <TableCell className="text-right">{badgePct(b.diffPct)}</TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                            <TableCell className="text-end">{badgePct(b.diffPct)}</TableCell>
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
                               {b.baleCount}
                             </TableCell>
                           </TableRow>
@@ -248,18 +248,18 @@ export function RawStockOperationsPanelSection({
                             (b.sourceChanges || []).map((sc) => (
                               <TableRow key={`${b.batchId}-${sc.containerId}`} className="bg-muted/20">
                                 <TableCell />
-                                <TableCell colSpan={2} className="font-mono text-[11px] text-muted-foreground pl-8">
+                                <TableCell colSpan={2} className="font-mono text-[11px] text-muted-foreground ps-8">
                                   ↳ {sc.containerNumber}
                                 </TableCell>
                                 <TableCell />
                                 <TableCell />
-                                <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                                <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
                                   {formatNumber(sc.weightKg)} kg
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                                <TableCell className="text-end font-mono text-[11px] text-muted-foreground">
                                   ${(sc.oldCostPerKgUsd ?? 0).toFixed(6)}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-[11px]">
+                                <TableCell className="text-end font-mono text-[11px]">
                                   ${(sc.newCostPerKgUsd ?? 0).toFixed(6)}
                                 </TableCell>
                                 <TableCell colSpan={4} />

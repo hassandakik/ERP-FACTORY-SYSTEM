@@ -125,7 +125,7 @@ export function RetailStockCountSessionCard({
                 disabled={transitionMutation.isPending}
                 data-testid="stock-count-start"
               >
-                <Play className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.startCounting")}
+                <Play className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.startCounting")}
               </Button>
             )}
             {canChangeCounts && session.status === "counting" && (
@@ -147,13 +147,13 @@ export function RetailStockCountSessionCard({
                 disabled={transitionMutation.isPending}
                 data-testid="stock-count-recount"
               >
-                <RotateCcw className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.recountFlagged")}
+                <RotateCcw className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.recountFlagged")}
               </Button>
             )}
             {canChangeCounts && session.status !== "finalized" && session.status !== "canceled" && (
               <>
                 <Button size="sm" onClick={() => setFinalizeOpen(true)} data-testid="stock-count-finalize-open">
-                  <Lock className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.finalize")}
+                  <Lock className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.finalize")}
                 </Button>
                 <Button
                   size="sm"
@@ -164,7 +164,7 @@ export function RetailStockCountSessionCard({
                   disabled={transitionMutation.isPending}
                   data-testid="stock-count-cancel"
                 >
-                  <Undo2 className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.cancel")}
+                  <Undo2 className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.cancel")}
                 </Button>
               </>
             )}

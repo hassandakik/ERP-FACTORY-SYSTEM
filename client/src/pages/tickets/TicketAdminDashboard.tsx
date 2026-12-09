@@ -144,7 +144,7 @@ export default function TicketAdminDashboard({
                 <thead className="bg-muted/40">
                   <tr>
                     {["Ticket", "Subject", "Assigned employee", "Status", "Hours overdue", "Open"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}
@@ -186,7 +186,7 @@ export default function TicketAdminDashboard({
                 <thead className="bg-muted/40">
                   <tr>
                     {["Employee", "Tickets", "Finalized", "Overdue", "Avg. resolution"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}
@@ -220,7 +220,7 @@ export default function TicketAdminDashboard({
                 <thead className="bg-muted/40">
                   <tr>
                     {["UTC day", "Created", "Currently finalized"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}

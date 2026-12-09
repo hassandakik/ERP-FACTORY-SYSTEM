@@ -72,7 +72,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                       {isEditingAmount ? (
                         <div className="flex items-center gap-1 print:hidden">
                           <NumericInput
-                            className="h-7 w-28 text-xs text-right font-mono"
+                            className="h-7 w-28 text-xs text-end font-mono"
                             value={m.chargeAmountInput}
                             onChange={(e) => m.setChargeAmountInput(e.target.value)}
                             onKeyDown={(e) => {
@@ -217,7 +217,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                           title={m.recordChanges.reason ?? undefined}
                           data-testid={`button-edit-charge-ledger-${charge.id}`}
                         >
-                          <Pencil className="h-3 w-3 mr-1" />
+                          <Pencil className="h-3 w-3 me-1" />
                           Link
                         </Button>
                       </div>

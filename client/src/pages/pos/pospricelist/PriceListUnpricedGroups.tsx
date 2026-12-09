@@ -55,7 +55,7 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
           onClick={() => model.setHiddenUnpricedGroups(new Set())}
           data-testid="button-show-all-unpriced-groups"
         >
-          <Eye className="w-3 h-3 mr-1" />
+          <Eye className="w-3 h-3 me-1" />
           {t("pos.priceListUnpricedGroups.showAll")}
         </Button>
         <Button
@@ -65,7 +65,7 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
           onClick={() => model.setHiddenUnpricedGroups(new Set(unpricedByGroup.map((g) => g.name)))}
           data-testid="button-hide-all-unpriced-groups"
         >
-          <EyeOff className="w-3 h-3 mr-1" />
+          <EyeOff className="w-3 h-3 me-1" />
           {t("pos.priceListUnpricedGroups.hideAll")}
         </Button>
       </div>

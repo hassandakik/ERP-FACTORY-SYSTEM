@@ -214,7 +214,7 @@ export function PressingHourlyTargetsSection({
               aria-label={
                 SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name + " target for " + scheduleHourLabel(hour)
               }
-              className="h-9 rounded-lg bg-background pr-9 text-right font-semibold tabular-nums"
+              className="h-9 rounded-lg bg-background pe-9 text-end font-semibold tabular-nums"
               value={scheduleDrafts[String(selectedWeekday)]?.[String(hour)] ?? ""}
               disabled={savingSchedule}
               onChange={(event) =>
@@ -227,7 +227,7 @@ export function PressingHourlyTargetsSection({
                 }))
               }
             />
-            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
+            <span className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
               KG
             </span>
           </div>

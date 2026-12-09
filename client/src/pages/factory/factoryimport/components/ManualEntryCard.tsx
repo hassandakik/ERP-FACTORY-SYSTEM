@@ -40,13 +40,13 @@ export function ManualEntryCard<T>({
           <CardTitle className="text-lg">{title}</CardTitle>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={onBack} data-testid="button-back-manual">
-              <X className="h-4 w-4 mr-1" /> Cancel
+              <X className="h-4 w-4 me-1" /> Cancel
             </Button>
             <Button variant="outline" onClick={onAdd} data-testid="button-add-row">
-              <Plus className="h-4 w-4 mr-1" /> Add Row
+              <Plus className="h-4 w-4 me-1" /> Add Row
             </Button>
             <Button onClick={onSubmit} disabled={isPending} data-testid="button-submit-manual">
-              {isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
               Import
             </Button>
           </div>

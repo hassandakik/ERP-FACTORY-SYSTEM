@@ -25,8 +25,8 @@ export function FactoryDispatchBatchDetailSection({
                 <TableHead className="text-xs">Reference</TableHead>
                 <TableHead className="text-xs">Article</TableHead>
                 <TableHead className="text-xs">Product</TableHead>
-                <TableHead className="text-xs text-right">Weight (kg)</TableHead>
-                <TableHead className="text-xs text-right">Amount</TableHead>
+                <TableHead className="text-xs text-end">Weight (kg)</TableHead>
+                <TableHead className="text-xs text-end">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -38,8 +38,8 @@ export function FactoryDispatchBatchDetailSection({
                     <TableCell className="text-xs font-mono font-medium">{s.baleReference}</TableCell>
                     <TableCell className="text-xs">{s.articleCode || "—"}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{s.productName || "—"}</TableCell>
-                    <TableCell className="text-xs text-right font-mono">{fmt(s.weightKg, 3)}</TableCell>
-                    <TableCell className="text-xs text-right font-mono">{fmt(s.amount)}</TableCell>
+                    <TableCell className="text-xs text-end font-mono">{fmt(s.weightKg, 3)}</TableCell>
+                    <TableCell className="text-xs text-end font-mono">{fmt(s.amount)}</TableCell>
                   </TableRow>
                 ))}
             </TableBody>

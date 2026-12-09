@@ -41,11 +41,11 @@ export function OptionalVouchersContent({
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
           <TableRow className="h-11 bg-muted/40 border-b">
-            <TableHead className="text-left px-4 font-medium">Date</TableHead>
-            <TableHead className="text-left px-4 font-medium">Type</TableHead>
-            <TableHead className="text-left px-4 font-medium">Description</TableHead>
-            <TableHead className="text-right px-4 font-medium">Total</TableHead>
-            <TableHead className="text-right px-4 font-medium">Actions</TableHead>
+            <TableHead className="text-start px-4 font-medium">Date</TableHead>
+            <TableHead className="text-start px-4 font-medium">Type</TableHead>
+            <TableHead className="text-start px-4 font-medium">Description</TableHead>
+            <TableHead className="text-end px-4 font-medium">Total</TableHead>
+            <TableHead className="text-end px-4 font-medium">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <OptionalVouchersTableBodySection
@@ -63,7 +63,7 @@ export function OptionalVouchersContent({
               Total ({vouchers.length} voucher{vouchers.length !== 1 ? "s" : ""})
             </TableCell>
             <TableCell
-              className="px-4 py-2 text-right tabular-nums font-semibold"
+              className="px-4 py-2 text-end tabular-nums font-semibold"
               data-testid="text-optional-grand-total-footer"
             >
               {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}

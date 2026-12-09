@@ -106,7 +106,7 @@ export default function ChatbotSettings() {
               {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {chatStatus?.hasApiKey && (
                 <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
-                  <Check className="h-3 w-3 mr-1" />
+                  <Check className="h-3 w-3 me-1" />
                   API Key Configured
                 </Badge>
               )}
@@ -173,7 +173,7 @@ export default function ChatbotSettings() {
                       <TableRow>
                         <TableHead>Username</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Chatbot Access</TableHead>
+                        <TableHead className="text-end">Chatbot Access</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -185,7 +185,7 @@ export default function ChatbotSettings() {
                               {user.active ? "Active" : "Inactive"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <Switch
                               checked={user.chatbotEnabled || false}
                               onCheckedChange={(checked) =>

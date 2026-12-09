@@ -154,7 +154,7 @@ export function SupplierProformasTableRowSection({
         <NumericInput
           value={newLine.qty}
           onChange={(e) => setNewLine({ ...newLine, qty: e.target.value })}
-          className="h-8 text-xs w-16 text-right"
+          className="h-8 text-xs w-16 text-end"
           data-testid="input-new-qty"
         />
       </TableCell>
@@ -163,14 +163,14 @@ export function SupplierProformasTableRowSection({
           step="0.01"
           value={newLine.pricePerBale}
           onChange={(e) => setNewLine({ ...newLine, pricePerBale: e.target.value })}
-          className="h-8 text-xs w-20 text-right"
+          className="h-8 text-xs w-20 text-end"
           data-testid="input-new-price"
         />
       </TableCell>
-      <TableCell className="text-right font-mono">
+      <TableCell className="text-end font-mono">
         {calculateLineTotal(newLine.qty, newLine.pricePerBale).toFixed(2)}
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
           <Button
             aria-label="Save"

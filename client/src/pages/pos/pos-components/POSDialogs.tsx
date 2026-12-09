@@ -187,9 +187,9 @@ export function POSDialogs({
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b-2 border-black">
-                <th className="text-left py-2">{t("pos.pOSDialogs.itemDescription")}</th>
-                <th className="text-left py-2">CODE</th>
-                <th className="text-right py-2">QTY</th>
+                <th className="text-start py-2">{t("pos.pOSDialogs.itemDescription")}</th>
+                <th className="text-start py-2">CODE</th>
+                <th className="text-end py-2">QTY</th>
               </tr>
             </thead>
             <tbody>
@@ -197,16 +197,16 @@ export function POSDialogs({
                 <tr key={idx} className="border-b border-gray-300">
                   <td className="py-2 font-bold">{item.stockItemName}</td>
                   <td className="py-2">{item.stockItemCode}</td>
-                  <td className="py-2 text-right font-bold">{item.stock}</td>
+                  <td className="py-2 text-end font-bold">{item.stock}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-black">
-                <td colSpan={2} className="py-2 font-bold text-right">
+                <td colSpan={2} className="py-2 font-bold text-end">
                   {t("pos.pOSDialogs.totalUnits")}
                 </td>
-                <td className="py-2 text-right font-bold">
+                <td className="py-2 text-end font-bold">
                   {stockInventory.reduce((sum, item) => sum + (Number(item.stock) || 0), 0)}
                 </td>
               </tr>
@@ -236,7 +236,7 @@ function DraftListItem({
 
   return (
     <div className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 transition-colors">
-      <div className="flex-1 min-w-0 mr-4 cursor-pointer" {...activationProps(() => handleLoadDraft(draft.id))}>
+      <div className="flex-1 min-w-0 me-4 cursor-pointer" {...activationProps(() => handleLoadDraft(draft.id))}>
         {(() => {
           const count = parseInt(String(draft.item_count ?? draft.itemCount ?? 0), 10);
           const totalQty = parseFloat(String(draft.total_qty ?? draft.totalQty ?? 0));

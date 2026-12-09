@@ -93,7 +93,7 @@ export default function IntercompanyRequests() {
                   {/* Company flow */}
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <span>{req.fromCompanyName}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                     <span>{req.destCompanyName}</span>
                   </div>
                   <StatusBadge

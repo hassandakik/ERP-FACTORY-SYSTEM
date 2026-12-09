@@ -56,7 +56,7 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-hadi-unlink-rentals">
-        <Unlink className="mr-2 h-4 w-4" /> Unlink &amp; Keep History
+        <Unlink className="me-2 h-4 w-4" /> Unlink &amp; Keep History
       </Button>
       <Dialog open={open} onOpenChange={(value) => { if (!apply.isPending) setOpen(value); }}>
         <DialogContent className="max-w-2xl">
@@ -79,13 +79,13 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
               <p className="text-xs text-muted-foreground">Statement date: {plan.asOf}</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead><tr className="border-b"><th className="text-left">Rental</th><th className="text-right">Expected</th><th className="text-right">Paid</th><th className="text-right">Outstanding</th></tr></thead>
+                  <thead><tr className="border-b"><th className="text-start">Rental</th><th className="text-end">Expected</th><th className="text-end">Paid</th><th className="text-end">Outstanding</th></tr></thead>
                   <tbody>{plan.contracts.map((item) => (
                     <tr className="border-b" key={item.contractId}>
-                      <td className="py-2 pr-2"><div className="font-medium">{item.unitNumber}</div><div className="text-xs text-muted-foreground">{item.tenantName}</div></td>
-                      <td className="text-right tabular-nums">{formatUsd(Number(item.expected))}</td>
-                      <td className="text-right tabular-nums">{formatUsd(Number(item.paid))}</td>
-                      <td className="text-right tabular-nums">{formatUsd(Number(item.outstanding))}</td>
+                      <td className="py-2 pe-2"><div className="font-medium">{item.unitNumber}</div><div className="text-xs text-muted-foreground">{item.tenantName}</div></td>
+                      <td className="text-end tabular-nums">{formatUsd(Number(item.expected))}</td>
+                      <td className="text-end tabular-nums">{formatUsd(Number(item.paid))}</td>
+                      <td className="text-end tabular-nums">{formatUsd(Number(item.outstanding))}</td>
                     </tr>
                   ))}</tbody>
                 </table>

@@ -68,14 +68,14 @@ function SummaryCard({
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="text-xs py-1.5 px-3">Name</TableHead>
-                    <TableHead className="text-xs text-right py-1.5 px-3">{valueHeading}</TableHead>
+                    <TableHead className="text-xs text-end py-1.5 px-3">{valueHeading}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.map((c) => (
                     <TableRow key={c.barcode}>
                       <TableCell className="text-xs py-1.5 px-3">{c.itemName}</TableCell>
-                      <TableCell className={`text-right font-mono text-xs py-1.5 px-3 ${valueTone(c)}`}>
+                      <TableCell className={`text-end font-mono text-xs py-1.5 px-3 ${valueTone(c)}`}>
                         {valueText(c)}
                       </TableCell>
                     </TableRow>

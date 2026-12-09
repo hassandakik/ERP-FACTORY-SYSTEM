@@ -58,19 +58,19 @@ export default function FactoryAdvancesTab() {
         <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory advances and deductions">
           {showAdvances && (
             <TabsTrigger value="advances" data-testid="subtab-advances">
-              <Banknote className="h-4 w-4 mr-2" />
+              <Banknote className="h-4 w-4 me-2" />
               Advances
             </TabsTrigger>
           )}
           {showRepayments && (
             <TabsTrigger value="repayments" data-testid="subtab-repayments">
-              <RotateCcw className="h-4 w-4 mr-2" />
+              <RotateCcw className="h-4 w-4 me-2" />
               Repayments
             </TabsTrigger>
           )}
           {showDeductions && (
             <TabsTrigger value="deductions" data-testid="subtab-deductions">
-              <Scissors className="h-4 w-4 mr-2" />
+              <Scissors className="h-4 w-4 me-2" />
               Deductions
             </TabsTrigger>
           )}

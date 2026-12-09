@@ -31,11 +31,11 @@ export function FactoryTransportersFilterTable({
       <div className="overflow-x-auto">
         <table {...mobileCards.tableProps} className="w-full text-sm">
           <thead className="sticky top-0 z-30 bg-muted">
-            <tr className="border-b text-left text-muted-foreground">
+            <tr className="border-b text-start text-muted-foreground">
               {transporterFields.map((field) => (
                 <th
                   key={field}
-                  className={`px-4 py-3 font-medium ${transporterKinds[field] === "number" ? "text-right" : ""}`}
+                  className={`px-4 py-3 font-medium ${transporterKinds[field] === "number" ? "text-end" : ""}`}
                 >
                   {renderFilter(field, "desktop")}
                 </th>
@@ -59,14 +59,14 @@ export function FactoryTransportersFilterTable({
               >
                 <td className="px-4 py-3 font-medium">{t.name}</td>
                 <td className="px-4 py-3 text-muted-foreground">{t.phone || "—"}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{fmtUsd(t.totalCharged)}</td>
+                <td className="px-4 py-3 text-end tabular-nums">{fmtUsd(t.totalCharged)}</td>
                 <td
-                  className={`px-4 py-3 text-right tabular-nums ${t.totalPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                  className={`px-4 py-3 text-end tabular-nums ${t.totalPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
                 >
                   {fmtUsd(t.totalPaid)}
                 </td>
                 <td
-                  className={`px-4 py-3 text-right tabular-nums font-medium ${t.outstanding > 0 ? "text-red-600 dark:text-red-400" : t.outstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                  className={`px-4 py-3 text-end tabular-nums font-medium ${t.outstanding > 0 ? "text-red-600 dark:text-red-400" : t.outstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
                 >
                   {fmtUsd(t.outstanding)}
                 </td>

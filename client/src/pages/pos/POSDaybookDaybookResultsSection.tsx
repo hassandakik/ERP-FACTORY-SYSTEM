@@ -120,7 +120,7 @@ export function POSDaybookDaybookResultsSection({
           emptyAction={
             isPOS ? (
               <Button className="mt-3 rounded-xl shadow-sm" onClick={() => navigate("/pos")}>
-                <ShoppingCart className="mr-2 h-4 w-4" />
+                <ShoppingCart className="me-2 h-4 w-4" />
                 {t("pos.pOSDaybookDaybookResultsSection.newSale")}
               </Button>
             ) : undefined
@@ -140,7 +140,7 @@ export function POSDaybookDaybookResultsSection({
               <TableHead className="hidden sm:table-cell">
                 {isPhone ? "Location" : headerMenus.render("location", "desktop")}
               </TableHead>
-              <TableHead className="whitespace-nowrap text-right">
+              <TableHead className="whitespace-nowrap text-end">
                 {isPhone ? (
                   "Amount"
                 ) : (
@@ -155,7 +155,7 @@ export function POSDaybookDaybookResultsSection({
               <TableHead className={isPhone ? "hidden" : ""}>
                 {!isPhone && headerMenus.render("notes", "desktop")}
               </TableHead>
-              <TableHead className="text-right">{t("pos.pOSDaybookDaybookResultsSection.actions")}</TableHead>
+              <TableHead className="text-end">{t("pos.pOSDaybookDaybookResultsSection.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -199,7 +199,7 @@ export function POSDaybookDaybookResultsSection({
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{posDaybookLocation(voucher)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  <TableCell className="whitespace-nowrap text-end font-semibold tabular-nums">
                     {voucher.voucherType === "Sales" ? formatPosVoucherAmount(voucher, formatCashAmount) : "—"}
                   </TableCell>
                   <TableCell

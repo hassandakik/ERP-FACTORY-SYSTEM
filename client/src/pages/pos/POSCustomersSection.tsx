@@ -93,13 +93,13 @@ export function POSCustomersSection({
             <tr>
               <th>{mt("pos.pOSCustomersSection.date")}</th>
               <th>{mt("pos.pOSCustomersSection.description")}</th>
-              <th className="text-right" style={{ textAlign: "right" }}>
+              <th className="text-end" style={{ textAlign: "right" }}>
                 {mt("pos.pOSCustomersSection.debit")}
               </th>
-              <th className="text-right" style={{ textAlign: "right" }}>
+              <th className="text-end" style={{ textAlign: "right" }}>
                 {mt("pos.pOSCustomersSection.credit")}
               </th>
-              <th className="text-right" style={{ textAlign: "right" }}>
+              <th className="text-end" style={{ textAlign: "right" }}>
                 {mt("pos.pOSCustomersSection.balance2")}
               </th>
             </tr>

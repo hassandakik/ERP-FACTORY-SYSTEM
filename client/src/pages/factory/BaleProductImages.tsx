@@ -125,7 +125,7 @@ export default function BaleProductImages() {
     <div className="flex h-full min-h-0 min-w-0 flex-col md:flex-row" data-testid="bale-product-images-page">
       {/* ── Left: Product List ─────────────────────────────────── */}
       <div
-        className={`min-w-0 shrink-0 flex-col md:w-72 md:border-r ${showList ? "flex border-b md:border-b-0" : "hidden md:flex"}`}
+        className={`min-w-0 shrink-0 flex-col md:w-72 md:border-e ${showList ? "flex border-b md:border-b-0" : "hidden md:flex"}`}
       >
         <div className="border-b p-3 sm:p-4">
           <h2 className="mb-3 text-lg font-semibold" data-testid="text-product-list-title">
@@ -151,7 +151,7 @@ export default function BaleProductImages() {
               {filteredProducts.map((p) => (
                 <button
                   key={p.id}
-                  className={`w-full px-4 py-3 text-left transition-colors hover-elevate ${
+                  className={`w-full px-4 py-3 text-start transition-colors hover-elevate ${
                     selectedProduct?.id === p.id ? "bg-accent text-accent-foreground" : ""
                   }`}
                   onClick={() => {
@@ -181,7 +181,7 @@ export default function BaleProductImages() {
             {/* Mobile back button */}
             <div className="-mb-1 md:hidden sm:-mb-2">
               <Button variant="ghost" size="sm" onClick={() => setShowList(true)} data-testid="button-back-to-products">
-                <ChevronLeft className="h-4 w-4 mr-1" />
+                <ChevronLeft className="h-4 w-4 me-1 rtl:-scale-x-100" />
                 Back to Products
               </Button>
             </div>
@@ -200,9 +200,9 @@ export default function BaleProductImages() {
                 data-testid="button-upload-image"
               >
                 {uploadMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
                 ) : (
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4 me-2" />
                 )}
                 Upload Images
               </Button>

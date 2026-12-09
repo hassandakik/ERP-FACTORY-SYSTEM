@@ -70,7 +70,7 @@ export function RentalPaymentsExportMenu({
     options.push({
       id: "copy",
       label: fullHistory ? "Copy Full History" : "Copy Results",
-      icon: <Copy className="mr-2 h-4 w-4" aria-hidden="true" />,
+      icon: <Copy className="me-2 h-4 w-4" aria-hidden="true" />,
       disabled: !canCopy,
       testId: fullHistory ? "button-properties-copy-reconciled-history" : "button-properties-copy-payment-history",
       onSelect: onCopy,

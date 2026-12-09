@@ -163,7 +163,7 @@ export function DaybookTable({
         data-testid="button-daybook-load-more"
       >
         Show {Math.min(DAYBOOK_PAGE_SIZE, visibleRows.length - displayedRows.length)} more
-        <span className="ml-2 text-xs text-muted-foreground">
+        <span className="ms-2 text-xs text-muted-foreground">
           ({displayedRows.length} of {visibleRows.length})
         </span>
       </Button>
@@ -189,11 +189,11 @@ export function DaybookTable({
         <ErpListTable pageKey="daybook-detailed" scrollLabel="Detailed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-[calc(100dvh-220px)]">
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>
-              <TableHead className="sticky left-0 bg-muted z-10"><span className="flex items-center gap-1">{columnHeaders.date ?? "Date & Time"}</span></TableHead>
+              <TableHead className="sticky start-0 bg-muted z-10"><span className="flex items-center gap-1">{columnHeaders.date ?? "Date & Time"}</span></TableHead>
               <TableHead><span className="flex items-center gap-1">{columnHeaders.type ?? "Type"}</span></TableHead>
               <TableHead><span className="flex items-center gap-1">{columnHeaders.description ?? "Description"}</span></TableHead>
-              {!hideAmounts && <TableHead className="text-right"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? "Amount"}</span></TableHead>}
-              <TableHead className="text-right">Actions</TableHead>
+              {!hideAmounts && <TableHead className="text-end"><span className="flex items-center justify-end gap-1">{columnHeaders.amount ?? "Amount"}</span></TableHead>}
+              <TableHead className="text-end">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="text-foreground dark:[&_tr]:border-border/70 dark:[&_td]:border-border/70">

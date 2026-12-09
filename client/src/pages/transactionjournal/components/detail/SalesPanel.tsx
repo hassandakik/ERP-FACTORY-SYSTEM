@@ -51,7 +51,7 @@ export function SalesPanel({
                 <div className="text-sm font-mono mt-2">Balance: {fmt(entryBalances[cashEntry.id])}</div>
               )}
             </div>
-            <div className="sm:text-right">
+            <div className="sm:text-end">
               <p className="text-sm text-muted-foreground mb-1">Total Sales</p>
               <div className="text-xl md:text-2xl font-bold font-mono">{fmt(grandTotal)}</div>
             </div>
@@ -66,13 +66,13 @@ export function SalesPanel({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right w-16">Qty</TableHead>
-                <TableHead className="text-right w-24">Price</TableHead>
-                {hasCost && <TableHead className="text-right w-24">Cost</TableHead>}
-                <TableHead className="text-right w-28">Total</TableHead>
-                <TableHead className="text-right w-24">Profit</TableHead>
-                {hasHassans && <TableHead className="text-right w-28">Hassan's Price</TableHead>}
-                {hasHassans && <TableHead className="text-right w-28">Hassan's Profit</TableHead>}
+                <TableHead className="text-end w-16">Qty</TableHead>
+                <TableHead className="text-end w-24">Price</TableHead>
+                {hasCost && <TableHead className="text-end w-24">Cost</TableHead>}
+                <TableHead className="text-end w-28">Total</TableHead>
+                <TableHead className="text-end w-24">Profit</TableHead>
+                {hasHassans && <TableHead className="text-end w-28">Hassan's Price</TableHead>}
+                {hasHassans && <TableHead className="text-end w-28">Hassan's Profit</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -87,24 +87,24 @@ export function SalesPanel({
                         <div className="text-xs text-muted-foreground">{r.stockItemCode}</div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right text-sm font-mono py-2">{fmtNum(r.quantity)}</TableCell>
-                    <TableCell className="text-right text-sm font-mono py-2">{fmt(r.sellingPrice || r.rate)}</TableCell>
+                    <TableCell className="text-end text-sm font-mono py-2">{fmtNum(r.quantity)}</TableCell>
+                    <TableCell className="text-end text-sm font-mono py-2">{fmt(r.sellingPrice || r.rate)}</TableCell>
                     {hasCost && (
-                      <TableCell className="text-right text-sm font-mono py-2 text-muted-foreground">
+                      <TableCell className="text-end text-sm font-mono py-2 text-muted-foreground">
                         {fmt(r.costPrice)}
                       </TableCell>
                     )}
-                    <TableCell className="text-right text-sm font-mono py-2">
+                    <TableCell className="text-end text-sm font-mono py-2">
                       {fmt(r.totalSales || r.totalAmount)}
                     </TableCell>
-                    <TableCell className={`text-right text-sm font-mono py-2 ${signClass(profit)}`}>
+                    <TableCell className={`text-end text-sm font-mono py-2 ${signClass(profit)}`}>
                       {fmt(profit)}
                     </TableCell>
                     {hasHassans && (
-                      <TableCell className="text-right text-sm font-mono py-2">{fmt(r.hassansPrice)}</TableCell>
+                      <TableCell className="text-end text-sm font-mono py-2">{fmt(r.hassansPrice)}</TableCell>
                     )}
                     {hasHassans && (
-                      <TableCell className={`text-right text-sm font-mono py-2 ${signClass(hProfit)}`}>
+                      <TableCell className={`text-end text-sm font-mono py-2 ${signClass(hProfit)}`}>
                         {fmt(hProfit)}
                       </TableCell>
                     )}
@@ -113,11 +113,11 @@ export function SalesPanel({
               })}
               <TableRow className="font-bold bg-muted/50">
                 <TableCell colSpan={hasCost ? 4 : 3}>Total</TableCell>
-                <TableCell className="text-right font-mono">{fmt(grandTotal)}</TableCell>
-                <TableCell className={`text-right font-mono ${signClass(grandProfit)}`}>{fmt(grandProfit)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(grandTotal)}</TableCell>
+                <TableCell className={`text-end font-mono ${signClass(grandProfit)}`}>{fmt(grandProfit)}</TableCell>
                 {hasHassans && <TableCell />}
                 {hasHassans && (
-                  <TableCell className={`text-right font-mono ${signClass(grandHassansProfit)}`}>
+                  <TableCell className={`text-end font-mono ${signClass(grandHassansProfit)}`}>
                     {fmt(grandHassansProfit)}
                   </TableCell>
                 )}
@@ -143,7 +143,7 @@ export function SalesPanel({
                           <div className="text-xs text-muted-foreground">Balance: {fmt(entryBalances[e.id])}</div>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-mono">{fmt(amount)}</TableCell>
+                      <TableCell className="text-end font-mono">{fmt(amount)}</TableCell>
                     </TableRow>
                   );
                 })}

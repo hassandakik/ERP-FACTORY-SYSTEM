@@ -35,7 +35,7 @@ export function NewTransferItemsTable({
             step="any"
             value={item.quantity}
             onChange={(e) => onQuantity(idx, e.target.value)}
-            className="h-8 text-sm text-right font-mono"
+            className="h-8 text-sm text-end font-mono"
             placeholder="0"
             aria-label={t("pos.newTransferItemsTable.quantityFor", { stockItemName: String(item.stockItemName) })}
             data-testid={`input-qty-${item.stockItemId}`}

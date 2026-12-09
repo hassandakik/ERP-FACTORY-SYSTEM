@@ -41,8 +41,8 @@ export function FactoryEmployeeAdvancesTabSection({
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead className="text-xs h-9 font-semibold">Employee</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-right">Amount</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-right">Remaining</TableHead>
+            <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
+            <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
             <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>
             <TableHead className="text-xs h-9 w-24"></TableHead>
@@ -59,10 +59,10 @@ export function FactoryEmployeeAdvancesTabSection({
                   <Skeleton className="h-4 w-20" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-5 w-16 rounded-full" />
@@ -102,8 +102,8 @@ export function FactoryEmployeeAdvancesTabSection({
                   {adv.firstName} {adv.lastName}
                 </TableCell>
                 <TableCell className="py-3 text-sm text-muted-foreground">{adv.advanceDate}</TableCell>
-                <TableCell className="py-3 text-right font-mono text-sm">{fmtUsd(adv.amount)}</TableCell>
-                <TableCell className="py-3 text-right font-mono text-sm">
+                <TableCell className="py-3 text-end font-mono text-sm">{fmtUsd(adv.amount)}</TableCell>
+                <TableCell className="py-3 text-end font-mono text-sm">
                   {adv.fullyPaid ? (
                     <span className="text-muted-foreground/40">—</span>
                   ) : (
@@ -143,7 +143,7 @@ export function FactoryEmployeeAdvancesTabSection({
                           }}
                           data-testid={`button-repay-${adv.id}`}
                         >
-                          <RotateCcw className="h-3 w-3 mr-1" /> Repay
+                          <RotateCcw className="h-3 w-3 me-1" /> Repay
                         </Button>
                       )}
                       <Button

@@ -26,7 +26,7 @@ export function BatchPayrollAmounts({
       <TableCell className="text-center font-mono text-sm" data-testid={`text-absent-${payroll.id}`}>
         {days(payroll.absentDays)}
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="font-mono text-sm font-semibold">{formatUsd(payroll.productionBonus || "0", 2)}</div>
         {pendingBonus > 0 && (
           <button
@@ -39,22 +39,22 @@ export function BatchPayrollAmounts({
           </button>
         )}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">{formatUsd(payroll.otherBonuses || "0", 2)}</TableCell>
-      <TableCell className="text-right font-mono text-sm" data-testid={`text-deductions-${payroll.id}`}>
+      <TableCell className="text-end font-mono text-sm">{formatUsd(payroll.otherBonuses || "0", 2)}</TableCell>
+      <TableCell className="text-end font-mono text-sm" data-testid={`text-deductions-${payroll.id}`}>
         {parseFloat(payroll.deductions || "0") > 0 ? (
           <span className="text-destructive">-${fmt(payroll.deductions)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm" data-testid={`text-advances-${payroll.id}`}>
+      <TableCell className="text-end font-mono text-sm" data-testid={`text-advances-${payroll.id}`}>
         {parseFloat(payroll.advances || "0") > 0 ? (
           <span className="text-amber-600 dark:text-amber-400">-${fmt(payroll.advances)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-right font-mono text-sm font-semibold">{formatUsd(payroll.netSalary, 2)}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-semibold">{formatUsd(payroll.netSalary, 2)}</TableCell>
     </>
   );
 }

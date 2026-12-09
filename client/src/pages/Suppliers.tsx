@@ -69,7 +69,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           onClick={() => navigate("/properties/master-data?entity=supplier")}
           data-testid="button-properties-add-supplier"
         >
-          <Plus className="h-4 w-4 mr-2" /> {tradingCopy.addSupplier}
+          <Plus className="h-4 w-4 me-2" /> {tradingCopy.addSupplier}
         </Button>
       )}
       <RowsExportMenu
@@ -134,7 +134,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
             onClick={() => setFilter("hideZeroBalance", !hideZeroBalance)}
             data-testid="button-toggle-zero-balance"
           >
-            {hideZeroBalance ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
+            {hideZeroBalance ? <EyeOff className="h-4 w-4 me-2" /> : <Eye className="h-4 w-4 me-2" />}
             {hideZeroBalance ? "Hide Zero" : "Show All"}
           </Button>
         }

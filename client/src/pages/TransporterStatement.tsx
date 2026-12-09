@@ -120,7 +120,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
             )}
           </ErpMobileFilters>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
             {m.selectedAccountId && (
               <>
                 {!m.isViewer && (
@@ -130,7 +130,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                     disabled={m.reallocateMutation.isPending}
                     data-testid="btn-reallocate"
                   >
-                    <RefreshCw className={cn("h-4 w-4 mr-2", m.reallocateMutation.isPending && "animate-spin")} />
+                    <RefreshCw className={cn("h-4 w-4 me-2", m.reallocateMutation.isPending && "animate-spin")} />
                     {m.reallocateMutation.isPending ? "Running…" : "Reallocate"}
                   </Button>
                 )}
@@ -141,7 +141,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                     disabled={m.waSending || !m.statement}
                     data-testid="btn-send-whatsapp"
                   >
-                    <MessageCircle className={cn("h-4 w-4 mr-2", m.waSending && "animate-pulse")} />
+                    <MessageCircle className={cn("h-4 w-4 me-2", m.waSending && "animate-pulse")} />
                     {m.waSending ? "Sending…" : "Send WhatsApp"}
                   </Button>
                 )}
@@ -187,8 +187,8 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                 )}
               >
                 {fmtNum(m.statement.closingBalance)}
-                {m.closingBal > 0 && <span className="ml-1 text-xs">Cr</span>}
-                {m.closingBal < 0 && <span className="ml-1 text-xs">Dr</span>}
+                {m.closingBal > 0 && <span className="ms-1 text-xs">Cr</span>}
+                {m.closingBal < 0 && <span className="ms-1 text-xs">Dr</span>}
               </span>
             </div>
             {m.stats.overdueCount > 0 && (

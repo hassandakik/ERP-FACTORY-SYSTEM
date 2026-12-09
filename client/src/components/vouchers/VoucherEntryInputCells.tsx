@@ -35,7 +35,7 @@ export function VoucherAmountInputCell({
               {...field}
               step="0.01"
               placeholder="0.00"
-              className="font-mono tabular-nums text-right h-8"
+              className="font-mono tabular-nums text-end h-8"
               aria-label={`Amount, line ${index + 1}`}
               data-testid={`input-amount-${index}`}
               onKeyDown={(event) => onKeyDown(event, index)}

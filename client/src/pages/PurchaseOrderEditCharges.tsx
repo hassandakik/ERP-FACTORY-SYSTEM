@@ -74,7 +74,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={freight}
             onChange={(event) => setFreight(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-freight"
           />
           {linkedMode&&<p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Parent freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — original payer retained.":"Linked freight payer is protected."}</p>}
@@ -147,7 +147,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={surcharge}
             onChange={(event) => setSurcharge(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-surcharge"
           />
         </div>
@@ -158,7 +158,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={fumigation}
             onChange={(event) => setFumigation(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-fumigation"
           />
         </div>
@@ -169,7 +169,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={documentCharges}
             onChange={(event) => setDocumentCharges(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-document-charges"
           />
         </div>
@@ -180,7 +180,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={discount}
             onChange={(event) => setDiscount(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-discount"
           />
         </div>
@@ -191,7 +191,7 @@ export function PurchaseOrderEditCharges({
             step="0.01"
             value={otherCharges}
             onChange={(event) => setOtherCharges(event.target.value)}
-            className="text-right"
+            className="text-end"
             data-testid="input-other-charges"
           />
         </div>

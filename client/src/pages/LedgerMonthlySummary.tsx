@@ -143,21 +143,21 @@ export default function LedgerMonthlySummary() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Service month</TableHead>
-                          <TableHead className="text-right">Allocated rent expense</TableHead>
+                          <TableHead className="text-end">Allocated rent expense</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {data.rentServiceMonthPreview.months.map((m) => (
                           <TableRow key={m.month}>
                             <TableCell>{m.monthName}</TableCell>
-                            <TableCell className={`text-right font-mono font-semibold ${drCrClass("Dr")}`}>
+                            <TableCell className={`text-end font-mono font-semibold ${drCrClass("Dr")}`}>
                               {formatAmount(m.amount)} Dr
                             </TableCell>
                           </TableRow>
                         ))}
                         <TableRow className="bg-muted/40 font-bold">
                           <TableCell>Total allocated</TableCell>
-                          <TableCell className={`text-right font-mono ${drCrClass("Dr")}`}>
+                          <TableCell className={`text-end font-mono ${drCrClass("Dr")}`}>
                             {formatAmount(data.rentServiceMonthPreview.total)} Dr
                           </TableCell>
                         </TableRow>

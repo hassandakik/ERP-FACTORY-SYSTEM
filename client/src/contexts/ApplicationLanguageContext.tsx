@@ -14,6 +14,7 @@ import {
 import { sessionKeys } from "@/lib/queryKeys";
 import { setFormatSettings } from "@/lib/format/formatSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { DirectionProvider } from "@radix-ui/react-direction";
 import {
   APPLICATION_LANGUAGE_COOKIE,
   APPLICATION_LANGUAGE_EVENT,
@@ -196,16 +197,20 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
     [language, preferenceMutation.isPending, setLanguage, translationReady]
   );
 
+  // Radix primitives (menus, tabs, sliders, scroll areas) read the reading
+  // direction from here for keyboard navigation and placement.
   return (
-    <ApplicationLanguageContext.Provider value={value}>
-      {language !== "en" && translationReady ? (
-        <Suspense fallback={null}>
-          <LazyApplicationInterfaceTranslator language={language} />
-        </Suspense>
-      ) : null}
-      <LiveRegion data-testid="application-language-announcement">{announcement}</LiveRegion>
-      {children}
-    </ApplicationLanguageContext.Provider>
+    <DirectionProvider dir={value.direction}>
+      <ApplicationLanguageContext.Provider value={value}>
+        {language !== "en" && translationReady ? (
+          <Suspense fallback={null}>
+            <LazyApplicationInterfaceTranslator language={language} />
+          </Suspense>
+        ) : null}
+        <LiveRegion data-testid="application-language-announcement">{announcement}</LiveRegion>
+        {children}
+      </ApplicationLanguageContext.Provider>
+    </DirectionProvider>
   );
 }
 

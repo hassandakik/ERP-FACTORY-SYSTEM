@@ -80,7 +80,7 @@ export default function FactoryWorkerBonusesTab() {
           />
           {recordChanges.canCreate("POST", "/api/factory/worker-bonuses") && (
             <Button onClick={() => setAddOpen(true)} data-testid="button-add-worker-bonus">
-              <Plus className="h-4 w-4 mr-2" /> Add Bonus
+              <Plus className="h-4 w-4 me-2" /> Add Bonus
             </Button>
           )}
         </div>
@@ -166,7 +166,7 @@ export default function FactoryWorkerBonusesTab() {
               disabled={payMutation.isPending || !payForm.cashAccountId}
               data-testid="button-confirm-pay-bonus"
             >
-              {payMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {payMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Mark Paid
             </Button>
           </DialogFooter>
@@ -196,7 +196,7 @@ export default function FactoryWorkerBonusesTab() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete-worker-bonus"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Delete
             </Button>
           </DialogFooter>

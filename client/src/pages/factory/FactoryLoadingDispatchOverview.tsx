@@ -139,7 +139,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
           </div>
         </div>
         <Button onClick={compare} variant="outline" data-testid="dispatch-review-verification">
-          <ClipboardCheck className="mr-2 h-4 w-4" /> Review final comparison
+          <ClipboardCheck className="me-2 h-4 w-4" /> Review final comparison
         </Button>
       </div>
 
@@ -150,7 +150,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
             onClick={() => setAdvancedOpen(!advancedOpen)}
             aria-expanded={advancedOpen}
             data-testid="dispatch-toggle-advanced"
-            className="flex w-full items-center justify-between gap-2 p-4 text-left text-sm font-medium hover:bg-muted/30"
+            className="flex w-full items-center justify-between gap-2 p-4 text-start text-sm font-medium hover:bg-muted/30"
           >
             <span>Advanced reports, PO exports & activity history</span>
             <ChevronDown className={"h-4 w-4 transition-transform " + (advancedOpen ? "rotate-180" : "")} />

@@ -25,11 +25,11 @@ export function ImportTransferPreviewTable({
         <Table>
           <TableHeader className="sticky top-0 z-20 bg-background">
             <TableRow>
-              <TableHead className="sticky left-0 bg-muted z-10">Source Location</TableHead>
+              <TableHead className="sticky start-0 bg-muted z-10">Source Location</TableHead>
               <TableHead>Barcode</TableHead>
               <TableHead>Item Name</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Available</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Available</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -43,13 +43,13 @@ export function ImportTransferPreviewTable({
                   className={hasError ? "bg-destructive/10" : ""}
                   data-testid={`import-preview-row-${index}`}
                 >
-                  <TableCell className="sticky left-0 bg-background z-10">{item.sourceLocation || "-"}</TableCell>
+                  <TableCell className="sticky start-0 bg-background z-10">{item.sourceLocation || "-"}</TableCell>
                   <TableCell className="font-mono">{item.barcode}</TableCell>
                   <TableCell>
                     {validation?.stockItemName || <span className="text-muted-foreground italic">Unknown</span>}
                   </TableCell>
-                  <TableCell className="text-right">{item.quantity}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">{item.quantity}</TableCell>
+                  <TableCell className="text-end">
                     {validation?.currentStock !== undefined ? formatNumber(validation.currentStock) : "-"}
                   </TableCell>
                   <TableCell>

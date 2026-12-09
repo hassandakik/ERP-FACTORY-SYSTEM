@@ -148,7 +148,7 @@ export function UnifiedAccountingBudgetBridge({
                   <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
                 </div>
                 <div className="overflow-x-auto">
-                  <p className="text-left text-xs text-muted-foreground pb-2">
+                  <p className="text-start text-xs text-muted-foreground pb-2">
                     Cost-center allocation, not a reconciliation of all company GL expenses
                   </p>
                   <DataTable

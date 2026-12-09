@@ -87,7 +87,7 @@ export default function FactoryInvoiceLoadingScan() {
       <div className="flex flex-col items-center justify-center h-full p-6 gap-3">
         <p className="text-destructive font-medium">{msg}</p>
         <Button variant="outline" onClick={() => navigate(`/factory/sales/invoices/${invoiceId}`)}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
           Back to Invoice
         </Button>
       </div>
@@ -199,7 +199,7 @@ export default function FactoryInvoiceLoadingScan() {
                 disabled={createRemainingProformaMutation.isPending}
                 data-testid="button-create-remaining-proforma"
               >
-                <FilePlus className="h-4 w-4 mr-1" />
+                <FilePlus className="h-4 w-4 me-1" />
                 {createRemainingProformaMutation.isPending ? "Creating…" : "Create Proforma for Remaining"}
               </Button>
             </CardContent>
@@ -223,7 +223,7 @@ export default function FactoryInvoiceLoadingScan() {
           action={
             !isFullyLoaded ? (
               <Button onClick={() => setShowStartForm(true)} data-testid="button-show-start-form-empty">
-                <Play className="h-4 w-4 mr-1" />
+                <Play className="h-4 w-4 me-1" />
                 Start Loading
               </Button>
             ) : undefined

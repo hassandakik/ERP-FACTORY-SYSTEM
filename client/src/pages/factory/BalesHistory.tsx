@@ -230,7 +230,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
                 onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
                 Prev
               </Button>
               <Button
@@ -240,7 +240,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
                 disabled={currentPage >= serverTotalPages}
               >
                 Next
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
               </Button>
             </div>
           </div>

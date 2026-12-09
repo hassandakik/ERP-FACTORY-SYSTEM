@@ -63,7 +63,7 @@ export function BaleProductsGroupedTable({
                   {expandedGroups.has(group._key) ? (
                     <ChevronDown className="h-4 w-4" />
                   ) : (
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                   )}
                 </TableCell>
                 <TableCell className="font-mono font-medium">{group.articleCode || "-"}</TableCell>
@@ -75,7 +75,7 @@ export function BaleProductsGroupedTable({
                 <TableCell></TableCell>
                 {!hideAvgRate && <TableCell></TableCell>}
                 {!hideSellingPriceBP && <TableCell></TableCell>}
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   <Badge variant="secondary">{group.count}</Badge>
                 </TableCell>
                 <TableCell></TableCell>
@@ -97,7 +97,7 @@ export function BaleProductsGroupedTable({
                         />
                       </TableCell>
                       <TableCell></TableCell>
-                      <TableCell className="font-mono text-muted-foreground text-sm pl-8">
+                      <TableCell className="font-mono text-muted-foreground text-sm ps-8">
                         {product.articleCode || "-"}
                       </TableCell>
                       <TableCell className="text-sm">{mhd.nameFor(product.articleCode, product.name)}</TableCell>
@@ -105,18 +105,18 @@ export function BaleProductsGroupedTable({
                         {product.categoryId ? categoryMap.get(product.categoryId) || "-" : "-"}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{product.source || "—"}</TableCell>
-                      <TableCell className="text-right text-sm text-muted-foreground">
+                      <TableCell className="text-end text-sm text-muted-foreground">
                         {product.weightPerBaleKg ? `${product.weightPerBaleKg} kg` : "-"}
                       </TableCell>
                       {!hideAvgRate && (
-                        <TableCell className="text-right text-sm font-mono text-muted-foreground">
+                        <TableCell className="text-end text-sm font-mono text-muted-foreground">
                           {product.productionPrice && parseFloat(product.productionPrice) > 0
                             ? parseFloat(product.productionPrice).toLocaleString()
                             : "—"}
                         </TableCell>
                       )}
                       {!hideSellingPriceBP && (
-                        <TableCell className="text-right text-sm font-mono text-muted-foreground">
+                        <TableCell className="text-end text-sm font-mono text-muted-foreground">
                           {product.sellingPrice && parseFloat(product.sellingPrice) > 0
                             ? parseFloat(product.sellingPrice).toLocaleString()
                             : "—"}

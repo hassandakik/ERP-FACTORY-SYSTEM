@@ -85,7 +85,7 @@ export function PosCheckoutStrip({
             label={t("pos.modern.location")}
             testId="select-admin-location"
             className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : posAssignedLocations.length > 1 ? (
           <PosLocationSelect
@@ -96,7 +96,7 @@ export function PosCheckoutStrip({
             label={t("pos.modern.location")}
             testId="select-pos-location-strip"
             className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : (
           <div className="flex items-center gap-1.5 h-9 px-3 rounded-md border border-input bg-muted/30 text-sm">
@@ -210,7 +210,7 @@ export function PosCheckoutStrip({
                       }}
                     >
                       <Check
-                        className={`mr-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
+                        className={`me-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
                       />
                       {acc.name}
                     </CommandItem>

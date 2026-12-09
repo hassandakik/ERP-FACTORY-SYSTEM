@@ -120,7 +120,7 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
             data-testid={`button-set-priority-${load.id}`}
             title={load.proformaIdUsed ? tr("addToQueue") : tr("linkProformaFirst")}
           >
-            <Palette className="h-4 w-4 mr-1.5" />
+            <Palette className="h-4 w-4 me-1.5" />
             {canManagePriority ? tr("setPriority") : tr("setColor")}
           </Button>
         )}
@@ -216,7 +216,7 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
                   disabled={busy}
                   data-testid={`button-remove-priority-${load.id}`}
                 >
-                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  <Trash2 className="h-4 w-4 me-1.5" />
                   {tr("removePriority")}
                 </Button>
               )}

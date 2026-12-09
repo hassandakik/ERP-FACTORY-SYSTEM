@@ -40,7 +40,7 @@ export default function MergeBaleProducts() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/factory/settings")} {...BACK_BUTTON}>
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div>
           <PageHeader title="Merge Bale Products" icon={<ArrowLeftRight className="h-5 w-5" />} />
@@ -108,7 +108,7 @@ export default function MergeBaleProducts() {
                 <div key={p.id} className="rounded-md border p-2 flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <span className="font-medium">{p.name}</span>
-                    <span className="text-muted-foreground text-xs ml-2">
+                    <span className="text-muted-foreground text-xs ms-2">
                       {p.code}
                       {p.articleCode ? ` · ${p.articleCode}` : ""}
                     </span>
@@ -142,12 +142,12 @@ export default function MergeBaleProducts() {
             >
               {mergeMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Merging...
                 </>
               ) : (
                 <>
-                  <ArrowLeftRight className="h-4 w-4 mr-2" />
+                  <ArrowLeftRight className="h-4 w-4 me-2" />
                   Confirm Merge
                 </>
               )}
@@ -212,13 +212,13 @@ export default function MergeBaleProducts() {
                     />
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium">{p.name}</span>
-                      {!p.active && <span className="ml-1.5 text-xs text-muted-foreground">(inactive)</span>}
+                      {!p.active && <span className="ms-1.5 text-xs text-muted-foreground">(inactive)</span>}
                       <div className="text-xs text-muted-foreground">
                         {p.code}
                         {p.articleCode ? ` · ${p.articleCode}` : ""}
                       </div>
                     </div>
-                    <div className="text-right shrink-0 text-xs text-muted-foreground">
+                    <div className="text-end shrink-0 text-xs text-muted-foreground">
                       <div>{p.inStockBales || 0} in stock</div>
                       <div>{p.totalBales || 0} total</div>
                     </div>
@@ -240,7 +240,7 @@ export default function MergeBaleProducts() {
                   <button
                     key={p.id}
                     className={cn(
-                      "w-full flex items-center gap-3 rounded-md border px-3 py-2 text-left text-sm",
+                      "w-full flex items-center gap-3 rounded-md border px-3 py-2 text-start text-sm",
                       isTarget ? "border-primary bg-primary/5" : "hover-elevate"
                     )}
                     onClick={() => setTargetId(p.id)}
@@ -254,13 +254,13 @@ export default function MergeBaleProducts() {
                     />
                     <div className="flex-1 min-w-0">
                       <span className="font-medium">{p.name}</span>
-                      {!p.active && <span className="ml-1.5 text-xs text-muted-foreground">(inactive)</span>}
+                      {!p.active && <span className="ms-1.5 text-xs text-muted-foreground">(inactive)</span>}
                       <div className="text-xs text-muted-foreground">
                         {p.code}
                         {p.articleCode ? ` · ${p.articleCode}` : ""}
                       </div>
                     </div>
-                    <div className="text-right shrink-0 text-xs text-muted-foreground">
+                    <div className="text-end shrink-0 text-xs text-muted-foreground">
                       <div>{p.inStockBales || 0} in stock</div>
                       <div>{p.totalBales || 0} total</div>
                     </div>

@@ -55,11 +55,11 @@ export default function FactoryEmployeeWithdrawalsTab() {
         {recordChanges.allowed && (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setSingleOpen(true)} data-testid="button-withdraw-single">
-              <ArrowDownCircle className="h-4 w-4 mr-2" />
+              <ArrowDownCircle className="h-4 w-4 me-2" />
               Withdraw (Single)
             </Button>
             <Button onClick={() => setBulkOpen(true)} data-testid="button-withdraw-bulk">
-              <Users className="h-4 w-4 mr-2" />
+              <Users className="h-4 w-4 me-2" />
               Withdraw All (Bulk)
             </Button>
           </div>
@@ -85,7 +85,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                   <TableRow>
                     <TableHead>Employee</TableHead>
                     <TableHead>Code</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead className="text-end">Balance</TableHead>
                     <TableHead />
                   </TableRow>
                 </TableHeader>
@@ -98,9 +98,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                           {emp.firstName} {emp.lastName}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{emp.code || "—"}</TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${bal < 0 ? "text-red-600 dark:text-red-400" : ""}`}
-                        >
+                        <TableCell className={`text-end font-mono ${bal < 0 ? "text-red-600 dark:text-red-400" : ""}`}>
                           {fmt(emp.currentBalance)}
                         </TableCell>
                         <TableCell>
@@ -114,7 +112,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                               }}
                               data-testid={`button-withdraw-${emp.id}`}
                             >
-                              <ArrowDownCircle className="h-3 w-3 mr-1" /> Withdraw
+                              <ArrowDownCircle className="h-3 w-3 me-1" /> Withdraw
                             </Button>
                           )}
                         </TableCell>
@@ -149,7 +147,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                             setSingleOpen(true);
                           }}
                         >
-                          <ArrowDownCircle className="h-3 w-3 mr-1" /> Withdraw
+                          <ArrowDownCircle className="h-3 w-3 me-1" /> Withdraw
                         </Button>
                       )}
                     </CardContent>
@@ -236,7 +234,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    className="w-28 text-right"
+                    className="w-28 text-end"
                     value={bulkAmounts[emp.id] || ""}
                     onChange={(e) => setBulkAmounts((p) => ({ ...p, [emp.id]: e.target.value }))}
                     data-testid={`input-bulk-amount-${emp.id}`}
@@ -254,7 +252,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
               disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
               data-testid="button-confirm-bulk-withdraw"
             >
-              {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               Record {fmt(bulkTotal)} Withdrawal
             </Button>
           </DialogFooter>

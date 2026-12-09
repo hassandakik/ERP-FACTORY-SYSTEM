@@ -121,7 +121,7 @@ export default function FactoryMixOptimizer() {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <Label className="text-base font-semibold">Available Materials</Label>
               <Button onClick={addMaterial} size="sm" data-testid="button-add-material">
-                <Plus className="mr-1 h-4 w-4" />
+                <Plus className="me-1 h-4 w-4" />
                 Add Material
               </Button>
             </div>
@@ -129,7 +129,7 @@ export default function FactoryMixOptimizer() {
             {suppliersQuery.isLoading ? (
               <div className="flex items-center justify-center py-8" data-testid="loading-suppliers">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                <span className="ml-2 text-muted-foreground">Loading suppliers...</span>
+                <span className="ms-2 text-muted-foreground">Loading suppliers...</span>
               </div>
             ) : (
               <div className="space-y-3">
@@ -198,7 +198,7 @@ export default function FactoryMixOptimizer() {
             title={recordChanges.reason ?? undefined}
             data-testid="button-optimize"
           >
-            {optimizeMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {optimizeMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             Optimize
           </Button>
         </CardContent>
@@ -207,7 +207,7 @@ export default function FactoryMixOptimizer() {
       {optimizeMutation.isPending && (
         <div className="flex items-center justify-center py-12" data-testid="loading-spinner">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <span className="ml-2 text-muted-foreground">Calculating optimal mix...</span>
+          <span className="ms-2 text-muted-foreground">Calculating optimal mix...</span>
         </div>
       )}
 

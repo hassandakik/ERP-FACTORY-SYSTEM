@@ -91,12 +91,12 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 <span className="hidden sm:inline">{columnHeaders.render("item", "desktop")}</span>
               </TableHead>
               {showCostPrice && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-32">
+                <TableHead className="text-xs text-end hidden sm:table-cell w-32">
                   {t("pos.priceListTable.costPrice")}
                 </TableHead>
               )}
               {showCostPrice && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-32">
+                <TableHead className="text-xs text-end hidden sm:table-cell w-32">
                   {t("pos.priceListTable.offloadingCost")}
                 </TableHead>
               )}
@@ -104,13 +104,13 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
               {/* All-mode: one column per visible master */}
               {isAllMode &&
                 model.visibleMasters.map((m) => (
-                  <TableHead key={m.id} className="text-xs text-right w-40">
+                  <TableHead key={m.id} className="text-xs text-end w-40">
                     {m.name}
                   </TableHead>
                 ))}
 
               {isAllMode && (
-                <TableHead className="text-xs text-right w-32">
+                <TableHead className="text-xs text-end w-32">
                   <span className="sm:hidden">{t("pos.priceListTable.totalQty")}</span>
                   <span className="hidden sm:inline">{columnHeaders.render("quantity", "desktop")}</span>
                 </TableHead>
@@ -118,22 +118,20 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
               {/* Actual sales history for the selected location and date range. */}
               {!isAllMode && (
-                <TableHead className="text-xs text-right w-32">{t("pos.priceListTable.highestPriceSold")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("pos.priceListTable.highestPriceSold")}</TableHead>
               )}
               {!isAllMode && (
-                <TableHead className="text-xs text-right w-32">{t("pos.priceListTable.lowestPriceSold")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("pos.priceListTable.lowestPriceSold")}</TableHead>
               )}
-              {!isAllMode && (
-                <TableHead className="text-xs text-right w-28">{t("pos.priceListTable.qtySold")}</TableHead>
-              )}
+              {!isAllMode && <TableHead className="text-xs text-end w-28">{t("pos.priceListTable.qtySold")}</TableHead>}
 
               {/* Single-location mode: one editable Selling Price column */}
               {!isAllMode && (
-                <TableHead className="text-xs text-right w-48">{t("pos.priceListTable.sellingPrice")}</TableHead>
+                <TableHead className="text-xs text-end w-48">{t("pos.priceListTable.sellingPrice")}</TableHead>
               )}
 
               {!isAllMode && (
-                <TableHead className="text-xs text-right hidden sm:table-cell w-28">
+                <TableHead className="text-xs text-end hidden sm:table-cell w-28">
                   {columnHeaders.render("quantity", "desktop")}
                 </TableHead>
               )}
@@ -153,7 +151,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                   <button
                     type="button"
                     onClick={() => openItemHistory(item.stockItemId, item.name)}
-                    className="font-medium text-left text-primary hover:underline cursor-pointer"
+                    className="font-medium text-start text-primary hover:underline cursor-pointer"
                     data-testid={`link-price-history-${item.stockItemId}`}
                     title={t("pos.priceListTable.viewStockMovementHistory")}
                   >
@@ -163,7 +161,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
                 {showCostPrice && (
                   <TableCell
-                    className="text-right hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
+                    className="text-end hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
                     data-testid={`text-cost-${item.stockItemId}`}
                   >
                     {item.costPrice && parseFloat(item.costPrice) > 0 ? formatAmount(parseFloat(item.costPrice)) : "—"}
@@ -171,7 +169,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 )}
                 {showCostPrice && (
                   <TableCell
-                    className="text-right hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
+                    className="text-end hidden sm:table-cell text-sm tabular-nums text-muted-foreground"
                     data-testid={`text-offloading-cost-${item.stockItemId}`}
                   >
                     {(() => {
@@ -186,7 +184,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
                 {isAllMode && (
                   <TableCell
-                    className="text-right text-sm text-muted-foreground tabular-nums"
+                    className="text-end text-sm text-muted-foreground tabular-nums"
                     data-testid={`text-total-qty-${item.stockItemId}`}
                   >
                     {formatQty(item.totalQuantity ?? "0")}
@@ -196,7 +194,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 {/* Read-only historical prices and quantity, before the current editable price. */}
                 {!isAllMode && (
                   <TableCell
-                    className="text-right text-sm tabular-nums"
+                    className="text-end text-sm tabular-nums"
                     data-testid={`text-highest-sold-${item.stockItemId}`}
                   >
                     {item.highestPriceSold == null ? "—" : formatAmount(Number(item.highestPriceSold))}
@@ -204,7 +202,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 )}
                 {!isAllMode && (
                   <TableCell
-                    className="text-right text-sm tabular-nums"
+                    className="text-end text-sm tabular-nums"
                     data-testid={`text-lowest-sold-${item.stockItemId}`}
                   >
                     {item.lowestPriceSold == null ? "—" : formatAmount(Number(item.lowestPriceSold))}
@@ -212,7 +210,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                 )}
                 {!isAllMode && (
                   <TableCell
-                    className="text-right text-sm tabular-nums"
+                    className="text-end text-sm tabular-nums"
                     data-testid={`text-qty-sold-${item.stockItemId}`}
                   >
                     {formatQty(item.qtySold ?? "0")}
@@ -224,7 +222,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
                 {!isAllMode && (
                   <TableCell
-                    className="text-right hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
+                    className="text-end hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
                     data-testid={`text-qty-${item.stockItemId}`}
                   >
                     {formatQty(item.quantity)}
@@ -243,10 +241,10 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
         </Table>
       </div>
 
-      <p className="text-xs text-muted-foreground text-right mt-2" data-testid="text-item-count">
+      <p className="text-xs text-muted-foreground text-end mt-2" data-testid="text-item-count">
         {tNode("pos.priceListTable.showingOfItems", { count: filteredItems.length, count2: locationPricedList.length })}
         {canEdit && (
-          <span className="ml-1">
+          <span className="ms-1">
             {t("pos.priceListTable.clickAnyPriceToEditIt")}
             {isAllMode && masters.length > 0 ? " (cascades to followers)" : ""}
           </span>

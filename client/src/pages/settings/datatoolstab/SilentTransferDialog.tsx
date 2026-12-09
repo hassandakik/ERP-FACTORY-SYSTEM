@@ -129,7 +129,7 @@ export function SilentTransferDialog({ model }: Props) {
                   onClick={downloadTemplate}
                   data-testid="button-silent-transfer-template"
                 >
-                  <Download className="h-4 w-4 mr-1" />
+                  <Download className="h-4 w-4 me-1" />
                   Download Template
                 </Button>
               </div>
@@ -192,7 +192,7 @@ export function SilentTransferDialog({ model }: Props) {
               >
                 {isSilentParsing ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     Validating...
                   </>
                 ) : (

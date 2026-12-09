@@ -141,8 +141,8 @@ export function FactoryDispatchBatchDetailBody({
               <CardTitle className="text-sm flex items-center gap-1.5">
                 <Truck className="w-4 h-4" /> Truck Rides
                 {view.canChangeBatch && (
-                  <Button size="sm" variant="outline" className="ml-auto" onClick={() => bd.setAddRideOpen(true)}>
-                    <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                  <Button size="sm" variant="outline" className="ms-auto" onClick={() => bd.setAddRideOpen(true)}>
+                    <Plus className="w-3.5 h-3.5 me-1" /> Add
                   </Button>
                 )}
               </CardTitle>
@@ -156,7 +156,7 @@ export function FactoryDispatchBatchDetailBody({
                   action={
                     view.canChangeBatch ? (
                       <Button size="sm" variant="outline" onClick={() => bd.setAddRideOpen(true)}>
-                        <Plus className="w-4 h-4 mr-1" /> Add first ride
+                        <Plus className="w-4 h-4 me-1" /> Add first ride
                       </Button>
                     ) : undefined
                   }
@@ -204,7 +204,7 @@ export function FactoryDispatchBatchDetailBody({
                               onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
                               data-testid={`button-open-scanner-${ride.id}`}
                             >
-                              <ScanLine className="w-3.5 h-3.5 mr-1" /> Scan
+                              <ScanLine className="w-3.5 h-3.5 me-1" /> Scan
                             </Button>
                           )}
                           {ride.status === "DISPATCHED" && view.canChangeBatch && (
@@ -217,7 +217,7 @@ export function FactoryDispatchBatchDetailBody({
                               }}
                               data-testid={`button-reopen-ride-${ride.id}`}
                             >
-                              <RotateCcw className="w-3.5 h-3.5 mr-1" /> Reopen
+                              <RotateCcw className="w-3.5 h-3.5 me-1" /> Reopen
                             </Button>
                           )}
                           {ride.status === "DISPATCHED" && (
@@ -227,7 +227,7 @@ export function FactoryDispatchBatchDetailBody({
                               onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
                               data-testid={`button-view-scan-${ride.id}`}
                             >
-                              <Eye className="w-3.5 h-3.5 mr-1" /> View
+                              <Eye className="w-3.5 h-3.5 me-1" /> View
                             </Button>
                           )}
                         </div>

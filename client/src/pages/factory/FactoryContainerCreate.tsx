@@ -47,7 +47,7 @@ export default function FactoryContainerCreate() {
     <div className={`mx-auto max-w-2xl space-y-6 ${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:p-6`}>
       <div className="flex items-center gap-3">
         <Button {...BACK_BUTTON} onClick={() => navigate("/factory/containers")}>
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div>
           <PageHeader title="Add Factory Container" subtitle="Track a new incoming factory container" />

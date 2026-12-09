@@ -37,7 +37,7 @@ export function NetProfitRightPane({
           data-testid="row-sales-accounts"
         >
           <span className="flex items-center gap-2">
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
             Sales Accounts
           </span>
           <span className="font-mono">{formatAmount(netProfitData.rightPane?.salesAccounts?.total || 0)}</span>
@@ -50,7 +50,7 @@ export function NetProfitRightPane({
           data-testid="row-closing-stock"
         >
           <span className="flex items-center gap-2">
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
             Closing Stock
           </span>
           <span className="font-mono">{formatAmount(netProfitData.rightPane?.closingStock?.value || 0)}</span>
@@ -86,7 +86,7 @@ export function NetProfitRightPane({
                     {expandedNetProfitSections.has("indirectIncomes") ? (
                       <ChevronDown className="h-4 w-4" />
                     ) : (
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                     )}
                     Indirect Incomes
                     {nonZeroIndirectInc.length > 0 && (
@@ -107,7 +107,7 @@ export function NetProfitRightPane({
                         data-testid={`row-indirect-income-${acc.id}`}
                       >
                         <span className="flex items-center gap-2">
-                          <ChevronRight className="h-3 w-3" />
+                          <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
                           {acc.name}
                         </span>
                         <span className="font-mono">

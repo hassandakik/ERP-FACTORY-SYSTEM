@@ -37,7 +37,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
           <TableHeader>
             <TableRow className="bg-muted/70">
               <TableHead>{isPhone ? gitFlatLabels.container : menu.render("container", "desktop")}</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead>{isPhone ? gitFlatLabels.company : menu.render("company", "desktop")}</TableHead>
               <TableHead>{isPhone ? gitFlatLabels.eta : menu.render("eta", "desktop")}</TableHead>
               <TableHead>{isPhone ? gitFlatLabels.truck : menu.render("truck", "desktop")}</TableHead>
@@ -48,9 +48,9 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 {isPhone ? gitFlatLabels.docs : menu.render("docs", "desktop")}
               </TableHead>
               <TableHead>{isPhone ? gitFlatLabels.transporter : menu.render("transporter", "desktop")}</TableHead>
-              <TableHead className="text-right">Fee</TableHead>
+              <TableHead className="text-end">Fee</TableHead>
               <TableHead>{isPhone ? gitFlatLabels.agent : menu.render("agent", "desktop")}</TableHead>
-              <TableHead className="text-right">Duty</TableHead>
+              <TableHead className="text-end">Duty</TableHead>
               <TableHead>Notes</TableHead>
             </TableRow>
           </TableHeader>
@@ -69,7 +69,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 data-testid={`row-git-${r.containerNumber}`}
               >
                 <TableCell className="font-mono font-semibold">{r.containerNumber}</TableCell>
-                <TableCell className="text-right font-medium">{formatUsd(parseNum(r.grandTotal), 2)}</TableCell>
+                <TableCell className="text-end font-medium">{formatUsd(parseNum(r.grandTotal), 2)}</TableCell>
                 <TableCell>{r.companyName}</TableCell>
                 <TableCell>{fmtD(gitFlatValues.eta(r))}</TableCell>
                 <TableCell className="font-mono">{r.numberPlate ?? "—"}</TableCell>
@@ -77,7 +77,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 <TableCell>{fmtD(gitFlatValues.border(r))}</TableCell>
                 <TableCell className={cn(r.isOverdue ? "text-red-600 font-bold" : "")}>
                   {fmtD(gitFlatValues.maxOffload(r))}
-                  {r.daysDelayed ? <span className="ml-1 text-red-600 text-[11px]">+{r.daysDelayed}d</span> : null}
+                  {r.daysDelayed ? <span className="ms-1 text-red-600 text-[11px]">+{r.daysDelayed}d</span> : null}
                 </TableCell>
                 <TableCell className="text-center">
                   {r.docReceived ? (
@@ -87,11 +87,11 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                   )}
                 </TableCell>
                 <TableCell>{r.transporter ?? "—"}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
                 </TableCell>
                 <TableCell>{r.agent ?? "—"}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}
                 </TableCell>
                 <TableCell className="max-w-32 truncate text-muted-foreground">
@@ -103,11 +103,11 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
               <TableCell className="text-center">
                 {menu.active ? "Displayed totals" : "Totals"} ({filtered.length})
               </TableCell>
-              <TableCell className="text-right">{formatUsd(totals.amount, 2)}</TableCell>
+              <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
               <TableCell colSpan={8} />
-              <TableCell className="text-right">{formatUsd(totals.fee, 0)}</TableCell>
+              <TableCell className="text-end">{formatUsd(totals.fee, 0)}</TableCell>
               <TableCell />
-              <TableCell className="text-right">{formatUsd(totals.duty, 0)}</TableCell>
+              <TableCell className="text-end">{formatUsd(totals.duty, 0)}</TableCell>
               <TableCell colSpan={1} />
             </TableRow>
           </TableBody>

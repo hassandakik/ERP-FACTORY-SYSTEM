@@ -138,7 +138,7 @@ export function BulkBonusDialog({
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>
                       <TableHead>Employee</TableHead>
-                      <TableHead className="text-right w-40">Bonus Amount</TableHead>
+                      <TableHead className="text-end w-40">Bonus Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -168,12 +168,12 @@ export function BulkBonusDialog({
                               </div>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <NumericInput
                               step="0.01"
                               min="0"
                               placeholder="0.00"
-                              className="text-right font-mono w-32 ml-auto"
+                              className="text-end font-mono w-32 ms-auto"
                               value={bulkBonusAmounts[emp.id] || ""}
                               onChange={(e) => setBulkBonusAmounts((prev) => ({ ...prev, [emp.id]: e.target.value }))}
                               data-testid={`input-bonus-${emp.id}`}
@@ -193,7 +193,7 @@ export function BulkBonusDialog({
                 <span className="font-semibold font-mono">
                   {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
                 </span>
-                <span className="text-muted-foreground ml-2">
+                <span className="text-muted-foreground ms-2">
                   ({Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length} employees)
                 </span>
               </div>
@@ -210,7 +210,7 @@ export function BulkBonusDialog({
                   disabled={Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length === 0}
                   data-testid="button-preview-bulk-bonus"
                 >
-                  Preview <ChevronRight className="h-4 w-4 ml-1" />
+                  Preview <ChevronRight className="h-4 w-4 ms-1 rtl:-scale-x-100" />
                 </Button>
               </div>
             </div>

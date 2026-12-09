@@ -86,7 +86,7 @@ export function ContainerErpHeader({
                 disabled={m.syncVoucherMutation.isPending}
                 data-testid="button-sync-voucher"
               >
-                <RefreshCw className="w-4 h-4 mr-2" />
+                <RefreshCw className="w-4 h-4 me-2" />
                 {m.syncVoucherMutation.isPending ? "Syncing..." : "Sync Supplier Balance"}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -100,25 +100,25 @@ export function ContainerErpHeader({
             }
             data-testid="button-verify-container"
           >
-            <FileText className="w-4 h-4 mr-2" />
+            <FileText className="w-4 h-4 me-2" />
             Verify
           </DropdownMenuItem>
           {!m.isPropertiesContainer && !m.linkedTrade && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
             <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
-              <HandCoins className="w-4 h-4 mr-2" />
+              <HandCoins className="w-4 h-4 me-2" />
               Sell Container
             </DropdownMenuItem>
           )}
           {!m.isPropertiesContainer && m.canChangeExistingRecords && (m.linkedTrade?v.container.status==="OTW":v.container.status!=="OFFLOADED") && (
             <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
-              <Truck className="w-4 h-4 mr-2" />
+              <Truck className="w-4 h-4 me-2" />
               Offload Container
             </DropdownMenuItem>
           )}
           {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (
             <>
               <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
-                <Edit className="w-4 h-4 mr-2" />
+                <Edit className="w-4 h-4 me-2" />
                 Edit Offload
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -128,7 +128,7 @@ export function ContainerErpHeader({
                 disabled={m.reverseOffloadMutation.isPending}
                 data-testid="button-reverse-offload"
               >
-                <RotateCcw className="w-4 h-4 mr-2" />
+                <RotateCcw className="w-4 h-4 me-2" />
                 Reverse Offload
               </DropdownMenuItem>
             </>
@@ -147,15 +147,15 @@ export function ContainerErpHeader({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={m.handleExportContainer} data-testid="button-export-excel">
-            <Download className="w-4 h-4 mr-2" />
+            <Download className="w-4 h-4 me-2" />
             Full Export
           </DropdownMenuItem>
           <DropdownMenuItem onClick={m.handleExportContainerNoCost} data-testid="button-export-no-cost">
-            <Download className="w-4 h-4 mr-2" />
+            <Download className="w-4 h-4 me-2" />
             No Cost / Freight Export
           </DropdownMenuItem>
           <DropdownMenuItem onClick={m.handlePrint} data-testid="button-export-pdf">
-            <Printer className="w-4 h-4 mr-2" />
+            <Printer className="w-4 h-4 me-2" />
             Export PDF
           </DropdownMenuItem>
           {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && <DropdownMenuSeparator />}
@@ -168,7 +168,7 @@ export function ContainerErpHeader({
               }}
               data-testid="button-import-pricing"
             >
-              <Upload className="w-4 h-4 mr-2" />
+              <Upload className="w-4 h-4 me-2" />
               Import Pricing (Excel)
             </DropdownMenuItem>
           )}

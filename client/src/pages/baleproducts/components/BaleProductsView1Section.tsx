@@ -80,7 +80,7 @@ export function BaleProductsView1Section({
         </span>
         {selectedIds.size > 0 && (
           <>
-            <span className="text-xs text-muted-foreground border-l pl-2">{selectedIds.size} selected</span>
+            <span className="text-xs text-muted-foreground border-s ps-2">{selectedIds.size} selected</span>
             {canChangeExistingRecords && selectedActiveIds.length > 0 && (
               <Button
                 size="sm"
@@ -89,7 +89,7 @@ export function BaleProductsView1Section({
                 disabled={bulkToggleActiveMutation.isPending}
                 data-testid="button-bulk-hide"
               >
-                <EyeOff className="h-3.5 w-3.5 mr-1" />
+                <EyeOff className="h-3.5 w-3.5 me-1" />
                 Hide ({selectedActiveIds.length})
               </Button>
             )}
@@ -101,7 +101,7 @@ export function BaleProductsView1Section({
                 disabled={bulkToggleActiveMutation.isPending}
                 data-testid="button-bulk-unhide"
               >
-                <Eye className="h-3.5 w-3.5 mr-1" />
+                <Eye className="h-3.5 w-3.5 me-1" />
                 Unhide ({selectedHiddenIds.length})
               </Button>
             )}
@@ -217,14 +217,14 @@ export function BaleProductsView1Section({
                   className="h-9 rounded-xl shadow-sm"
                   data-testid="button-filters-dropdown"
                 >
-                  <AlertCircle className="h-3.5 w-3.5 mr-1.5" />
+                  <AlertCircle className="h-3.5 w-3.5 me-1.5" />
                   Filters
                   {activeFilterCount > 0 && (
-                    <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
+                    <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
                       {activeFilterCount}
                     </Badge>
                   )}
-                  <ChevronDown className="h-3 w-3 ml-1" />
+                  <ChevronDown className="h-3 w-3 ms-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">

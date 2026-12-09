@@ -45,7 +45,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
           onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
           data-testid="button-back-error"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div className="flex items-center justify-center py-20 text-muted-foreground">Worker not found</div>
       </div>
@@ -67,7 +67,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
         onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
         data-testid="button-back-workers"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
 
       <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
@@ -109,7 +109,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                 {model.worker.employeeCode && (
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground text-xs">Code</span>
-                    <span className="font-mono text-xs ml-auto" data-testid="text-worker-code">
+                    <span className="font-mono text-xs ms-auto" data-testid="text-worker-code">
                       {model.worker.employeeCode}
                     </span>
                   </div>
@@ -117,13 +117,13 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                 {model.worker.nationality && (
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground text-xs">Nationality</span>
-                    <span className="text-xs ml-auto">{model.worker.nationality}</span>
+                    <span className="text-xs ms-auto">{model.worker.nationality}</span>
                   </div>
                 )}
                 {model.worker.phone1 && (
                   <div className="flex items-center gap-2 text-sm">
                     <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs ml-auto" data-testid="text-worker-phone">
+                    <span className="text-xs ms-auto" data-testid="text-worker-phone">
                       {model.worker.phone1}
                     </span>
                   </div>
@@ -131,13 +131,13 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                 {model.worker.dateJoined && (
                   <div className="flex items-center gap-2 text-sm">
                     <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs ml-auto">Joined {model.formatDate(model.worker.dateJoined)}</span>
+                    <span className="text-xs ms-auto">Joined {model.formatDate(model.worker.dateJoined)}</span>
                   </div>
                 )}
                 {model.worker.salaryType && (
                   <div className="flex items-center gap-2 text-sm">
                     <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs ml-auto">
+                    <span className="text-xs ms-auto">
                       {model.worker.salaryType} — {fmt(model.worker.baseSalary)}
                     </span>
                   </div>
@@ -160,7 +160,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     onClick={() => model.fileInputRef.current?.click()}
                     data-testid="button-upload-photo"
                   >
-                    <Upload className="h-3.5 w-3.5 mr-2" />
+                    <Upload className="h-3.5 w-3.5 me-2" />
                     Upload Photo
                   </Button>
                   {model.worker.active ? (
@@ -170,7 +170,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                       onClick={model.openEndContract}
                       data-testid="button-end-contract"
                     >
-                      <UserX className="h-3.5 w-3.5 mr-2" />
+                      <UserX className="h-3.5 w-3.5 me-2" />
                       End Contract
                     </Button>
                   ) : (
@@ -183,7 +183,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                       disabled={model.reactivateMutation.isPending}
                       data-testid="button-reactivate-worker"
                     >
-                      <UserCheck className="h-3.5 w-3.5 mr-2" />
+                      <UserCheck className="h-3.5 w-3.5 me-2" />
                       {model.reactivateMutation.isPending ? "Reactivating..." : "Reactivate Worker"}
                     </Button>
                   )}

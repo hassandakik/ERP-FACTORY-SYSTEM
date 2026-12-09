@@ -41,7 +41,7 @@ function GroupMultiSelect({
         <div className="max-h-72 space-y-1 overflow-y-auto">
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-muted"
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
             onClick={() => onChange([])}
           >
             <Checkbox checked={selectedIds.length === 0} className="pointer-events-none" />
@@ -55,7 +55,7 @@ function GroupMultiSelect({
               <button
                 type="button"
                 key={group.id}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-muted"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
                 onClick={() => onChange(checked ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])}
               >
                 <Checkbox checked={checked} className="pointer-events-none" />
@@ -261,7 +261,7 @@ export default function StockInSalesReportComparison() {
             <p className="mt-1 text-sm text-muted-foreground">{error?.message || "The comparison request failed."}</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
-            <RefreshCw className="mr-2 h-4 w-4" /> Retry
+            <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         </div>
       ) : (

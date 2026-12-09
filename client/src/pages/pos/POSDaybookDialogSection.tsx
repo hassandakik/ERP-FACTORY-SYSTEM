@@ -153,14 +153,14 @@ export function POSDaybookDialogSection({
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("pos.pOSDaybookDialogSection.item")}</TableHead>
-                      <TableHead className="text-right">{t("pos.pOSDaybookDialogSection.qty")}</TableHead>
-                      <TableHead className="text-right">{t("pos.pOSDaybookDialogSection.price")}</TableHead>
-                      <TableHead className="text-right">{t("pos.pOSDaybookDialogSection.total")}</TableHead>
+                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.qty")}</TableHead>
+                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.price")}</TableHead>
+                      <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.total")}</TableHead>
                       {canSeeProfitCost && (
-                        <TableHead className="text-right">{t("pos.pOSDaybookDialogSection.cost")}</TableHead>
+                        <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.cost")}</TableHead>
                       )}
                       {canSeeProfitCost && (
-                        <TableHead className="text-right">{t("pos.pOSDaybookDialogSection.profit")}</TableHead>
+                        <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.profit")}</TableHead>
                       )}
                     </TableRow>
                   </TableHeader>
@@ -168,22 +168,22 @@ export function POSDaybookDialogSection({
                     {(voucherDetails.salesItems || []).map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.stockItemName || `Item ${item.stockItemId}`}</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatNumber(Number(item.quantity || 0), 0)}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatPosZmwUnitPrice(voucherDetails, item.sellingPrice, formatCashAmount)}
                         </TableCell>
-                        <TableCell className="text-right font-mono font-semibold">
+                        <TableCell className="text-end font-mono font-semibold">
                           {formatPosZmwLineTotal(voucherDetails, item.quantity, item.sellingPrice, formatCashAmount)}
                         </TableCell>
                         {canSeeProfitCost && (
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-end font-mono">
                             {formatCashAmount(Number(item.costPrice || 0))}
                           </TableCell>
                         )}
                         {canSeeProfitCost && (
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-end font-mono">
                             {formatCashAmount(Number(item.profit || 0))}
                           </TableCell>
                         )}
@@ -206,7 +206,7 @@ export function POSDaybookDialogSection({
         </div>
         <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
           <Button variant="outline" onClick={() => setSelectedVoucher(null)}>
-            <X className="mr-2 h-4 w-4" />
+            <X className="me-2 h-4 w-4" />
             {t("pos.pOSDaybookDialogSection.close")}
           </Button>
           {!isTransfer && (
@@ -223,7 +223,7 @@ export function POSDaybookDialogSection({
               disabled={!voucherDetails || whatsappMutation.isPending}
               onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
             >
-              <MessageCircle className="mr-2 h-4 w-4" />
+              <MessageCircle className="me-2 h-4 w-4" />
               {t("pos.pOSDaybookDialogSection.resendWhatsapp")}
             </Button>
           )}
@@ -237,7 +237,7 @@ export function POSDaybookDialogSection({
                 onClick={() => setOptionalVoucher(selectedVoucher)}
                 data-testid="pos-daybook-make-optional"
               >
-                <Undo2 className="mr-2 h-4 w-4" />
+                <Undo2 className="me-2 h-4 w-4" />
                 {t("pos.pOSDaybookDialogSection.makeOptional")}
               </Button>
             )}
@@ -256,7 +256,7 @@ export function POSDaybookDialogSection({
                       }}
                       data-testid="pos-daybook-edit-sale"
                     >
-                      {canEditSelected ? <Pencil className="mr-2 h-4 w-4" /> : <Lock className="mr-2 h-4 w-4" />}
+                      {canEditSelected ? <Pencil className="me-2 h-4 w-4" /> : <Lock className="me-2 h-4 w-4" />}
                       {t("pos.pOSDaybookDialogSection.editTransaction")}
                     </Button>
                   </span>

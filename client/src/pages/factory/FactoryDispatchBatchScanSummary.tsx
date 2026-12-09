@@ -149,7 +149,7 @@ export function FactoryDispatchBatchScanSummary({
 
       {proformaProgress.length > 0 && (
         <div
-          className="flex max-h-[min(40dvh,22rem)] w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-l lg:border-t-0"
+          className="flex max-h-[min(40dvh,22rem)] w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-s lg:border-t-0"
           data-testid="dispatch-scan-proforma-progress"
         >
           <div className="px-3 py-2 border-b">

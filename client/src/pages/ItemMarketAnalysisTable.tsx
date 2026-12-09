@@ -10,19 +10,17 @@ function MarketTableHead({ m }: { m: ItemMarketAnalysisModel }) {
       <TableRow>
         <TableHead>Item</TableHead>
         {m.multiCompany && <TableHead>Company</TableHead>}
-        <TableHead className="text-right">Imports</TableHead>
-        <TableHead className="text-right">Imported Qty</TableHead>
-        <TableHead className="text-right">
+        <TableHead className="text-end">Imports</TableHead>
+        <TableHead className="text-end">Imported Qty</TableHead>
+        <TableHead className="text-end">
           {m.includeOffloadingCost ? "Purchase + Offloading" : "Purchase Value"}
         </TableHead>
-        <TableHead className="text-right">
-          {m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}
-        </TableHead>
-        <TableHead className="text-right">Sold Qty</TableHead>
-        <TableHead className="text-right">Avg Sell</TableHead>
-        <TableHead className="text-right">Revenue</TableHead>
-        <TableHead className="text-right">Profit</TableHead>
-        <TableHead className="text-right">Margin</TableHead>
+        <TableHead className="text-end">{m.includeOffloadingCost ? "Avg Cost + Offloading" : "Avg Purchase"}</TableHead>
+        <TableHead className="text-end">Sold Qty</TableHead>
+        <TableHead className="text-end">Avg Sell</TableHead>
+        <TableHead className="text-end">Revenue</TableHead>
+        <TableHead className="text-end">Profit</TableHead>
+        <TableHead className="text-end">Margin</TableHead>
         {m.multiCompany && <TableHead>Top Profit Company</TableHead>}
         <TableHead>Status</TableHead>
       </TableRow>

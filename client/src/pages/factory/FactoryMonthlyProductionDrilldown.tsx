@@ -36,7 +36,7 @@ export function FactoryMonthlyProductionBales() {
       ) : error ? (
         <div className="rounded-lg border p-8 text-destructive">
           {error instanceof Error ? error.message : "Unable to load bales."}
-          <Button variant="outline" size="sm" className="ml-3" onClick={() => void refetch()}>
+          <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry
           </Button>
         </div>
@@ -157,10 +157,10 @@ export function FactoryMonthlyProductionBales() {
                 <table className="w-full min-w-[420px] text-sm tabular-nums" data-testid="bales-condensed-table">
                   <thead className="bg-muted">
                     <tr>
-                      <th className="p-2.5 text-left">Date</th>
-                      <th className="p-2.5 text-left">Product name</th>
-                      <th className="p-2.5 text-right">Qty</th>
-                      <th className="p-2.5 text-right">Weight (kg)</th>
+                      <th className="p-2.5 text-start">Date</th>
+                      <th className="p-2.5 text-start">Product name</th>
+                      <th className="p-2.5 text-end">Qty</th>
+                      <th className="p-2.5 text-end">Weight (kg)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -168,8 +168,8 @@ export function FactoryMonthlyProductionBales() {
                       <tr key={group.date} className="border-t hover:bg-accent/30">
                         <td className="whitespace-nowrap px-2.5 py-2">{dateLabel(group.date)}</td>
                         <td className="px-2.5 py-2 font-medium">{group.productName}</td>
-                        <td className="px-2.5 py-2 text-right font-semibold">{format(group.quantity)}</td>
-                        <td className="px-2.5 py-2 text-right">{kg(group.weightKg)}</td>
+                        <td className="px-2.5 py-2 text-end font-semibold">{format(group.quantity)}</td>
+                        <td className="px-2.5 py-2 text-end">{kg(group.weightKg)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -178,15 +178,15 @@ export function FactoryMonthlyProductionBales() {
                 <table className="w-full min-w-[1000px] text-sm tabular-nums" data-testid="bales-detailed-table">
                   <thead className="bg-muted">
                     <tr>
-                      <th className="p-3 text-left">Reference number</th>
-                      <th className="p-3 text-left">Bale code</th>
-                      <th className="p-3 text-left">Stock entry date</th>
-                      <th className="p-3 text-left">Product / article</th>
-                      <th className="p-3 text-right">Weight (kg)</th>
-                      <th className="p-3 text-right">Qty on bale</th>
-                      <th className="p-3 text-left">Category / grade</th>
-                      <th className="p-3 text-left">Location</th>
-                      <th className="p-3 text-left">Status</th>
+                      <th className="p-3 text-start">Reference number</th>
+                      <th className="p-3 text-start">Bale code</th>
+                      <th className="p-3 text-start">Stock entry date</th>
+                      <th className="p-3 text-start">Product / article</th>
+                      <th className="p-3 text-end">Weight (kg)</th>
+                      <th className="p-3 text-end">Qty on bale</th>
+                      <th className="p-3 text-start">Category / grade</th>
+                      <th className="p-3 text-start">Location</th>
+                      <th className="p-3 text-start">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -201,8 +201,8 @@ export function FactoryMonthlyProductionBales() {
                             {bale.articleCode || data.product.articleCode}
                           </span>
                         </td>
-                        <td className="p-3 text-right">{kg(bale.weightKg)}</td>
-                        <td className="p-3 text-right">{format(bale.quantity)}</td>
+                        <td className="p-3 text-end">{kg(bale.weightKg)}</td>
+                        <td className="p-3 text-end">{format(bale.quantity)}</td>
                         <td className="p-3">{[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}</td>
                         <td className="p-3">{bale.locationName || "—"}</td>
                         <td className="p-3">{bale.status.replaceAll("_", " ")}</td>

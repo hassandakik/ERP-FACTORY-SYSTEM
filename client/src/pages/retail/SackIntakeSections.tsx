@@ -100,7 +100,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
         />
       )}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
-        <Plus className="mr-2 h-4 w-4" />
+        <Plus className="me-2 h-4 w-4" />
         {save.isPending ? "Saving…" : "Save intake draft"}
       </Button>
       {error && (

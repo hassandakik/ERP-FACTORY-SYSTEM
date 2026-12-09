@@ -75,7 +75,7 @@ export function ContainersWhatsAppSection() {
       >
         <div className="flex items-center gap-3">
           <MessageCircle className="h-4 w-4 text-green-500" />
-          <div className="text-left">
+          <div className="text-start">
             <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
             <p className="text-xs text-muted-foreground">
               Send the containers table as an image to a WhatsApp group, manually or on a schedule.
@@ -95,7 +95,7 @@ export function ContainersWhatsAppSection() {
           {expanded ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
           )}
         </div>
       </button>
@@ -173,12 +173,12 @@ export function ContainersWhatsAppSection() {
                   >
                     {chatsLoading ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                         Loading groups…
                       </>
                     ) : (
                       <>
-                        <Users className="h-3.5 w-3.5 mr-1.5" />
+                        <Users className="h-3.5 w-3.5 me-1.5" />
                         Fetch WhatsApp Groups
                       </>
                     )}
@@ -191,7 +191,7 @@ export function ContainersWhatsAppSection() {
                       <button
                         key={c.id}
                         type="button"
-                        className={`w-full text-left px-3 py-2 rounded-sm text-xs hover-elevate ${groupChatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
+                        className={`w-full text-start px-3 py-2 rounded-sm text-xs hover-elevate ${groupChatId === c.id ? "bg-primary/10 text-primary font-medium" : ""}`}
                         onClick={() => {
                           setGroupChatId(c.id);
                           setShowGroupPicker(false);
@@ -199,7 +199,7 @@ export function ContainersWhatsAppSection() {
                         data-testid={`option-wa-group-${c.id}`}
                       >
                         {c.name}
-                        <span className="text-muted-foreground ml-2 font-mono">{c.id}</span>
+                        <span className="text-muted-foreground ms-2 font-mono">{c.id}</span>
                       </button>
                     ))}
                   </div>
@@ -265,7 +265,7 @@ export function ContainersWhatsAppSection() {
                   disabled={saveMutation.isPending}
                   data-testid="button-save-containers-wa"
                 >
-                  {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
+                  {saveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" /> : null}
                   Save Settings
                 </Button>
                 <Button
@@ -278,9 +278,9 @@ export function ContainersWhatsAppSection() {
                   data-testid="button-test-containers-wa"
                 >
                   {testSendMutation.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                   ) : (
-                    <Send className="h-3.5 w-3.5 mr-1.5" />
+                    <Send className="h-3.5 w-3.5 me-1.5" />
                   )}
                   Test Send PDF
                 </Button>

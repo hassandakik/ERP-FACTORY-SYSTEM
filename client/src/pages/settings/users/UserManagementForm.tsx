@@ -160,7 +160,7 @@ export function UserManagementForm({
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Lock className="h-4 w-4" />
             App Access
-            <Badge variant="secondary" className="ml-auto text-xs font-normal">
+            <Badge variant="secondary" className="ms-auto text-xs font-normal">
               {accessLabel}
             </Badge>
           </CardTitle>

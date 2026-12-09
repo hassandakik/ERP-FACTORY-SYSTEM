@@ -77,7 +77,11 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                     })
                   }
                 >
-                  {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  {expanded ? (
+                    <ChevronDown className="h-4 w-4" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                  )}
                 </Button>
               </TableCell>
               <TableCell>
@@ -116,17 +120,15 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   </SelectContent>
                 </Select>
               </TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(line.availableAtSource, 0)}</TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className="text-end font-mono">{formatNumber(line.availableAtSource, 0)}</TableCell>
+              <TableCell className="text-end font-mono">
                 {formatNumber(line.olderTransferQty + line.newerTransferQty, 0)}
               </TableCell>
-              <TableCell className="text-right font-mono">
-                {formatNumber(line.totalSalesSinceOlderTransfer, 0)}
-              </TableCell>
-              <TableCell className="text-right font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(line.totalSalesSinceOlderTransfer, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
               <TableCell>
                 <NumericInput
-                  className="h-8 text-right font-mono"
+                  className="h-8 text-end font-mono"
                   min="0"
                   step="1"
                   value={line.suggestedQuantity}

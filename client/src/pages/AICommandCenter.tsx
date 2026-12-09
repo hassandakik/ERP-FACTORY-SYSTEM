@@ -133,7 +133,7 @@ export default function AICommandCenter() {
                   ].map((ex) => (
                     <button
                       key={ex}
-                      className="w-full text-left text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
+                      className="w-full text-start text-xs text-muted-foreground py-1.5 px-2.5 rounded-md hover-elevate transition-colors leading-tight"
                       onClick={() => setInstruction(ex)}
                       data-testid={`button-example-${ex.slice(0, 20).replace(/\s/g, "-").toLowerCase()}`}
                     >

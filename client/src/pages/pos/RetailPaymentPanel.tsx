@@ -93,7 +93,7 @@ export function RetailPaymentPanel({
             ]);
           }}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" /> {t("pos.retailPaymentPanel.split")}
+          <Plus className="me-1 h-3.5 w-3.5" /> {t("pos.retailPaymentPanel.split")}
         </Button>
       </div>
 

@@ -69,7 +69,7 @@ export function FactoryContactsSectionContent({
             {show("role") && <TableHead className="w-[140px] text-indigo-900 dark:text-indigo-100">Role</TableHead>}
             <TableHead className="text-indigo-900 dark:text-indigo-100">Phone Numbers</TableHead>
             {show("notes") && <TableHead className="text-indigo-900 dark:text-indigo-100">Notes</TableHead>}
-            <TableHead className="w-[95px] text-right text-indigo-900 dark:text-indigo-100">Actions</TableHead>
+            <TableHead className="w-[95px] text-end text-indigo-900 dark:text-indigo-100">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -122,7 +122,7 @@ export function FactoryContactsSectionContent({
                   )}
                 </TableCell>
               )}
-              <TableCell className="align-top text-right">
+              <TableCell className="align-top text-end">
                 {recordChanges.allowed && (
                   <div className="flex items-center justify-end gap-1">
                     <Button

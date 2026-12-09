@@ -70,10 +70,10 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                       <TableHead>Container</TableHead>
                       <TableHead>Supplier</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Received kg</TableHead>
-                      <TableHead className="text-right">Old $/kg</TableHead>
-                      <TableHead className="text-right">Correct $/kg</TableHead>
-                      <TableHead className="text-right">Diff %</TableHead>
+                      <TableHead className="text-end">Received kg</TableHead>
+                      <TableHead className="text-end">Old $/kg</TableHead>
+                      <TableHead className="text-end">Correct $/kg</TableHead>
+                      <TableHead className="text-end">Diff %</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -86,14 +86,14 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                             {r.containerStatus}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs">{formatNumber(r.receivedKg)}</TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs">{formatNumber(r.receivedKg)}</TableCell>
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           ${r.old.costPerKgUsd.toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium text-emerald-600">
+                        <TableCell className="text-end font-mono text-xs font-medium text-emerald-600">
                           ${r.next.costPerKgUsd.toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <Badge variant="outline" className="text-red-500 border-red-500/30 bg-red-500/10 text-[11px]">
                             {r.diffPct > 0 ? "+" : ""}
                             {r.diffPct.toFixed(1)}%

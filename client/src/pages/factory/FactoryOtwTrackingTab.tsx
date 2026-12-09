@@ -57,9 +57,9 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-6">
       <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-gradient-to-r from-slate-50 via-blue-50/70 to-sky-100/60 p-5 shadow-sm dark:border-blue-400/15 dark:from-[hsl(var(--factory-hue)_58%_11%)] dark:via-[hsl(var(--factory-hue)_59%_14%)] dark:to-[hsl(var(--factory-hue)_71%_15%)] sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -end-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
         <Ship
-          className="pointer-events-none absolute -bottom-4 right-10 hidden h-36 w-36 text-blue-500/10 lg:block"
+          className="pointer-events-none absolute -bottom-4 end-10 hidden h-36 w-36 text-blue-500/10 lg:block"
           strokeWidth={1}
         />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
@@ -181,7 +181,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           <div className="min-w-[135px] flex-[1_1_145px]">
             <Select value={m.sortOrder} onValueChange={m.setSortOrder}>
               <SelectTrigger className="h-10 rounded-xl" aria-label="Sort" data-testid="select-sort-order">
-                <CalendarDays className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
+                <CalendarDays className="me-1 h-4 w-4 shrink-0 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -198,13 +198,13 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             aria-expanded={m.showFilters}
             data-testid="button-otw-filters"
           >
-            <Filter className="mr-1.5 h-4 w-4" /> Filters
+            <Filter className="me-1.5 h-4 w-4" /> Filters
             {m.activeFilterCount > 0 && (
-              <span className="ml-1.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
+              <span className="ms-1.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
                 {m.activeFilterCount}
               </span>
             )}
-            <ChevronDown className={cn("ml-1.5 h-3.5 w-3.5 transition-transform", m.showFilters && "rotate-180")} />
+            <ChevronDown className={cn("ms-1.5 h-3.5 w-3.5 transition-transform", m.showFilters && "rotate-180")} />
           </Button>
           <Button
             variant="ghost"
@@ -212,7 +212,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             onClick={m.clearFilters}
             data-testid="button-clear-filters"
           >
-            <RefreshCcw className="mr-1.5 h-4 w-4" /> Reset
+            <RefreshCcw className="me-1.5 h-4 w-4" /> Reset
           </Button>
         </div>
         {m.showFilters && (
@@ -276,9 +276,9 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                       onClick={() => document.getElementById("otw-import-input")?.click()}
                     >
                       {m.importing ? (
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                       ) : (
-                        <Upload className="mr-1.5 h-4 w-4" />
+                        <Upload className="me-1.5 h-4 w-4" />
                       )}{" "}
                       Import CSV
                     </Button>

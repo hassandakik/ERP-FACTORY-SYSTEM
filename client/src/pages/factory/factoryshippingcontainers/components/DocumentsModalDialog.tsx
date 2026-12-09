@@ -224,14 +224,14 @@ export function DocumentsModalDialog({
                       data-testid="button-confirm-upload"
                     >
                       {uploadMutation.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
                       ) : (
-                        <Check className="h-3.5 w-3.5 mr-1" />
+                        <Check className="h-3.5 w-3.5 me-1" />
                       )}
                       Upload Document
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>
-                      <X className="h-3.5 w-3.5 mr-1" /> Cancel
+                      <X className="h-3.5 w-3.5 me-1" /> Cancel
                     </Button>
                   </div>
                 </div>
@@ -242,7 +242,7 @@ export function DocumentsModalDialog({
                   onClick={() => fileInputRef.current?.click()}
                   data-testid="button-upload-doc"
                 >
-                  <Upload className="h-3.5 w-3.5 mr-1" /> Choose File
+                  <Upload className="h-3.5 w-3.5 me-1" /> Choose File
                 </Button>
               )}
             </div>

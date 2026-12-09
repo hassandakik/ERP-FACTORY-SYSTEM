@@ -194,9 +194,9 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Supplier</TableHead>
-                        <TableHead className="text-right">Current rate</TableHead>
-                        <TableHead className="text-right">→ New rate</TableHead>
-                        <TableHead className="text-right">Δ</TableHead>
+                        <TableHead className="text-end">Current rate</TableHead>
+                        <TableHead className="text-end">→ New rate</TableHead>
+                        <TableHead className="text-end">Δ</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -207,10 +207,10 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                           return (
                             <TableRow key={r.supplierId}>
                               <TableCell className="text-sm font-medium">{r.supplierName}</TableCell>
-                              <TableCell className="text-right font-mono text-xs">${r.oldRate.toFixed(6)}</TableCell>
-                              <TableCell className="text-right font-mono text-xs">${r.newRate.toFixed(6)}</TableCell>
+                              <TableCell className="text-end font-mono text-xs">${r.oldRate.toFixed(6)}</TableCell>
+                              <TableCell className="text-end font-mono text-xs">${r.newRate.toFixed(6)}</TableCell>
                               <TableCell
-                                className={`text-right font-mono text-xs ${delta > 0 ? "text-red-500" : "text-emerald-500"}`}
+                                className={`text-end font-mono text-xs ${delta > 0 ? "text-red-500" : "text-emerald-500"}`}
                               >
                                 {delta > 0 ? "+" : ""}
                                 {delta.toFixed(6)}
@@ -233,7 +233,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
 
               {/* DEFECT 13 FIX: Apply button removed — deprecated, use Historical Replay. */}
               <div className="flex justify-end gap-2 pt-2">
-                <p className="text-xs text-amber-700 dark:text-amber-400 mr-auto mt-1 font-medium">
+                <p className="text-xs text-amber-700 dark:text-amber-400 me-auto mt-1 font-medium">
                   Applying is deprecated — use <strong>Historical Cost Replay</strong> instead.
                 </p>
                 <Button

@@ -34,7 +34,7 @@ export function FactoryBaleRelabelingCardSection({
             className="w-full sm:w-auto"
             data-testid="button-download-template"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             Download Template
           </Button>
         </div>

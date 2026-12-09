@@ -79,10 +79,10 @@ function MovementEntryRow({ e }: { e: MovementEntry }) {
           {actionLabel(e.action)}
         </Badge>
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
-      <TableCell className="text-right font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
-      <TableCell className="text-right font-mono text-sm text-muted-foreground">{usd(e.unitPrice)}</TableCell>
-      <TableCell className="text-right font-mono text-sm font-medium">{usd(e.totalValue)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
+      <TableCell className="text-end font-mono text-sm text-muted-foreground">{usd(e.unitPrice)}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-medium">{usd(e.totalValue)}</TableCell>
       <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{e.notes || "—"}</TableCell>
     </TableRow>
   );
@@ -95,9 +95,9 @@ function MovementDayFooter({ dt }: { dt: DayTotals }) {
       <td colSpan={5} className="px-4 py-1.5 text-muted-foreground">
         Day total
       </td>
-      <td colSpan={4} className="px-4 py-1.5 text-right font-mono">
-        {dt.inPcs > 0 && <span className="text-green-600 dark:text-green-400 mr-3">+{dt.inPcs.toLocaleString()}</span>}
-        {dt.outPcs > 0 && <span className="text-red-600 dark:text-red-400 mr-3">−{dt.outPcs.toLocaleString()}</span>}
+      <td colSpan={4} className="px-4 py-1.5 text-end font-mono">
+        {dt.inPcs > 0 && <span className="text-green-600 dark:text-green-400 me-3">+{dt.inPcs.toLocaleString()}</span>}
+        {dt.outPcs > 0 && <span className="text-red-600 dark:text-red-400 me-3">−{dt.outPcs.toLocaleString()}</span>}
         <span className={dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-amber-600 dark:text-amber-400"}>
           Net {dt.net >= 0 ? "+" : ""}
           {dt.net.toLocaleString()} pcs
@@ -130,10 +130,10 @@ function MovementLogDay({
               <TableHead className="text-xs">Item</TableHead>
               <TableHead className="text-xs">Type</TableHead>
               <TableHead className="text-xs w-20">Action</TableHead>
-              <TableHead className="text-right text-xs">Packs</TableHead>
-              <TableHead className="text-right text-xs">Pcs</TableHead>
-              <TableHead className="text-right text-xs">Unit $</TableHead>
-              <TableHead className="text-right text-xs">Value</TableHead>
+              <TableHead className="text-end text-xs">Packs</TableHead>
+              <TableHead className="text-end text-xs">Pcs</TableHead>
+              <TableHead className="text-end text-xs">Unit $</TableHead>
+              <TableHead className="text-end text-xs">Value</TableHead>
               <TableHead className="text-xs">Notes</TableHead>
             </TableRow>
           </TableHeader>

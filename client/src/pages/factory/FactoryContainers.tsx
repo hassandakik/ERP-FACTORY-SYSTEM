@@ -74,7 +74,7 @@ export default function FactoryContainers() {
       <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-background via-background to-blue-500/5 p-4 shadow-sm dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/60 sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-blue-500/10 blur-3xl dark:bg-indigo-500/15"
+          className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-blue-500/10 blur-3xl dark:bg-indigo-500/15"
         />
         <div className="relative">
           <PageHeader
@@ -94,7 +94,7 @@ export default function FactoryContainers() {
                   onClick={() => setBulkDeleteOpen(true)}
                   data-testid="button-delete-selected"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="me-2 h-4 w-4" />
                   Delete Selected ({selectedIds.size})
                 </Button>
               )}
@@ -119,7 +119,7 @@ export default function FactoryContainers() {
                   data-testid="button-view-summary"
                   className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
                 >
-                  <ArrowLeft className="h-4 w-4" /> Factory Containers
+                  <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Factory Containers
                 </Button>
               )}
               {!recordChanges.isCreateOnly && (

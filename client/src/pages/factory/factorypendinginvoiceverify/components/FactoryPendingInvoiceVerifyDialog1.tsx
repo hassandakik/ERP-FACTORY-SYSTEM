@@ -36,7 +36,7 @@ export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) 
               disabled={verifyMutation.isPending}
               data-testid="button-confirm-approve"
             >
-              <Check className="mr-2 h-4 w-4" />
+              <Check className="me-2 h-4 w-4" />
               Confirm
             </Button>
           </div>

@@ -86,7 +86,7 @@ export default function FactoryAttendance() {
         {mode === "perWorker" ? (
           <div className="space-y-3">
             <Button variant="outline" size="sm" className="rounded-xl" onClick={showDailyAttendance}>
-              <CalendarDays className="mr-1.5 h-4 w-4" />
+              <CalendarDays className="me-1.5 h-4 w-4" />
               Back to Attendance
             </Button>
             <PerWorkerView />
@@ -97,7 +97,7 @@ export default function FactoryAttendance() {
             <Card className="attendance-command-card overflow-hidden border-border/70 bg-card/75 shadow-none">
               <CardContent className="p-4">
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(500px,0.9fr)] xl:gap-0">
-                  <div className="space-y-3 xl:pr-5">
+                  <div className="space-y-3 xl:pe-5">
                     <div className="flex items-center gap-2">
                       <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
                         <CalendarDays className="h-4 w-4" />
@@ -135,9 +135,9 @@ export default function FactoryAttendance() {
                         className="rounded-xl"
                       >
                         {sendWhatsappImageMutation.isPending ? (
-                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                          <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                         ) : (
-                          <MessageCircle className="mr-1.5 h-4 w-4" />
+                          <MessageCircle className="me-1.5 h-4 w-4" />
                         )}
                         {sendWhatsappImageMutation.isPending ? "Sending…" : "Send WhatsApp Image"}
                       </Button>
@@ -164,16 +164,16 @@ export default function FactoryAttendance() {
                         title={recordChanges.reason ?? undefined}
                       >
                         {saveMutation.isPending ? (
-                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                          <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                         ) : (
-                          <Save className="mr-1.5 h-4 w-4" />
+                          <Save className="me-1.5 h-4 w-4" />
                         )}
                         {saveMutation.isPending ? "Saving…" : "Save Attendance"}
                       </Button>
                     </div>
                   </div>
 
-                  <div className="space-y-3 border-t pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                  <div className="space-y-3 border-t pt-4 xl:border-s xl:border-t-0 xl:ps-5 xl:pt-0">
                     <div className="flex items-center gap-2">
                       <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
                         <FileDown className="h-4 w-4" />

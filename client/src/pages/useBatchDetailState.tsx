@@ -160,9 +160,9 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Source</TableHead>
-                  <TableHead className="text-right">Weight (kg)</TableHead>
-                  <TableHead className="text-right">Cost/kg</TableHead>
-                  <TableHead className="text-right">Total Cost</TableHead>
+                  <TableHead className="text-end">Weight (kg)</TableHead>
+                  <TableHead className="text-end">Cost/kg</TableHead>
+                  <TableHead className="text-end">Total Cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -175,11 +175,11 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                           ? `Batch #${source.sourceBatchId}`
                           : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(parseFloat(source.weightKg))}</TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground">
+                    <TableCell className="text-end font-mono">{formatNumber(parseFloat(source.weightKg))}</TableCell>
+                    <TableCell className="text-end font-mono text-muted-foreground">
                       {costPerKgText(parseFloat(source.costPerKg))}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       ${formatNumber(parseFloat(source.totalCost), 2)}
                     </TableCell>
                   </TableRow>

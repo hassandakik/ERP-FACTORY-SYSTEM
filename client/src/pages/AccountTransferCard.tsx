@@ -55,7 +55,7 @@ export function AccountTransferCard({
             <CardTitle className="text-base">
               Entries under <span className="text-primary">{fromAccount?.name}</span>
               {!loadingEntries && (
-                <Badge variant="secondary" className="ml-2">
+                <Badge variant="secondary" className="ms-2">
                   {entryData?.total ?? entries.length}
                 </Badge>
               )}
@@ -90,7 +90,7 @@ export function AccountTransferCard({
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className="px-4 py-2 text-left w-10">
+                  <th className="px-4 py-2 text-start w-10">
                     <Checkbox
                       checked={allChecked}
                       onCheckedChange={toggleAll}
@@ -103,14 +103,14 @@ export function AccountTransferCard({
                       }}
                     />
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wide">Voucher #</th>
-                  <th className="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wide">Date</th>
-                  <th className="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wide">Type</th>
-                  <th className="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wide">
+                  <th className="px-3 py-2 text-start font-semibold text-xs uppercase tracking-wide">Voucher #</th>
+                  <th className="px-3 py-2 text-start font-semibold text-xs uppercase tracking-wide">Date</th>
+                  <th className="px-3 py-2 text-start font-semibold text-xs uppercase tracking-wide">Type</th>
+                  <th className="px-3 py-2 text-start font-semibold text-xs uppercase tracking-wide">
                     Description / Narration
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-xs uppercase tracking-wide">Debit</th>
-                  <th className="px-3 py-2 text-right font-semibold text-xs uppercase tracking-wide">Credit</th>
+                  <th className="px-3 py-2 text-end font-semibold text-xs uppercase tracking-wide">Debit</th>
+                  <th className="px-3 py-2 text-end font-semibold text-xs uppercase tracking-wide">Credit</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,14 +145,14 @@ export function AccountTransferCard({
                       <td className="px-3 py-2 text-xs text-muted-foreground max-w-xs truncate" title={label}>
                         {label}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-xs">
+                      <td className="px-3 py-2 text-end tabular-nums text-xs">
                         {dr ? (
                           <span className="font-medium">{dr}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-xs">
+                      <td className="px-3 py-2 text-end tabular-nums text-xs">
                         {cr ? (
                           <span className="font-medium">{cr}</span>
                         ) : (

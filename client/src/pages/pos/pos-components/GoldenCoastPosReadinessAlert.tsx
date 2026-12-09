@@ -20,7 +20,7 @@ export function GoldenCoastPosReadinessAlert({ blockers = [] }: GoldenCoastPosRe
         <p className="font-semibold">{t("pos.goldenCoastPosReadinessAlert.goldenCoastPosIsUnavailable")}</p>
         <p>{t("pos.goldenCoastPosReadinessAlert.goldenCoastSalesUseTheCompany")}</p>
         {blockers.length > 0 && (
-          <ul className="list-disc space-y-0.5 pl-5 text-amber-900/80 dark:text-amber-100/80">
+          <ul className="list-disc space-y-0.5 ps-5 text-amber-900/80 dark:text-amber-100/80">
             {blockers.map((blocker) => (
               <li key={blocker}>{blocker}</li>
             ))}

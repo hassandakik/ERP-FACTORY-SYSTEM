@@ -46,7 +46,7 @@ function TransferOrderDetail({
     return (
       <div className="p-4 space-y-3">
         <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1.5" />
+          <ArrowLeft className="h-4 w-4 me-1.5 rtl:-scale-x-100" />
           {t("pos.transferOrderDetail.back")}
         </Button>
         <p className="text-sm text-destructive">{t("pos.transferOrderDetail.failedToLoadOrder")}</p>

@@ -117,7 +117,7 @@ export default function PressingHistoryReport(props: {
               });
             }}
           >
-            <RefreshCw className={"mr-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />
+            <RefreshCw className={"me-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />
             Refresh
           </Button>
         )}
@@ -178,7 +178,7 @@ export default function PressingHistoryReport(props: {
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            className="flex min-w-0 flex-1 items-center gap-3 text-start"
             aria-expanded={historyExpanded}
             aria-controls="pressing-history-content"
             onClick={() => setHistoryExpanded((value) => !value)}
@@ -201,7 +201,7 @@ export default function PressingHistoryReport(props: {
           </button>
           {historyExpanded && !simpleMode && (
             <Button size="sm" variant="outline" disabled={exporting || invalidDates} onClick={() => void excel()}>
-              <Download className="mr-1.5 h-4 w-4" />
+              <Download className="me-1.5 h-4 w-4" />
               {exporting ? "Exporting…" : "Export Excel"}
             </Button>
           )}

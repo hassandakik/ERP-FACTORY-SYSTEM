@@ -202,7 +202,9 @@ export function PosShell({
                       data-testid="button-pos-focus-container-search"
                     >
                       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate text-left">Search containers, suppliers, trucks...</span>
+                      <span className="min-w-0 flex-1 truncate text-start">
+                        Search containers, suppliers, trucks...
+                      </span>
                       <kbd className="pos-top-search-key">Search</kbd>
                     </button>
                   )}

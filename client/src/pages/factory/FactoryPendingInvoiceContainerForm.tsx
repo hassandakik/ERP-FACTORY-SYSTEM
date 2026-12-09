@@ -108,7 +108,7 @@ export function FactoryPendingInvoiceContainerForm({
           title={recordChanges.reason ?? undefined}
           data-testid="button-save-container"
         >
-          <Ship className="mr-2 h-4 w-4" />
+          <Ship className="me-2 h-4 w-4" />
           Save Container Info
         </Button>
       </CardContent>

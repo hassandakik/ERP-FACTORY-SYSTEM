@@ -64,7 +64,7 @@ export function ChatbotSettingsTabsContentSection({
             }}
             data-testid="button-all-chats"
           >
-            <Users className="h-3.5 w-3.5 mr-1.5" />
+            <Users className="h-3.5 w-3.5 me-1.5" />
             All Users
           </Button>
         </div>
@@ -116,7 +116,7 @@ export function ChatbotSettingsTabsContentSection({
                       >
                         <button
                           onClick={() => setSelectedSession(sid)}
-                          className="flex-1 min-w-0 text-left p-3"
+                          className="flex-1 min-w-0 text-start p-3"
                           data-testid={`button-session-${sid}`}
                         >
                           <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function ChatbotSettingsTabsContentSection({
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8 mt-1.5 mr-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
+                          className="h-8 w-8 mt-1.5 me-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
                           onClick={async () => {
                             if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
                           }}
@@ -168,9 +168,9 @@ export function ChatbotSettingsTabsContentSection({
                   data-testid="button-delete-selected-session"
                 >
                   {deleteSessionMutation.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                   ) : (
-                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                    <Trash2 className="h-3.5 w-3.5 me-1.5" />
                   )}
                   Delete
                 </Button>

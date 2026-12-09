@@ -56,7 +56,7 @@ export default function FactoryEmployeeAttendanceTab() {
           onClick={() => setMode("daily")}
           data-testid="button-mode-daily"
         >
-          <CalendarDays className="h-4 w-4 mr-2" />
+          <CalendarDays className="h-4 w-4 me-2" />
           Daily View
         </Button>
         <Button
@@ -69,7 +69,7 @@ export default function FactoryEmployeeAttendanceTab() {
           onClick={() => setMode("perEmployee")}
           data-testid="button-mode-per-employee"
         >
-          <User className="h-4 w-4 mr-2" />
+          <User className="h-4 w-4 me-2" />
           Per Employee
         </Button>
       </div>
@@ -92,7 +92,7 @@ export default function FactoryEmployeeAttendanceTab() {
                     data-testid="input-attendance-date"
                   />
                 </div>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
+                <div className="ms-auto flex flex-wrap items-center gap-2">
                   <AttendanceActionsMenu
                     disabled={!emps.length}
                     canChange={recordChanges.allowed}
@@ -107,7 +107,7 @@ export default function FactoryEmployeeAttendanceTab() {
                       disabled={!emps.length || saveMutation.isPending || selectedDate > attendanceToday()}
                       data-testid="button-save-attendance"
                     >
-                      <Save className="h-4 w-4 mr-1" />
+                      <Save className="h-4 w-4 me-1" />
                       {saveMutation.isPending ? "Saving…" : "Save Attendance"}
                     </Button>
                   )}

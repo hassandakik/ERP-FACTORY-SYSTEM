@@ -62,7 +62,7 @@ export function ErpListPagination({
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
         <span className="tabular-nums">Page {current} of {safePages}</span>
         <Button
@@ -73,7 +73,7 @@ export function ErpListPagination({
           disabled={current >= safePages}
           onClick={() => onPageChange(current + 1)}
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
       </div>
     </nav>

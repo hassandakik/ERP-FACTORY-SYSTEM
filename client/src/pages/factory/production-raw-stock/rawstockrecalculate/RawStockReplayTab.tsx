@@ -142,14 +142,14 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow className="text-xs">
-                        <TableHead className="w-8 pl-3"></TableHead>
+                        <TableHead className="w-8 ps-3"></TableHead>
                         <TableHead>Supplier</TableHead>
-                        <TableHead className="text-right">Current rate</TableHead>
-                        <TableHead className="text-right">Replay end rate</TableHead>
-                        <TableHead className="text-right">Δ</TableHead>
-                        <TableHead className="text-right">Sources</TableHead>
-                        <TableHead className="text-right">Batches</TableHead>
-                        <TableHead className="text-right">Bales</TableHead>
+                        <TableHead className="text-end">Current rate</TableHead>
+                        <TableHead className="text-end">Replay end rate</TableHead>
+                        <TableHead className="text-end">Δ</TableHead>
+                        <TableHead className="text-end">Sources</TableHead>
+                        <TableHead className="text-end">Batches</TableHead>
+                        <TableHead className="text-end">Bales</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -167,7 +167,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             className={`text-xs ${isForceAppliable && isChecked ? "bg-amber-500/5" : ""}`}
                           >
                             {/* Checkbox: enabled for safe rows; also enabled (amber) for force-appliable rows */}
-                            <TableCell className="pl-3">
+                            <TableCell className="ps-3">
                               <Checkbox
                                 checked={isChecked}
                                 disabled={!s.safeToRepair && !isForceAppliable}
@@ -188,17 +188,17 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                               />
                             </TableCell>
                             <TableCell className="font-medium">{s.supplierName}</TableCell>
-                            <TableCell className="text-right font-mono">${s.currentStoredRate.toFixed(6)}</TableCell>
-                            <TableCell className="text-right font-mono">${s.endingExpectedRate.toFixed(6)}</TableCell>
+                            <TableCell className="text-end font-mono">${s.currentStoredRate.toFixed(6)}</TableCell>
+                            <TableCell className="text-end font-mono">${s.endingExpectedRate.toFixed(6)}</TableCell>
                             <TableCell
-                              className={`text-right font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-red-500" : "text-emerald-500") : "text-muted-foreground"}`}
+                              className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-red-500" : "text-emerald-500") : "text-muted-foreground"}`}
                             >
                               {delta > 0 ? "+" : ""}
                               {delta.toFixed(6)}
                             </TableCell>
-                            <TableCell className="text-right">{s.affectedSourceCount}</TableCell>
-                            <TableCell className="text-right">{s.affectedBatchCount}</TableCell>
-                            <TableCell className="text-right">{s.affectedBaleCount}</TableCell>
+                            <TableCell className="text-end">{s.affectedSourceCount}</TableCell>
+                            <TableCell className="text-end">{s.affectedBatchCount}</TableCell>
+                            <TableCell className="text-end">{s.affectedBaleCount}</TableCell>
                             <TableCell>
                               {s.safeToRepair ? (
                                 <Badge

@@ -110,9 +110,9 @@ export function LocationInventoryDialogs({
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-background border-b">
                   <tr>
-                    <th className="text-left py-2 px-3 font-semibold">Item</th>
-                    <th className="text-right py-2 px-3 font-semibold">Qty</th>
-                    <th className="text-left py-2 px-3 font-semibold">Location</th>
+                    <th className="text-start py-2 px-3 font-semibold">Item</th>
+                    <th className="text-end py-2 px-3 font-semibold">Qty</th>
+                    <th className="text-start py-2 px-3 font-semibold">Location</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -130,7 +130,7 @@ export function LocationInventoryDialogs({
                           <div>{item.name}</div>
                           <div className="text-[11px] text-muted-foreground font-mono">{item.code}</div>
                         </td>
-                        <td className="py-2 px-3 text-right font-bold text-destructive">
+                        <td className="py-2 px-3 text-end font-bold text-destructive">
                           {parseFloat(item.quantity).toFixed(2)}
                         </td>
                         <td className="py-2 px-3 text-muted-foreground">{item.locationName}</td>

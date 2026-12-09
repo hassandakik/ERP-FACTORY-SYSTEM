@@ -73,7 +73,7 @@ export function UserMenu({ accentColor, user, onLogout }: UserMenuProps) {
             </span>
             {roleLabel ? (
               <span
-                className="hidden border-l border-border/50 pl-2 text-xs leading-none text-muted-foreground xl:inline"
+                className="hidden border-s border-border/50 ps-2 text-xs leading-none text-muted-foreground xl:inline"
                 data-business-value="true"
               >
                 {roleLabel}

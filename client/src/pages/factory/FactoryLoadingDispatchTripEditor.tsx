@@ -219,7 +219,7 @@ export function TripEditor({
               Cancel
             </Button>
             <Button type="submit" disabled={busy} data-testid="button-save-dispatch">
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               {submitLabel}
             </Button>
           </DialogFooter>

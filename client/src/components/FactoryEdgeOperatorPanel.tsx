@@ -112,7 +112,7 @@ export function FactoryEdgeOperatorPanel() {
       </p>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-left text-muted-foreground">
+          <tr className="text-start text-muted-foreground">
             <th className="font-medium">{t("edge.operator.stream")}</th>
             <th className="font-medium">{t("edge.operator.pending")}</th>
             <th className="font-medium">{t("edge.operator.stagedNotApplied")}</th>

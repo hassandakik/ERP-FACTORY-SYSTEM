@@ -102,7 +102,7 @@ export function ProformaCardDetails({
             onClick={onAddLine}
             data-testid={`button-add-line-${proforma.id}`}
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            <Plus className="me-1.5 h-3.5 w-3.5" />
             Add Item
           </Button>
         )}
@@ -114,7 +114,7 @@ export function ProformaCardDetails({
             className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
             data-testid={`button-edit-in-allocation-${proforma.id}`}
           >
-            <Pencil className="mr-1.5 h-3.5 w-3.5" />
+            <Pencil className="me-1.5 h-3.5 w-3.5" />
             Edit in Stock Allocation
           </Button>
         )}
@@ -132,7 +132,7 @@ export function ProformaCardDetails({
               : "Assign a destination first")
           }
         >
-          <BookmarkCheck className="mr-1.5 h-3.5 w-3.5" />
+          <BookmarkCheck className="me-1.5 h-3.5 w-3.5" />
           Save as Agreed Prices
         </Button>
         <Button
@@ -149,7 +149,7 @@ export function ProformaCardDetails({
               : "Assign a destination first")
           }
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           Apply Saved Agreed Price
         </Button>
         <Button

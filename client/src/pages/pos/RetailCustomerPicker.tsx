@@ -130,7 +130,7 @@ export function RetailCustomerPicker({
           onClick={() => onSelect(null)}
           data-testid="retail-pos-customer-clear"
         >
-          <X className="mr-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.walkIn")}
+          <X className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.walkIn")}
         </Button>
       </div>
     );
@@ -150,7 +150,7 @@ export function RetailCustomerPicker({
           aria-controls={customerPickerId}
           data-testid="retail-pos-customer-open"
         >
-          <Search className="mr-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.addCustomer")}
+          <Search className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.addCustomer")}
         </Button>
       </div>
       {open && (
@@ -188,7 +188,7 @@ export function RetailCustomerPicker({
                 <span className="min-w-0 truncate" data-no-translate>
                   {entry.legalName}
                 </span>
-                <span className="ml-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
+                <span className="ms-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
                   {entry.code}
                   {entry.phone ? ` · ${entry.phone}` : ""}
                 </span>
@@ -262,7 +262,7 @@ export function RetailCustomerPicker({
               onClick={() => setCreating(true)}
               data-testid="retail-pos-customer-create"
             >
-              <UserPlus className="mr-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
+              <UserPlus className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
             </Button>
           )}
         </div>

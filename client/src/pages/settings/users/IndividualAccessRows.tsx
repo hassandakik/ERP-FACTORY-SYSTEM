@@ -84,7 +84,7 @@ export function IndividualAccessRows({ state }: { state: IndividualAccessState }
     return <p className="text-sm text-muted-foreground">{state.tr("noMatches")}</p>;
   }
   return (
-    <div className="max-h-[28rem] space-y-4 overflow-y-auto pr-1" data-testid="individual-access-rows">
+    <div className="max-h-[28rem] space-y-4 overflow-y-auto pe-1" data-testid="individual-access-rows">
       {[...groups].map(([group, rows]) => (
         <section key={group} className="space-y-2">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</h4>

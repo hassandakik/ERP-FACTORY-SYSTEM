@@ -69,7 +69,7 @@ export function ProductEditor(props: {
               <Label>{t("retail.retailProductEditor.brand")}</Label>
               {!isCreateOnly && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setAddingBrand((current) => !current)}>
-                  <Plus className="mr-1 h-4 w-4" /> {t("retail.retailProductEditor.addBrand")}
+                  <Plus className="me-1 h-4 w-4" /> {t("retail.retailProductEditor.addBrand")}
                 </Button>
               )}
             </div>

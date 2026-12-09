@@ -107,7 +107,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
               onClick={handleAcceptLocal}
               data-testid={`btn-accept-local-${conflict.id}`}
             >
-              <RotateCcw className="h-3 w-3 mr-1" />
+              <RotateCcw className="h-3 w-3 me-1" />
               Retry local version
             </Button>
             <Button
@@ -208,7 +208,7 @@ export default function ConflictCenter() {
           }}
           data-testid="btn-refresh-conflicts"
         >
-          <RefreshCw className="h-3 w-3 mr-1" />
+          <RefreshCw className="h-3 w-3 me-1" />
           Refresh
         </Button>
         {conflicts.length > 0 && (
@@ -219,7 +219,7 @@ export default function ConflictCenter() {
             disabled={clearAllMutation.isPending}
             data-testid="btn-dismiss-all-conflicts"
           >
-            <Trash2 className="h-3 w-3 mr-1" />
+            <Trash2 className="h-3 w-3 me-1" />
             Dismiss all
           </Button>
         )}

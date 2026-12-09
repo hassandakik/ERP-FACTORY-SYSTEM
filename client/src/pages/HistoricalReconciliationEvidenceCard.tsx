@@ -17,12 +17,12 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left">
+              <tr className="border-b text-start">
                 <th className="p-2">Source</th>
-                <th className="p-2 text-right">Count</th>
-                <th className="p-2 text-right">Recorded afterward</th>
-                <th className="p-2 text-right">Currently voided</th>
-                <th className="p-2 text-right">Voided afterward</th>
+                <th className="p-2 text-end">Count</th>
+                <th className="p-2 text-end">Recorded afterward</th>
+                <th className="p-2 text-end">Currently voided</th>
+                <th className="p-2 text-end">Voided afterward</th>
               </tr>
             </thead>
             <tbody>
@@ -30,7 +30,7 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
                 <tr key={r.source} className="border-b">
                   <td className="p-2">{prettify(r.source)}</td>
                   {[r.total, r.recordedAfterAsOf, r.voidedCurrently, r.voidedAfterAsOf].map((v, i) => (
-                    <td key={i} className="p-2 text-right tabular-nums">
+                    <td key={i} className="p-2 text-end tabular-nums">
                       {v}
                     </td>
                   ))}

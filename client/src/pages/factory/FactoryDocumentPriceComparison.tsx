@@ -66,7 +66,7 @@ export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKin
         window.open(comparisonUrl(kind, id), "_blank", "noopener,noreferrer");
       }}
     >
-      <ArrowRightLeft className="mr-1 h-4 w-4" /> Compare
+      <ArrowRightLeft className="me-1 h-4 w-4" /> Compare
     </Button>
   );
 }
@@ -205,7 +205,7 @@ function RefreshPricesButton({ queries, allowed }: { queries: ComparisonQueries;
       onClick={() => void queries.refresh()}
       disabled={!allowed || queries.settings.isFetching || queries.report.isFetching}
     >
-      <RefreshCw className={`mr-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
+      <RefreshCw className={`me-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
       {refreshing ? "Refreshing…" : "Refresh prices"}
     </Button>
   );

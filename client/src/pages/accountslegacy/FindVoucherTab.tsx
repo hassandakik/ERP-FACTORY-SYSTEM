@@ -81,7 +81,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
               key={v.id}
               type="button"
               data-testid={`button-voucher-result-${v.id}`}
-              className="group flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-4 sm:px-5 dark:hover:bg-blue-500/10"
+              className="group flex w-full items-center gap-3 px-4 py-4 text-start transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-4 sm:px-5 dark:hover:bg-blue-500/10"
               onClick={() =>
                 model.navigate(`${model.modePrefix}/vouchers?edit=${v.id}&tab=${voucherTypeToTab(v.voucherType || "")}`)
               }
@@ -105,11 +105,11 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                   </p>
                 )}
               </div>
-              <div className="ml-auto shrink-0 border-l border-slate-200 pl-3 text-right sm:min-w-36 sm:pl-5 dark:border-slate-700">
+              <div className="ms-auto shrink-0 border-s border-slate-200 ps-3 text-end sm:min-w-36 sm:ps-5 dark:border-slate-700">
                 <div className="text-base font-bold tabular-nums text-foreground">
                   {model.formatAmount(parseFloat(v.totalAmount || "0"))}
                   {v.currency && v.currency !== "USD" && (
-                    <span className="text-xs text-muted-foreground ml-1">{v.currency}</span>
+                    <span className="text-xs text-muted-foreground ms-1">{v.currency}</span>
                   )}
                 </div>
                 <div className="mt-1 text-xs tabular-nums text-muted-foreground">
@@ -117,7 +117,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                 </div>
               </div>
               <ChevronRight
-                className="hidden h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500 sm:block"
+                className="hidden h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500 sm:block rtl:-scale-x-100"
                 aria-hidden="true"
               />
             </button>

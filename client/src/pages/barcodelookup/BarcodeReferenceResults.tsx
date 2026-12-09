@@ -72,7 +72,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   onClick={() => model.setShowRestoreDeletedDialog(true)}
                   data-testid="button-restore-deleted"
                 >
-                  <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
+                  <ArchiveRestore className="h-3.5 w-3.5 me-1" />
                   {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
                 </Button>
               )}
@@ -86,7 +86,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   onClick={openSwap}
                   data-testid="button-swap-bale"
                 >
-                  <ArrowLeftRight className="h-3.5 w-3.5 mr-1 text-amber-500" />
+                  <ArrowLeftRight className="h-3.5 w-3.5 me-1 text-amber-500" />
                   Swap Bale
                 </Button>
               )}
@@ -98,7 +98,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   onClick={() => model.setShowReturnToStockDialog(true)}
                   data-testid="button-return-to-stock"
                 >
-                  <Undo2 className="h-3.5 w-3.5 mr-1 text-blue-500" />
+                  <Undo2 className="h-3.5 w-3.5 me-1 text-blue-500" />
                   Return to Stock
                 </Button>
               )}
@@ -110,7 +110,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 onClick={openProductChange}
                 data-testid="button-change-product"
               >
-                <Pencil className="h-3.5 w-3.5 mr-1" />
+                <Pencil className="h-3.5 w-3.5 me-1" />
                 Change Product
               </Button>
               <Button
@@ -121,7 +121,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 onClick={() => model.setShowDeleteDialog(true)}
                 data-testid="button-delete-bale-everywhere"
               >
-                <Trash2 className="h-3.5 w-3.5 mr-1" />
+                <Trash2 className="h-3.5 w-3.5 me-1" />
                 Delete Bale
               </Button>
             </div>

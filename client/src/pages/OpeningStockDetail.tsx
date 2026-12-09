@@ -80,17 +80,17 @@ export default function OpeningStockDetail() {
           <div className="bg-primary text-primary-foreground min-w-[560px]">
             <div className="grid grid-cols-7 p-3 font-semibold text-sm">
               <div className="col-span-1">Particulars</div>
-              <div className="col-span-3 text-center border-l border-primary-foreground/30">Opening Balance</div>
-              <div className="col-span-3 text-center border-l border-primary-foreground/30">Closing Balance</div>
+              <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
+              <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
             </div>
             <div className="grid grid-cols-7 px-3 pb-2 text-xs">
               <div></div>
-              <div className="text-right">Quantity</div>
-              <div className="text-right">Rate</div>
-              <div className="text-right">Value</div>
-              <div className="text-right border-l border-primary-foreground/30 pl-2">Quantity</div>
-              <div className="text-right">Rate</div>
-              <div className="text-right">Value</div>
+              <div className="text-end">Quantity</div>
+              <div className="text-end">Rate</div>
+              <div className="text-end">Value</div>
+              <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
+              <div className="text-end">Rate</div>
+              <div className="text-end">Value</div>
             </div>
           </div>
 
@@ -118,17 +118,17 @@ export default function OpeningStockDetail() {
                       {item.name}
                     </div>
                     {/* Opening Balance */}
-                    <div className="text-right font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
-                    <div className="text-right font-mono text-sm">{formatNumber(item.opening.rate)}</div>
-                    <div className="text-right font-mono text-sm">
+                    <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
+                    <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
+                    <div className="text-end font-mono text-sm">
                       {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
                     </div>
                     {/* Closing Balance */}
-                    <div className="text-right font-mono text-sm border-l pl-2">
+                    <div className="text-end font-mono text-sm border-s ps-2">
                       {formatQty(item.closing.quantity, item.uom)}
                     </div>
-                    <div className="text-right font-mono text-sm">{formatNumber(item.closing.rate)}</div>
-                    <div className="text-right font-mono text-sm">
+                    <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
+                    <div className="text-end font-mono text-sm">
                       {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
                     </div>
                   </div>
@@ -145,15 +145,15 @@ export default function OpeningStockDetail() {
               <div className="grid grid-cols-7 p-3 font-bold">
                 <div>Grand Total</div>
                 {/* Opening Total */}
-                <div className="text-right font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
-                <div className="text-right font-mono">{formatNumber(openingRate)}</div>
-                <div className="text-right font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
+                <div className="text-end font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
+                <div className="text-end font-mono">{formatNumber(openingRate)}</div>
+                <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
                 {/* Closing Total */}
-                <div className="text-right font-mono border-l pl-2">
+                <div className="text-end font-mono border-s ps-2">
                   {formatNumber(data.grandTotal.closing.quantity)} BL
                 </div>
-                <div className="text-right font-mono">{formatNumber(closingRate)}</div>
-                <div className="text-right font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
+                <div className="text-end font-mono">{formatNumber(closingRate)}</div>
+                <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
               </div>
             </div>
           )}

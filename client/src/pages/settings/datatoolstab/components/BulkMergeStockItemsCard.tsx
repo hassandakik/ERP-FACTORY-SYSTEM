@@ -99,7 +99,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={downloadTemplate} data-testid="button-bulk-merge-template">
-          <FileDown className="h-4 w-4 mr-2" />
+          <FileDown className="h-4 w-4 me-2" />
           Download Template
         </Button>
         <Button
@@ -108,7 +108,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           onClick={() => fileInputRef.current?.click()}
           data-testid="button-bulk-merge-upload"
         >
-          <Upload className="h-4 w-4 mr-2" />
+          <Upload className="h-4 w-4 me-2" />
           Upload Excel File
         </Button>
         <input
@@ -164,7 +164,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={handleRun} disabled={isRunning} data-testid="button-bulk-merge-run">
-              {isRunning && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
               {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
             </Button>
             <Button variant="outline" onClick={reset} disabled={isRunning} data-testid="button-bulk-merge-reset">

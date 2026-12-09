@@ -35,7 +35,7 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
               </p>
               {canCreate("POST", "/api/factory/worker-categories") && (
                 <Button onClick={openNewCategory} className="rounded-lg shadow-sm" data-testid="button-add-category">
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 me-2" />
                   New Category
                 </Button>
               )}

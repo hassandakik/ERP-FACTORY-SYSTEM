@@ -147,7 +147,7 @@ export function LocationInventoryLocationList({
       {!selectedLocationLocal && (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0 border-l-4 border-violet-500 pl-3">
+            <div className="min-w-0 border-s-4 border-violet-500 ps-3">
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Locations</h2>
               <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Your inventory locations</p>
             </div>

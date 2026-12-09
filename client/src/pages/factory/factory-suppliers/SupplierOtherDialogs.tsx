@@ -206,7 +206,7 @@ export function SupplierOtherDialogs({
                         <div className="font-medium">{c.containerNumber}</div>
                         <div className="text-xs text-muted-foreground">Offloaded: {formatDate(c.offloadDate)}</div>
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-end shrink-0">
                         <div className="tabular-nums font-medium">
                           {c.currencyCode}{" "}
                           {formatNumber(parseFloat(c.value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

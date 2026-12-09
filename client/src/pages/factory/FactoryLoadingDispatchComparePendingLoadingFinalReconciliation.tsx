@@ -77,13 +77,13 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
               </Button>
             </div>
             <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
-              <table className="w-full min-w-[480px] text-left text-xs">
+              <table className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-slate-100 dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Select</th>
                     <th className="px-3 py-2">Bale reference</th>
                     <th className="px-3 py-2">Article</th>
-                    <th className="px-3 py-2 text-right">KG</th>
+                    <th className="px-3 py-2 text-end">KG</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -107,7 +107,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                       <td className="px-3 py-2">
                         {bale.articleCode} <span className="text-muted-foreground">{bale.productName}</span>
                       </td>
-                      <td className="px-3 py-2 text-right font-mono">{printNumber(bale.weightKg, 3)}</td>
+                      <td className="px-3 py-2 text-end font-mono">{printNumber(bale.weightKg, 3)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -202,10 +202,10 @@ export function FactoryLoadingDispatchComparePageHeaderSection({
         onClick={() => navigate(dispatchBase(orderId) + (selectedId ? "/" + selectedId : "") + "/report")}
         data-testid="button-compare-dispatch-report"
       >
-        <Printer className="mr-1.5 h-4 w-4" /> Print / Export
+        <Printer className="me-1.5 h-4 w-4" /> Print / Export
       </Button>
       <Button size="sm" variant="outline" onClick={() => void comparison.refetch()} disabled={comparison.isFetching}>
-        <RefreshCw className={"mr-1.5 h-4 w-4" + (comparison.isFetching ? " animate-spin" : "")} /> Refresh
+        <RefreshCw className={"me-1.5 h-4 w-4" + (comparison.isFetching ? " animate-spin" : "")} /> Refresh
       </Button>
     </PageHeader>
   );

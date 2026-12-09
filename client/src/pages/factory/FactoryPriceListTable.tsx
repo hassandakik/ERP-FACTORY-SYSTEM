@@ -41,9 +41,9 @@ export function FactoryPriceListTable({
           <TableHead className="hidden sm:table-cell">Article Code</TableHead>
           <TableHead>Product</TableHead>
           <TableHead className="hidden sm:table-cell">Category</TableHead>
-          <TableHead className="text-right hidden sm:table-cell">Kg / Bale</TableHead>
-          <TableHead className="text-right">Sell Price</TableHead>
-          <TableHead className="text-right hidden sm:table-cell">Prod. Cost</TableHead>
+          <TableHead className="text-end hidden sm:table-cell">Kg / Bale</TableHead>
+          <TableHead className="text-end">Sell Price</TableHead>
+          <TableHead className="text-end hidden sm:table-cell">Prod. Cost</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -89,12 +89,12 @@ export function FactoryPriceListTable({
                   <span className="text-muted-foreground text-sm">—</span>
                 )}
               </TableCell>
-              <TableCell className="text-right font-mono text-sm text-muted-foreground hidden sm:table-cell">
+              <TableCell className="text-end font-mono text-sm text-muted-foreground hidden sm:table-cell">
                 {product.weightPerBaleKg ? `${parseFloat(product.weightPerBaleKg).toFixed(1)} kg` : "—"}
               </TableCell>
 
               {/* Selling Price Cell */}
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 {sellingIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
                     <NumericInput
@@ -105,7 +105,7 @@ export function FactoryPriceListTable({
                       onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                       onKeyDown={handleKeyDown}
                       disabled={updatePriceMutation.isPending}
-                      className="w-24 text-right font-mono"
+                      className="w-24 text-end font-mono"
                       data-testid={`input-selling-price-${product.id}`}
                     />
                     <Button
@@ -149,7 +149,7 @@ export function FactoryPriceListTable({
               </TableCell>
 
               {/* Production Cost Cell — hidden on mobile, tap sell price row to edit */}
-              <TableCell className="text-right hidden sm:table-cell">
+              <TableCell className="text-end hidden sm:table-cell">
                 {productionIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
                     <NumericInput
@@ -160,7 +160,7 @@ export function FactoryPriceListTable({
                       onChange={(e) => setEditingCell({ ...editingCell, value: e.target.value })}
                       onKeyDown={handleKeyDown}
                       disabled={updatePriceMutation.isPending}
-                      className="w-24 text-right font-mono"
+                      className="w-24 text-end font-mono"
                       data-testid={`input-production-price-${product.id}`}
                     />
                     <Button

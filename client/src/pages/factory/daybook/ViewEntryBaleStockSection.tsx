@@ -43,13 +43,13 @@ export function ViewEntryBaleStockSection({
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/40 border-b">
-                <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Item
                 </th>
-                <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Qty
                 </th>
-                <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Total Amount
                 </th>
               </tr>
@@ -58,8 +58,8 @@ export function ViewEntryBaleStockSection({
               {sortedGroups.map(([name, stats]) => (
                 <tr key={name} className="border-b last:border-0">
                   <td className="px-3 py-2 font-medium">{name}</td>
-                  <td className="px-3 py-2 text-right font-mono">{stats.count}</td>
-                  <td className="px-3 py-2 text-right font-mono">
+                  <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
+                  <td className="px-3 py-2 text-end font-mono">
                     {sym}
                     {formatNumber(stats.totalAmount)}
                   </td>
@@ -69,8 +69,8 @@ export function ViewEntryBaleStockSection({
             <tfoot>
               <tr className="bg-muted/50 border-t font-semibold">
                 <td className="px-3 py-2 text-xs">Total</td>
-                <td className="px-3 py-2 text-right font-mono">{bales.length}</td>
-                <td className="px-3 py-2 text-right font-mono">
+                <td className="px-3 py-2 text-end font-mono">{bales.length}</td>
+                <td className="px-3 py-2 text-end font-mono">
                   {sym}
                   {formatNumber(totalAmt)}
                 </td>

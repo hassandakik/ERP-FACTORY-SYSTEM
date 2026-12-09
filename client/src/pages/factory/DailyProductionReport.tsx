@@ -172,12 +172,12 @@ function DailyProductionOverview({
             >
               {show("otw-tracking") && (
                 <TabsTrigger value="otw-tracking" data-testid="tab-otw-tracking">
-                  <Truck className="mr-1.5 h-4 w-4" /> OTW Tracking
+                  <Truck className="me-1.5 h-4 w-4" /> OTW Tracking
                 </TabsTrigger>
               )}
               {show("production") && (
                 <TabsTrigger value="production" data-testid="tab-production">
-                  <FlaskConical className="mr-1.5 h-4 w-4" /> Production
+                  <FlaskConical className="me-1.5 h-4 w-4" /> Production
                 </TabsTrigger>
               )}
               {show("monthly-production") && (
@@ -188,12 +188,12 @@ function DailyProductionOverview({
                   onFocus={warmMonthlyProduction}
                   onPointerDown={warmMonthlyProduction}
                 >
-                  <BarChart3 className="mr-1.5 h-4 w-4" /> Monthly Production
+                  <BarChart3 className="me-1.5 h-4 w-4" /> Monthly Production
                 </TabsTrigger>
               )}
               {show("shipping") && (
                 <TabsTrigger value="shipping" data-testid="tab-shipping">
-                  <Ship className="mr-1.5 h-4 w-4" /> Shipping
+                  <Ship className="me-1.5 h-4 w-4" /> Shipping
                 </TabsTrigger>
               )}
               {show("sheets-sacks") && (
@@ -204,12 +204,12 @@ function DailyProductionOverview({
                   onFocus={warmSheetsAndSacks}
                   onPointerDown={warmSheetsAndSacks}
                 >
-                  <Layers className="mr-1.5 h-4 w-4" /> Sheets & Sacks
+                  <Layers className="me-1.5 h-4 w-4" /> Sheets & Sacks
                 </TabsTrigger>
               )}
               {show("sheets") && (
                 <TabsTrigger value="sheets" data-testid="tab-sheets">
-                  <TableProperties className="mr-1.5 h-4 w-4" /> Sheets
+                  <TableProperties className="me-1.5 h-4 w-4" /> Sheets
                 </TabsTrigger>
               )}
             </TabsList>

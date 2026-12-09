@@ -30,7 +30,7 @@ export function FactoryWorkerBonusesTabContent({
             <TableRow>
               <TableHead>Worker</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Notes</TableHead>
               <TableHead />
@@ -44,7 +44,7 @@ export function FactoryWorkerBonusesTabContent({
               >
                 <TableCell className="font-medium">{b.workerName}</TableCell>
                 <TableCell className="text-sm">{b.bonusDate}</TableCell>
-                <TableCell className="text-right font-mono">{fmt(b.amount)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(b.amount)}</TableCell>
                 <TableCell>
                   <Badge variant={b.status === "paid" ? "outline" : "secondary"}>
                     {b.status === "paid" ? "Paid" : b.status === "reversed" ? "Reversed" : "Pending"}
@@ -67,7 +67,7 @@ export function FactoryWorkerBonusesTabContent({
                           }}
                           data-testid={`button-pay-bonus-${b.id}`}
                         >
-                          <Banknote className="h-3 w-3 mr-1" /> Pay
+                          <Banknote className="h-3 w-3 me-1" /> Pay
                         </Button>
                       )}
                       {(!b.source || b.source === "worker") && (
@@ -122,7 +122,7 @@ export function FactoryWorkerBonusesTabContent({
                         setPayForm({ cashAccountId: "", paidDate: today() });
                       }}
                     >
-                      <Banknote className="h-3 w-3 mr-1" /> Mark Paid
+                      <Banknote className="h-3 w-3 me-1" /> Mark Paid
                     </Button>
                   )}
                   {(!b.source || b.source === "worker") && (

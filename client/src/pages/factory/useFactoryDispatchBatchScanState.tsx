@@ -186,20 +186,20 @@ export function FactoryDispatchBatchScanSection({
   return (
     <div className="flex min-w-0 items-center gap-2">
       <div className="relative min-w-0 flex-1">
-        <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        <ScanLine className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
         <Input
           ref={scanRef}
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
           onKeyDown={handleScanKey}
           placeholder="Scan barcode or type reference number and press Enter..."
-          className="h-12 min-w-0 pl-10 font-mono text-base"
+          className="h-12 min-w-0 ps-10 font-mono text-base"
           disabled={scanMutation.isPending}
           autoFocus
           data-testid="input-scan-barcode"
         />
         {scanMutation.isPending && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground animate-pulse">
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground animate-pulse">
             Scanning...
           </span>
         )}
@@ -239,9 +239,9 @@ export function FactoryDispatchBatchScannedBales({
                   <TableHead>Reference</TableHead>
                   <TableHead>Article</TableHead>
                   <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Weight (kg)</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Weight (kg)</TableHead>
+                  <TableHead className="text-end">Price</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                   {canScan && <ActionsTableHead />}
                 </TableRow>
               </TableHeader>
@@ -251,9 +251,9 @@ export function FactoryDispatchBatchScannedBales({
                     <TableCell className="font-mono text-sm">{sc.baleReference}</TableCell>
                     <TableCell className="font-mono text-sm">{sc.articleCode || "—"}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{sc.productName || "—"}</TableCell>
-                    <TableCell className="text-right">{fmt(sc.weightKg)}</TableCell>
-                    <TableCell className="text-right">{fmt(sc.priceUsed)}</TableCell>
-                    <TableCell className="text-right font-medium">{fmt(sc.amount)}</TableCell>
+                    <TableCell className="text-end">{fmt(sc.weightKg)}</TableCell>
+                    <TableCell className="text-end">{fmt(sc.priceUsed)}</TableCell>
+                    <TableCell className="text-end font-medium">{fmt(sc.amount)}</TableCell>
                     {canScan && (
                       <TableCell>
                         <Button

@@ -160,13 +160,13 @@ export default function FactoryStatusBuilder() {
               <table className="w-full border-separate border-spacing-0 text-sm" data-testid="sb-grid-table">
                 <thead className="sticky top-0 z-30">
                   <tr>
-                    <th className="min-w-[230px] border-b border-r border-border/60 bg-slate-100 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground dark:bg-slate-800/90">
+                    <th className="min-w-[230px] border-b border-e border-border/60 bg-slate-100 px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground dark:bg-slate-800/90">
                       Label
                     </th>
                     {activeSheet.columns.map((col, ci) => (
                       <th
                         key={col.id}
-                        className={`min-w-[180px] border-b border-r border-border/60 bg-slate-100 px-2 py-2 text-center font-medium dark:bg-slate-800/90 ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
+                        className={`min-w-[180px] border-b border-e border-border/60 bg-slate-100 px-2 py-2 text-center font-medium dark:bg-slate-800/90 ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
                       >
                         <div className="flex items-center gap-1">
                           <Input

@@ -40,7 +40,7 @@ export function renderTransferLocationRow(
             onClick={() => saveLocGroupMutation.mutate({ id: loc.id, name: loc.name, transferWaGroupChatId: null })}
             data-testid={`button-clear-loc-transfer-wa-${loc.id}`}
           >
-            <X className="h-3.5 w-3.5 mr-1" />
+            <X className="h-3.5 w-3.5 me-1" />
             Clear
           </Button>
         )}
@@ -50,7 +50,7 @@ export function renderTransferLocationRow(
           onClick={() => openLocDialog(loc)}
           data-testid={`button-set-loc-transfer-wa-${loc.id}`}
         >
-          <MapPin className={`h-3.5 w-3.5 mr-1.5 ${chatId ? "text-green-600 dark:text-green-400" : ""}`} />
+          <MapPin className={`h-3.5 w-3.5 me-1.5 ${chatId ? "text-green-600 dark:text-green-400" : ""}`} />
           {chatId ? "Change" : "Set Group"}
         </Button>
       </div>
