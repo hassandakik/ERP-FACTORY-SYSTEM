@@ -208,7 +208,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
             </div>
             {m.linkedTrade.received.localChargeVoucherId && (
               <p className="text-muted-foreground">
-                Local charge journal #{m.linkedTrade.received.localChargeVoucherId}
+                Local charges posted as payments (first voucher #{m.linkedTrade.received.localChargeVoucherId})
               </p>
             )}
           </div>

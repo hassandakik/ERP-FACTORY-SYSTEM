@@ -98,24 +98,40 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     if (count?.n !== lines.length) throw new Error("Original linked voucher has unsupported posting targets");
     return candidate;
   }
+  // One Payment per local charge (by position), or the receipt's single legacy journal.
+  const split = records<{ position: number; voucherId: number }>(await tx.execute(sql`
+    SELECT c.position, c.voucher_id AS "voucherId" FROM public.intercompany_receipt_local_charge_vouchers c
+    WHERE c.trade_id=${receipt.tradeId} AND c.destination_company_id=${companyId}
+    ORDER BY c.position
+  `)).map(row=>({position:Number(row.position),voucherId:Number(row.voucherId)}));
+  const localSteps = split.length
+    ? split.map(row=>({ key:"local" as const, position:row.position, id:row.voucherId as number|null,
+        source:"ic-linked-local-offload-charge", sourceId:`${receipt.tradeId}:${row.position}` }))
+    : receipt.localVoucherId === null ? [] : [{ key:"local" as const, position:0, id:receipt.localVoucherId as number|null,
+        source:"ic-linked-local-offload-charges", sourceId:String(receipt.tradeId) }];
   // Lock linked vouchers in id order to avoid inconsistent lock ordering.
   const steps = [
-    { key:"receipt" as const, id:receipt.receiptVoucherId, source:"ic-phase5-destination-receipt" },
-    { key:"local" as const, id:receipt.localVoucherId, source:"ic-linked-local-offload-charges" },
+    { key:"receipt" as const, position:0, id:receipt.receiptVoucherId, source:"ic-phase5-destination-receipt", sourceId:String(receipt.tradeId) },
+    ...localSteps,
   ].sort((a,b)=>(a.id??0)-(b.id??0));
-  const documents: { receipt: Awaited<ReturnType<typeof journal>>; local: Awaited<ReturnType<typeof journal>> } = {receipt:null,local:null};
+  let receiptDoc: Awaited<ReturnType<typeof journal>> = null;
+  const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof journal>>>>();
   for(const step of steps) {
     const match=suspension?.journals.find(row=>row.originalVoucherId===step.id);
     if(suspension && step.id!==null && (!match || !Number.isSafeInteger(match.compensationVoucherId) ||
       match.compensationVoucherId<1 || match.replacementVoucherId!==null)) throw new Error("Missing suspension journal chain");
-    documents[step.key]=await journal(step.id,step.source,{
-      date:receipt.date,sourceId:String(receipt.tradeId),allowedCompensationId:match?.compensationVoucherId??null,
+    const doc=await journal(step.id,step.source,{
+      date:receipt.date,sourceId:step.sourceId,allowedCompensationId:match?.compensationVoucherId??null,
     });
+    if(step.key==="receipt") receiptDoc=doc;
+    else if(doc) localDocs.set(step.position,doc);
   }
-  const eligible = verifyLinkedReceiptCorrectionJournals({ ...receipt, ...documents, charges: receipt.charges });
+  const local=localSteps.map(step=>localDocs.get(step.position)).filter((doc):doc is NonNullable<typeof doc>=>!!doc);
+  const eligible = verifyLinkedReceiptCorrectionJournals({ ...receipt, receipt:receiptDoc, local,
+    localVoucherIds:localSteps.map(step=>step.id as number), localSplit:split.length>0, charges: receipt.charges });
   // Return the richer snapshots only for exact verifier-approved voucher IDs.
   const approved = new Set(eligible.map(doc=>doc.id));
-  const snapshots=[documents.receipt,documents.local].filter((doc): doc is NonNullable<typeof doc> => doc !== null && approved.has(doc.id));
+  const snapshots=[receiptDoc,...local].filter((doc): doc is NonNullable<typeof doc> => doc !== null && approved.has(doc.id));
   if(suspension) {
     if(snapshots.length!==suspension.journals.length ||
       new Set(suspension.journals.map(row=>row.compensationVoucherId)).size!==snapshots.length) {
