@@ -134,6 +134,13 @@ ERP_SMOKE_USERNAME=... ERP_SMOKE_PASSWORD=... \
   --languages=en,fr,ar --screenshots
 ```
 
+Record detail pages (ledger monthly and vouchers, stock item history and query, container,
+supplier edit, opening/closing stock group, voucher detail) are resolved from the fixture
+company and appended unless `--routes` or `--detail-routes=false` is given; a list without
+records is reported as skipped. `--properties-company=CODE` (or `ERP_MOBILE_PROPERTIES_COMPANY`)
+adds a Properties shell sweep and `--pos-company=CODE` (or `ERP_MOBILE_POS_COMPANY`) a POS shell
+sweep; the route sets live in `scripts/lib/erp-mobile-extra-routes.mjs`.
+
 Viewports: 320×640, 360×780, 393×852, 412×915, 852×393 (landscape phone),
 768×1024 (tablet) and 1440×900 (desktop).
 
@@ -523,7 +530,10 @@ only flags a wide table when the fixture has rows for it. Each phase landed as i
 | C | 134 remaining ERP pages/components as cards; 35 routes added to the ERP harness | #3758 |
 | D | 101 Factory pages/dialogs as cards; hover-only controls visible on Factory touch screens; 40 routes added to the Factory harness | #3759 |
 | E | Retail, POS, Supplier Partner and Properties rental tables as cards; POS/SP routes added to the harness | #3760 |
-| F | Mobile layout contract test and this section | Phase F PR |
+| F | Mobile layout contract test and this section | #3762 |
+| G | 12-column charge rows (offload, SP duties/transport/landed charges, silent production) use a two-column phone layout; full-width handover picker; nested phone scroll boxes released; tight 4-column grids | #3764 |
+| H | 16px inputs and 44px buttons inside dialogs and alert dialogs on phones (no iOS focus zoom); remaining hover-only hints shown on touch | #3765 |
+| I | Harness: record detail routes resolved from the fixture, Properties and POS shell sweeps | Phase I PR |
 
 ### `MobileCardsTable`
 
