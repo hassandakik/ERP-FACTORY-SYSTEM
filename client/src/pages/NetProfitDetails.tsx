@@ -1,3 +1,5 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { GcLshiMovementRow } from "./netprofitdetails/GcLshiMovementRow";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./netprofitdetails/ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -218,6 +220,10 @@ export default function NetProfitDetails() {
           {assetsPanel()}
           {liabilitiesPanel()}
         </div>
+      )}
+
+      {selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady && (
+        <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />
       )}
 
       {selectedCompany?.id != null && (
