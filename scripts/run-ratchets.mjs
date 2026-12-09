@@ -59,6 +59,12 @@ export const RATCHET_CHECKS = {
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },
+  "promise-lint-ratchet": {
+    commands: [
+      [node, "--max-old-space-size=10240", "scripts/audit-promise-lint-ratchet.mjs"],
+      vitest("tests/promise-lint-ratchet.test.ts"),
+    ],
+  },
   "i18n-audit-policy": { commands: [[node, "scripts/verify-i18n-audit-classifier.mjs"]] },
   "i18n-phase14-baseline": { commands: [[node, "scripts/audit-i18n.mjs"]] },
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },
