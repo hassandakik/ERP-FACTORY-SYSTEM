@@ -95,6 +95,35 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
+  const assetsPanel = (
+    <SidePanel
+      id="assets"
+      onFxClick={setFxHistorySide}
+      title="What We Have"
+      subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
+      side="asset"
+      total={forUsTotal}
+      accounts={data?.forUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+    />
+  );
+  const liabilitiesPanel = (
+    <SidePanel
+      id="liabilities"
+      onFxClick={setFxHistorySide}
+      title="What We Owe"
+      subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
+      side="liability"
+      total={onUsTotal}
+      accounts={data?.onUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+    />
+  );
+
   return (
     <div className="space-y-5 w-full sm:p-4 md:p-6">
       {reportControls}
@@ -173,35 +202,19 @@ export default function NetProfitDetails() {
           </Button>
         </div>
       )}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-        <SidePanel
-          id="assets"
-          onFxClick={setFxHistorySide}
-          title="What We Have"
-          subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
-          side="asset"
-          total={forUsTotal}
-          accounts={data?.forUs.accounts || []}
-          formatAmount={formatAmount}
-          displayLayout={displayLayout}
-          orderActions={orderActions}
+      {selectedCompany?.companyType === "erp" && roleReady ? (
+        <ErpInventoryReconciliation
+          key={`inventory-reconciliation-${selectedCompany.id}`}
+          companyId={selectedCompany.id}
+          day={toDate}
+          assets={assetsPanel}
+          liabilities={liabilitiesPanel}
         />
-        <SidePanel
-          id="liabilities"
-          onFxClick={setFxHistorySide}
-          title="What We Owe"
-          subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
-          side="liability"
-          total={onUsTotal}
-          accounts={data?.onUs.accounts || []}
-          formatAmount={formatAmount}
-          displayLayout={displayLayout}
-          orderActions={orderActions}
-        />
-      </div>
-
-      {selectedCompany?.companyType === "erp" && roleReady && (
-        <ErpInventoryReconciliation key={selectedCompany.id} companyId={selectedCompany.id} day={toDate} />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+          {assetsPanel}
+          {liabilitiesPanel}
+        </div>
       )}
 
       {selectedCompany?.id != null && (
