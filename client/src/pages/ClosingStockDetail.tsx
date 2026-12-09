@@ -8,6 +8,8 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package } from "lucide-react";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 
@@ -51,6 +53,7 @@ export default function ClosingStockDetail() {
   const searchString = useSearch();
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
+  const isPhone = useErpPhoneLayout();
 
   const groupName = new URLSearchParams(searchString).get("name") || "Stock Group";
   const groupId = params.groupId;
@@ -89,61 +92,102 @@ export default function ClosingStockDetail() {
         />
       </PageHeader>
 
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <div className="bg-primary text-primary-foreground min-w-[420px]">
-            <div className="grid grid-cols-5 p-3 font-semibold text-sm">
-              <div className="col-span-2">Item Name</div>
-              <div className="col-span-3 text-center border-l border-primary-foreground/30">Closing Balance</div>
-            </div>
-            <div className="grid grid-cols-5 px-3 pb-2 text-xs">
-              <div className="col-span-2"></div>
-              <div className="text-right">Quantity</div>
-              <div className="text-right">Rate</div>
-              <div className="text-right">Value</div>
-            </div>
-          </div>
-
-          <div className="divide-y">
-            {isLoading ? (
-              <div className="p-4 space-y-3">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : isError && !data ? (
-              <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-            ) : data?.items && data.items.length > 0 ? (
-              <>
-                {data.items.map((item) => (
-                  <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
-                    <div className="col-span-2 font-medium">
-                      <span className="text-muted-foreground text-sm mr-2">[{item.code}]</span>
-                      {item.name}
-                    </div>
-                    <div className="text-right font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-                    <div className="text-right font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-                    <div className="text-right font-mono text-sm">{formatAmount(item.closing.value)}</div>
-                  </div>
-                ))}
-              </>
-            ) : (
-              <EmptyState title="No items found in this stock group." className="m-4" />
-            )}
-          </div>
-
+      {isPhone ? (
+        <div className="space-y-3" data-testid="closing-stock-detail-phone">
           {data?.totals && (
-            <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
-              <div className="grid grid-cols-5 p-3 font-bold">
-                <div className="col-span-2">Total</div>
-                <div className="text-right font-mono">{formatNumber(data.totals.quantity)} BL</div>
-                <div className="text-right font-mono">{formatAmount(data.totals.rate)}</div>
-                <div className="text-right font-mono">{formatAmount(data.totals.value)}</div>
-              </div>
+            <ErpMobileSummaryGrid
+              items={[
+                { label: "Quantity", value: `${formatNumber(data.totals.quantity)} BL` },
+                { label: "Value", value: formatAmount(data.totals.value) },
+              ]}
+            />
+          )}
+          {isLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-20 w-full" />
+              ))}
             </div>
+          ) : isError && !data ? (
+            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+          ) : (
+            <ErpMobileRecordList
+              isEmpty={!data?.items?.length}
+              empty={<EmptyState title="No items found in this stock group." />}
+            >
+              {data?.items?.map((item) => (
+                <ErpMobileRecordCard
+                  key={item.id}
+                  data-testid={`card-stock-item-${item.id}`}
+                  title={item.name}
+                  subtitle={item.code}
+                  value={formatAmount(item.closing.value)}
+                  fields={[
+                    { label: "Quantity", value: formatQty(item.closing.quantity) || "—", numeric: true },
+                    { label: "Rate", value: formatAmount(item.closing.rate), numeric: true },
+                  ]}
+                />
+              ))}
+            </ErpMobileRecordList>
           )}
         </div>
-      </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <div className="bg-primary text-primary-foreground min-w-[420px]">
+              <div className="grid grid-cols-5 p-3 font-semibold text-sm">
+                <div className="col-span-2">Item Name</div>
+                <div className="col-span-3 text-center border-l border-primary-foreground/30">Closing Balance</div>
+              </div>
+              <div className="grid grid-cols-5 px-3 pb-2 text-xs">
+                <div className="col-span-2"></div>
+                <div className="text-right">Quantity</div>
+                <div className="text-right">Rate</div>
+                <div className="text-right">Value</div>
+              </div>
+            </div>
+
+            <div className="divide-y min-w-[420px]">
+              {isLoading ? (
+                <div className="p-4 space-y-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : isError && !data ? (
+                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+              ) : data?.items && data.items.length > 0 ? (
+                <>
+                  {data.items.map((item) => (
+                    <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
+                      <div className="col-span-2 font-medium">
+                        <span className="text-muted-foreground text-sm mr-2">[{item.code}]</span>
+                        {item.name}
+                      </div>
+                      <div className="text-right font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+                      <div className="text-right font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+                      <div className="text-right font-mono text-sm">{formatAmount(item.closing.value)}</div>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <EmptyState title="No items found in this stock group." className="m-4" />
+              )}
+            </div>
+
+            {data?.totals && (
+              <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
+                <div className="grid grid-cols-5 p-3 font-bold">
+                  <div className="col-span-2">Total</div>
+                  <div className="text-right font-mono">{formatNumber(data.totals.quantity)} BL</div>
+                  <div className="text-right font-mono">{formatAmount(data.totals.rate)}</div>
+                  <div className="text-right font-mono">{formatAmount(data.totals.value)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
