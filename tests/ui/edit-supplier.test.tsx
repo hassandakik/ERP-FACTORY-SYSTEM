@@ -4,9 +4,7 @@ import EditSupplier from "@/pages/EditSupplier";
 import { renderWithProviders } from "./helpers";
 
 const { apiRequest } = vi.hoisted(() => ({
-  apiRequest: vi.fn(
-    async () => new Response(JSON.stringify({ legalName: "Updated Supplier" })),
-  ),
+  apiRequest: vi.fn(async () => new Response(JSON.stringify({ legalName: "Updated Supplier" }))),
 }));
 
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
@@ -49,15 +47,9 @@ describe("Edit Supplier", () => {
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith("PATCH", "/api/suppliers/58", {
         legalName: "Updated Supplier",
-      }),
+      })
     );
-    for (const field of [
-      "email",
-      "phone",
-      "address",
-      "taxId",
-      "paymentTerms",
-    ]) {
+    for (const field of ["email", "phone", "address", "taxId", "paymentTerms"]) {
       expect(screen.queryByTestId("input-" + field)).not.toBeInTheDocument();
     }
   });

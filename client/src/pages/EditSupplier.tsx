@@ -1,43 +1,16 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { useEditSupplierState } from "./useEditSupplierState";
 
 export default function EditSupplier() {
-  const {
-    navigate,
-    handleBack,
-    isLoading,
-    supplier,
-    stockGroups,
-    form,
-    updateMutation,
-    onSubmit,
-  } = useEditSupplierState();
+  const { navigate, handleBack, isLoading, supplier, stockGroups, form, updateMutation, onSubmit } =
+    useEditSupplierState();
 
   if (isLoading) {
     return (
@@ -66,17 +39,11 @@ export default function EditSupplier() {
       <Card>
         <CardHeader>
           <CardTitle>Supplier Details</CardTitle>
-          <CardDescription>
-            Update the supplier information below
-          </CardDescription>
+          <CardDescription>Update the supplier information below</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-6"
-              noValidate
-            >
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -85,11 +52,7 @@ export default function EditSupplier() {
                     <FormItem>
                       <FormLabel>Code *</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="SUP-001"
-                          {...field}
-                          data-testid="input-code"
-                        />
+                        <Input placeholder="SUP-001" {...field} data-testid="input-code" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -103,11 +66,7 @@ export default function EditSupplier() {
                     <FormItem>
                       <FormLabel>Legal Name *</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="Acme Corporation"
-                          {...field}
-                          data-testid="input-legalName"
-                        />
+                        <Input placeholder="Acme Corporation" {...field} data-testid="input-legalName" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -142,9 +101,7 @@ export default function EditSupplier() {
                       <FormLabel>Linked Stock Group</FormLabel>
                       <Select
                         value={field.value ? String(field.value) : "__none__"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "__none__" ? null : Number(v))
-                        }
+                        onValueChange={(v) => field.onChange(v === "__none__" ? null : Number(v))}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-stock-group">
@@ -152,9 +109,7 @@ export default function EditSupplier() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="__none__">
-                            No stock group linked
-                          </SelectItem>
+                          <SelectItem value="__none__">No stock group linked</SelectItem>
                           {stockGroups.map((g) => (
                             <SelectItem key={g.id} value={String(g.id)}>
                               {g.name}
@@ -196,11 +151,7 @@ export default function EditSupplier() {
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={updateMutation.isPending}
-                  data-testid="button-save"
-                >
+                <Button type="submit" disabled={updateMutation.isPending} data-testid="button-save">
                   {updateMutation.isPending ? "Saving..." : "Save"}
                 </Button>
               </div>

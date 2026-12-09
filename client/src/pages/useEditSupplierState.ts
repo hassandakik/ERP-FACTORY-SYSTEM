@@ -28,11 +28,7 @@ export function useEditSupplierState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const supplierId = params.id ? parseInt(params.id) : null;
-  useEscapeToParent(
-    selectedCompany?.companyType === "properties"
-      ? "/properties/suppliers"
-      : "/suppliers",
-  );
+  useEscapeToParent(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");
 
   const { data: supplier, isLoading } = useQuery({
     queryKey: [`/api/suppliers/${supplierId}`],
@@ -58,7 +54,7 @@ export function useEditSupplierState() {
           active: true,
           stockGroupId: true,
         })
-        .partial(),
+        .partial()
     ),
     defaultValues: {
       code: "",
@@ -76,15 +72,11 @@ export function useEditSupplierState() {
       form.reset({
         code: String((supplier as { code: unknown }).code || ""),
         legalName: String((supplier as { legalName: unknown }).legalName || ""),
-        openingBalance: String(
-          (supplier as { openingBalance: unknown }).openingBalance || "0.00",
-        ),
+        openingBalance: String((supplier as { openingBalance: unknown }).openingBalance || "0.00"),
         active: Boolean((supplier as { active: unknown }).active),
         stockGroupId:
-          (supplier as { stockGroupId: number | null | undefined })
-            .stockGroupId ??
-          (supplier as { stock_group_id: number | null | undefined })
-            .stock_group_id ??
+          (supplier as { stockGroupId: number | null | undefined }).stockGroupId ??
+          (supplier as { stock_group_id: number | null | undefined }).stock_group_id ??
           null,
       });
     }
@@ -92,11 +84,7 @@ export function useEditSupplierState() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: Partial<SupplierFormValues>) => {
-      const res = await apiRequest(
-        "PATCH",
-        `/api/suppliers/${supplierId}`,
-        data,
-      );
+      const res = await apiRequest("PATCH", `/api/suppliers/${supplierId}`, data);
       return (await res.json()) as { legalName?: string };
     },
     onSuccess: (data) => {
@@ -109,11 +97,7 @@ export function useEditSupplierState() {
       queryClient.invalidateQueries({
         queryKey: [`/api/suppliers/${supplierId}`],
       });
-      navigate(
-        selectedCompany?.companyType === "properties"
-          ? "/properties/suppliers"
-          : "/suppliers",
-      );
+      navigate(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
@@ -128,9 +112,7 @@ export function useEditSupplierState() {
   const onSubmit = (data: SupplierFormValues) => {
     // A rename should not send stale values for the opening balance or other fields.
     const patch = Object.fromEntries(
-      Object.entries(data).filter(
-        ([key]) => dirtyFields[key as keyof SupplierFormValues],
-      ),
+      Object.entries(data).filter(([key]) => dirtyFields[key as keyof SupplierFormValues])
     );
     if (Object.keys(patch).length) updateMutation.mutate(patch);
   };
