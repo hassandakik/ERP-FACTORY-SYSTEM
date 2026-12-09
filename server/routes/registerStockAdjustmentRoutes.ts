@@ -2,8 +2,9 @@
 import type { Express } from "express";
 import { registerBulkStockCorrectionRoutes } from "./bulkStockCorrectionRoutes";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import { db } from "../db";
+import { sendBoundedList } from "../lib/sqlListPage";
 import { storage } from "../storage";
 import { requireAuth, requireNonPOS } from "../auth";
 import { logger } from "../lib/logger";
@@ -178,25 +179,32 @@ export function registerStockAdjustmentRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const dispatches = await db
-        .select({
-          id: wasteDispatches.id,
-          companyId: wasteDispatches.companyId,
-          locationId: wasteDispatches.locationId,
-          voucherId: wasteDispatches.voucherId,
-          dispatchNumber: wasteDispatches.dispatchNumber,
-          dispatchDate: wasteDispatches.dispatchDate,
-          notes: wasteDispatches.notes,
-          totalAmount: wasteDispatches.totalAmount,
-          createdAt: wasteDispatches.createdAt,
-          locationName: locations.name,
-        })
-        .from(wasteDispatches)
-        .leftJoin(locations, eq(locations.id, wasteDispatches.locationId))
-        .where(eq(wasteDispatches.companyId, companyId))
-        .orderBy(desc(wasteDispatches.createdAt));
+      const scope = eq(wasteDispatches.companyId, companyId);
+      const pageOfDispatches = (limit: number, offset: number) =>
+        db
+          .select({
+            id: wasteDispatches.id,
+            companyId: wasteDispatches.companyId,
+            locationId: wasteDispatches.locationId,
+            voucherId: wasteDispatches.voucherId,
+            dispatchNumber: wasteDispatches.dispatchNumber,
+            dispatchDate: wasteDispatches.dispatchDate,
+            notes: wasteDispatches.notes,
+            totalAmount: wasteDispatches.totalAmount,
+            createdAt: wasteDispatches.createdAt,
+            locationName: locations.name,
+          })
+          .from(wasteDispatches)
+          .leftJoin(locations, eq(locations.id, wasteDispatches.locationId))
+          .where(scope)
+          .orderBy(desc(wasteDispatches.createdAt), desc(wasteDispatches.id))
+          .limit(limit)
+          .offset(offset);
 
-      res.json(dispatches);
+      return await sendBoundedList(req, res, {
+        rows: pageOfDispatches,
+        count: async () => (await db.select({ n: count() }).from(wasteDispatches).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

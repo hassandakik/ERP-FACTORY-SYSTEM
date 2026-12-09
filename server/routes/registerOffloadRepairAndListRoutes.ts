@@ -2,8 +2,9 @@
 import type { Express } from "express";
 import { logger } from "../lib/logger";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, sql, count } from "drizzle-orm";
 import { db } from "../db";
+import { sendBoundedList } from "../lib/sqlListPage";
 import { requireAuth, requireRole } from "../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { z } from "zod";
@@ -108,31 +109,43 @@ export function registerOffloadRepairAndListRoutes(app: Express) {
         conditions.push(lte(containerOffloads.offloadedAt, new Date((endDate as string) + "T23:59:59")));
       }
 
-      const offloads = await db
-        .select({
-          id: containerOffloads.id,
-          containerId: containerOffloads.containerId,
-          containerNumber: containers.containerNumber,
-          locationId: containerOffloads.locationId,
-          locationName: locations.name,
-          duties: containerOffloads.duties,
-          officeCharges: containerOffloads.officeCharges,
-          transferCharges: containerOffloads.transferCharges,
-          transportFees: containerOffloads.transportFees,
-          totalCharges: containerOffloads.totalCharges,
-          totalBales: containerOffloads.totalBales,
-          additionalCostPerBale: containerOffloads.additionalCostPerBale,
-          offloadedAt: containerOffloads.offloadedAt,
-          itemsTotal: sql<string>`coalesce((select sum(coi.total_value) from container_offload_items coi where coi.offload_id = ${containerOffloads.id}), 0)`,
-        })
-        .from(containerOffloads)
-        .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
-        .leftJoin(locations, eq(containerOffloads.locationId, locations.id))
-        .where(and(...conditions))
-        .orderBy(desc(containerOffloads.offloadedAt))
-        .execute();
+      const pageOfOffloads = (limit: number, offset: number) =>
+        db
+          .select({
+            id: containerOffloads.id,
+            containerId: containerOffloads.containerId,
+            containerNumber: containers.containerNumber,
+            locationId: containerOffloads.locationId,
+            locationName: locations.name,
+            duties: containerOffloads.duties,
+            officeCharges: containerOffloads.officeCharges,
+            transferCharges: containerOffloads.transferCharges,
+            transportFees: containerOffloads.transportFees,
+            totalCharges: containerOffloads.totalCharges,
+            totalBales: containerOffloads.totalBales,
+            additionalCostPerBale: containerOffloads.additionalCostPerBale,
+            offloadedAt: containerOffloads.offloadedAt,
+            itemsTotal: sql<string>`coalesce((select sum(coi.total_value) from container_offload_items coi where coi.offload_id = ${containerOffloads.id}), 0)`,
+          })
+          .from(containerOffloads)
+          .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
+          .leftJoin(locations, eq(containerOffloads.locationId, locations.id))
+          .where(and(...conditions))
+          .orderBy(desc(containerOffloads.offloadedAt), desc(containerOffloads.id))
+          .limit(limit)
+          .offset(offset);
 
-      res.json(offloads);
+      return await sendBoundedList(req, res, {
+        rows: pageOfOffloads,
+        count: async () =>
+          (
+            await db
+              .select({ n: count() })
+              .from(containerOffloads)
+              .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
+              .where(and(...conditions))
+          )[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);
     }

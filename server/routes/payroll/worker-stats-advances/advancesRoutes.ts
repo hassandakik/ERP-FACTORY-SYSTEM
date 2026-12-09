@@ -4,8 +4,9 @@ import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth } from "../../../auth";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, count } from "drizzle-orm";
 import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledgerAccounts } from "@shared/schema";
 import { getFactoryCompanyId, writeDaybookEntry } from "./helpers";
@@ -53,30 +54,43 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       }
       if (workerId !== null) conditions.push(eq(factoryAdvanceRepayments.workerId, workerId));
 
-      const repayments = await db
-        .select({
-          id: factoryAdvanceRepayments.id,
-          advanceId: factoryAdvanceRepayments.advanceId,
-          workerId: factoryAdvanceRepayments.workerId,
-          repaymentDate: factoryAdvanceRepayments.repaymentDate,
-          amount: factoryAdvanceRepayments.amount,
-          cashAccountId: factoryAdvanceRepayments.cashAccountId,
-          notes: factoryAdvanceRepayments.notes,
-          createdAt: factoryAdvanceRepayments.createdAt,
-          advanceDate: factoryWorkerAdvances.advanceDate,
-          advanceAmount: factoryWorkerAdvances.amount,
-          advanceRemainingBalance: factoryWorkerAdvances.remainingBalance,
-          workerName: factoryWorkers.fullName,
-          cashAccountName: ledgerAccounts.name,
-        })
-        .from(factoryAdvanceRepayments)
-        .innerJoin(factoryWorkerAdvances, eq(factoryAdvanceRepayments.advanceId, factoryWorkerAdvances.id))
-        .innerJoin(factoryWorkers, eq(factoryAdvanceRepayments.workerId, factoryWorkers.id))
-        .leftJoin(ledgerAccounts, eq(factoryAdvanceRepayments.cashAccountId, ledgerAccounts.id))
-        .where(and(...conditions))
-        .orderBy(desc(factoryAdvanceRepayments.repaymentDate));
+      const repaymentsFrom = () =>
+        db
+          .select({ n: count() })
+          .from(factoryAdvanceRepayments)
+          .innerJoin(factoryWorkerAdvances, eq(factoryAdvanceRepayments.advanceId, factoryWorkerAdvances.id))
+          .innerJoin(factoryWorkers, eq(factoryAdvanceRepayments.workerId, factoryWorkers.id))
+          .where(and(...conditions));
+      const pageOfRepayments = (limit: number, offset: number) =>
+        db
+          .select({
+            id: factoryAdvanceRepayments.id,
+            advanceId: factoryAdvanceRepayments.advanceId,
+            workerId: factoryAdvanceRepayments.workerId,
+            repaymentDate: factoryAdvanceRepayments.repaymentDate,
+            amount: factoryAdvanceRepayments.amount,
+            cashAccountId: factoryAdvanceRepayments.cashAccountId,
+            notes: factoryAdvanceRepayments.notes,
+            createdAt: factoryAdvanceRepayments.createdAt,
+            advanceDate: factoryWorkerAdvances.advanceDate,
+            advanceAmount: factoryWorkerAdvances.amount,
+            advanceRemainingBalance: factoryWorkerAdvances.remainingBalance,
+            workerName: factoryWorkers.fullName,
+            cashAccountName: ledgerAccounts.name,
+          })
+          .from(factoryAdvanceRepayments)
+          .innerJoin(factoryWorkerAdvances, eq(factoryAdvanceRepayments.advanceId, factoryWorkerAdvances.id))
+          .innerJoin(factoryWorkers, eq(factoryAdvanceRepayments.workerId, factoryWorkers.id))
+          .leftJoin(ledgerAccounts, eq(factoryAdvanceRepayments.cashAccountId, ledgerAccounts.id))
+          .where(and(...conditions))
+          .orderBy(desc(factoryAdvanceRepayments.repaymentDate), desc(factoryAdvanceRepayments.id))
+          .limit(limit)
+          .offset(offset);
 
-      res.json(repayments);
+      return await sendBoundedList(req, res, {
+        rows: pageOfRepayments,
+        count: async () => (await repaymentsFrom())[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching advance repayments:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

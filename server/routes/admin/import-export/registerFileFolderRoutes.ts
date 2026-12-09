@@ -2,9 +2,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { storedFiles, fileFolders } from "@shared/schema";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { eq, and, desc, asc, count } from "drizzle-orm";
 import { z } from "zod";
 import {
   emptyBody,
@@ -123,22 +124,29 @@ export function registerFileFolderRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!companyId) return res.status(400).json({ message: "No company context" });
-      const files = await db
-        .select({
-          id: storedFiles.id,
-          folderId: storedFiles.folderId,
-          fileName: storedFiles.fileName,
-          displayName: storedFiles.displayName,
-          fileType: storedFiles.fileType,
-          fileSize: storedFiles.fileSize,
-          description: storedFiles.description,
-          uploadedBy: storedFiles.uploadedBy,
-          uploadedAt: storedFiles.uploadedAt,
-        })
-        .from(storedFiles)
-        .where(eq(storedFiles.companyId, companyId))
-        .orderBy(desc(storedFiles.uploadedAt));
-      res.json(files);
+      const scope = eq(storedFiles.companyId, companyId);
+      const pageOfFiles = (limit: number, offset: number) =>
+        db
+          .select({
+            id: storedFiles.id,
+            folderId: storedFiles.folderId,
+            fileName: storedFiles.fileName,
+            displayName: storedFiles.displayName,
+            fileType: storedFiles.fileType,
+            fileSize: storedFiles.fileSize,
+            description: storedFiles.description,
+            uploadedBy: storedFiles.uploadedBy,
+            uploadedAt: storedFiles.uploadedAt,
+          })
+          .from(storedFiles)
+          .where(scope)
+          .orderBy(desc(storedFiles.uploadedAt), desc(storedFiles.id))
+          .limit(limit)
+          .offset(offset);
+      return await sendBoundedList(req, res, {
+        rows: pageOfFiles,
+        count: async () => (await db.select({ n: count() }).from(storedFiles).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
