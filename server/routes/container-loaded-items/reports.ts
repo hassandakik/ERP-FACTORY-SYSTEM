@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
-import { readVerificationLoadedItems } from "./containerItemsSource";
+import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
 import { compareProformaToLoaded } from "./verificationComparison";

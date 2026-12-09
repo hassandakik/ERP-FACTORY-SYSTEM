@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import type { TestParentReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 type Company = {id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null};
 type Ledger = {id:number;companyId:number;name:string;accountType:string;active:boolean;deletedAt:unknown;openingBalance:string|null};
@@ -110,8 +111,7 @@ export function PropertiesParentCutoverPreviewPanel({baselineDigest,asOf,formerP
       {plan.data.heldReasons.length>0?<p className="text-sm text-destructive">Held: {plan.data.heldReasons.join("; ")}</p>:<p className="text-sm">No parent-plan holds. Full Phase 4 rehearsal and independent accounting certification still required.</p>}
       <p className="break-all text-xs">Plan SHA-256: {plan.digest}</p>
       <Button type="button" variant="outline" onClick={()=>{
-        const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:"application/json"}));
-        const a=document.createElement("a");a.href=url;a.download="properties-parent-cutover-preview.json";a.click();URL.revokeObjectURL(url);
+        downloadJson(plan,"properties-parent-cutover-preview.json");
       }}>Download parent preview</Button>
     </div>}
   </section>;

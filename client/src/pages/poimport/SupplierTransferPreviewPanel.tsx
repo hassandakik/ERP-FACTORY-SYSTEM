@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { HistoricalOtwPreviewPanel,type HistoricalOtwCandidate } from "./HistoricalOtwPreviewPanel";
 import type { TestOtwReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 type Mapping = { sourceSupplierId: number; action: "merge" | "create" | "hold"; targetSupplierId: number | null; evidence: string };
 type Plan = {
@@ -52,12 +53,7 @@ export function SupplierTransferPreviewPanel(props: { companyId: number; erpComp
   });
   const download = () => {
     if (!plan) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "supplier-centralization-preview-" + props.erpCompanyId + "-" + props.asOf + ".json";
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadJson(plan, "supplier-centralization-preview-" + props.erpCompanyId + "-" + props.asOf + ".json");
   };
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-supplier-transfer-preview">

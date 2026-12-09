@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import type { DbTransaction } from "../../../db";
-import { resultRows } from "../../../lib/queryResult";
-import { hasLiveFinancialTripTx } from "../../../services/factory/dispatchTripFinancialGuards";
+import type { DbTransaction } from "../../db";
+import { resultRows } from "../../lib/queryResult";
+import { hasLiveFinancialTripTx } from "./dispatchTripFinancialGuards";
 
 /** Read under the parent order lock also held by dispatch financial posting.
  * Finalized and signed orders remain immutable; otherwise only unsigned bales

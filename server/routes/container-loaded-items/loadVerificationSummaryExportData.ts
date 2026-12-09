@@ -11,7 +11,7 @@ import {
   supplierProformas,
 } from "@shared/schema";
 import { verifyContainerOwnership } from "./_helpers";
-import { readVerificationLoadedItems } from "./containerItemsSource";
+import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 import { compareProformaToLoaded } from "./verificationComparison";
 
 const EXPORT_STATUS = {

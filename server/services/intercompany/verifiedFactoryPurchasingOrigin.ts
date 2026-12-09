@@ -2,18 +2,18 @@ import { db, type DbTransaction } from "../../db";
 import { and,eq,sql } from "drizzle-orm";
 import { companies,factoryDispatchTripExports,userCompanyRoles } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { withinTrustedPair } from "../../services/intercompany/getTradingSetup";
-import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
-import type { VerifiedFactoryExport } from "./factoryDispatchPoImportReceipt";
-import { loadPostedTripPoSourceTx,findTripPoExportTx } from "../factory/customer-orders/loadingDispatchPoExportData";
-import { buildTripPoExport,TRIP_PO_CHARGE_KEYS,type TripPoExportChoice } from "../factory/customer-orders/loadingDispatchPoExportModel";
+import { withinTrustedPair } from "./getTradingSetup";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import type { VerifiedFactoryExport } from "../../routes/import/factoryDispatchPoImportReceipt";
+import { loadPostedTripPoSourceTx,findTripPoExportTx } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { buildTripPoExport,TRIP_PO_CHARGE_KEYS,type TripPoExportChoice } from "../../routes/factory/customer-orders/loadingDispatchPoExportModel";
 import { toMoney } from "../../lib/money";
-import type { FactoryTripPoIdentity } from "./factoryDispatchPoImportGuard";
-import type { PoImportPreviewContainer } from "./po-import-preview";
-import { purchasingEnrollment, PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "./verifiedFactoryImportManifest";
-import { hasVerifiedFactoryImportAuthorization } from "./verifiedFactoryImportAuthorization";
-import { canAuthorizeVerifiedFactoryImport } from "./verifiedFactoryImportRolePolicy";
+import type { FactoryTripPoIdentity } from "../../routes/import/factoryDispatchPoImportGuard";
+import type { PoImportPreviewContainer } from "../../routes/import/po-import-preview";
+import { purchasingEnrollment, PropertiesPurchasingRequired } from "./propertiesPurchasingPolicy";
+import { pinVerifiedFactoryImportLines, type VerifiedFactoryImportManifest } from "../../routes/import/verifiedFactoryImportManifest";
+import { hasVerifiedFactoryImportAuthorization } from "../../routes/import/verifiedFactoryImportAuthorization";
+import { canAuthorizeVerifiedFactoryImport } from "../../routes/import/verifiedFactoryImportRolePolicy";
 
 /** The ordinary importer only proves that the FD strings are well formed.
  * Once enrolled, require the actual immutable Factory export, live posted

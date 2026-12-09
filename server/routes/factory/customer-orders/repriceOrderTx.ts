@@ -13,7 +13,7 @@ import { FactoryInvoiceRateRefusalError } from "../../../services/accounting/per
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { lockCustomerOrderTx, syncOrderTotalsTx } from "./orderChargeLedger";
-import { dispatchPricingScopeTx } from "./dispatchPricingScope";
+import { dispatchPricingScopeTx } from "../../../services/factory/dispatchPricingScope";
 
 /**
  * Phase 22 (C), F13/PE10 and DI7: every re-pricing runs in one transaction —

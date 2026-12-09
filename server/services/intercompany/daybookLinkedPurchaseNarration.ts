@@ -1,11 +1,11 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { containers, intercompanyTrades, purchaseOrders } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import { db } from "../db";
+import { db } from "../../db";
 import {
   isLegacyLinkedPurchase,
   projectLegacyLinkedPurchases,
-} from "../services/intercompany/destinationPurchaseNarration";
+} from "./destinationPurchaseNarration";
 
 /** Display-only correction for an already posted voucher. All candidate
  * voucher IDs are taken from the authorized destination daybook page. */

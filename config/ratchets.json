@@ -338,6 +338,18 @@
         {
           "path": "server/storage/stock-ops/transfers-update.ts",
           "reason": "Transfer and adjustment updates lock inventory inside the company-scoped transaction."
+        },
+        {
+          "path": "server/services/accounting/accountMigration/statementHandoverPreview.ts",
+          "reason": "Held-control and link checks look up an account id the handover already loaded with its company filter; they only test whether that id is referenced and return no other company's rows."
+        },
+        {
+          "path": "server/services/intercompany/linkedReceiptLocalCharges.ts",
+          "reason": "The enrolled-account check runs on ids first selected with the receiving company filter inside assertTransactionCompanyScope; it returns only those ids."
+        },
+        {
+          "path": "server/services/intercompany/propertiesFreightHandover.ts",
+          "reason": "The live-control check uses an account id loaded with the former parent's company filter and returns a single boolean."
         }
       ]
     },

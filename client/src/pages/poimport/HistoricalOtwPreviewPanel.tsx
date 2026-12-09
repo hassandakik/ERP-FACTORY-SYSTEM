@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { reviewedTestLandedTotal, type TestOtwReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 export type HistoricalOtwCandidate = { containerId:number;containerNumber:string|null;scope:string;cost:string|null;companyId?:number };
 type Mapping={sourceSupplierId:number;action:"merge"|"create"|"hold";targetSupplierId:number|null;evidence:string};
@@ -138,8 +139,7 @@ export function HistoricalOtwPreviewPanel(props:{companyId:number;erpCompanyId:n
           <TableCell>{row.heldReasons.length?row.heldReasons.join("; "):"Eligible for isolated rehearsal only"}</TableCell>
         </TableRow>)}</TableBody></Table></div>
       <Button variant="outline" type="button" onClick={()=>{
-        const url=URL.createObjectURL(new Blob([JSON.stringify(preview,null,2)],{type:"application/json"}));
-        const a=document.createElement("a");a.href=url;a.download="historical-otw-preview-"+props.erpCompanyId+".json";a.click();URL.revokeObjectURL(url);
+        downloadJson(preview,"historical-otw-preview-"+props.erpCompanyId+".json");
       }}>Download OTW transfer plan</Button>
     </>}
   </section>;

@@ -3,8 +3,8 @@ import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { userLocations } from "@shared/schema";
-import { withLinkedPurchaseNarrations } from "./daybookLinkedPurchaseNarration";
-import { withLegacyImportConsolidation } from "./daybookLegacyImportConsolidation";
+import { withLinkedPurchaseNarrations } from "../services/intercompany/daybookLinkedPurchaseNarration";
+import { withLegacyImportConsolidation } from "../services/intercompany/daybookLegacyImportConsolidation";
 import {
   ContinuousCursorError,
   continuousCursorScope,

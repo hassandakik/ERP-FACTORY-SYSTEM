@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { PropertiesCutoverAuditPanel } from "./PropertiesCutoverAuditPanel";
+import { apiRequest } from "@/lib/queryClient";
 
 type CutoverReview = {
   propertiesCompanyId: number;
@@ -43,12 +44,10 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
   const query = useQuery<CutoverReview>({
     queryKey: companyQueryKey(`${API}/supplier-parent-review`, companyId, erpCompanyId),
     enabled: open && companyId > 0 && erpCompanyId > 0,
-    queryFn: async ({ signal }) => {
-      const response = await fetch(`${API}/supplier-parent-review?erpCompanyId=${erpCompanyId}`, {
-        credentials: "include",
-        signal,
+    queryFn: async () => {
+      const response = await apiRequest("GET", `${API}/supplier-parent-review?erpCompanyId=${erpCompanyId}`).catch(() => {
+        throw new Error("Unable to load supplier and parent review.");
       });
-      if (!response.ok) throw new Error("Unable to load supplier and parent review.");
       const data = (await response.json()) as CutoverReview;
       if (data.propertiesCompanyId !== companyId || data.erpCompanyId !== erpCompanyId) {
         throw new Error("Company changed. Refresh the review.");

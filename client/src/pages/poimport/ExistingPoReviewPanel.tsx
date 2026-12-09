@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { SupplierParentCutoverReview } from "./SupplierParentCutoverReview";
+import { apiRequest } from "@/lib/queryClient";
 
 type ReviewPage = {
   sourceCompanyId: number;
@@ -48,11 +49,12 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
   const query = useQuery<ReviewPage>({
     queryKey: companyQueryKey(`${API}/existing-po-review`, companyId, destination, afterId),
     enabled: open && companyId > 0,
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       const params = new URLSearchParams({ afterId: String(afterId) });
       if (destination) params.set("destinationCompanyId", destination);
-      const response = await fetch(`${API}/existing-po-review?${params}`, { credentials: "include", signal });
-      if (!response.ok) throw new Error("Unable to review existing purchase orders.");
+      const response = await apiRequest("GET", `${API}/existing-po-review?${params}`).catch(() => {
+        throw new Error("Unable to review existing purchase orders.");
+      });
       const result = (await response.json()) as ReviewPage;
       if (result.sourceCompanyId !== companyId) throw new Error("Company changed. Refresh the review.");
       return result;

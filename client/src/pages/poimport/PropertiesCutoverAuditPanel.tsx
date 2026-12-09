@@ -10,6 +10,9 @@ import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
 import { PropertiesParentCutoverPreviewPanel } from "./PropertiesParentCutoverPreviewPanel";
 import { PropertiesTestCutoverPanel, type TestOtwReview, type TestParentReview } from "./PropertiesTestCutoverPanel";
 import { PropertiesQuickCutoverReview } from "./PropertiesQuickCutoverReview";
+import { downloadJson } from "@/lib/downloadBlob";
+
+const saveJson = (name: string, value: unknown) => downloadJson(value, name);
 
 type Supplier = { id: number; companyId: number; name: string; code: string; active: boolean; deleted: boolean };
 type Phase2Review={supplierReview:Array<{sourceSupplierId:number;proposedAction:"create"|"hold";evidence:string;identityReviewReasons:string[];financialHolds:string[]}>;parentReview:Array<{poId:number;companyId:number;poNumber:string;containerNumber:string|null;otw:boolean;status:string;parentVoucherId:number|null;parentReceivableAccountId:number|null;localCorrectionReviewRequired:boolean;heldReasons:string[]}>;creditReview:Array<{companyId:number;childCreditAccountId:number|null;originalParentReceivableAccountId:number|null;linkIds:number[];reciprocalSamePair:boolean;missingDurableLink:boolean;heldReasons:string[]}>;evidenceDigests:Record<string,string>};
@@ -64,14 +67,6 @@ type Preview = {
   };
 };
 
-function downloadJson(name: string, value: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 function signed(value: string) {
   return value.startsWith("-") ? `${value.slice(1)} Cr` : value === "0.00" ? value : `${value} Dr`;
@@ -173,7 +168,7 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
           <Button type="button" disabled={busy || !asOf} onClick={() => capture.mutate()}>
             {capture.isPending ? "Capturing evidence…" : "Capture accounting baseline"}
           </Button>
-          {baseline && <Button type="button" variant="outline" disabled={busy} onClick={() => downloadJson(`properties-cutover-${erpCompanyId}-${baseline.data.asOf}.json`, baseline)}>Download baseline JSON</Button>}
+          {baseline && <Button type="button" variant="outline" disabled={busy} onClick={() => saveJson(`properties-cutover-${erpCompanyId}-${baseline.data.asOf}.json`, baseline)}>Download baseline JSON</Button>}
         </div>
         {error && <p role="alert" className="text-destructive">{error}</p>}
         {baseline && (
@@ -217,7 +212,7 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
               <p className="font-medium">Phase 2 — evidence-based review proposals</p>
               <p className="text-sm">Separate create: {baseline.data.phase2Review.supplierReview.filter(r=>r.proposedAction==="create").length} · Hold: {baseline.data.phase2Review.supplierReview.filter(r=>r.proposedAction==="hold").length} · Original parent matches: {baseline.data.phase2Review.parentReview.filter(r=>r.status!=="held").length} / {baseline.data.phase2Review.parentReview.length}</p>
               <Button type="button" variant="outline" disabled={busy} onClick={()=>{setDraft(Object.fromEntries(baseline.data.phase2Review.supplierReview.map(r=>[r.sourceSupplierId,{sourceSupplierId:r.sourceSupplierId,action:r.proposedAction,targetSupplierId:null,evidence:[r.evidence,...r.identityReviewReasons,...r.financialHolds].join("; ")}])));setPreview(null);setOtwReview(null);setFrozenReview(null);setReviewAttested(false);}}>Load review proposals</Button>
-              <Button type="button" variant="outline" onClick={()=>downloadJson(`properties-phase2-evidence-${erpCompanyId}.json`,{baselineDigest:baseline.digest,...baseline.data.phase2Review})}>Download parent, supplier and credit evidence</Button>
+              <Button type="button" variant="outline" onClick={()=>saveJson(`properties-phase2-evidence-${erpCompanyId}.json`, {baselineDigest:baseline.digest,...baseline.data.phase2Review})}>Download parent, supplier and credit evidence</Button>
               <details><summary className="cursor-pointer text-sm">Former credit pairs</summary>{baseline.data.phase2Review.creditReview.map(r=><p key={r.companyId} className="text-sm">Company #{r.companyId}: child #{r.childCreditAccountId??"—"} ↔ Hadi #{r.originalParentReceivableAccountId??"—"} {r.reciprocalSamePair?"(reciprocal links retained)":r.missingDurableLink?"(missing durable link)":""} {r.heldReasons.join("; ")}</p>)}</details>
               <details><summary className="cursor-pointer text-sm">OTW historical parent evidence</summary>{baseline.data.phase2Review.parentReview.filter(r=>r.otw).map(r=><p key={r.poId} className="text-sm">PO #{r.poId} · {r.containerNumber}: {r.status}, original voucher #{r.parentVoucherId??"—"}, receivable #{r.parentReceivableAccountId??"—"} {r.localCorrectionReviewRequired?"(correction chain review required)":""} {r.heldReasons.join("; ")}</p>)}</details>
             </div>}
@@ -256,9 +251,9 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
               <p className="font-medium">Projected external supplier total: {signed(preview.data.projection.before)} → {signed(preview.data.projection.after)}</p>
               <p>Difference: {preview.data.projection.difference} · Unreviewed: {preview.data.unresolvedSourceSupplierIds.length} · Held: {preview.data.heldSourceSupplierIds.length}</p>
               <p className="break-all text-xs">Mapping SHA-256: {preview.digest}</p>
-              <Button variant="outline" type="button" onClick={() => downloadJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
+              <Button variant="outline" type="button" onClick={() => saveJson(`properties-cutover-mapping-${erpCompanyId}.json`, preview)}>Download verified mapping preview</Button>
               {baseline.data.phase2Review&&!preview.data.unresolvedSourceSupplierIds.length&&<div className="space-y-2"><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewAttested} disabled={busy} onChange={e=>{setReviewAttested(e.target.checked);setFrozenReview(null);}}/>I reviewed all supplier decisions and the complete parent/credit evidence download; retain exact matches, hold unresolved history. This does not authorize posting or waive holds.</label><Button type="button" disabled={busy||!reviewAttested} onClick={()=>freeze.mutate()}>Freeze and recheck Phase 2 review</Button></div>}
-              {frozenReview&&<><p className="break-all text-xs">Frozen review SHA-256: {frozenReview.digest} — no posting authority.</p><Button type="button" variant="outline" onClick={()=>downloadJson(`properties-phase2-frozen-${erpCompanyId}.json`,frozenReview)}>Download frozen review manifest</Button></>}
+              {frozenReview&&<><p className="break-all text-xs">Frozen review SHA-256: {frozenReview.digest} — no posting authority.</p><Button type="button" variant="outline" onClick={()=>saveJson(`properties-phase2-frozen-${erpCompanyId}.json`, frozenReview)}>Download frozen review manifest</Button></>}
             </div>}
             <div id="properties-cutover-phase3" className="scroll-mt-24">
             {preview ? <SupplierTransferPreviewPanel key={preview.digest} onTestReview={setOtwReview} companyId={companyId} erpCompanyId={erpCompanyId} asOf={baseline.data.asOf} baselineDigest={baseline.digest} mappings={Object.values(draft)} candidates={baseline.data.analysis.historicalOtwGroupPreflight.rows.map(c=>({containerId:c.containerId,containerNumber:c.containerNumber,companyId:c.companyId,scope:c.historyOnly?"history-only":c.alreadyLinked?"already-linked":c.mixedOrMultiplePos?"mixed-or-closed-po":"otw-review",cost:baseline.data.documents.physical.find(p=>p.id===c.containerId)?.grandTotal??null}))} /> : <>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { PropertiesTestCutoverPanel, reviewedTestLandedTotal, type TestOtwReview, type TestParentReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 type Props={companyId:number;erpCompanyId:number};
 type Company={id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null};
@@ -55,8 +56,7 @@ function loadDraft(p:Props):Draft{
   catch{return fresh(p);}
 }
 function saveJson(filename:string,value:unknown){
-  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
-  const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+  downloadJson(value,filename);
 }
 function positive(value:string,label:string){
   const n=Number(value);

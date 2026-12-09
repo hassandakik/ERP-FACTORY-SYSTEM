@@ -368,7 +368,7 @@
     },
     "/api/companies": {
       "status": 200,
-      "shape": "[{active:scalar,baseCurrency:scalar,code:scalar,companyType:scalar,createdAt:scalar,displayCurrency:scalar,id:scalar,name:scalar,parentCompanyId:scalar,transferWaGroupChatId:scalar}]"
+      "shape": "[{active:scalar,baseCurrency:scalar,code:scalar,companyType:scalar,createdAt:scalar,displayCurrency:scalar,id:scalar,name:scalar,parentCompanyId:scalar,rentalBillingDefault:scalar,transferWaGroupChatId:scalar}]"
     },
     "/api/company-settings": {
       "status": 200,
@@ -718,6 +718,10 @@
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
+    "/api/factory/bales/lookup/stock-actions/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
     "/api/factory/bales/relabel/sessions": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
@@ -974,6 +978,22 @@
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
+    "/api/factory/loading-agents": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/location-inventory/ref-sacs/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/master-bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/master-bales/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
     "/api/factory/mhd-view": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
@@ -1035,6 +1055,10 @@
       "shape": "{code:scalar,message:scalar}"
     },
     "/api/factory/pos/account-options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pos/ref-sacs/lookup": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
@@ -1186,6 +1210,18 @@
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
+    "/api/factory/ref-stock-transfers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ref-stock-transfers/lost": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ref-stock-transfers/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
     "/api/factory/rental/admin/legacy-prepaid-recognition/plan": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
@@ -1299,6 +1335,10 @@
       "shape": "{code:scalar,message:scalar}"
     },
     "/api/factory/stock-query-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-query-report/ref-sacs": {
       "status": 403,
       "shape": "{code:scalar,message:scalar}"
     },
@@ -1542,6 +1582,10 @@
       "status": 422,
       "shape": "{code:scalar,message:scalar}"
     },
+    "/api/intercompany-container-trading/existing-po-review": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
     "/api/intercompany-container-trading/lifecycle": {
       "status": 200,
       "shape": "{inventoryAccounts:[],locations:[{id:scalar,name:scalar}],trades:[]}"
@@ -1555,6 +1599,14 @@
       "shape": "{relationships:[]}"
     },
     "/api/intercompany-container-trading/setup": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/supplier-history": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/intercompany-container-trading/supplier-parent-review": {
       "status": 403,
       "shape": "{message:scalar}"
     },
@@ -1678,11 +1730,27 @@
       "status": 200,
       "shape": "[]"
     },
+    "/api/notifications/push/config": {
+      "status": 200,
+      "shape": "{enabled:scalar,publicKey:scalar}"
+    },
+    "/api/notifications/push/devices": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/notifications/push/preferences": {
+      "status": 200,
+      "shape": "{muteAll:scalar,muteErp:scalar,muteFactory:scalar}"
+    },
     "/api/notifications/unread-count": {
       "status": 200,
       "shape": "{count:scalar}"
     },
     "/api/offline/pc-sync/changes": {
+      "status": 404,
+      "shape": "{code:scalar}"
+    },
+    "/api/offline/pc-sync/negative-stock-flags": {
       "status": 404,
       "shape": "{code:scalar}"
     },
@@ -2075,6 +2143,34 @@
       "shape": "{message:scalar}"
     },
     "/api/retail/reporting/variant-sales": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake/factory-candidates": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake/reservations": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-location-inventory": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-location-inventory/options": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-offload/preview": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-profitability": {
       "status": 403,
       "shape": "{message:scalar}"
     },

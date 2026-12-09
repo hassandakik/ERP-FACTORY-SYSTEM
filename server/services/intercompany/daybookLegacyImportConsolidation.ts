@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
-import { db } from "../db";
-import { resultRows } from "../lib/queryResult";
+import { db } from "../../db";
+import { resultRows } from "../../lib/queryResult";
 import {
   isCompanyVoucherItem,
   projectLegacyImportVouchers,
   type LegacyImportVoucherSet,
-} from "../services/intercompany/legacyImportVoucherProjection";
+} from "./legacyImportVoucherProjection";
 
 const positiveId = (value: unknown): number | null => {
   const n = Number(value);
