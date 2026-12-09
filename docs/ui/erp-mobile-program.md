@@ -533,7 +533,8 @@ only flags a wide table when the fixture has rows for it. Each phase landed as i
 | F | Mobile layout contract test and this section | #3762 |
 | G | 12-column charge rows (offload, SP duties/transport/landed charges, silent production) use a two-column phone layout; full-width handover picker; nested phone scroll boxes released; tight 4-column grids | #3764 |
 | H | 16px inputs and 44px buttons inside dialogs and alert dialogs on phones (no iOS focus zoom); remaining hover-only hints shown on touch | #3765 |
-| I | Harness: record detail routes resolved from the fixture, Properties and POS shell sweeps | Phase I PR |
+| I | Harness: record detail routes resolved from the fixture, Properties and POS shell sweeps | #3767 |
+| J | Contract also guards fixed-width boxes, hover-only controls and the phone dialog input/button rules | Phase J PR |
 
 ### `MobileCardsTable`
 
@@ -549,7 +550,13 @@ matrix side by side.
 - every `<table>` / `<Table>` declares its phone layout: cards (`mobileLayout="cards"`,
   `MobileCardsTable`, `useMobileCardTable`) or deliberate scroll (`mobileLayout="scroll"`,
   `data-mobile-matrix`);
-- fixed `grid-cols-4`…`grid-cols-12` grids carry a responsive prefix.
+- fixed `grid-cols-4`…`grid-cols-12` grids carry a responsive prefix;
+- boxes of 288px or more (`w-72`, `w-96`, `w-[400px]`, `min-w-[24rem]`) carry a breakpoint, unless
+  they sit on a table, inside a sideways scroller row (`w-full min-w-…`), are decorative
+  (`absolute`, skeletons) or already go full width on phones (`max-md:w-full`);
+- `group-hover` reveals also show on touch screens (`touch:` variant);
+- the phone dialog rules (16px inputs, 44px buttons inside `[role="dialog"]` and
+  `[role="alertdialog"]`) stay in `mobile-browser-compat-layout.css`.
 
 Print, PDF, image and WhatsApp templates are exempt. `tests/ui/mobile-layout-baseline.json` lists
 the files that intentionally keep side-by-side layouts: matrices such as role permissions, the
