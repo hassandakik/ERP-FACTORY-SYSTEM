@@ -112,15 +112,27 @@ export function ContainerTable({
                           {idx + 1}
                         </TableCell>
                         <TableCell className="font-mono font-bold text-[11px] h-10">
-                          <Link
-                            href={gitContainerDetailPath(c.id, propertiesMode)}
-                            className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
-                            onClick={(event) => event.stopPropagation()}
-                            data-testid={`link-container-${c.id}`}
-                            title={`Open container ${c.containerNumber}`}
-                          >
-                            {c.containerNumber}
-                          </Link>
+                          {propertiesMode && sessionCompanyId === null ? (
+                            <button
+                              type="button"
+                              className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
+                              onClick={(event) => { event.stopPropagation(); onOpenDrawer(c); }}
+                              data-testid={`link-container-${c.id}`}
+                              title={`View tracking details for ${c.containerNumber}`}
+                            >
+                              {c.containerNumber}
+                            </button>
+                          ) : (
+                            <Link
+                              href={gitContainerDetailPath(c.id, propertiesMode)}
+                              className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
+                              onClick={(event) => event.stopPropagation()}
+                              data-testid={`link-container-${c.id}`}
+                              title={`Open container ${c.containerNumber}`}
+                            >
+                              {c.containerNumber}
+                            </Link>
+                          )}
                         </TableCell>
                         {colVis.supplier && (
                           <TableCell className="text-muted-foreground h-10">
