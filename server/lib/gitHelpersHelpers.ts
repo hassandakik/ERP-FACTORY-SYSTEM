@@ -5,6 +5,8 @@ import {
   isPrivilegedRole,
   parsePositiveCompanyId,
 } from "../security/companyAccessBoundary";
+import { getCompanyRequestRuntimeContext } from "../services/security/companyRequestRuntimeContext";
+import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
 
 export const ACTIVE_STATUSES = ["OTW", "Sea", "At Port", "Left Dar", "At Border", "In Transit", "Arrived"] as const;
 
@@ -51,9 +53,11 @@ export async function resolveGitCompanyScope(
     const rawId = typeof query.companyId === "string" ? query.companyId.trim() : "";
     const activeCompanyId = parsePositiveCompanyId(sessionCompanyId, "activeCompanyId");
     const accessible = await getMembershipCompanyIds(userId);
+    const canonicalRole = getCompanyRequestRuntimeContext()?.role ?? role;
+    const privileged = isPrivilegedRole(role) && isPrivilegedRole(canonicalRole);
 
     if (wantsAll) {
-      if (!isPrivilegedRole(role)) {
+      if (!privileged) {
         return {
           error: "Cross-company access requires a privileged role",
           status: 403,
@@ -65,7 +69,7 @@ export async function resolveGitCompanyScope(
 
     if (rawId) {
       const requestedId = parsePositiveCompanyId(rawId, "requestedCompanyId");
-      if (requestedId !== activeCompanyId && !isPrivilegedRole(role)) {
+      if (requestedId !== activeCompanyId && !privileged) {
         return {
           error: "Cross-company access requires a privileged role",
           status: 403,
@@ -85,6 +89,14 @@ export async function resolveGitCompanyScope(
   } catch (error) {
     return gitScopeError(error);
   }
+}
+
+/** The two container read routes have an authorized-companies manifest scope.
+ * Preserve the ordinary active-company RLS scope for single-company requests. */
+export function withGitContainerReadScope<T>(scope: Exclude<GitCompanyScope, { error: string }>, work: () => T): T {
+  const current = getDatabaseScopeRuntimeContext();
+  if (scope.mode === "all" || current?.kind !== "tenant") return work();
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(current.companyId), work);
 }
 
 export type RawContainerRow = {

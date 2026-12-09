@@ -25,7 +25,10 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const isProperties = selectedCompany?.companyType === "properties";
   const { toast } = useToast();
 
-  const [allCompanies, setAllCompanies] = useState(false);
+  const effectiveRole = user?.currentRole ?? user?.role ?? "";
+  const restrictedToCurrentCompany = !["Admin", "Developer", "Owner"].includes(effectiveRole);
+  const [allCompaniesRequested, setAllCompanies] = useState(false);
+  const allCompanies = !restrictedToCurrentCompany && allCompaniesRequested;
   const [companyFilter, setCompanyFilter] = useState("ALL");
   const [containerFilters, setContainerFilters] = useState<string[]>([]);
   const [supplierFilters, setSupplierFilters] = useState<string[]>([]);
@@ -86,17 +89,13 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
 
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
-  const effectiveRole = user?.currentRole ?? user?.role ?? "";
   const isAllowed = allowedRoles.includes(effectiveRole);
-  const isTester = effectiveRole === "ERP Tester";
   const isViewOnly = isExistingRecordReadOnlyRole(effectiveRole);
-  const restrictedToCurrentCompany = isTester || isViewOnly || isProperties;
 
   const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
     usePaginatedGITContainers({
-      companyIdentity:
-        !isProperties && allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
-      allCompanies: isProperties ? false : allCompanies,
+      companyIdentity: allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
+      allCompanies,
       pageSize: CONTAINER_CHUNK_SIZE,
       companyFilter,
       containerFilters,

@@ -2,7 +2,7 @@
  * Containers OTW reads its viewer from the shared authenticated-user query and
  * scopes the container list to the selected company: the list key follows a
  * company switch, waits for a selected company, honours the session role
- * (currentRole) for access, and a Properties company never reads all companies.
+ * (currentRole) for access, including authorized all-company reads in Properties.
  */
 import React from "react";
 import { act, renderHook } from "@testing-library/react";
@@ -68,12 +68,26 @@ describe("Containers OTW company scope", () => {
     expect(result.current).not.toHaveProperty("setPage");
   });
 
-  it("never reads all companies for a Properties company and refuses roles without access", () => {
+  it("allows Properties admins to switch between all accessible companies and their own company", () => {
     h.company = { id: 4, companyType: "properties" };
     const { result } = mount({ id: "u2", username: "lina", role: "Admin", currentRole: "Admin" });
+    expect(result.current.restrictedToCurrentCompany).toBe(false);
+    expect(h.requests.at(-1)).toMatchObject({ companyIdentity: 4, allCompanies: false });
+    act(() => result.current.setAllCompanies(true));
+    expect(h.requests.at(-1)).toMatchObject({ companyIdentity: "all:u2", allCompanies: true });
+    act(() => result.current.setAllCompanies(false));
+    expect(h.requests.at(-1)).toMatchObject({ companyIdentity: 4, allCompanies: false });
+  });
+
+  it.each(["ERP Tester", "View Only", "Create Only"])("keeps %s within the selected company", (role) => {
+    h.company = { id: 4, companyType: "properties" };
+    const { result } = mount({ id: "restricted", role: "Admin", currentRole: role });
+    expect(result.current.restrictedToCurrentCompany).toBe(true);
     act(() => result.current.setAllCompanies(true));
     expect(h.requests.at(-1)).toMatchObject({ companyIdentity: 4, allCompanies: false });
+  });
 
+  it("refuses roles without tracking access", () => {
     h.company = { id: 7, companyType: "erp" };
     const cashier = mount({ id: "u3", username: "pos", role: "Admin", currentRole: "POS" });
     expect(cashier.result.current.isAllowed).toBe(false);

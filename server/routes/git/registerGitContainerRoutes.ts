@@ -9,6 +9,7 @@ import {
   enrichContainers,
 } from "../../lib/gitHelpers";
 import type { EnrichedContainer } from "../../lib/gitHelpers";
+import { withGitContainerReadScope } from "../../lib/gitHelpersHelpers";
 
 export function registerGitContainerRoutes(
   app: Express,
@@ -69,16 +70,16 @@ export function registerGitContainerRoutes(
         );
         if ("error" in scope) return res.status(scope.status).json({ message: scope.error, code: scope.code });
         const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
-        const [rows, scopeNameMap] = await Promise.all([
+        const [rows, scopeNameMap] = await withGitContainerReadScope(scope, () => Promise.all([
           fetchActiveContainers(companyIds, { includeOffloaded: true, containerId }),
           loadCompanyNames(companyIds),
-        ]);
+        ]));
         // A linked container retains its parent's companyId even when requested
         // through a destination company; preserve the parent name in the detail.
         const ownerIds = [...new Set(rows.map((row) => row.companyId))].filter(
           (id) => Number.isInteger(id) && !(id in scopeNameMap)
         );
-        const ownerNameMap = ownerIds.length > 0 ? await loadCompanyNames(ownerIds) : {};
+        const ownerNameMap = ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
         const nameMap = { ...scopeNameMap, ...ownerNameMap };
         const container = enrichContainers(rows, nameMap)[0];
         if (!container) return res.status(404).json({ message: "Container not found" });

@@ -67,6 +67,10 @@ import {
   type RawContainerRow,
 } from "../server/lib/gitHelpers";
 
+import { withGitContainerReadScope } from "../server/lib/gitHelpersHelpers";
+import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
+import { createTenantDatabaseScope, getDatabaseScopeRuntimeContext, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+
 beforeEach(() => {
   h.accessible.mockReset().mockResolvedValue(new Set([3, 1, 2]));
   h.erpRows = [];
@@ -97,6 +101,22 @@ describe("resolveGitCompanyScope", () => {
     });
     expect(h.accessible).toHaveBeenCalledWith("u");
     await expect(resolveGitCompanyScope("u", "Manager", { allCompanies: "true" }, 1)).resolves.toEqual(forbidden);
+  });
+
+  it("does not let a stale Admin session override the current company role", async () => {
+    const context = {userId:"u",companyId:1,role:"View Only",developerBypass:false,method:"GET",path:"/api/git/containers"};
+    await expect(runWithCompanyRequestRuntimeContext(context, () =>
+      resolveGitCompanyScope("u","Admin",{allCompanies:"true"},1))).resolves.toEqual(forbidden);
+  });
+
+  it("retains the narrow RLS scope for single-company reads", () => {
+    const group = createTenantDatabaseScope(1,[2,3],"authorized-companies");
+    runWithDatabaseScopeRuntimeContext(group, () => {
+      expect(withGitContainerReadScope({mode:"single",companyId:1}, getDatabaseScopeRuntimeContext))
+        .toEqual(createTenantDatabaseScope(1));
+      expect(withGitContainerReadScope({mode:"all",companyIds:[1,2,3]}, getDatabaseScopeRuntimeContext))
+        .toEqual(group);
+    });
   });
 
   it("allows another requested company only to privileged roles with access", async () => {
