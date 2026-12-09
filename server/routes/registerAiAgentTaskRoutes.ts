@@ -5,7 +5,14 @@ import { db } from "../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { desc, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
-import { assertTaskOwner, executeStep, generateTaskPlan, type TaskPlan } from "./aiAgentRoutesGenerateTaskPlan";
+import {
+  assertTaskOwner,
+  executeStep,
+  generateTaskPlan,
+  planForViewer,
+  type TaskPlan,
+} from "./aiAgentRoutesGenerateTaskPlan";
+import { resolveChatAccess } from "../chat/chatAccess";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
@@ -81,7 +88,8 @@ export function registerAiAgentTaskRoutes(app: Express) {
           .orderBy(desc(aiAgentTasks.createdAt))
           .limit(50);
 
-        res.json(tasks);
+        const access = await resolveChatAccess(req);
+        res.json(tasks.map((task) => ({ ...task, planJson: planForViewer(task.planJson, access) })));
       } catch {
         res.status(500).json({ message: "Internal server error" });
       }
@@ -110,7 +118,8 @@ export function registerAiAgentTaskRoutes(app: Express) {
           .where(eq(aiAgentApprovals.taskId, taskId))
           .orderBy(desc(aiAgentApprovals.createdAt));
 
-        res.json({ ...task, approvals });
+        const access = await resolveChatAccess(req);
+        res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals });
       } catch (err: unknown) {
         res
           .status((err as { status?: number }).status ?? 500)
@@ -154,6 +163,9 @@ export function registerAiAgentTaskRoutes(app: Express) {
           return res.json({ status: "completed", plan });
         }
 
+        // The steps read only what this user may see (role and cost visibility).
+        const access = await resolveChatAccess(req);
+
         // Mark task as running
         await db
           .update(aiAgentTasks)
@@ -167,7 +179,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
         for (const step of plan.steps) {
           if (step.status !== "pending") continue;
 
-          const { step: updatedStep, approvalId: aId } = await executeStep(step, companyId, userId, taskId);
+          const { step: updatedStep, approvalId: aId } = await executeStep(step, companyId, userId, taskId, access);
           // executeStep() updates `step` in place and returns that same object.
 
           if (updatedStep.status === "waiting_approval") {

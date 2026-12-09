@@ -12,7 +12,7 @@
  */
 
 const COST_KEY =
-  /(cost(?!_?cent)|profit|margin|cogs|averageRate|avgRate|landed|priceGap|potentialLoss|^totalValue$|inventoryValue|stockValue)/i;
+  /(cost(?!_?cent)|profit|margin|cogs|averageRate|avgRate|landed|priceGap|potentialLoss|pricingStatus|pricingIssues|^totalValue$|inventoryValue|stockValue)/i;
 const COST_LABEL =
   /\b(cost|costs|cogs|profit|profits|margin|margins|gross|landed|avg\.? ?rate|average rate|stock value|total value|inventory value|valuation)\b/i;
 

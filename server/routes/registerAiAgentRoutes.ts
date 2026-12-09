@@ -6,6 +6,7 @@ import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import { assertTaskOwner, executeStep, type TaskPlan } from "./aiAgentRoutesGenerateTaskPlan";
+import { resolveChatAccess, type ChatAccess } from "../chat/chatAccess";
 import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -34,11 +35,17 @@ function sendAgentRouteError(res: Response, err: unknown): void {
 
 // Runs the plan's pending steps in order, stopping at the first one that
 // waits for approval or fails.
-async function runPendingSteps(plan: TaskPlan, companyId: number, userId: string, taskId: number): Promise<void> {
+async function runPendingSteps(
+  plan: TaskPlan,
+  companyId: number,
+  userId: string,
+  taskId: number,
+  access: ChatAccess
+): Promise<void> {
   for (const step of plan.steps) {
     if (step.status !== "pending") continue;
 
-    const { step: updatedStep } = await executeStep(step, companyId, userId, taskId);
+    const { step: updatedStep } = await executeStep(step, companyId, userId, taskId, access);
     // executeStep() updates `step` in place and returns that same object.
 
     if (updatedStep.status === "waiting_approval") break;
@@ -133,7 +140,7 @@ export function registerAiAgentRoutes(app: Express) {
 
         // If more steps, run them now
         if (hasMore) {
-          await runPendingSteps(plan, companyId, userId, approval.taskId);
+          await runPendingSteps(plan, companyId, userId, approval.taskId, await resolveChatAccess(req));
         }
 
         const finalStatus = planTaskStatus(plan);
