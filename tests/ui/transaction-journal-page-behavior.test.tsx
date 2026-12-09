@@ -70,6 +70,22 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: any) => {
     if (queryKey?.[0] === "/api/my-erp-pages") return { data: { hiddenErpCostFields: [] } };
     if (queryKey?.[0] === "/api/auth/me") return { data: { role: "Admin" } };
+    if (queryKey?.[0] === "/api/global/transactions/102/detail?daybook=1") {
+      return {
+        data: {
+          voucher: journalData.vouchers[1],
+          entries: [],
+          purchaseOrder: null,
+          transferData: null,
+          revisions: [],
+          revisionsError: false,
+          cashAccountBalance: "",
+          entryBalances: {},
+          poSupplierBalance: null,
+        },
+        isLoading: false,
+      };
+    }
     if (queryKey?.[0] === "/api/vouchers/101") return { data: harness.detail?.voucher, isLoading: false };
     if (queryKey?.[0] === "/api/vouchers/101/view-entries") return { data: harness.viewEntries, isLoading: false };
     if (queryKey?.[0] === "/api/user-preferences") {
@@ -115,12 +131,15 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
   useExistingRecordChangeAccess: () => ({ allowed: true }),
 }));
 vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
-  VoucherDetailsDialog: ({ open, selectedVoucher, purchaseOrderData, canEdit }: any) =>
+  VoucherDetailsDialog: ({ open, selectedVoucher, purchaseOrderData, canEdit, crossCompanyPreview }: any) =>
     open && selectedVoucher ? (
       <div role="dialog" data-testid="canonical-daybook-voucher">
         <span>{selectedVoucher.voucherNumber}</span>
         <span>{purchaseOrderData?.containerId}</span>
         {canEdit(selectedVoucher) ? <button>Edit</button> : null}
+        {crossCompanyPreview ? (
+          <button onClick={crossCompanyPreview.onOpenOwnerDaybook}>Open in owner’s Daybook</button>
+        ) : null}
       </div>
     ) : null,
 }));
@@ -342,7 +361,17 @@ describe("transaction journal page behavior", () => {
     expect(harness.setLocation).not.toHaveBeenCalled();
   });
 
-  it("waits for a confirmed company switch before opening another company's voucher", async () => {
+  it("opens another company’s voucher in place without switching or navigating", async () => {
+    render(<TransactionJournal />);
+    fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+    expect(await screen.findByTestId("canonical-daybook-voucher")).toHaveTextContent("REC-102");
+    expect(screen.queryByRole("button", { name: "Edit", exact: true })).toBeNull();
+    expect(harness.selectCompany).not.toHaveBeenCalled();
+    expect(harness.setLocation).not.toHaveBeenCalled();
+    expect(harness.apiRequest).not.toHaveBeenCalled();
+  });
+
+  it("switches only after the explicit owner Daybook action", async () => {
     let confirm!: (value: boolean) => void;
     harness.selectCompany.mockReturnValueOnce(
       new Promise<boolean>((resolve) => {
@@ -351,6 +380,7 @@ describe("transaction journal page behavior", () => {
     );
     render(<TransactionJournal />);
     fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+    fireEvent.click(await screen.findByRole("button", { name: "Open in owner’s Daybook" }));
     expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
     expect(harness.setLocation).not.toHaveBeenCalled();
     confirm(true);
@@ -364,7 +394,7 @@ describe("transaction journal page behavior", () => {
     harness.otherCompanyType = type;
     try {
       render(<TransactionJournal />);
-      fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+      fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
       await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith(`${path}?viewVoucherId=102&companyId=5`));
     } finally {
       harness.otherCompanyType = "erp";
@@ -374,7 +404,7 @@ describe("transaction journal page behavior", () => {
   it("does not open another company's voucher when the authorized switch fails", async () => {
     harness.selectCompany.mockResolvedValueOnce(false);
     render(<TransactionJournal />);
-    fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+    fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
     await waitFor(() =>
       expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Could not switch company" }))
     );

@@ -97,11 +97,12 @@ export function useTransactionJournalModel() {
   };
   const openDetail = (voucher: JournalVoucher) => {
     if (voucher.id <= 0 || voucher.entryType === "offload") return;
-    if (selectedCompany?.id === voucher.companyId) {
-      setPreviewTarget({ id: voucher.id, companyId: voucher.companyId });
-    } else {
-      openVoucherInDaybook(voucher);
-    }
+    setPreviewTarget({ id: voucher.id, companyId: voucher.companyId });
+  };
+  const openPreviewOwnerDaybook = () => {
+    if (!previewTarget) return;
+    const owner = contextCompanies.find((company) => company.id === previewTarget.companyId);
+    void openInCompany(previewTarget.companyId, daybookVoucherPreviewPath(previewTarget, owner?.companyType));
   };
 
   const handleSearch = useCallback(() => {
@@ -273,6 +274,8 @@ export function useTransactionJournalModel() {
     setShowHidden,
     // detail dialog
     previewTarget,
+    activeCompanyId: selectedCompany?.id,
+    openPreviewOwnerDaybook,
     closePreview,
     openDetail,
     openVoucherInDaybook,

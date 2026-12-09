@@ -5,8 +5,7 @@ import { stockItems, stockAdjustmentVouchers, stockAdjustmentItems, purchaseOrde
 import { eq } from "drizzle-orm";
 import { resolvePurchaseOrderDestination } from "../../services/intercompany/purchaseOrderDestination";
 import { toMoney } from "../../lib/money";
-import type { Request, Response } from "express";
-import type { loadVoucherViewEntries } from "./loadVoucherViewEntries";
+import type { loadVoucherViewEntries, VoucherViewResponder } from "./loadVoucherViewEntries";
 
 export async function loadVoucherViewLineItems(
   {
@@ -14,11 +13,10 @@ export async function loadVoucherViewLineItems(
     id,
     entries,
   }: Pick<Extract<Awaited<ReturnType<typeof loadVoucherViewEntries>>, { done: false }>, "voucher" | "id" | "entries">,
-  req: Request,
-  res: Response
+  userRole: string | undefined,
+  res: VoucherViewResponder
 ) {
   // Check if user is a POS role (should not see cost prices)
-  const userRole = req.session.currentRole;
   const isPOSUser = userRole === "POS";
 
   // For Purchase vouchers, get purchase order line items
