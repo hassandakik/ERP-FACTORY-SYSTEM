@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { enforceRuntimeSession } from "./services/security/sessionEnforcementAdapter";
 import { hydrateActiveCredentialVersion } from "./services/security/credentialVersionService";
 import { isOwnerProtectedDeleteRequest, authorizeExplicitCompanyScope } from "./authHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 export { canDelete, canModifyDate } from "./authHelpers";
 
 function rejectInvalidSession(
@@ -70,7 +71,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     const role = req.session.currentRole;
     if (!role) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
     // Owners may delete normal operational records (including bales), but
@@ -154,7 +155,7 @@ export function requireRole(...roles: string[]) {
   return Object.assign(
     async (req: Request, res: Response, next: NextFunction) => {
       if (!req.user || !req.user.role) {
-        return res.status(401).json({ message: "Unauthorized" });
+        return res.status(401).json(apiError("AUTH_REQUIRED"));
       }
 
       // ERP Tester can exercise Manager-level operational routes, but never Admin/Owner/Developer routes.
@@ -167,7 +168,7 @@ export function requireRole(...roles: string[]) {
         return next();
       }
 
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json(apiError("ROLE_FORBIDDEN"));
     },
     { [REQUIRED_ROLES_METADATA]: Object.freeze([...roles]) as readonly string[] }
   );
@@ -176,7 +177,7 @@ export function requireRole(...roles: string[]) {
 export async function checkPOSLocation(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user?.role) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
     if (req.user.role !== "POS") {

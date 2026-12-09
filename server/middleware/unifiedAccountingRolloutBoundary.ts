@@ -10,6 +10,7 @@ import type { Request, Response, NextFunction } from "express";
 import { db } from "../db";
 import { currentPilotEligibilityTx } from "../services/accounting/unifiedRolloutService";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * Server-side release switch for the NEW unified financial-posting endpoints
@@ -86,7 +87,7 @@ export function isDeveloperOnlyAccountingPath(path: string): boolean {
 export async function enforceUnifiedAccountingRollout(req: Request, res: Response, next: NextFunction) {
   const path = normalizedAccountingPath(req.originalUrl.split("?", 1)[0] || req.path);
   if (isDeveloperOnlyAccountingPath(path)) {
-    if (!req.session?.userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!req.session?.userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     if (String(req.session.currentRole ?? "") !== "Developer")
       return res.status(403).json({
         code: "ACCOUNTING_DEVELOPER_ONLY",

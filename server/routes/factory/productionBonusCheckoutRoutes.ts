@@ -30,6 +30,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // parseManualBonusCommand and the handlers keep
 // their own checks and messages; these schemas fix the shape the Production
@@ -69,10 +70,10 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const id = company(req),
         weekStart = req.query.weekStart;
-      if (!id) return res.status(400).json({ message: "Factory company required" });
+      if (!id) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       if (!isRealBonusDate(weekStart) || mondayOfProductionBonusWeek(weekStart) !== weekStart)
         return res.status(400).json({ message: "Valid Monday week start required" });
       try {
@@ -102,9 +103,9 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
     guard,
     validateRequest(manualPayInput),
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const id = company(req);
-      if (!id) return res.status(400).json({ message: "Factory company required" });
+      if (!id) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       try {
         const command = parseManualBonusCommand(req.body);
         const result = await postManualProductionBonuses(id, command, actor(req));
@@ -135,10 +136,10 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
     guard,
     validateRequest(manualReverseInput),
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const id = company(req),
         { paymentId } = validatedInput(req, manualReverseInput).params;
-      if (!id) return res.status(400).json({ message: "Factory company required" });
+      if (!id) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirm a valid manual bonus reversal" });
       try {
         const result = await reverseManualProductionBonus(

@@ -10,6 +10,7 @@ import { calculateHistoricalLocationInventory } from "../_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { hydrateSessionNamedPermissions } from "../../services/security/namedPermissionService";
 import { toMoney } from "../../lib/money";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const POS_INVENTORY_COST_PERMISSION = "inventory.cost.view";
 
@@ -36,7 +37,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       // Validate location exists
@@ -149,7 +150,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);

@@ -8,6 +8,7 @@ import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const ALLOWED_ROLES = ["Developer", "Admin"];
 
@@ -29,7 +30,7 @@ function registerListNotificationRules(app: Express) {
       try {
         const role = req.session?.currentRole;
         if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json({ message: "Forbidden" });
+          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         }
         const companyId = req.session?.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
@@ -56,7 +57,7 @@ function registerReplaceNotificationRules(app: Express) {
       try {
         const role = req.session?.currentRole;
         if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json({ message: "Forbidden" });
+          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         }
         const { eventType, recipientUserIds } = req.body;
         if (!eventType || !Array.isArray(recipientUserIds)) {
@@ -131,7 +132,7 @@ function registerNotificationRecipientPicker(app: Express) {
       try {
         const role = req.session?.currentRole;
         if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json({ message: "Forbidden" });
+          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         }
         const companyId = req.session?.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "Select a company first" });

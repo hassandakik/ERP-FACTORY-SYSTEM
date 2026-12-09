@@ -16,10 +16,11 @@
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { SERVER_MESSAGES, type ServerMessageCode } from "@shared/i18n/serverMessages";
 
-export const STALE_DOCUMENT_CODE = "STALE_DOCUMENT";
-export const STALE_DOCUMENT_MESSAGE =
-  "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again.";
+export const STALE_DOCUMENT_CODE = "STALE_DOCUMENT" satisfies ServerMessageCode;
+/** English text of the 409; the browser shows the catalogue text for STALE_DOCUMENT in the user's language. */
+export const STALE_DOCUMENT_MESSAGE = SERVER_MESSAGES.STALE_DOCUMENT.en;
 
 /** The current edit version of a voucher of `companyId`, or null when there is none. */
 export async function readVoucherEditVersion(

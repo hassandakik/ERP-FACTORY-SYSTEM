@@ -9,6 +9,7 @@ import { toMoney } from "../../lib/money";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { refreshRunInput, saveRunValuesInput } from "./factoryStatusBuilderRoutesSchemas";
 import { registerStatusBuilderMetricRoutes } from "./registerStatusBuilderMetricRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // ─── Source data stubs ────────────────────────────────────────────────────────
 // Returns deterministic mock values per (sourceType, date).
@@ -216,7 +217,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
           ).map((metric) => metric.id)
         );
         if (entries.some((entry) => !runMetricIds.has(entry.metricId))) {
-          return res.status(400).json({ message: "Invalid request data", field: "entries.metricId" });
+          return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "entries.metricId" });
         }
         const now = new Date();
 

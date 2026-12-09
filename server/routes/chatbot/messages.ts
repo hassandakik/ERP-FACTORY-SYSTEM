@@ -23,6 +23,7 @@ import { resolveChatAccess } from "../../chat/chatAccess";
 import { chatMessageRateLimiter } from "./_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 type ChatResult = Awaited<ReturnType<typeof chat>>;
 
@@ -120,7 +121,7 @@ export function registerChatbotMessageRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
+        return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       }
 
       const { sessionId } = req.params;
@@ -197,7 +198,7 @@ export function registerChatbotMessageRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       const companyId = req.session.currentCompanyId;
-      if (!userId || !companyId) return res.status(400).json({ message: "Not authenticated" });
+      if (!userId || !companyId) return res.status(400).json(apiError("NOT_AUTHENTICATED"));
 
       const rows = await db
         .select({
@@ -236,7 +237,7 @@ export function registerChatbotMessageRoutes(app: Express) {
         const userId = req.session.userId;
         const companyId = req.session.currentCompanyId;
         const userRole = req.session.currentRole;
-        if (!userId || !companyId) return res.status(400).json({ message: "Not authenticated" });
+        if (!userId || !companyId) return res.status(400).json(apiError("NOT_AUTHENTICATED"));
 
         const { sessionId } = req.params;
 

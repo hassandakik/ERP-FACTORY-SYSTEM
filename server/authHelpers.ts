@@ -5,6 +5,7 @@ import { getClientDate, getTrustedClientDate } from "./lib/dateUtils";
 import { CompanyIsolationError, assertRequestCompanyMatchesSession } from "./services/security/companyIsolationPolicy";
 import { decideExplicitCompanyScope } from "./services/security/companyRequestScopePolicy";
 import { canReadAccountMigrationSource } from "./services/security/accountMigrationRequestPolicy";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const OWNER_PROTECTED_DELETE_PREFIXES = [
   "/api/accounts",
@@ -102,7 +103,7 @@ export function authorizeExplicitCompanyScope(req: Request, res: Response): bool
 
 export function canDelete(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
-    return res.status(401).json({ message: "Unauthorized" });
+    return res.status(401).json(apiError("AUTH_REQUIRED"));
   }
 
   const role = req.user.role;
@@ -161,7 +162,7 @@ export function canDelete(req: Request, res: Response, next: NextFunction) {
 export function canModifyDate(dateField: string = "voucherDate") {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !req.user.role) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
     const role = req.user.role;

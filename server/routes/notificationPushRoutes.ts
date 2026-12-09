@@ -9,6 +9,7 @@ import { notificationPushSubscriptions, notificationPushPreferences, userCompany
 import { webPushPublicKey, isWebPushConfigured, validateBrowserSubscription } from "../services/webPushTransport";
 import { startWebPushRetryWorker } from "../services/notificationPushDelivery";
 import { validateRequest, emptyQuery, emptyBody, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const subscribeInput = {
   query: emptyQuery,
@@ -57,7 +58,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   app.get("/api/notifications/push/devices", requireAuth, validateRequest(emptyInput), async (req, res) => {
     if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     const records = await db
       .select({
         id: notificationPushSubscriptions.id,
@@ -83,7 +84,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
       if (!matchesExpectedPushAccount(req, res)) return;
       const userId = req.session.userId;
       const companyId = req.session.currentCompanyId;
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
       if (!companyId) return res.status(400).json({ message: "Select a company first" });
       const membership = await db
         .select({ id: userCompanyRoles.id })
@@ -118,7 +119,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
         if (!matchesExpectedPushAccount(req, res)) return;
         const userId = req.session.userId;
         const companyId = req.session.currentCompanyId;
-        if (!userId) return res.status(401).json({ message: "Unauthorized" });
+        if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const membership = await db
           .select({ id: userCompanyRoles.id })
@@ -150,7 +151,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   app.post("/api/notifications/push/subscribe", requireAuth, validateRequest(subscribeInput), async (req, res) => {
     if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     if (!isWebPushConfigured()) return res.status(503).json({ message: "Web Push is not configured" });
     const data = req.body as z.infer<typeof subscribeInput.body>;
     if (
@@ -200,7 +201,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   app.post("/api/notifications/push/unsubscribe", requireAuth, validateRequest(unsubscribeInput), async (req, res) => {
     if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     const { endpoint } = req.body as z.infer<typeof unsubscribeInput.body>;
     await db
       .update(notificationPushSubscriptions)
@@ -214,7 +215,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
   app.post("/api/notifications/push/disable-all", requireAuth, validateRequest(emptyInput), async (req, res) => {
     if (!matchesExpectedPushAccount(req, res)) return;
     const userId = req.session.userId;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     await db
       .update(notificationPushSubscriptions)
       .set({ disabledAt: new Date() })

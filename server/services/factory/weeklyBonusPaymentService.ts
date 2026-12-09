@@ -117,7 +117,7 @@ async function conflictingOldBonusTx(
 export async function postWeeklyBonusPayments(
   companyId: number, command: WeeklyBonusPaymentCommand, actor: TargetBonusPaymentActor,
 ) {
-  if (!validId(companyId)) throw new HttpError(400, "Factory company required");
+  if (!validId(companyId)) throw HttpError.coded(400, "FACTORY_COMPANY_REQUIRED");
   if (!actor.userId) throw new HttpError(401, "Signed-in approver required");
   return db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);

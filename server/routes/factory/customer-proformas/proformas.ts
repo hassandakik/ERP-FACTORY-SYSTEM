@@ -26,6 +26,7 @@ import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity
 import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
@@ -42,7 +43,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       }
 
       const snapshot = await getProformaCapacitySnapshot(db, { companyId, proformaId, currentOrderId });
-      if (!snapshot) return res.status(404).json({ message: "Proforma not found" });
+      if (!snapshot) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
       const sourceLines = await db
         .select({ articleCode: customerProformaLines.articleCode, productName: customerProformaLines.productName })
@@ -90,7 +91,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         sql`SELECT * FROM customer_proformas WHERE id = ${id} AND company_id = ${companyId} AND deleted_at IS NULL LIMIT 1`
       );
       const rawProformaRows = rawProformaRes.rows ?? (rawProformaRes as unknown as unknown[]);
-      if (!rawProformaRows.length) return res.status(404).json({ message: "Proforma not found" });
+      if (!rawProformaRows.length) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
       const pr = rawProformaRows[0];
       const proforma = {
         id: pr.id,
@@ -170,7 +171,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!existing) return res.status(404).json({ message: "Proforma not found" });
+        if (!existing) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         if (req.body.name && req.body.name !== existing.name) {
           const [duplicate] = await db
@@ -252,7 +253,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
 
-        if (!deleted) return res.status(404).json({ message: "Proforma not found" });
+        if (!deleted) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         if (proformaBefore) {
           const [custAfter] = await db

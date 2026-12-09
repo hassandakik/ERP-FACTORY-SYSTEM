@@ -94,7 +94,7 @@ describe("Phase 33E requireRole", () => {
     await guard(request({ user: false }), res, next);
 
     expect(res.statusCode).toBe(401);
-    expect(res.body).toEqual({ message: "Unauthorized" });
+    expect(res.body).toEqual({ code: "AUTH_REQUIRED", message: "Unauthorized" });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -118,7 +118,7 @@ describe("Phase 33E requireRole", () => {
     await guard(request({ role: "Manager" }), res, next);
 
     expect(res.statusCode).toBe(403);
-    expect(res.body).toEqual({ message: "Forbidden" });
+    expect(res.body).toEqual({ code: "ROLE_FORBIDDEN", message: "Forbidden" });
     expect(next).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,6 @@
+import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { formatServerMessage, type ServerMessageCode } from "@shared/i18n/serverMessages";
+
 export const TICKET_REMINDER_HOURS = 24;
 
 export type TicketEventType =
@@ -41,22 +44,31 @@ export function ticketEventRecipients(event: TicketDispatchEvent): string[] {
   return [...new Set(recipients.filter((id) => Boolean(id) && id !== event.actorId))];
 }
 
-export function ticketEventCopy(eventType: string, ticketNumber: string) {
-  const labels: Record<string, string> = {
-    ticket_created: "assigned to you",
-    ticket_seen: "was seen",
-    ticket_start: "is being worked on",
-    ticket_finalize: "was finalized",
-    ticket_reopen: "was reopened",
-    ticket_comment: "received a new comment",
-    ticket_attachment: "received new evidence",
-    ticket_overdue: "is overdue",
-  };
-  const label = labels[eventType] ?? "was updated";
+const TICKET_EVENT_MESSAGES: Record<string, ServerMessageCode> = {
+  ticket_created: "TICKET_CREATED",
+  ticket_seen: "TICKET_SEEN",
+  ticket_start: "TICKET_START",
+  ticket_finalize: "TICKET_FINALIZE",
+  ticket_reopen: "TICKET_REOPEN",
+  ticket_comment: "TICKET_COMMENT",
+  ticket_attachment: "TICKET_ATTACHMENT",
+  ticket_overdue: "TICKET_OVERDUE",
+};
+
+/**
+ * Title and text of a ticket notification in `language` (the recipient's
+ * saved interface language for e-mail and WhatsApp; English for the stored
+ * in-app row). The copy never carries ticket descriptions or amounts.
+ */
+export function ticketEventCopy(eventType: string, ticketNumber: string, language: ApplicationLanguage = "en") {
+  const params = { ticketNumber };
+  const code = Object.prototype.hasOwnProperty.call(TICKET_EVENT_MESSAGES, eventType)
+    ? TICKET_EVENT_MESSAGES[eventType]
+    : "TICKET_UPDATED";
   return {
     eventCode: "TICKET_" + eventType.replace(/^ticket_/, "").toUpperCase(),
-    title: `Ticket ${ticketNumber}`,
-    message: `Ticket ${ticketNumber} ${label}. Open the ERP/Factory Ticket Management page to review.`,
+    title: formatServerMessage("TICKET_NOTIFICATION_TITLE", language, params),
+    message: formatServerMessage(code, language, params),
   };
 }
 

@@ -18,6 +18,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handlers parseId the proforma/line id themselves; supplierId is only checked by import-lines.
 const proformaParams = z.strictObject({ supplierId: stringParam, proformaId: positiveIntParam });
@@ -100,7 +101,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
           .set(updates)
           .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)))
           .returning();
-        if (!updated) return res.status(404).json({ message: "Proforma not found" });
+        if (!updated) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         res.json(updated);
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
@@ -124,7 +125,7 @@ export function registerSupplierProformaEditRoutes(app: Express, requireAuth: Re
           .select({ id: supplierProformas.id })
           .from(supplierProformas)
           .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
-        if (!owned) return res.status(404).json({ message: "Proforma not found" });
+        if (!owned) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         // Phase 21 (B): the delete and its audit commit together.
         await db.transaction(async (tx) => {
           await tx.delete(supplierProformaLines).where(eq(supplierProformaLines.proformaId, proformaId));

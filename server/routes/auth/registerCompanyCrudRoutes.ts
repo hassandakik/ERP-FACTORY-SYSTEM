@@ -13,11 +13,12 @@ import { storage } from "../../storage";
 import { disableSessionResponseCaching } from "./prepareCompanyPayload";
 import { registerCompanyRecordRoutes } from "./registerCompanyRecordRoutes";
 import { registerErpTestCompanyRoutes } from "./registerErpTestCompanyRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerCompanyCrudRoutes(app: Express) {
   app.get("/api/companies", requireAuth, async (req, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       const accessible = await getAccessibleCompanyIds(req.user.id);
       const allCompanies = await storage.getAllCompanies();
       res.json(allCompanies.filter((company) => accessible.has(Number(company.id))));
@@ -30,7 +31,7 @@ export function registerCompanyCrudRoutes(app: Express) {
   app.get("/api/user/companies", requireAuth, async (req, res) => {
     disableSessionResponseCaching(res);
     try {
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       res.json(await loadUserCompanyAssignments(req.user));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

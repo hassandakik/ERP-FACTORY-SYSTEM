@@ -1,4 +1,5 @@
 // Extracted from ./ticketNotifications.ts
+import { parseApplicationLanguage } from "@shared/applicationLanguageContract";
 import { pool } from "../db";
 import { logger } from "../lib/logger";
 import { sendWhatsAppTextToChatId } from "./whatsappService";
@@ -14,7 +15,8 @@ export async function deliverExternal(
   const d = await claimDelivery(channel);
   if (!d) return false;
   if ("skipped" in d) return true;
-  const copy = ticketEventCopy(d.event_type, d.ticket_number);
+  // E-mail and WhatsApp leave the browser, so they use the recipient's saved language.
+  const copy = ticketEventCopy(d.event_type, d.ticket_number, parseApplicationLanguage(d.preferred_language));
   const deepLink = ticketDestinationUrl(process.env.TICKET_APP_BASE_URL, d.source_mode, d.ticket_id);
   const message = deepLink ? `${copy.message}\n${deepLink}` : copy.message;
   try {

@@ -10,6 +10,7 @@ import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { parseMoneyInput } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const lineValue = z.union([z.string(), z.number()]).nullable().optional();
 
@@ -121,7 +122,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
             sql`(${supplierProformas.companyId} = ${companyId} OR (${supplierProformas.destinationCompanyId} = ${companyId} AND EXISTS (SELECT 1 FROM companies child WHERE child.id = ${companyId} AND child.parent_company_id = ${supplierProformas.companyId})))`
           )
         );
-      if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+      if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
       const lines = await db
         .select()
         .from(supplierProformaLines)

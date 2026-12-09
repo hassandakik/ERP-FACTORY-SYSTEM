@@ -12,6 +12,7 @@ import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
 import { validateCategoryTargetSplit } from "@shared/productionTargetBonusCategoryAttribution";
 import { loadProductionBonusCategoryEvidence } from "../../services/factory/productionBonusCategoryEvidenceService";
 import { previewProductionBonusCategories } from "../../services/factory/productionBonusCategoryCalculator";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its own checks and messages; this fixes the shape the
 // category evidence panel sends.
@@ -54,9 +55,9 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const date = req.query.date;
       if (!isBonusCategoryDate(date)) return res.status(400).json({ message: "Valid production date required" });
       if (!isProductionWorkday(date))
@@ -75,9 +76,9 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const date = req.query.date;
       if (!isBonusCategoryDate(date)) return res.status(400).json({ message: "Valid production date required" });
       try {
@@ -95,9 +96,9 @@ export function registerProductionBonusCategoryEvidenceRoutes(app: Express): voi
     guard,
     validateRequest(categoryTargetsInput),
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const date = req.body?.date;
       const workerId = Number(req.body?.workerId);
       const raw = req.body?.allocations;

@@ -5,6 +5,7 @@ import { isErpTesterForbiddenApiPath } from "@shared/erpTestCompanyAccess";
 import { isViewOnlyWriteBlocked } from "./services/security/viewOnlyWritePolicy";
 import { isCreateOnlyWriteBlocked } from "./services/security/createOnlyWritePolicy";
 import { logDenied } from "./authDenialLog";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * Sandbox testers can post ordinary ERP test data, but must never reach
@@ -65,7 +66,7 @@ export function blockUnverifiedCreateOnlyWrites(req: Request, res: Response, nex
 
 export function requireNonPOS(req: Request, res: Response, next: NextFunction) {
   if (!req.user || !req.user.role) {
-    return res.status(401).json({ message: "Unauthorized" });
+    return res.status(401).json(apiError("AUTH_REQUIRED"));
   }
 
   const isPOS = req.user.role === "POS";
@@ -79,7 +80,7 @@ export function requireNonPOS(req: Request, res: Response, next: NextFunction) {
       path: req.path,
       reason: "POS role attempted access to non-POS route",
     });
-    return res.status(403).json({ message: "Access denied: This resource is not available for POS users" });
+    return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
   }
 
   next();

@@ -19,6 +19,7 @@ import {
 } from "../../../services/accounting/voucherRetirement";
 import type { Request, Response } from "express";
 import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * Wave 9 (ledger safety): restoring a voucher puts it back into every balance,
@@ -35,7 +36,7 @@ export async function restoreDeletedVoucher(
   type: "voucher"
 ) {
   if (!VOUCHER_RESTORE_ROLES.has(req.user?.role ?? "")) {
-    return { done: true as const, value: res.status(403).json({ message: "Forbidden" }) };
+    return { done: true as const, value: res.status(403).json(apiError("ROLE_FORBIDDEN")) };
   }
   const [voucher] = await db
     .select()

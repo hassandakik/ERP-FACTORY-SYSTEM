@@ -17,6 +17,7 @@ import {
   defaultSchedule,
   serializeSchedule,
 } from "./locationWhatsappScheduleRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
 const requireTotalValueAccess = requireSensitiveAccess("fld_total_value");
@@ -96,7 +97,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
     async (req, res) => {
       try {
         const locationId = Number.parseInt(req.params.locationId, 10);
-        if (!Number.isFinite(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+        if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
@@ -133,7 +134,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
     async (req, res) => {
       try {
         const locationId = Number.parseInt(req.params.locationId, 10);
-        if (!Number.isFinite(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+        if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 

@@ -16,6 +16,7 @@ import { normalizeProformaDestination } from "./destination";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { applyAgreedPricesInput, applyProductionPricesInput } from "./customerProformaRouteSchemas";
 import { registerProformaBulkAndCatalogPricingRoutes } from "./registerProformaBulkAndCatalogPricingRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
   registerProformaBulkAndCatalogPricingRoutes(app);
@@ -38,7 +39,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
            WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL`,
           [id, companyId]
         );
-        if (!proformaResult.rows.length) return res.status(404).json({ message: "Proforma not found" });
+        if (!proformaResult.rows.length) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const { customer_id: customerId } = proformaResult.rows[0];
         const storedDestination = proformaResult.rows[0].destination;
@@ -123,7 +124,7 @@ export function registerFactoryCustomerProformaBulkPricingRoutes(app: Express) {
           .select({ id: customerProformas.id })
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
         if (!lines.length) return res.json({ updated: 0, skipped: 0 });

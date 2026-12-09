@@ -14,6 +14,7 @@ import {
   categoryReviewSnapshotToken,
 } from "../../services/factory/categoryBonusReviewSnapshot";
 import { decideInput, parseRequest } from "./productionBonusCategoryReviewRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const canReview = (req: Request): boolean =>
@@ -57,9 +58,9 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!canReview(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!canReview(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const date = req.query.date;
       if (!isBonusCategoryDate(date)) return res.status(400).json({ message: "Valid production date required" });
       try {
@@ -95,9 +96,9 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
     guard,
     validateRequest(decideInput),
     async (req: Request, res: Response) => {
-      if (!canReview(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!canReview(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const command = parseRequest(req.body);
       if (!command)
         return res.status(400).json({

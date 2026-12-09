@@ -229,6 +229,33 @@ describe("ticket notification worker", () => {
     expect(text).toContain(`https://erp.example.test/tickets?ticketId=${ticketId}`);
   });
 
+  it("e-mails and WhatsApps the recipient in their saved language", async () => {
+    await setWhatsApp(true);
+    await pool.query(
+      "INSERT INTO user_language_preferences(user_id,preferred_language) VALUES($1,'ar') ON CONFLICT (user_id) DO UPDATE SET preferred_language='ar'",
+      [users.assignee]
+    );
+    try {
+      const ticketId = await addTicket();
+      await addEvent(ticketId, "ticket_created", users.creator);
+      await tick();
+      const number = `${TAG}-${ticketSeq}`;
+      const [, text] = providers.sendWhatsAppTextToChatId.mock.calls[0] as unknown as [string, string];
+      expect(text).toContain(`تم إسناد التذكرة ${number} إليك.`);
+      expect(text).toContain(`https://erp.example.test/tickets?ticketId=${ticketId}`);
+      const mail = (providers.sendMail.mock.calls[0] as unknown as [{ subject: string; text?: string }])[0];
+      expect(mail.subject).toBe(`التذكرة ${number}`);
+      // The in-app row stays English: it is stored once and read later.
+      const inbox = await pool.query("SELECT title FROM notifications WHERE entity_id=$1 AND company_id=$2", [
+        ticketId,
+        companyId,
+      ]);
+      expect(inbox.rows[0].title).toBe(`Ticket ${number}`);
+    } finally {
+      await pool.query("DELETE FROM user_language_preferences WHERE user_id=$1", [users.assignee]);
+    }
+  });
+
   it("builds deep links from numeric or bigint-string ids and refuses anything else", () => {
     const base = "https://erp.example.test";
     expect(ticketDestinationUrl(base, "erp", "42")).toBe(`${base}/tickets?ticketId=42`);

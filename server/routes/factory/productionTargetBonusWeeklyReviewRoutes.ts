@@ -11,6 +11,7 @@ import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates"
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { loadWeeklyFlatBonusProposal } from "./productionTargetBonusWeeklyPreviewRoutes";
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../services/factory/weeklyBonusReviewSnapshot";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // parseDecision keeps its own checks and message; this fixes the shape the
 // weekly preview panel sends.
@@ -109,9 +110,9 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       if (!isBonusCategoryDate(req.query.weekOf))
         return res.status(400).json({ message: "Valid weekOf date required" });
       const weekStart = mondayOfProductionBonusWeek(req.query.weekOf)!;
@@ -153,9 +154,9 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
     guard,
     validateRequest(weeklyDecideInput),
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const command = parseDecision(req.body);
       if (!command)
         return res.status(400).json({

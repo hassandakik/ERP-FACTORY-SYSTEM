@@ -14,6 +14,7 @@ import {
   locationPatchPayload,
   updateLocationWithAudit,
 } from "./locationDetailWrites";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export type LocationWhatsAppSettings = {
   whatsappGroupChatId: string | null;
@@ -87,7 +88,7 @@ export function registerLocationDetailRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);
@@ -115,7 +116,7 @@ export function registerLocationDetailRoutes(app: Express) {
   app.patch("/api/locations/:locationId", requireAuth, validateRequest(schema.patchLocationInput), async (req, res) => {
     try {
       const locationId = parseInt(req.params.locationId);
-      if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
       const location = await storage.getLocationById(locationId);
       if (!location) return res.status(404).json({ message: "Location not found" });

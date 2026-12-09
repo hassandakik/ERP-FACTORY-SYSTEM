@@ -1,6 +1,7 @@
 // Extracted from ./factorySheetsAndSacksRoutes.ts
 import type { Request, Response } from "express";
 import { getFactoryCompanyId, hasWriteAccess } from "./factorySheetsAndSacksRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /** The numeric fields of an item update, parsed; an invalid one answers 400. */
 export function itemNumbersStep1(
@@ -34,16 +35,19 @@ export function itemNumbersStep1(
   if (!parsedUnitPrice.ok) {
     return {
       done: true as const,
-      value: res.status(400).json({ message: "Invalid request data", field: "unitPrice" }),
+      value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "unitPrice" }),
     };
   }
   if (!parsedPackQty.ok) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid request data", field: "packQty" }) };
+    return {
+      done: true as const,
+      value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "packQty" }),
+    };
   }
   if (!parsedPcsPerPack.ok) {
     return {
       done: true as const,
-      value: res.status(400).json({ message: "Invalid request data", field: "pcsPerPack" }),
+      value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "pcsPerPack" }),
     };
   }
   const quantityParam = parsedQuantity.value;

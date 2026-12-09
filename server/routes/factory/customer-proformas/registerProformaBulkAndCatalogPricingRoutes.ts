@@ -23,6 +23,7 @@ import {
   bulkCreateProformaInput,
   replaceProformaLinesInput,
 } from "./customerProformaRouteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 function hasDuplicateNormalizedArticleCodes(lines: Array<{ articleCode?: unknown }>): boolean {
   const seen = new Set<string>();
@@ -129,7 +130,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const { lines } = req.body;
         if (!Array.isArray(lines) || lines.length === 0) {
@@ -189,7 +190,7 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
           .select({ id: customerProformas.id })
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const lines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
         if (!lines.length) return res.json({ updated: 0, skipped: 0 });

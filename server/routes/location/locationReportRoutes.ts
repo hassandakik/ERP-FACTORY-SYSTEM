@@ -13,6 +13,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { logAudit } from "../_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendLocationStockWhatsappInput } from "./locationWriteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
@@ -70,7 +71,7 @@ export function registerLocationReportRoutes(app: Express) {
     async (req, res) => {
       try {
         const locationId = Number.parseInt(req.params.locationId, 10);
-        if (!Number.isFinite(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+        if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });

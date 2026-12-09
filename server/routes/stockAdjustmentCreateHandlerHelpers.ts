@@ -9,6 +9,7 @@ import { companies, locations } from "@shared/schema";
 import { DuplicateStockAdjustmentError } from "../storage/stock-ops/transfers-create";
 import { infrastructurePostingIdentity } from "../services/accounting/infrastructureVoucherIdentity";
 import { getCurrentExchangeRate } from "./_helpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export type AdjustmentType = "Production" | "Consumption" | "Mixed";
 
@@ -74,10 +75,10 @@ export async function createWithVoucher(
   const { header } = input;
   const voucherDate = typeof header.voucherDate === "string" ? header.voucherDate.trim() : "";
   if (!ISO_DATE.test(voucherDate)) {
-    return res.status(400).json({ message: "Invalid request data", field: "voucherDate" });
+    return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "voucherDate" });
   }
   if (header.optional !== undefined && typeof header.optional !== "boolean") {
-    return res.status(400).json({ message: "Invalid request data", field: "optional" });
+    return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "optional" });
   }
   const [location] = await db.select().from(locations).where(eq(locations.id, input.locationId)).limit(1);
   if (!location) return res.status(404).json({ message: "Location not found" });

@@ -8,6 +8,7 @@ import { storage } from "../storage";
 import { getAccessibleCompanyIds } from "../security/companyAccessBoundary";
 import { poLineItems, purchaseOrders, voucherEntries, vouchers } from "@shared/schema";
 import { debitMinusCredit, plusMoney, signedOpeningBalance, toMoney } from "../lib/money";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * Cross-company dashboard container tracking report.
@@ -20,7 +21,7 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
     try {
       const userId = req.session.userId;
       if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
+        return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       }
 
       const companyIds = Array.from(await getAccessibleCompanyIds(userId));

@@ -27,6 +27,7 @@ import {
   repriceOrderTx,
   type PriceUpdate,
 } from "./repriceOrderTx";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -135,7 +136,7 @@ export function registerOrderRepricingRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const proformaLines = await db
           .select()

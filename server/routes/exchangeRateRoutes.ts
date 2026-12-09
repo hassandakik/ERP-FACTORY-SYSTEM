@@ -22,6 +22,7 @@ import { saveCompanyExchangeRate } from "../services/accounting/exchangeRateWrit
 import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { MonetaryFxError } from "../services/accounting/monetaryFxRates";
 import { rateSaveAccess, rateSaveRefusal, revalueAfterRateSave } from "./exchangeRateSaveSteps";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // Shape only: the handler still parses with insertExchangeRateSchema (rate and date rules)
 // and answers its own "Validation error". `daily` marks the daily popup's save.
@@ -220,7 +221,7 @@ export function registerExchangeRateRoutes(app: Express) {
     try {
       const access = rateSaveAccess(req.user?.role, req.session.posViewOnly);
       if (!access) {
-        return res.status(403).json({ message: "Forbidden" });
+        return res.status(403).json(apiError("ROLE_FORBIDDEN"));
       }
       const { isRateEditor } = access;
       const companyId = activeRateCompanyId(req, res);

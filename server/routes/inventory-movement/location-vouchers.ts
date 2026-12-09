@@ -11,6 +11,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, checkPOSLocation } from "../../auth";
 import { vouchers } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerLocationVoucherRoutes(app: Express) {
   // Get today vouchers for a location (for POS dashboard)
@@ -18,7 +19,7 @@ export function registerLocationVoucherRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);

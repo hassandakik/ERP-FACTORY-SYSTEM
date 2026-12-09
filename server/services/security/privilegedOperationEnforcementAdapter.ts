@@ -9,6 +9,7 @@ import {
 } from "./privilegedOperationPolicy";
 import { persistSecurityEvent } from "./securityAuditRuntime";
 import { hydrateSessionNamedPermissions } from "./namedPermissionService";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export interface PrivilegedRouteOptions {
   domain: "administration" | "accounting" | "inventory" | "factory" | "reporting";
@@ -87,7 +88,7 @@ export function requirePrivilegedOperation(options: PrivilegedRouteOptions) {
       } catch (auditError) {
         logger.error("Security audit persistence failed:", { error: auditError });
       }
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json(apiError("ROLE_FORBIDDEN"));
     }
 
     try {
@@ -116,7 +117,7 @@ export function requirePrivilegedOperation(options: PrivilegedRouteOptions) {
         } catch (auditError) {
           logger.error("Security audit persistence failed:", { error: auditError });
         }
-        return res.status(403).json({ message: "Forbidden" });
+        return res.status(403).json(apiError("ROLE_FORBIDDEN"));
       }
       return next(error);
     }

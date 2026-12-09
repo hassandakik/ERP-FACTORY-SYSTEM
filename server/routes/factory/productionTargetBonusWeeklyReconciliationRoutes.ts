@@ -7,6 +7,7 @@ import { resultRows } from "../../lib/queryResult";
 import { logger } from "../../lib/logger";
 import { isRealBonusDate } from "../../services/factory/targetBonusPaymentPolicy";
 import { reconcileWeeklyBonusLedger, type WeeklyBonusLedgerRow } from "../../services/factory/weeklyBonusReconciliation";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const guard=requireFactoryTabAccess("factory/stock-entry","hide_tab_stockentry_production_targets");
 /** Read-only exception report. Does not create vouchers, fix rows or reopen claims. */
@@ -14,10 +15,10 @@ export function registerProductionTargetBonusWeeklyReconciliationRoutes(app:Expr
   app.get("/api/factory/production-target-bonuses/weekly-reconciliation",
     requireAuth,guard,async(req:Request,res:Response)=>{
       if(!["Admin","Owner"].includes(String(req.session.currentRole||req.user?.role||"")))
-        return res.status(403).json({message:"Admin or Owner required"});
+        return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId=Number(req.session.factoryCompanyId||req.session.currentCompanyId);
       if(!Number.isSafeInteger(companyId)||companyId<=0)
-        return res.status(400).json({message:"Factory company required"});
+        return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const start=req.query.start,end=req.query.end;
       if(!isRealBonusDate(start)||!isRealBonusDate(end)||start>end||
          (Date.parse(end)-Date.parse(start))/86400000>366)

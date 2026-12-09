@@ -19,6 +19,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { updateProformaLineInput } from "./customerProformaRouteSchemas";
 import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /** Whether the proforma belongs to the company; lines carry no company of their own. */
 export async function proformaInCompany(proformaId: number, companyId: number): Promise<boolean> {
@@ -68,7 +69,7 @@ export function registerProformaLineUpdateRoute(app: Express) {
         if (req.body.pricePerBale !== undefined || req.body.pricingMode !== undefined || req.body.pricePerKg !== undefined) {
           const [proforma] = await db.select().from(customerProformas)
             .where(and(eq(customerProformas.id, existingLine.proformaId), eq(customerProformas.companyId, companyId)));
-          if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+          if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
           const defaults = await loadProformaPriceDefaults(db, {
             companyId, customerId: proforma.customerId, destination: proforma.destination,
           });

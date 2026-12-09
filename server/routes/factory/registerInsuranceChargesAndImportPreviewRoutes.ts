@@ -19,6 +19,7 @@ import { createInsuranceImportTemplate, parseInsuranceWorkbook } from "../../ser
 import { toMoney } from "../../lib/money";
 import { errorMessage, insuranceExtraChargeSchema, sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import { registerInsuranceMemberRoutes } from "./registerInsuranceMemberRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
   // Payroll & Benefits > Insurance owns this action, not the Vouchers page.
@@ -97,7 +98,7 @@ export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
         });
       } catch (error: unknown) {
         logger.error("POST /api/insurance/extra-charges error:", { error });
-        if (isCompanyIsolationError(error)) return res.status(403).json({ message: "Forbidden" });
+        if (isCompanyIsolationError(error)) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
         if (error instanceof PostingValidationError) {
           return res.status(error.code === "POSTING_IDEMPOTENCY_CONFLICT" ? 409 : 400).json({
             message: error.message,
