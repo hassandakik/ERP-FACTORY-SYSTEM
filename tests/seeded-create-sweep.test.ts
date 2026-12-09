@@ -52,7 +52,7 @@ function selectRoutes(manifest: SerializedRouteManifest): CreateRoute[] {
   return routes;
 }
 
-async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
     username: `${prefix}_testuser`,
@@ -134,8 +134,8 @@ function seededPayload(ctx: TestContext, sequence: number): Record<string, unkno
 describe("Phase 33 seeded safe-create sweep", () => {
   let erpCtx: TestContext;
   let factoryCtx: TestContext;
-  let erpAgent: request.SuperAgentTest;
-  let factoryAgent: request.SuperAgentTest;
+  let erpAgent: ReturnType<typeof request.agent>;
+  let factoryAgent: ReturnType<typeof request.agent>;
   let routes: CreateRoute[] = [];
 
   beforeAll(async () => {

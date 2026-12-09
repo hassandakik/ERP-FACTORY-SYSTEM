@@ -48,7 +48,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave16accts";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let sequence = 0;
 const nextNumber = () => `${PREFIX}-${++sequence}`;

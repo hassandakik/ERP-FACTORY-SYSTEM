@@ -7,7 +7,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "phase25imp";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId = 0;
 
 beforeAll(async () => {

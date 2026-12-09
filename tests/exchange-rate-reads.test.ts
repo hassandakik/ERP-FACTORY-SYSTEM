@@ -31,7 +31,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave17crates";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave17c-rates-test", work);
 

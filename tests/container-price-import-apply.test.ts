@@ -20,7 +20,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "cpriceimp";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId: number;
 let supplierId: number;
 let seq = 0;

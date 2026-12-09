@@ -26,7 +26,7 @@ const LATER_RATE_DATE = "2026-10-22";
 
 let ctx: TestContext;
 let parentCtx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 let containerId: number;
 let zmwPoId: number;

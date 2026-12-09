@@ -15,7 +15,7 @@ const TEST_PREFIX = "idiso";
 const FOREIGN_COMPANY_CODE = `${TEST_PREFIX}_FOREIGN`;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId: number;
 let supplierId: number;
 let foreignSupplierId: number;

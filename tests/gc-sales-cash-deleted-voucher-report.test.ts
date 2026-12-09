@@ -11,7 +11,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "gcdelpay";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let payableId: number;
 let destinationId: number;
 let deletedVoucherId: number;

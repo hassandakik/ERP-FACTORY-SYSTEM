@@ -22,7 +22,7 @@ import { cascadeContainerCostChange } from "../server/services/factory/rawStockC
 const TEST_PREFIX = "lcrtest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierAId: number;
 let supplierBId: number;
 

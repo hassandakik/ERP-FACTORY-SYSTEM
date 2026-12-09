@@ -29,7 +29,7 @@ type Suggestion = {
 };
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let planId: number | null = null;
 let customerId: number | null = null;
 let proformaId: number | null = null;

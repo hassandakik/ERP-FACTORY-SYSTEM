@@ -35,9 +35,9 @@ const AS_OF = "2026-09-30";
 
 let ctx: TestContext;
 let other: TestContext;
-let admin: request.SuperAgentTest;
-let viewer: request.SuperAgentTest;
-let plainAdmin: request.SuperAgentTest;
+let admin: ReturnType<typeof request.agent>;
+let viewer: ReturnType<typeof request.agent>;
+let plainAdmin: ReturnType<typeof request.agent>;
 let customerId: number;
 let bankId: number;
 

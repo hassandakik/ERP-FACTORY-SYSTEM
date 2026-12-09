@@ -46,6 +46,9 @@ export const RATCHET_CHECKS = {
     ],
   },
   "code-line-policy": { commands: [[node, "scripts/audit-file-lines.mjs"]] },
+  "code-shape-ratchet": {
+    commands: [[node, "scripts/audit-code-shape-ratchet.mjs"], vitest("tests/code-shape-ratchet.test.ts")],
+  },
   "company-scope-review": {
     commands: [
       [node, "scripts/audit-company-scope.mjs", "--fail-on-findings"],
@@ -59,11 +62,20 @@ export const RATCHET_CHECKS = {
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },
+  "promise-lint-ratchet": {
+    commands: [
+      [node, "--max-old-space-size=10240", "scripts/audit-promise-lint-ratchet.mjs"],
+      vitest("tests/promise-lint-ratchet.test.ts"),
+    ],
+  },
   "i18n-audit-policy": { commands: [[node, "scripts/verify-i18n-audit-classifier.mjs"]] },
   "i18n-phase14-baseline": { commands: [[node, "scripts/audit-i18n.mjs"]] },
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },
   "runtime-only-tables": { commands: [vitest("tests/runtime-only-tables-ratchet.test.ts")] },
   "source-text-assertion-baseline": { commands: [vitest("tests/source-text-assertions.test.ts")] },
+  "test-typecheck-ratchet": {
+    commands: [[node, "scripts/audit-test-typecheck-ratchet.mjs"], vitest("tests/test-typecheck-ratchet.test.ts")],
+  },
   "ui-unification-ratchet": { commands: [[node, "scripts/audit-ui-unification-ratchet.mjs"]] },
   "voucher-write-evidence-review": {
     commands: [[node, "scripts/audit-write-evidence.mjs"], vitest("tests/write-evidence-ratchet.test.ts")],

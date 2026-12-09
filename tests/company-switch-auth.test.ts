@@ -7,7 +7,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "companyswitch";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let secondCompanyId: number;
 
 beforeAll(async () => {
@@ -78,7 +78,7 @@ describe("company switching authorization", () => {
     expect(denied.body.message).toBe("You don't have access to this company");
   });
   it("rotates the company revision at login and at every committed switch, even back to the same company", async () => {
-    const revision = async (agentForUser: request.SuperAgentTest) =>
+    const revision = async (agentForUser: ReturnType<typeof request.agent>) =>
       (await agentForUser.get("/api/auth/session-company")).body.companyRevision as string;
     const fresh = request.agent(ctx.app);
     const login = await fresh

@@ -16,7 +16,7 @@ const TEST_PREFIX = "p3erprd";
 const TRANSPORTER_NAME = `${TEST_PREFIX}_Carrier`;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 let containerId: number;
 

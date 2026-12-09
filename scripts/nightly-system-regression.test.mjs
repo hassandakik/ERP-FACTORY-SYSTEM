@@ -59,7 +59,7 @@ test("nightly inventory audit captures real data and a clearly unreviewed classi
 
 test("reviewable training videos narrate every visible control as H.264 + AAC MP4 within the duration ceiling", () => {
   const recorder = read("scripts/record-training-guides.mjs");
-  const rows = recorder.split("\n").filter((line) => /^  "(?:factory|erp)-[^"]+": .*steps: \[/.test(line));
+  const rows = recorder.split("\n").filter((line) => /^ {2}"(?:factory|erp)-[^"]+": .*steps: \[/.test(line));
   assert.equal(rows.length, 16, "all current training topics need a script");
   for (const row of rows) {
     const match = row.match(/steps: (\[.*\]) \},?$/);
@@ -235,7 +235,7 @@ test("the shared nightly file keeps each schedule and pull request on its own jo
     const start = workflow.indexOf("\n  " + name + ":\n");
     assert.ok(start >= 0, name);
     const rest = workflow.slice(start + 1);
-    const next = rest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n/);
+    const next = rest.slice(1).search(/\n {2}[a-z][a-z0-9-]*:\n/);
     return next < 0 ? rest : rest.slice(0, next + 1);
   };
   for (const cron of ['"15 2 * * *"', '"17 2 * * *"', '"17 3 * * 0"']) assert.ok(workflow.includes("cron: " + cron), cron);

@@ -14,7 +14,7 @@ const MODE = "/api/factory/automatic-priority-mode";
 const STOCK = "/api/factory/stock-entry";
 const HISTORY = "/api/factory/customer-orders/loading-list/priority-allocation-history";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let matchingProductId: number;
 let unmatchedProductId: number;
 let redOrderId: number;

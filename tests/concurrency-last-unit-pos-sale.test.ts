@@ -29,7 +29,7 @@ const TEST_PREFIX = "conclastunit";
 // within a day of the server date (audit S-08): sell "today".
 const SALE_DATE = new Date().toISOString().slice(0, 10);
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function setInventory(quantity: number, averageRate: number): Promise<void> {
   await pool.query(`DELETE FROM inventory_negative_layers WHERE location_id = $1 AND stock_item_id = $2`, [

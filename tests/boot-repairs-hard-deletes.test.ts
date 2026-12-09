@@ -40,7 +40,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const TEST_PREFIX = "w16a";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 const next = () => {

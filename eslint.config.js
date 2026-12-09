@@ -31,6 +31,61 @@ const noClickOnlyStaticElement = {
 const clientTsxFiles = ["client/src/**/*.tsx"];
 const clientTsxTestFiles = ["client/src/**/*.test.tsx"];
 
+// Node's globals, for the scripts/*.mjs block (no `globals` package is installed).
+const nodeGlobals = Object.fromEntries(
+  [
+    "AbortController",
+    "AbortSignal",
+    "Blob",
+    "Buffer",
+    "FormData",
+    "Headers",
+    "Request",
+    "Response",
+    "TextDecoder",
+    "TextEncoder",
+    "URL",
+    "URLSearchParams",
+    "clearImmediate",
+    "clearInterval",
+    "clearTimeout",
+    "console",
+    "crypto",
+    "fetch",
+    "global",
+    "globalThis",
+    "performance",
+    "process",
+    "queueMicrotask",
+    "setImmediate",
+    "setInterval",
+    "setTimeout",
+    "structuredClone",
+    // Browser names used inside Playwright page.evaluate() callbacks, which
+    // run in the page rather than in Node.
+    "CSS",
+    "CustomEvent",
+    "Element",
+    "Event",
+    "HTMLAnchorElement",
+    "HTMLElement",
+    "HTMLInputElement",
+    "HTMLTextAreaElement",
+    "caches",
+    "document",
+    "getComputedStyle",
+    "history",
+    "innerHeight",
+    "innerWidth",
+    "localStorage",
+    "location",
+    "matchMedia",
+    "navigator",
+    "requestAnimationFrame",
+    "window",
+  ].map((name) => [name, "readonly"])
+);
+
 export default tseslint.config(
   {
     // Warnings are not a separate tier here: every rule is an error. Inline
@@ -50,7 +105,7 @@ export default tseslint.config(
       "server/vite.ts",
       "postcss.config.js",
       "capacitor.config.ts",
-      "scripts/**",
+      "scripts/**/*.{js,cjs,ts,sh,sql}",
       "*.js",
     ],
   },
@@ -295,6 +350,19 @@ export default tseslint.config(
           message: "Import the shared ERP core once per file.",
         },
       ],
+    },
+  },
+  {
+    // Repository scripts (gates, migrations, repairs) are plain Node ESM. They
+    // get the same rules as the application, plus no-undef: without a type
+    // checker behind them, an undefined name is only caught here.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: nodeGlobals },
+    rules: {
+      "no-undef": "error",
+      // Script functions named use*() are not React hooks.
+      "react-hooks/rules-of-hooks": "off",
+      "react-hooks/exhaustive-deps": "off",
     },
   },
   configPrettier

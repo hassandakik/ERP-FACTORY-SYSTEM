@@ -23,7 +23,7 @@ const PREFIX = "s05ident";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let brokerId: number;
 let supplierId: number;
 
@@ -56,7 +56,7 @@ async function onHand(stockItemId: number): Promise<string> {
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   await pool.query(`UPDATE companies SET company_type = 'factory' WHERE id = $1`, [ctx.companyId]);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

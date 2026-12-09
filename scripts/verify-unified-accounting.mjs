@@ -8,7 +8,7 @@
  * This is a source wiring check, NOT an accounting, security or runtime test.
  */
 import assert from "node:assert/strict";
-import {readFileSync,existsSync} from "node:fs";
+import {existsSync} from "node:fs";
 import {dirname,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";

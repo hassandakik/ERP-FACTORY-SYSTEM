@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const failures = [];

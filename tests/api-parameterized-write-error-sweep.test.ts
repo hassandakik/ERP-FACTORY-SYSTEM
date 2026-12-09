@@ -84,7 +84,7 @@ export function selectParameterizedWriteRoutes(manifest: SerializedRouteManifest
   return selected;
 }
 
-async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
     username: `${prefix}_testuser`,
@@ -97,7 +97,7 @@ async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<req
   return agent;
 }
 
-function issueWrite(agent: request.SuperAgentTest, route: SweptWriteRoute, ctx: TestContext): request.Test {
+function issueWrite(agent: ReturnType<typeof request.agent>, route: SweptWriteRoute, ctx: TestContext): request.Test {
   const test =
     route.method === "POST"
       ? agent.post(route.requestPath)
@@ -127,8 +127,8 @@ function issueWrite(agent: request.SuperAgentTest, route: SweptWriteRoute, ctx: 
 describe("parameterized backend write/error-path sweep", () => {
   let erpCtx: TestContext;
   let factoryCtx: TestContext;
-  let erpAgent: request.SuperAgentTest;
-  let factoryAgent: request.SuperAgentTest;
+  let erpAgent: ReturnType<typeof request.agent>;
+  let factoryAgent: ReturnType<typeof request.agent>;
   let routes: SweptWriteRoute[] = [];
 
   beforeAll(async () => {

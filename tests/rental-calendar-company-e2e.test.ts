@@ -8,7 +8,7 @@ const PREFIX = "rentalcalendarflow";
 const AS_OF = "2026-12-02";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function q(text: string, params: unknown[] = []) {
   return (await pool.query(text, params)).rows;

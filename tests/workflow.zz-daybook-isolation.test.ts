@@ -48,7 +48,7 @@ const TEST_PREFIX = "wftest2";
 const TODAY = new Date().toISOString().split("T")[0];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 

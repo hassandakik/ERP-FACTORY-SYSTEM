@@ -16,7 +16,7 @@ const HISTORY_URL = "/api/factory/customer-orders/loading-list/priority-allocati
 const PRINT_PREFLIGHT = "/api/factory/customer-orders/loading-list/automatic-print-preflight";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let baleId: number;
 let orderId: number;
 let otherCompanyId: number | null = null;

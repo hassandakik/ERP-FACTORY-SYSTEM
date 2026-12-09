@@ -8,7 +8,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "retailsalesreport";
 const DATE = "2026-11-30";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyCode: string;
 let variantId: number;
 let cashSaleId: number;

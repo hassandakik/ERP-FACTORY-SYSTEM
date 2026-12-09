@@ -13,7 +13,7 @@ const TEST_PREFIX = "xlsexp";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let categoryId: number;
 let productId: number;
 let otherCompanyId: number;

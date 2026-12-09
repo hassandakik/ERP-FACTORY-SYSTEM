@@ -57,7 +57,7 @@ const lastYearSameMonth = iso(new Date(Date.UTC(now.getUTCFullYear() - 1, now.ge
 const thisYearMonth = today.slice(0, 7);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const ids: Record<string, number> = {};
 let sequence = 0;
 

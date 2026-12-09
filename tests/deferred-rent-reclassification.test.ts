@@ -16,7 +16,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "w16rent";
 const BASE = "/api/properties/rental/admin/deferred-rent-reclassification";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let deferredId: number;
 let incomeId: number;
 

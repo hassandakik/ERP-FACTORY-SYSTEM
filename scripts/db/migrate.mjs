@@ -162,7 +162,9 @@ async function applyOne(client, migration) {
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    throw new Error(`Migration ${migration.id} failed and was rolled back: ${error instanceof Error ? error.message : error}`);
+    throw new Error(`Migration ${migration.id} failed and was rolled back: ${error instanceof Error ? error.message : error}`, {
+      cause: error,
+    });
   }
   return Date.now() - started;
 }
@@ -355,7 +357,8 @@ async function cmdAdopt(apply, dryRun = false) {
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw new Error(
-          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`
+          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`,
+          { cause: error }
         );
       }
       log("Adopted baseline", { statements: plan.statements.length, ms: Date.now() - started, notes: plan.notes.length });

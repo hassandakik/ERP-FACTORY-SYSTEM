@@ -41,7 +41,7 @@ const today = day(0);
 const yesterday = day(-1);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 let supplierId: number;
 

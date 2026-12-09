@@ -17,7 +17,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "canonpos";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function saleJournalRows(sourceId: string) {
   const { rows } = await pool.query(

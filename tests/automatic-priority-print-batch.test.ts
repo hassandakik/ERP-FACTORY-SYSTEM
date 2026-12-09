@@ -12,7 +12,7 @@ const PREFIX = "autoprt5";
 const BATCH = "/api/factory/customer-orders/loading-list/automatic-print-preflight-batch";
 const MODE = "/api/factory/automatic-priority-mode";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let productId: number;
 let orderId: number;
 let firstBale: { id: number; referenceNumber: string };

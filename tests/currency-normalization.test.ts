@@ -39,7 +39,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave14cur";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave14-currency-test", work);
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();

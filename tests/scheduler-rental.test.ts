@@ -28,7 +28,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "w18arent";
 const USERNAME = `${TEST_PREFIX}_testuser`;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const unitIds: number[] = [];
 const contractIds: number[] = [];
 
