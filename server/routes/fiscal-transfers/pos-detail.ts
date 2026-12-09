@@ -34,8 +34,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const rawId = req.query.voucherId;
-      const voucherId =
-        typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : null;
+      const voucherId = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : null;
       if (!voucherId || !Number.isSafeInteger(voucherId)) {
         return res.status(400).json({ message: posDaybookTransferText.invalidId });
       }
@@ -55,7 +54,13 @@ export function registerPosTransferDetailRoutes(app: Express) {
         })
         .from(stockTransferVouchers)
         .innerJoin(vouchers, eq(stockTransferVouchers.voucherId, vouchers.id))
-        .where(and(eq(stockTransferVouchers.voucherId, voucherId), eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt)))
+        .where(
+          and(
+            eq(stockTransferVouchers.voucherId, voucherId),
+            eq(vouchers.companyId, companyId),
+            isNull(vouchers.deletedAt)
+          )
+        )
         .limit(1);
       if (!transferRow) return sendTransferNotFound(res);
 
@@ -137,9 +142,10 @@ export function registerPosTransferDetailRoutes(app: Express) {
       // unassigned sources and financial changes, so keep them for ERP roles.
       const visibleRevisionRows = isPosUser ? [] : revisionRows;
 
-      const revisions = await Promise.all(
-        visibleRevisionRows.map(async (revision) => {
-          const revisionItemRows = await db
+      // Every visible revision's items in one query, grouped by revision.
+      const revisionIds = visibleRevisionRows.map((revision) => revision.id);
+      const allRevisionItemRows = revisionIds.length
+        ? await db
             .select({
               id: stockTransferRevisionItems.id,
               revisionId: stockTransferRevisionItems.revisionId,
@@ -163,20 +169,21 @@ export function registerPosTransferDetailRoutes(app: Express) {
             )
             .where(
               and(
-                eq(stockTransferRevisionItems.revisionId, revision.id),
+                inArray(stockTransferRevisionItems.revisionId, revisionIds),
                 or(isNull(stockTransferRevisionItems.sourceLocationId), isNotNull(locations.id))
               )
-            );
-
-          return {
-            ...revision,
-            items: revisionItemRows.map(({ storedSourceLocationName, scopedSourceLocationName, ...item }) => ({
-              ...item,
-              sourceLocationName: scopedSourceLocationName ?? storedSourceLocationName,
-            })),
-          };
-        })
-      );
+            )
+            .orderBy(asc(stockTransferRevisionItems.id))
+        : [];
+      const revisions = visibleRevisionRows.map((revision) => ({
+        ...revision,
+        items: allRevisionItemRows
+          .filter((item) => item.revisionId === revision.id)
+          .map(({ storedSourceLocationName, scopedSourceLocationName, ...item }) => ({
+            ...item,
+            sourceLocationName: scopedSourceLocationName ?? storedSourceLocationName,
+          })),
+      }));
 
       res.json({
         transferId: transferRow.id,
