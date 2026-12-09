@@ -1,3 +1,5 @@
+import { LinkedReceiptCorrectionBlocked } from "./LinkedReceiptCorrectionBlocked";
+import { MoneyDecimal } from "../../lib/money";
 import { sql } from "drizzle-orm";
 import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
 import { verifyLinkedReceiptCorrectionStock } from "./verifyLinkedReceiptCorrectionStock";
@@ -8,6 +10,8 @@ type Owner = {
 };
 type EvidenceInput = Parameters<typeof verifyLinkedReceiptCorrectionStock>[0];
 type EvidenceRow = EvidenceInput["rows"][number] & {
+  trackedQuantity: string;
+  itemCode: string | null;
   canonical: EvidenceInput["rows"][number]["canonical"] & { unitCost: string };
 };
 
@@ -56,6 +60,10 @@ export async function loadLinkedReceiptCorrectionStockTx(
     FOR UPDATE OF t, r
   `));
   const owner = ownerRows.length === 1 ? ownerRows[0] : undefined;
+  if (owner?.evidenceVersion === "linked-receipt-stock-v2") {
+    throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_SHORTAGE_SETTLEMENT",
+      "This receipt settled an inventory shortage. Review the linked shortage and cost adjustment before suspending or changing its date.");
+  }
   if (!owner || owner.evidenceVersion !== "linked-receipt-stock-v1") {
     throw new Error("Linked receipt has no verified original stock evidence");
   }
@@ -73,6 +81,7 @@ export async function loadLinkedReceiptCorrectionStockTx(
   const facts = rows<EvidenceRow>(await tx.execute(sql`
     SELECT ri.stock_item_id AS "stockItemId", ri.canonical_movement_id::text AS "receiptMovementId",
       mmax.id::text AS "latestMovementId", ri.quantity::text AS quantity, ri.value_moved::text AS value,
+      COALESCE(mmax.total,0)::text AS "trackedQuantity", si.code AS "itemCode",
       (
         i.last_updated IS DISTINCT FROM (${owner.auditAt}::timestamptz)::timestamp
         OR si.id IS NULL OR NOT si.active OR si.deleted_at IS NOT NULL
@@ -100,7 +109,7 @@ export async function loadLinkedReceiptCorrectionStockTx(
       AND m.company_id = ${companyId} AND m.location_id = ${owner.locationId} AND m.stock_item_id = ri.stock_item_id
       AND m.reversal_of_movement_id IS NULL
     JOIN LATERAL (
-      SELECT c.id FROM public.canonical_stock_movements c
+      SELECT c.id, SUM(c.quantity_delta) OVER () AS total FROM public.canonical_stock_movements c
       WHERE c.company_id = m.company_id AND c.location_id = m.location_id AND c.stock_item_id = m.stock_item_id
       ORDER BY c.id DESC LIMIT 1
     ) mmax ON true
@@ -114,6 +123,15 @@ export async function loadLinkedReceiptCorrectionStockTx(
     canonical: { ...fact.canonical, id: Number(fact.canonical.id) },
   }));
   const items = verifyLinkedReceiptCorrectionStock({ ...owner, receiptId, companyId, rows: normalized });
+  const shortages=normalized.filter(row=>new MoneyDecimal(row.trackedQuantity).lt(row.quantity));
+  if (shortages.length) {
+    const first=shortages[0];
+    const additional=shortages.length>1?` (${shortages.length} affected items)`:"";
+    throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_CANONICAL_BALANCE",
+      `Stock ledger for ${first.itemCode||"item "+first.stockItemId} at the receiving location shows `+
+      `${new MoneyDecimal(first.trackedQuantity).toFixed()} available; this receipt requires `+
+      `${new MoneyDecimal(first.quantity).toFixed()}${additional}. Reconcile the stock ledger before retrying.`);
+  }
   return {
     tradeId: owner.tradeId, locationId: owner.locationId, postingDate: owner.postingDate,
     items: items.map((item, index) => ({ ...item, unitCost: normalized[index].canonical.unitCost })),
