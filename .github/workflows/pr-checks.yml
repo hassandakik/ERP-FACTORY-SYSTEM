@@ -140,6 +140,9 @@ jobs:
       - name: Verify environment documentation
         if: always() && steps.install.outcome == 'success'
         run: npm run verify:env-docs
+      - name: Migration numbering and shipped checksums
+        if: always() && steps.install.outcome == 'success'
+        run: npm run verify:migrations
       - name: No type escapes
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:type-escapes

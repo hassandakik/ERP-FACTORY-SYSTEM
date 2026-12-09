@@ -1,0 +1,237 @@
+{
+  "description": "Checksums of migrations in migrations/. Append-only: add new ones with node scripts/verify-migration-registry.mjs --update; never edit a line.",
+  "migrations": [
+    {
+      "id": "0001_baseline_schema",
+      "checksum": "379aa43ab6c8f44d1bb97109239183dae61394ff6e957835caee86d036962055"
+    },
+    {
+      "id": "0002_reference_data",
+      "checksum": "d2b4bde7b82f9a7f610e69007546afabd08101ee5dce89807cbb648eca48b706"
+    },
+    {
+      "id": "0003_retail_selling_legacy_backfill",
+      "checksum": "24142b1dcd139c6d8415f1af2dbf822373ae520a97d34fa5751d3a6fb5ac65c4"
+    },
+    {
+      "id": "0004_widen_columns_to_declared_types",
+      "checksum": "32932785100a53a2049127c42cc6c77c752cfa512c5ab3f3bb011c457b88947a"
+    },
+    {
+      "id": "0005_employee_opening_side_default_credit",
+      "checksum": "3d2e1b988ebfd0ec5ad7203637456aee8b9266200d8e95b72ceeda8439762ca9"
+    },
+    {
+      "id": "0006_retire_retail_catalog_cost_snapshot_trigger",
+      "checksum": "c1df45cd16bb5ac4063e834ea3695036602454cb05c7b29bd29db57ec8b0ead7"
+    },
+    {
+      "id": "0007_intercompany_container_trading",
+      "checksum": "6cf11051df2a581bc032c0d7ae48bb7b495337c51f4e370ea1253da1e4f4c77b"
+    },
+    {
+      "id": "0008_restore_defaults_the_code_relies_on",
+      "checksum": "6fa67e79cdd96014a37bf216812460caaaf734dbb98682de94608322603d73db"
+    },
+    {
+      "id": "0009_retire_legacy_roles_and_reconcile_bonus_payment",
+      "checksum": "6d172fb13b726014126722107a062a7767b2f5ab044bdf960c1d89ae61b07c75"
+    },
+    {
+      "id": "0010_offline_negative_stock_flags",
+      "checksum": "19e9e328dbae6fea4c821da2916453c4cb036274098ab6c824ff36629158f7c1"
+    },
+    {
+      "id": "0011_fx_revaluation_base_only_voucher_line",
+      "checksum": "49ebf8de4bb0bbe354af9ccaaa7ae874becdec81601509fca7ed079960e66932"
+    },
+    {
+      "id": "0012_factory_loading_agents",
+      "checksum": "73590a0c3033ec8a45369652bc1b11b7ca573371e0e3b57ca931d453ef92e33d"
+    },
+    {
+      "id": "0013_offline_pc_record_map",
+      "checksum": "99a6d71d6eab42da1b8484b706f54141717020078e4292a2afd7fef77ba38d9d"
+    },
+    {
+      "id": "0014_offline_pc_record_map_suppliers",
+      "checksum": "c48e55bc5d3db1b9f19d87ea380cbdd0494fa65b6de9ce4d5a775541a1e0fa01"
+    },
+    {
+      "id": "0015_offline_factory_request_replay",
+      "checksum": "56720cb64200e1f6a65c8ba083250b0f8729faf854402bbdf12bb7edee4d1426"
+    },
+    {
+      "id": "0016_notification_foundation",
+      "checksum": "f06af4120e1aafc4cb9043d3dd476f1d8d64525149d0b93d4dfffbcdda93b4cb"
+    },
+    {
+      "id": "0017_notification_web_push",
+      "checksum": "a5ca9a60dd30a7ab6d4dd36333043f9f7473ef8af53f35e296475194f8607c53"
+    },
+    {
+      "id": "0018_notification_push_preferences",
+      "checksum": "4df97a8a12d8c07e62fb4ba282dceea73ede9a50da57095e2b176af9d2da952c"
+    },
+    {
+      "id": "0019_ground_scan_unique_reference",
+      "checksum": "7b834675ce12c1b6135d52c9a465b09ec09913db563aaad194422cf221742522"
+    },
+    {
+      "id": "0020_ground_scan_canonical_barcode",
+      "checksum": "4bbb43625c372228f58fe9d422b786fb5229ca69558556d4bbaafb8c1b232a1e"
+    },
+    {
+      "id": "0021_ground_scan_independent_locations",
+      "checksum": "3c12cea8959892208df5bee12742e878d845afe3b7cbbe57f1f782d870ef536c"
+    },
+    {
+      "id": "0022_rental_unit_documents",
+      "checksum": "c80a3acc113dcd6a16c71ca3d419fa5934a7a3ea0d92189fdf6413122b412d58"
+    },
+    {
+      "id": "0023_universal_excel_report_builder",
+      "checksum": "62d0931891e83046f8928544e02da414c03df56754748fa7f139e059bf7497c9"
+    },
+    {
+      "id": "0024_offline_factory_replay_row_lock",
+      "checksum": "be85fd52f477c5bfac94469c9de319499842a3de9a58f3de76702fd8ec6ffc7a"
+    },
+    {
+      "id": "0025_factory_master_bales_ref_sacs",
+      "checksum": "11e2d4aa917141257203eb93597f73ec149ea61f1431e45769a4d2b06e1361b8"
+    },
+    {
+      "id": "0026_factory_ref_sac_pos_sales",
+      "checksum": "e8320183f2b87008944cd4fbd91da7a67c603e2be31ff40950485fe28cf9a445"
+    },
+    {
+      "id": "0027_recover_bag_toy_daily_scans",
+      "checksum": "4302218d5a39ed4371f7f52afe84b50d48a378d7b6c6e8050d17a58d30f79e04"
+    },
+    {
+      "id": "0028_party_account_whatsapp_rules",
+      "checksum": "53176f74dc645cb628342e0dc51b639a4cb8263b3e376da7718e4336ea8c4e12"
+    },
+    {
+      "id": "0029_repeat_physical_bale_removals",
+      "checksum": "38df3e6ab232921c32f25d6c1060212149942e9a3a86511ea09487c180d68cf5"
+    },
+    {
+      "id": "0030_employee_native_zmw_salary",
+      "checksum": "afc9af27207e54abbc2c22687ef5719f45f0c8f29e0a7db23f2712bb8f38b144"
+    },
+    {
+      "id": "0031_sync_proforma_catalog_names",
+      "checksum": "a6bfd54b0dc9b5d5dc128bb6f55c268a7a4c48c187e41ca8c3d9e407ae7f293d"
+    },
+    {
+      "id": "0032_rental_calendar_terms",
+      "checksum": "4bb7c2c430ca2632eaf076b6449c950ffa028994b5ace8be3852ebafadbadd56"
+    },
+    {
+      "id": "0033_factory_product_source",
+      "checksum": "f3edbf10fa97d3ed2a567561e01bedd1471c644f696fa72cb5dc7c79ee659105"
+    },
+    {
+      "id": "0034_retail_sack_exact_stock_value",
+      "checksum": "e42d7dc7d70c3ff5da2ce301fb5556fe0429214efcee49553723e91c69e8b669"
+    },
+    {
+      "id": "0035_retail_sack_profitability_labels",
+      "checksum": "92cdf2a7b86cacdbed8024c2980428ad83af188534accacebf688c8c02cea902"
+    },
+    {
+      "id": "0036_user_feature_overrides",
+      "checksum": "71c96118cbb053f01d36d151b18753b5e19d6d5bc52fda1a7ca4b512a7868fc1"
+    },
+    {
+      "id": "0037_intercompany_historical_po_provenance",
+      "checksum": "c49170410d5633116f52d5c7a731f4ef6afcdfaa00e932319f270506fe9e99bc"
+    },
+    {
+      "id": "0038_properties_purchasing_parent_cutover",
+      "checksum": "060bb7d757eebde7e75496bf42c00a1c1ab51f032850e88cfd5c8ecd756a88c9"
+    },
+    {
+      "id": "0039_properties_supplier_aliases",
+      "checksum": "a8dbd6db735496b0f79ed9e427e8d23c639977d2d5c86f2505a343e51817a5de"
+    },
+    {
+      "id": "0040_properties_historical_cost_revisions",
+      "checksum": "d382dda8fe192bfe874a903e159487b181be5aa10f7c92f9162e0c20ec22ca13"
+    },
+    {
+      "id": "0041_properties_cutover_reporting_pairs",
+      "checksum": "888bf5a2535f5c495e6bbbd7feb8c6ff3bd5db3649018d2cc486ad9e3aacec50"
+    },
+    {
+      "id": "0042_properties_verified_factory_and_historical_routing",
+      "checksum": "f0a3d266d4680dd5e93ba34f3f5f248410fd047e24e568fa53c1772114abea35"
+    },
+    {
+      "id": "0043_properties_verified_factory_completion",
+      "checksum": "f60bb1794d17c38015dd97630787527698e07548e296ec4c1c5be8a9b304fce6"
+    },
+    {
+      "id": "0044_properties_factory_authority_and_receiving",
+      "checksum": "f6670299ab915943f3fcc8f47029c374886c18fe8a3afee578b87968e15f04b6"
+    },
+    {
+      "id": "0045_properties_atomic_verified_factory_import",
+      "checksum": "31d2b58ba1906a6febc3ca1a6e9b32dafaa773a0c9cbc78226d43d9856b2757d"
+    },
+    {
+      "id": "0046_intercompany_historical_periodic_receipt_basis",
+      "checksum": "caba6ab4ccc09ba4816a15401952ca7e8fbcb4a4868491a4e0e00b88f73cf24d"
+    },
+    {
+      "id": "0047_linked_destination_local_receipt_charges",
+      "checksum": "5e552426c017a369173964699ed3382bd0d45d28dd34a030251a83c3733108bb"
+    },
+    {
+      "id": "0048_properties_freight_handover_cost_revisions",
+      "checksum": "5caa8e6e14e380f66e36e915633bb33938b84583f75c8f9a26878dfe31024d81"
+    },
+    {
+      "id": "0049_properties_original_credit_handover",
+      "checksum": "d5b439922bd3e9cbac23892fb1842b2421188c5a6cbb49e87bd7657cc48a1335"
+    },
+    {
+      "id": "0050_properties_historical_cost_chain_record_scope",
+      "checksum": "4cef569de0fae3906628174f9d3ce1e5355305e031b7929fb6342198336ef7d9"
+    },
+    {
+      "id": "0051_factory_unposted_dispatch_bale_pricing",
+      "checksum": "8bf25dfc22c9d47c25063214390c5162f190eddab6e62171feda9ea88071395e"
+    },
+    {
+      "id": "0052_consolidate_legacy_container_import_vouchers",
+      "checksum": "d7a9fc5c2e49131d395f35be4e6241df97a25cc2cb5d80f8a24566644034203d"
+    },
+    {
+      "id": "0053_account_statement_handover",
+      "checksum": "f3eaf5e6a0d5b44e567bd526141f291c32d1f59bdbeefb2b3b1469d16df070c2"
+    },
+    {
+      "id": "0054_properties_merge_historical_stock_placeholders",
+      "checksum": "d0df2ad2133451d9592fda92e7697b27f262a31a8ba5095c0cebc09e2e373f65"
+    },
+    {
+      "id": "0055_properties_cutover_editable_unrelated_lines",
+      "checksum": "837226a52695be15f7390830a3c4696ee0b70653cae732ec12a0ea8e52902bc5"
+    },
+    {
+      "id": "0056_linked_receipt_loan_agent_accounts",
+      "checksum": "c51c16a89f9d7d92d0a113dde2a7dbc6d43b73390cb3f07c5151bfe2a4d67c04"
+    },
+    {
+      "id": "0057_properties_retired_supplier_editable_details",
+      "checksum": "9010bb40e37aa80f00fc4e350e543cc8624891611e2a957b34b043dfcb47c4b5"
+    },
+    {
+      "id": "0058_properties_reporting_supplier_rename",
+      "checksum": "bfafe21302085477e6a8d95443049cf2705eeacd2e16ccdae86030029cfc86c2"
+    }
+  ]
+}
