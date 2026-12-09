@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
@@ -6,7 +7,17 @@ import type { InventoryReconciliation } from "@shared/erpInventoryReconciliation
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export function ErpInventoryReconciliation({ companyId, day }: { companyId: number; day?: string }) {
+export function ErpInventoryReconciliation({
+  companyId,
+  day,
+  assets,
+  liabilities,
+}: {
+  companyId: number;
+  day?: string;
+  assets: ReactNode;
+  liabilities: ReactNode;
+}) {
   const params = new URLSearchParams({ inventoryReconciliation: "1", expectedCompany: String(companyId) });
   if (day) params.set("day", day);
   const { data, isError, isPending } = useQuery({
@@ -17,18 +28,24 @@ export function ErpInventoryReconciliation({ companyId, day }: { companyId: numb
     retry: false,
   });
   const result = !isError && data?.companyId === companyId ? data : undefined;
-  const net = result?.netEffectUsd != null ? Number(result.netEffectUsd) : null;
-  return (
+  const value = result?.status === "available" && result.netEffectUsd != null ? Number(result.netEffectUsd) : NaN;
+  const net = Number.isFinite(value) ? value : null;
+  const side = net === null || net === 0 ? "neutral" : net < 0 ? "liability" : "asset";
+  const note = (
     <details
       className="group rounded-lg border bg-card text-card-foreground"
       data-testid="erp-inventory-shortage-ledger"
+      data-side={side}
     >
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
         <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
         <span className="font-semibold">Inventory impact on Net Position</span>
         {result && <span className="text-xs text-muted-foreground">{result.day}</span>}
-        {net !== null && Number.isFinite(net) && (
-          <span className={`ml-auto font-semibold tabular-nums ${net < 0 ? "text-destructive" : ""}`}>
+        <span className="text-xs text-muted-foreground">Not included in either total</span>
+        {net !== null && (
+          <span
+            className={`ml-auto font-semibold tabular-nums ${side === "liability" ? "text-destructive" : side === "asset" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+          >
             {net > 0 ? "+" : ""}
             {usd.format(net)}
           </span>
@@ -72,5 +89,18 @@ export function ErpInventoryReconciliation({ companyId, day }: { companyId: numb
           ))}
       </div>
     </details>
+  );
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+      <div className="min-w-0 space-y-2">
+        {assets}
+        {side === "asset" && note}
+      </div>
+      <div className="min-w-0 space-y-2">
+        {liabilities}
+        {side === "liability" && note}
+      </div>
+      {side === "neutral" && <div className="xl:col-span-2">{note}</div>}
+    </div>
   );
 }

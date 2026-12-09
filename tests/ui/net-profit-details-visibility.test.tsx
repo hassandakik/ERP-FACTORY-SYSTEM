@@ -165,30 +165,70 @@ describe("Net Position details visibility", () => {
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });
 
-  it("puts the read-only shortage view below both totals, collapsed, and shows the signed effect", async () => {
-    const fetch = vi.fn((url: string) => Promise.resolve(
-      url.includes("inventoryReconciliation=1") ? Response.json({
-        companyId: 1, day: "2026-12-09", status: "available", netEffectUsd: "-9.28",
-        rows: [
-          { id: "s1", kind: "sale", effectUsd: "96.76", code: "GR1472", name: "Skirt", location: "Hadi 3", reference: "SV-308" },
-          { id: "r1", kind: "receipt", effectUsd: "-106.04", code: "HMD12086", name: "Pant", location: "Hadi 2", reference: "BMOU6971448" },
-        ],
-      }) : Response.json({})
-    ));
+  it.each([
+    ["-9.28", "liability", "-$9.28", "text-destructive"],
+    ["9.28", "asset", "+$9.28", "text-emerald-600"],
+    ["0.00", "neutral", "$0.00", null],
+    [null, "neutral", null, null],
+  ])("places a %s inventory impact on the %s side, outside both totals", async (netEffectUsd, side, amount, color) => {
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes("inventoryReconciliation=1")
+          ? Response.json({
+              companyId: 1,
+              day: "2026-12-09",
+              status: "available",
+              netEffectUsd,
+              rows:
+                netEffectUsd != null
+                  ? [
+                      {
+                        id: "s1",
+                        kind: "sale",
+                        effectUsd: "96.76",
+                        code: "GR1472",
+                        name: "Skirt",
+                        location: "Hadi 3",
+                        reference: "SV-308",
+                      },
+                      {
+                        id: "r1",
+                        kind: "receipt",
+                        effectUsd: "-106.04",
+                        code: "HMD12086",
+                        name: "Pant",
+                        location: "Hadi 2",
+                        reference: "BMOU6971448",
+                      },
+                    ]
+                  : [],
+            })
+          : Response.json({})
+      )
+    );
     vi.stubGlobal("fetch", fetch);
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
-    const assets = screen.getByTestId("card-assets");
+    await screen.findByText("2026-12-09");
     const view = screen.getByTestId("erp-inventory-shortage-ledger");
+    expect(view).toHaveAttribute("data-side", side);
+    expect(screen.getAllByTestId("erp-inventory-shortage-ledger")).toHaveLength(1);
+    const assets = screen.getByTestId("card-assets");
     const liabilities = screen.getByTestId("card-liabilities");
-    for (const panel of [assets, liabilities]) {
-      expect(panel).not.toContainElement(view);
-      expect(panel.compareDocumentPosition(view) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const panel of [assets, liabilities]) expect(panel).not.toContainElement(view);
+    expect(assets).toHaveTextContent("100");
+    expect(liabilities).toHaveTextContent("40");
+    if (side !== "neutral") {
+      const parent = (side === "asset" ? assets : liabilities).parentElement;
+      expect(parent).toContainElement(view);
+      expect(parent?.lastElementChild).toBe(view);
     }
     expect(view).not.toHaveAttribute("open");
-    await waitFor(() => expect(view.querySelector("summary")).toHaveTextContent("-$9.28"));
-    expect(screen.getByText("+$96.76")).not.toHaveClass("text-destructive");
-    expect(screen.getByText("-$106.04")).toHaveClass("text-destructive");
-    expect(view).toHaveTextContent("not a new loss posting");
+    if (amount) {
+      const summary = view.querySelector("summary");
+      expect(summary).toHaveTextContent(amount);
+      if (color) expect(summary?.querySelector(".tabular-nums")).toHaveClass(color);
+    }
+    expect(view).toHaveTextContent("Not included in either total");
   });
 
   it("shows Partner Capital / Equity only for a supplier-partner company", () => {
