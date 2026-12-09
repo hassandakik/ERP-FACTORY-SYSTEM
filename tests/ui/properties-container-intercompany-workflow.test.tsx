@@ -148,11 +148,13 @@ describe("Properties container panel", () => {
     });
   });
 
-  it("offers PO Import for an unlinked container, and shows nothing to roles or companies that may not see it", async () => {
+  it("shows an unlinked container message without exposing PO Import, and preserves role and company restrictions", async () => {
     mocks.company = { id: 9, companyType: "properties", role: "Owner" };
     mocks.responses.set(LIFECYCLE, { trades: [] });
     mount();
-    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent(/Import/i);
+    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent("No intercompany trade is linked");
+    expect(screen.queryByRole("button", { name: "Import PO" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Import PO" })).not.toBeInTheDocument();
     cleanup();
 
     mocks.company = { id: 9, companyType: "properties", role: "View Only" };
