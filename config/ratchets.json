@@ -22951,7 +22951,7 @@
     "inline-role-check-ratchet": {
       "version": 1,
       "description": "Per-file counts of inline comparisons of a role value with a role-name literal (role === \"Admin\", req.session.role !== \"POS\", ...) in server/ and client/src, enforced by scripts/audit-inline-role-checks.mjs (npm run audit:inline-role-checks). Audit 3.9: access decisions use named permissions (hasRolePermission in shared/accessControlV2RolePermissions.ts). A file may not gain a comparison and a new file may have none. Lower with --update after converting call sites.",
-      "server": 450,
+      "server": 432,
       "client": 220,
       "files": {
         "server/auth.ts": 4,
@@ -22968,7 +22968,6 @@
         "server/lib/factoryAccessControl.ts": 1,
         "server/lib/operationalAlertRuntime.ts": 2,
         "server/lib/performanceDashboard.ts": 2,
-        "server/lib/permissionHelpers.ts": 4,
         "server/lib/permissionMiddleware.ts": 3,
         "server/middleware/companyUserRoleScope.ts": 5,
         "server/middleware/costCenterErpPageAccess.ts": 2,
@@ -23098,7 +23097,6 @@
         "server/security/access/companyScopeStage.ts": 3,
         "server/security/access/companyScopeStageHelpers.ts": 6,
         "server/security/access/factoryCompanyPin.ts": 1,
-        "server/security/companyAccessBoundary.ts": 6,
         "server/services/accounting/operationalCorrectionVisibility.ts": 1,
         "server/services/excelAppearanceSettings.ts": 2,
         "server/services/intercompany/cancel.ts": 1,
@@ -23135,7 +23133,6 @@
         "server/services/security/accountMigrationRequestPolicy.ts": 2,
         "server/services/security/activeCompanyPermissionPolicy.ts": 2,
         "server/services/security/companyAdministratorGuard.ts": 1,
-        "server/services/security/companyUserAdminScopePolicy.ts": 8,
         "server/services/security/createOnlyWritePolicy.ts": 1,
         "server/services/security/erpViewerPagePolicy.ts": 3,
         "server/services/security/globalCompanyScopeService.ts": 1,
