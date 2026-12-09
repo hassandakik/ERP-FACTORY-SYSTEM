@@ -24,6 +24,13 @@
     border-radius: 0;
   }
 
+  /* A page-owned scroll box (max-h + overflow) around a card table would trap the phone's
+   scroll inside the page scroll; cards run their full height and the page scrolls. */
+  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll):has(> table[data-mobile-cards="true"]) {
+    max-height: none;
+    overflow: visible;
+  }
+
   table[data-mobile-cards="true"] {
     /* Contains the visually hidden header so it cannot extend the document. */
     position: relative;

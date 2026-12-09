@@ -116,7 +116,7 @@ export function ProductionTargetsEditorDialog({
         </datalist>
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
                 <TableHead className="min-w-[300px]">{tr("person")}</TableHead>

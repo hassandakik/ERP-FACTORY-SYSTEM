@@ -6,6 +6,7 @@ import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { PAGE_SIZE, printNumber, StatusBadge } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState } from "./useFactoryLoadingDispatchCompareState";
 import { SearchField } from "@/components/ui/search-field";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function useFactoryLoadingDispatchCompareState2() {
   const {
@@ -141,7 +142,7 @@ export function FactoryLoadingDispatchCompareCardSection({
           </div>
         </div>
         <div className="overflow-x-auto rounded-xl border dark:border-slate-700">
-          <table className="w-full min-w-[900px] text-left text-xs">
+          <MobileCardsTable className="w-full min-w-[900px] text-left text-xs">
             <thead className="sticky top-0 bg-slate-100 text-muted-foreground dark:bg-[hsl(var(--factory-hue)_59%_11%)]">
               <tr>
                 <th className="px-3 py-3 font-semibold">Article</th>
@@ -207,7 +208,7 @@ export function FactoryLoadingDispatchCompareCardSection({
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         {rows.length > visibleCount && (
           <Button size="sm" variant="outline" onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}>

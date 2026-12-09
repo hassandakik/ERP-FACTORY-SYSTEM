@@ -10,6 +10,7 @@ import {
   usePressingHistoryReportState,
   workerName,
 } from "./usePressingHistoryReportState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function PressingHistoryReportSection({
   canCorrect,
@@ -77,7 +78,7 @@ export function PressingHistoryReportSection({
         </p>
       )}
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[680px] text-left text-sm">
+        <MobileCardsTable className="w-full min-w-[680px] text-left text-sm">
           {filters.mode === "detailed" ? (
             <>
               <thead className="bg-muted/70">
@@ -160,7 +161,7 @@ export function PressingHistoryReportSection({
               </tbody>
             </>
           )}
-        </table>
+        </MobileCardsTable>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>

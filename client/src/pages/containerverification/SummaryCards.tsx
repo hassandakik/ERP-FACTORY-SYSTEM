@@ -64,7 +64,7 @@ function SummaryCard({
         ) : (
           <>
             <div className="max-h-[300px] overflow-y-auto">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="text-xs py-1.5 px-3">Name</TableHead>

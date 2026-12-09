@@ -7,6 +7,7 @@ import type {
 } from "@shared/retailSackProfitability";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
@@ -92,7 +93,7 @@ function ProfitTable({
 }) {
   return (
     <div className="max-h-[62vh] overflow-auto rounded-lg border">
-      <table aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
+      <MobileCardsTable aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
         <thead className="sticky top-0 z-10 bg-muted">
           <tr>
             <th scope="col" className="sticky left-0 z-10 min-w-48 bg-muted p-2">
@@ -123,7 +124,7 @@ function ProfitTable({
             {measuresFor(totals)}
           </tr>
         </tfoot>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

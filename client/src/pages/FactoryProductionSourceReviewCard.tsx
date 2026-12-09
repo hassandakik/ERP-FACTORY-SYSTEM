@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { type Severity, type Container, type Invoice, type Audit } from "./FactoryProductionStockCostCard";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function severityLabel(s: Severity) {
   return s === "clear"
@@ -90,7 +91,7 @@ export function FactoryProductionSourceReviewCard({
         </div>
         {section === "invoices" ? (
           <div className="max-h-[650px] overflow-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Order / container</th>
@@ -146,12 +147,12 @@ export function FactoryProductionSourceReviewCard({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
             {!invoices.length && <p className="p-3 text-sm text-muted-foreground">No orders match these filters.</p>}
           </div>
         ) : (
           <div className="max-h-[650px] overflow-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Container</th>
@@ -192,7 +193,7 @@ export function FactoryProductionSourceReviewCard({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
             {!containers.length && (
               <p className="p-3 text-sm text-muted-foreground">No containers match these filters.</p>
             )}

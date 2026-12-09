@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { ExportRows, RefTransferPreview } from "./refTransferShared";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const LOST_COLUMNS = ["Last known location", "Status"];
 
@@ -39,7 +40,7 @@ export function RefTransferPreviewTable({
         </Button>
       </div>
       <div className="max-h-80 overflow-auto rounded-md border">
-        <table className="w-full text-left text-sm">
+        <MobileCardsTable className="w-full text-left text-sm">
           <thead className="sticky top-0 bg-muted">
             <tr>
               {headings.map((h) => (
@@ -66,7 +67,7 @@ export function RefTransferPreviewTable({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       {preview.rows.length > 500 && (
         <p className="text-sm text-muted-foreground">

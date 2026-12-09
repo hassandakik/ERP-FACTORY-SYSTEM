@@ -4,6 +4,7 @@ import type { StockEntryWorker } from "./derived";
 import type { BaleDetail } from "./types";
 import { formatDailyNum, formatHistoryDateTime } from "./utils";
 import { StockEntryHistoryEditableDateCell } from "./EditableDateCell";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface DetailedHistoryTableProps {
   isLoading: boolean;
@@ -28,7 +29,7 @@ export function DetailedHistoryTable({
 }: DetailedHistoryTableProps) {
   return (
     <div className="rounded-xl border overflow-x-auto">
-      <table className="w-full text-sm">
+      <MobileCardsTable className="w-full text-sm">
         <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
           <tr className="text-left">
             <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Reference</th>
@@ -104,7 +105,7 @@ export function DetailedHistoryTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

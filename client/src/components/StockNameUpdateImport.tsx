@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { read, utils, writeFile } from "@/lib/excelHelper";
 import { CheckCircle2, Download, Upload } from "lucide-react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type StockItemLite = {
   code: string;
@@ -227,7 +228,7 @@ export function StockNameUpdateImport() {
           </div>
 
           <div className="max-h-72 overflow-auto rounded-md border">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
                   <th className="p-2 text-left">Code</th>
@@ -246,7 +247,7 @@ export function StockNameUpdateImport() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
             {rows.length > 150 && (
               <div className="border-t p-2 text-center text-xs text-muted-foreground">
                 Showing first 150 of {rows.length} rows

@@ -1,5 +1,6 @@
 import type { LocationInventoryView, Result, Row } from "./useRetailSackLocationInventory";
 import { Button } from "@/components/ui/button";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 const statusLabel = {
   receiving: "Receiving — not offloaded",
   available: "Available — offloaded",
@@ -181,7 +182,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
         </p>
         {canOffload && offloadSelection(view)}
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+          <MobileCardsTable className="w-full text-left text-sm">
             <thead className="bg-muted/40">
               <tr>
                 {canOffload && <th className="p-2">Select</th>}
@@ -196,7 +197,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
               </tr>
             </thead>
             <tbody>{data.rows.map((r) => inventoryRow(view, r))}</tbody>
-          </table>
+          </MobileCardsTable>
           {!data.rows.length && (
             <p className="p-4 text-sm text-muted-foreground">
               No matching tracked sack stock. Try All statuses / history for exhausted sacks.

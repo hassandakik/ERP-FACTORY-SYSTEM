@@ -11,6 +11,7 @@ import { GitBranch } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../../stocktransferorder/types";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function RevisionDialog({
   computeRevisionItems,
@@ -61,7 +62,7 @@ export function RevisionDialog({
               </p>
             ) : (
               <div className="border rounded-md overflow-hidden text-sm">
-                <table className="w-full">
+                <MobileCardsTable className="w-full">
                   <thead className="bg-muted/50">
                     <tr>
                       <th className="text-left p-2 font-medium">Item</th>
@@ -87,7 +88,7 @@ export function RevisionDialog({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
             );
           })()}

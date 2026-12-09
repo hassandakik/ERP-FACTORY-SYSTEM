@@ -124,7 +124,7 @@ export function FactoryInsuranceCardSection({
             }
           />
         ) : (
-          <Table className="min-w-[1140px]">
+          <Table mobileLayout="cards" className="min-w-[1140px]">
             <TableHeader className="bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_45%_20%)]">
               <TableRow className="border-slate-200 hover:bg-transparent dark:border-slate-700/70 dark:hover:bg-transparent">
                 <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">

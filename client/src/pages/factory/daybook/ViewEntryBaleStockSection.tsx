@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { DaybookEntry } from "./types";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function ViewEntryBaleStockSection({
   badgeVariant,
@@ -40,7 +41,7 @@ export function ViewEntryBaleStockSection({
       </DialogHeader>
       <div className="space-y-4">
         <div className="rounded-md border overflow-hidden">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="bg-muted/40 border-b">
                 <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -76,7 +77,7 @@ export function ViewEntryBaleStockSection({
                 </td>
               </tr>
             </tfoot>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
     </>

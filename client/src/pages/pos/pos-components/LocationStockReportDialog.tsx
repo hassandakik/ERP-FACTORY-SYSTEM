@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Send } from "lucide-react";
 import type { Location, PosStockPrintRow } from "./posTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function LocationStockReportDialog({
   showStockPrompt,
@@ -47,7 +48,7 @@ export function LocationStockReportDialog({
           {stockInventoryLoading ? (
             <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
           ) : (
-            <table className="w-full text-sm border-collapse">
+            <MobileCardsTable className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
                   <th className="text-left p-2 font-medium">Item</th>
@@ -74,7 +75,7 @@ export function LocationStockReportDialog({
                   </tr>
                 )}
               </tbody>
-            </table>
+            </MobileCardsTable>
           )}
         </div>
 

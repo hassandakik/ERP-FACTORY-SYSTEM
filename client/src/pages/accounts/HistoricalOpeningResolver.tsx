@@ -134,7 +134,7 @@ export function HistoricalOpeningResolver() {
         </Alert>
 
         <div className="overflow-x-auto rounded-md border">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Type</TableHead>

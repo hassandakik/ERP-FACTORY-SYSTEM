@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const fmt = (value: string | number) =>
   Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -192,7 +193,7 @@ export default function FactoryFinalizedSaleReturns() {
           />
         </div>
         <div className="overflow-x-auto rounded border">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <MobileCardsTable className="w-full min-w-[780px] text-left text-sm">
             <thead>
               <tr className="bg-muted/40">
                 <th className="p-2">{copy.dateInvoice}</th>
@@ -230,7 +231,7 @@ export default function FactoryFinalizedSaleReturns() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
     </div>

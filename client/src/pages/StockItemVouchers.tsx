@@ -75,7 +75,7 @@ export default function StockItemVouchers() {
         </CardHeader>
         <CardContent>
           <div className="hidden md:block phone-land:hidden overflow-x-auto">
-            <Table className="text-sm">
+            <Table mobileLayout="cards" className="text-sm">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead rowSpan={2} className="align-bottom border-r w-[80px]">

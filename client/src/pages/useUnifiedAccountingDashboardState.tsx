@@ -21,7 +21,7 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
     <div className="space-y-2">
       <h3 className="font-semibold">{title}</h3>
       <div className="overflow-x-auto">
-        <Table className="w-full text-sm">
+        <Table mobileLayout="cards" className="w-full text-sm">
           <TableHeader>
             <TableRow className="border-b text-left">
               <TableHead className="p-2">Account</TableHead>

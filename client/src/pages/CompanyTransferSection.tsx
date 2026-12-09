@@ -123,7 +123,7 @@ export function CompanyTransferSection({
           ) : transfers.length === 0 ? (
             <EmptyState title="No transfers yet." className="m-4" />
           ) : (
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Date</TableHead>

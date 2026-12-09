@@ -59,80 +59,121 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
   });
   return (
     <>
-    <Card data-testid="supplier-parent-cutover-review">
-      <CardHeader>
-        <CardTitle>Supplier statements and parent-company review</CardTitle>
-        <CardDescription>
-          Read-only balance snapshot. All supplier history is in scope; only OTW containers may be converted.
-        </CardDescription>
-        <Button type="button" variant="outline" onClick={() => setOpen((value) => !value)}>
-          {open ? "Close supplier review" : "Review suppliers and parent accounts"}
-        </Button>
-      </CardHeader>
-      {open && (
-        <CardContent className="space-y-4">
-          {query.isPending && <p>Loading supplier balances…</p>}
-          {query.isError && <p role="alert" className="text-destructive">{query.error.message}</p>}
-          {query.data && (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {query.data.erp.name} → {query.data.properties.name} · As of {query.data.asOf} · Historical USD basis
+      <Card data-testid="supplier-parent-cutover-review">
+        <CardHeader>
+          <CardTitle>Supplier statements and parent-company review</CardTitle>
+          <CardDescription>
+            Read-only balance snapshot. All supplier history is in scope; only OTW containers may be converted.
+          </CardDescription>
+          <Button type="button" variant="outline" onClick={() => setOpen((value) => !value)}>
+            {open ? "Close supplier review" : "Review suppliers and parent accounts"}
+          </Button>
+        </CardHeader>
+        {open && (
+          <CardContent className="space-y-4">
+            {query.isPending && <p>Loading supplier balances…</p>}
+            {query.isError && (
+              <p role="alert" className="text-destructive">
+                {query.error.message}
               </p>
-              <p className="text-sm">
-                Current ERP parent: {query.data.erp.parentCompanyId ?? "None"} · Current Properties parent:{" "}
-                {query.data.properties.parentCompanyId ?? "None"} · Visible global parent:{" "}
-                {query.data.globalParentId ?? "Not available"}
-              </p>
-              <p className="text-sm">
-                Authorized ERP children: {query.data.authorizedErpChildren.map((child) => child.name).join(", ") || "None"}
-              </p>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {["Supplier", "Opening", "Debits", "Credits", "Closing", "Already posted in Properties", "Possible matches"].map(
-                        (label) => <TableHead key={label}>{label}</TableHead>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {query.data.rows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell>{row.code} — {row.name}{row.deleted ? " (deleted history)" : row.active ? "" : " (inactive)"}</TableCell>
-                        <TableCell>{signed(row.opening)}</TableCell>
-                        <TableCell>{row.debit ?? "—"}</TableCell>
-                        <TableCell>{row.credit ?? "—"}</TableCell>
-                        <TableCell>{signed(row.balance)}</TableCell>
-                        <TableCell>{signed(row.sharedSupplierBalanceInProperties)}</TableCell>
-                        <TableCell>{row.matches.map((match) => `${match.code} — ${match.name}: ${signed(match.existingBalance)}`).join("; ") || "No candidate"}</TableCell>
+            )}
+            {query.data && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {query.data.erp.name} → {query.data.properties.name} · As of {query.data.asOf} · Historical USD basis
+                </p>
+                <p className="text-sm">
+                  Current ERP parent: {query.data.erp.parentCompanyId ?? "None"} · Current Properties parent:{" "}
+                  {query.data.properties.parentCompanyId ?? "None"} · Visible global parent:{" "}
+                  {query.data.globalParentId ?? "Not available"}
+                </p>
+                <p className="text-sm">
+                  Authorized ERP children:{" "}
+                  {query.data.authorizedErpChildren.map((child) => child.name).join(", ") || "None"}
+                </p>
+                <div className="overflow-x-auto">
+                  <Table mobileLayout="cards">
+                    <TableHeader>
+                      <TableRow>
+                        {[
+                          "Supplier",
+                          "Opening",
+                          "Debits",
+                          "Credits",
+                          "Closing",
+                          "Already posted in Properties",
+                          "Possible matches",
+                        ].map((label) => (
+                          <TableHead key={label}>{label}</TableHead>
+                        ))}
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <p className="font-medium">Existing intercompany credit/account candidates</p>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Account</TableHead><TableHead>Balance</TableHead><TableHead>Visible counterpart IDs</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {query.data.parentAccounts.map((account) => (
-                      <TableRow key={account.accountId}>
-                        <TableCell>{account.accountName}</TableCell>
-                        <TableCell>{signed(account.balance)}</TableCell>
-                        <TableCell>{account.counterpartyCompanyIds.join(", ") || "Unresolved"}</TableCell>
+                    </TableHeader>
+                    <TableBody>
+                      {query.data.rows.map((row) => (
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            {row.code} — {row.name}
+                            {row.deleted ? " (deleted history)" : row.active ? "" : " (inactive)"}
+                          </TableCell>
+                          <TableCell>{signed(row.opening)}</TableCell>
+                          <TableCell>{row.debit ?? "—"}</TableCell>
+                          <TableCell>{row.credit ?? "—"}</TableCell>
+                          <TableCell>{signed(row.balance)}</TableCell>
+                          <TableCell>{signed(row.sharedSupplierBalanceInProperties)}</TableCell>
+                          <TableCell>
+                            {row.matches
+                              .map((match) => `${match.code} — ${match.name}: ${signed(match.existingBalance)}`)
+                              .join("; ") || "No candidate"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="font-medium">Existing intercompany credit/account candidates</p>
+                <div className="overflow-x-auto">
+                  <Table mobileLayout="cards">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Account</TableHead>
+                        <TableHead>Balance</TableHead>
+                        <TableHead>Visible counterpart IDs</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {query.data.warnings.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
-              <Button type="button" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh balances</Button>
-            </>
-          )}
-        </CardContent>
-      )}
-    </Card>
-    <PropertiesCutoverAuditPanel key={`${companyId}:${erpCompanyId}`} companyId={companyId} erpCompanyId={erpCompanyId} />
+                    </TableHeader>
+                    <TableBody>
+                      {query.data.parentAccounts.map((account) => (
+                        <TableRow key={account.accountId}>
+                          <TableCell>{account.accountName}</TableCell>
+                          <TableCell>{signed(account.balance)}</TableCell>
+                          <TableCell>{account.counterpartyCompanyIds.join(", ") || "Unresolved"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {query.data.warnings.map((warning) => (
+                  <p key={warning} className="text-sm text-muted-foreground">
+                    {warning}
+                  </p>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  Refresh balances
+                </Button>
+              </>
+            )}
+          </CardContent>
+        )}
+      </Card>
+      <PropertiesCutoverAuditPanel
+        key={`${companyId}:${erpCompanyId}`}
+        companyId={companyId}
+        erpCompanyId={erpCompanyId}
+      />
     </>
   );
 }

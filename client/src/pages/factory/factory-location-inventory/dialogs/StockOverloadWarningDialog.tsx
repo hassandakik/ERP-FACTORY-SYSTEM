@@ -19,8 +19,18 @@ export function StockOverloadWarningDialog({
   overloadWarning,
   setOverloadWarning,
 }: {
-  overloadWarning: { open: boolean; items: Array<{ articleCode: string; productName: string; requested: number; available: number; }>; pendingFn: (() => void) | null; };
-  setOverloadWarning: React.Dispatch<React.SetStateAction<{ open: boolean; items: Array<{ articleCode: string; productName: string; requested: number; available: number; }>; pendingFn: (() => void) | null; }>>;
+  overloadWarning: {
+    open: boolean;
+    items: Array<{ articleCode: string; productName: string; requested: number; available: number }>;
+    pendingFn: (() => void) | null;
+  };
+  setOverloadWarning: React.Dispatch<
+    React.SetStateAction<{
+      open: boolean;
+      items: Array<{ articleCode: string; productName: string; requested: number; available: number }>;
+      pendingFn: (() => void) | null;
+    }>
+  >;
 }) {
   return (
     <Dialog
@@ -38,7 +48,7 @@ export function StockOverloadWarningDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-auto max-h-[300px]">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Code</TableHead>

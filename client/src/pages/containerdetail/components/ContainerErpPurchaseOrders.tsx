@@ -25,37 +25,41 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums">{m.formatAmount(po.itemsTotal)}</span>
-                  {(!m.isPropertiesContainer||m.linkedTrade) && m.canChangeExistingRecords && (!m.linkedTrade||v.container.status==="OTW") && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() =>
-                          m.setLocation(
-                            `${m.backUrl.startsWith("/properties") ? "/properties" : ""}/purchase-orders/${po.id}/edit`
-                          )
-                        }
-                        data-testid={`button-edit-po-${po.id}`}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      {!m.linkedTrade && <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => m.handleDeletePO(po.id, po.poNumber)}
-                        disabled={m.deletePOMutation.isPending}
-                        data-testid={`button-delete-po-${po.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>}
-                    </>
-                  )}
+                  {(!m.isPropertiesContainer || m.linkedTrade) &&
+                    m.canChangeExistingRecords &&
+                    (!m.linkedTrade || v.container.status === "OTW") && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() =>
+                            m.setLocation(
+                              `${m.backUrl.startsWith("/properties") ? "/properties" : ""}/purchase-orders/${po.id}/edit`
+                            )
+                          }
+                          data-testid={`button-edit-po-${po.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        {!m.linkedTrade && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => m.handleDeletePO(po.id, po.poNumber)}
+                            disabled={m.deletePOMutation.isPending}
+                            data-testid={`button-delete-po-${po.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </>
+                    )}
                 </div>
               </div>
 
               {/* Items table — desktop */}
               <div className="hidden md:block">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">

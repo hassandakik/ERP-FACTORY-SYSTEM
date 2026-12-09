@@ -87,7 +87,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
           {/* Preview table */}
           {priceImportPreview && priceImportPreview.length > 0 && (
             <div className="overflow-auto flex-1 border rounded-md">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Code / Barcode</TableHead>

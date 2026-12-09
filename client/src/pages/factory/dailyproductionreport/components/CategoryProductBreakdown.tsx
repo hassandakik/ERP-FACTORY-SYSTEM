@@ -140,7 +140,7 @@ export function CategoryProductBreakdown({
               {/* Products sub-table */}
               {isOpen && catProducts.length > 0 && (
                 <div className="ml-6 mb-2 overflow-x-auto border rounded-md">
-                  <Table>
+                  <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="text-xs">Article Code</TableHead>
@@ -197,9 +197,7 @@ export function CategoryProductBreakdown({
           <span className="text-sm font-semibold text-muted-foreground">Totals</span>
           <span className="text-sm font-mono font-bold text-right w-16">{totalBales.toLocaleString()}</span>
           <span className="text-sm font-mono font-bold text-right w-24">{fmtKg(totalWeightKg)}</span>
-          {!hideCosts && (
-            <span className="text-sm font-mono font-bold text-right w-24">{fmtMoney(totalValue)}</span>
-          )}
+          {!hideCosts && <span className="text-sm font-mono font-bold text-right w-24">{fmtMoney(totalValue)}</span>}
         </div>
       </div>
     </div>

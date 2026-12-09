@@ -56,4 +56,28 @@
       scroll-snap-align: start;
     }
   }
+
+  /*
+ * Touch screens have no hover: controls revealed by `group-hover` (row actions, image tools,
+ * snapshot drill-ins) stay visible so they can be tapped.
+ */
+  @media (hover: none) {
+    :is([data-factory-workspace], html[data-app-shell="factory"] [role="dialog"])
+      .opacity-0:is([class*="group-hover:opacity-"], [class*="group-focus-within:opacity-"]) {
+      opacity: 1;
+    }
+
+    :is([data-factory-workspace], html[data-app-shell="factory"] [role="dialog"])
+      .invisible[class*="group-hover:visible"] {
+      visibility: visible;
+    }
+
+    :is([data-factory-workspace], html[data-app-shell="factory"] [role="dialog"]) .hidden[class*="group-hover:flex"] {
+      display: flex;
+    }
+
+    :is([data-factory-workspace], html[data-app-shell="factory"] [role="dialog"]) .hidden[class*="group-hover:block"] {
+      display: block;
+    }
+  }
 }

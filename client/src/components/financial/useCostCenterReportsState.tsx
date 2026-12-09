@@ -15,6 +15,7 @@ import {
   type ExpenseAccount,
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -231,7 +232,7 @@ export function CostCenterReportsSection({
     <div>
       {activityLoading && <p className="p-3 text-sm">Loading source transactions…</p>}
       {activityError && <p className="p-3 text-sm text-destructive">{message(activityError)}</p>}
-      <table className="w-full text-sm min-w-[780px]">
+      <MobileCardsTable className="w-full text-sm min-w-[780px]">
         <thead className="bg-muted/40">
           <tr className="text-left">
             <th className="p-2">Date / Source</th>
@@ -270,7 +271,7 @@ export function CostCenterReportsSection({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

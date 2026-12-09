@@ -14,6 +14,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DisplayColumn } from "@/pages/factory/useFactoryStockQueryWorkspaceState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryStockQuerySalesPanel({
   sales,
@@ -109,7 +110,7 @@ export function FactoryStockQuerySalesPanel({
             inspect it below.
           </p>
           <div className="max-h-[482px] overflow-auto" data-horizontal-scroll="true">
-            <table className="w-full min-w-[700px] text-left">
+            <MobileCardsTable className="w-full min-w-[700px] text-left">
               <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className={cell}>Date</th>
@@ -153,7 +154,7 @@ export function FactoryStockQuerySalesPanel({
                   <td className={cell + " text-right"}>{money(totalSalesValue)}</td>
                 </tr>
               </tfoot>
-            </table>
+            </MobileCardsTable>
           </div>
         </section>
       </div>
@@ -208,7 +209,7 @@ export function FactoryStockQuerySalesPanel({
                 <MapPin className="h-4 w-4" /> In-hand by location
               </h3>
               <div className="overflow-auto rounded-xl border">
-                <table className="w-full text-sm">
+                <MobileCardsTable className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>
                       <th className={cell + " text-left"}>Location</th>
@@ -232,7 +233,7 @@ export function FactoryStockQuerySalesPanel({
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
             </div>
             <FactoryStockQuerySalesTrendChart maxTrend={maxTrend} trend={trend} />

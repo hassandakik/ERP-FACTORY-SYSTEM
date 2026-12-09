@@ -55,7 +55,7 @@ export function PaymentReceiptPanel({
       <div>
         <h3 className="font-semibold mb-3">Entries</h3>
         <div className="border rounded-md">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Account</TableHead>

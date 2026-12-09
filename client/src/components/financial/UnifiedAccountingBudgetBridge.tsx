@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { readCostCenterApi } from "@/api/costCentersApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type CostCenterMode = "erp" | "factory" | "properties";
 type BudgetSummary = {
@@ -144,7 +145,7 @@ export function UnifiedAccountingBudgetBridge({
                   <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <MobileCardsTable className="w-full text-sm">
                     <caption className="text-left text-xs text-muted-foreground pb-2">
                       Cost-center allocation, not a reconciliation of all company GL expenses
                     </caption>
@@ -182,7 +183,7 @@ export function UnifiedAccountingBudgetBridge({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                   {centers.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                       No cost centers have been configured for this company.
@@ -197,7 +198,7 @@ export function UnifiedAccountingBudgetBridge({
                 {data.months.length > 0 && (
                   <div className="overflow-x-auto">
                     <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
-                    <table className="w-full text-sm">
+                    <MobileCardsTable className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left">
                           <th scope="col" className="p-2">
@@ -230,7 +231,7 @@ export function UnifiedAccountingBudgetBridge({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </MobileCardsTable>
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">

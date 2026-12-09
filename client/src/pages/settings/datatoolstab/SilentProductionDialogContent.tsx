@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/formatNumber";
 import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function SilentProductionDialogContent({
   applySilentImport,
@@ -67,7 +68,7 @@ export function SilentProductionDialogContent({
 
       <div className="border rounded-md overflow-hidden text-sm">
         <div className="max-h-[280px] overflow-y-auto">
-          <table className="w-full">
+          <MobileCardsTable className="w-full">
             <thead className="bg-muted sticky top-0">
               <tr>
                 <th className="text-left p-2 font-medium">Item</th>
@@ -104,7 +105,7 @@ export function SilentProductionDialogContent({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
 

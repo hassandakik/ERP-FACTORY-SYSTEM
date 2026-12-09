@@ -18,7 +18,7 @@ function RefNumberPreview({ refNumbers }: { refNumbers: string[] }) {
         Each bale will be looked up by its ref number or bale code and added individually.
       </p>
       <div className="border rounded-md overflow-auto max-h-[320px]">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 bg-background">
             <TableRow>
               <TableHead>#</TableHead>
@@ -50,7 +50,7 @@ function ArticleCodePreview({ rows }: { rows: Array<{ articleCode: string; qty: 
       </p>
       {rows.length > 0 && (
         <div className="border rounded-md overflow-auto max-h-[320px]">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 bg-background">
               <TableRow>
                 <TableHead>Article Code</TableHead>

@@ -150,7 +150,7 @@ export function RawStockImport() {
         </CardHeader>
         <CardContent>
           <div className="border rounded-md overflow-auto max-h-96">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Container #</TableHead>

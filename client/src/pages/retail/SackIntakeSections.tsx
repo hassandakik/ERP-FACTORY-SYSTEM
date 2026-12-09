@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 function FactoryReservationFields({ model }: { model: SackManagementModel }) {
   const {
@@ -115,7 +116,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <MobileCardsTable className="w-full text-left text-sm">
             <thead>
               <tr className="border-b">
                 <th className="p-2">Reference</th>
@@ -149,7 +150,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
           {list.isSuccess && !list.data.rows.length && (
             <p className="p-3 text-muted-foreground">No sack intakes yet.</p>
           )}

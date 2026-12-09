@@ -163,7 +163,7 @@ export function WorkerDialogs({
             <DialogDescription>Toggle workers in or out of this group.</DialogDescription>
           </DialogHeader>
           <div className="max-h-80 overflow-auto border rounded-md">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12">In Group</TableHead>

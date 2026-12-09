@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money } from "./useFactorySupplierReturns";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactorySupplierReturnsSection({
   busy,
@@ -32,7 +33,7 @@ export function FactorySupplierReturnsSection({
         <p className="p-4 text-sm text-destructive">{copy.unavailable}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -84,7 +85,7 @@ export function FactorySupplierReturnsSection({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
       {selectedBatch !== null && (
@@ -93,7 +94,7 @@ export function FactorySupplierReturnsSection({
             {copy.batch} #{selectedBatch} — {copy.breakdown}
           </strong>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="bg-muted">
                 <tr>
                   {[
@@ -148,7 +149,7 @@ export function FactorySupplierReturnsSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         </div>
       )}

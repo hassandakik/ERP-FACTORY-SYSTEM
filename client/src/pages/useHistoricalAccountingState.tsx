@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { Workpaper, Stock } from "./useHistoricalAccountingStateTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 async function read<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "include" });
@@ -100,7 +101,7 @@ export function HistoricalAccountingSection({
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "vouchers">) {
   return (
     <div className="max-h-[520px] overflow-auto">
-      <table className="w-full text-sm">
+      <MobileCardsTable className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
             <th className="p-2">Voucher</th>
@@ -134,7 +135,7 @@ export function HistoricalAccountingSection({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }
@@ -144,7 +145,7 @@ export function HistoricalTrialBalanceTable({
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts">) {
   return (
     <div className="max-h-[660px] overflow-auto">
-      <table className="w-full text-sm">
+      <MobileCardsTable className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
             <th className="p-2">Account</th>
@@ -184,7 +185,7 @@ export function HistoricalTrialBalanceTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

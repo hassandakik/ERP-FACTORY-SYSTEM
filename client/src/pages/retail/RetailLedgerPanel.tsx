@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { readJson } from "@/pages/pos/retailPosTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface AccountOption {
   id: number;
@@ -365,7 +366,7 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
     <details className="rounded-md border p-3">
       <summary className="cursor-pointer font-medium">Inventory by location and ledger account</summary>
       <div className="overflow-x-auto mt-2">
-        <table className="w-full text-xs text-left">
+        <MobileCardsTable className="w-full text-xs text-left">
           <thead>
             <tr>
               <th>Location</th>
@@ -384,7 +385,7 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       <p className="my-2 text-xs">
         For a ledger account shared by several locations, the difference is calculated once across all of them.
