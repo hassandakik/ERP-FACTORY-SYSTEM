@@ -53,6 +53,8 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
     expect(region).toHaveAttribute("data-table-scroll-region", "true");
     // Sideways swipes stay on the table and never chain to the page.
     expect(region.className).toContain("touch-pan-x");
+    // Vertical swipes must still work: pan-x alone froze up/down scrolling on phones.
+    expect(region.className).toContain("touch-pan-y");
     expect(region.className).toContain("overscroll-x-contain");
     // Keyboard users can see which region has focus.
     expect(region.className).toContain("focus-visible:ring-2");
@@ -152,6 +154,8 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
     expect(region).toHaveAttribute("data-horizontal-scroll", "true");
     expect(region).toHaveAttribute("data-horizontal-scroll-region", "true");
     expect(region.className).toContain("touch-pan-x");
+    // Vertical swipes must still work: pan-x alone froze up/down scrolling on phones.
+    expect(region.className).toContain("touch-pan-y");
     const descriptionId = region.getAttribute("aria-describedby");
     expect(document.getElementById(descriptionId as string)).toHaveTextContent(/scroll horizontally/i);
 

@@ -18,7 +18,7 @@ for (const token of [
   'data-horizontal-scroll="true"',
   'data-table-scroll-region="true"',
   "aria-describedby",
-  "touch-pan-x",
+  "touch-pan-x touch-pan-y",
   "overscroll-x-contain",
   "focus-visible:ring-2",
   "minimumWidth",
@@ -58,7 +58,7 @@ for (const token of [
   'data-horizontal-scroll="true"',
   'data-horizontal-scroll-region="true"',
   "aria-describedby",
-  "touch-pan-x",
+  "touch-pan-x touch-pan-y",
 ]) {
   if (!accessibility.includes(token)) failures.push(`Horizontal scroll contract missing: ${token}`);
 }

@@ -151,7 +151,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         data-mobile-cards={cards ? "true" : undefined}
         data-scroll-mode={scrollMode}
         className={cn(
-          "relative max-w-full touch-pan-x overscroll-x-contain rounded-md border border-slate-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:border-slate-600",
+          "relative max-w-full touch-pan-x touch-pan-y overscroll-x-contain rounded-md border border-slate-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:border-slate-600",
           // A sticky `thead` sticks to its nearest scrollport, which is this wrapper (declaring
           // overflow on one axis makes the other `auto` too). Without a height cap the scrollport
           // is exactly as tall as the table, so the header has no room to stick and scrolls away

@@ -199,7 +199,7 @@ export function HorizontalScrollRegion({
       data-horizontal-scroll="true"
       data-horizontal-scroll-region="true"
       className={cn(
-        "max-w-full touch-pan-x overflow-x-auto overscroll-x-contain rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "max-w-full touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className
       )}
       onKeyDown={handleKeyDown}
