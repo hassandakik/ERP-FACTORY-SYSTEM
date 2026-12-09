@@ -19,15 +19,20 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
   const version=offload.linkedReceiptLifecycleVersion;
   const originalDay=String(offload.offloadedAt).slice(0,10);
   const onPick=(intent:Action)=>{
+    // Suspend and Restore run straight away; only a date edit needs the dialog.
+    if(intent!=="correct-date"){
+      mutation.mutate({intent,reason:intent==="suspend"?"Suspended from offload page":"Restored from offload page"});
+      return;
+    }
     setDate(intent==="correct-date"?originalDay:"");
     setReason("");
     setAction(intent);
   };
   const mutation=useMutation({
-    mutationFn:async(intent:Action)=>{
+    mutationFn:async({intent,reason}:{intent:Action;reason:string})=>{
       const response=await apiRequest("POST",`/api/offloads/${offload.id}/toggle-optional`,{
         linkedReceipt:{action:intent,expectedVersion:version,expectedPostingDate:originalDay,
-          ...(intent==="correct-date"?{postingDate:date}:{}),reason:reason.trim()},
+          ...(intent==="correct-date"?{postingDate:date}:{}),reason},
       });
       return response.json();
     },
@@ -46,8 +51,8 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
   const canEditDate=!offload.optional && !!offload.linkedReceiptCorrectionAvailable && version===1;
   if(!canRestore && !(canHold && !offload.optional) && !canEditDate) return null;
   return <>
-    {offload.optional ? (canRestore && <Button variant="outline" onClick={()=>onPick("restore")}>Restore</Button>) : <>
-      {canHold && <Button variant="outline" onClick={()=>onPick("suspend")}>Suspend</Button>}
+    {offload.optional ? (canRestore && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("restore")}>Restore</Button>) : <>
+      {canHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("suspend")}>Suspend</Button>}
       {canEditDate && <Button variant="outline" onClick={()=>onPick("correct-date")}>Edit Offload Date</Button>}
     </>}
     <Dialog open={action!==null} onOpenChange={open=>{if(!open&&!mutation.isPending)setAction(null);}}>
@@ -72,7 +77,7 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
           <Button variant="outline" disabled={mutation.isPending} onClick={()=>setAction(null)}>Cancel</Button>
           <Button disabled={!action||reason.trim().length<3||mutation.isPending||
             (action==="correct-date"&&(!date||date===originalDay))}
-            onClick={()=>{if(action)mutation.mutate(action);}}>Confirm</Button>
+            onClick={()=>{if(action)mutation.mutate({intent:action,reason:reason.trim()});}}>Confirm</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
