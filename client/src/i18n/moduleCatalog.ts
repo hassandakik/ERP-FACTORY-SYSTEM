@@ -12,9 +12,9 @@
  * migrated the DOM translator (components/ApplicationInterfaceTranslator)
  * still gets a chance to translate that English text, exactly as before.
  */
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { Fragment, createElement, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
-import { formatMessage, type MessageParams, type PluralBaseKey } from "@shared/i18n/messageFormat";
+import { formatMessage, formatMessageParts, type MessageParams, type PluralBaseKey } from "@shared/i18n/messageFormat";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 
 type NonEnglishLanguage = Exclude<ApplicationLanguage, "en">;
@@ -90,6 +90,17 @@ export function translateModuleText<K extends string>(
   return formatMessage(catalog.lookup, key, language, params);
 }
 
+/** Like translateModuleText, but placeholders may hold React nodes (icons, links, formatted values). */
+export function translateModuleNode<K extends string>(
+  catalog: ModuleCatalog<K>,
+  key: ModuleMessageKey<K>,
+  language: ApplicationLanguage,
+  params: Readonly<Record<string, ReactNode>>
+): ReactNode {
+  if (!catalog.isLoaded(language)) void catalog.load(language).catch(() => undefined);
+  return createElement(Fragment, null, ...formatMessageParts(catalog.lookup, key, language, params));
+}
+
 export function useModuleTranslation<K extends string>(catalog: ModuleCatalog<K>) {
   const language = useApplicationLanguageCode();
   const version = useSyncExternalStore(catalog.subscribe, catalog.version, catalog.version);
@@ -98,11 +109,14 @@ export function useModuleTranslation<K extends string>(catalog: ModuleCatalog<K>
     if (!catalog.isLoaded(language)) void catalog.load(language).catch(() => undefined);
   }, [catalog, language]);
 
-  const t = useCallback(
-    (key: ModuleMessageKey<K>, params?: MessageParams) => formatMessage(catalog.lookup, key, language, params),
-    // `version` changes when a language file finishes loading.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalog, language, version]
-  );
-  return { t, language };
+  return useMemo(() => {
+    // Rebuilt when a language file finishes loading (`version`) so memoized children re-render.
+    void version;
+    return {
+      language,
+      t: (key: ModuleMessageKey<K>, params?: MessageParams) => formatMessage(catalog.lookup, key, language, params),
+      tNode: (key: ModuleMessageKey<K>, params: Readonly<Record<string, ReactNode>>) =>
+        createElement(Fragment, null, ...formatMessageParts(catalog.lookup, key, language, params)),
+    };
+  }, [catalog, language, version]);
 }

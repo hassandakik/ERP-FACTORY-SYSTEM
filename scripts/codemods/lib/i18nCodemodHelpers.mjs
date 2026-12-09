@@ -1,0 +1,237 @@
+/**
+ * Helpers for scripts/codemods/i18n-literals-to-keys.mjs: which expressions can
+ * become message parameters, how keys and parameters are named, and which
+ * functions are React components or hooks (where the translation hook can be
+ * injected).
+ */
+import path from "node:path";
+import { traverse } from "./i18nLiteralScan.mjs";
+
+export const camel = (value) => value.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+
+// ---------------------------------------------------------------- expressions
+
+export function isSimpleExpression(node) {
+  switch (node.type) {
+    case "Identifier":
+    case "ThisExpression":
+    case "NumericLiteral":
+      return true;
+    case "MemberExpression":
+    case "OptionalMemberExpression":
+      return (
+        isSimpleExpression(node.object) &&
+        (!node.computed || ["Identifier", "NumericLiteral", "StringLiteral"].includes(node.property.type))
+      );
+    case "CallExpression":
+    case "OptionalCallExpression":
+      return (
+        isSimpleExpression(node.callee) &&
+        node.arguments.every((arg) => isSimpleExpression(arg) || arg.type === "StringLiteral" || arg.type === "ObjectExpression" && arg.properties.every((p) => p.type === "ObjectProperty" && !p.computed && (isSimpleExpression(p.value) || p.value.type === "StringLiteral" || p.value.type === "BooleanLiteral")))
+      );
+    case "TSNonNullExpression":
+    case "TSAsExpression":
+      return isSimpleExpression(node.expression);
+    case "LogicalExpression":
+    case "BinaryExpression":
+      return (
+        (isSimpleExpression(node.left) || node.left.type === "StringLiteral") &&
+        (isSimpleExpression(node.right) || node.right.type === "StringLiteral")
+      );
+    default:
+      return false;
+  }
+}
+
+const GENERIC_METHODS = new Set([
+  "get",
+  "at",
+  "find",
+  "join",
+  "map",
+  "trim",
+  "slice",
+  "toString",
+  "toFixed",
+  "toLocaleString",
+  "toLowerCase",
+  "toUpperCase",
+  "padStart",
+  "padEnd",
+  "replace",
+]);
+
+function baseName(node) {
+  switch (node.type) {
+    case "Identifier":
+      return node.name;
+    case "MemberExpression":
+    case "OptionalMemberExpression":
+      return node.computed ? baseName(node.object) : node.property.name;
+    case "CallExpression":
+    case "OptionalCallExpression": {
+      const callee = baseName(node.callee);
+      const isMethod = ["MemberExpression", "OptionalMemberExpression"].includes(node.callee.type);
+      if (isMethod && GENERIC_METHODS.has(callee)) return baseName(node.callee.object);
+      if (/^(format|to)/i.test(callee) && node.arguments[0]) return baseName(node.arguments[0]);
+      return callee;
+    }
+    case "TSNonNullExpression":
+    case "TSAsExpression":
+      return baseName(node.expression);
+    case "LogicalExpression":
+      return baseName(node.left);
+    default:
+      return "value";
+  }
+}
+
+export function paramName(node, used) {
+  let name = baseName(node).replace(/[^A-Za-z0-9_]/g, "");
+  if (name === "length") name = "count";
+  if (!/^[A-Za-z_]/.test(name)) name = "value";
+  let candidate = name;
+  for (let i = 2; used.has(candidate); i++) candidate = `${name}${i}`;
+  used.add(candidate);
+  return candidate;
+}
+
+// ---------------------------------------------------------------- key naming
+
+export function slugFor(text) {
+  const words = text
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/[^A-Za-z0-9 ]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 6);
+  if (words.length === 0) return "text";
+  const slug = words
+    .map((word, index) =>
+      index === 0 ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1).toLowerCase()
+    )
+    .join("")
+    .slice(0, 48);
+  return /^[a-z]/.test(slug) ? slug : `t${slug}`;
+}
+
+export function fileSlug(file) {
+  const base = path.basename(file).replace(/\.(tsx|ts)$/, "").replace(/[^A-Za-z0-9]+/g, "");
+  return base[0].toLowerCase() + base.slice(1);
+}
+
+export class KeyAllocator {
+  constructor(module, english) {
+    this.module = module;
+    this.english = english;
+    this.added = 0;
+  }
+  allocate(file, text) {
+    const prefix = `${this.module}.${fileSlug(file)}.${slugFor(text)}`;
+    for (let i = 1; ; i++) {
+      const key = i === 1 ? prefix : `${prefix}${i}`;
+      if (this.english[key] === undefined) {
+        this.english[key] = text;
+        this.added += 1;
+        return key;
+      }
+      if (this.english[key] === text) return key;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- scopes
+
+function functionName(fnPath) {
+  const node = fnPath.node;
+  if (node.id?.name) return node.id.name;
+  let parent = fnPath.parentPath;
+  if (parent?.isCallExpression()) parent = parent.parentPath; // memo(() => ...), forwardRef(...)
+  if (parent?.isCallExpression()) parent = parent.parentPath; // memo(forwardRef(...))
+  if (parent?.isVariableDeclarator() && parent.node.id.type === "Identifier") return parent.node.id.name;
+  if (parent?.isExportDefaultDeclaration()) return "Default";
+  return null;
+}
+
+function containsJsx(fnPath) {
+  let found = false;
+  fnPath.traverse({
+    JSXElement(inner) {
+      found = true;
+      inner.stop();
+    },
+    JSXFragment(inner) {
+      found = true;
+      inner.stop();
+    },
+  });
+  return found;
+}
+
+export function makeScopeClassifier(ast) {
+  const calledAsFunction = new Set();
+  traverse(ast, {
+    CallExpression(callPath) {
+      if (callPath.node.callee.type === "Identifier") calledAsFunction.add(callPath.node.callee.name);
+    },
+  });
+  const cache = new Map();
+  return function isHookScope(fnPath) {
+    if (cache.has(fnPath.node)) return cache.get(fnPath.node);
+    let result = false;
+    if (!fnPath.isClassMethod() && !fnPath.isObjectMethod()) {
+      const name = functionName(fnPath);
+      if (name && /^use[A-Z]/.test(name)) result = true;
+      else if (name && /^[A-Z]/.test(name) && !calledAsFunction.has(name) && !fnPath.node.async && !fnPath.node.generator)
+        result = containsJsx(fnPath);
+    }
+    cache.set(fnPath.node, result);
+    return result;
+  };
+}
+
+/** The component/hook whose hook result a literal can use, or a plain function, or null (module level). */
+export function resolveScope(literalPath, isHookScope) {
+  let fn = literalPath.getFunctionParent();
+  const nearest = fn;
+  while (fn) {
+    if (isHookScope(fn)) return { kind: "hook", fn };
+    fn = fn.parentPath?.getFunctionParent() ?? null;
+  }
+  return nearest ? { kind: "plain", fn: nearest } : null;
+}
+
+// ---------------------------------------------------------------- transform
+
+export function collectIdentifiers(ast) {
+  const names = new Set();
+  traverse(ast, {
+    Identifier(p) {
+      names.add(p.node.name);
+    },
+    JSXIdentifier(p) {
+      names.add(p.node.name);
+    },
+  });
+  return names;
+}
+
+export function chooseNames(identifiers, module) {
+  const id = camel(module);
+  const options = [
+    ["t", "tNode"],
+    ["mt", "mtNode"],
+    ["tm", "tmNode"],
+  ];
+  const pair = options.find(([a, b]) => !identifiers.has(a) && !identifiers.has(b));
+  const text = `${id}Text`;
+  const node = `${id}Node`;
+  if (!pair || identifiers.has(text) || identifiers.has(node) || identifiers.has(`${id}Catalog`)) return null;
+  return { t: pair[0], tNode: pair[1], text, node, catalog: `${id}Catalog` };
+}
+
+export function quote(value) {
+  return JSON.stringify(value);
+}
+

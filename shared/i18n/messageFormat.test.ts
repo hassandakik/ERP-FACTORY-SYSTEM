@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationLanguage } from "../applicationLanguageContract";
-import { formatMessage, interpolateMessage, selectPluralCategory } from "./messageFormat";
+import { formatMessage, formatMessageParts, interpolateMessage, selectPluralCategory } from "./messageFormat";
 
 const catalogs: Record<ApplicationLanguage, Record<string, string>> = {
   en: {
@@ -56,5 +56,15 @@ describe("messageFormat", () => {
   it("falls back to English, then to the key", () => {
     expect(formatMessage(lookup, "englishOnly", "ar", { count: 2 })).toBe("Only in English (2)");
     expect(formatMessage(lookup, "missing.key", "fr")).toBe("missing.key");
+  });
+
+  it("writes non-count numbers as-is so ids and years are not regrouped", () => {
+    expect(interpolateMessage("Invoice {id} of {year}", { id: 12345, year: 2026 }, "en")).toBe("Invoice 12345 of 2026");
+  });
+
+  it("splits around placeholders and keeps rich values untouched", () => {
+    const icon = { kind: "element" };
+    expect(formatMessageParts(lookup, "greeting", "fr", { name: icon })).toEqual(["Bonjour ", icon]);
+    expect(formatMessageParts(lookup, "items", "en", { count: 2000 })).toEqual([2000, " items"]);
   });
 });

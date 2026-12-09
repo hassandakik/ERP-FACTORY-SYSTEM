@@ -2,10 +2,11 @@
  * The one message formatter shared by the client `t()` and the server's
  * localized messages (WhatsApp, e-mail, documents, API errors).
  *
- * - Interpolation: `{name}` is replaced by `params.name`. Numbers are written
- *   with the language's separators and Latin digits (the app-wide digit policy,
- *   see client/src/lib/format/formatSettings.ts). Unknown placeholders are left
- *   as they are so a missing parameter is visible instead of silently empty.
+ * - Interpolation: `{name}` is replaced by `params.name`. The `count` parameter
+ *   is written with the language's separators and Latin digits (the app-wide
+ *   digit policy, see client/src/lib/format/formatSettings.ts); other numbers
+ *   are written as-is so ids and years are never regrouped. Unknown
+ *   placeholders are left as they are so a missing parameter is visible.
  * - Plurals: when `params.count` is a number the lookup first tries
  *   `key_<category>` where category comes from `Intl.PluralRules` for the
  *   language (Arabic uses all six: zero, one, two, few, many, other), then
@@ -41,9 +42,10 @@ export function selectPluralCategory(count: number, language: ApplicationLanguag
   return rules.select(count);
 }
 
-function formatParam(value: MessageParamValue, language: ApplicationLanguage): string {
+function formatParam(name: string, value: MessageParamValue, language: ApplicationLanguage): string {
   if (value == null) return "";
   if (typeof value === "number") {
+    if (name !== "count") return String(value);
     let format = numberFormatCache.get(language);
     if (!format) {
       format = new Intl.NumberFormat(messageLocale(language), { maximumFractionDigits: 20, useGrouping: true });
@@ -63,7 +65,7 @@ export function interpolateMessage(
 ): string {
   if (!params || !template.includes("{")) return template;
   return template.replace(PLACEHOLDER, (match, name: string) =>
-    Object.prototype.hasOwnProperty.call(params, name) ? formatParam(params[name], language) : match
+    Object.prototype.hasOwnProperty.call(params, name) ? formatParam(name, params[name], language) : match
   );
 }
 
@@ -76,27 +78,64 @@ export function pluralLookupKeys(key: string, count: number, language: Applicati
   return keys;
 }
 
+type TemplateLookup = (key: string, language: ApplicationLanguage) => string | undefined;
+
+/** Find the template for `key` (plural-aware), falling back to English. */
+export function resolveMessageTemplate(
+  lookup: TemplateLookup,
+  key: string,
+  language: ApplicationLanguage,
+  params?: Readonly<Record<string, unknown>>
+): string | undefined {
+  const count = params?.count;
+  const languages: ApplicationLanguage[] = language === "en" ? ["en"] : [language, "en"];
+  for (const lang of languages) {
+    const keys = typeof count === "number" ? pluralLookupKeys(key, count, lang) : [key];
+    for (const candidate of keys) {
+      const template = lookup(candidate, lang);
+      if (template != null) return template;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Resolve `key` through `lookup` (which returns the template for one key in one
  * language, or undefined) and format it. Falls back to English, then to the key.
  */
 export function formatMessage(
-  lookup: (key: string, language: ApplicationLanguage) => string | undefined,
+  lookup: TemplateLookup,
   key: string,
   language: ApplicationLanguage,
   params?: MessageParams
 ): string {
-  const count = params?.count;
-  const candidates = typeof count === "number" ? null : [key];
-  const languages: ApplicationLanguage[] = language === "en" ? ["en"] : [language, "en"];
-  for (const lang of languages) {
-    const keys = candidates ?? pluralLookupKeys(key, count as number, lang);
-    for (const candidate of keys) {
-      const template = lookup(candidate, lang);
-      if (template != null) return interpolateMessage(template, params, language);
-    }
+  const template = resolveMessageTemplate(lookup, key, language, params);
+  return template == null ? key : interpolateMessage(template, params, language);
+}
+
+/**
+ * Like formatMessage, but returns the text split around placeholders with the
+ * parameter values left untouched (numbers included), so callers can
+ * interpolate rich values (React elements) without turning them into strings.
+ */
+export function formatMessageParts<V>(
+  lookup: TemplateLookup,
+  key: string,
+  language: ApplicationLanguage,
+  params: Readonly<Record<string, V>>
+): Array<string | V> {
+  const template = resolveMessageTemplate(lookup, key, language, params) ?? key;
+  const parts: Array<string | V> = [];
+  let last = 0;
+  for (const match of template.matchAll(PLACEHOLDER)) {
+    const name = match[1];
+    if (!Object.prototype.hasOwnProperty.call(params, name)) continue;
+    if (match.index > last) parts.push(template.slice(last, match.index));
+    parts.push(params[name]);
+    last = match.index + match[0].length;
   }
-  return key;
+  if (last < template.length) parts.push(template.slice(last));
+  return parts;
 }
 
 /** `foo.items` when the catalog holds `foo.items_one` / `foo.items_other`. */
