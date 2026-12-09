@@ -6,6 +6,8 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { QueryCache, QueryClient, QueryFunction } from "@tanstack/react-query";
 import { staleTimeForQueryKey } from "./queryPolicies";
 import { isAbortError } from "./abortError";
+import { toast } from "@/hooks/use-toast";
+import { createQueryErrorSurface, installQueryErrorReadTracking } from "./queryErrorSurface";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, isCompanyOwnedApiRead } from "./companyCacheScope";
 import {
   AUTH_PATHS,
@@ -222,13 +224,25 @@ export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryF
 // active observers (component is mounted), reset it back to pending and schedule
 // a fresh fetch so the component recovers silently. If there are no observers
 // (component unmounted), just remove the error so it doesn't flash on remount.
+//
+// Every other failure goes to the global query error surface, which toasts once
+// for queries whose screen shows no error UI of its own (see queryErrorSurface).
+installQueryErrorReadTracking();
+const queryErrorSurface = createQueryErrorSurface({
+  notify: ({ title, description }) => toast({ title, description, variant: "destructive" }),
+  isSuppressed: () => _sessionExpiredHandled,
+});
+
 const globalQueryCache = new QueryCache({
   onError: (error: ClientErrorLike, query) => {
     // NOTE: 401 handling is intentionally NOT here. The global fetch interceptor
     // is the single source of session-expiry detection; it verifies /api/auth/me
     // before redirecting. Handling 401 here too would bypass that check and cause
     // false logouts on business endpoints that return 401 for non-session reasons.
-    if (error?.name !== "AbortError") return;
+    if (error?.name !== "AbortError") {
+      queryErrorSurface.report(error, query);
+      return;
+    }
     // A confirmed expired session intentionally cancels active queries. Do not
     // convert those cancellations back into refetches while the login redirect
     // is in progress.
