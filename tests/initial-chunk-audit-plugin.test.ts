@@ -71,6 +71,18 @@ describe("initial chunk audit plugin", () => {
     expect(result.error.mock.calls[0][0]).toContain("shell:ErpShell -> shell.js -> chat.js");
   });
 
+  it("fails the build when the Drizzle schema is in an authenticated shell's static graph", () => {
+    const result = run({
+      "index.js": { name: "index", isEntry: true, modules: ["/repo/client/src/main.tsx"] },
+      "shell.js": { name: "ErpShell", imports: ["schema.js"], modules: ["/repo/client/src/app/ErpShell.tsx"] },
+      "schema.js": { name: "schema", modules: ["/repo/shared/schema/common.ts"] },
+    });
+    expect(result.error).toHaveBeenCalledTimes(1);
+    expect(result.error.mock.calls[0][0]).toContain(
+      "shell:ErpShell -> shell.js -> schema.js: /repo/shared/schema/common.ts"
+    );
+  });
+
   it("passes, and reports the static graph size, when heavy code is only dynamically imported", () => {
     const result = run({
       "index.js": { name: "index", isEntry: true, imports: ["shared.js"], modules: ["/repo/client/src/main.tsx"] },
