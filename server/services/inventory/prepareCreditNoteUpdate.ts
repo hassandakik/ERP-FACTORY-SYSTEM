@@ -2,7 +2,7 @@
 import type Decimal from "decimal.js";
 import type { CreditNoteBody } from "./creditNoteCreate";
 import { and, eq } from "drizzle-orm";
-import { creditNoteItems, voucherEntries, vouchers } from "@shared/schema";
+import { creditNoteItems, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import {
   addInventoryValues,
@@ -14,7 +14,7 @@ import { assertZmwImportPrices, type LockedPosCurrency } from "../pos/posZmwRate
 import { type NoteType, reverseNoteLineInventoryTx } from "./creditNoteInventory";
 import { inventoryLedgerNetTx } from "./valueExactReversal";
 import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
-import { normEntryAmounts } from "../../routes/getOrCreateSalesReturnsAccount";
+import { noteCashEntry } from "./creditNoteEntries";
 
 export class CreditNoteRefusal extends Error {
   constructor(
@@ -127,7 +127,6 @@ export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction,
     );
   }
 
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
   await tx.delete(creditNoteItems).where(eq(creditNoteItems.voucherId, voucherId));
 
   let totalRefundAmount = toInventoryDecimal(0);
@@ -149,24 +148,16 @@ export async function prepareCreditNoteUpdate(input: unknown, tx: DbTransaction,
     })
     .where(eq(vouchers.id, voucherId));
 
-  const cashDebit = noteType === "Debit Note" ? totalRefundAmount : toInventoryDecimal(0);
-  const cashCredit = noteType === "Credit Note" ? totalRefundAmount : toInventoryDecimal(0);
-  if (cashAccountType === "bank") {
-    await tx.insert(voucherEntries).values({
-      voucherId,
-      bankAccountId: cashAccountId,
-      ...normEntryAmounts(cashDebit, cashCredit, lockedPosCurrency),
-      narration: `${noteType} - cash ${noteType === "Credit Note" ? "refund" : "receipt"}`,
-    });
-  } else {
-    await tx.insert(voucherEntries).values({
-      voucherId,
-      ledgerAccountId: cashAccountId,
-      ...normEntryAmounts(cashDebit, cashCredit, lockedPosCurrency),
-      narration: `${noteType} - cash ${noteType === "Credit Note" ? "refund" : "receipt"}`,
-    });
-  }
+  // The note's lines are rewritten together by the caller (replaceVoucherEntriesTx).
+  const cashEntry = noteCashEntry({
+    noteType,
+    cashAccountId,
+    cashAccountType,
+    totalRefundAmount,
+    currency: lockedPosCurrency,
+  });
   return {
+    cashEntry,
     voucherDate,
     cashAccountId,
     items,

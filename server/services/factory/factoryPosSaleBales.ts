@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { transitionFactoryBalesTx } from "./factoryStockState";
 
 async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
   return (await tx.execute(query)).rows as unknown as T[];
@@ -59,17 +60,14 @@ export async function releasePosSaleBalesTx(
 ): Promise<{ legacy: boolean; restored: number[] }> {
   const baleIds = await posSaleBaleIdsTx(tx, companyId, saleId);
   if (baleIds.length === 0) return { legacy: true, restored: [] };
-  const restored = await rows<{ id: number }>(
-    tx,
-    sql`
-      UPDATE factory_bales SET status = 'IN_STOCK', updated_at = now()
-       WHERE company_id = ${companyId} AND status = 'SOLD'
-         AND id IN (SELECT bale_id FROM factory_pos_sale_bales WHERE company_id = ${companyId} AND sale_id = ${saleId})
-      RETURNING id
-    `
-  );
+  const restored = await transitionFactoryBalesTx(tx, {
+    companyId,
+    baleIds,
+    fromStatuses: ["SOLD"],
+    toStatus: "IN_STOCK",
+  });
   await tx.execute(sql`DELETE FROM factory_pos_sale_bales WHERE company_id = ${companyId} AND sale_id = ${saleId}`);
-  return { legacy: false, restored: restored.map((row) => row.id).sort((a, b) => a - b) };
+  return { legacy: false, restored };
 }
 
 /** The cost of the bales a sale recorded: the SUM of their total_cost. */

@@ -7,7 +7,7 @@
  * the audit row are written together; the voucher number is gapless.
  */
 import { and, eq } from "drizzle-orm";
-import { creditNoteItems, locations, stockItems, voucherEntries, vouchers, type Voucher } from "@shared/schema";
+import { creditNoteItems, locations, stockItems, vouchers, type Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import {
@@ -22,14 +22,12 @@ import {
 import { assertZmwImportPrices, resolveLockedZmwPosCurrency } from "../pos/posZmwRatePolicy";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 import { logAudit } from "../../routes/_helpers";
-import { applyNoteLineInventoryTx, postNoteRevaluationTx } from "./creditNoteInventory";
+import { applyNoteLineInventoryTx } from "./creditNoteInventory";
+import { noteCashEntry, noteClosingEntriesTx, noteInventoryEntry, type NoteEntry } from "./creditNoteEntries";
 import { postStockMovementTx } from "./stockMovementIntegrityService";
 import { allocateVoucherNumberTx } from "../accounting/voucherNumbering";
-import {
-  canonicalStockMovementAdapter,
-  getOrCreateSalesReturnsAccount,
-  normEntryAmounts,
-} from "../../routes/getOrCreateSalesReturnsAccount";
+import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
+import { canonicalStockMovementAdapter } from "../../routes/getOrCreateSalesReturnsAccount";
 import type { CreditNoteBody } from "./creditNoteCreateTypes";
 export type { CreditNoteLineBody, CreditNoteBody } from "./creditNoteCreateTypes";
 
@@ -85,9 +83,10 @@ export async function createCreditNoteTx(
   }
 
   // Phase 22 (B), PE8: the gapless number (CN-/DN-<company>-YYYY-000001).
-  // The lines stay direct writes: the inventory lines are the value the
-  // sub-ledger moved, known only after the stock movements, which are
-  // keyed by this voucher's id (listed in the phase 22 B wave log).
+  // The header is created first: the inventory lines are the value the
+  // sub-ledger moved, known only after the stock movements, which are keyed
+  // by this voucher's id (listed in the phase 22 B wave log). The lines are
+  // then written together by replaceVoucherEntriesTx.
   const voucherNumber = await allocateVoucherNumberTx(tx, { companyId, voucherType: noteType, voucherDate });
   const [createdVoucher] = await tx
     .insert(vouchers)
@@ -103,23 +102,11 @@ export async function createCreditNoteTx(
     })
     .returning();
 
-  const cashDebit = noteType === "Debit Note" ? totalRefundAmount : toInventoryDecimal(0);
-  const cashCredit = noteType === "Credit Note" ? totalRefundAmount : toInventoryDecimal(0);
-  if (cashAccountType === "bank") {
-    await tx.insert(voucherEntries).values({
-      voucherId: createdVoucher.id,
-      bankAccountId: cashAccountId,
-      ...normEntryAmounts(cashDebit, cashCredit, lockedPosCurrency),
-      narration: `${noteType} - cash ${noteType === "Credit Note" ? "refund" : "receipt"}`,
-    });
-  } else {
-    await tx.insert(voucherEntries).values({
-      voucherId: createdVoucher.id,
-      ledgerAccountId: cashAccountId,
-      ...normEntryAmounts(cashDebit, cashCredit, lockedPosCurrency),
-      narration: `${noteType} - cash ${noteType === "Credit Note" ? "refund" : "receipt"}`,
-    });
-  }
+  // The lines are collected in posting order and written once, by the posting
+  // engine's entry writer, after the stock has moved.
+  const entries: NoteEntry[] = [
+    noteCashEntry({ noteType, cashAccountId, cashAccountType, totalRefundAmount, currency: lockedPosCurrency }),
+  ];
 
   // Resolve once per note. The old route queried for an account inside the
   // item loop and silently skipped the inventory leg when none existed,
@@ -177,15 +164,7 @@ export async function createCreditNoteTx(
     }
 
     documentValue = addInventoryValues(documentValue, inventoryValue);
-    await tx.insert(voucherEntries).values({
-      voucherId: createdVoucher.id,
-      ledgerAccountId: inventoryAccount.id,
-      ...normEntryAmounts(
-        noteType === "Credit Note" ? moved.valueMoved : 0,
-        noteType === "Debit Note" ? moved.valueMoved : 0
-      ),
-      narration: `Inventory ${noteType === "Credit Note" ? "restored" : "reduced"} - ${noteType}`,
-    });
+    entries.push(noteInventoryEntry(noteType, inventoryAccount.id, moved.valueMoved));
 
     await tx.insert(creditNoteItems).values({
       voucherId: createdVoucher.id,
@@ -198,47 +177,16 @@ export async function createCreditNoteTx(
       valueMoved: inventoryMoney(moved.valueMoved),
     });
   }
-  await postNoteRevaluationTx(tx, {
-    companyId,
-    noteType,
-    voucherId: createdVoucher.id,
-    documentValue,
-    subLedgerValue,
-    entryAmounts: normEntryAmounts,
-  });
-
-  const variance = subtractInventoryValues(totalRefundAmount, totalInventoryValue);
-  // Include an exact one-cent difference: the deferred voucher guard requires balanced entries.
-  if (variance.abs().greaterThanOrEqualTo("0.01")) {
-    const salesReturnsAccountId = await getOrCreateSalesReturnsAccount(companyId, tx);
-    if (salesReturnsAccountId) {
-      const debit =
-        noteType === "Credit Note"
-          ? variance.isPositive()
-            ? variance
-            : toInventoryDecimal(0)
-          : variance.isNegative()
-            ? variance.abs()
-            : toInventoryDecimal(0);
-      const credit =
-        noteType === "Credit Note"
-          ? variance.isNegative()
-            ? variance.abs()
-            : toInventoryDecimal(0)
-          : variance.isPositive()
-            ? variance
-            : toInventoryDecimal(0);
-      await tx.insert(voucherEntries).values({
-        voucherId: createdVoucher.id,
-        ledgerAccountId: salesReturnsAccountId,
-        ...normEntryAmounts(debit, credit),
-        narration:
-          noteType === "Credit Note"
-            ? "Variance between refund and inventory cost"
-            : "Variance between debit note amount and inventory cost",
-      });
-    }
-  }
+  entries.push(
+    ...(await noteClosingEntriesTx(tx, {
+      companyId,
+      noteType,
+      documentValue,
+      subLedgerValue,
+      variance: subtractInventoryValues(totalRefundAmount, totalInventoryValue),
+    }))
+  );
+  await replaceVoucherEntriesTx(tx, createdVoucher.id, entries);
 
   // Wave 16 (B): audited in the creating transaction.
   const auditItems = await tx

@@ -1,7 +1,7 @@
 // Extracted from ./registerPosSaleCreateRoute.ts
 import type { Request } from "express";
-import { and, eq, inArray } from "drizzle-orm";
-import { factoryBales, factoryPosSaleItems } from "@shared/schema";
+import { factoryPosSaleItems } from "@shared/schema";
+import { takeFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 import type { DbTransaction } from "../../../../db";
 import { postFactoryPosCogsTx } from "../../../../services/accounting/perpetualInventory/factoryPosCogs";
 import { posSaleBalesCostTx, recordPosSaleBalesTx } from "../../../../services/factory/factoryPosSaleBales";
@@ -33,41 +33,29 @@ function saleItemProduct(item: PosSaleItem, sack: RefSacRow | undefined) {
     refSacWeightKg: sack.weightKg,
   };
 }
-
-// 3. Mark N bales as SOLD (pick oldest available by id).
-// FOR UPDATE serializes concurrent POS sales: a second sale that
-// tries to grab the same rows will block on the locked rows, then
-// re-evaluate the WHERE after the first transaction commits and
-// correctly skip the now-SOLD rows. If we cannot find as many
-// physical bales as the line item claims, abort the entire sale
-// so the customer is never billed for inventory that doesn't exist.
+// 3. Mark N bales as SOLD (oldest available by id), through the Factory stock
+// state service: it locks the picked bales in id order, so concurrent sales
+// serialize, and replaces a bale another sale took meanwhile with the next
+// one. If we cannot find as many physical bales as the line item claims,
+// abort the entire sale so the customer is never billed for inventory that
+// doesn't exist.
 async function sellOldestBalesTx(ctx: SaleWriteContext, item: PosSaleItem, qty: number) {
   const { tx, sale } = ctx;
-  const availableBales = await tx
-    .select({ id: factoryBales.id })
-    .from(factoryBales)
-    .where(
-      and(
-        eq(factoryBales.companyId, sale.companyId),
-        eq(factoryBales.productId, item.productId),
-        eq(factoryBales.erpLocationId, sale.locationId),
-        eq(factoryBales.status, "IN_STOCK")
-      )
-    )
-    .orderBy(factoryBales.id)
-    .limit(qty)
-    .for("update");
-  if (availableBales.length < qty) {
+  const { taken, available } = await takeFactoryBalesTx(tx, {
+    companyId: sale.companyId,
+    productId: Number(item.productId),
+    locationId: Number(sale.locationId),
+    fromStatus: "IN_STOCK",
+    toStatus: "SOLD",
+    count: qty,
+    requireAll: true,
+  });
+  if (taken.length < qty) {
     throw new Error(
-      `INSUFFICIENT_BALE_STOCK: requested ${qty} bale(s) of "${item.productName || item.articleCode || item.productId}" at this location, only ${availableBales.length} available`
+      `INSUFFICIENT_BALE_STOCK: requested ${qty} bale(s) of "${item.productName || item.articleCode || item.productId}" at this location, only ${available} available`
     );
   }
-  const baleIds = availableBales.map((b) => b.id);
-  await tx
-    .update(factoryBales)
-    .set({ status: "SOLD", updatedAt: new Date() })
-    .where(and(eq(factoryBales.companyId, sale.companyId), inArray(factoryBales.id, baleIds)));
-  return baleIds;
+  return taken;
 }
 
 /** 2. Create sale items; returns the bales the sale took. */
