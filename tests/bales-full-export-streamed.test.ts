@@ -4,7 +4,8 @@
  * workbook (system audit BP-18). Against the real database in one rolled-back
  * transaction: the workbook still lists every bale of the date in id order
  * with its location label and cost columns, the header keeps the Factory
- * look, and the bales are read with a LIMIT per batch.
+ * look, and the bales are read with a LIMIT per batch. The stock register
+ * (every live bale) streams the same way from (created_at, id) batches.
  */
 import ExcelJS from "exceljs";
 import type request from "supertest";
@@ -44,7 +45,9 @@ describe("GET /api/factory/bales/export-full.xlsx", () => {
 
       let res: request.Response | undefined;
       const issued = await recordWorldQueries(w.client, async () => {
-        res = await binary(w.agent.get("/api/factory/bales/export-full.xlsx").query({ date: "2026-05-04" })).expect(200);
+        res = await binary(w.agent.get("/api/factory/bales/export-full.xlsx").query({ date: "2026-05-04" })).expect(
+          200
+        );
       });
       expect(res!.headers["content-disposition"]).toBe('attachment; filename="bales_export_2026-05-04.xlsx"');
 
@@ -98,5 +101,64 @@ describe("GET /api/factory/bales/export-full.xlsx", () => {
     withFactoryWorld(async (w) => {
       const res = await w.agent.get("/api/factory/bales/export-full.xlsx").query({ date: "1999-01-01" }).expect(404);
       expect(res.body.message).toBe("No bales found for date 1999-01-01");
+    }));
+});
+
+describe("GET /api/factory/bales/stock-register.xlsx", () => {
+  it("streams every live bale in created order and still sums the status summary", () =>
+    withFactoryWorld(async (w) => {
+      // Ten bales share each microsecond timestamp, so batch edges fall inside ties.
+      const total = 1012;
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, weight_kg, created_at)
+         SELECT $1, $2 || '-' || lpad(n::text, 4, '0'), $2 || 'R' || lpad(n::text, 4, '0'),
+                CASE WHEN n % 3 = 0 THEN 'SOLD' ELSE 'IN_STOCK' END, 1.5,
+                timestamp '2026-02-01 10:00:00.000001' + (n / 10) * interval '1 microsecond'
+           FROM generate_series(1, $3::int) n`,
+        [w.companyId, w.tag, total]
+      );
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, weight_kg)
+         VALUES ($1, $2 || '-gone', $2 || 'R-gone', 'DELETED', 9)`,
+        [w.companyId, w.tag]
+      );
+
+      let res: request.Response | undefined;
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await binary(w.agent.get("/api/factory/bales/stock-register.xlsx")).expect(200);
+      });
+      expect(res!.headers["content-disposition"]).toBe('attachment; filename="stock_register_all.xlsx"');
+
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(res!.body as Buffer);
+      const sheet = workbook.getWorksheet("Stock Register")!;
+      const refs: string[] = [];
+      sheet.eachRow((row, n) => {
+        if (n > 1) refs.push(String(row.getCell(1).value));
+      });
+      expect(refs).toEqual(Array.from({ length: total }, (_, i) => `${w.tag}R${String(i + 1).padStart(4, "0")}`));
+
+      const sold = sheet.getRow(4);
+      expect([sold.getCell(7).value, sold.getCell(8).value]).toEqual([1.5, "SOLD"]);
+      expect((sold.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFDBEAFE");
+      expect(sold.getCell(7).numFmt).toBe("#,##0.000");
+      expect((sheet.getRow(1).getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+        resolveUniversalExcelAppearance().palette.primary
+      );
+
+      const summary = workbook.getWorksheet("Summary")!;
+      const summaryRows: unknown[][] = [];
+      summary.eachRow((row, n) => {
+        if (n > 1) summaryRows.push((row.values as unknown[]).slice(1));
+      });
+      expect(summaryRows).toEqual([
+        ["IN_STOCK", 675, 1012.5],
+        ["SOLD", 337, 505.5],
+        ["TOTAL", total, 1518],
+      ]);
+
+      const baleReads = issued.filter((sql) => /^select .* from "factory_bales"/i.test(sql));
+      expect(baleReads.length).toBeGreaterThanOrEqual(2);
+      expect(baleReads.every((sql) => / limit \$\d+$/i.test(sql))).toBe(true);
     }));
 });

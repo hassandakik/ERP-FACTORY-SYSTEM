@@ -8,7 +8,6 @@ import type { Express, Request, Response } from "express";
 import {
   applyFactoryOperationalPrintBrand,
   styleFactoryOperationalHeaderRow,
-  styleFactoryOperationalWorkbook,
 } from "@shared/universal-excel/factoryOperationalStyle";
 import { resolveUniversalExcelAppearance } from "@shared/universal-excel/design";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -18,7 +17,7 @@ import { requireAuth } from "../../../auth";
 
 import { getUserHideAllCosts } from "../_helpers";
 import { factoryBales, locations, factorySettings } from "@shared/schema";
-import { eq, and, gt, sql, inArray, not, type SQL } from "drizzle-orm";
+import { eq, and, gt, sql, inArray, not, getTableColumns, type SQL } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../../lib/money";
 
 export function registerBalesExportRoutes(app: Express) {
@@ -82,141 +81,14 @@ export function registerBalesExportRoutes(app: Express) {
       if (to)
         conditions.push(sql`COALESCE(${factoryBales.stockEntryDate}, ${factoryBales.createdAt}::date) <= ${to}::date`);
 
-      const bales = await db
-        .select()
-        .from(factoryBales)
-        .where(and(...conditions))
-        .orderBy(factoryBales.createdAt);
-
-      const ExcelJS = (await import("exceljs")).default;
-      const workbook = new ExcelJS.Workbook();
-      workbook.creator = "Factory ERP";
-      workbook.created = new Date();
-
-      // ── Sheet 1: All Bales ──
-      const sheet = workbook.addWorksheet("Stock Register");
-
-      sheet.columns = [
-        { header: "Reference Number", key: "referenceNumber", width: 24 },
-        { header: "Article Code", key: "articleCode", width: 18 },
-        { header: "Product Name", key: "productName", width: 30 },
-        { header: "Category", key: "category", width: 18 },
-        { header: "Bale Code", key: "baleCode", width: 18 },
-        { header: "Grade", key: "grade", width: 12 },
-        { header: "Weight (KG)", key: "weightKg", width: 14 },
-        { header: "Status", key: "status", width: 18 },
-        { header: "Stock Entry Date", key: "stockEntryDate", width: 18 },
-        { header: "Created At", key: "createdAt", width: 22 },
-        { header: "Pressed At", key: "pressedAt", width: 22 },
-        { header: "Finalized At", key: "finalizedAt", width: 22 },
-      ];
-
-      // Style header row
-      const headerRow = sheet.getRow(1);
-      headerRow.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-      });
-      sheet.getRow(1).height = 22;
-
-      // Status → background colour map
-      const statusColors: Record<string, string> = {
-        IN_STOCK: "FFD1FAE5",
-        SOLD: "FFDBEAFE",
-        FINALIZED: "FFDBEAFE",
-        DISPATCHED: "FFE0E7FF",
-        DELETED: "FFFEE2E2",
-        REMOVED: "FFFEE2E2",
-        PENDING_PRESSING: "FFFFF9C4",
-      };
-
-      for (const bale of bales) {
-        const row = sheet.addRow({
-          referenceNumber: bale.referenceNumber,
-          articleCode: bale.articleCode ?? "",
-          productName: bale.productName ?? "",
-          category: bale.category ?? "",
-          baleCode: bale.baleCode ?? "",
-          grade: bale.grade ?? "",
-          weightKg: toMoney(bale.weightKg).toNumber(),
-          status: bale.status ?? "",
-          stockEntryDate: bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "",
-          createdAt: bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "",
-          pressedAt: bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "",
-          finalizedAt: bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "",
-        });
-
-        const bgColor = statusColors[bale.status ?? ""] ?? "FFFFFFFF";
-        row.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
-        });
-      }
-
-      // Weight column — numeric format
-      sheet.getColumn("weightKg").numFmt = "#,##0.000";
-
-      // Auto-filter
-      sheet.autoFilter = {
-        from: { row: 1, column: 1 },
-        to: { row: 1, column: sheet.columns.length },
-      };
-
-      // ── Sheet 2: Summary by Status ──
-      const summarySheet = workbook.addWorksheet("Summary");
-      summarySheet.columns = [
-        { header: "Status", key: "status", width: 22 },
-        { header: "Bale Count", key: "count", width: 14 },
-        { header: "Total Weight (KG)", key: "weight", width: 20 },
-      ];
-      const sumHeader = summarySheet.getRow(1);
-      sumHeader.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-      });
-      summarySheet.getRow(1).height = 22;
-
-      const statusGroups = new Map<string, { count: number; weight: number }>();
-      for (const b of bales) {
-        const s = b.status ?? "UNKNOWN";
-        const g = statusGroups.get(s) ?? { count: 0, weight: 0 };
-        g.count++;
-        g.weight = plusMoney(g.weight, b.weightKg);
-        statusGroups.set(s, g);
-      }
-      for (const [status, g] of statusGroups) {
-        const sumRow = summarySheet.addRow({ status, count: g.count, weight: g.weight });
-        const bgColor = statusColors[status] ?? "FFFFFFFF";
-        sumRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
-        });
-      }
-      // Totals row
-      const totalRow = summarySheet.addRow({
-        status: "TOTAL",
-        count: bales.length,
-        weight: bales.reduce((s, b) => plusMoney(s, b.weightKg), 0),
-      });
-      totalRow.eachCell((cell) => {
-        cell.font = { bold: true };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
-      });
-      summarySheet.getColumn("weight").numFmt = "#,##0.000";
-
       const dateSuffix = from && to ? `_${from}_to_${to}` : `_all`;
-      styleFactoryOperationalWorkbook(workbook, [
-        { name: "Stock Register", headerRow: 1 },
-        { name: "Summary", headerRow: 1 },
-      ]);
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", `attachment; filename="stock_register${dateSuffix}.xlsx"`);
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await streamStockRegisterWorkbook(res, conditions);
     } catch (error: unknown) {
       logger.error("Error exporting stock register:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      else res.destroy(error instanceof Error ? error : undefined);
     }
   });
 }
@@ -313,5 +185,135 @@ async function streamBalesFullWorkbook(res: Response, conditions: SQL[], showCos
   }
 
   sheet.commit();
+  await workbook.commit();
+}
+
+// Status → background colour map
+const STOCK_REGISTER_STATUS_COLORS: Record<string, string> = {
+  IN_STOCK: "FFD1FAE5",
+  SOLD: "FFDBEAFE",
+  FINALIZED: "FFDBEAFE",
+  DISPATCHED: "FFE0E7FF",
+  DELETED: "FFFEE2E2",
+  REMOVED: "FFFEE2E2",
+  PENDING_PRESSING: "FFFFF9C4",
+};
+
+function solidFill(argb: string) {
+  return { type: "pattern", pattern: "solid", fgColor: { argb } } as const;
+}
+
+/**
+ * Stream the stock register (every live bale of the company) the same way:
+ * bales are read in (created_at, id) keyset batches, each "Stock Register"
+ * row is committed as it is written, and the status summary is accumulated
+ * on the way so the "Summary" sheet needs no second pass. The cursor keeps
+ * created_at as Postgres text so microseconds survive the round trip.
+ */
+async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Promise<void> {
+  const fetchPage = (cursor: { cursorAt: string; id: number } | null) =>
+    db
+      .select({ ...getTableColumns(factoryBales), cursorAt: sql<string>`${factoryBales.createdAt}::text` })
+      .from(factoryBales)
+      .where(
+        and(
+          ...conditions,
+          cursor
+            ? sql`(${factoryBales.createdAt}, ${factoryBales.id}) > (${cursor.cursorAt}::timestamp, ${cursor.id})`
+            : undefined
+        )
+      )
+      .orderBy(factoryBales.createdAt, factoryBales.id)
+      .limit(BALES_EXPORT_BATCH_SIZE);
+  // Read the first batch before any byte is written so a query error still
+  // answers with a JSON 500.
+  const firstPage = await fetchPage(null);
+
+  const ExcelJS = (await import("exceljs")).default;
+  const design = resolveUniversalExcelAppearance();
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: true });
+  workbook.creator = design.brandName;
+  workbook.created = new Date();
+
+  // ── Sheet 1: All Bales ──
+  const sheet = workbook.addWorksheet("Stock Register");
+  sheet.columns = [
+    { header: "Reference Number", key: "referenceNumber", width: 24 },
+    { header: "Article Code", key: "articleCode", width: 18 },
+    { header: "Product Name", key: "productName", width: 30 },
+    { header: "Category", key: "category", width: 18 },
+    { header: "Bale Code", key: "baleCode", width: 18 },
+    { header: "Grade", key: "grade", width: 12 },
+    { header: "Weight (KG)", key: "weightKg", width: 14, style: { numFmt: "#,##0.000" } },
+    { header: "Status", key: "status", width: 18 },
+    { header: "Stock Entry Date", key: "stockEntryDate", width: 18 },
+    { header: "Created At", key: "createdAt", width: 22 },
+    { header: "Pressed At", key: "pressedAt", width: 22 },
+    { header: "Finalized At", key: "finalizedAt", width: 22 },
+  ];
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 12 } };
+  styleFactoryOperationalHeaderRow(sheet.getRow(1), design);
+  applyFactoryOperationalPrintBrand(sheet, design);
+  sheet.getRow(1).commit();
+
+  const statusGroups = new Map<string, { count: number; weight: number }>();
+  let baleCount = 0;
+  let totalWeight = 0;
+  for (let page = firstPage; page.length > 0; page = await fetchPage(page[page.length - 1])) {
+    for (const bale of page) {
+      const row = sheet.addRow({
+        referenceNumber: bale.referenceNumber,
+        articleCode: bale.articleCode ?? "",
+        productName: bale.productName ?? "",
+        category: bale.category ?? "",
+        baleCode: bale.baleCode ?? "",
+        grade: bale.grade ?? "",
+        weightKg: toMoney(bale.weightKg).toNumber(),
+        status: bale.status ?? "",
+        stockEntryDate: bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "",
+        createdAt: bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "",
+        pressedAt: bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "",
+        finalizedAt: bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "",
+      });
+      const fill = solidFill(STOCK_REGISTER_STATUS_COLORS[bale.status ?? ""] ?? "FFFFFFFF");
+      row.eachCell((cell) => {
+        cell.fill = fill;
+      });
+      row.commit();
+
+      const key = bale.status ?? "UNKNOWN";
+      const group = statusGroups.get(key) ?? { count: 0, weight: 0 };
+      group.count++;
+      group.weight = plusMoney(group.weight, bale.weightKg);
+      statusGroups.set(key, group);
+      baleCount++;
+      totalWeight = plusMoney(totalWeight, bale.weightKg);
+    }
+    if (page.length < BALES_EXPORT_BATCH_SIZE) break;
+  }
+  sheet.commit();
+
+  // ── Sheet 2: Summary by Status ──
+  const summarySheet = workbook.addWorksheet("Summary");
+  summarySheet.columns = [
+    { header: "Status", key: "status", width: 22 },
+    { header: "Bale Count", key: "count", width: 14 },
+    { header: "Total Weight (KG)", key: "weight", width: 20, style: { numFmt: "#,##0.000" } },
+  ];
+  styleFactoryOperationalHeaderRow(summarySheet.getRow(1), design);
+  applyFactoryOperationalPrintBrand(summarySheet, design);
+  for (const [status, g] of statusGroups) {
+    const sumRow = summarySheet.addRow({ status, count: g.count, weight: g.weight });
+    const fill = solidFill(STOCK_REGISTER_STATUS_COLORS[status] ?? "FFFFFFFF");
+    sumRow.eachCell((cell) => {
+      cell.fill = fill;
+    });
+  }
+  const totalRow = summarySheet.addRow({ status: "TOTAL", count: baleCount, weight: totalWeight });
+  totalRow.eachCell((cell) => {
+    cell.font = { bold: true };
+    cell.fill = solidFill("FFE2E8F0");
+  });
+  summarySheet.commit();
   await workbook.commit();
 }
