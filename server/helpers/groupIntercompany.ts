@@ -2,9 +2,9 @@
  * Intercompany links of the group net position (accounting audit wave 13,
  * owner decision 1: paired elimination).
  *
- * An intercompany balance is eliminated only against its counterpart in the
- * other group company; whatever does not match stays visible as an
- * "Intercompany difference" line. Accounts are recognised from what the
+ * The management group net position excludes identified intercompany balances;
+ * paired reconciliation still records matched and unmatched amounts.
+ * Accounts are recognised from what the
  * system itself records, never from a name or code pattern:
  *
  *   - inter_company_transfers: the from-company's from_ledger_account_id is
