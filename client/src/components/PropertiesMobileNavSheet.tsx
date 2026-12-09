@@ -48,7 +48,7 @@ export function PropertiesMobileNavSheet({
   const { selectedCompany } = useCompany();
   const primary = usePropertiesPrimaryDestinations(user);
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
-  const canTrade = canUsePropertiesCapability("trading", user, selectedCompany);
+  const canUseInventory = canUsePropertiesCapability("inventory", user, selectedCompany);
   const isAdmin = canUsePropertiesCapability("admin", user, selectedCompany);
   const canOpenPersonalSettings = canUsePropertiesCapability("personal", user, selectedCompany);
 
@@ -65,7 +65,7 @@ export function PropertiesMobileNavSheet({
     };
     const result: PhoneNavGroup[] = [
       { label: "Workspace", color: NAV_COLOR.pinned, items: PROPERTIES_PINNED_DEFAULTS.filter(keep) },
-      ...getPropertiesVisibleNavSections(isDeveloper, canTrade).map((section) => ({
+      ...getPropertiesVisibleNavSections(isDeveloper, canUseInventory).map((section) => ({
         label: section.label,
         color: section.color,
         items: section.items.filter(keep),
@@ -77,7 +77,7 @@ export function PropertiesMobileNavSheet({
     if (isAdmin) account.push({ title: "Settings", url: "/properties/settings", icon: Settings });
     result.push({ label: "Settings", color: NAV_COLOR.utility, items: account });
     return result.filter((group) => group.items.length > 0);
-  }, [primary, user, selectedCompany, isDeveloper, canTrade, isAdmin, canOpenPersonalSettings]);
+  }, [primary, user, selectedCompany, isDeveloper, canUseInventory, isAdmin, canOpenPersonalSettings]);
 
   const needle = query.trim();
   const matches = (text: string) => searchAny(needle, text, translateApprovedInterfaceText(text, language));

@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
-import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
 import {
   containers,
   suppliers,
@@ -12,7 +12,15 @@ import {
 } from "@shared/schema";
 import { verifyContainerOwnership } from "./_helpers";
 import { readVerificationLoadedItems } from "./containerItemsSource";
-import { toMoney } from "../../lib/money";
+import { compareProformaToLoaded } from "./verificationComparison";
+
+const EXPORT_STATUS = {
+  LOADED_NOT_IN_PROFORMA: "NOT REQUESTED",
+  MISSING_FROM_LOADED: "MISSING",
+  OVER_LOADED: "OVERLOADED",
+  UNDER_LOADED: "SHORT",
+  MATCH: "OK",
+} as const;
 
 export async function loadVerificationSummaryExportData(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
@@ -47,65 +55,32 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
     .where(eq(supplierProformaLines.proformaId, proformaId));
   const loadedItemsList = await readVerificationLoadedItems(containerId, companyId);
 
-  const { map: aliasMap } = await buildAliasMap(companyId);
+  const { map: aliasMap, names: stockItemNames } = await buildAliasMap(companyId);
 
-  const proformaByBarcode = new Map();
-  for (const line of proformaLinesList) {
-    const bc = resolveBarcode((line.barcode || "").trim(), aliasMap);
-    if (proformaByBarcode.has(bc)) {
-      proformaByBarcode.get(bc).qty += line.qty;
-    } else {
-      proformaByBarcode.set(bc, {
-        ...line,
-        qty: line.qty,
-        weightPerBale: toMoney(line.weightPerBale).toNumber(),
-        pricePerBale: toMoney(line.pricePerBale).toNumber(),
-      });
-    }
-  }
-  const loadedByBarcode = new Map();
-  for (const item of loadedItemsList) {
-    const bc = resolveBarcode((item.barcode || "").trim(), aliasMap);
-    if (loadedByBarcode.has(bc)) {
-      loadedByBarcode.get(bc).qty += item.qty;
-    } else {
-      loadedByBarcode.set(bc, {
-        ...item,
-        qty: item.qty,
-        weightPerBale: toMoney(item.weightPerBale).toNumber(),
-        pricePerBale: toMoney(item.pricePerBale).toNumber(),
-      });
-    }
-  }
+  const comparison = compareProformaToLoaded({
+    proformaLines: proformaLinesList,
+    loadedItems: loadedItemsList,
+    aliasMap,
+    stockItemNames,
+  });
 
-  const allBarcodes = new Set([...proformaByBarcode.keys(), ...loadedByBarcode.keys()]);
   const overloaded = [];
   const lessLoaded = [];
   const notRequested = [];
   const priceDiffs = [];
   const fullComparison = [];
 
-  for (const barcode of allBarcodes) {
-    const exp = proformaByBarcode.get(barcode);
-    const loaded = loadedByBarcode.get(barcode);
-    const expectedQty = exp?.qty || 0;
-    const loadedQty = loaded?.qty || 0;
-    const expPrice = exp?.pricePerBale || 0;
-    const loadPrice = loaded?.pricePerBale || 0;
-    const expWeight = exp?.weightPerBale || 0;
-    const loadWeight = loaded?.weightPerBale || expWeight;
-    const itemName = exp?.itemName || loaded?.itemName || barcode;
-    const loadedWeightTotal = loadedQty * loadWeight;
-    const expectedWeightTotal = expectedQty * expWeight;
-    const loadedValueTotal = loadedQty * (loadPrice || expPrice);
-    const expectedValueTotal = expectedQty * expPrice;
+  for (const row of comparison) {
+    const { barcode, itemName, expectedQty, loadedQty, expectedWeightTotal, loadedWeightTotal } = row;
+    const expPrice = row.expectedPricePerBale;
+    const loadPrice = row.loadedPricePerBale;
+    const expWeight = row.expectedWeightPerBale;
+    const loadWeight = row.loadedWeightPerBale || expWeight;
+    const loadedValueTotal = row.loadedTotalValue;
+    const expectedValueTotal = row.expectedTotalValue;
     const qtyDiff = loadedQty - expectedQty;
 
-    let status = "OK";
-    if (expectedQty === 0 && loadedQty > 0) status = "NOT REQUESTED";
-    else if (expectedQty > 0 && loadedQty === 0) status = "MISSING";
-    else if (loadedQty > expectedQty) status = "OVERLOADED";
-    else if (loadedQty < expectedQty) status = "SHORT";
+    const status = EXPORT_STATUS[row.statusQty];
 
     fullComparison.push({
       barcode,
@@ -115,7 +90,7 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
       qtyDiff,
       expPrice,
       loadPrice,
-      priceDiff: loadPrice - expPrice,
+      priceDiff: row.priceDiffPerBale,
       expWeight,
       loadWeight,
       expectedWeightTotal,
@@ -132,10 +107,10 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
     } else if (loadedQty < expectedQty) {
       lessLoaded.push({ itemName, qty: -(expectedQty - loadedQty) });
     }
-    if (expPrice && loadPrice && Math.abs(loadPrice - expPrice) >= 0.01) {
+    if (row.priceStatus === "PRICE_DIFF") {
       const kgDiff =
         expWeight && loadWeight && Math.abs(loadWeight - expWeight) >= 0.001 ? loadWeight - expWeight : null;
-      priceDiffs.push({ itemName, kgDiff, itemPriceDiff: loadPrice - expPrice });
+      priceDiffs.push({ itemName, kgDiff, itemPriceDiff: row.priceDiffPerBale });
     }
   }
   return {

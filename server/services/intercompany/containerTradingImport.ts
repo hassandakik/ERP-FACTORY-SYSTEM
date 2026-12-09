@@ -185,7 +185,7 @@ export async function postIntercompanyImport(args: {
   input: IntercompanyImportInput;
 }) {
   const { sourceCompanyId, userId, username, role, preview, input } = args;
-  const allowed = await eligibleDestinations(sourceCompanyId, userId, role);
+  const allowed = await eligibleDestinations(sourceCompanyId, userId, role, true);
   const plans = validateWorkbookSelections(preview, input);
   const ids = [...new Set(plans.map((p) => p.relationshipId))];
   const policies = await db
