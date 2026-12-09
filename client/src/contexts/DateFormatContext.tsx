@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -58,61 +58,65 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
     }
   }, [preferences]);
 
-  const setDateFormat = (format: DateFormatType) => {
-    setLocalFormat(format);
-    updateMutation.mutate(format);
-  };
-
-  const formatDisplayDate = (date: Date | string): string => {
-    try {
-      const dateObj = typeof date === "string" ? parseDateString(date) : date;
-      if (isNaN(dateObj.getTime())) return String(date);
-      return format(dateObj, getDateFnsFormat(localFormat, "full"));
-    } catch {
-      return String(date);
-    }
-  };
-
-  const formatShortDate = (date: Date | string): string => {
-    try {
-      const dateObj = typeof date === "string" ? parseDateString(date) : date;
-      if (isNaN(dateObj.getTime())) return String(date);
-      return format(dateObj, getDateFnsFormat(localFormat, "short"));
-    } catch {
-      return String(date);
-    }
-  };
-
-  const formatDisplayTime = (date: Date | string): string => {
-    try {
-      const dateObj = typeof date === "string" ? new Date(date) : date;
-      if (isNaN(dateObj.getTime())) return "";
-      return dateObj.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    } catch {
-      return "";
-    }
-  };
-
-  const formatDisplayDateTime = (date: Date | string): string => {
-    return `${formatDisplayDate(date)}, ${formatDisplayTime(date)}`;
-  };
-
-  return (
-    <DateFormatContext.Provider
-      value={{
-        dateFormat: localFormat,
-        setDateFormat,
-        formatDisplayDate,
-        formatShortDate,
-        formatDisplayTime,
-        formatDisplayDateTime,
-        isLoading,
-        isPending: updateMutation.isPending,
-      }}
-    >
-      {children}
-    </DateFormatContext.Provider>
+  const { mutate: savePreference, isPending } = updateMutation;
+  const setDateFormat = useCallback(
+    (format: DateFormatType) => {
+      setLocalFormat(format);
+      savePreference(format);
+    },
+    [savePreference]
   );
+
+  // The formatters only depend on the chosen format, so consumers (74 files,
+  // often whole tables) re-render only when it, or the loading flags, change.
+  const value = useMemo<DateFormatContextType>(() => {
+    const formatDisplayDate = (date: Date | string): string => {
+      try {
+        const dateObj = typeof date === "string" ? parseDateString(date) : date;
+        if (isNaN(dateObj.getTime())) return String(date);
+        return format(dateObj, getDateFnsFormat(localFormat, "full"));
+      } catch {
+        return String(date);
+      }
+    };
+
+    const formatShortDate = (date: Date | string): string => {
+      try {
+        const dateObj = typeof date === "string" ? parseDateString(date) : date;
+        if (isNaN(dateObj.getTime())) return String(date);
+        return format(dateObj, getDateFnsFormat(localFormat, "short"));
+      } catch {
+        return String(date);
+      }
+    };
+
+    const formatDisplayTime = (date: Date | string): string => {
+      try {
+        const dateObj = typeof date === "string" ? new Date(date) : date;
+        if (isNaN(dateObj.getTime())) return "";
+        return dateObj.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "";
+      }
+    };
+
+    const formatDisplayDateTime = (date: Date | string): string => {
+      return `${formatDisplayDate(date)}, ${formatDisplayTime(date)}`;
+    };
+
+    return {
+      dateFormat: localFormat,
+      setDateFormat,
+      formatDisplayDate,
+      formatShortDate,
+      formatDisplayTime,
+      formatDisplayDateTime,
+      isLoading,
+      isPending,
+    };
+  }, [localFormat, setDateFormat, isLoading, isPending]);
+
+  return <DateFormatContext.Provider value={value}>{children}</DateFormatContext.Provider>;
 }
 
 export function useDateFormat() {

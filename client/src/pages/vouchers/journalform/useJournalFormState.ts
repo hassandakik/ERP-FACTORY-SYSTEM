@@ -208,10 +208,14 @@ export function useJournalFormState(props: JournalFormProps) {
     companyId: selectedCompany?.id ?? null,
     enabled: !voucherIdToEdit,
   });
-  const allJournalValues = journalForm.watch();
+  // A change subscription, not a render-time watch(): typing in one journal row
+  // must not re-render every row just to feed the draft autosave.
   useEffect(() => {
-    if (!voucherIdToEdit) scheduleJournalSave(allJournalValues);
-  }, [allJournalValues, scheduleJournalSave, voucherIdToEdit]);
+    if (voucherIdToEdit) return;
+    scheduleJournalSave(journalForm.getValues());
+    const subscription = journalForm.watch(() => scheduleJournalSave(journalForm.getValues()));
+    return () => subscription.unsubscribe();
+  }, [journalForm, scheduleJournalSave, voucherIdToEdit]);
 
   const [activeJournalRow, setActiveJournalRowState] = useState<number | null>(null);
   return {
