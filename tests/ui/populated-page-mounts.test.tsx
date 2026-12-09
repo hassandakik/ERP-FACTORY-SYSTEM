@@ -380,24 +380,6 @@ const PAGES: PageCase[] = [
     factory: true,
   },
   {
-    name: "ContainerPlannerCustomerAllocation",
-    load: () => import("@/pages/factory/factorystockallocationv5/components/ContainerPlannerCustomerAllocation"),
-    landmark: "container-plan-allocations-error",
-    factory: true,
-  },
-  {
-    name: "ContainerPlannerSavedPlans",
-    load: () => import("@/pages/factory/factorystockallocationv5/components/ContainerPlannerSavedPlans"),
-    landmark: "container-planner-phase-2",
-    factory: true,
-  },
-  {
-    name: "ContainerPlannerShipments",
-    load: () => import("@/pages/factory/factorystockallocationv5/components/ContainerPlannerShipments"),
-    landmark: "container-plan-shipments-error",
-    factory: true,
-  },
-  {
     name: "ProductComparisonCharts",
     load: () => import("@/pages/factory/productcomparison/ProductComparisonCharts"),
     landmark: "factory-product-comparison",
@@ -604,12 +586,6 @@ const PAGES: PageCase[] = [
     name: "StockEntryTab",
     load: () => import("@/pages/factory/bale-stock-entry/StockEntryTab"),
     landmark: "input-scan-product",
-    factory: true,
-  },
-  {
-    name: "RemoveFromStockTab",
-    load: () => import("@/pages/factory/bale-stock-entry/RemoveFromStockTab"),
-    landmark: "button-remove-selected",
     factory: true,
   },
   {

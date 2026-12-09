@@ -157,11 +157,6 @@ const PAGES: Array<{
     factory: true,
   },
   {
-    name: "ContainerPlannerSavedPlans",
-    load: () => import("@/pages/factory/factorystockallocationv5/components/ContainerPlannerSavedPlans"),
-    factory: true,
-  },
-  {
     name: "ProductComparisonCharts",
     load: () => import("@/pages/factory/productcomparison/ProductComparisonCharts"),
     factory: true,
@@ -225,11 +220,6 @@ const PAGES: Array<{
   },
   { name: "WasteDispatch", load: () => import("@/pages/factory/WasteDispatch"), factory: true },
   { name: "StockEntryTab", load: () => import("@/pages/factory/bale-stock-entry/StockEntryTab"), factory: true },
-  {
-    name: "RemoveFromStockTab",
-    load: () => import("@/pages/factory/bale-stock-entry/RemoveFromStockTab"),
-    factory: true,
-  },
   { name: "POSPriceList", load: () => import("@/pages/pos/POSPriceList") },
   { name: "POSImport", load: () => import("@/pages/pos/POSImport") },
   { name: "ContainerVerification", load: () => import("@/pages/ContainerVerification") },

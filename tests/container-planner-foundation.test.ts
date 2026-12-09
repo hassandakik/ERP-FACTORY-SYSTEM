@@ -3,7 +3,7 @@ import {
   buildContainerPlannerPreview,
   normalizeContainerCapacity,
   type ContainerPlannerSourceRow,
-} from "../client/src/pages/factory/factorystockallocationv5/containerPlannerEngine";
+} from "../shared/containerPlanner";
 
 function row(
   articleCode: string,
