@@ -9,6 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
+import { emptyFreightPayment, freightPaymentSchema } from "./components/ContainerDetailDialog1";
 import { useContainerDetailDataModel, type PaymentFormValues } from "./useContainerDetailDataModel";
 
 export const saleFormSchema = z.object({
@@ -27,7 +28,9 @@ export function useContainerDetailMutations(
   const d = useContainerDetailDataModel({ idProp, forceErp });
 
   const paymentForm = useForm<PaymentFormValues>({
-    defaultValues: { paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" },
+    resolver: zodResolver(freightPaymentSchema),
+    mode: "onTouched",
+    defaultValues: emptyFreightPayment(),
   });
 
   const addPaymentMutation = useMutation({
@@ -39,7 +42,7 @@ export function useContainerDetailMutations(
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", d.containerId, "freight"] });
       d.setShowPaymentDialog(null);
-      paymentForm.reset({ paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" });
+      paymentForm.reset(emptyFreightPayment());
       d.toast({ title: "Payment recorded" });
     },
     onError: (e: ClientErrorLike) => {
