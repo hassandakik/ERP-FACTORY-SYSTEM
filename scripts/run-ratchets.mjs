@@ -59,6 +59,9 @@ export const RATCHET_CHECKS = {
   "local-formatter-ratchet": {
     commands: [[node, "scripts/audit-local-formatters.mjs"], vitest("tests/local-formatter-ratchet.test.ts")],
   },
+  "balance-recompute-ratchet": {
+    commands: [[node, "scripts/audit-balance-recompute.mjs"], vitest("tests/balance-recompute-ratchet.test.ts")],
+  },
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },
