@@ -91,12 +91,12 @@ const factoryStaffTrackingTranslations = {
     ar: "إجمالي هدف الغياب",
     fr: "Objectif total des absents",
   },
-  totalExpected: { en: "Total Expected", ar: "الإجمالي المتوقع", fr: "Total attendu" },
+  totalExpected: { en: "Total Expected", ar: "إجمالي المتوقع", fr: "Total attendu" },
   targets: { en: "Targets", ar: "الأهداف", fr: "Objectifs" },
   workers: { en: "Workers", ar: "العمال", fr: "Ouvriers" },
   total: { en: "Total", ar: "الإجمالي", fr: "Total" },
   expected: { en: "Expected", ar: "المتوقع", fr: "Attendu" },
-  totalWorkers: { en: "Total Workers", ar: "إجمالي العمال", fr: "Total ouvriers" },
+  totalWorkers: { en: "Total Workers", ar: "إجمالي العمال", fr: "Total des ouvriers" },
   totalAbsent: { en: "Total Absent", ar: "إجمالي الغائبين", fr: "Total absents" },
   totalPresent: { en: "Total Present", ar: "إجمالي الحاضرين", fr: "Total présents" },
   totalProduced: { en: "Total Produced", ar: "إجمالي الإنتاج", fr: "Production totale" },
@@ -144,8 +144,8 @@ const factoryStaffTrackingTranslations = {
   },
   unlinkSplitAllocated: {
     en: "Allocated",
-    ar: "الموزّع",
-    fr: "Réparti",
+    ar: "المخصص",
+    fr: "Alloué",
   },
   unlinkSplitConfirm: {
     en: "Confirm Unlink",
@@ -291,8 +291,8 @@ const factoryStaffTrackingTranslations = {
   },
   excelImportFailed: {
     en: "Excel import failed",
-    ar: "فشل استيراد Excel",
-    fr: "Échec de l’importation Excel",
+    ar: "تعذّر استيراد إكسل",
+    fr: "Échec de l'import Excel",
   },
   couldNotImportProductionTargets: {
     en: "Could not import Production Targets",
@@ -360,8 +360,8 @@ const factoryStaffTrackingTranslations = {
 
   exportProductionExcel: {
     en: "Export Excel",
-    ar: "تصدير إكسل",
-    fr: "Exporter Excel",
+    ar: "تصدير Excel",
+    fr: "Exporter vers Excel",
   },
   exportDateRangeTitle: {
     en: "Choose production dates",

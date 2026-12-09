@@ -252,7 +252,7 @@
   {
     "en": "voucherDate must be a valid YYYY-MM-DD date",
     "ar": "يجب أن يكون تاريخ السند تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
-    "fr": "La date du bon doit être une date valide au format YYYY-MM-DD"
+    "fr": "La date de la pièce doit être une date valide au format YYYY-MM-DD"
   },
   {
     "en": "Deleted stock adjustments cannot be changed",
@@ -2573,7 +2573,7 @@
   {
     "en": "Loading history...",
     "ar": "جارٍ تحميل السجل...",
-    "fr": "Chargement de l’historique..."
+    "fr": "Chargement de l'historique..."
   },
   {
     "en": "Rule Versions",

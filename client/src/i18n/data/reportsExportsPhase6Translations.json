@@ -1097,7 +1097,7 @@
   {
     "en": "Total Receipts",
     "ar": "إجمالي المقبوضات",
-    "fr": "Total des reçus"
+    "fr": "Total des encaissements"
   },
   {
     "en": "Total Stock",
@@ -1121,7 +1121,7 @@
   },
   {
     "en": "Total Value",
-    "ar": "إجمالي القيمة",
+    "ar": "القيمة الإجمالية",
     "fr": "Valeur totale"
   },
   {
@@ -1376,7 +1376,7 @@
   },
   {
     "en": "Voucher",
-    "ar": "السند",
+    "ar": "سند",
     "fr": "Pièce"
   },
   {

@@ -76,6 +76,9 @@ export const ZERO_RULE_CHECKS = {
   "zero: type escapes": { commands: [[node, "scripts/audit-type-escapes.mjs"]] },
   "zero: untested sensitive write routes": { commands: [[node, "scripts/audit-write-route-coverage.mjs"]] },
   "zero: orphaned scripts": { commands: [[node, "scripts/audit-script-inventory.mjs"]] },
+  "zero: conflicting translations": {
+    commands: [[node, "scripts/audit-i18n-terminology.mjs"], vitest("tests/i18n-terminology-glossary.test.ts")],
+  },
   "zero: lint warnings and errors": { commands: [[node, "--max-old-space-size=6144", "scripts/run-lint.mjs"]] },
 };
 

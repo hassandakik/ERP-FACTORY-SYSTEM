@@ -41,7 +41,7 @@
   },
   {
     "en": "Transfer stock between locations",
-    "ar": "انقل المخزون بين المواقع",
+    "ar": "نقل المخزون بين المواقع",
     "fr": "Transférer le stock entre les emplacements"
   },
   {
@@ -776,7 +776,7 @@
   },
   {
     "en": "Your password",
-    "ar": "كلمة مرورك",
+    "ar": "كلمة المرور",
     "fr": "Votre mot de passe"
   },
   {
@@ -861,18 +861,18 @@
   },
   {
     "en": "Toggle Sidebar",
-    "ar": "تبديل الشريط الجانبي",
-    "fr": "Afficher ou masquer la barre latérale"
+    "ar": "فتح أو إغلاق شريط التنقل الجانبي",
+    "fr": "Afficher ou masquer la barre de navigation"
   },
   {
     "en": "Sidebar",
-    "ar": "الشريط الجانبي",
-    "fr": "Barre latérale"
+    "ar": "شريط التنقل الجانبي",
+    "fr": "Barre de navigation"
   },
   {
     "en": "Displays the mobile sidebar.",
-    "ar": "يعرض الشريط الجانبي على الهاتف.",
-    "fr": "Affiche la barre latérale mobile."
+    "ar": "يعرض شريط التنقل الجانبي على الهاتف.",
+    "fr": "Affiche la barre de navigation sur mobile."
   },
   {
     "en": "Drag to reorder",
@@ -1467,7 +1467,7 @@
   {
     "en": "Grades",
     "ar": "الدرجات",
-    "fr": "Grades"
+    "fr": "Qualités"
   },
   {
     "en": "Loading...",
@@ -1731,7 +1731,7 @@
   },
   {
     "en": "Items",
-    "ar": "العناصر",
+    "ar": "الأصناف",
     "fr": "Articles"
   },
   {
@@ -2222,7 +2222,7 @@
   {
     "en": "Last 1 Month",
     "ar": "آخر شهر",
-    "fr": "Le mois dernier"
+    "fr": "Le dernier mois"
   },
   {
     "en": "Last 6 Months",
@@ -2366,7 +2366,7 @@
   },
   {
     "en": "Unable to prepare remote control.",
-    "ar": "تعذر تجهيز التحكم عن بعد.",
+    "ar": "تعذر تجهيز التحكم عن بُعد.",
     "fr": "Impossible de préparer le contrôle à distance."
   },
   {
@@ -2476,8 +2476,8 @@
   },
   {
     "en": "Inventory",
-    "ar": "المخزون",
-    "fr": "Stock"
+    "ar": "الجرد",
+    "fr": "Inventaire"
   },
   {
     "en": "Purchasing",
@@ -2491,8 +2491,8 @@
   },
   {
     "en": "Voucher",
-    "ar": "قيد",
-    "fr": "Écriture"
+    "ar": "سند",
+    "fr": "Pièce"
   },
   {
     "en": "Credit Note",
@@ -2506,8 +2506,8 @@
   },
   {
     "en": "Voucher Deleted",
-    "ar": "تم حذف قيد",
-    "fr": "Écriture supprimée"
+    "ar": "تم حذف السند",
+    "fr": "Pièce supprimée"
   },
   {
     "en": "Payment Posted",
@@ -2581,17 +2581,17 @@
   },
   {
     "en": "Payment",
-    "ar": "دفعة",
+    "ar": "دفع",
     "fr": "Paiement"
   },
   {
     "en": "Receipt",
-    "ar": "إيصال قبض",
+    "ar": "قبض",
     "fr": "Encaissement"
   },
   {
     "en": "Reconciliation",
-    "ar": "مطابقة",
+    "ar": "التسوية",
     "fr": "Rapprochement"
   },
   {
@@ -2652,7 +2652,7 @@
   {
     "en": "Total Sales",
     "ar": "إجمالي المبيعات",
-    "fr": "Ventes totales"
+    "fr": "Total des ventes"
   },
   {
     "en": "Cash Sales",
@@ -2996,7 +2996,7 @@
   },
   {
     "en": "Processing...",
-    "ar": "جارٍ المعالجة...",
+    "ar": "جارٍ التنفيذ...",
     "fr": "Traitement..."
   },
   {
@@ -3197,7 +3197,7 @@
   {
     "en": "Show All",
     "ar": "إظهار الكل",
-    "fr": "Tout afficher"
+    "fr": "Afficher tout"
   },
   {
     "en": "Article Code",
@@ -3231,8 +3231,8 @@
   },
   {
     "en": "Total KG",
-    "ar": "إجمالي كغ",
-    "fr": "Total kg"
+    "ar": "إجمالي الكيلوغرامات",
+    "fr": "Poids total (kg)"
   },
   {
     "en": "Last Loaded",
@@ -3997,6 +3997,6 @@
   {
     "en": "Request failed",
     "ar": "فشل الطلب",
-    "fr": "La requête a échoué"
+    "fr": "Échec de la requête"
   }
 ]
