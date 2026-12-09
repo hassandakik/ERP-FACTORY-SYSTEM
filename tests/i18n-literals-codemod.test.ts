@@ -67,7 +67,14 @@ function runCodemod() {
   fs.writeFileSync(file, FIXTURE);
   const result = spawnSync(
     process.execPath,
-    ["scripts/codemods/i18n-literals-to-keys.mjs", "--module", "demo", "--catalog-dir", catalogDir, file],
+    [
+      path.join("scripts", "codemods", "i18n-literals-to-keys.mjs"),
+      "--module",
+      "demo",
+      "--catalog-dir",
+      catalogDir,
+      file,
+    ],
     { encoding: "utf8" }
   );
   expect(result.status, result.stderr).toBe(0);

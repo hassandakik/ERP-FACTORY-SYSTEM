@@ -58,7 +58,7 @@ describe("rtl-logical-utilities codemod", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rtl-codemod-"));
     const file = path.join(dir, "Row.tsx");
     fs.writeFileSync(file, FIXTURE);
-    const result = spawnSync(process.execPath, ["scripts/codemods/rtl-logical-utilities.mjs", file], {
+    const result = spawnSync(process.execPath, [path.join("scripts", "codemods", "rtl-logical-utilities.mjs"), file], {
       encoding: "utf8",
     });
     expect(result.status, result.stderr).toBe(0);
