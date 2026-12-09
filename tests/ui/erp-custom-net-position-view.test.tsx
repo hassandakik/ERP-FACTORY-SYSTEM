@@ -33,8 +33,7 @@ const data: NetProfitData = {
 
 const formatAmount = (value: number) => value.toFixed(2);
 const total = () => screen.getByTestId("custom-net-position-total").textContent;
-const toggle = (name: string) =>
-  screen.getByRole("button", { name: `Include ${name} in custom net position` });
+const toggle = (name: string) => screen.getByRole("button", { name: `Include ${name} in custom net position` });
 const view = (companyId: number, report: NetProfitData = data) => (
   <ErpCustomNetPositionView key={companyId} companyId={companyId} data={report} formatAmount={formatAmount} />
 );
@@ -45,6 +44,44 @@ afterEach(() => {
 });
 
 describe("ERP custom net position", () => {
+  it("shows both bulk controls and hides and restores all included sides without changing the source report", () => {
+    const report: NetProfitData = {
+      ...data,
+      netPosition: 85,
+      equity: {
+        total: -25,
+        includedInNetPosition: true,
+        accounts: [{ id: 9, code: "EQUITY", name: "Partner", category: "Capital", value: -25 }],
+      },
+    };
+    const before = structuredClone(report);
+    const rendered = render(view(1, report));
+    const show = () => screen.getByRole("button", { name: "Show All" });
+    const hide = () => screen.getByRole("button", { name: "Hide All" });
+    expect(show()).toBeDisabled();
+    expect(hide()).toBeEnabled();
+    fireEvent.click(hide());
+    expect(total()).toBe("0.00");
+    for (const side of ["assets", "liabilities", "equity"]) {
+      expect(screen.getByTestId(`custom-net-position-${side}-total`).textContent).toBe("0.00");
+    }
+    for (const account of ["Bank", "Stock", "Prepaid", "Duty", "Partner"]) {
+      expect(toggle(account)).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(hide()).toBeDisabled();
+    rendered.rerender(view(2, report));
+    expect(total()).toBe("85.00");
+    rendered.rerender(view(1, report));
+    expect(total()).toBe("0.00");
+    fireEvent.click(toggle("Stock"));
+    expect(total()).toBe("60.00");
+    expect(hide()).toBeEnabled();
+    fireEvent.click(show());
+    expect(total()).toBe("85.00");
+    expect(show()).toBeDisabled();
+    expect(report).toEqual(before);
+  });
+
   it("subtracts excluded assets and adds excluded liabilities, including signed balances", () => {
     render(view(1));
     expect(total()).toBe("110.00");
@@ -59,7 +96,7 @@ describe("ERP custom net position", () => {
     expect(screen.getByTestId("custom-net-position-liabilities-total").textContent).toBe("0.00");
     fireEvent.click(toggle("Stock"));
     expect(total()).toBe("0.00");
-    fireEvent.click(screen.getByRole("button", { name: "Show all (4 hidden)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show All" }));
     expect(total()).toBe("110.00");
     expect(data.netPosition).toBe(110);
     expect(data.forUs.accounts).toHaveLength(3);
