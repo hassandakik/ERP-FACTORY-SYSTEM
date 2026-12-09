@@ -2,8 +2,9 @@
  * Phase 5: one as-of FX read boundary shared by ERP, Factory and Rentals.
  *
  * exchange_rates is company-scoped. A USD -> EUR rate in ERP means EUR per
- * USD, while a EUR -> USD rate means USD per EUR. Factory raw-material USD
- * per currency conventions remain in their separate factory_fx_rates service.
+ * USD, while a EUR -> USD rate means USD per EUR. Rows are read through the
+ * one rate store (services/fx/exchangeRateService, audit 4.5); this module
+ * keeps the ERP selection rule (latest date, same-day directions must agree).
  *
  * No fallbacks to current/future rates, Internet rates or a guessed 1.
  * The company's existing saved rate is the only authority.
@@ -12,6 +13,7 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
+import { listQuotes } from "../fx/exchangeRateService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 
 export type MonetaryCurrency = string;
@@ -51,13 +53,6 @@ export interface MonetaryRate {
   source: "IDENTITY" | "DIRECT_RECORDED" | "INVERSE_RECORDED";
   rateId: number | null;
 }
-interface RateRow extends Record<string, unknown> {
-  id: number;
-  from_currency: string;
-  to_currency: string;
-  rate: string;
-  effective_date: string;
-}
 const decimal = (v: unknown) => new Decimal(String(v));
 export async function datedMonetaryRateTx(
   tx: DbTransaction,
@@ -93,29 +88,17 @@ export async function datedMonetaryRateTx(
       source: "IDENTITY",
       rateId: null,
     };
-  const rows = resultRows<RateRow>(
-    await tx.execute(sql`
-    SELECT id,UPPER(from_currency) AS from_currency,
-      UPPER(to_currency) AS to_currency,rate::text,
-      effective_date::text
-    FROM exchange_rates
-    WHERE company_id=${companyId} AND effective_date<=${date}::date
-      AND ((UPPER(from_currency)='USD' AND UPPER(to_currency)=${code})
-        OR (UPPER(from_currency)=${code} AND UPPER(to_currency)='USD')
-        OR (${code}='CFA' AND ((UPPER(from_currency)='USD' AND UPPER(to_currency)='XOF')
-          OR (UPPER(from_currency)='XOF' AND UPPER(to_currency)='USD'))))
-    ORDER BY effective_date DESC,id DESC
-    LIMIT 10
-  `)
-  );
-  const byDate = rows.filter((r) => r.effective_date === rows[0]?.effective_date);
+  // One read store (audit 4.5): fx_rate_quotes carries both quote directions
+  // of exchange_rates, XOF already read as CFA.
+  const rows = await listQuotes(tx, { companyId, store: "company", currency: code, onOrBefore: date }, 10);
+  const byDate = rows.filter((r) => r.effectiveDate === rows[0]?.effectiveDate);
   // Multiple same-day opposite-direction rates may contradict; do not choose
   // whichever row the database happened to return first.
   const rates = byDate.map((r) => {
-    const n = decimal(r.rate);
+    const n = decimal(r.storedRate);
     if (!n.isFinite() || n.lte(0))
       throw new MonetaryFxError("FX_RATE_INVALID", "The stored exchange rate must be positive and finite");
-    const direct = r.from_currency === "USD";
+    const direct = r.direction === "UNITS_PER_USD";
     const basePer = direct ? new Decimal(1).div(n) : n;
     return { r, basePer, direct };
   });
@@ -129,11 +112,11 @@ export async function datedMonetaryRateTx(
   // Preserve the stored direction and precision. Deriving the direct
   // USD->CFA rate back from a rounded reciprocal loses precision on large
   // amounts, even though the display rate only has ten decimal places.
-  const storedRate = decimal(picked.r.rate);
+  const storedRate = decimal(picked.r.storedRate);
   return {
     currency: code,
     baseCurrency: base,
-    effectiveDate: picked.r.effective_date,
+    effectiveDate: picked.r.effectiveDate,
     rateBasePerUnit: picked.direct
       ? new Decimal(1).div(storedRate).toDecimalPlaces(10).toFixed(10)
       : storedRate.toDecimalPlaces(10).toFixed(10),
@@ -141,7 +124,7 @@ export async function datedMonetaryRateTx(
       ? storedRate.toDecimalPlaces(10).toFixed(10)
       : new Decimal(1).div(storedRate).toDecimalPlaces(10).toFixed(10),
     source: picked.direct ? "DIRECT_RECORDED" : "INVERSE_RECORDED",
-    rateId: Number(picked.r.id),
+    rateId: picked.r.rateId,
   };
 }
 export function translateMonetaryAmount(nativeAmount: string, rate: MonetaryRate): string {

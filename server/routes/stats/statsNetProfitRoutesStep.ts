@@ -7,8 +7,7 @@ import {
   usesStandardErpNetPosition,
 } from "../../services/accounting/standardNetPosition";
 import { db } from "../../db";
-import { exchangeRates } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { latestQuote } from "../../services/fx/exchangeRateService";
 import { _getCached } from "../../services/shared/ttlCache";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import { getNetPositionCurrencySummary } from "../../services/accounting/netPositionCurrency";
@@ -186,22 +185,12 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Expenses, loans, receivables are locked at their historical CFA values — do NOT revalue them.
   // Only revalue if this company's base currency IS CFA (not a USD company that happens to have
   // a CFA exchange rate stored for reference/inter-company purposes).
-  const cfaRateRows =
+  // The latest saved USD→CFA quote (exact pair, any date), from the one rate store (audit 4.5).
+  const cfaQuote =
     companyBaseCurrency === "CFA"
-      ? await db
-          .select({ rate: exchangeRates.rate })
-          .from(exchangeRates)
-          .where(
-            and(
-              eq(exchangeRates.companyId, companyId),
-              eq(exchangeRates.fromCurrency, "USD"),
-              eq(exchangeRates.toCurrency, "CFA")
-            )
-          )
-          .orderBy(desc(exchangeRates.effectiveDate))
-          .limit(1)
-      : [];
-  const currentCfaRate = cfaRateRows.length > 0 ? toMoney(cfaRateRows[0].rate).toNumber() : 0;
+      ? await latestQuote(db, { companyId, store: "company", quotedCurrency: "CFA", direction: "UNITS_PER_USD" })
+      : null;
+  const currentCfaRate = cfaQuote ? toMoney(cfaQuote.storedRate).toNumber() : 0;
 
   // Legacy non-base balances are intentionally not revalued here. Only the
   // dedicated cash/bank middleware may apply the current rate, and it

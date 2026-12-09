@@ -1,7 +1,7 @@
 // Extracted from ./fxAgentWalletRoutes.ts
 import type { Request } from "express";
-import { sql } from "drizzle-orm";
 import { db } from "../../db";
+import { latestQuote } from "../../services/fx/exchangeRateService";
 import { getClientDate } from "../../lib/dateUtils";
 import { toMoney } from "../../lib/money";
 import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
@@ -33,10 +33,13 @@ export function dateOf(req: Request): string {
 }
 
 export async function configRate(cid: number, date: string) {
-  const result = await db.execute(sql`
-    SELECT rate_to_usd::text AS rate FROM factory_fx_rates
-    WHERE company_id = ${cid} AND currency_code = 'EUR' AND source = 'manual'
-      AND effective_date <= ${date}::date
-    ORDER BY effective_date DESC, id DESC LIMIT 1`);
-  return result.rows[0]?.rate ? String(result.rows[0].rate) : null;
+  // The latest manual EUR rate (USD per EUR) dated on or before the day, from the one rate store (audit 4.5).
+  const quote = await latestQuote(db, {
+    companyId: cid,
+    store: "factory",
+    quotedCurrency: "EUR",
+    sources: ["manual"],
+    onOrBefore: date,
+  });
+  return quote?.storedRate ? quote.storedRate : null;
 }

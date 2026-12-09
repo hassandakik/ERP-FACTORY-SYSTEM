@@ -256,6 +256,10 @@
     {
       "id": "0064_runtime_app_role",
       "checksum": "afac9e6c6d647bbf2a2ea2f0caf7405dfa11769b6fe6fe605f7dc519e3ddedcb"
+    },
+    {
+      "id": "0065_fx_rate_quotes_view",
+      "checksum": "c653567d92f0ca5278ac9dc33e4b18ca04006acb610c92a00416a043144b7e33"
     }
   ]
 }
