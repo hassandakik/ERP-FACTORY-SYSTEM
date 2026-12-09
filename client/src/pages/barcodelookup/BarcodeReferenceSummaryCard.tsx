@@ -101,11 +101,11 @@ export function BarcodeReferenceSummaryCard({
               <span className="font-mono text-xl font-extrabold tracking-tight">
                 {model.smartNum(baleInfo.weightKg)} KG
               </span>
-              <Pencil className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 shrink-0" />
+              <Pencil className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 touch:opacity-60 shrink-0" />
             </button>
           ) : (
             <span className="font-mono text-xl font-extrabold tracking-tight">
-              {model.smartNum(baleInfo ? baleInfo.weightKg : labelPrint?.approxWeightKg ?? "0")} KG
+              {model.smartNum(baleInfo ? baleInfo.weightKg : (labelPrint?.approxWeightKg ?? "0"))} KG
             </span>
           )}
         </div>
@@ -126,7 +126,9 @@ export function BarcodeReferenceSummaryCard({
         {!baleInfo && (
           <div className="text-xs text-muted-foreground flex items-center gap-1">
             <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-            {result.legacyMissingRecord ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it." : "No linked bale record — showing label-print details only."}
+            {result.legacyMissingRecord
+              ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it."
+              : "No linked bale record — showing label-print details only."}
           </div>
         )}
         {labelPrint?.scannedAt ? (
@@ -152,7 +154,12 @@ export function BarcodeReferenceSummaryCard({
 
       {baleInfo && (
         <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-xl border border-indigo-100/70 bg-indigo-50/40 p-4 dark:border-indigo-300/15 dark:bg-indigo-400/5">
-          {result.locationInfo && <InfoRow label={baleInfo.status === "LOST" ? "Last known location" : "Location"} value={result.locationInfo.name} />}
+          {result.locationInfo && (
+            <InfoRow
+              label={baleInfo.status === "LOST" ? "Last known location" : "Location"}
+              value={result.locationInfo.name}
+            />
+          )}
           {(baleInfo.stockEntryDate || baleInfo.finalizedAt) && (
             <InfoRow
               label="Date Produced"
