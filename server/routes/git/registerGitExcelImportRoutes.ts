@@ -51,7 +51,7 @@ export function registerGitExcelImportRoutes(app: Express) {
           return res.status(400).json({ message: "No company selected" });
         }
 
-        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
         // Prefer a sheet named "Containers" (case-insensitive), fallback to first sheet
         const sheetName = workbook.SheetNames.find((n) => n.toLowerCase() === "containers") ?? workbook.SheetNames[0];
         const sheet = workbook.sheets.get(sheetName);

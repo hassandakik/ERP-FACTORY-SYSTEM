@@ -90,7 +90,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const wb = await readUploadedWorkbook(req.file.buffer);
+        const wb = await readUploadedWorkbook(req.file.buffer, { file: req.file });
         const rows = sheetRowsAsObjects(wb.sheets.get(wb.SheetNames[0]), { defval: "" });
 
         let updated = 0;

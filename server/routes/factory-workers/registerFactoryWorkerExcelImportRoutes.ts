@@ -35,7 +35,7 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
         } finally {
           fs.unlinkSync(uploadPath);
         }
-        const workbook = await readUploadedWorkbook(fileBuffer);
+        const workbook = await readUploadedWorkbook(fileBuffer, { file: req.file });
         const rows = sheetRowsAsObjects(workbook.sheets.get(workbook.SheetNames[0]), { defval: "" });
 
         // Case-insensitive column mapping

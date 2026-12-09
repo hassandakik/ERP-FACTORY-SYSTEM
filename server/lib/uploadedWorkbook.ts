@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 
 import { HttpError } from "./httpError";
+import { readUploadedCsv } from "./uploadedCsv";
 
 /**
  * Reads an uploaded .xlsx with ExcelJS and returns rows in the shapes the
@@ -11,9 +12,10 @@ import { HttpError } from "./httpError";
  * Kept identical to SheetJS: the sheet's used range, raw values, the header
  * names (`__EMPTY`, `name_1` for repeats), blank-row handling, `defval`, and
  * dates as Date (cellDates) or as Excel serial numbers. Differences: header
- * names are not number-formatted, and legacy .xls / CSV files are refused
- * (save as .xlsx). Header keys are defined as own properties, so a column
- * named `__proto__` cannot change a row's prototype.
+ * names are not number-formatted, and legacy .xls files are refused (save as
+ * .xlsx or .csv). CSV uploads are read by ./uploadedCsv into the same shape.
+ * Header keys are defined as own properties, so a column named `__proto__`
+ * cannot change a row's prototype.
  */
 
 export const UPLOAD_SHEET_MAX_ROWS = 100_000;
@@ -46,10 +48,33 @@ function badFile(message: string): HttpError {
   return new HttpError(400, message);
 }
 
+export const LEGACY_XLS_MESSAGE =
+  "Legacy Excel .xls files are not supported. Save the file as Excel Workbook (.xlsx) or CSV (.csv) and upload it again.";
+
+/** What the upload says it is; only used when the content is not an .xlsx zip. */
+export interface UploadedFileHints {
+  originalname?: string;
+  mimetype?: string;
+}
+
+const OLE_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+/** Decide how to read an upload: zip content is .xlsx, OLE2 content or a .xls name is legacy Excel. */
+export function uploadedSpreadsheetKind(buffer: Buffer, file?: UploadedFileHints): "xlsx" | "csv" | "xls" | "unknown" {
+  if (buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50) return "xlsx";
+  const name = (file?.originalname ?? "").toLowerCase();
+  if (buffer.subarray(0, 8).equals(OLE_MAGIC) || name.endsWith(".xls")) return "xls";
+  const mime = (file?.mimetype ?? "").toLowerCase();
+  if (name.endsWith(".csv") || mime === "text/csv" || mime === "application/csv") return "csv";
+  return "unknown";
+}
+
 /** Refuse zip bombs before ExcelJS inflates the parts into memory. */
 export function assertXlsxZipWithinLimits(buffer: Buffer): void {
   if (buffer.length < 22 || buffer.readUInt32LE(0) !== 0x04034b50) {
-    throw badFile("The file is not an .xlsx workbook. Save it as Excel Workbook (.xlsx) and upload it again.");
+    throw badFile(
+      "The file is not an .xlsx workbook or a .csv file. Save it as Excel Workbook (.xlsx) or CSV (.csv) and upload it again."
+    );
   }
   const searchFrom = Math.max(0, buffer.length - 22 - 0xffff);
   let eocd = -1;
@@ -124,11 +149,23 @@ function readSheet(worksheet: ExcelJS.Worksheet, cellDates: boolean, date1904: b
   return { name: worksheet.name, grid, firstRow: top - 1 };
 }
 
-/** Parse an uploaded .xlsx buffer. Throws HttpError 400/413 for refused files. */
+/**
+ * Parse an uploaded .xlsx or .csv buffer. Pass the multer file as `file` so a CSV
+ * is recognised by its name or type. Throws HttpError 400/413 for refused files.
+ */
 export async function readUploadedWorkbook(
   buffer: Buffer,
-  options: { cellDates?: boolean } = {}
+  options: { cellDates?: boolean; file?: UploadedFileHints } = {}
 ): Promise<UploadedWorkbook> {
+  const kind = uploadedSpreadsheetKind(buffer, options.file);
+  if (kind === "xls") throw badFile(LEGACY_XLS_MESSAGE);
+  if (kind === "csv") {
+    return readUploadedCsv(buffer, !!options.cellDates, {
+      maxRows: UPLOAD_SHEET_MAX_ROWS,
+      maxCellsPerRow: UPLOAD_ROW_MAX_CELLS,
+      maxCells: UPLOAD_SHEET_MAX_CELLS,
+    });
+  }
   assertXlsxZipWithinLimits(buffer);
   const workbook = new ExcelJS.Workbook();
   try {

@@ -27,7 +27,7 @@ export function registerProductExcelImportRoute(app: Express) {
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const workbook = await readUploadedWorkbook(req.file.buffer);
+        const workbook = await readUploadedWorkbook(req.file.buffer, { file: req.file });
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.sheets.get(sheetName);
         const rows = sheetRowsAsObjects(sheet);

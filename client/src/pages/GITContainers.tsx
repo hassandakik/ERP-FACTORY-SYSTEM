@@ -266,7 +266,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
           />
         )}
 
-        <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls" onChange={handleFileChange} />
+        <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.csv" onChange={handleFileChange} />
 
         <GITContainersFilterPanels state={state} gitFilterCount={gitFilterCount} clearFilters={clearFilters} />
 
