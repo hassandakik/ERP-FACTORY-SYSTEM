@@ -26,9 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import "@/styles/palette/shell.css";
 import "@/styles/erp-unified-theme.css";
 import "@/styles/palette/pos.css";
-import "@/styles/pos-sidebar-modern.css";
-import "@/styles/pos-sidebar-premium-palette.css";
-import "@/styles/pos-sidebar-top-bar-refresh.css";
+import "@/styles/pos-shell.css";
 
 interface PosShellProps {
   user: ShellUser;
