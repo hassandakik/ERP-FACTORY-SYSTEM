@@ -32,7 +32,7 @@ export interface AliasConflict {
  */
 export async function buildAliasMap(
   companyId: number
-): Promise<{ map: Map<string, string>; conflicts: AliasConflict[] }> {
+): Promise<{ map: Map<string, string>; conflicts: AliasConflict[]; names: Map<string, string> }> {
   const [aliases, allItems] = await Promise.all([
     db
       .select({
@@ -45,12 +45,22 @@ export async function buildAliasMap(
       .innerJoin(stockItems, eq(stockItemCodeAliases.stockItemId, stockItems.id))
       .where(eq(stockItemCodeAliases.companyId, companyId)),
     db
-      .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
+      .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, deletedAt: stockItems.deletedAt })
       .from(stockItems)
       .where(eq(stockItems.companyId, companyId)),
   ]);
 
   const ownerByCodeLower = new Map(allItems.map((i) => [i.code.trim().toLowerCase(), i]));
+
+  // Stock-item name by upper-cased code, so a row that carries only a code
+  // (a scanned or auto-populated loaded item) can still be shown by name.
+  // A live item wins over a deleted one with the same code.
+  const names = new Map<string, string>();
+  for (const item of allItems) {
+    const key = item.code.trim().toUpperCase();
+    if (!item.name?.trim()) continue;
+    if (!names.has(key) || !item.deletedAt) names.set(key, item.name.trim());
+  }
 
   const map = new Map<string, string>();
   const conflicts: AliasConflict[] = [];
@@ -69,7 +79,7 @@ export async function buildAliasMap(
     }
     map.set(aliasLower, a.primaryCode);
   }
-  return { map, conflicts };
+  return { map, conflicts, names };
 }
 
 export function resolveBarcode(bc: string, aliasMap: Map<string, string>): string {
