@@ -165,7 +165,7 @@ export function ItemsTable({
     <>
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="bg-muted">
             <TableRow>
               <TableHead>Item Name</TableHead>
