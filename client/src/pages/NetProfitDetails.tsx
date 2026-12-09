@@ -1,3 +1,4 @@
+import { ErpInventoryReconciliation } from "./netprofitdetails/ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { ErpNetPositionSalesProfit } from "./netprofitdetails/ErpNetPositionSalesProfit";
@@ -198,6 +199,10 @@ export default function NetProfitDetails() {
           orderActions={orderActions}
         />
       </div>
+
+      {selectedCompany?.companyType === "erp" && roleReady && (
+        <ErpInventoryReconciliation key={selectedCompany.id} companyId={selectedCompany.id} day={toDate} />
+      )}
 
       {selectedCompany?.id != null && (
         <ErpCustomNetPositionView
