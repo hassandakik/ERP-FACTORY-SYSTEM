@@ -1,7 +1,7 @@
 // Extracted from ./netPositionLedgerBalances.ts
 import { netPositionRecordedThrough } from "../../../services/factory/netPositionAsOf";
 import { db } from "../../../db";
-import { sql } from "drizzle-orm";
+import { latestQuotePerCurrency } from "../../../services/fx/exchangeRateService";
 import { toMoney } from "../../../lib/money";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import type { loadFactoryNetPositionEmployees } from "../../../services/factory/netPositionEmployees";
@@ -23,23 +23,20 @@ export async function loadNetPositionConfigFx({
   asOfContext: FactoryNetPositionAsOf;
 }) {
   // Load user-configured display FX rates (set in Settings → FX Rates)
-  const fxRateRows = await db.execute(sql`
-        SELECT DISTINCT ON (currency_code) currency_code, rate_to_usd
-        FROM factory_fx_rates
-        WHERE company_id = ${companyId} AND source = 'manual' AND effective_date <= ${asOf}::date
-          ${
-            asOfContext.isHistorical
-              ? sql`AND ${netPositionRecordedThrough(sql`created_at`, asOfContext, "utc-naive-timestamp")}`
-              : sql``
-          }
-        ORDER BY currency_code, effective_date DESC, created_at DESC, id DESC
-      `);
+  // (USD per unit), the latest manual rate per currency from the one rate store (audit 4.5).
+  const fxQuotes = await latestQuotePerCurrency(db, {
+    companyId,
+    store: "factory",
+    sources: ["manual"],
+    onOrBefore: asOf,
+    createdAtFilter: asOfContext.isHistorical
+      ? (createdAt) => netPositionRecordedThrough(createdAt, asOfContext, "utc-naive-timestamp")
+      : undefined,
+  });
   const configFxRates: Record<string, number> = {};
-  for (const row of fxRateRows.rows) {
-    const currency = String(row.currency_code ?? "")
-      .trim()
-      .toUpperCase();
-    if (currency) configFxRates[currency] = toMoney(row.rate_to_usd as string).toNumber();
+  for (const quote of fxQuotes) {
+    const currency = quote.quotedCurrency.trim();
+    if (currency) configFxRates[currency] = toMoney(quote.storedRate).toNumber();
   }
   // Only use manually configured rates — no hardcoded fallbacks
   const getConfigFx = (cc: string): number => {

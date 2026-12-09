@@ -29,6 +29,7 @@ import { blockErpTesterSettings, blockViewOnlyWrites, blockUnverifiedCreateOnlyW
 import { permissionResponseObserver } from "./middleware/permissionResponseObserver";
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
 import { pool } from "./db";
+import { startCompanyFxRateCacheRelay } from "./services/accounting/invalidateCompanyFxRateCaches";
 import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
 import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
@@ -230,6 +231,8 @@ let startupDataReady = false;
   server.headersTimeout = 66_000;
   // Broadcasts reach the sockets of every instance through LISTEN/NOTIFY.
   setupWS(server, sessionMiddleware, { relayPool: pool });
+  // Explicit cache clears (a company rate save) reach every instance too (audit 4.8).
+  startCompanyFxRateCacheRelay(pool);
   // Valid websocket upgrades are handled by the upgrade path. Plain HTTP GET
   // requests to /ws should fail explicitly instead of falling through to the SPA.
   registerWebSocketHttpFallback(app);

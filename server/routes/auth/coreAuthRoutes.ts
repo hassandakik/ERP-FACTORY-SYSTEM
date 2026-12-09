@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { logAudit, verifyPassword } from "../_helpers";
 import { verifyLoginPassword } from "../helpers/passwordHelpers";
 import { clientAddress, clientAddressRateLimitKey } from "../../security/clientAddress";
+import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
 import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
@@ -55,6 +56,9 @@ const loginRateLimiter = rateLimit({
   // The address Express resolves under `trust proxy`, not the client-written
   // left-most X-Forwarded-For entry, which let a client choose its own bucket.
   keyGenerator: clientAddressRateLimitKey,
+  // One budget across app instances (audit 4.8); a store outage lets the request through.
+  store: sharedRateLimitStore("login"),
+  passOnStoreError: true,
   handler: (_req, res) => res.status(429).json({ message: "Too many login attempts. Please try again later." }),
 });
 

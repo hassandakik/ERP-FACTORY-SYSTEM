@@ -1,6 +1,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
 
+import { sharedRateLimitStore } from "../security/postgresRateLimitStore";
+
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 function privilegedError(message: string, code: string, details: Record<string, unknown> = {}) {
@@ -13,6 +15,9 @@ function privilegedRateLimit(max: number, code: string, message: string): Reques
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    // One budget across app instances (audit 4.8).
+    store: sharedRateLimitStore(`privileged:${code}`),
+    passOnStoreError: true,
     handler: (_req: Request, res: Response) => {
       return res.status(429).json(privilegedError(message, code));
     },
@@ -47,6 +52,8 @@ export const privilegedMutationRateLimit = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
+  store: sharedRateLimitStore("privileged:PRIVILEGED_MUTATION_RATE_LIMITED"),
+  passOnStoreError: true,
   handler: (_req: Request, res: Response) => {
     return res
       .status(429)

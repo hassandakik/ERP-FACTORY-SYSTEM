@@ -4620,6 +4620,9 @@ column	public.purchase_orders.status	{"type":"text","notNull":true,"default":"'O
 column	public.purchase_orders.supplier_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.purchase_orders.surcharge	{"type":"numeric(20,2)","notNull":false,"default":"'0'::numeric","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.purchase_orders.voucher_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.rate_limit_counters.hits	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.rate_limit_counters.key	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.rate_limit_counters.reset_at	{"type":"timestamp with time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.recurring_journals.active	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.recurring_journals.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.recurring_journals.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -5168,6 +5171,12 @@ column	public.scheduled_whatsapp_occurrences.scheduled_local_date	{"type":"date"
 column	public.scheduled_whatsapp_occurrences.scheduled_local_hour	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.scheduled_whatsapp_occurrences.status	{"type":"text","notNull":true,"default":"'claimed'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.scheduled_whatsapp_occurrences.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.acquired_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.holder	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.job_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.last_slot	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.lease_until	{"type":"timestamp with time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.scheduler_job_leases.released_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.session.expire	{"type":"timestamp(6) without time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.session.sess	{"type":"json","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.session.sid	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7779,6 +7788,7 @@ constraint	public.purchase_orders.purchase_orders_pkey	{"type":"p","def":"PRIMAR
 constraint	public.purchase_orders.purchase_orders_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.purchase_orders.purchase_orders_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.purchase_orders.purchase_orders_zmw_historical_rate_ck	{"type":"c","def":"CHECK (upper(currency) <> 'ZMW'::text OR historical_exchange_rate > 0::numeric AND historical_rate_date IS NOT NULL AND native_line_count > 0 AND native_items_total IS NOT NULL AND native_freight IS NOT NULL AND native_surcharge IS NOT NULL AND native_fumigation IS NOT NULL AND native_document_charges IS NOT NULL AND native_discount IS NOT NULL AND native_other_charges IS NOT NULL)","validated":true}
+constraint	public.rate_limit_counters.rate_limit_counters_pkey	{"type":"p","def":"PRIMARY KEY (key)","validated":true}
 constraint	public.recurring_journals.recurring_journals_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.recurring_journals.recurring_journals_created_by_user_id_fkey	{"type":"f","def":"FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL","validated":true}
 constraint	public.recurring_journals.recurring_journals_last_generated_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (last_generated_voucher_id) REFERENCES vouchers(id) ON DELETE SET NULL","validated":true}
@@ -8017,6 +8027,7 @@ constraint	public.scheduled_whatsapp_occurrences.scheduled_whatsapp_occurrences_
 constraint	public.scheduled_whatsapp_occurrences.scheduled_whatsapp_occurrences_key_unique	{"type":"u","def":"UNIQUE (occurrence_key)","validated":true}
 constraint	public.scheduled_whatsapp_occurrences.scheduled_whatsapp_occurrences_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.scheduled_whatsapp_occurrences.scheduled_whatsapp_occurrences_status_check	{"type":"c","def":"CHECK (status = ANY (ARRAY['claimed'::text, 'delivering'::text, 'partial'::text, 'failed'::text, 'sent'::text]))","validated":true}
+constraint	public.scheduler_job_leases.scheduler_job_leases_pkey	{"type":"p","def":"PRIMARY KEY (job_name)","validated":true}
 constraint	public.session.session_pkey	{"type":"p","def":"PRIMARY KEY (sid)","validated":true}
 constraint	public.snapshot_pinned_accounts.snapshot_pinned_accounts_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.snapshot_pinned_accounts.snapshot_pinned_accounts_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9704,6 +9715,8 @@ index	public.property_units_pkey	{"table":"public.property_units","def":"CREATE 
 index	public.purchase_orders_company_idx	{"table":"public.purchase_orders","def":"CREATE INDEX purchase_orders_company_idx ON public.purchase_orders USING btree (company_id)","valid":true,"constraint":false}
 index	public.purchase_orders_container_id_idx	{"table":"public.purchase_orders","def":"CREATE INDEX purchase_orders_container_id_idx ON public.purchase_orders USING btree (container_id)","valid":true,"constraint":false}
 index	public.purchase_orders_pkey	{"table":"public.purchase_orders","def":"CREATE UNIQUE INDEX purchase_orders_pkey ON public.purchase_orders USING btree (id)","valid":true,"constraint":true}
+index	public.rate_limit_counters_pkey	{"table":"public.rate_limit_counters","def":"CREATE UNIQUE INDEX rate_limit_counters_pkey ON public.rate_limit_counters USING btree (key)","valid":true,"constraint":true}
+index	public.rate_limit_counters_reset_at_idx	{"table":"public.rate_limit_counters","def":"CREATE INDEX rate_limit_counters_reset_at_idx ON public.rate_limit_counters USING btree (reset_at)","valid":true,"constraint":false}
 index	public.recurring_journals_company_idx	{"table":"public.recurring_journals","def":"CREATE INDEX recurring_journals_company_idx ON public.recurring_journals USING btree (company_id)","valid":true,"constraint":false}
 index	public.recurring_journals_company_source_unique	{"table":"public.recurring_journals","def":"CREATE UNIQUE INDEX recurring_journals_company_source_unique ON public.recurring_journals USING btree (company_id, source_voucher_id)","valid":true,"constraint":false}
 index	public.recurring_journals_due_idx	{"table":"public.recurring_journals","def":"CREATE INDEX recurring_journals_due_idx ON public.recurring_journals USING btree (active, next_run_date)","valid":true,"constraint":false}
@@ -9871,6 +9884,7 @@ index	public.scheduled_whatsapp_occurrences_key_unique	{"table":"public.schedule
 index	public.scheduled_whatsapp_occurrences_pkey	{"table":"public.scheduled_whatsapp_occurrences","def":"CREATE UNIQUE INDEX scheduled_whatsapp_occurrences_pkey ON public.scheduled_whatsapp_occurrences USING btree (id)","valid":true,"constraint":true}
 index	public.scheduled_whatsapp_occurrences_recipient_idx	{"table":"public.scheduled_whatsapp_occurrences","def":"CREATE INDEX scheduled_whatsapp_occurrences_recipient_idx ON public.scheduled_whatsapp_occurrences USING btree (job_type, company_id, recipient_key, created_at DESC)","valid":true,"constraint":false}
 index	public.scheduled_whatsapp_occurrences_retry_idx	{"table":"public.scheduled_whatsapp_occurrences","def":"CREATE INDEX scheduled_whatsapp_occurrences_retry_idx ON public.scheduled_whatsapp_occurrences USING btree (job_type, status, created_at DESC)","valid":true,"constraint":false}
+index	public.scheduler_job_leases_pkey	{"table":"public.scheduler_job_leases","def":"CREATE UNIQUE INDEX scheduler_job_leases_pkey ON public.scheduler_job_leases USING btree (job_name)","valid":true,"constraint":true}
 index	public.session_pkey	{"table":"public.session","def":"CREATE UNIQUE INDEX session_pkey ON public.session USING btree (sid)","valid":true,"constraint":true}
 index	public.smetric_template_idx	{"table":"public.status_metrics","def":"CREATE INDEX smetric_template_idx ON public.status_metrics USING btree (template_id)","valid":true,"constraint":false}
 index	public.smvalue_run_idx	{"table":"public.status_metric_values","def":"CREATE INDEX smvalue_run_idx ON public.status_metric_values USING btree (run_id)","valid":true,"constraint":false}
@@ -11382,6 +11396,7 @@ table	public.property_payments	{"kind":"r","unlogged":false,"rls":true,"forceRls
 table	public.property_unit_documents	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
 table	public.property_units	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.purchase_orders	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.rate_limit_counters	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.recurring_journals	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.reference_sequences	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.rental_auto_transfer_configs	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
@@ -11429,6 +11444,7 @@ table	public.salary_advances	{"kind":"r","unlogged":false,"rls":true,"forceRls":
 table	public.sales_items	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.scheduled_whatsapp_attachments	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.scheduled_whatsapp_occurrences	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.scheduler_job_leases	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.session	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.snapshot_pinned_accounts	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.sp_audit_events	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
@@ -11836,3 +11852,4 @@ trigger	public.vouchers.vouchers_balance_guard	{"table":"public.vouchers","def":
 trigger	public.vouchers.vouchers_balance_guard_history_marker	{"table":"public.vouchers","def":"CREATE TRIGGER vouchers_balance_guard_history_marker BEFORE INSERT OR UPDATE OF balance_guard_exempt_history, posted_by_engine ON public.vouchers FOR EACH ROW EXECUTE FUNCTION erp_vouchers_history_marker_guard()","enabled":"O"}
 trigger	public.vouchers.vouchers_closed_period_guard	{"table":"public.vouchers","def":"CREATE TRIGGER vouchers_closed_period_guard BEFORE INSERT OR DELETE OR UPDATE ON public.vouchers FOR EACH ROW EXECUTE FUNCTION erp_vouchers_closed_period_guard()","enabled":"O"}
 trigger	public.vouchers.vouchers_sync_entry_company_id	{"table":"public.vouchers","def":"CREATE TRIGGER vouchers_sync_entry_company_id AFTER UPDATE OF company_id ON public.vouchers FOR EACH ROW EXECUTE FUNCTION erp_sync_voucher_entry_company_from_voucher()","enabled":"O"}
+view	public.fx_rate_quotes	{"materialized":false,"def":" SELECT 'company'::text AS store,\n    er.id AS rate_id,\n    er.company_id,\n        CASE\n            WHEN upper(er.from_currency::text) = 'USD'::text THEN\n            CASE\n                WHEN upper(er.to_currency::text) = 'XOF'::text THEN 'CFA'::text\n                ELSE upper(er.to_currency::text)\n            END\n            ELSE\n            CASE\n                WHEN upper(er.from_currency::text) = 'XOF'::text THEN 'CFA'::text\n                ELSE upper(er.from_currency::text)\n            END\n        END AS currency,\n        CASE\n            WHEN upper(er.from_currency::text) = 'USD'::text THEN upper(er.to_currency::text)\n            ELSE upper(er.from_currency::text)\n        END AS quoted_currency,\n        CASE\n            WHEN upper(er.from_currency::text) = 'USD'::text THEN 'UNITS_PER_USD'::text\n            ELSE 'USD_PER_UNIT'::text\n        END AS direction,\n    er.rate::numeric AS stored_rate,\n    er.effective_date,\n    'company'::text AS source,\n    er.created_at\n   FROM exchange_rates er\n  WHERE upper(er.from_currency::text) = 'USD'::text OR upper(er.to_currency::text) = 'USD'::text\nUNION ALL\n SELECT 'factory'::text AS store,\n    fx.id AS rate_id,\n    fx.company_id,\n    upper(fx.currency_code::text) AS currency,\n    upper(fx.currency_code::text) AS quoted_currency,\n    'USD_PER_UNIT'::text AS direction,\n    fx.rate_to_usd::numeric AS stored_rate,\n    fx.effective_date,\n    fx.source::text AS source,\n    fx.created_at\n   FROM factory_fx_rates fx;"}

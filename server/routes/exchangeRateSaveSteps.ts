@@ -3,7 +3,7 @@ import type { Request } from "express";
 import { notifyErpCommitted } from "../lib/erpLifecycleNotifications";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { postFxRevaluation, type FxRevaluationResult } from "../services/accounting/fxRevaluationPosting";
-import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
+import { invalidateCompanyFxRateCachesEverywhere } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { logger } from "../lib/logger";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
@@ -85,7 +85,7 @@ export async function revalueAfterRateSave(
       reason: `Exchange rate saved: 1 ${fromCurrency} = ${parsed.data.rate} ${toCurrency} from ${parsed.data.effectiveDate}`,
     });
     if (fxRevaluation.status === "posted") {
-      invalidateCompanyFxRateCaches(companyId);
+      invalidateCompanyFxRateCachesEverywhere(companyId);
       notifyErpCommitted(
         "ERP_FX_REVALUATION_POSTED",
         companyId,
