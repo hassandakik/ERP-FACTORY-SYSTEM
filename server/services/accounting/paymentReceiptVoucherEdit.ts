@@ -78,6 +78,8 @@ export async function applyPaymentReceiptEditTx(
     body: PaymentReceiptEditBody;
     plan: PaymentReceiptEditPlan;
     actor: { userId: string | undefined; username: string | undefined };
+    /** The version the editor loaded (voucherEditVersion.ts); omitted by replays. */
+    versionCheck?: { expectedVersion: string | undefined; route: string };
   }
 ) {
   const { companyId, voucherId, plan, actor } = input;
@@ -116,6 +118,7 @@ export async function applyPaymentReceiptEditTx(
     companyId: existingVoucher.companyId,
     newVoucherDate: voucherDate,
     newEffectiveDate: effectiveDate || null,
+    versionCheck: input.versionCheck,
   });
 
   // Recheck the immutable FX header under the write transaction; a

@@ -19,10 +19,16 @@ import type { getApiRequest } from "@/lib/factoryApi";
 import type { useToast } from "@/hooks/use-toast";
 import type { useVoucherFxWalletPayment } from "@/pages/vouchers/useVoucherFxWalletPayment";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
+import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
+import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 
 type FxWalletPayment = ReturnType<typeof useVoucherFxWalletPayment>;
 type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
-type VoucherSubmission = VoucherFormData & { intercompanyMirror?: IntercompanyVoucherMirror; localSupplierVoucher?: true };
+type VoucherSubmission = VoucherFormData & {
+  intercompanyMirror?: IntercompanyVoucherMirror;
+  localSupplierVoucher?: true;
+};
 
 export function useVoucherSaveMutation({
   activeTab,
@@ -67,6 +73,8 @@ export function useVoucherSaveMutation({
   setWaPendingPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
   discardPaymentDraft: () => void;
 }) {
+  const language = useOptionalApplicationLanguage();
+  const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   return useMutation({
     mutationFn: async (formData: VoucherSubmission) => {
       const isFxEurDraft = isWalletPayment && formData.optional;
@@ -124,7 +132,10 @@ export function useVoucherSaveMutation({
         return await res.json();
       }
       if (isEditMode) {
-        const res = await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/payment-receipt`, payload);
+        const res = await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/payment-receipt`, {
+          ...payload,
+          ...expectedVersionField(voucherIdToEdit),
+        });
         return await res.json();
       } else {
         const res = await modeApiRequest("POST", "/api/vouchers/payment-receipt", payload);
@@ -226,7 +237,9 @@ export function useVoucherSaveMutation({
       if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
       toast({
         title: "Save failed",
-        description: error.message || `Failed to ${voucherIdToEdit ? "update" : "create"} voucher`,
+        description: isStaleDocumentError(error)
+          ? staleEditText
+          : error.message || `Failed to ${voucherIdToEdit ? "update" : "create"} voucher`,
         variant: "destructive",
       });
     },

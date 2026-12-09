@@ -10,6 +10,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
+import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
 import { syncEmployeeBalancesFromEntries } from "../_helpers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -34,7 +35,7 @@ import { validateJournalVoucherEdit } from "./validateJournalVoucherEdit";
 const updateJournalInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: z.strictObject(journalBodyFields),
+  body: z.strictObject({ ...journalBodyFields, expectedVersion: z.string().optional() }),
 } satisfies RequestSchemas;
 
 export function registerVoucherJournalRoutes(app: Express) {
@@ -111,6 +112,10 @@ function registerVoucherJournalEditRoutes(app: Express) {
             companyId: existingVoucher.companyId,
             newVoucherDate: voucherDate,
             newEffectiveDate: effectiveDate || null,
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/vouchers/:id/journal",
+            },
           });
 
           // Recheck the immutable FX header under the write transaction; a
@@ -232,7 +237,9 @@ function registerVoucherJournalEditRoutes(app: Express) {
             companyId: req.session.currentCompanyId!,
             voucherType: "Journal",
             voucherDate,
-            preferred: mainAccountIdPatch ? { accountId: mainAccountIdPatch, accountType: mainAccountTypePatch || "ledger" } : undefined,
+            preferred: mainAccountIdPatch
+              ? { accountId: mainAccountIdPatch, accountType: mainAccountTypePatch || "ledger" }
+              : undefined,
             entries,
           });
         } catch (waErr: unknown) {

@@ -16,6 +16,7 @@ const SAVED = {
   description: "Office rent",
   optional: false,
   effectiveDate: null,
+  editVersion: "version-55-loaded",
   entries: [
     { ledgerAccountId: RENT.id, debitAmount: "75.00", creditAmount: "0", narration: "November" },
     { bankAccountId: BANK.id, debitAmount: "0", creditAmount: "75.00", narration: "" },
@@ -68,6 +69,21 @@ describe("Editing a journal", () => {
     });
     expect(page.sent("POST", "/api/vouchers/journal")).toEqual([]);
     expect(await screen.findByText("Journal voucher updated successfully")).toBeInTheDocument();
+  });
+
+  it("sends the version it loaded and explains a save refused as stale", async () => {
+    const stale = { code: "STALE_DOCUMENT", message: "Someone else saved this document after you opened it." };
+    const page = openSaved({ api: (api) => api.patch("/api/vouchers/:id/journal", respond(409, stale)) });
+    await loaded();
+    await page.user.click(screen.getByTestId("button-save-journal-voucher"));
+
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/55/journal")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/55/journal")[0]).toMatchObject({ expectedVersion: "version-55-loaded" });
+    expect(
+      await screen.findByText(
+        "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again."
+      )
+    ).toBeInTheDocument();
   });
 
   it("does not let a Create Only user change a saved journal", async () => {
