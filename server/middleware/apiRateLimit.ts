@@ -1,7 +1,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { type Store } from "express-rate-limit";
 
 import { clientAddressRateLimitKey } from "../security/clientAddress";
+import { sharedRateLimitStore } from "../security/postgresRateLimitStore";
 
 /**
  * Global API rate limiter — the baseline flood/abuse guard for every /api/*
@@ -61,7 +62,7 @@ function tooManyRequests(_req: Request, res: Response): void {
   });
 }
 
-function buildLimiter(max: number): RequestHandler {
+function buildLimiter(max: number, store?: Store): RequestHandler {
   return rateLimit({
     windowMs: WINDOW_MS,
     max,
@@ -70,6 +71,7 @@ function buildLimiter(max: number): RequestHandler {
     keyGenerator: clientKey,
     skip: isExempt,
     handler: tooManyRequests,
+    ...(store ? { store, passOnStoreError: true } : {}),
   });
 }
 
@@ -78,7 +80,10 @@ function buildLimiter(max: number): RequestHandler {
 const CRITICAL_AUTHED_READS = new Set(["/api/auth/me", "/api/my-erp-pages", "/api/factory/my-access"]);
 
 const authedReadLimiter = buildLimiter(AUTHED_MAX);
-const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX);
+// The write budget is one budget across app instances (audit 4.8). The read,
+// access and anonymous lanes stay per process: they are flood guards on hot
+// paths, where a database write per request would cost more than it protects.
+const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX, sharedRateLimitStore("api-write"));
 const authedAccessLimiter = buildLimiter(AUTHED_ACCESS_MAX);
 const anonLimiter = buildLimiter(ANON_MAX);
 
