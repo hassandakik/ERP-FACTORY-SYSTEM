@@ -101,7 +101,7 @@ export function FactorySettingsAdminToolsCardSection({
           <input
             ref={baleFileInputRef}
             type="file"
-            accept=".xlsx,.xls,.csv"
+            accept=".xlsx,.csv"
             onChange={(event) => {
               setBaleImportFile(event.target.files?.[0] || null);
               setBaleImportResult(null);

@@ -197,7 +197,7 @@ export function BalesHistorySection({
       <input
         ref={namesFileRef}
         type="file"
-        accept=".xlsx"
+        accept=".xlsx,.csv"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];

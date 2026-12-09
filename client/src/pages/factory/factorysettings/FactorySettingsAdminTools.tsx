@@ -191,7 +191,7 @@ export function FactorySettingsAdminTools(props: Props) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.csv"
               onChange={(event) => {
                 setExcelFile(event.target.files?.[0] || null);
                 setExcelResult(null);

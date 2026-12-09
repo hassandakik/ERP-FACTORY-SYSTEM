@@ -3,8 +3,9 @@ import { db } from "../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { runTool, TOOL_REGISTRY, TOOL_REGISTRY_MAP } from "../aiAgentTools";
-import { GoogleGenAI } from "@google/genai";
-import OpenAI from "openai";
+import { callAIWithFallback, getSelectedAIProvider, type VendorCallDeps } from "../chat/aiProviders";
+import type { ChatAccess } from "../chat/chatAccess";
+import { redactCostFields } from "../chat/chatRedaction";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface PlanStep {
@@ -60,48 +61,35 @@ Required output format:
   ]
 }`;
 
-export async function generateTaskPlan(instruction: string): Promise<TaskPlan> {
+/** The model's reply as a plan object, tolerating code fences or text around the JSON. */
+function parsePlanReply(reply: string): RawTaskPlan | null {
+  const text = reply.replace(/```json\n?|\n?```/g, "").trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(text.slice(start, end + 1)) as RawTaskPlan;
+    return parsed.taskType && Array.isArray(parsed.steps) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Plans go through the chat's shared vendor caller, so the provider setting,
+ * fallback order and vendor payload redaction (secrets removed, contact
+ * details masked) are the same as for the chat assistant.
+ */
+export async function generateTaskPlan(instruction: string, vendor: VendorCallDeps = {}): Promise<TaskPlan> {
   const userPrompt = `User instruction: "${instruction}"`;
 
-  // Try Gemini first
-  if (process.env.GEMINI_API_KEY) {
-    try {
-      const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const resp = await genAI.models.generateContent({
-        model: "gemini-2.0-flash",
-        contents: [{ role: "user", parts: [{ text: `${PLAN_SYSTEM_PROMPT}\n\n${userPrompt}` }] }],
-        config: { temperature: 0.15, responseMimeType: "application/json" },
-      });
-      const text = (resp.text ?? "").replace(/```json\n?|\n?```/g, "").trim();
-      const parsed = JSON.parse(text);
-      if (parsed.taskType && Array.isArray(parsed.steps)) {
-        return normalise(parsed);
-      }
-    } catch {
-      // fall through
-    }
-  }
-
-  // Try OpenAI
-  if (process.env.OPENAI_API_KEY) {
-    try {
-      const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-      const resp = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: PLAN_SYSTEM_PROMPT },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.15,
-      });
-      const parsed = JSON.parse(resp.choices[0]?.message?.content ?? "{}");
-      if (parsed.taskType && Array.isArray(parsed.steps)) {
-        return normalise(parsed);
-      }
-    } catch {
-      // fall through
-    }
+  try {
+    const provider = await getSelectedAIProvider();
+    const { response } = await callAIWithFallback(provider, PLAN_SYSTEM_PROMPT, [], userPrompt, vendor);
+    const parsed = parsePlanReply(response);
+    if (parsed) return normalise(parsed);
+  } catch {
+    // No provider configured or every provider failed: use the fallback plan.
   }
 
   // Fallback: no AI key or parse failed
@@ -157,6 +145,22 @@ function normalise(raw: RawTaskPlan): TaskPlan {
   };
 }
 
+/**
+ * A stored plan as the viewer may see it: step results saved while a user with
+ * cost visibility ran the task lose their cost figures for a viewer without it.
+ */
+export function planForViewer<T>(plan: T, access: ChatAccess): T {
+  if (access.showCosts || !plan || typeof plan !== "object") return plan;
+  const steps = (plan as { steps?: unknown }).steps;
+  if (!Array.isArray(steps)) return plan;
+  return {
+    ...plan,
+    steps: steps.map((step: PlanStep) =>
+      step.result === undefined ? step : { ...step, result: redactCostFields(step.result) }
+    ),
+  };
+}
+
 // ── Ownership guard ───────────────────────────────────────────────────────────
 export async function assertTaskOwner(taskId: number, companyId: number) {
   const [task] = await db
@@ -176,12 +180,13 @@ export async function executeStep(
   step: PlanStep,
   companyId: number,
   userId: string,
-  taskId: number
+  taskId: number,
+  access: ChatAccess
 ): Promise<{ step: PlanStep; approvalId?: number }> {
   step.status = "running";
   step.startedAt = new Date().toISOString();
 
-  const result = await runTool(companyId, userId, step.tool, step.params);
+  const result = await runTool(companyId, userId, step.tool, step.params, access);
 
   if (!result.ok) {
     step.status = "failed";

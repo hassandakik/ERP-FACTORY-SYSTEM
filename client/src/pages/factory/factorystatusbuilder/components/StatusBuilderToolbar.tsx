@@ -56,7 +56,7 @@ export function StatusBuilderToolbar({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xlsx,.xls"
+        accept=".xlsx,.csv"
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];

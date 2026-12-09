@@ -65,7 +65,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
         const companyId = req.session.currentCompanyId!;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
+        const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
 
         await db.delete(statusBuilderSheets).where(eq(statusBuilderSheets.companyId, companyId));
 

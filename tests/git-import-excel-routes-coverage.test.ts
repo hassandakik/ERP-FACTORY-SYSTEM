@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import XLSX from "xlsx-js-style";
 import request from "supertest";
 import { pool } from "../server/db";
+import { LEGACY_XLS_MESSAGE } from "../server/lib/uploadedWorkbook";
 import { importUndoStore } from "../server/routes/git/_helpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { signInAdmin, signInRole, type Agent } from "./helpers/routeCoverageSession";
@@ -93,11 +94,20 @@ describe("access and upload refusals", () => {
     expect((await upload(manager, book)).status).toBe(403);
   });
 
-  it("refuses a missing file, a non-Excel file and an unreadable workbook", async () => {
+  it("refuses a missing file, a non-spreadsheet file, a legacy .xls and an unreadable workbook", async () => {
     const none = await admin.post(URL);
     expect([none.status, none.body.message]).toEqual([400, "No file uploaded"]);
-    const text = await upload(admin, Buffer.from("a,b"), "git.csv", "text/csv");
-    expect([text.status, text.body.message]).toEqual([400, "Only Excel files (.xlsx, .xls) are allowed"]);
+    const text = await upload(admin, Buffer.from("a,b"), "git.txt", "text/plain");
+    expect([text.status, text.body.message]).toEqual([
+      400,
+      "Only Excel workbooks (.xlsx) or CSV files (.csv) are allowed",
+    ]);
+    const ole = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(64)]);
+    const xls = await upload(admin, ole, "git.xls", "application/vnd.ms-excel");
+    expect([xls.status, xls.body.message]).toEqual([400, LEGACY_XLS_MESSAGE]);
+    // A legacy workbook renamed to .csv is still refused by its content.
+    const renamed = await upload(admin, ole, "git.csv", "text/csv");
+    expect([renamed.status, renamed.body.message]).toEqual([400, LEGACY_XLS_MESSAGE]);
     const corrupt = await upload(admin, Buffer.concat([Buffer.from("PK\u0003\u0004"), Buffer.alloc(64, 7)]));
     expect([corrupt.status, corrupt.body.message]).toEqual([400, "The .xlsx file is damaged."]);
     expect((await row(OWN)).status).toBe("OTW");
@@ -266,5 +276,25 @@ describe("row handling", () => {
     );
     expect(res.body).toMatchObject({ updated: 1 });
     expect((await row(OWN2)).doc_received).toBe(true);
+  });
+
+  it("imports a CSV saved by Excel on Windows (BOM, .xls content type, quoted commas, UTF-8 text)", async () => {
+    const number = `GC${tag}`;
+    await container(ctx.companyId, number);
+    const csv =
+      "\uFEFFContainer No,Status,Agent,Tracking Location,ETA,Duty Fee,Docs Received\r\n" +
+      `${number},At Port,وكيل الميناء,"Dar es Salaam, Berth 4",2026-03-04,"1,250.50",yes\r\n` +
+      ",,,,,,\r\n";
+    const res = await upload(admin, Buffer.from(csv, "utf8"), "git.csv", "application/vnd.ms-excel");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ updated: 1, skipped: 0, notFound: 0, errors: [] });
+    expect(await row(number)).toMatchObject({
+      status: "At Port",
+      agent: "وكيل الميناء",
+      tracking_location: "Dar es Salaam, Berth 4",
+      eta: "2026-03-04",
+      duty_fee: "1250.50",
+      doc_received: true,
+    });
   });
 });

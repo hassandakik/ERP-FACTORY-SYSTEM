@@ -62,7 +62,7 @@ function registerBaleExcelImportRoute(app: Express) {
           return res.status(400).json({ message: "Location not found" });
         }
 
-        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
         const sheetName = workbook.SheetNames[0];
         const rows = sheetRowsAsObjects(workbook.sheets.get(sheetName));
 

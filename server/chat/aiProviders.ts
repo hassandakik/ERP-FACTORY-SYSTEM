@@ -13,7 +13,7 @@ import OpenAI from "openai";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { buildVendorPayload } from "./chatRedaction";
+import { buildVendorPayload, type VendorPayload } from "./chatRedaction";
 
 // AI Provider types
 export type AIProvider = "gemini" | "chatgpt" | "grok";
@@ -164,14 +164,35 @@ async function callGrok(
   return response.choices[0]?.message?.content || "I couldn't generate a response.";
 }
 
+export type VendorCall = (provider: AIProvider, payload: VendorPayload) => Promise<string>;
+
+/** Test seam: which providers count as configured and how one is called. Defaults to the real clients. */
+export interface VendorCallDeps {
+  available?: AIProvider[];
+  call?: VendorCall;
+}
+
+const callVendor: VendorCall = (provider, payload) => {
+  switch (provider) {
+    case "gemini":
+      return callGemini(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
+    case "chatgpt":
+      return callChatGPT(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
+    case "grok":
+      return callGrok(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
+  }
+};
+
 // Call AI with fallback to other providers
 export async function callAIWithFallback(
   provider: AIProvider,
   systemPrompt: string,
   conversationHistory: { role: string; content: string }[],
-  userMessage: string
+  userMessage: string,
+  deps: VendorCallDeps = {}
 ): Promise<{ response: string; usedProvider: AIProvider }> {
-  const available = getAvailableProviders();
+  const available = deps.available ?? getAvailableProviders();
+  const call = deps.call ?? callVendor;
   // Every vendor call goes through here: secrets are removed and contact details masked first.
   const payload = buildVendorPayload({ systemPrompt, conversationHistory, userMessage });
 
@@ -185,22 +206,7 @@ export async function callAIWithFallback(
 
     try {
       logger.info(`[ChatService] Trying ${currentProvider}...`);
-      let response: string;
-
-      switch (currentProvider) {
-        case "gemini":
-          response = await callGemini(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
-          break;
-        case "chatgpt":
-          response = await callChatGPT(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
-          break;
-        case "grok":
-          response = await callGrok(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
-          break;
-        default:
-          continue;
-      }
-
+      const response = await call(currentProvider, payload);
       logger.info(`[ChatService] Successfully used ${currentProvider}`);
       return { response, usedProvider: currentProvider };
     } catch (error: unknown) {

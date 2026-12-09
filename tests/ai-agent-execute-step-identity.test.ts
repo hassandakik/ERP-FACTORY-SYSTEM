@@ -21,6 +21,8 @@ vi.mock("../server/db", () => ({
 
 import { executeStep } from "../server/routes/aiAgentRoutesGenerateTaskPlan";
 
+const ACCESS = { role: "Admin", erpData: true, showCosts: true, codeAgent: false };
+
 const freshStep = () =>
   ({ id: "s1", name: "Step", tool: "lookup", params: {}, status: "pending" }) as unknown as Parameters<
     typeof executeStep
@@ -34,7 +36,7 @@ describe("AI agent executeStep step identity", () => {
   it("returns the same step object when the tool fails", async () => {
     h.runTool.mockResolvedValue({ ok: false, error: "boom" });
     const step = freshStep();
-    const result = await executeStep(step, 1, "u1", 9);
+    const result = await executeStep(step, 1, "u1", 9, ACCESS);
     expect(result.step).toBe(step);
     expect(step.status).toBe("failed");
   });
@@ -42,7 +44,7 @@ describe("AI agent executeStep step identity", () => {
   it("returns the same step object when approval is required", async () => {
     h.runTool.mockResolvedValue({ ok: true, requiresApproval: true, data: { x: 1 } });
     const step = freshStep();
-    const result = await executeStep(step, 1, "u1", 9);
+    const result = await executeStep(step, 1, "u1", 9, ACCESS);
     expect(result.step).toBe(step);
     expect(result.approvalId).toBe(77);
     expect(step.status).toBe("waiting_approval");
@@ -51,7 +53,7 @@ describe("AI agent executeStep step identity", () => {
   it("returns the same step object when the tool completes", async () => {
     h.runTool.mockResolvedValue({ ok: true, data: { y: 2 } });
     const step = freshStep();
-    const result = await executeStep(step, 1, "u1", 9);
+    const result = await executeStep(step, 1, "u1", 9, ACCESS);
     expect(result.step).toBe(step);
     expect(step.status).toBe("completed");
   });

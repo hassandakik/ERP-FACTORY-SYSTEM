@@ -107,7 +107,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       if (!companyId) return;
       if (!req.file) return res.status(400).json({ message: "No Excel file uploaded" });
       try {
-        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
         const sheet = workbook.sheets.get(
           workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0]
         );
