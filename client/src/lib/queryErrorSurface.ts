@@ -40,7 +40,7 @@ export function installQueryErrorReadTracking(): void {
   };
 }
 
-type AnyQuery = Pick<Query, "meta" | "observers" | "state" | "queryHash">;
+export type AnyQuery = Pick<Query<unknown, unknown>, "meta" | "observers" | "state" | "queryHash">;
 
 function queryHasLocalErrorUi(query: AnyQuery): boolean {
   return query.observers.some((observer) => {

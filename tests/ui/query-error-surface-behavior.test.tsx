@@ -3,12 +3,12 @@
  * about the failure shows one toast; queries that render their own error UI,
  * opt out with `meta.silent`, fail with 401, or fail in the background do not.
  */
-import { QueryClientProvider, useQuery, type Query } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Toaster } from "@/components/ui/toaster";
 import { clearAllToasts } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
-import { createQueryErrorSurface, type QueryErrorNotice } from "@/lib/queryErrorSurface";
+import { createQueryErrorSurface, type AnyQuery, type QueryErrorNotice } from "@/lib/queryErrorSurface";
 import { installFakeApi, respond } from "./fakeApi";
 
 function DataOnly({ url, silent = false }: { url: string; silent?: boolean }) {
@@ -78,7 +78,7 @@ describe("createQueryErrorSurface", () => {
       meta: undefined,
       observers: [{ options: {} }],
       state: { status: "error", error, data },
-    } as unknown as Pick<Query, "meta" | "observers" | "state" | "queryHash">;
+    } as unknown as AnyQuery;
   }
 
   function harness() {
