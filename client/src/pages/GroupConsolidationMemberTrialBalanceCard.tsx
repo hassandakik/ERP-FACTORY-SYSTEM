@@ -34,7 +34,7 @@ export function GroupConsolidationMemberTrialBalanceCard({
           </label>
         </div>
         <div className="max-h-[650px] overflow-auto">
-          <Table className="w-full text-sm">
+          <Table mobileLayout="cards" className="w-full text-sm">
             <TableHeader>
               <TableRow className="border-b text-left">
                 <TableHead className="p-2">Company</TableHead>

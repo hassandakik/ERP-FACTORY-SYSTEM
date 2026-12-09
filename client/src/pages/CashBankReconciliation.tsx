@@ -9,6 +9,7 @@ import { CashBankReconciliationAccountCard } from "./CashBankReconciliationAccou
 import { CashBankReconciliationImportCard } from "./CashBankReconciliationImportCard";
 import { CashBankReconciliationStatementsCard } from "./CashBankReconciliationStatementsCard";
 import { CashBankBookEntryStatusCell } from "./CashBankBookEntryStatusCell";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function CashBankReconciliation() {
   const {
@@ -139,7 +140,7 @@ export default function CashBankReconciliation() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="max-h-[450px] overflow-auto">
-                  <table className="w-full text-xs">
+                  <MobileCardsTable className="w-full text-xs">
                     <thead>
                       <tr className="border-b text-left">
                         <th className="p-2">Date / reference</th>
@@ -197,7 +198,7 @@ export default function CashBankReconciliation() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                 </div>
                 <CashBankReconciliationSection
                   reviewCategory={reviewCategory}
@@ -227,7 +228,7 @@ export default function CashBankReconciliation() {
                   </p>
                 )}
                 <div className="max-h-[450px] overflow-auto">
-                  <table className="w-full text-xs">
+                  <MobileCardsTable className="w-full text-xs">
                     <thead>
                       <tr className="border-b text-left">
                         <th className="p-2">Voucher / date</th>
@@ -269,7 +270,7 @@ export default function CashBankReconciliation() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                 </div>
                 <Label>Matching note (optional)</Label>
                 <Input value={reason} onChange={(e) => setReason(e.target.value)} />

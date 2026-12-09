@@ -140,7 +140,7 @@ export function GroupConsolidationAccountingCardSection({
               {transfers.data.summary.truncated ? " · Latest 250 per company (truncated)" : ""}
             </p>
             <div className="max-h-[600px] overflow-auto">
-              <Table className="w-full text-sm">
+              <Table mobileLayout="cards" className="w-full text-sm">
                 <TableHeader>
                   <TableRow className="border-b text-left">
                     <TableHead className="p-2">Transfer</TableHead>

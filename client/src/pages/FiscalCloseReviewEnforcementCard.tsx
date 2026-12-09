@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FiscalCloseReviewEnforcementCard({
   changePolicy,
@@ -88,7 +89,7 @@ export function FiscalCloseReviewRecordedClosesCard({
           </p>
         )}
         <div className="max-h-[540px] overflow-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
                 <th className="p-2">Recorded</th>
@@ -112,7 +113,7 @@ export function FiscalCloseReviewRecordedClosesCard({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </CardContent>
     </Card>

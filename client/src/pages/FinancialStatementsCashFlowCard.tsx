@@ -2,6 +2,7 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Figure, number } from "./ProfessionalFinancialStatementsExportedCsv";
 import type { useProfessionalFinancialStatementsQuery } from "./useProfessionalFinancialStatementsQuery";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FinancialStatementsCashFlowCard({
   now,
@@ -70,7 +71,7 @@ export function FinancialStatementsCashFlowCard({
           {now.cashFlow.sampleTruncated ? " Showing the latest 250 only; totals include all vouchers." : ""}
         </p>
         <div className="max-h-[470px] overflow-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
                 <th className="p-2">Voucher</th>
@@ -89,7 +90,7 @@ export function FinancialStatementsCashFlowCard({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </CardContent>
     </Card>
