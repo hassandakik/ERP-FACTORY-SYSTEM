@@ -165,7 +165,7 @@ export default function FactoryStockBaleList() {
                       title="Correct weight"
                     >
                       {parseFloat(bale.weightKg).toFixed(2)}
-                      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 shrink-0" />
+                      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 touch:opacity-60 shrink-0" />
                     </button>
                   </td>
                   <td className="px-3 py-2 text-xs tabular-nums">
