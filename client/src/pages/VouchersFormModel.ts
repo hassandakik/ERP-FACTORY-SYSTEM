@@ -148,11 +148,14 @@ export function useVouchersFormModel({ posUser }: { posUser: { posUser: Vouchers
     enabled: !voucherIdToEdit && (activeTab === "payment" || activeTab === "receipt"),
   });
 
-  const allFormValues = form.watch();
+  // Subscribe to changes instead of calling watch() during render: a whole-form
+  // watch() re-rendered the entire voucher workspace on every keystroke.
   useEffect(() => {
     if (voucherIdToEdit || (activeTab !== "payment" && activeTab !== "receipt")) return;
-    schedulePaymentSave(allFormValues);
-  }, [activeTab, allFormValues, schedulePaymentSave, voucherIdToEdit]);
+    schedulePaymentSave(form.getValues());
+    const subscription = form.watch(() => schedulePaymentSave(form.getValues()));
+    return () => subscription.unsubscribe();
+  }, [activeTab, form, schedulePaymentSave, voucherIdToEdit]);
 
   const { hydratedVoucherIdRef } = useVoucherHydration({
     voucherToEdit,

@@ -6,7 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
 import { format } from "date-fns";
-import { typeBadgeClass, type SupplierPurchaseOrder } from "./supplierDisplay";
+import { type SupplierPurchaseOrder } from "./supplierDisplay";
+import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 
@@ -191,7 +192,7 @@ export function SupplierDetailDialogTabsSection({
                         <TableCell className="py-2.5">
                           <Badge
                             variant="secondary"
-                            className={`text-xs ${typeBadgeClass[isPayment ? "Payment" : txn.voucherType] || ""}`}
+                            className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
                           >
                             {isPayment ? "Payment" : txn.voucherType}
                           </Badge>

@@ -14,7 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
-import { IntercompanyStatusPanel, voucherTypeColors, type VoucherDetailData } from "./VoucherDetailParts";
+import { IntercompanyStatusPanel, type VoucherDetailData } from "./VoucherDetailParts";
+import { voucherTypeSolidClass } from "@/lib/statusColors";
 
 export default function VoucherDetail() {
   const [, navigate] = useLocation();
@@ -72,7 +73,7 @@ export default function VoucherDetail() {
           meta={
             <>
               <Badge
-                className={`${voucherTypeColors[data?.voucherType || ""] ? `${voucherTypeColors[data?.voucherType || ""]} text-white` : "bg-primary text-primary-foreground"} border-transparent`}
+                className={`${voucherTypeSolidClass(data?.voucherType) ? `${voucherTypeSolidClass(data?.voucherType)} text-white` : "bg-primary text-primary-foreground"} border-transparent`}
                 data-testid="badge-voucher-type"
               >
                 {data?.voucherType || "Voucher"}

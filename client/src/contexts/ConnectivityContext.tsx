@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useState, useRef, useCallback, type MutableRefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  type MutableRefObject,
+} from "react";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { queryClient } from "@/lib/queryClient";
 import {
@@ -34,24 +43,20 @@ export function useConnectivity(): ConnectivityContextValue {
   return useContext(ConnectivityContext);
 }
 
+const STUB_CONNECTIVITY_VALUE: ConnectivityContextValue = {
+  status: "online",
+  isOnline: true,
+  isSyncing: false,
+  lastSyncedAt: null,
+  pendingCount: 0,
+  failedCount: 0,
+  conflictCount: 0,
+  triggerSync: () => {},
+  refreshCounts: async () => {},
+};
+
 function StubConnectivityProvider({ children }: Props) {
-  return (
-    <ConnectivityContext.Provider
-      value={{
-        status: "online",
-        isOnline: true,
-        isSyncing: false,
-        lastSyncedAt: null,
-        pendingCount: 0,
-        failedCount: 0,
-        conflictCount: 0,
-        triggerSync: () => {},
-        refreshCounts: async () => {},
-      }}
-    >
-      {children}
-    </ConnectivityContext.Provider>
-  );
+  return <ConnectivityContext.Provider value={STUB_CONNECTIVITY_VALUE}>{children}</ConnectivityContext.Provider>;
 }
 
 interface ConnectivityWatch {
@@ -250,23 +255,21 @@ function FullConnectivityProvider({ children }: Props) {
 
   const status: ConnectivityStatus = !isOnline ? "offline" : isSyncing ? "syncing" : "online";
 
-  return (
-    <ConnectivityContext.Provider
-      value={{
-        status,
-        isOnline,
-        isSyncing,
-        lastSyncedAt,
-        pendingCount,
-        failedCount,
-        conflictCount,
-        triggerSync,
-        refreshCounts,
-      }}
-    >
-      {children}
-    </ConnectivityContext.Provider>
+  const value = useMemo<ConnectivityContextValue>(
+    () => ({
+      status,
+      isOnline,
+      isSyncing,
+      lastSyncedAt,
+      pendingCount,
+      failedCount,
+      conflictCount,
+      triggerSync,
+      refreshCounts,
+    }),
+    [status, isOnline, isSyncing, lastSyncedAt, pendingCount, failedCount, conflictCount, triggerSync, refreshCounts]
   );
+  return <ConnectivityContext.Provider value={value}>{children}</ConnectivityContext.Provider>;
 }
 
 export function ConnectivityProvider({ children }: Props) {

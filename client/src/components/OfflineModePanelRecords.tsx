@@ -13,6 +13,7 @@ import {
 } from "@/lib/offline/browserOutbox";
 import { approveBrowserOperation, discardBrowserOperation, retryBrowserOperation } from "@/lib/offline/browserSync";
 import { OFFLINE_UNAVAILABLE_CATEGORIES, SUPPORTED_OFFLINE_WRITES } from "@/lib/offline/offlineCoverage";
+import { statusPillClass } from "@/lib/statusColors";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
   "saved-locally": "offlineMode.savedLocally",
@@ -24,11 +25,11 @@ export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKe
 
 // Tints for the summary count tiles (not status pills; the record pill uses StatusBadge).
 export const STATUS_STYLE: Record<BrowserOperationStatus, string> = {
-  "saved-locally": "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  "pending-sync": "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  synced: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  failed: "bg-red-500/10 text-red-700 dark:text-red-300",
-  discarded: "bg-muted text-muted-foreground",
+  "saved-locally": statusPillClass("info"),
+  "pending-sync": statusPillClass("warning"),
+  synced: statusPillClass("success"),
+  failed: statusPillClass("danger"),
+  discarded: statusPillClass("neutral"),
 };
 
 const STATUS_KIND: Record<BrowserOperationStatus, StatusKind> = {

@@ -1,5 +1,5 @@
 // Extracted from ./CompanyContext.tsx
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
 import {
@@ -138,17 +138,22 @@ export function useCompanySelectionState() {
   }
 
   const {
-    data: userCompanyAssignments = [],
+    data: userCompanyAssignments,
     isLoading,
     error: companyAssignmentsError,
   } = useQuery(userCompaniesQueryOptions());
 
-  const companies: Company[] = userCompanyAssignments
-    .filter((assignment) => assignment.companyActive === true)
-    .map(mapCompanyAssignment)
-    .filter(
-      (company, index, allCompanies) => index === allCompanies.findIndex((candidate) => candidate.id === company.id)
-    );
+  // Derived once per server response so the company context value stays stable.
+  const companies: Company[] = useMemo(
+    () =>
+      (userCompanyAssignments ?? [])
+        .filter((assignment) => assignment.companyActive === true)
+        .map(mapCompanyAssignment)
+        .filter(
+          (company, index, allCompanies) => index === allCompanies.findIndex((candidate) => candidate.id === company.id)
+        ),
+    [userCompanyAssignments]
+  );
   const companiesRef = useRef(companies);
   companiesRef.current = companies;
 

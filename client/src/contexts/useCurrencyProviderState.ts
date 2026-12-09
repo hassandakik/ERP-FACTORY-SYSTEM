@@ -1,5 +1,5 @@
 // Extracted from ./CurrencyContext.tsx
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import {
@@ -139,18 +139,26 @@ export function useCurrencyProviderState() {
     }
   }, [displayCurrency, baseCurrency, isLoadingCompany, isLoadingRate, hasExchangeRate]);
 
-  const setCurrency = (currency: Currency) => {
-    if (isLoadingCompany || !allowed(currency)) return;
-    if (activeChoiceScope) setChoice({ scope: activeChoiceScope, currency });
-    if (scope) saveScopedCurrencyPreference(scope, currency);
-    // Keep the original CFA-only global preference behavior (legacy browser
-    // key and backend preference); ZMW never writes a global preference that
-    // could overwrite Mali's selection.
-    if ((displayCurrency === "CFA" || baseCurrency === "CFA") && (currency === "USD" || currency === "CFA")) {
-      saveLegacyCfaCurrencyPreference(currency);
-      saveLegacyCfaPreference.mutate(currency);
-    }
-  };
+  const { mutate: saveLegacyCfaPreferenceRemote } = saveLegacyCfaPreference;
+  // Stable between renders unless the company's currencies change, so the
+  // currency context value does not change identity on unrelated renders.
+  const setCurrency = useCallback(
+    (currency: Currency) => {
+      const isAllowed =
+        isSupportedAccountingCurrency(currency) && allowedCompanyCurrency(currency, baseCurrency, displayCurrency);
+      if (isLoadingCompany || !isAllowed) return;
+      if (activeChoiceScope) setChoice({ scope: activeChoiceScope, currency });
+      if (scope) saveScopedCurrencyPreference(scope, currency);
+      // Keep the original CFA-only global preference behavior (legacy browser
+      // key and backend preference); ZMW never writes a global preference that
+      // could overwrite Mali's selection.
+      if ((displayCurrency === "CFA" || baseCurrency === "CFA") && (currency === "USD" || currency === "CFA")) {
+        saveLegacyCfaCurrencyPreference(currency);
+        saveLegacyCfaPreferenceRemote(currency);
+      }
+    },
+    [isLoadingCompany, baseCurrency, displayCurrency, activeChoiceScope, scope, saveLegacyCfaPreferenceRemote]
+  );
   return {
     isLoadingCompany,
     baseCurrency,

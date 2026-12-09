@@ -8,7 +8,8 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { typeBadgeClass, useCompanyCustomersState } from "./useCompanyCustomersState";
+import { useCompanyCustomersState } from "./useCompanyCustomersState";
+import { voucherTypePillClass } from "@/lib/statusColors";
 
 export function CompanyCustomersDialogSection({
   formatHistoricalBaseAmount,
@@ -124,7 +125,10 @@ export function CompanyCustomersDialogSection({
                             </TableCell>
                             <TableCell className="py-2">
                               {t.voucherType ? (
-                                <Badge variant="secondary" className={`text-xs ${typeBadgeClass[t.voucherType] || ""}`}>
+                                <Badge
+                                  variant="secondary"
+                                  className={`text-xs ${voucherTypePillClass(t.voucherType, "")}`}
+                                >
                                   {t.voucherType}
                                 </Badge>
                               ) : (

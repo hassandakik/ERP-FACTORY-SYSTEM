@@ -19,7 +19,7 @@ import {
   ledgerVoucherValues,
   prepareLedgerVoucherLines,
 } from "./ledgerVoucherHeaders";
-import { voucherTypeColors } from "./LedgerVouchersHelpers";
+import { voucherTypePillClass } from "@/lib/statusColors";
 import { useLedgerVouchersState } from "./useLedgerVouchersState";
 
 const headerColumns = defineLoadedTableColumns(
@@ -227,7 +227,7 @@ export default function LedgerVouchers() {
                                 <TableCell>
                                   <Badge
                                     variant="secondary"
-                                    className={`text-xs ${voucherTypeColors[voucher.voucherType] || ""}`}
+                                    className={`text-xs ${voucherTypePillClass(voucher.voucherType, "")}`}
                                   >
                                     {voucher.voucherType}
                                   </Badge>
