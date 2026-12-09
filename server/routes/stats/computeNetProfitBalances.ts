@@ -1,5 +1,6 @@
 // Extracted from ./statsNetProfitRoutes.ts
 import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
+import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 import { computeRentalOutstanding } from "./netProfitRentalSection";
 import { type NetPositionPartyLine } from "../../services/accounting/balances/netPositionParties";
 import { plusMoney } from "../../lib/money";
@@ -117,6 +118,8 @@ export async function computeNetProfitBalances({
     categoryTotals["liability_Rent Payable"] = plusMoney(categoryTotals["liability_Rent Payable"] || 0, val);
     onUsAccounts.push({ name: "Rent Payable", code: "RENT_PAYABLE", value: val, category: "Rent Payable" });
   }
+
+  groupErpNetPositionTransit(companyRecord?.companyType, forUsAccounts, categoryTotals);
 
   // Build breakdowns from category totals (with rounding)
   for (const [key, value] of Object.entries(categoryTotals)) {
