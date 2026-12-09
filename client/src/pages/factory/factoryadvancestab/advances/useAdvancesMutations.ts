@@ -125,14 +125,14 @@ export function useAdvancesMutations({
   });
 
   const createMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: typeof form = form) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("POST", `/api/factory/workers/${form.workerId}/advances`, {
-        advanceDate: form.advanceDate,
-        amount: form.amount,
-        cashAccountId: form.cashAccountId ? parseInt(form.cashAccountId) : undefined,
-        notes: form.notes || undefined,
-        repaymentType: form.repaymentType,
+      const res = await apiRequest("POST", `/api/factory/workers/${values.workerId}/advances`, {
+        advanceDate: values.advanceDate,
+        amount: values.amount,
+        cashAccountId: values.cashAccountId ? parseInt(values.cashAccountId) : undefined,
+        notes: values.notes || undefined,
+        repaymentType: values.repaymentType,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to create advance");
