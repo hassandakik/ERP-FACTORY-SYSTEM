@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { eq, and, isNull, asc, sql } from "drizzle-orm";
+import { eq, and, isNull, asc } from "drizzle-orm";
 import { logger } from "../../lib/logger";
 import { db, pool, type DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import * as schema from "@shared/schema";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
-import { recordInventoryValuationOverride } from "../../services/inventory/recordInventoryValuationOverride";
+import { setInventoryValuationTx } from "../../services/inventory/inventoryBalanceWrites";
 import { LOCATION_HOLDS_STOCK_MESSAGE, locationHoldsStock } from "./locationInventoryStorageHelpers";
 export {
   getLocationById,
@@ -222,28 +222,17 @@ export async function updateInventoryTx(
     const nextQuantity = toMoney(quantity).toNumber();
     const delta = nextQuantity - previousQuantity;
 
-    await tx
-      .insert(schema.inventory)
-      .values({ locationId, stockItemId, quantity, averageRate, totalValue, companyId: resolvedCompanyId })
-      .onConflictDoUpdate({
-        target: [schema.inventory.locationId, schema.inventory.stockItemId],
-        set: { quantity, averageRate, totalValue, lastUpdated: sql`now()` },
-      });
-
     // The journal below can only record the quantity change; a direct set also
-    // overwrites the valuation, so record the exact before and after state.
-    await recordInventoryValuationOverride(tx, {
+    // overwrites the valuation, so the exact before and after state is recorded.
+    await setInventoryValuationTx(tx, {
       companyId: resolvedCompanyId,
       locationId,
       stockItemId,
-      inventoryId: existing?.id ?? null,
-      sourceType: "location-inventory-update",
-      before: {
-        quantity: existing?.quantity ?? "0",
-        averageRate: existing?.averageRate ?? "0",
-        totalValue: existing?.totalValue ?? "0",
-      },
-      after: { quantity, averageRate, totalValue },
+      before: existing,
+      quantity,
+      averageRate,
+      totalValue,
+      overrideSourceType: "location-inventory-update",
     });
 
     if (Number.isFinite(delta) && delta !== 0) {
