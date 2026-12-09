@@ -10,7 +10,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { z } from "zod";
 import { debitMinusCredit, signedOpeningBalance } from "../lib/money";
@@ -35,6 +35,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
   app.patch(
     "/api/dashboard-payable-accounts/reorder",
     requireAuth,
+    requireNonPOS,
     validateRequest(reorderDashboardAccountsInput),
     async (req, res) => {
       try {
@@ -140,6 +141,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
   app.put(
     "/api/dashboard-account-selections/:type",
     requireAuth,
+    requireNonPOS,
     validateRequest(saveDashboardAccountSelectionInput),
     async (req, res) => {
       try {

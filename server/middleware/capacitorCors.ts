@@ -16,7 +16,7 @@ const DEFAULT_ALLOWED_HEADERS =
 
 export const capacitorCors: RequestHandler = (req, res, next) => {
   const origin = req.headers.origin as string | undefined;
-  if (isNativeAppOrigin(origin)) {
+  if (origin && isNativeAppOrigin(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS");

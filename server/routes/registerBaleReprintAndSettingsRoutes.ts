@@ -5,7 +5,7 @@ import { logger } from "../lib/logger";
 import { db } from "../db";
 import { storage } from "../storage";
 import { cache } from "../lib/simpleCache";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS, requireRole } from "../auth";
 import {
   baleLabelPrints,
   factoryBaleProducts,
@@ -43,90 +43,97 @@ const upsertCompanySettingsInput = {
 } satisfies RequestSchemas;
 
 export function registerBaleReprintAndSettingsRoutes(app: Express) {
-  app.post("/api/bale-label-prints/reprint", requireAuth, validateRequest(reprintInput), async (req, res) => {
-    try {
-      // Reprint audit rows keep the active session company, as before.
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const baleId = Number(req.body?.baleId);
-      if (!Number.isSafeInteger(baleId) || baleId < 1) {
-        return res.status(400).json({ message: "Valid baleId required" });
-      }
-      const authorizedCompanyIds = [
-        ...new Set(
-          [req.session.currentCompanyId, req.session.factoryCompanyId].filter(
-            (id): id is number => Number.isSafeInteger(id) && Number(id) > 0
-          )
-        ),
-      ];
-      const [bale] = await db
-        .select()
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.id, baleId),
-            inArray(factoryBales.companyId, authorizedCompanyIds),
-            sql`${factoryBales.deletedAt} IS NULL`
-          )
-        )
-        .limit(1);
-      if (!bale) return res.status(404).json({ message: "Physical bale not found or deleted" });
-
-      const { prepareAutomaticPriorityPrintBatchTx } = await import("./factory/customer-orders/priorityAutoAllocation");
-      const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("./factory/customer-orders/priorityScanQueue");
-      const priorityAllocation = await db.transaction(async (tx) => {
-        // Resolve under the bale company's queue lock, in the same transaction
-        // as the reprint audit. Already assigned bales return their original
-        // snapshot; an unassigned bale may enter Priority Scan only while ON.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${bale.companyId})`);
-        const [prepared] = await prepareAutomaticPriorityPrintBatchTx(
-          tx,
-          bale.companyId,
-          [{ baleId }],
-          String(req.session.username || req.session.userId || "automatic"),
-          req.session.userId == null ? null : String(req.session.userId)
-        );
-
-        const [existing] = await tx
-          .select()
-          .from(baleLabelPrints)
-          .where(and(eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.productionBaleId, baleId)));
-        if (existing) {
-          await tx
-            .update(baleLabelPrints)
-            .set({ printedAt: new Date(), printedByUserId: req.session.userId || null })
-            .where(eq(baleLabelPrints.id, existing.id));
-        } else {
-          const product = bale.productId
-            ? (
-                await tx
-                  .select()
-                  .from(factoryBaleProducts)
-                  .where(
-                    and(eq(factoryBaleProducts.id, bale.productId), eq(factoryBaleProducts.companyId, bale.companyId))
-                  )
-              )[0]
-            : null;
-          const refNum = bale.referenceNumber || `REPRINT-${baleId}`;
-          await tx.insert(baleLabelPrints).values({
-            companyId,
-            productionBaleId: baleId,
-            productId: bale.productId || null,
-            articleCode: product?.articleCode || bale.category || "UNKNOWN",
-            referenceNumber: refNum,
-            pieces: bale.quantity || 1,
-            approxWeightKg: String(bale.weightKg || 0),
-            printedByUserId: req.session.userId || null,
-            printedAt: new Date(),
-          });
+  app.post(
+    "/api/bale-label-prints/reprint",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(reprintInput),
+    async (req, res) => {
+      try {
+        // Reprint audit rows keep the active session company, as before.
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const baleId = Number(req.body?.baleId);
+        if (!Number.isSafeInteger(baleId) || baleId < 1) {
+          return res.status(400).json({ message: "Valid baleId required" });
         }
-        return prepared?.priorityAllocation ?? null;
-      });
-      res.json({ success: true, printedAt: new Date().toISOString(), priorityAllocation });
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
+        const authorizedCompanyIds = [
+          ...new Set(
+            [req.session.currentCompanyId, req.session.factoryCompanyId].filter(
+              (id): id is number => Number.isSafeInteger(id) && Number(id) > 0
+            )
+          ),
+        ];
+        const [bale] = await db
+          .select()
+          .from(factoryBales)
+          .where(
+            and(
+              eq(factoryBales.id, baleId),
+              inArray(factoryBales.companyId, authorizedCompanyIds),
+              sql`${factoryBales.deletedAt} IS NULL`
+            )
+          )
+          .limit(1);
+        if (!bale) return res.status(404).json({ message: "Physical bale not found or deleted" });
+
+        const { prepareAutomaticPriorityPrintBatchTx } =
+          await import("./factory/customer-orders/priorityAutoAllocation");
+        const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("./factory/customer-orders/priorityScanQueue");
+        const priorityAllocation = await db.transaction(async (tx) => {
+          // Resolve under the bale company's queue lock, in the same transaction
+          // as the reprint audit. Already assigned bales return their original
+          // snapshot; an unassigned bale may enter Priority Scan only while ON.
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${bale.companyId})`);
+          const [prepared] = await prepareAutomaticPriorityPrintBatchTx(
+            tx,
+            bale.companyId,
+            [{ baleId }],
+            String(req.session.username || req.session.userId || "automatic"),
+            req.session.userId == null ? null : String(req.session.userId)
+          );
+
+          const [existing] = await tx
+            .select()
+            .from(baleLabelPrints)
+            .where(and(eq(baleLabelPrints.companyId, companyId), eq(baleLabelPrints.productionBaleId, baleId)));
+          if (existing) {
+            await tx
+              .update(baleLabelPrints)
+              .set({ printedAt: new Date(), printedByUserId: req.session.userId || null })
+              .where(eq(baleLabelPrints.id, existing.id));
+          } else {
+            const product = bale.productId
+              ? (
+                  await tx
+                    .select()
+                    .from(factoryBaleProducts)
+                    .where(
+                      and(eq(factoryBaleProducts.id, bale.productId), eq(factoryBaleProducts.companyId, bale.companyId))
+                    )
+                )[0]
+              : null;
+            const refNum = bale.referenceNumber || `REPRINT-${baleId}`;
+            await tx.insert(baleLabelPrints).values({
+              companyId,
+              productionBaleId: baleId,
+              productId: bale.productId || null,
+              articleCode: product?.articleCode || bale.category || "UNKNOWN",
+              referenceNumber: refNum,
+              pieces: bale.quantity || 1,
+              approxWeightKg: String(bale.weightKg || 0),
+              printedByUserId: req.session.userId || null,
+              printedAt: new Date(),
+            });
+          }
+          return prepared?.priorityAllocation ?? null;
+        });
+        res.json({ success: true, printedAt: new Date().toISOString(), priorityAllocation });
+      } catch (error: unknown) {
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   registerBaleLookupRoutes(app);
 
@@ -150,28 +157,34 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
     }
   });
 
-  app.post("/api/company-settings", requireAuth, validateRequest(upsertCompanySettingsInput), async (req, res) => {
-    try {
-      if (!resolveActiveCompanyId(req)) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      // The settings screens send companyId; only the session company is written.
-      const companyId = requestedSessionCompanyId(req, req.body.companyId);
-      if (!companyId) return res.status(404).json({ message: "Company not found" });
-      const data = insertCompanySettingsSchema.parse({ ...req.body, companyId });
-      const accountIds = [data.parentCreditAccountId, data.spPosPayableAccountId, data.spPosProfitAccountId];
-      if (!(await allLedgerAccountsOwned(companyId, accountIds))) {
-        return res.status(404).json({ message: "Ledger account not found" });
-      }
+  app.post(
+    "/api/company-settings",
+    requireAuth,
+    requireRole("Admin", "Owner"),
+    validateRequest(upsertCompanySettingsInput),
+    async (req, res) => {
+      try {
+        if (!resolveActiveCompanyId(req)) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+        // The settings screens send companyId; only the session company is written.
+        const companyId = requestedSessionCompanyId(req, req.body.companyId);
+        if (!companyId) return res.status(404).json({ message: "Company not found" });
+        const data = insertCompanySettingsSchema.parse({ ...req.body, companyId });
+        const accountIds = [data.parentCreditAccountId, data.spPosPayableAccountId, data.spPosProfitAccountId];
+        if (!(await allLedgerAccountsOwned(companyId, accountIds))) {
+          return res.status(404).json({ message: "Ledger account not found" });
+        }
 
-      const settings = await storage.upsertCompanySettings(data);
-      cache.del(`company_settings:${companyId}`);
-      res.json(settings);
-    } catch (error: unknown) {
-      logger.error("Error updating company settings:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+        const settings = await storage.upsertCompanySettings(data);
+        cache.del(`company_settings:${companyId}`);
+        res.json(settings);
+      } catch (error: unknown) {
+        logger.error("Error updating company settings:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   registerProductionRawStockRoutes(app);
 

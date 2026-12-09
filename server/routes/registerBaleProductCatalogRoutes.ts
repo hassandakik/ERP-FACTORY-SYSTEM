@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { validateRequest } from "../lib/validateRequest";
 import {
   createBaleProductInput,
@@ -48,50 +48,68 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     }
   });
 
-  app.post("/api/bale-product-categories", requireAuth, validateRequest(createCategoryInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const data = insertBaleProductCategorySchema.parse({ ...req.body, companyId });
-      const existing = await storage.getBaleProductCategoryByName(data.name, companyId);
-      if (existing) return res.status(409).json({ message: `Category "${data.name}" already exists` });
-      const created = await storage.createBaleProductCategory(data);
-      res.json(created);
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
+  app.post(
+    "/api/bale-product-categories",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createCategoryInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const data = insertBaleProductCategorySchema.parse({ ...req.body, companyId });
+        const existing = await storage.getBaleProductCategoryByName(data.name, companyId);
+        if (existing) return res.status(409).json({ message: `Category "${data.name}" already exists` });
+        const created = await storage.createBaleProductCategory(data);
+        res.json(created);
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
-  app.patch("/api/bale-product-categories/:id", requireAuth, validateRequest(updateCategoryInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id, 10);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
-      const existing = await storage.getBaleProductCategoryById(id, companyId);
-      if (!existing) return res.status(404).json({ message: "Category not found" });
-      const updates = baleCategoryPatchSchema.parse(req.body ?? {});
-      const updated = await storage.updateBaleProductCategory(id, companyId, updates);
-      if (!updated) return res.status(404).json({ message: "Category not found" });
-      res.json(updated);
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
+  app.patch(
+    "/api/bale-product-categories/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(updateCategoryInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
+        const existing = await storage.getBaleProductCategoryById(id, companyId);
+        if (!existing) return res.status(404).json({ message: "Category not found" });
+        const updates = baleCategoryPatchSchema.parse(req.body ?? {});
+        const updated = await storage.updateBaleProductCategory(id, companyId, updates);
+        if (!updated) return res.status(404).json({ message: "Category not found" });
+        res.json(updated);
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
-  app.delete("/api/bale-product-categories/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id, 10);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
-      const deleted = await storage.deleteBaleProductCategory(id, companyId);
-      if (!deleted) return res.status(404).json({ message: "Category not found" });
-      res.json({ success: true });
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
+  app.delete(
+    "/api/bale-product-categories/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(deleteByIdInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id)) return res.status(400).json({ message: "Invalid category ID" });
+        const deleted = await storage.deleteBaleProductCategory(id, companyId);
+        if (!deleted) return res.status(404).json({ message: "Category not found" });
+        res.json({ success: true });
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   // Bale Products API Routes
   app.get("/api/bale-products", requireAuth, async (req, res) => {
@@ -134,98 +152,116 @@ export function registerBaleProductCatalogRoutes(app: Express) {
     }
   });
 
-  app.post("/api/bale-products", requireAuth, validateRequest(createBaleProductInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      let articleCode = req.body.articleCode || "";
-      if (!articleCode && req.body.itemNumber) {
-        const num = parseInt(String(req.body.itemNumber));
-        if (!isNaN(num) && num >= 1 && num <= 99) {
-          articleCode = `HMD${String(num).padStart(2, "0")}000`;
+  app.post(
+    "/api/bale-products",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createBaleProductInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
         }
-      }
-      const code = req.body.code || articleCode || `AUTO-${Date.now()}`;
-      const data = insertBaleProductSchema.parse({
-        ...req.body,
-        companyId,
-        articleCode: articleCode || undefined,
-        code,
-      });
-
-      if (articleCode) {
-        const existingByArticle = await storage.getBaleProductByArticleCode(articleCode, companyId);
-        if (existingByArticle) {
-          return res.status(409).json({ message: "Article code already exists" });
+        let articleCode = req.body.articleCode || "";
+        if (!articleCode && req.body.itemNumber) {
+          const num = parseInt(String(req.body.itemNumber));
+          if (!isNaN(num) && num >= 1 && num <= 99) {
+            articleCode = `HMD${String(num).padStart(2, "0")}000`;
+          }
         }
-      }
+        const code = req.body.code || articleCode || `AUTO-${Date.now()}`;
+        const data = insertBaleProductSchema.parse({
+          ...req.body,
+          companyId,
+          articleCode: articleCode || undefined,
+          code,
+        });
 
-      const product = await storage.createBaleProduct(data);
-      res.json(product);
-    } catch (error: unknown) {
-      logger.error("Error creating bale product:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
+        if (articleCode) {
+          const existingByArticle = await storage.getBaleProductByArticleCode(articleCode, companyId);
+          if (existingByArticle) {
+            return res.status(409).json({ message: "Article code already exists" });
+          }
+        }
+
+        const product = await storage.createBaleProduct(data);
+        res.json(product);
+      } catch (error: unknown) {
+        logger.error("Error creating bale product:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
-  app.patch("/api/bale-products/:id", requireAuth, validateRequest(updateBaleProductInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+  app.patch(
+    "/api/bale-products/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(updateBaleProductInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+
+        const id = parseInt(req.params.id);
+        if (isNaN(id)) {
+          return res.status(400).json({ message: "Invalid product ID" });
+        }
+
+        const existing = await storage.getBaleProductById(id);
+        if (!existing) {
+          return res.status(404).json({ message: "Product not found" });
+        }
+
+        if (existing.companyId !== companyId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+        const data = insertBaleProductSchema.partial().parse(req.body);
+
+        const product = await storage.updateBaleProduct(id, data);
+        res.json(product);
+      } catch (error: unknown) {
+        logger.error("Error updating bale product:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid product ID" });
-      }
-
-      const existing = await storage.getBaleProductById(id);
-      if (!existing) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-
-      if (existing.companyId !== companyId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      const data = insertBaleProductSchema.partial().parse(req.body);
-
-      const product = await storage.updateBaleProduct(id, data);
-      res.json(product);
-    } catch (error: unknown) {
-      logger.error("Error updating bale product:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
-  app.delete("/api/bale-products/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+  app.delete(
+    "/api/bale-products/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(deleteByIdInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+
+        const id = parseInt(req.params.id);
+        if (isNaN(id)) {
+          return res.status(400).json({ message: "Invalid product ID" });
+        }
+
+        const existing = await storage.getBaleProductById(id);
+        if (!existing) {
+          return res.status(404).json({ message: "Product not found" });
+        }
+
+        if (existing.companyId !== companyId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        await storage.deleteBaleProduct(id);
+        res.json({ success: true });
+      } catch (error: unknown) {
+        logger.error("Error deleting bale product:", { error: error });
+        res.status(500).json({ message: getErrorMessage(error) });
       }
-
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid product ID" });
-      }
-
-      const existing = await storage.getBaleProductById(id);
-      if (!existing) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-
-      if (existing.companyId !== companyId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      await storage.deleteBaleProduct(id);
-      res.json({ success: true });
-    } catch (error: unknown) {
-      logger.error("Error deleting bale product:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 }

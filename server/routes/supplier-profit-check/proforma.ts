@@ -22,6 +22,7 @@ import {
   type IncomingProformaItem,
   type ConsolidatedLine,
 } from "./proformaHelpers";
+import { requireNonPOS } from "../../auth";
 
 async function resolveAndConsolidateItems(
   client: PoolClient,
@@ -193,6 +194,7 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
   app.post(
     "/api/supplier-profit-check/save-proforma",
     requireAuth,
+    requireNonPOS,
     validateRequest(saveProformaInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
@@ -243,6 +245,7 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
   app.put(
     "/api/supplier-profit-check/proforma/:id/update-items",
     requireAuth,
+    requireNonPOS,
     validateRequest(updateProformaItemsInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;

@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { z } from "zod";
 import { signedOpeningBalance, toMoney } from "../lib/money";
@@ -38,6 +38,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
   app.delete(
     "/api/dashboard-cash-accounts/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(removeDashboardAccountInput),
     async (req, res) => {
       try {
@@ -64,6 +65,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
   app.patch(
     "/api/dashboard-cash-accounts/reorder",
     requireAuth,
+    requireNonPOS,
     validateRequest(reorderDashboardAccountsInput),
     async (req, res) => {
       try {
@@ -163,6 +165,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
   app.post(
     "/api/dashboard-payable-accounts",
     requireAuth,
+    requireNonPOS,
     validateRequest(addDashboardPayableAccountInput),
     async (req, res) => {
       try {
@@ -205,6 +208,7 @@ export function registerDashboardPayableAccountRoutes(app: Express) {
   app.delete(
     "/api/dashboard-payable-accounts/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(removeDashboardAccountInput),
     async (req, res) => {
       try {

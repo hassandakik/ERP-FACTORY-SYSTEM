@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { db } from "../db";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { factoryBales, baleLabelPrints, referenceSequences, factoryBaleSequences } from "@shared/schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { LabelPrintRequestError, registerBaleCrudRoutes } from "./registerBaleCrudRoutes";
@@ -80,6 +80,7 @@ export function registerBaleRoutes(app: Express) {
   app.post(
     "/api/bale-label-prints/allocate-pool",
     requireAuth,
+    requireNonPOS,
     validateRequest(allocatePoolInput),
     async (req, res) => {
       try {
@@ -102,61 +103,70 @@ export function registerBaleRoutes(app: Express) {
   );
 
   // Bale Label Prints - create label print records with unique reference numbers
-  app.post("/api/bale-label-prints", requireAuth, validateRequest(labelPrintsInput), async (req, res) => {
-    try {
-      // Print records and offline/standalone references keep the active
-      // session company, exactly as before.
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-
-      const { bales } = req.body;
-      if (!bales || !Array.isArray(bales) || bales.length === 0) {
-        return res.status(400).json({ message: "No bales provided" });
-      }
-
-      // A physical bale may belong to the active company or the session's
-      // pinned Factory company; never to any other company.
-      const authorizedCompanyIds = [
-        ...new Set(
-          [req.session.currentCompanyId, req.session.factoryCompanyId].filter(
-            (id): id is number => Number.isSafeInteger(id) && Number(id) > 0
-          )
-        ),
-      ];
-      const physicalBaleIds = [
-        ...new Set(
-          bales
-            .map((item: { productionBaleId?: unknown }) => Number(item.productionBaleId))
-            .filter((id: number) => Number.isSafeInteger(id) && id > 0)
-        ),
-      ];
-      const { prepareAutomaticPriorityPrintBatchTx } = await import("./factory/customer-orders/priorityAutoAllocation");
-      const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("./factory/customer-orders/priorityScanQueue");
-      const actorName = String(req.session.username || req.session.userId || "automatic");
-      const actorId = req.session.userId == null ? null : String(req.session.userId);
-
-      const { labelPrints, priorityAllocations } = await db.transaction(async (tx) => {
-        const owners =
-          physicalBaleIds.length > 0
-            ? await tx
-                .select({ id: factoryBales.id, companyId: factoryBales.companyId })
-                .from(factoryBales)
-                .where(
-                  and(inArray(factoryBales.id, physicalBaleIds), inArray(factoryBales.companyId, authorizedCompanyIds))
-                )
-            : [];
-        const ownerById = new Map(owners.map((row) => [row.id, row.companyId]));
-        if (ownerById.size !== physicalBaleIds.length) {
-          throw new LabelPrintRequestError("Cannot print a physical bale belonging to another company or not found");
+  app.post(
+    "/api/bale-label-prints",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(labelPrintsInput),
+    async (req, res) => {
+      try {
+        // Print records and offline/standalone references keep the active
+        // session company, exactly as before.
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
         }
-        const baleCompanyIds = [...new Set(owners.map((row) => row.companyId))].sort((a, b) => a - b);
-        // Priority Scan queue locks come first (ascending company), matching
-        // Stock Entry, before any bale/reference-sequence row locks below.
-        // One statement takes every lock, in ascending company order.
-        if (baleCompanyIds.length > 0) {
-          await tx.execute(sql`
+
+        const { bales } = req.body;
+        if (!bales || !Array.isArray(bales) || bales.length === 0) {
+          return res.status(400).json({ message: "No bales provided" });
+        }
+
+        // A physical bale may belong to the active company or the session's
+        // pinned Factory company; never to any other company.
+        const authorizedCompanyIds = [
+          ...new Set(
+            [req.session.currentCompanyId, req.session.factoryCompanyId].filter(
+              (id): id is number => Number.isSafeInteger(id) && Number(id) > 0
+            )
+          ),
+        ];
+        const physicalBaleIds = [
+          ...new Set(
+            bales
+              .map((item: { productionBaleId?: unknown }) => Number(item.productionBaleId))
+              .filter((id: number) => Number.isSafeInteger(id) && id > 0)
+          ),
+        ];
+        const { prepareAutomaticPriorityPrintBatchTx } =
+          await import("./factory/customer-orders/priorityAutoAllocation");
+        const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("./factory/customer-orders/priorityScanQueue");
+        const actorName = String(req.session.username || req.session.userId || "automatic");
+        const actorId = req.session.userId == null ? null : String(req.session.userId);
+
+        const { labelPrints, priorityAllocations } = await db.transaction(async (tx) => {
+          const owners =
+            physicalBaleIds.length > 0
+              ? await tx
+                  .select({ id: factoryBales.id, companyId: factoryBales.companyId })
+                  .from(factoryBales)
+                  .where(
+                    and(
+                      inArray(factoryBales.id, physicalBaleIds),
+                      inArray(factoryBales.companyId, authorizedCompanyIds)
+                    )
+                  )
+              : [];
+          const ownerById = new Map(owners.map((row) => [row.id, row.companyId]));
+          if (ownerById.size !== physicalBaleIds.length) {
+            throw new LabelPrintRequestError("Cannot print a physical bale belonging to another company or not found");
+          }
+          const baleCompanyIds = [...new Set(owners.map((row) => row.companyId))].sort((a, b) => a - b);
+          // Priority Scan queue locks come first (ascending company), matching
+          // Stock Entry, before any bale/reference-sequence row locks below.
+          // One statement takes every lock, in ascending company order.
+          if (baleCompanyIds.length > 0) {
+            await tx.execute(sql`
             SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, company_id)
               FROM (
                 SELECT company_id
@@ -164,102 +174,103 @@ export function registerBaleRoutes(app: Express) {
                  ORDER BY company_id
               ) ordered_companies
           `);
-        }
-
-        const results = [];
-        for (const bale of bales) {
-          let referenceNumber: string;
-
-          // If the bale already has a reference number (assigned by stock-entry),
-          // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
-          if (bale.productionBaleId) {
-            const baleCompanyId = ownerById.get(Number(bale.productionBaleId))!;
-            const [existingBale] = await tx
-              .select({ referenceNumber: factoryBales.referenceNumber })
-              .from(factoryBales)
-              .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
-
-            if (existingBale?.referenceNumber) {
-              // Bale already has a reference (e.g. assigned by stock-entry) — reuse it
-              referenceNumber = existingBale.referenceNumber;
-            } else {
-              // Bale has no ref yet (e.g. pressing batch bale) — generate one safely
-              referenceNumber = await generateSafeRef(tx, companyId);
-              await tx
-                .update(factoryBales)
-                .set({ referenceNumber })
-                .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
-            }
-          } else if (bale.referenceNumber) {
-            // Pre-allocated offline ref — use it directly (sequence was already advanced)
-            referenceNumber = bale.referenceNumber;
-          } else {
-            // No productionBaleId — standalone label print, generate from sequence
-            referenceNumber = await generateSafeRef(tx, companyId);
           }
 
-          const [labelPrint] = await tx
-            .insert(baleLabelPrints)
-            .values({
-              companyId,
-              productionBaleId: bale.productionBaleId || null,
-              productId: bale.productId || null,
-              articleCode: bale.articleCode,
-              referenceNumber,
-              pieces: bale.pieces || 1,
-              approxWeightKg: String(bale.approxWeightKg),
-              printedByUserId: req.session.userId || null,
-              printedAt: new Date(),
-            })
-            .returning();
+          const results = [];
+          for (const bale of bales) {
+            let referenceNumber: string;
 
-          results.push(labelPrint);
-        }
+            // If the bale already has a reference number (assigned by stock-entry),
+            // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
+            if (bale.productionBaleId) {
+              const baleCompanyId = ownerById.get(Number(bale.productionBaleId))!;
+              const [existingBale] = await tx
+                .select({ referenceNumber: factoryBales.referenceNumber })
+                .from(factoryBales)
+                .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
 
-        // Resolve priority assignments in the SAME transaction as the print
-        // records, after every bale has its reference: either both commit or
-        // neither does. Saved snapshots are returned even when the mode is OFF;
-        // the mode only gates NEW automatic allocations.
-        const allocations = [];
-        for (const ownerCompanyId of baleCompanyIds) {
-          const ids = physicalBaleIds.filter((id) => ownerById.get(id) === ownerCompanyId);
-          const prepared = await prepareAutomaticPriorityPrintBatchTx(
-            tx,
-            ownerCompanyId,
-            ids.map((baleId) => ({ baleId })),
-            actorName,
-            actorId
-          );
-          for (const item of prepared) if (item.priorityAllocation) allocations.push(item.priorityAllocation);
-        }
-        return { labelPrints: results, priorityAllocations: allocations };
-      });
+              if (existingBale?.referenceNumber) {
+                // Bale already has a reference (e.g. assigned by stock-entry) — reuse it
+                referenceNumber = existingBale.referenceNumber;
+              } else {
+                // Bale has no ref yet (e.g. pressing batch bale) — generate one safely
+                referenceNumber = await generateSafeRef(tx, companyId);
+                await tx
+                  .update(factoryBales)
+                  .set({ referenceNumber })
+                  .where(and(eq(factoryBales.id, bale.productionBaleId), eq(factoryBales.companyId, baleCompanyId)));
+              }
+            } else if (bale.referenceNumber) {
+              // Pre-allocated offline ref — use it directly (sequence was already advanced)
+              referenceNumber = bale.referenceNumber;
+            } else {
+              // No productionBaleId — standalone label print, generate from sequence
+              referenceNumber = await generateSafeRef(tx, companyId);
+            }
 
-      // Diagnose missing priority colors without exposing customer/order details.
-      // HTTP 200 alone does not mean the priority-color assignment succeeded.
-      const allocatedIds = new Set(priorityAllocations.map((row) => Number(row.baleId)));
-      const uncolored = labelPrints.filter(
-        (row) => row.productionBaleId && !allocatedIds.has(Number(row.productionBaleId))
-      );
-      if (uncolored.length > 0) {
-        logger.warn("Priority print returned uncolored physical bales", {
-          event: "bale-label-prints.missing-priority-color",
-          companyId,
-          referenceNumbers: uncolored.map((row) => row.referenceNumber),
-          baleIds: uncolored.map((row) => row.productionBaleId),
-          printedCount: labelPrints.length,
-          assignedCount: priorityAllocations.length,
+            const [labelPrint] = await tx
+              .insert(baleLabelPrints)
+              .values({
+                companyId,
+                productionBaleId: bale.productionBaleId || null,
+                productId: bale.productId || null,
+                articleCode: bale.articleCode,
+                referenceNumber,
+                pieces: bale.pieces || 1,
+                approxWeightKg: String(bale.approxWeightKg),
+                printedByUserId: req.session.userId || null,
+                printedAt: new Date(),
+              })
+              .returning();
+
+            results.push(labelPrint);
+          }
+
+          // Resolve priority assignments in the SAME transaction as the print
+          // records, after every bale has its reference: either both commit or
+          // neither does. Saved snapshots are returned even when the mode is OFF;
+          // the mode only gates NEW automatic allocations.
+          const allocations = [];
+          for (const ownerCompanyId of baleCompanyIds) {
+            const ids = physicalBaleIds.filter((id) => ownerById.get(id) === ownerCompanyId);
+            const prepared = await prepareAutomaticPriorityPrintBatchTx(
+              tx,
+              ownerCompanyId,
+              ids.map((baleId) => ({ baleId })),
+              actorName,
+              actorId
+            );
+            for (const item of prepared) if (item.priorityAllocation) allocations.push(item.priorityAllocation);
+          }
+          return { labelPrints: results, priorityAllocations: allocations };
         });
+
+        // Diagnose missing priority colors without exposing customer/order details.
+        // HTTP 200 alone does not mean the priority-color assignment succeeded.
+        const allocatedIds = new Set(priorityAllocations.map((row) => Number(row.baleId)));
+        const uncolored = labelPrints.filter(
+          (row) => row.productionBaleId && !allocatedIds.has(Number(row.productionBaleId))
+        );
+        if (uncolored.length > 0) {
+          logger.warn("Priority print returned uncolored physical bales", {
+            event: "bale-label-prints.missing-priority-color",
+            companyId,
+            referenceNumbers: uncolored.map((row) => row.referenceNumber),
+            baleIds: uncolored.map((row) => row.productionBaleId),
+            printedCount: labelPrints.length,
+            assignedCount: priorityAllocations.length,
+          });
+        }
+        res.json({ labelPrints, priorityAllocations });
+      } catch (error: unknown) {
+        if (error instanceof LabelPrintRequestError) {
+          return res.status(400).json({ message: error.message });
+        }
+        logger.error("Error creating bale label prints:", { error: error });
+        res.status(500).json({ message: getErrorMessage(error) });
       }
-      res.json({ labelPrints, priorityAllocations });
-    } catch (error: unknown) {
-      if (error instanceof LabelPrintRequestError) {
-        return res.status(400).json({ message: error.message });
-      }
-      logger.error("Error creating bale label prints:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
     }
-  });
+  );
   registerBaleReprintAndSettingsRoutes(app);
 
   // Orphaned Records Cleanup API - Find and reassign vouchers with deleted locations + unbalanced vouchers

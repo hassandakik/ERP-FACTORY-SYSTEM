@@ -2,7 +2,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { insertEmployeeGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -79,39 +79,57 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
     }
   });
 
-  app.post("/api/employee-groups", requireAuth, validateRequest(createEmployeeGroupInput), async (req, res) => {
-    try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/employee-groups",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createEmployeeGroupInput),
+    async (req, res) => {
+      try {
+        if (!req.session.currentCompanyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+        const parsed = insertEmployeeGroupSchema.parse({
+          ...req.body,
+          companyId: req.session.currentCompanyId,
+        });
+        const group = await storage.createEmployeeGroup(parsed);
+        res.status(201).json(group);
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-      const parsed = insertEmployeeGroupSchema.parse({
-        ...req.body,
-        companyId: req.session.currentCompanyId,
-      });
-      const group = await storage.createEmployeeGroup(parsed);
-      res.status(201).json(group);
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
-  app.patch("/api/employee-groups/:id", requireAuth, validateRequest(updateEmployeeGroupInput), async (req, res) => {
-    try {
-      const group = await storage.updateEmployeeGroup(parseInt(req.params.id), req.body);
-      res.json(group);
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
+  app.patch(
+    "/api/employee-groups/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(updateEmployeeGroupInput),
+    async (req, res) => {
+      try {
+        const group = await storage.updateEmployeeGroup(parseInt(req.params.id), req.body);
+        res.json(group);
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
-  app.delete("/api/employee-groups/:id", requireAuth, validateRequest(deleteGroupInput), async (req, res) => {
-    try {
-      await storage.deleteEmployeeGroup(parseInt(req.params.id));
-      res.status(204).send();
-    } catch (error: unknown) {
-      res.status(400).json({ message: getErrorMessage(error) });
+  app.delete(
+    "/api/employee-groups/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(deleteGroupInput),
+    async (req, res) => {
+      try {
+        await storage.deleteEmployeeGroup(parseInt(req.params.id));
+        res.status(204).send();
+      } catch (error: unknown) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   app.get("/api/employee-groups/:id/members", requireAuth, async (req, res) => {
     try {
@@ -125,6 +143,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
   app.post(
     "/api/employee-groups/:groupId/members/:employeeId",
     requireAuth,
+    requireNonPOS,
     validateRequest(employeeMemberInput),
     async (req, res) => {
       try {
@@ -149,6 +168,7 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
   app.delete(
     "/api/employee-groups/:groupId/members/:employeeId",
     requireAuth,
+    requireNonPOS,
     validateRequest(employeeMemberInput),
     async (req, res) => {
       try {

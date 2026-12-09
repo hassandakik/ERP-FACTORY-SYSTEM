@@ -10,7 +10,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { db } from "../db";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { spreadsheetUpload } from "./_helpers";
 import { readExcel, sheetToJson } from "../excelHelper";
 import { productionBales, insertProductionBaleSchema } from "@shared/schema";
@@ -40,43 +40,49 @@ export function registerProductionBaleRoutes(app: Express) {
 }
 
 function registerProductionBaleCreateRoutes(app: Express) {
-  app.patch("/api/production-bales/bulk-status", requireAuth, validateRequest(bulkStatusInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+  app.patch(
+    "/api/production-bales/bulk-status",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(bulkStatusInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
 
-      const { ids, status } = req.body;
-      const validStatuses = ["PENDING", "LABEL_PRINTED", "PRESSED", "IN_STOCK", "RESERVED", "SOLD"];
-      if (!validStatuses.includes(status)) {
-        return res.status(400).json({ message: `Invalid status. Must be one of: ${validStatuses.join(", ")}` });
-      }
-      if (!Array.isArray(ids) || ids.length === 0) {
-        return res.status(400).json({ message: "No bale IDs provided" });
-      }
-      const { eq, and, inArray } = await import("drizzle-orm");
+        const { ids, status } = req.body;
+        const validStatuses = ["PENDING", "LABEL_PRINTED", "PRESSED", "IN_STOCK", "RESERVED", "SOLD"];
+        if (!validStatuses.includes(status)) {
+          return res.status(400).json({ message: `Invalid status. Must be one of: ${validStatuses.join(", ")}` });
+        }
+        if (!Array.isArray(ids) || ids.length === 0) {
+          return res.status(400).json({ message: "No bale IDs provided" });
+        }
+        const { eq, and, inArray } = await import("drizzle-orm");
 
-      const updated = await db
-        .update(productionBales)
-        .set({ status, updatedAt: new Date() })
-        .where(
-          and(
-            inArray(
-              productionBales.id,
-              ids.map((id) => parseInt(id))
-            ),
-            eq(productionBales.companyId, companyId)
+        const updated = await db
+          .update(productionBales)
+          .set({ status, updatedAt: new Date() })
+          .where(
+            and(
+              inArray(
+                productionBales.id,
+                ids.map((id) => parseInt(id))
+              ),
+              eq(productionBales.companyId, companyId)
+            )
           )
-        )
-        .returning();
+          .returning();
 
-      res.json({ updated: updated.length });
-    } catch (error: unknown) {
-      logger.error("Error bulk updating bale status:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+        res.json({ updated: updated.length });
+      } catch (error: unknown) {
+        logger.error("Error bulk updating bale status:", { error: error });
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 
   app.post(
     "/api/production-bales/import-excel",
