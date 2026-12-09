@@ -6,7 +6,7 @@ import { spreadsheetUpload } from "../helpers/uploadHelpers";
 import xlsxStyle from "xlsx-js-style";
 import { parseMoneyInput } from "../../lib/money";
 
-export const { read: readExcel, utils: xlsxUtils, write: writeExcel } = xlsxStyle;
+export const { utils: xlsxUtils, write: writeExcel } = xlsxStyle;
 
 export const upload = spreadsheetUpload;
 

@@ -1,7 +1,8 @@
 // Extracted from ./productImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { toMoney } from "../../../lib/money";
@@ -25,10 +26,9 @@ export function registerBaleImportValidationRoute(app: Express) {
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const XLSX = (await import("xlsx-js-style")).default;
-        const workbook = XLSX.read(req.file.buffer, { type: "buffer", cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
         const sheetName = workbook.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[sheetName]);
+        const rows = sheetRowsAsObjects(workbook.sheets.get(sheetName));
 
         const getVal = (row: Record<string, unknown>, ...keys: string[]) => {
           const rowKeys = Object.keys(row);
@@ -143,7 +143,7 @@ export function registerBaleImportValidationRoute(app: Express) {
         });
       } catch (innerErr: unknown) {
         logger.error("Validate import error:", { error: innerErr });
-        return res.status(500).json({ message: getErrorMessage(innerErr) });
+        return res.status(errorStatus(innerErr)).json({ message: getErrorMessage(innerErr) });
       }
     }
   );

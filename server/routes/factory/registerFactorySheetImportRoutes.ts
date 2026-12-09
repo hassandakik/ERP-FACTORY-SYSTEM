@@ -1,14 +1,13 @@
 // Extracted from ./registerFactorySheetsRoutes.ts
 import { parseId } from "../../lib/parseId";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { factorySheets } from "@shared/schema";
 import { and, asc, eq } from "drizzle-orm";
-import type { WorkBook } from "xlsx-js-style";
+import { readUploadedWorkbook, sheetRowsAsArrays } from "../../lib/uploadedWorkbook";
 import {
-  readExcel,
   upload,
   upsertStatusSheet,
   writeExcel,
@@ -55,7 +54,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
         const companyId = req.session.currentCompanyId!;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const wb: WorkBook = readExcel(req.file.buffer, { type: "buffer", cellDates: true });
+        const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
 
         // Delete all existing sheets for this company, then re-create
         await db.delete(factorySheets).where(eq(factorySheets.companyId, companyId));
@@ -63,8 +62,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
         const created = [];
         for (let sheetIdx = 0; sheetIdx < wb.SheetNames.length; sheetIdx++) {
           const sheetName = wb.SheetNames[sheetIdx];
-          const ws = wb.Sheets[sheetName];
-          const rawData = xlsxUtils.sheet_to_json<RawCell[]>(ws, { header: 1, defval: null });
+          const rawData = sheetRowsAsArrays(wb.sheets.get(sheetName), { defval: null }) as RawCell[][];
 
           if (!rawData || rawData.length === 0) {
             // Empty sheet — just create blank
@@ -165,7 +163,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
 
         res.json(finalSheets);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        res.status(errorStatus(err)).json({ message: getErrorMessage(err) });
       }
     }
   );

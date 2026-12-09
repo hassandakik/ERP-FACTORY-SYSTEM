@@ -1,9 +1,9 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, NextFunction, Request, Response } from "express";
-import XLSX from "xlsx-js-style";
 import { randomUUID } from "crypto";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { readUploadedWorkbook, sheetRowsAsObjects } from "../../lib/uploadedWorkbook";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -51,14 +51,14 @@ export function registerGitExcelImportRoutes(app: Express) {
           return res.status(400).json({ message: "No company selected" });
         }
 
-        const workbook = XLSX.read(req.file.buffer, { type: "buffer", cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
         // Prefer a sheet named "Containers" (case-insensitive), fallback to first sheet
         const sheetName = workbook.SheetNames.find((n) => n.toLowerCase() === "containers") ?? workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
+        const sheet = workbook.sheets.get(sheetName);
         // No range override — let sheet_to_json use the first row (the real header row) as
         // column names. The hint row (row 2) and the two example rows are caught later by
         // the knownExamples set and the "required / used to match" text check below.
-        const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
+        const rawRows = sheetRowsAsObjects(sheet, { defval: "" });
 
         // A destination edits the same physical tracking row held by the parent.
         // Only include containers with an explicitly active trade into this company.
@@ -281,7 +281,7 @@ export function registerGitExcelImportRoutes(app: Express) {
         res.json({ updated, skipped, notFound, errors, importId: undoChanges.length > 0 ? importId : null });
       } catch (err: unknown) {
         logger.error("[GIT import excel]", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        res.status(errorStatus(err)).json({ message: getErrorMessage(err) });
       }
     }
   );

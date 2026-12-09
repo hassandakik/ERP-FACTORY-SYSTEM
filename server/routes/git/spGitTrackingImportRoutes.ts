@@ -4,7 +4,8 @@
  * No SP invoice, stock, voucher or financial lifecycle data is written here.
  */
 import type { Express } from "express";
-import XLSX from "xlsx-js-style";
+import { HttpError } from "../../lib/httpError";
+import { excelSerialDateParts, readUploadedWorkbook, sheetRowsAsObjects } from "../../lib/uploadedWorkbook";
 import { db } from "../../db";
 import { sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -81,7 +82,7 @@ const isoDate = (value: unknown): string | null => {
   if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
   const serial = Number(raw);
   if (Number.isInteger(serial) && serial > 1000 && serial < 200000) {
-    const parsed = XLSX.SSF.parse_date_code(serial);
+    const parsed = excelSerialDateParts(serial);
     if (parsed) return `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
   }
   throw new Error("Invalid date");
@@ -106,11 +107,12 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       if (!companyId) return;
       if (!req.file) return res.status(400).json({ message: "No Excel file uploaded" });
       try {
-        const workbook = XLSX.read(req.file.buffer, { type: "buffer", cellDates: true });
-        const sheet =
-          workbook.Sheets[workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0]];
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
+        const sheet = workbook.sheets.get(
+          workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0]
+        );
         if (!sheet) return res.status(400).json({ message: "No worksheet found" });
-        const source = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
+        const source = sheetRowsAsObjects(sheet, { defval: "" });
         const result = await db.execute(sql`SELECT id, container_number FROM sp_containers
           WHERE company_id = ${companyId} AND status = 'open'`);
         const mapped = new Map(
@@ -209,6 +211,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         }
         return res.json({ updated, skipped, notFound, errors, importId });
       } catch (error) {
+        if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
         logger.error("SP tracking Excel import failed", { companyId, error });
         return res.status(500).json({ message: "Unable to import Supplier Partner tracking Excel" });
       }

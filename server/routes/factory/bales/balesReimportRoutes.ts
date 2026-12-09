@@ -1,7 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
@@ -89,10 +90,8 @@ function registerBaleNameBulkEditRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const { read: readXlsx, utils } = (await import("xlsx-js-style")).default;
-        const wb = readXlsx(req.file.buffer, { type: "buffer" });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
+        const wb = await readUploadedWorkbook(req.file.buffer);
+        const rows = sheetRowsAsObjects(wb.sheets.get(wb.SheetNames[0]), { defval: "" });
 
         let updated = 0;
         let skipped = 0;
@@ -154,7 +153,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
         res.json({ updated, skipped, errors });
       } catch (error: unknown) {
         logger.error("Error bulk-updating bale names:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );
