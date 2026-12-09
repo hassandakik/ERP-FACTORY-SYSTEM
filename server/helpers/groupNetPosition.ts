@@ -81,7 +81,7 @@ export async function calculateGroupNetPosition(
 
     // Group Net Position is intentionally the aggregate ERP balance sheet:
     // What We Have minus What We Owe. Supplier Partner/equity adjustments are
-    // outside this report; intercompany balances are eliminated in pairs below.
+    // outside this report; identified intercompany balances are excluded here.
     const sideNetPosition = round2(snapshot.forUsTotal - snapshot.onUsTotal);
 
     // An account shown in the company's lines carries the value shown there;
@@ -118,15 +118,10 @@ export async function calculateGroupNetPosition(
     companyPositions.flatMap((entry) => entry.intercompany),
     companies
   );
-  const differenceForUs = round2(
-    differences.filter((line) => line.side === "forUs").reduce((sum, line) => sum + line.value, 0)
-  );
-  const differenceOnUs = round2(
-    differences.filter((line) => line.side === "onUs").reduce((sum, line) => sum + line.value, 0)
-  );
-
-  const forUsTotal = round2(positions.reduce((sum, company) => sum + company.forUsTotal, 0) + differenceForUs);
-  const onUsTotal = round2(positions.reduce((sum, company) => sum + company.onUsTotal, 0) + differenceOnUs);
+  // The company snapshots already exclude identified intercompany accounts.
+  // Keep pair differences for reconciliation only; never add them back to group totals.
+  const forUsTotal = round2(positions.reduce((sum, company) => sum + company.forUsTotal, 0));
+  const onUsTotal = round2(positions.reduce((sum, company) => sum + company.onUsTotal, 0));
   const sideNetPosition = round2(forUsTotal - onUsTotal);
   const netAdjustments = 0;
 
@@ -148,10 +143,9 @@ export async function calculateGroupNetPosition(
       pairs,
       differences,
       note:
-        "Intercompany balances are eliminated per company pair (inter-company transfers, intercompany POS " +
-        "configuration, reviewed Properties ledger/supplier pairs, parent credit accounts and accounts typed Intercompany): each company's net balance with " +
-        "the other is eliminated against the other's net balance with it; any unmatched or mismatched amount is " +
-        "shown as an Intercompany difference line for that pair and included in the group totals.",
+        "Identified intercompany balances (inter-company transfers, intercompany POS configuration, reviewed Properties " +
+        "ledger/supplier pairs, parent credit accounts and accounts typed Intercompany) are excluded from this group " +
+        "management report. Unmatched or mismatched balances are excluded from the group totals and retained for reconciliation.",
     },
   };
 }

@@ -234,8 +234,8 @@ describe("Group Net Position", () => {
   // ("<Subsidiary> Credit", IC-TO-*, the HMD Lebanon credit removed everywhere
   // except at HADI L'SHI). Nothing configures the HMD account as a pair, so it
   // is now an ordinary account on both sides; the recorded intercompany
-  // accounts are eliminated in pairs and the mismatch is shown.
-  it("eliminates recorded intercompany accounts in pairs and shows the unmatched difference", async () => {
+  // accounts are excluded from management totals; pair mismatches remain diagnostic.
+  it("excludes both receivable and payable intercompany differences from group totals", async () => {
     harness.getAllCompanies.mockResolvedValue([
       { id: 1, code: "HADI", name: "HADI L'SHI", companyType: "erp", active: true, parentCompanyId: null },
       { id: 2, code: "B", name: "Beta", companyType: "erp", active: true, parentCompanyId: 1 },
@@ -267,16 +267,17 @@ describe("Group Net Position", () => {
       }
 
       return {
-        ...baseResponse(80, 140, -60),
+        ...baseResponse(80, 165, -85),
         forUs: {
           total: 80,
           accounts: [{ id: 20, name: "Cash", code: "CASH", value: 80, category: "Cash" }],
         },
         onUs: {
-          total: 140,
+          total: 165,
           accounts: [
             { id: 501, name: "HADI L'SHI Credit", code: "PARENT", value: 40, category: "Liability" },
             { id: 502, name: "BANK LOAN", code: "BANKLOAN", value: 50, category: "Loans" },
+            { id: 504, name: "Unpaired Intercompany", code: "IC-UNPAIRED", value: 25, category: "Liability" },
             {
               id: 503,
               name: "HMD INTERNATIONAL GROUP LEBANON CREDIT",
@@ -318,6 +319,14 @@ describe("Group Net Position", () => {
               sources: ["parentCredit"],
               balance: "-40.00",
             },
+            {
+              companyId: 2,
+              accountId: 504,
+              accountName: "Unpaired Intercompany",
+              counterpartyCompanyIds: [],
+              sources: ["intercompanyType"],
+              balance: "-25.00",
+            },
           ]
     );
 
@@ -329,7 +338,7 @@ describe("Group Net Position", () => {
     expect(alpha.forUsLines.map((line) => line.label)).toEqual(["Cash", "HMD INTERNATIONAL GROUP LEBANON CREDIT"]);
     expect(beta.onUsTotal).toBe(100);
     expect(beta.onUsLines.map((line) => line.label)).toEqual(["BANK LOAN", "HMD INTERNATIONAL GROUP LEBANON CREDIT"]);
-    // Receivables 100 against the payable 40: 40 eliminated, 60 unmatched.
+    // Receivables 100 against the payable 40: 60 unmatched; another 25 payable is unpaired.
     expect(result.intercompany).toMatchObject({ mode: "paired-elimination", additionalElimination: 40 });
     expect(result.intercompany.pairs).toEqual([
       expect.objectContaining({
@@ -339,14 +348,17 @@ describe("Group Net Position", () => {
         difference: 60,
         status: "mismatched",
       }),
+      expect.objectContaining({ companyIds: [2], difference: -25, status: "unpaired" }),
     ]);
     expect(result.intercompany.differences).toEqual([
       expect.objectContaining({ value: 60, side: "forUs", category: "Intercompany difference" }),
+      expect.objectContaining({ value: 25, side: "onUs", category: "Intercompany difference" }),
     ]);
     expect(result.totals).toMatchObject({
-      forUsTotal: 290,
+      forUsTotal: 230,
       onUsTotal: 100,
-      netPosition: 190,
+      sideNetPosition: 130,
+      netPosition: 130,
       netAdjustments: 0,
     });
   });

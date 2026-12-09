@@ -21,7 +21,10 @@ describe("Group Net Position Excel", () => {
         mode: "paired-elimination",
         additionalElimination: 0,
         pairs: [],
-        differences: [],
+        differences: [
+          { label: "Intercompany difference: unmatched receivable", value: 60, category: "Intercompany difference", side: "forUs" },
+          { label: "Intercompany difference: unmatched payable", value: 25, category: "Intercompany difference", side: "onUs" },
+        ],
         note: "Intercompany balances are eliminated in pairs.",
       },
       companies: [
@@ -72,6 +75,17 @@ describe("Group Net Position Excel", () => {
     expect(summary.getCell("A3").value).toBe("Excluded");
     expect(summary.getCell("B3").value).toBe("Properties, Factory, Factory V2, Supplier Partner");
 
+    // Diagnostic differences must never appear in either the summary or side detail.
+    for (const sheet of workbook.worksheets) {
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          expect(String(cell.value ?? "")).not.toContain("Intercompany difference: unmatched");
+        });
+      });
+    }
+    expect(summary.getCell("B5").value).toBe(180);
+    expect(summary.getCell("B6").value).toBe(70);
+    expect(summary.getCell("B7").value).toBe(110);
     const companySheetNames = workbook.worksheets.slice(3).map((sheet) => sheet.name);
     expect(companySheetNames.some((name) => name.includes("Alpha"))).toBe(true);
     expect(companySheetNames.some((name) => name.includes("Beta"))).toBe(true);

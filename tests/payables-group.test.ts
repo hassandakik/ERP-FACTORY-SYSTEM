@@ -497,7 +497,7 @@ describe("shared supplier in the posting company (M1)", () => {
     expect(parentPosition.onUsLines.find((line) => line.label === "Supplier Payables")?.value).toBe(280);
   });
 
-  it("counts the shared supplier once per posting company in the group, with the intercompany difference", async () => {
+  it("counts the shared supplier once per posting company, excluding the intercompany difference from group totals", async () => {
     const group = await calculateGroupNetPosition(AS_OF, new Set([parent, child]));
     const sharedLines = group.companies.flatMap((company) =>
       company.onUsLines
@@ -516,7 +516,7 @@ describe("shared supplier in the posting company (M1)", () => {
     expect(group.intercompany).toMatchObject({ mode: "paired-elimination", additionalElimination: 90 });
     expect(group.intercompany.differences).toEqual([expect.objectContaining({ value: 10, side: "forUs" })]);
     const companyNet = group.companies.reduce((sum, company) => sum + company.netPosition, 0);
-    expect(group.totals.netPosition).toBeCloseTo(companyNet + 10, 2);
+    expect(group.totals.netPosition).toBeCloseTo(companyNet, 2);
   });
 });
 
