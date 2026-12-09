@@ -1,4 +1,5 @@
 // Extracted from ./userAdministrationRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
@@ -73,12 +74,12 @@ export function registerUserAccountRoutes(app: Express) {
       try {
         const { id } = req.params;
         if (req.user?.id === id) return res.status(400).json({ message: "Cannot delete your own account" });
-        if (req.user?.role !== "Developer") {
+        if (!hasRolePermission(req.user?.role, "system.developer")) {
           const targetRoles = await db
             .select({ role: userCompanyRoles.role })
             .from(userCompanyRoles)
             .where(eq(userCompanyRoles.userId, id));
-          if (targetRoles.some((role) => role.role === "Developer")) {
+          if (targetRoles.some((role) => hasRolePermission(role.role, "system.developer"))) {
             return res.status(403).json({ message: "Cannot delete this account" });
           }
         }
@@ -184,7 +185,7 @@ export function registerUserAccountRoutes(app: Express) {
             .status(createOnlyRefusal.status)
             .json({ code: createOnlyRefusal.code, message: createOnlyRefusal.message });
         }
-        if (parsed.role === "POS" && !parsed.assignedLocationId) {
+        if (hasRolePermission(parsed.role, "pos.terminal") && !parsed.assignedLocationId) {
           return res.status(400).json({ message: "POS role requires an assigned location" });
         }
         const existing = await db

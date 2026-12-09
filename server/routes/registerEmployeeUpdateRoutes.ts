@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { resolveEmployeeSalaryFields } from "./employeeSalaryCurrency";
 // Extracted from ./employeeRoutes.ts
 import type { Express } from "express";
@@ -210,7 +211,7 @@ export function registerEmployeeUpdateRoutes(app: Express) {
     try {
       // Only Admin can delete employees
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "system.admin")) {
         return res.status(403).json({
           message: "Only Admin users can delete employees",
         });

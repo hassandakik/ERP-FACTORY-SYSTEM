@@ -1,4 +1,5 @@
 // Extracted from ./factoryPressingReportRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
 import {
@@ -60,7 +61,9 @@ export async function context(req: Request): Promise<QueryCtx> {
     companyId: ctx.companyId,
     userId: ctx.userId,
     supervisor:
-      (MANAGER_ROLES.has(ctx.role) && !ctx.posViewOnly) || ctx.role === "View Only" || ctx.role === "Create Only",
+      (MANAGER_ROLES.has(ctx.role) && !ctx.posViewOnly) ||
+      hasRolePermission(ctx.role, "restricted.view_only") ||
+      hasRolePermission(ctx.role, "restricted.create_only"),
     canCorrect: canEditPressingTargets(ctx.role, ctx.posViewOnly),
   };
 }

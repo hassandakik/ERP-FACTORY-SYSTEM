@@ -10,6 +10,7 @@
  *     the sales-voucher view and the retail return/cancellation routes use;
  *   - reading or editing source code needs the Developer role.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { eq } from "drizzle-orm";
 import { users } from "@shared/schema";
@@ -36,12 +37,12 @@ export function chatAccessFor(input: {
   hasCostPermission: boolean;
   hiddenErpCostFields: readonly string[];
 }): ChatAccess {
-  const erpData = input.role !== "" && input.role !== "POS";
+  const erpData = input.role !== "" && !hasRolePermission(input.role, "pos.terminal");
   return {
     role: input.role,
     erpData,
     showCosts: erpData && input.hasCostPermission && !input.hiddenErpCostFields.includes("sales_profit_cost"),
-    codeAgent: input.role === "Developer",
+    codeAgent: hasRolePermission(input.role, "system.developer"),
   };
 }
 

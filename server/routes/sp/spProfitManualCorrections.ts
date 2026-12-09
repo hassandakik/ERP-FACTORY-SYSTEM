@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
@@ -49,7 +50,7 @@ export async function getLatestSpProfitCorrection(
 
 export function isDeveloperForProfitCorrection(req: Request): boolean {
   // Use the server-authenticated identity, not any client-supplied role.
-  return req.user?.role === "Developer";
+  return hasRolePermission(req.user?.role, "system.developer");
 }
 
 export const GC_MANUAL_PROFIT_SUSPENSE_SUBTYPE = "sp_profit_correction_suspense";

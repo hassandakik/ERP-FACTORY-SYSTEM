@@ -1,4 +1,5 @@
 // Extracted from ./stockTransferWorkflowApply.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
@@ -79,10 +80,14 @@ export async function authorizeActor(
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
   const role = String(row.role);
-  if (row.pos_view_only === true || READ_ONLY_ROLES.has(role) || (options.nonPos && role === "POS")) {
+  if (
+    row.pos_view_only === true ||
+    READ_ONLY_ROLES.has(role) ||
+    (options.nonPos && hasRolePermission(role, "pos.terminal"))
+  ) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }
-  if (options.action && role !== "Admin" && role !== "Developer") {
+  if (options.action && !hasRolePermission(role, "system.admin")) {
     const permissions = await loadUserPermissionMap(event.companyId, role, event.actorUserId);
     if (!canAccess(role, options.action, permissions)) {
       throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {

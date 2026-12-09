@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -65,7 +66,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
       if (!transferRow) return sendTransferNotFound(res);
 
       const access = await getActiveCompanyPermissionContext(req);
-      const isPosUser = access.role === "POS";
+      const isPosUser = hasRolePermission(access.role, "pos.terminal");
       const posScope = isPosUser ? await getPosTransferScope(access, voucherId) : null;
       if (isPosUser && !posScope) return sendTransferNotFound(res);
       const requestedPosLocationId = posScope?.displayLocationId ?? null;

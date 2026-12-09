@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { pn } from "./spMigrationRehearsalCommon";
@@ -85,7 +86,7 @@ export async function moveUsersToTargetExact(
   };
 
   for (const sourceRole of resultRows(sourceRolesResult)) {
-    if (sourceRole.role === "Developer") {
+    if (hasRolePermission(sourceRole.role, "system.developer")) {
       summary.developerRolesSkipped++;
       continue;
     }

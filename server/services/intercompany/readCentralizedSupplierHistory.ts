@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { companies, intercompanyAuditEvents,propertiesSupplierAliases,vouchers,voucherEntries } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
@@ -18,7 +19,7 @@ type Payload = { targetSupplierId: number; sourceSupplierId: number; historyDige
 export async function readCentralizedSupplierHistory(input: { propertiesCompanyId: number; targetSupplierId: number; userId: string; role: string;asOf?:string }) {
   const { propertiesCompanyId, targetSupplierId, userId, role,asOf } = input;
   if(asOf!==undefined&&!validCutoverDate(asOf))throw new TradingImportError(400,"Invalid supplier statement date");
-  if (role !== "Developer") throw new TradingImportError(403, "Historical cross-company archive requires Developer access");
+  if (!hasRolePermission(role, "system.developer")) throw new TradingImportError(403, "Historical cross-company archive requires Developer access");
   const allowed = await getAccessibleCompanyIds(userId);
   if (!allowed.has(propertiesCompanyId)) throw new TradingImportError(403, "Properties company is not authorized");
   return withinTrustedPair(propertiesCompanyId, [...allowed].filter((id) => id !== propertiesCompanyId), () => db.transaction(async tx => {

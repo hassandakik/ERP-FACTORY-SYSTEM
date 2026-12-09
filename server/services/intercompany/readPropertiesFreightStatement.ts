@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { companies, intercompanyAuditEvents, ledgerAccounts, vouchers, voucherEntries } from "@shared/schema";
@@ -81,7 +82,7 @@ export async function readPropertiesFreightStatement(input: {
   userId: string;
   role: string;
 }) {
-  if (input.role !== "Developer") return null;
+  if (!hasRolePermission(input.role, "system.developer")) return null;
   const { accountId, companyId, userId } = input;
   const allowed = await getAccessibleCompanyIds(userId);
   if (!allowed.has(companyId)) return null;

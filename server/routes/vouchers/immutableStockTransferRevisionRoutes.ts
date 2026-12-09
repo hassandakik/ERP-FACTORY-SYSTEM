@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -50,12 +51,13 @@ export function registerImmutableStockTransferRevisionRoutes(app: Express) {
 
         const parsed = revisionSchema.parse(req.body);
         const role = req.user?.role ?? req.session.currentRole;
-        if (role === "POS" && parsed.optional !== true) {
+        if (hasRolePermission(role, "pos.terminal") && parsed.optional !== true) {
           return res.status(403).json({ message: "POS users may only submit revisions for admin review" });
         }
-        const assignedLocationId =
-          role === "POS" ? Number(req.user?.assignedLocationId ?? req.session.currentLocationId ?? 0) || null : null;
-        if (role === "POS" && !assignedLocationId) {
+        const assignedLocationId = hasRolePermission(role, "pos.terminal")
+          ? Number(req.user?.assignedLocationId ?? req.session.currentLocationId ?? 0) || null
+          : null;
+        if (hasRolePermission(role, "pos.terminal") && !assignedLocationId) {
           return res.status(403).json({ message: "POS user has no assigned source location" });
         }
 

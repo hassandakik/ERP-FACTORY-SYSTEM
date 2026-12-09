@@ -3,6 +3,7 @@
  * WhatsApp delivery. The delegate is selected per company by Admin/Owner/Developer;
  * this is intentionally NOT a permission granted to the POS role generally.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth } from "../auth";
 import { pool } from "../db";
@@ -50,7 +51,7 @@ function registerPosTransferRevisionApprovalRoutes(app: Express, dependencies: {
     async (req, res) => {
       try {
         const actor = await context(req);
-        if (actor.role !== "POS") return res.sendStatus(403);
+        if (!hasRolePermission(actor.role, "pos.terminal")) return res.sendStatus(403);
         const revisionId = validatedInput(req, approveSendInput).params.revisionId;
         const configured = await pool.query(
           'SELECT grp.chat_id AS "chatId", grp.name AS "groupName" ' +

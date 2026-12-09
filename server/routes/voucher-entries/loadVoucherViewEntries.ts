@@ -1,4 +1,5 @@
 // Extracted from ./reads.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { calculateHassanPriceMetrics } from "./hassan-price";
@@ -36,7 +37,7 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
 
   // For Sales vouchers, also get sales items
   if (voucher.voucherType === "Sales") {
-    const isPOSUser = userRole === "POS";
+    const isPOSUser = hasRolePermission(userRole, "pos.terminal");
 
     // Check ERP hidden field restrictions for non-POS users
     let hideSalesCostForErpUser = false;

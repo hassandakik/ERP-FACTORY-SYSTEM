@@ -1,4 +1,5 @@
 /** A POS cashier may change only selling prices at an assigned company location. */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { locationPriceGroups, stockItems, userLocations } from "@shared/schema";
@@ -60,9 +61,9 @@ export async function saveLocationPrice(
     );
   }
   if (
-    context.role === "View Only" ||
-    context.role === "Create Only" ||
-    (context.role === "POS" && context.posViewOnly)
+    hasRolePermission(context.role, "restricted.view_only") ||
+    hasRolePermission(context.role, "restricted.create_only") ||
+    (hasRolePermission(context.role, "pos.terminal") && context.posViewOnly)
   ) {
     throw new PosPriceWriteError(403, "POS_PRICE_WRITE_DENIED", "This account cannot change prices.");
   }
@@ -80,7 +81,7 @@ export async function saveLocationPrice(
   if (!ownedLocation.has(locationId)) {
     throw new PosPriceWriteError(403, "POS_PRICE_LOCATION_DENIED", "Location does not belong to the active company.");
   }
-  if (context.role === "POS") {
+  if (hasRolePermission(context.role, "pos.terminal")) {
     const [assigned] = await db
       .select({ id: userLocations.id })
       .from(userLocations)
@@ -135,7 +136,7 @@ export async function saveLocationPrice(
       await upsertLocationPriceTx(tx, recorder, { stockItemId, locationId: targetLocationId, sellingPrice });
     }
     await finishStockItemEditCaptureTx(tx, req, recorder);
-    if (context.role === "POS") {
+    if (hasRolePermission(context.role, "pos.terminal")) {
       await logAudit(
         {
           userId: context.userId,

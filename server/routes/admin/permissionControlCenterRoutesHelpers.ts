@@ -1,4 +1,5 @@
 // Extracted from ./permissionControlCenterRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
 import {
@@ -12,7 +13,7 @@ type CompanyAdmin = { companyId: number; userId: string };
 
 export async function requirePolicyAdmin(req: Request): Promise<CompanyAdmin> {
   const c = await getActiveCompanyPermissionContext(req);
-  if (c.role !== "Admin" && c.role !== "Developer") {
+  if (!hasRolePermission(c.role, "system.admin")) {
     throw new V2PolicyError(403, "POLICY_ADMIN_REQUIRED", "Company administrator access required");
   }
   return { companyId: c.companyId, userId: c.userId };

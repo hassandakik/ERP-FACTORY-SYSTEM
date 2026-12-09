@@ -1,4 +1,5 @@
 // Extracted from ./ticketRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
@@ -38,7 +39,7 @@ export function respondError(res: Response, error: unknown) {
 }
 
 export async function permitted(companyId: number, role: string, key: string, userId?: string): Promise<boolean> {
-  if (role === "Developer" || role === "Admin") return true;
+  if (hasRolePermission(role, "system.admin")) return true;
   return canAccess(role, key, await loadUserPermissionMap(companyId, role, userId));
 }
 

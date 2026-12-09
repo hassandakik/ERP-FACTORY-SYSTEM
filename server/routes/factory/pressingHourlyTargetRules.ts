@@ -5,6 +5,7 @@
  * override merge and the atomic JSONB writes can be tested directly (see
  * tests/pressing-daily-schedule.test.ts) instead of by reading route source.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { z } from "zod";
 import { PRESSING_DAILY_HOURS } from "./pressingDailySchedule";
 
@@ -24,7 +25,7 @@ export const pressingWeeklyScheduleInputSchema = z
 
 /** Only Admin and Owner (never a POS view-only session) may change pressing targets. */
 export function canEditPressingTargets(role: string, posViewOnly: boolean): boolean {
-  return (role === "Admin" || role === "Owner") && !posViewOnly;
+  return (hasRolePermission(role, "company.admin") || hasRolePermission(role, "company.owner")) && !posViewOnly;
 }
 
 /**

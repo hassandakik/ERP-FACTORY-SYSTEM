@@ -13,6 +13,7 @@
  * lines, goods in transit, audit) on the receipt's transaction. A removed
  * voucher, a closed period or any other refusal can only be rejected.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
@@ -104,7 +105,7 @@ async function apply(
     throw new Phase9EventConflict("PHASE9_PURCHASE_MISSING", { voucherId: p.voucherId });
   }
   // The live route: a Manager edits only a voucher dated the day of the edit.
-  if (role === "Manager" && String(voucher.voucherDate).slice(0, 10) !== p.editedOn) {
+  if (hasRolePermission(role, "company.manager") && String(voucher.voucherDate).slice(0, 10) !== p.editedOn) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
       actorUserId: event.actorUserId,
       role,

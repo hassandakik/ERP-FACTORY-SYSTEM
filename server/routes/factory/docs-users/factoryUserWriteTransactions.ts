@@ -1,4 +1,5 @@
 // Extracted from ./registerFactoryUserWriteRoutes.ts (factory user create/update persistence).
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { z } from "zod";
 import { db, pool, type DbTransaction } from "../../../db";
 import { factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
@@ -106,7 +107,7 @@ export function rejectFactoryUserUpdate(
   body: UpdateFactoryUserBody
 ): FactoryUserUpdateRejection | null {
   const { password, username } = body;
-  if (membershipRole === "Developer" && !isDeveloper) {
+  if (hasRolePermission(membershipRole, "system.developer") && !isDeveloper) {
     return { status: 403, message: "Cannot modify this account" };
   }
   // Username/password live on the global identity record, not on a tenant

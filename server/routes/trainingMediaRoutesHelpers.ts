@@ -1,4 +1,5 @@
 // Extracted from ./trainingMediaRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { createHash, createHmac } from "node:crypto";
 import { TRAINING_MANIFEST_KEY } from "@shared/trainingMediaManifest";
@@ -83,9 +84,9 @@ export async function canStreamTopic(req: Request, topic: string, route?: string
   if (destination.mode === "sp") return isSupplierPartner;
   if (destination.erpKeys && destination.route) {
     // Same rule as the ERP sidebar (AppSidebar isItemVisible).
-    if (isErpDeveloperOnlyRoute(destination.route)) return context.role === "Developer";
+    if (isErpDeveloperOnlyRoute(destination.route)) return hasRolePermission(context.role, "system.developer");
     if (isPrivilegedRole(context.role)) return true;
-    if (context.role === "POS") return ERP_POS_ROLE_ROUTES.includes(destination.route);
+    if (hasRolePermission(context.role, "pos.terminal")) return ERP_POS_ROLE_ROUTES.includes(destination.route);
     const granted = effectiveErpPageKeys(context.role, await getErpUserPageAccess(context.companyId, context.userId));
     if (destination.erpKeys.length > 0) return destination.erpKeys.some((key) => granted.includes(key));
     // A page without its own grant is open to anyone who has been given any ERP page.

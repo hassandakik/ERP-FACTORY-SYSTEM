@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { storage } from "../storage";
 import { canAccess } from "../lib/permissionHelpers";
@@ -43,7 +44,8 @@ export async function sendGlobalDaybookVoucherPreview(
   ]);
   const role =
     assignments.find((assignment) => assignment.companyId === ownerId)?.role ??
-    (sessionAccess.role === "Developer" && assignments.some((assignment) => assignment.role === "Developer")
+    (hasRolePermission(sessionAccess.role, "system.developer") &&
+    assignments.some((assignment) => hasRolePermission(assignment.role, "system.developer"))
       ? "Developer"
       : undefined);
   if (
@@ -55,8 +57,9 @@ export async function sendGlobalDaybookVoucherPreview(
     throw new CompanyAccessError(403, "Voucher details are not available for this company", "COMPANY_ACCESS_DENIED");
   }
   const payload = await runWithGroupCompanyScope(ownerId, new Set([ownerId]), async () => {
-    const permissions =
-      role === "Owner" ? await loadUserPermissionMap(ownerId, role, userId) : new Map<string, boolean>();
+    const permissions = hasRolePermission(role, "company.owner")
+      ? await loadUserPermissionMap(ownerId, role, userId)
+      : new Map<string, boolean>();
     if (!canAccess(role, "mod_accounting", permissions) || !canAccess(role, "page_daybook", permissions)) {
       throw new CompanyAccessError(403, "Voucher details are not available for this company", "COMPANY_ACCESS_DENIED");
     }

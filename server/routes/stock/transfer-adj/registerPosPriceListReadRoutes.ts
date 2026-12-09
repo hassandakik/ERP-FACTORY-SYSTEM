@@ -1,4 +1,5 @@
 // Extracted from ./price-list.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -48,7 +49,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
         return res.status(400).json({ message: "locationId query parameter is required" });
       }
 
-      const isPOS = req.user?.role === "POS";
+      const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
       const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate : "";
       const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";

@@ -1,4 +1,5 @@
 // Extracted from ./companySettingsRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage, HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
@@ -228,7 +229,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
   app.get("/api/system/parent-company", requireAuth, async (req, res) => {
     try {
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "system.admin")) {
         return res.status(403).json({ message: "Only Admin users can access the parent company setting" });
       }
       const parentCompanyId = await storage.getParentCompanyId();
@@ -243,7 +244,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
     try {
       // Only Admin can change parent company setting
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "system.admin")) {
         return res.status(403).json({ message: "Only Admin users can change the parent company setting" });
       }
 

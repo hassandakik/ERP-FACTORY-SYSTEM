@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../services/retail/sackPairedCashPostingGuard";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -26,8 +27,8 @@ import { syncStockAdjustmentInventoryTx } from "../services/accounting/perpetual
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../services/accounting/voucherCorrection";
 
 function canEditVoucherDate(role: string, voucherDate: string | Date): boolean {
-  if (role === "Admin" || role === "Owner" || role === "Developer") return true;
-  if (role !== "Manager") return false;
+  if (hasRolePermission(role, "company.privileged")) return true;
+  if (!hasRolePermission(role, "company.manager")) return false;
   const date = new Date(voucherDate);
   const today = new Date();
   date.setHours(0, 0, 0, 0);

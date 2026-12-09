@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, inArray } from "drizzle-orm";
 import { companies } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
@@ -48,7 +49,7 @@ export async function reviewSupplierParentCutover(input: {
       getPartyBalances(db, { companyId: erpCompanyId, kind: "supplier", asOf }),
       getPartyBalances(db, { companyId: propertiesCompanyId, kind: "supplier", asOf }),
       loadCompanyIntercompanyAccounts(erp, [properties, ...destinations], asOf, { includeExplicitLinks: true }),
-      role === "Developer" ? storage.getParentCompanyId() : Promise.resolve(null),
+      hasRolePermission(role, "system.developer") ? storage.getParentCompanyId() : Promise.resolve(null),
     ]);
     const sourceBalances = new Map(erpBalances.parties.map((party) => [party.id, party]));
     const targetBalances = new Map(propertiesBalances.parties.map((party) => [party.id, party]));

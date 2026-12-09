@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 /**
@@ -89,7 +90,7 @@ export function registerVoucherUpdateRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied: Voucher belongs to a different company" });
       }
 
-      const isPOS = req.session.currentRole === "POS";
+      const isPOS = hasRolePermission(req.session.currentRole, "pos.terminal");
       if (isPOS) {
         if (existingVoucher.voucherType !== "Stock Transfer") {
           return res.status(403).json({ message: "Access denied: This resource is not available for POS users" });
@@ -125,8 +126,8 @@ export function registerVoucherUpdateRoutes(app: Express) {
 
       const userRole = req.session.currentRole;
       if (!userRole) return res.status(403).json({ message: "User role not found" });
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
-        if (userRole === "Manager") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
+        if (hasRolePermission(userRole, "company.manager")) {
           const existingDate = new Date(existingVoucher.voucherDate);
           const today = new Date();
           today.setHours(0, 0, 0, 0);

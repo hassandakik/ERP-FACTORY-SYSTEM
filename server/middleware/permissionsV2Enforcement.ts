@@ -15,6 +15,7 @@
  * Failure handling is fail-closed for active companies: if the policy cannot
  * be read, the write is refused with 503 instead of running unchecked.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { matchCandidateAccessControlRoute } from "@shared/accessControlV2RouteReview";
 import { effectiveDecisionFor } from "@shared/effectivePermissions";
@@ -41,7 +42,7 @@ export function createPermissionsV2Enforcement(env: NodeJS.ProcessEnv = process.
     try {
       const context = await getActiveCompanyPermissionContext(req);
       companyId = context.companyId;
-      if (context.role === "Admin" || context.role === "Developer") return next();
+      if (hasRolePermission(context.role, "system.admin")) return next();
       const matrix = await readEffectivePermissions(context.companyId, context.userId, env);
       if (!matrix.enforced) return next();
       const decision = effectiveDecisionFor(matrix, candidate.resource, candidate.action);

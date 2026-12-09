@@ -5,6 +5,7 @@
  * with per-location details and individual POS transactions). Extracted from
  * fiscalTransferRoutes.ts as a sub-registrar; behaviour is unchanged.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
@@ -36,7 +37,7 @@ export function registerFinancialSalesRoutes(app: Express) {
     try {
       // Check role authorization - use currentRole from session
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({
           message: "Only Admins and Owners can close fiscal periods",
         });

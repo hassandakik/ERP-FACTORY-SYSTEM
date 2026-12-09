@@ -1,4 +1,5 @@
 // Extracted from ./baleRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
@@ -245,7 +246,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       // Check if user is POS role
-      const isPOS = req.session.currentRole === "POS";
+      const isPOS = hasRolePermission(req.session.currentRole, "pos.terminal");
 
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });

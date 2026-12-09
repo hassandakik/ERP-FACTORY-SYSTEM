@@ -1,4 +1,5 @@
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth";
@@ -42,7 +43,7 @@ export function registerPosTransferDestinationApprovalRoutes(
     async (req, res) => {
       try {
         const actor = await context(req);
-        if (actor.role !== "POS") return res.sendStatus(403);
+        if (!hasRolePermission(actor.role, "pos.terminal")) return res.sendStatus(403);
         const { destinationId } = validatedInput(req, approveSendDestinationInput).params;
         // The POS user may exclude an unrelated voucher that has the same
         // destination. Never approve transfers added to the queue after the

@@ -1,4 +1,5 @@
 // Extracted from ./productBulkRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -53,7 +54,7 @@ export function registerProductBulkEditRoutes(app: Express) {
       try {
         // Owners may hide/restore catalogue products without an admin override.
         // Other bulk product mutations remain admin-only.
-        if (req.session.currentRole !== "Owner" && !checkFactoryAdmin(req, res)) return;
+        if (!hasRolePermission(req.session.currentRole, "company.owner") && !checkFactoryAdmin(req, res)) return;
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 

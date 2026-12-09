@@ -1,4 +1,5 @@
 // Extracted from ./companyAccessRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
@@ -56,7 +57,7 @@ export function registerCompanyCrudRoutes(app: Express) {
  * company; everyone else sees their active company assignments.
  */
 export async function loadUserCompanyAssignments(user: { id: string; role?: string | null }) {
-  if (user.role === "Developer") {
+  if (hasRolePermission(user.role, "system.developer")) {
     const allCompanies = await storage.getAllCompanies();
     return allCompanies
       .filter((company) => company.active)

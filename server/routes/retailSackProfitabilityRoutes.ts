@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../auth";
 import { writeWorkbookToResponse } from "../excelHelper";
@@ -41,7 +42,7 @@ async function reportScope(req: Request, res: Response) {
   const context = await getActiveCompanyPermissionContext(req);
   if (
     context.companyId !== companyId ||
-    context.role === "POS" ||
+    hasRolePermission(context.role, "pos.terminal") ||
     (req.query.companyId !== undefined && Number(req.query.companyId) !== companyId)
   ) {
     res.status(403).json({

@@ -1,4 +1,5 @@
 // Extracted from ./with-entries.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
@@ -62,8 +63,8 @@ export async function validateVoucherWithEntriesUpdate(req: Request, res: Respon
 
   const userRole = req.session.currentRole;
   if (!userRole) return { done: true as const, value: res.status(403).json({ message: "User role not found" }) };
-  if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
-    if (userRole === "Manager") {
+  if (!hasRolePermission(userRole, "company.privileged")) {
+    if (hasRolePermission(userRole, "company.manager")) {
       const existingDate = new Date(existingVoucher.voucherDate);
       const today = new Date();
       today.setHours(0, 0, 0, 0);

@@ -1,4 +1,5 @@
 // Extracted from ./whatsappRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -194,7 +195,7 @@ export function registerWhatsAppSettingsRoutes(app: Express) {
           companyId: _cid,
         });
         const currentRole = req.session?.currentRole;
-        const isAdmin = currentRole === "Admin" || currentRole === "Developer";
+        const isAdmin = hasRolePermission(currentRole, "system.admin");
         const requestedCompanyId = req.body.companyId ? parseInt(req.body.companyId) : null;
         const companyId = isAdmin && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
 

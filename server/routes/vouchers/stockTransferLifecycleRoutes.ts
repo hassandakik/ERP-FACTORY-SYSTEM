@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -111,7 +112,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         });
       }
 
-      if (req.session.currentRole === "POS") {
+      if (hasRolePermission(req.session.currentRole, "pos.terminal")) {
         return res.status(403).json({ message: "POS users cannot reopen a posted stock transfer" });
       }
 

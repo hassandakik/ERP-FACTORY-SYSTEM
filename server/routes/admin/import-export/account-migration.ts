@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -57,7 +58,7 @@ export function registerAccountMigrationRoutes(app: Express) {
         if (srcCompanyId === destCompanyId)
           return res.status(400).json({ message: "Source and destination must be different companies" });
 
-        if(mode==="properties-freight-handover"&&req.session.currentRole!=="Developer")return res.status(403).json({message:"Developer permission is required for historical freight handover"});
+        if(mode==="properties-freight-handover"&&!hasRolePermission(req.session.currentRole, "system.developer"))return res.status(403).json({message:"Developer permission is required for historical freight handover"});
         const context = getCompanyAccessContext(req);
         await assertCompaniesAccess(context.userId, [srcCompanyId, destCompanyId]);
         const authorizedCompanyIds = [...new Set([srcCompanyId, destCompanyId])]

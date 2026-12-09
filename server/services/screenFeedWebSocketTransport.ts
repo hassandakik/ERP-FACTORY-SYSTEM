@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { decodeRemoteSupportBinaryPacket, REMOTE_SUPPORT_MAX_FRAME_BYTES } from "@shared/remoteSupportTransport";
 import { isRemoteControlControllerRole, listRemoteControlTabs } from "./remoteControlSessionService";
 import { assertScreenFeedTenantAccess } from "./screenFeedTenantGate";
@@ -131,7 +132,7 @@ async function bindViewer(
   }
 
   const tab = listRemoteControlTabs(watchedUserId).find((candidate) => candidate.tabId === tabId);
-  if (!tab || (context.role !== "Developer" && tab.companyId !== context.companyId)) {
+  if (!tab || (!hasRolePermission(context.role, "system.developer") && tab.companyId !== context.companyId)) {
     safeSendJson(socket, {
       type: "screen-feed:error",
       code: "TARGET_TAB_UNAVAILABLE",

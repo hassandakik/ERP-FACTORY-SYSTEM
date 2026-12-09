@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../db";
@@ -74,8 +75,8 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
         }
         const userRole = req.session.currentRole;
         if (!userRole) return res.status(403).json({ message: "User role not found" });
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
-          if (userRole === "Manager") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
+          if (hasRolePermission(userRole, "company.manager")) {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const existingDate = new Date(existingVoucher.voucherDate);
