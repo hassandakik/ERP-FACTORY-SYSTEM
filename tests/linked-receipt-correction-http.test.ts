@@ -9,7 +9,7 @@ import { receiveLinkedTrade } from "../server/services/intercompany/receipt";
 afterEach(()=>vi.unstubAllEnvs());
 
 describe("linked receipt correction through the signed-in ERP",()=>{
-  it.each(["correct-date","suspend","short-ledger"])("%s preserves the original posted receipt",action=>withRolledBackPool(async(client)=>{
+  it.each(["correct-date","suspend","short-ledger","short-ledger-hold"])("%s preserves the original posted receipt",action=>withRolledBackPool(async(client)=>{
     vi.stubEnv("LINKED_RECEIPT_CORRECTION_ENABLED",undefined);
     const w=await createIntercompanyTradeWorld(client);
     const t=await w.trade("A");
@@ -17,7 +17,8 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       [w.destinationCompanyId,w.tag+"Y"]);
     const inventoryAccountId=await w.one(`INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'INVENTORY','Inventory','Asset') RETURNING id`,[w.destinationCompanyId]);
     const original="2026-06-20";
-    if(action==="short-ledger"){
+    const hold=action==="suspend"||action==="short-ledger-hold";
+    if(action.startsWith("short-ledger")){
       await w.q(`INSERT INTO canonical_stock_movements
         (company_id,stock_item_id,location_id,quantity_delta,unit_cost,movement_kind,source_type,source_id,idempotency_key,occurred_at)
         VALUES ($1,$2,$3,-1,100,'issue','legacy-test','predecessor',$4,'2026-06-19T12:00:00Z')`,
@@ -37,8 +38,8 @@ describe("linked receipt correction through the signed-in ERP",()=>{
     expect(selected.status,selected.text).toBe(200);
     const path=`/api/offloads/-${receipt.receiptId}`;
     const key="linked-correction-http-"+w.tag;
-    const body={clientRequestId:key,linkedReceipt:{action:action==="short-ledger"?"suspend":action,expectedVersion:1,expectedPostingDate:original,
-      ...(action==="correct-date"?{postingDate:"2026-06-21"}:{}),reason:"Correct paper receipt date"}};
+    const body={clientRequestId:key,linkedReceipt:{action:hold?"suspend":action==="short-ledger"?"correct-date":action,expectedVersion:1,expectedPostingDate:original,
+      ...(!hold?{postingDate:"2026-06-21"}:{}),reason:"Correct paper receipt date"}};
     const correction=await agent.post(path+"/toggle-optional").send(body);
     if(action==="short-ledger"){
       expect(correction.status,correction.text).toBe(409);
@@ -51,11 +52,11 @@ describe("linked receipt correction through the signed-in ERP",()=>{
     }
     expect(correction.status,correction.text).toBe(200);
     expect(correction.body).toMatchObject(action==="correct-date"?{state:"active",version:2,postingDate:"2026-06-21"}
-      :{state:"suspended",version:2,postingDate:null});
+      :{state:"suspended",version:2,postingDate:null,mode:"hold",heldPostingDate:original,stock:[],journals:[]});
     const detail=await agent.get(path);
     expect(detail.status,detail.text).toBe(200);
-    expect(detail.body.linkedReceiptCorrectionAvailable).toBe(true);
-    expect(detail.body).toMatchObject(action==="correct-date"?{offloadedAt:"2026-06-21",optional:false}:{optional:true});
+    if(!hold) expect(detail.body.linkedReceiptCorrectionAvailable).toBe(true);
+    expect(detail.body).toMatchObject(action==="correct-date"?{offloadedAt:"2026-06-21",optional:false}:{optional:true,linkedReceiptHold:true});
     const projected=await agent.get("/api/containers/active");
     expect(projected.status,projected.text).toBe(200);
     expect(projected.body.find((container:{id:number})=>container.id===t.containerId)?.status).toBe(action==="correct-date"?"OFFLOADED":"OTW");
@@ -74,19 +75,36 @@ describe("linked receipt correction through the signed-in ERP",()=>{
         (SELECT count(*)::int FROM intercompany_audit_events WHERE event_key=$2) AS events
       FROM intercompany_destination_receipts WHERE id=$1`,[receipt.receiptId,`ic-linked-receipt-lifecycle:${receipt.receiptId}:2`]);
     expect(row).toEqual({postingDate:original,events:1});
-    if(action==="suspend"){
-      const before=await w.q(`SELECT quantity::text FROM inventory WHERE company_id=$1 AND location_id=$2`,[w.destinationCompanyId,locationId]);
-      expect(before).toEqual([]);
+    if(hold){
+      // A hold changes no stock, canonical movement or voucher.
+      const stockOf=()=>w.q(`SELECT quantity::text, total_value::text FROM inventory WHERE company_id=$1 AND location_id=$2`,[w.destinationCompanyId,locationId]);
+      const ledgerOf=()=>w.q(`SELECT
+        (SELECT count(*)::int FROM canonical_stock_movements WHERE company_id=$1) AS movements,
+        (SELECT count(*)::int FROM vouchers WHERE company_id=$1) AS vouchers`,[w.destinationCompanyId]);
+      const before=await stockOf();
+      expect(before).toEqual([{quantity:"1.000",total_value:expect.any(String)}]);
+      const ledgerBefore=await ledgerOf();
       const restore=await agent.post(path+"/toggle-optional").send({
         clientRequestId:key+"-restore",linkedReceipt:{action:"restore",expectedVersion:2,expectedPostingDate:original,reason:"Confirm physical goods"},
       });
       expect(restore.status,restore.text).toBe(200);
-      expect(restore.body).toMatchObject({state:"active",version:3,optional:false});
-      const after=await w.q<{quantity:string}>(`SELECT quantity::text FROM inventory WHERE company_id=$1 AND location_id=$2`,[w.destinationCompanyId,locationId]);
-      expect(after).toEqual([{quantity:"1.000"}]);
+      expect(restore.body).toMatchObject({state:"active",version:3,optional:false,postingDate:original,mode:"hold"});
+      expect(await stockOf()).toEqual(before);
+      expect(await ledgerOf()).toEqual(ledgerBefore);
       const restored=await agent.get(path);
       expect(restored.body).toMatchObject({offloadedAt:restore.body.postingDate,optional:false});
       expect(await countDaybookOffloads(restore.body.postingDate)).toBe(1);
+      // Holds can be repeated; each cycle still leaves stock and vouchers untouched.
+      const again=await agent.post(path+"/toggle-optional").send({clientRequestId:key+"-again",
+        linkedReceipt:{action:"suspend",expectedVersion:3,expectedPostingDate:original,reason:"Hold again"}});
+      expect(again.status,again.text).toBe(200);
+      expect(again.body).toMatchObject({state:"suspended",version:4,optional:true});
+      const back=await agent.post(path+"/toggle-optional").send({clientRequestId:key+"-back",
+        linkedReceipt:{action:"restore",expectedVersion:4,expectedPostingDate:original,reason:"Release hold"}});
+      expect(back.status,back.text).toBe(200);
+      expect(back.body).toMatchObject({state:"active",version:5,postingDate:original,optional:false});
+      expect(await stockOf()).toEqual(before);
+      expect(await ledgerOf()).toEqual(ledgerBefore);
     }
   }),60_000);
 });

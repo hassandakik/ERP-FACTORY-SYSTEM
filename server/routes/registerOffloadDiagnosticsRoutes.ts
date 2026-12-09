@@ -43,7 +43,7 @@ const toggleOptionalInput = {
     clientRequestId: z.string().optional(),
     linkedReceipt: z.strictObject({
       action:z.enum(["suspend","restore","correct-date"]),
-      expectedVersion:z.number().int().min(1).max(2),
+      expectedVersion:z.number().int().min(1).max(1_000_000),
       expectedPostingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       postingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       reason:z.string().trim().min(3).max(1000),

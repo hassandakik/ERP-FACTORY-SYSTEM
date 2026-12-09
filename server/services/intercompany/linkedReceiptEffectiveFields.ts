@@ -13,3 +13,4 @@ const fromCurrent = sql`
 export const linkedReceiptEffectiveDate = sql<string | null>`(SELECT effective.posting_date::text ${fromCurrent})`;
 export const linkedReceiptEffectiveSuspended = sql<boolean>`(SELECT effective.state='suspended' ${fromCurrent})`;
 export const linkedReceiptEffectiveVersion = sql<number>`(SELECT effective.version ${fromCurrent})`;
+export const linkedReceiptEffectiveHold = sql<boolean>`(SELECT effective.hold ${fromCurrent})`;
