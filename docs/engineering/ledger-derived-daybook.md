@@ -2,7 +2,8 @@
 
 Audit item 4.6 (`artifacts/engineering/system-audit-20261209/audit-unification.md`, U-03).
 Status on this branch: **read models built and reconciled for the Factory POS sale family; the daybook
-reader reads them by default; the old writes are still in place.**
+reader can read them with `FACTORY_DAYBOOK_SOURCE=ledger` (default `stored` until production reconciles); the old
+writes are still in place.**
 
 ## The three writes
 
@@ -58,13 +59,14 @@ against the ledger customer line; a fully paid credit sale nets to zero on both 
 
 `FACTORY_DAYBOOK_SOURCE` (`server/services/factory/ledgerDerivedDaybook.ts`):
 
-- `ledger` (default): `/api/factory/daybook` reads `factory_daybook_entries_ledger`.
-- `stored`: it reads `factory_daybook_entries` as before.
+- `ledger`: `/api/factory/daybook` reads `factory_daybook_entries_ledger`.
+- `stored` (default): it reads `factory_daybook_entries` as before.
 
-The default is the ledger because reconciliation is exact on the seeded data. **Before relying on it
-for a production database, run the reconciliation script there.** Any difference it lists is a sale
+The default stays `stored`: reconciliation is exact on the seeded data, but it has not been run on
+production. **Run the reconciliation script on the production database first; set
+`FACTORY_DAYBOOK_SOURCE=ledger` only when it reports no differences.** Any difference it lists is a sale
 whose stored daybook copy disagrees with its ledger voucher; in ledger mode the daybook shows the
-voucher's figures. Set `FACTORY_DAYBOOK_SOURCE=stored` to go back; nothing is lost because the old
+voucher's figures. Remove the setting (or set it to `stored`) to go back; nothing is lost because the old
 writes continue.
 
 Behaviour differences in ledger mode, for POS sale rows only:

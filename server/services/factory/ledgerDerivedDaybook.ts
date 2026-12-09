@@ -2,24 +2,23 @@
  * Where the Factory daybook reader takes its rows from (audit item 4.6,
  * docs/engineering/ledger-derived-daybook.md).
  *
- *   ledger  (default)  factory_daybook_entries_ledger (migration 0068): the
+ *   ledger             factory_daybook_entries_ledger (migration 0068): the
  *                      families derived from the ledger (Factory POS sales)
  *                      come from their vouchers; every other family still
  *                      from its stored rows.
- *   stored             factory_daybook_entries as written by the old writers.
+ *   stored  (default)  factory_daybook_entries as written by the old writers.
  *
- * The default is the ledger because the reconciliation on seeded data is
- * exact (tests/factory-ledger-derived-daybook.database.test.ts). Before
- * relying on it for a database, run scripts/reconcile-ledger-derived-daybook.mjs
- * there; set FACTORY_DAYBOOK_SOURCE=stored to go back without a deploy of code.
- * The old writes are kept, so switching back loses nothing.
+ * The default stays the stored rows until scripts/reconcile-ledger-derived-daybook.mjs
+ * reports no differences on the production database (it is exact on seeded data,
+ * tests/factory-ledger-derived-daybook.database.test.ts); then set
+ * FACTORY_DAYBOOK_SOURCE=ledger. The old writes are kept, so either way loses nothing.
  */
 export const FACTORY_DAYBOOK_SOURCE_ENV = "FACTORY_DAYBOOK_SOURCE";
 
 export type FactoryDaybookSource = "ledger" | "stored";
 
 export function factoryDaybookSource(env: NodeJS.ProcessEnv = process.env): FactoryDaybookSource {
-  return env[FACTORY_DAYBOOK_SOURCE_ENV]?.trim().toLowerCase() === "stored" ? "stored" : "ledger";
+  return env[FACTORY_DAYBOOK_SOURCE_ENV]?.trim().toLowerCase() === "ledger" ? "ledger" : "stored";
 }
 
 /** The relation the daybook SQL reads its entry rows from (a fixed identifier, never user input). */

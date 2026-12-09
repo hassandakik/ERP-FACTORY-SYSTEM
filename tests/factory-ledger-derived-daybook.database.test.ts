@@ -254,7 +254,7 @@ describe("ledger-derived Factory daybook and customer balances", () => {
   });
 
   it("defaults to the ledger source and accepts 'stored' to go back", async () => {
-    expect(factoryDaybookSource({})).toBe("ledger");
+    expect(factoryDaybookSource({})).toBe("stored");
     expect(factoryDaybookSource({ [FACTORY_DAYBOOK_SOURCE_ENV]: " Stored " })).toBe("stored");
     expect(factoryDaybookSource({ [FACTORY_DAYBOOK_SOURCE_ENV]: "ledger" })).toBe("ledger");
   });
