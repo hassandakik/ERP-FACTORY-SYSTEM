@@ -8,7 +8,7 @@
  * live route's statuses and bodies (CreditNoteRefusal).
  */
 import { and, eq } from "drizzle-orm";
-import { creditNoteItems, locations, voucherEntries } from "@shared/schema";
+import { creditNoteItems, locations } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import {
   addInventoryValues,
@@ -22,15 +22,13 @@ import {
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 import { storage } from "../../storage";
 import { buildItemLevelChanges } from "../../routes/_helpers";
-import { applyNoteLineInventoryTx, type NoteType, postNoteRevaluationTx } from "./creditNoteInventory";
+import { applyNoteLineInventoryTx, type NoteType } from "./creditNoteInventory";
+import { noteClosingEntriesTx, noteInventoryEntry, type NoteEntry } from "./creditNoteEntries";
+import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
 import { inventoryLedgerNetTx, postReversalResidualTx, sumDecimals } from "./valueExactReversal";
 import { recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
-import {
-  getOrCreateSalesReturnsAccount,
-  normEntryAmounts,
-  type CreditNoteItemInput,
-} from "../../routes/getOrCreateSalesReturnsAccount";
+import { type CreditNoteItemInput } from "../../routes/getOrCreateSalesReturnsAccount";
 import { prepareCreditNoteUpdate } from "./prepareCreditNoteUpdate";
 export { CreditNoteRefusal } from "./prepareCreditNoteUpdate";
 
@@ -57,6 +55,7 @@ export async function updateCreditNoteTx(
     totalInventoryValue,
   } = creditNoteUpdate;
 
+  const entries: NoteEntry[] = [creditNoteUpdate.cashEntry];
   const inventoryAccount = await getOrCreateInventoryControlAccount(tx, companyId);
   let documentValue = toInventoryDecimal(0);
   let subLedgerValue = toInventoryDecimal(0);
@@ -87,15 +86,7 @@ export async function updateCreditNoteTx(
     subLedgerDeltas.push(moved.delta);
     documentValue = addInventoryValues(documentValue, inventoryValue);
 
-    await tx.insert(voucherEntries).values({
-      voucherId,
-      ledgerAccountId: inventoryAccount.id,
-      ...normEntryAmounts(
-        noteType === "Credit Note" ? moved.valueMoved : 0,
-        noteType === "Debit Note" ? moved.valueMoved : 0
-      ),
-      narration: `Inventory ${noteType === "Credit Note" ? "restored" : "reduced"} - ${noteType}`,
-    });
+    entries.push(noteInventoryEntry(noteType as string, inventoryAccount.id, moved.valueMoved));
 
     await tx.insert(creditNoteItems).values({
       voucherId,
@@ -108,47 +99,18 @@ export async function updateCreditNoteTx(
       valueMoved: inventoryMoney(moved.valueMoved),
     });
   }
-  await postNoteRevaluationTx(tx, {
-    companyId,
-    noteType: noteType as NoteType,
-    voucherId,
-    documentValue,
-    subLedgerValue,
-    entryAmounts: normEntryAmounts,
-  });
-
-  const variance = subtractInventoryValues(totalRefundAmount, totalInventoryValue);
-  // Include an exact one-cent difference: the deferred voucher guard requires balanced entries.
-  if (variance.abs().greaterThanOrEqualTo("0.01")) {
-    const salesReturnsAccountId = await getOrCreateSalesReturnsAccount(companyId, tx);
-    if (salesReturnsAccountId) {
-      const debit =
-        noteType === "Credit Note"
-          ? variance.isPositive()
-            ? variance
-            : toInventoryDecimal(0)
-          : variance.isNegative()
-            ? variance.abs()
-            : toInventoryDecimal(0);
-      const credit =
-        noteType === "Credit Note"
-          ? variance.isNegative()
-            ? variance.abs()
-            : toInventoryDecimal(0)
-          : variance.isPositive()
-            ? variance
-            : toInventoryDecimal(0);
-      await tx.insert(voucherEntries).values({
-        voucherId,
-        ledgerAccountId: salesReturnsAccountId,
-        ...normEntryAmounts(debit, credit),
-        narration:
-          noteType === "Credit Note"
-            ? "Variance between refund and inventory cost"
-            : "Variance between debit note amount and inventory cost",
-      });
-    }
-  }
+  entries.push(
+    ...(await noteClosingEntriesTx(tx, {
+      companyId,
+      noteType: noteType as NoteType,
+      documentValue,
+      subLedgerValue,
+      variance: subtractInventoryValues(totalRefundAmount, totalInventoryValue),
+    }))
+  );
+  // The posting engine's entry writer rewrites the note's lines: unchanged
+  // lines keep their rows, the rest are replaced.
+  await replaceVoucherEntriesTx(tx, voucherId, entries);
 
   // The ledger must move with the sub-ledger: an old line that could not
   // move back its whole value (the stock was sold since) is posted as a
