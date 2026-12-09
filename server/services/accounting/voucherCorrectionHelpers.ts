@@ -1,6 +1,7 @@
 import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 // Extracted from ./voucherCorrection.ts
 import { sql } from "drizzle-orm";
+import type { Response } from "express";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -170,22 +171,35 @@ async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Vouc
   if (await isFxAgentSettlementVoucherTx(tx, voucher.companyId, [voucherId])) {
     throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
   }
-  // The Properties cutover froze this voucher as statement history; the
-  // database guard refuses any change (SQLSTATE P0001), so say why up front.
-  const cutoverHistory = resultRows<{ id: number }>(
-    await tx.execute(sql`
-      SELECT voucher_id AS id FROM public.properties_cutover_voucher_history
-       WHERE voucher_id = ${voucherId} LIMIT 1`)
-  );
-  if (cutoverHistory.length > 0) {
-    throw new VoucherCorrectionError(409, "PROPERTIES_CUTOVER_VOUCHER_LOCKED", PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE, {
-      voucherId,
-    });
-  }
 }
 
 export const PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE =
-  "This voucher was locked as history by the Properties cutover and cannot be edited, deleted or reversed. Post a new correcting voucher instead.";
+  "This voucher was locked as history by the Properties cutover. Its date, currency and its lines on the migrated account, suppliers and customers cannot be changed; other lines can. Post a new correcting voucher for the rest.";
+
+/** The Properties cutover guard messages (migrations 0038, 0055). */
+const PROPERTIES_CUTOVER_GUARD_MESSAGES = [
+  "Historical voucher belongs to its original posting company",
+  "Historical voucher entries are protected",
+  "Cannot append or redirect entries into historical vouchers",
+];
+
+/**
+ * Turns a Properties cutover guard refusal (raised in the database, wrapped by
+ * the driver) into a 409 the user can act on instead of a redacted 500.
+ */
+export function sendPropertiesCutoverRefusal(res: Response, error: unknown): boolean {
+  for (let current: unknown = error, depth = 0; current && depth < 5; depth++) {
+    const message = (current as { message?: unknown }).message;
+    if (typeof message === "string" && PROPERTIES_CUTOVER_GUARD_MESSAGES.some((text) => message.includes(text))) {
+      res
+        .status(409)
+        .json({ message: PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE, code: "PROPERTIES_CUTOVER_VOUCHER_LOCKED" });
+      return true;
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
 
 async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
