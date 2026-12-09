@@ -53,6 +53,11 @@ describe("semantic colour codemod", () => {
     );
   });
 
+  it("puts text on a solid status fill on its -foreground token and trims removed dark utilities", () => {
+    expect(transformSource('"bg-amber-500 text-amber-950"').text).toBe('"bg-warning text-warning-foreground"');
+    expect(transformSource('"dark:text-green-400 text-green-700 p-2"').text).toBe('"text-success-soft-foreground p-2"');
+  });
+
   it("leaves aliased hues, dark surfaces and unmatched dark variants alone", () => {
     for (const source of [
       '"bg-blue-50 text-violet-700 dark:text-blue-300"',
