@@ -23,7 +23,7 @@ const schema = z.object({
 });
 export type KinshasaHistoricalStockProof = z.infer<typeof schema> & {
   /** The Properties item that now holds the proven identity: the proof's own
-   * item, or the item it was later merged into (migration 0053 replaced the
+   * item, or the item it was later merged into (migration 0054 replaced the
    * IC-HIST placeholders with one item under the destination code). */
   resolvedPropertiesStockItemId?: number;
 };

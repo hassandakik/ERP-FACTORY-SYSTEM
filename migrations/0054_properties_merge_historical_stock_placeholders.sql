@@ -192,7 +192,7 @@ BEGIN
         'properties-historical-stock-merged:v1:13:' || g.k, 13, 'properties-historical-stock-merged', kept_code,
         jsonb_build_object('keptItemId', kept_id, 'code', kept_code, 'mergedItemIds', to_jsonb(merged_ids),
                            'placeholderCodes', to_jsonb(old_codes), 'existingItem', owner_id IS NOT NULL,
-                           'migration', '0053_properties_merge_historical_stock_placeholders'))
+                           'migration', '0054_properties_merge_historical_stock_placeholders'))
       ON CONFLICT (event_key) DO NOTHING;
       groups_done := groups_done + 1;
     EXCEPTION WHEN OTHERS THEN
@@ -203,7 +203,7 @@ BEGIN
         'properties-historical-stock-merge-skipped:v1:13:' || g.k, 13, 'properties-historical-stock-merge-skipped',
         g.k,
         jsonb_build_object('reason', left(SQLERRM, 500), 'placeholderIds', to_jsonb(g.pids),
-                           'migration', '0053_properties_merge_historical_stock_placeholders'))
+                           'migration', '0054_properties_merge_historical_stock_placeholders'))
       ON CONFLICT (event_key) DO NOTHING;
     END;
   END LOOP;
