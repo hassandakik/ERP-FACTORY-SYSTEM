@@ -1,0 +1,108 @@
+import { sql } from "drizzle-orm";
+import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
+import { verifyLinkedReceiptCorrectionJournals } from "./verifyLinkedReceiptCorrectionJournals";
+
+type Plan = Parameters<typeof verifyLinkedReceiptCorrectionJournals>[0];
+type Candidate = NonNullable<Plan["receipt"]>;
+type Receipt = Pick<Plan,"companyId"|"date"|"basis"|"landedCost"|"inventoryAccountId"|"gitAccountId"|"receiptVoucherId"|"localVoucherId"|"localChargeTotal"> & {
+  tradeId: number;
+  charges: unknown;
+};
+type JournalHeader = Omit<Candidate,"lines"> & { description: string | null };
+type JournalLine = Candidate["lines"][number] & { narration: string | null };
+function records<T>(value: unknown): T[] {
+  if (value && typeof value === "object" && "rows" in value && Array.isArray(value.rows)) return value.rows as T[];
+  throw new Error("Linked journal evidence query did not return rows");
+}
+
+export async function loadLinkedReceiptCorrectionJournalsTx(
+  tx: CompanyScopedTransaction, request: { companyId: number; receiptId: number },
+) {
+  if (!Number.isSafeInteger(request.receiptId) || request.receiptId <= 0) throw new Error("Invalid linked receipt");
+  const companyId = await assertTransactionCompanyScope(tx, request.companyId);
+  const found = records<Receipt>(await tx.execute(sql`
+    SELECT r.trade_id AS "tradeId", r.destination_company_id AS "companyId",
+      r.posting_date::text AS date, r.accounting_basis AS basis, r.landed_cost::text AS "landedCost",
+      r.inventory_account_id AS "inventoryAccountId", r.git_account_id AS "gitAccountId",
+      r.receipt_voucher_id AS "receiptVoucherId", r.local_charge_voucher_id AS "localVoucherId",
+      r.local_charge_total::text AS "localChargeTotal", a.payload->'localCharges' AS charges
+    FROM public.intercompany_destination_receipts r
+    JOIN public.intercompany_trades t ON t.id=r.trade_id AND t.state='active'
+      AND t.destination_company_id=r.destination_company_id AND t.relationship_id=r.relationship_id
+    JOIN public.intercompany_audit_events a ON a.event_key='ic-destination-stock-received:' || r.id::text
+      AND a.event_type='intercompany-destination-stock-received'
+      AND a.relationship_id=r.relationship_id AND a.source_company_id=t.source_company_id
+      AND a.payload->>'tradeId'=r.trade_id::text
+      AND a.payload->>'destinationCompanyId'=r.destination_company_id::text
+      AND a.payload->>'accountingBasis'=r.accounting_basis
+      AND a.payload->>'landedCost'=r.landed_cost::text
+      AND a.payload->>'localChargeTotal'=r.local_charge_total::text
+      AND a.payload->>'localChargeVoucherId' IS NOT DISTINCT FROM r.local_charge_voucher_id::text
+      AND a.payload->>'voucherId' IS NOT DISTINCT FROM r.receipt_voucher_id::text
+    WHERE r.id=${request.receiptId} AND r.destination_company_id=${companyId}
+    FOR UPDATE OF t,r
+  `));
+  if (found.length !== 1) throw new Error("Linked receipt has no verified original accounting evidence");
+  const receipt = found[0];
+  if (!Array.isArray(receipt.charges) || receipt.charges.length > 100 || receipt.charges.some(c=>
+    !c || typeof c !== "object" || typeof c.kind !== "string" || typeof c.amount !== "string" ||
+    !Number.isSafeInteger(c.creditAccountId) || c.creditAccountId <= 0)) {
+    throw new Error("Malformed linked charge evidence");
+  }
+  async function journal(voucherId: number | null, kind: string) {
+    if (voucherId === null) return null;
+    const headers = records<JournalHeader>(await tx.execute(sql`
+      SELECT v.id, v.company_id AS "companyId", COALESCE(v.effective_date,v.voucher_date)::text AS date,
+        v.total_amount::text AS total, v.voucher_type AS type, v.currency, v.source_module AS "sourceModule", v.description,
+        (v.deleted_at IS NULL AND NOT v.optional AND NOT v.is_hidden AND v.posted_by_engine
+          AND v.voucher_date=${receipt.date}::date AND COALESCE(v.exchange_rate,1)=1
+          AND v.reversal_of_voucher_id IS NULL
+          AND NOT EXISTS(SELECT 1 FROM public.vouchers rev WHERE rev.company_id=v.company_id AND rev.reversal_of_voucher_id=v.id)
+          AND NOT EXISTS(SELECT 1 FROM public.accounting_posting_requests p
+            WHERE p.company_id=v.company_id AND p.source_type='ic-linked-receipt-compensation'
+              AND p.source_id LIKE (v.id::text || ':%'))
+        ) AS available
+      FROM public.vouchers v
+      JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
+        AND p.source_type=${kind} AND p.source_id=${String(receipt.tradeId)}
+        AND p.idempotency_key=${kind + ":" + receipt.tradeId}
+      WHERE v.company_id=${companyId} AND v.id=${voucherId}
+      FOR UPDATE OF v
+    `));
+    if (headers.length !== 1) throw new Error("Original linked voucher posting cannot be verified");
+    const lines = records<JournalLine>(await tx.execute(sql`
+      SELECT v.ledger_account_id AS "ledgerAccountId", a.code, a.account_type AS "accountType",
+        COALESCE(v.debit_amount,0)::numeric(20,2)::text AS debit, COALESCE(v.credit_amount,0)::numeric(20,2)::text AS credit,
+        v.company_id AS "companyId", (a.active AND a.deleted_at IS NULL) AS active, v.narration,
+        (v.ledger_account_id IS NOT NULL AND a.id IS NOT NULL AND v.bank_account_id IS NULL AND
+          v.fixed_asset_id IS NULL AND v.supplier_id IS NULL AND v.employee_id IS NULL AND
+          v.customer_id IS NULL AND v.factory_supplier_id IS NULL AND
+          v.transaction_currency='USD' AND v.historical_exchange_rate=1 AND v.rate_convention='IDENTITY' AND
+          v.transaction_debit_amount=COALESCE(v.debit_amount,0) AND v.transaction_credit_amount=COALESCE(v.credit_amount,0) AND
+          v.base_debit_amount=COALESCE(v.debit_amount,0) AND v.base_credit_amount=COALESCE(v.credit_amount,0)
+        ) AS "ledgerOnly"
+      FROM public.voucher_entries v JOIN public.ledger_accounts a ON a.id=v.ledger_account_id AND a.company_id=v.company_id
+      WHERE v.voucher_id=${voucherId} AND v.company_id=${companyId}
+      ORDER BY v.id
+      FOR UPDATE OF v,a
+    `));
+    const candidate = { ...headers[0], lines };
+    // Count all visible destination lines; a non-ledger line must not disappear from the proof.
+    const [count] = records<{ n: number }>(await tx.execute(sql`
+      SELECT count(*)::int AS n FROM public.voucher_entries WHERE voucher_id=${voucherId} AND company_id=${companyId}
+    `));
+    if (count?.n !== lines.length) throw new Error("Original linked voucher has unsupported posting targets");
+    return candidate;
+  }
+  // Lock linked vouchers in id order to avoid inconsistent lock ordering.
+  const steps = [
+    { key:"receipt" as const, id:receipt.receiptVoucherId, source:"ic-phase5-destination-receipt" },
+    { key:"local" as const, id:receipt.localVoucherId, source:"ic-linked-local-offload-charges" },
+  ].sort((a,b)=>(a.id??0)-(b.id??0));
+  const documents: { receipt: Awaited<ReturnType<typeof journal>>; local: Awaited<ReturnType<typeof journal>> } = {receipt:null,local:null};
+  for(const step of steps) documents[step.key]=await journal(step.id,step.source);
+  const eligible = verifyLinkedReceiptCorrectionJournals({ ...receipt, ...documents, charges: receipt.charges });
+  // Return the richer snapshots only for exact verifier-approved voucher IDs.
+  const approved = new Set(eligible.map(doc=>doc.id));
+  return { receipt, documents:[documents.receipt,documents.local].filter((doc): doc is NonNullable<typeof doc> => doc !== null && approved.has(doc.id)) };
+}
