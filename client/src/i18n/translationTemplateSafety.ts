@@ -45,3 +45,14 @@ export function isUsableTranslationEntry(en: string, translations: readonly stri
   if (hasLeakedTranslationSource(translations)) return false;
   return !en.includes("${") || isSpecificTranslationTemplate(en);
 }
+
+const ARABIC_LETTER = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/u;
+
+/**
+ * An Arabic result that changes the text but holds no Arabic letter is a
+ * machine-translation failure ("Batch:" -> "!", "Confirm & Create" ->
+ * "Confirm &apos; Create"); showing the English source is better.
+ */
+export function isBrokenArabicTranslation(source: string, translated: string): boolean {
+  return translated !== source && !ARABIC_LETTER.test(translated);
+}

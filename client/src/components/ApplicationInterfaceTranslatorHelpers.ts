@@ -45,7 +45,7 @@ import {
   isIntercompanyContainerTradingText,
   translateIntercompanyContainerTradingText,
 } from "@/i18n/intercompanyContainerTradingTranslations";
-import { hasLeakedTranslationSource } from "@/i18n/translationTemplateSafety";
+import { hasLeakedTranslationSource, isBrokenArabicTranslation } from "@/i18n/translationTemplateSafety";
 
 const HARD_EXCLUDED_SELECTOR = [
   "code",
@@ -180,8 +180,13 @@ export function translateApprovedInterfaceText(value: string, language: Applicat
   let translated: string | null = null;
   for (const translate of APPROVED_INTERFACE_TRANSLATORS) {
     translated = translate(value, language);
-    // A catalog entry that still holds source code would show it to the user.
-    if (translated != null && hasLeakedTranslationSource([translated])) {
+    // A catalog entry that still holds source code, or an Arabic "translation"
+    // with no Arabic in it, would show garbage to the user.
+    if (
+      translated != null &&
+      (hasLeakedTranslationSource([translated]) ||
+        (language === "ar" && isBrokenArabicTranslation(value, translated)))
+    ) {
       translated = null;
       continue;
     }
