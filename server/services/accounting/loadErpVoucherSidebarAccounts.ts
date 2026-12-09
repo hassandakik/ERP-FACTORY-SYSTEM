@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { loadBalanceRows, toPartyBalance } from "../../services/accounting/balances/ledgerBalanceEngine";
+import { loadBalanceRows, toPartyBalance } from "./balances/ledgerBalanceEngine";
 
 /** One company, one balance engine, numeric debit-positive values throughout.
  * Master records determine what may be selected; historical rows of another
@@ -16,11 +16,16 @@ export async function loadErpVoucherSidebarAccounts(companyId: number) {
     storage.getAllFixedAssets(companyId),
     storage.getAllEmployees(companyId),
     storage.getAllCustomers(companyId),
-    db.select().from(companyScopedSuppliers).where(and(
-      eq(companyScopedSuppliers.companyId, companyId),
-      eq(companyScopedSuppliers.active, true),
-      isNull(companyScopedSuppliers.deletedAt)
-    )),
+    db
+      .select()
+      .from(companyScopedSuppliers)
+      .where(
+        and(
+          eq(companyScopedSuppliers.companyId, companyId),
+          eq(companyScopedSuppliers.active, true),
+          isNull(companyScopedSuppliers.deletedAt)
+        )
+      ),
   ]);
   const balances = new Map<string, number>();
   for (const row of rows) {
@@ -34,7 +39,11 @@ export async function loadErpVoucherSidebarAccounts(companyId: number) {
     }
   }
   const account = (type: string, id: number, name: string, code: string | null | undefined) => ({
-    id, type, name, code: code ?? "", balance: balances.get(type + ":" + id) ?? 0,
+    id,
+    type,
+    name,
+    code: code ?? "",
+    balance: balances.get(type + ":" + id) ?? 0,
   });
   const groupParentIds = new Set(ledgers.filter((a) => a.parentId != null).map((a) => a.parentId));
   return [
@@ -43,7 +52,8 @@ export async function loadErpVoucherSidebarAccounts(companyId: number) {
       ...account("employee", a.id, a.firstName + " " + a.lastName, a.code),
       accountId: a.id,
     })),
-    ...ledgers.filter((a) => !["sp_stock", "sp_opnbal", "Group"].includes(a.subType ?? "") && !groupParentIds.has(a.id))
+    ...ledgers
+      .filter((a) => !["sp_stock", "sp_opnbal", "Group"].includes(a.subType ?? "") && !groupParentIds.has(a.id))
       .map((a) => account("ledger", a.id, a.name, a.code)),
     ...customers.map((a) => account("customer", a.id, a.legalName, a.code)),
     ...suppliers.map((a) => account("supplier", a.id, a.legalName, a.code)),

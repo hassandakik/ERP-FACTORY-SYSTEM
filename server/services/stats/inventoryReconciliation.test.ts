@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkedReceiptStockEvidence } from "../../services/intercompany/linkedReceiptStockEvidence";
+import { linkedReceiptStockEvidence } from "../intercompany/linkedReceiptStockEvidence";
 import { normalizeInventoryReportDay, receiptShortageEffect, saleShortageEffect } from "./inventoryReconciliationMath";
 import { verifiedReceiptShortageEffect, type ReceiptRow } from "./inventoryReconciliationReceipts";
 import { sumMoney } from "../../lib/money";

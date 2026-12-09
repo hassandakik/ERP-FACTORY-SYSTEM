@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
-import { linkedReceiptStockEvidence } from "../../services/intercompany/linkedReceiptStockEvidence";
+import { linkedReceiptStockEvidence } from "../intercompany/linkedReceiptStockEvidence";
 import { receiptShortageEffect } from "./inventoryReconciliationMath";
 
 export type ReceiptRow = {
