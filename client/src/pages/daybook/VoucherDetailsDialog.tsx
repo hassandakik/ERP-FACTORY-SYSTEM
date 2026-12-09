@@ -200,6 +200,8 @@ export function VoucherDetailsDialog({
                       viewVoucherEntries={viewVoucherEntries}
                       purchaseOrderData={purchaseOrderData}
                       poSupplierBalance={poSupplierBalance}
+                      showAccountingEntries={(appMode === "properties" || company?.companyType === "properties") && user?.currentRole !== "POS"}
+                      entryBalances={entryBalances}
                       isPOSUser={isPOSUser}
                       formatAmount={formatAmount}
                       onOpenChange={onOpenChange}
