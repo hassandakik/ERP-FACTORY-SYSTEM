@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Info } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -127,8 +128,7 @@ export function SupplierPaymentFxDialogs({
               </div>
               <div>
                 <Label>Amount ({paymentForm.currencyCode})</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="any"
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, amount: e.target.value }))}
@@ -140,8 +140,7 @@ export function SupplierPaymentFxDialogs({
             {paymentForm.currencyCode !== "USD" && (
               <div>
                 <Label>FX Rate (Amount per 1 USD)</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="any"
                   value={paymentForm.fxRateToUsd}
                   onChange={(e) => setPaymentForm((prev) => ({ ...prev, fxRateToUsd: e.target.value }))}

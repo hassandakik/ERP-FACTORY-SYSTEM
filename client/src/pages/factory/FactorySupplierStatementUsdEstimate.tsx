@@ -2,7 +2,7 @@
 import { DollarSign, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { CurrencyGroup } from "./factory-suppliers/factorySupplierTypes";
 import { formatNumber } from "@/lib/formatNumber";
@@ -46,8 +46,7 @@ export function FactorySupplierStatementUsdEstimate({
             {currenciesInStatement.map((cc) => (
               <div key={cc} className="space-y-1">
                 <Label className="text-xs text-muted-foreground">1 {cc} = USD</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   placeholder="0.00"
                   value={estimatedRates[cc] || ""}
                   onChange={(e) => setEstimatedRates((prev) => ({ ...prev, [cc]: e.target.value }))}

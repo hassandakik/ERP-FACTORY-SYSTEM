@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -51,8 +52,7 @@ export function ContainerFormCharges({
           <Label className="whitespace-nowrap">
             Freight Amount <span className="text-muted-foreground text-xs font-normal">(optional)</span>
           </Label>
-          <Input
-            type="number"
+          <NumericInput
             value={formData.freight}
             onChange={(e) => setFormData((f) => ({ ...f, freight: e.target.value }))}
             placeholder="0.00"
@@ -203,9 +203,8 @@ export function ContainerFormCharges({
             <div />
             {otherChargeLines.map((line, idx) => (
               <Fragment key={`line-${idx}`}>
-                <Input
+                <NumericInput
                   key={`amt-${idx}`}
-                  type="number"
                   value={line.amount}
                   onChange={(e) => updateOtherChargeLine(idx, "amount", e.target.value)}
                   placeholder="0.00"

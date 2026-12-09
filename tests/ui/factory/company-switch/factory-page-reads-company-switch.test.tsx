@@ -90,8 +90,8 @@ const CASES: Case[] = [
       { path: "/api/factory/raw-stock/opening-balance/5", a: openingBalance("100"), b: openingBalance("200") },
       { path: "/api/factory/suppliers", a: supplier("Alpha Supplies"), b: supplier("Bravo Supplies") },
     ],
-    shownA: () => expect(screen.getByTestId("input-received-kg")).toHaveValue(100),
-    shownB: () => expect(screen.getByTestId("input-received-kg")).toHaveValue(200),
+    shownA: () => expect(screen.getByTestId("input-received-kg")).toHaveValue("100"),
+    shownB: () => expect(screen.getByTestId("input-received-kg")).toHaveValue("200"),
   },
   {
     name: "FactoryMixOptimizer",

@@ -2,6 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CashAccount } from "../types";
@@ -60,8 +61,7 @@ export function GuaranteePostToStatement({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <Label>Amount ($)</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={postAmount}
             onChange={(e) => setPostAmount(e.target.value)}

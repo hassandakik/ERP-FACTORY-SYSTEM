@@ -93,8 +93,8 @@ describe("Retail stock transfer", () => {
     await pick(page, JEANS);
     await pick(page, SHIRT);
     await pick(page, SHIRT); // a 4th shirt is more than the 3 at the source
-    expect(screen.getByTestId("retail-transfer-qty-1")).toHaveValue(3);
-    expect(screen.getByTestId("retail-transfer-qty-2")).toHaveValue(1);
+    expect(screen.getByTestId("retail-transfer-qty-1")).toHaveValue("3");
+    expect(screen.getByTestId("retail-transfer-qty-2")).toHaveValue("1");
     expect(screen.getByTestId("retail-transfer-actions")).toHaveTextContent("2 items · 4 qty");
     await page.user.click(screen.getByRole("button", { name: "Remove Slim Jeans" }));
     expect(screen.getByTestId("retail-transfer-actions")).toHaveTextContent("1 items · 3 qty");

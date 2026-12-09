@@ -104,7 +104,7 @@ describe("Container extra items", () => {
     expect(within(dialog).queryByLabelText("Extra bales")).not.toBeInTheDocument();
 
     await page.user.click(within(dialog).getByTestId("select-container-extra-CR-01"));
-    expect(within(dialog).getByLabelText("Extra bales")).toHaveValue(3);
+    expect(within(dialog).getByLabelText("Extra bales")).toHaveValue("3");
     expect(within(dialog).getByText(/^No agreed price · Selling price: \$45\.00/)).toBeInTheDocument();
     await page.user.clear(within(dialog).getByLabelText("Price per bale (optional)"));
     await page.user.type(within(dialog).getByLabelText("Price per bale (optional)"), "12.345");

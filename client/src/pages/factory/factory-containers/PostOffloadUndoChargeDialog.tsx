@@ -2,6 +2,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { ContainerWithSupplier } from "@/pages/factory/factory-containers/otwHelpers";
 import type { HistoryRow } from "@/pages/factory/factory-containers/postoffloaddialog/types";
@@ -82,8 +83,7 @@ export function PostOffloadUndoChargeDialog({
                 <p className="text-xs text-muted-foreground">
                   Enter the supplier locked rate that was in effect immediately before this charge was applied.
                 </p>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.000001"
                   value={undoLegacyRate}
                   onChange={(e) => setUndoLegacyRate(e.target.value)}

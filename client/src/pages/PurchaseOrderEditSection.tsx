@@ -1,6 +1,6 @@
 // Extracted from ./PurchaseOrderEdit.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
@@ -149,8 +149,7 @@ export function PurchaseOrderEditSection({
                   />
                 </TableCell>
                 <TableCell>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={item.quantity}
                     onChange={(event) => handleItemChange(index, "quantity", event.target.value)}
@@ -159,8 +158,7 @@ export function PurchaseOrderEditSection({
                   />
                 </TableCell>
                 <TableCell>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={item.rate}
                     onChange={(event) => handleItemChange(index, "rate", event.target.value)}

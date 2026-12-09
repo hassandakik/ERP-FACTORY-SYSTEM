@@ -1,7 +1,7 @@
 // Extracted from ./StockItemDetailsDialogView.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
@@ -63,9 +63,8 @@ export function StockItemDetailsDialogViewTabsContentSection({
             </div>
             <div className="space-y-2">
               <Label htmlFor="locationPrice">Selling Price *</Label>
-              <Input
+              <NumericInput
                 id="locationPrice"
-                type="number"
                 step="0.01"
                 value={newLocationPrice}
                 onChange={(e) => setNewLocationPrice(e.target.value)}
@@ -113,8 +112,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                       <p className="text-sm font-medium">{price.locationName}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         value={newLocationPrice}
                         onChange={(e) => setNewLocationPrice(e.target.value)}

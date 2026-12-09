@@ -1,6 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
@@ -97,9 +98,8 @@ export default function AccountingOpenItems() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="open-item-party"> {domain === "rentals" ? "Rental contract ID" : "Party ID"} </Label>
-            <Input
+            <NumericInput
               id="open-item-party"
-              type="number"
               min={1}
               value={partyId}
               onChange={(e) => setPartyId(e.target.value)}

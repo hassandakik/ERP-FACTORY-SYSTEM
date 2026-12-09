@@ -1,6 +1,7 @@
 // Extracted from ./AccountingOpenItems.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import type { PartyView } from "@/pages/accountingOpenItemsTypes";
@@ -151,11 +152,11 @@ export function AccountingOpenItemsMatchingPanel({
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <Label>Charge entry ID</Label>
-            <Input type="number" value={chargeId} onChange={(e) => setChargeId(e.target.value)} />
+            <NumericInput value={chargeId} onChange={(e) => setChargeId(e.target.value)} />
           </div>
           <div className="space-y-1">
             <Label>Payment / credit entry ID</Label>
-            <Input type="number" value={settlementId} onChange={(e) => setSettlementId(e.target.value)} />
+            <NumericInput value={settlementId} onChange={(e) => setSettlementId(e.target.value)} />
           </div>
           <div className="space-y-1">
             <Label>Amount in original currency</Label>

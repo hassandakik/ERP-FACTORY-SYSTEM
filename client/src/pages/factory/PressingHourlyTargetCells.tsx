@@ -1,7 +1,7 @@
 // Extracted from ./PressingHourlyTargetsTable.tsx: the target input cell and the per-worker result cell of one hour.
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { type PressingHourlySnapshot } from "./pressing-scanner/pressingHourlyKpi";
 import { hourLabel, resultStatus, verdictStyle } from "./usePressingHourlyTargetsState";
 import { formatQuantity } from "@/lib/formatNumber";
@@ -39,8 +39,7 @@ export function HourTargetCell({
     <td className="border-b border-border/50 px-3 py-2">
       <div className="flex items-center gap-1">
         <div className="relative">
-          <Input
-            type="number"
+          <NumericInput
             min="0"
             max="100000"
             step="0.001"

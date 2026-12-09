@@ -2,7 +2,7 @@
 import { Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { CreditNoteItem } from "./CreditNoteTabTypes";
 
@@ -30,8 +30,7 @@ export function CreditNoteItemRow({
       <TableCell className="text-right font-mono">{formatNumber(parseFloat(item.refundRate))}</TableCell>
       <TableCell className="text-right font-mono text-primary">{formatNumber(refundAmt)}</TableCell>
       <TableCell className="text-right">
-        <Input
-          type="number"
+        <NumericInput
           step="0.01"
           value={item.inventoryCost}
           onChange={(event) => onInventoryCostChange(index, event.target.value)}

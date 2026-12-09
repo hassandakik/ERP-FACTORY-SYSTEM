@@ -43,7 +43,7 @@ describe("Editing a journal", () => {
     openSaved();
     await loaded();
     expect(screen.getByTestId("input-journal-account-0")).toHaveValue(RENT.name);
-    expect(screen.getByRole("spinbutton", { name: "Amount, line 1" })).toHaveValue(75);
+    expect(screen.getByRole("textbox", { name: "Amount, line 1" })).toHaveValue("75");
     expect(screen.getByRole("textbox", { name: "Narration, line 1" })).toHaveValue("November");
     expect(screen.getByTestId("input-journal-notes")).toHaveValue("Office rent");
     expect(screen.getByTestId("input-journal-date")).toHaveValue("2026-11-20");

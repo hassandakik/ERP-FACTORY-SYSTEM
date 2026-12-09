@@ -1,5 +1,5 @@
 import { AlertTriangle, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -124,8 +124,7 @@ export function V5ProformaMobileLines({
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
-                <Input
-                  type="number"
+                <NumericInput
                   inputMode="numeric"
                   min={0}
                   value={raw}
@@ -154,8 +153,7 @@ export function V5ProformaMobileLines({
                       </button>
                     ))}
                   </div>
-                  <Input
-                    type="number"
+                  <NumericInput
                     inputMode="decimal"
                     min={0}
                     step={mode === "per_kg" ? "0.001" : "0.01"}

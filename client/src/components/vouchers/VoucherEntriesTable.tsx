@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -188,9 +189,8 @@ export function VoucherEntriesTable(props: VoucherEntriesTableProps) {
           <div className="px-4 py-4 border-t shrink-0">
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground shrink-0 w-16">Amount</span>
-              <Input
+              <NumericInput
                 ref={mobileAmountInputRef}
-                type="number"
                 inputMode="decimal"
                 step="0.01"
                 placeholder="0.00"

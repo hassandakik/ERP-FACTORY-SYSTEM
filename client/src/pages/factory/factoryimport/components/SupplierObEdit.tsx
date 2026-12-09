@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -99,8 +99,7 @@ export function SupplierObEdit() {
             </div>
             <div className="space-y-2">
               <Label>New Opening Balance (USD)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={obValue}
                 onChange={(e) => setObValue(e.target.value)}

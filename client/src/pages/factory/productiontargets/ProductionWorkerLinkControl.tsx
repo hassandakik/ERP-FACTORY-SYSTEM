@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -120,9 +120,8 @@ export function ProductionWorkerLinkControl({
                     >
                       {member.name}
                     </label>
-                    <Input
+                    <NumericInput
                       id={`unlink-target-${row.personId}-${member.workerId}`}
-                      type="number"
                       min="0"
                       step={Number.isInteger(unlinkTarget) ? "1" : "0.01"}
                       className="w-24 text-right tabular-nums"

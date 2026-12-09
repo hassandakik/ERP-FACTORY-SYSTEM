@@ -1,7 +1,7 @@
 // Extracted from ./FactoryInvoiceDetail.tsx
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pencil } from "lucide-react";
 import { useEscapeBack } from "@/hooks/use-escape-back";
@@ -109,9 +109,8 @@ export function FactoryInvoiceLinesTable({
                       >
                         {(v.isVerifiedStatus || order.status === "FINALIZED") && !isPerKg ? (
                           m.editingArticleCode === line.articleCode ? (
-                            <Input
+                            <NumericInput
                               ref={m.inputRef}
-                              type="number"
                               min="0"
                               step="any"
                               value={m.editValue}

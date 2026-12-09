@@ -1,6 +1,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./ContainerFormBody.tsx
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -142,8 +143,7 @@ export function ContainerFormPricing({
               </button>
             )}
           </div>
-          <Input
-            type="number"
+          <NumericInput
             value={fxRate}
             onChange={(e) => setFxRate(e.target.value)}
             disabled={currency === "USD" || fxRateSource === "auto"}
@@ -177,8 +177,7 @@ export function ContainerFormPricing({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <Label>Commission Amount</Label>
-          <Input
-            type="number"
+          <NumericInput
             value={formData.commissionAmount}
             onChange={(e) => setFormData((f) => ({ ...f, commissionAmount: e.target.value }))}
             placeholder="0.00"

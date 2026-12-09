@@ -3,6 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -91,8 +92,7 @@ export function FactoryEmployeeWithdrawalsTabDialog({
             </div>
             <div>
               <Label>Amount</Label>
-              <Input
-                type="number"
+              <NumericInput
                 placeholder="0.00"
                 min="0"
                 step="0.01"

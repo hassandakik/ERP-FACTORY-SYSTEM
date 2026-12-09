@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Package } from "lucide-react";
 
@@ -64,8 +65,7 @@ export function SupplierOtherDialogs({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label>Amount</Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={editObComm.amount}
                     onChange={(e) => setEditObComm((p) => (p ? { ...p, amount: e.target.value } : null))}
@@ -146,8 +146,7 @@ export function SupplierOtherDialogs({
           <div className="space-y-3">
             <div className="space-y-1">
               <Label>Opening Balance (USD)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={obEditValue}
                 onChange={(e) => setObEditValue(e.target.value)}

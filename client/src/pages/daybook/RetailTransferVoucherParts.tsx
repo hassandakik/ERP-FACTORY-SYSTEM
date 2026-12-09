@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { Trash2, Plus, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { RetailPosItem } from "@/pages/pos/retailPosTypes";
 import type { RetailTransferDocument, TransferItem } from "./useRetailTransferVoucher";
 
@@ -60,9 +61,8 @@ export function TransferLineList({
           </div>
           {canChangeItems ? (
             <>
-              <Input
+              <NumericInput
                 aria-label={"Quantity for " + item.name + " " + item.barcode}
-                type="number"
                 min="0.000001"
                 step="any"
                 className="w-20 sm:w-24"

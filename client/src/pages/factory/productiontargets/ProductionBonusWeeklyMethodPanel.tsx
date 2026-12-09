@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -249,9 +250,8 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
             {method === "weekly_flat" && (
               <label className="space-y-1 text-sm">
                 Fixed bonus per eligible worker/week (USD)
-                <Input
+                <NumericInput
                   aria-label="Weekly flat bonus USD"
-                  type="number"
                   min="0.01"
                   max="100000"
                   step="0.01"

@@ -2,6 +2,7 @@
 import { DollarSign, Loader2, Minus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -169,8 +170,7 @@ export function FactoryEmployeePayrollTabDialog({
                       <span className="text-muted-foreground">-</span>
                     )}
                   </div>
-                  <Input
-                    type="number"
+                  <NumericInput
                     className="w-20 text-right text-sm"
                     placeholder="0.00"
                     value={amounts[emp.id] || ""}
@@ -185,8 +185,7 @@ export function FactoryEmployeePayrollTabDialog({
                     )}
                   </div>
                   <Minus className="h-3.5 w-3.5 text-muted-foreground shrink-0 mx-auto" />
-                  <Input
-                    type="number"
+                  <NumericInput
                     className="w-20 text-right text-sm"
                     placeholder="0.00"
                     min="0"

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { ShoppingCart, X, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POImportDraft, POImportResult, PODraftLine } from "./chatWidgetTypes";
@@ -227,8 +227,7 @@ export function POImportDraftCard({
                             ? "Other"
                             : key.charAt(0).toUpperCase() + key.slice(1)}
                       </p>
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="0"
                         step="0.01"
                         value={charges[key]}

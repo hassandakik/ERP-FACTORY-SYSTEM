@@ -2,6 +2,7 @@ import { Trash2, AlertTriangle, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -130,9 +131,8 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-weight">Weight per Bale (KG)</Label>
-            <Input
+            <NumericInput
               id="edit-weight"
-              type="number"
               value={editForm.weightPerBaleKg}
               onChange={(e) => setEditForm({ ...editForm, weightPerBaleKg: e.target.value })}
               data-testid="input-edit-product-weight"
@@ -143,9 +143,8 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               {!hideAvgRate && (
                 <div className="space-y-2">
                   <Label htmlFor="edit-productionPrice">Cost Price</Label>
-                  <Input
+                  <NumericInput
                     id="edit-productionPrice"
-                    type="number"
                     step="0.01"
                     min="0"
                     placeholder="0.00"
@@ -158,9 +157,8 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               {!hideSellingPriceBP && (
                 <div className="space-y-2">
                   <Label htmlFor="edit-sellingPrice">Sell Price</Label>
-                  <Input
+                  <NumericInput
                     id="edit-sellingPrice"
-                    type="number"
                     step="0.01"
                     min="0"
                     placeholder="0.00"

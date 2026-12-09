@@ -2,6 +2,7 @@ import { PeriodFilter } from "@/components/ui/period-filter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -160,9 +161,8 @@ export default function FactoryWaste() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="waste-kg">KG Waste *</Label>
-                  <Input
+                  <NumericInput
                     id="waste-kg"
-                    type="number"
                     step="0.01"
                     required
                     value={formKg}
@@ -181,9 +181,8 @@ export default function FactoryWaste() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="waste-mix-batch">Mix Batch ID (optional)</Label>
-                  <Input
+                  <NumericInput
                     id="waste-mix-batch"
-                    type="number"
                     value={formMixBatchId}
                     onChange={(e) => setFormMixBatchId(e.target.value)}
                     data-testid="input-waste-mix-batch-id"
@@ -191,9 +190,8 @@ export default function FactoryWaste() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="waste-supplier">Supplier ID (optional)</Label>
-                  <Input
+                  <NumericInput
                     id="waste-supplier"
-                    type="number"
                     value={formSupplierId}
                     onChange={(e) => setFormSupplierId(e.target.value)}
                     data-testid="input-waste-supplier-id"
@@ -201,9 +199,8 @@ export default function FactoryWaste() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="waste-container">Container ID (optional)</Label>
-                  <Input
+                  <NumericInput
                     id="waste-container"
-                    type="number"
                     value={formContainerId}
                     onChange={(e) => setFormContainerId(e.target.value)}
                     data-testid="input-waste-container-id"

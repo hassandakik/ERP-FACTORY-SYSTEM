@@ -2,7 +2,7 @@
 import { formatUsd } from "@/lib/moneyDisplay";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import type { PreviewWorkerRow } from "@/pages/factory/factorypayrolltab/types";
 
@@ -38,8 +38,7 @@ export function PayrollPreviewAdvancesSection({
         </Button>
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs text-muted-foreground">Deduct:</span>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             min="0"
             max={r.totalAdvanceBalance}

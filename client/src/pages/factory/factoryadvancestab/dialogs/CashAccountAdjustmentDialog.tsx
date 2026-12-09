@@ -11,6 +11,7 @@ type AdvancesModel = ReturnType<typeof useAdvancesModel>;
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -72,8 +73,7 @@ export function CashAccountAdjustmentDialog({
               <Label>
                 Adjustment Amount <span className="text-destructive">*</span>
               </Label>
-              <Input
-                type="number"
+              <NumericInput
                 min="0.01"
                 step="0.01"
                 placeholder="0.00"

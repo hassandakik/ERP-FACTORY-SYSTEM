@@ -1,6 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { labelled } from "../../factoryA11yProps";
@@ -40,8 +41,7 @@ export function FactoryStockAllocationV5Dialog1({ model }: { model: Model }) {
             {/* Number of containers */}
             <div className="flex items-center gap-3">
               <label className="text-sm font-medium w-36 shrink-0">Number to add</label>
-              <Input
-                type="number"
+              <NumericInput
                 min={1}
                 max={50}
                 value={ctCount}

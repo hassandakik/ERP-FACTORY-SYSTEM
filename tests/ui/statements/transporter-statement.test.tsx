@@ -115,7 +115,7 @@ describe("Transporter statement", () => {
     const page = await open((a) => a.put("/api/transporter-statement/21/settings", { ok: true }));
     await page.user.click(await screen.findByTestId("btn-transporter-settings"));
     const days = await screen.findByTestId("input-payment-days");
-    expect(days).toHaveValue(30);
+    expect(days).toHaveValue("30");
     await page.user.clear(days);
     await page.user.type(days, "45");
     await page.user.click(screen.getByTestId("btn-save-payment-settings"));

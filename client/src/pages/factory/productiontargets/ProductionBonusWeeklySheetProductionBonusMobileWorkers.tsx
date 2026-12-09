@@ -1,7 +1,7 @@
 // Extracted from ./ProductionBonusWeeklySheet.tsx to keep that module under the source-size cap.
 import { UserRound, UsersRound } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   avatarStyles,
   dayLabel,
@@ -193,8 +193,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
               {manualMode && selected.includes(worker.workerId) && !paidManually && (
                 <label className="mt-3 block text-sm font-medium">
                   {dt("manualBonusUsd")}
-                  <Input
-                    type="number"
+                  <NumericInput
                     min="0.01"
                     max="1000000"
                     step="0.01"

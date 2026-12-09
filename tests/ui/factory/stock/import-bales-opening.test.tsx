@@ -246,7 +246,7 @@ describe("Factory import: supplier opening balance", () => {
     expect(screen.queryByTestId("button-ob-save")).not.toBeInTheDocument();
     await choose(page, await screen.findByRole("combobox", { name: "Supplier" }), "└ Acme North");
     expect(screen.getByText("Current opening balance:").textContent).toBe("Current opening balance: 0");
-    const input = screen.getByRole("spinbutton", { name: "New Opening Balance (USD)" });
+    const input = screen.getByRole("textbox", { name: "New Opening Balance (USD)" });
     await page.user.clear(input);
     expect(screen.getByTestId("button-ob-save")).toBeDisabled();
     await page.user.type(input, "2500.75");

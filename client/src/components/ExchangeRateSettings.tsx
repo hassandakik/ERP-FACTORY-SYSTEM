@@ -1,6 +1,7 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -121,9 +122,8 @@ export function ExchangeRateSettings() {
                             1 {company?.baseCurrency} = X {company?.displayCurrency}
                           </FormLabel>
                           <FormControl>
-                            <Input
+                            <NumericInput
                               {...field}
-                              type="number"
                               step="0.000001"
                               placeholder={`Enter ${displayCurrency} per ${baseCurrency}`}
                               data-testid="input-exchange-rate"

@@ -1,7 +1,7 @@
 // Extracted from ./PressingHourlyTargets.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
@@ -206,8 +206,7 @@ export function PressingHourlyTargetsSection({
         >
           <span className="font-semibold tabular-nums text-sm">{scheduleHourLabel(hour)}</span>
           <div className="relative">
-            <Input
-              type="number"
+            <NumericInput
               inputMode="decimal"
               min="0"
               max="100000"

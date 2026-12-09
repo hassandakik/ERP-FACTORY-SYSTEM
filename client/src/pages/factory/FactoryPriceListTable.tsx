@@ -1,5 +1,5 @@
 // Extracted from ./FactoryPriceList.tsx
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -97,9 +97,8 @@ export function FactoryPriceListTable({
               <TableCell className="text-right">
                 {sellingIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
-                    <Input
+                    <NumericInput
                       ref={inputRef}
-                      type="number"
                       min="0"
                       step="0.01"
                       value={editingCell.value}
@@ -151,9 +150,8 @@ export function FactoryPriceListTable({
               <TableCell className="text-right hidden sm:table-cell">
                 {productionIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
-                    <Input
+                    <NumericInput
                       ref={inputRef}
-                      type="number"
                       min="0"
                       step="0.01"
                       value={editingCell.value}

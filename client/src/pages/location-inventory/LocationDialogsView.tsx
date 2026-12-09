@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { StockMovementDialog } from "./StockMovementDialog";
@@ -100,9 +101,8 @@ export function LocationDialogs({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="deduction-input">{releaseDebtEnglish("Supplier Partner Deduction (per BL)")}</Label>
-              <Input
+              <NumericInput
                 id="deduction-input"
-                type="number"
                 step="0.01"
                 value={renameDeductionInput}
                 onChange={(e) => setRenameDeductionInput(e.target.value)}

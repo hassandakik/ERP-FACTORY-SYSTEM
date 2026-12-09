@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Label } from "@/components/ui/label";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -92,9 +93,8 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
       <VariantBarcodeField {...props} />
       <div className="space-y-1">
         <Label htmlFor={`${id}-cost`}>Cost</Label>
-        <Input
+        <NumericInput
           id={`${id}-cost`}
-          type="number"
           min="0"
           step="0.01"
           value={variant.cost}
@@ -103,9 +103,8 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${id}-price`}>Selling price</Label>
-        <Input
+        <NumericInput
           id={`${id}-price`}
-          type="number"
           min="0"
           step="0.01"
           value={variant.sellingPrice}
@@ -114,9 +113,8 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${id}-low-stock`}>Low stock</Label>
-        <Input
+        <NumericInput
           id={`${id}-low-stock`}
-          type="number"
           min="0"
           step="1"
           value={variant.lowStockThreshold}
@@ -160,10 +158,9 @@ function VariantStockRow({
             ))}
         </SelectContent>
       </Select>
-      <Input
+      <NumericInput
         className="w-36"
         aria-label="Quantity at this location"
-        type="number"
         step="0.001"
         value={stock.quantity}
         onChange={(e) => {

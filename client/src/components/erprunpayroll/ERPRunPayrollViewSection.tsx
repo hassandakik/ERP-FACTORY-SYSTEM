@@ -2,6 +2,7 @@
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useERPRunPayrollModel } from "./useERPRunPayrollModel";
@@ -191,8 +192,7 @@ export function ERPRunPayrollViewSection({
                   <TableCell className="text-right text-sm">{formatAmount(it.baseSalary)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex flex-col items-end gap-1">
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="0"
                         max={String(it.baseSalary)}
                         step="0.01"

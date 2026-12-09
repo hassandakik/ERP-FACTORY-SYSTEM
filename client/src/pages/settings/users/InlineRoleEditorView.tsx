@@ -1,6 +1,6 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -155,8 +155,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       {!isPOS && (role === "Manager" || role === "Owner" || role === "Normal User") && (
         <div className="space-y-1.5">
           <Label className="text-xs">Daybook Edit Days</Label>
-          <Input
-            type="number"
+          <NumericInput
             min={0}
             placeholder="0 = today only"
             value={daybookEditDays}

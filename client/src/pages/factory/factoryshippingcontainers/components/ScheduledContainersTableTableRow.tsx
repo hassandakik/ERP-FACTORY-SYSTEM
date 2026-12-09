@@ -1,6 +1,7 @@
 // Extracted from ./ScheduledContainersTable.tsx
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Check, X } from "lucide-react";
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
@@ -39,8 +40,7 @@ export function ScheduledContainersTableTableRow({
         />
       </TableCell>
       <TableCell>
-        <Input
-          type="number"
+        <NumericInput
           min="0"
           value={newRow.scheduledContainers}
           onChange={(e) => setNewRow({ ...newRow, scheduledContainers: e.target.value })}

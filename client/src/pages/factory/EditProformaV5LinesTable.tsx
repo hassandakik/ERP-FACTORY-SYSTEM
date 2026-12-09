@@ -1,5 +1,5 @@
 // Extracted from ./EditProformaV5Drawer.tsx
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -90,11 +90,10 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
 
                 <td className="border-r px-2 py-2.5">
                   <div className="flex flex-col gap-0.5 items-center">
-                    <Input
+                    <NumericInput
                       ref={(el) => {
                         m.qtyRefs.current[idx] = el;
                       }}
-                      type="number"
                       min={0}
                       value={rawVal}
                       onChange={(e) => m.setQuantities((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}
@@ -160,8 +159,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                           </button>
                         </div>
                         {mode === "per_kg" ? (
-                          <Input
-                            type="number"
+                          <NumericInput
                             min={0}
                             step="0.001"
                             value={m.kgPrices[row.articleCode] ?? ""}
@@ -172,8 +170,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                             data-testid={`input-edit-v5-kgprice-${row.articleCode}`}
                           />
                         ) : (
-                          <Input
-                            type="number"
+                          <NumericInput
                             min={0}
                             value={m.prices[row.articleCode] ?? ""}
                             onChange={(e) => m.setPrices((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}

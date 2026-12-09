@@ -3,7 +3,7 @@ import { ArrowRight, Package, Plus, Trash2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -137,8 +137,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Quantity</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.001"
                   min="0"
                   placeholder="0"

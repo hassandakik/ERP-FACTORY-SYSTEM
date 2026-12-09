@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
@@ -245,9 +246,8 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
             </label>
             <label className="space-y-1 text-sm">
               Amount per extra bale (USD)
-              <Input
+              <NumericInput
                 aria-label="Category rate USD per extra bale"
-                type="number"
                 min="0"
                 max="10000"
                 step="0.0001"

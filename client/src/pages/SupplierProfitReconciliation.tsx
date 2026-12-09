@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { ErpField, ErpNativeSelect } from "@/erp-core";
 import { dollars, SummaryRow, SummarySection, type Period } from "./SupplierProfitReconciliationParts";
@@ -125,9 +126,8 @@ export default function SupplierProfitReconciliation() {
               {period === "year" && (
                 <ErpField id="profit-year" label="Year">
                   {(control) => (
-                    <Input
+                    <NumericInput
                       {...control}
-                      type="number"
                       min="2000"
                       max="2100"
                       value={year}

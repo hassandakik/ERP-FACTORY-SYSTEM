@@ -3,6 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Package, Plus, Trash2, Truck } from "lucide-react";
 import { fmtNum } from "./factorypendinginvoiceverify/utils";
@@ -127,8 +128,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
           )}
 
           <div className="flex items-center gap-2">
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               value={chargeAmount}
               onChange={(e) => setChargeAmount(e.target.value)}

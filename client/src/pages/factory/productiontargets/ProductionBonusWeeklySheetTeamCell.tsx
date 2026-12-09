@@ -1,7 +1,7 @@
 // Extracted from ./ProductionBonusWeeklySheetView.tsx
 import { UserRound, UsersRound } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { avatarStyles } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
 import type { BonusSheetWorker } from "@/pages/factory/productiontargets/ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
 import type { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
@@ -124,8 +124,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
                   <label className="mt-2 flex items-center gap-1 text-xs font-medium text-foreground">
                     <span className="shrink-0">Pay $</span>
-                    <Input
-                      type="number"
+                    <NumericInput
                       min="0.01"
                       max="1000000"
                       step="0.01"

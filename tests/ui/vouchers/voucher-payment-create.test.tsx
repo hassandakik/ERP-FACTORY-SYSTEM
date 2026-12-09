@@ -58,7 +58,7 @@ describe("Payment voucher", () => {
       paymentAccountId: CASH.id,
       paymentAccountName: CASH.name,
       paymentAccountNarration: "",
-      entries: [{ accountType: "ledger", accountId: RENT.id, accountName: RENT.name, amount: "120.5" }],
+      entries: [{ accountType: "ledger", accountId: RENT.id, accountName: RENT.name, amount: "120.50" }],
       notes: "Payment (Main Cash)",
       optional: false,
       currency: "USD",
@@ -80,7 +80,7 @@ describe("Payment voucher", () => {
     await waitFor(() => expect(page.sent("POST", "/api/vouchers/payment-receipt")).toHaveLength(1));
     const [body] = page.sent("POST", "/api/vouchers/payment-receipt") as Array<{ entries: unknown[] }>;
     expect(body.entries).toEqual([
-      { accountType: "ledger", accountId: RENT.id, accountName: RENT.name, amount: "120.5" },
+      { accountType: "ledger", accountId: RENT.id, accountName: RENT.name, amount: "120.50" },
     ]);
     expect(screen.queryByText("Amount required")).toBeNull();
   });

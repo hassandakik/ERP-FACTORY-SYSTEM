@@ -3,7 +3,7 @@ import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -219,8 +219,7 @@ export function RetailLabelPrintDialog({
                         <span className="block text-xs text-muted-foreground">this batch</span>
                       </div>
                     ) : (
-                      <Input
-                        type="number"
+                      <NumericInput
                         min={0}
                         max={1000000}
                         disabled={busy || printing}

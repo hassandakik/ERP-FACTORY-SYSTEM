@@ -3,7 +3,7 @@ import { Check, EyeOff, Pencil, Tag, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/ui/page-state";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { PriceListRow } from "./types";
@@ -26,11 +26,10 @@ function PriceEditor({
   const isSaving = model.updatePriceMutation.isPending;
   return (
     <div className="flex items-center justify-end gap-1">
-      <Input
+      <NumericInput
         ref={model.inputRef}
         data-testid={`input-price-${testIdSuffix}`}
         aria-label="Selling price"
-        type="number"
         step="0.01"
         className={cn(width, "h-8 text-right tabular-nums")}
         defaultValue={model.editingItem!.value}

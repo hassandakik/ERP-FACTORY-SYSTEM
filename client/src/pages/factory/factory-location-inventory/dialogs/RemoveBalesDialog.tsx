@@ -9,6 +9,7 @@ import type { useFactoryLocationInventory } from "../../FactoryLocationInventory
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -84,9 +85,8 @@ export function RemoveBalesDialog({
         <div className="space-y-4 py-2">
           <div className="space-y-1">
             <Label htmlFor="delete-qty">Quantity to Remove</Label>
-            <Input
+            <NumericInput
               id="delete-qty"
-              type="number"
               min={1}
               max={deleteProduct?.baleCount ?? 1}
               value={deleteQty}

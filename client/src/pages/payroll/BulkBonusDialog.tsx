@@ -2,6 +2,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -168,8 +169,7 @@ export function BulkBonusDialog({
                             )}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Input
-                              type="number"
+                            <NumericInput
                               step="0.01"
                               min="0"
                               placeholder="0.00"

@@ -1,5 +1,6 @@
 import { Percent } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { money } from "./retailPosTypes";
 import {
@@ -79,8 +80,7 @@ function RetailOrderDiscountEditor({
           </SelectContent>
         </Select>
         {active && (
-          <Input
-            type="number"
+          <NumericInput
             min="0"
             max={value.type === "percent" ? 100 : undefined}
             step="0.01"

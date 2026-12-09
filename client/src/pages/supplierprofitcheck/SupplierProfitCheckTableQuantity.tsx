@@ -1,5 +1,5 @@
 // Extracted from ./SupplierProfitCheckTable.tsx to keep that module under the source-size cap.
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell } from "@/components/ui/table";
 import type { ComputedRow } from "./types";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
@@ -16,8 +16,7 @@ export function QuantityCell({ row, model }: { row: ComputedRow; model: ProfitMo
 
 export function QuantityInput({ row, model, className }: { row: ComputedRow; model: ProfitModel; className: string }) {
   return (
-    <Input
-      type="number"
+    <NumericInput
       min="0"
       step="1"
       placeholder="0"

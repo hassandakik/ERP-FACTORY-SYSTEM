@@ -11,7 +11,7 @@ const ADD_URL = "/api/factory/v5/proforma/100/add-containers";
 
 /** The count field never empties (it falls back to 1), so replace its whole value. */
 async function setCount(page: RenderedPage, value: string) {
-  const input = screen.getByRole("spinbutton", { name: "Number to add" });
+  const input = screen.getByRole("textbox", { name: "Number to add" });
   await page.user.type(input, value, { initialSelectionStart: 0, initialSelectionEnd: 2 });
 }
 

@@ -13,6 +13,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
@@ -115,8 +116,7 @@ export function BonusDialogTabsContent({
 
       <div className="space-y-1">
         <Label>Bonus Rate (%)</Label>
-        <Input
-          type="number"
+        <NumericInput
           step="0.0001"
           placeholder="e.g. 0.2"
           value={bonusSalesCustomPct}

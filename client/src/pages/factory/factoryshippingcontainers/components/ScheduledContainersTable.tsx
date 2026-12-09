@@ -1,6 +1,7 @@
 /** Scheduled containers — a separate company-scoped schedule above container availability. */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
@@ -123,8 +124,7 @@ export function ScheduledContainersTable() {
                             />
                           </TableCell>
                           <TableCell>
-                            <Input
-                              type="number"
+                            <NumericInput
                               min="0"
                               value={editing.scheduledContainers}
                               onChange={(e) => setEditing({ ...editing, scheduledContainers: e.target.value })}

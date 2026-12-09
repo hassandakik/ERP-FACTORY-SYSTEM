@@ -4,6 +4,7 @@ import { VoucherActionBar } from "../VoucherActionBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { type RetailPosItem } from "@/pages/pos/retailPosTypes";
@@ -91,8 +92,7 @@ export function RetailTransferLinesCard({
                   </div>
                 </div>
               </div>
-              <Input
-                type="number"
+              <NumericInput
                 min={1}
                 max={availableQty(line.item)}
                 step={1}

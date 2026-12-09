@@ -87,7 +87,7 @@ describe("Add Factory Container", () => {
 
     expect(screen.getByText('No other charges. Click "Add Line" to add one.')).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Add Line" }));
-    await page.user.type(screen.getByRole("spinbutton", { name: "Other charge amount" }), "60");
+    await page.user.type(screen.getByRole("textbox", { name: "Other charge amount" }), "60");
     await page.user.click(screen.getByRole("button", { name: "Add Line" }));
     await page.user.click(screen.getAllByRole("button", { name: "Remove other charge" })[1]);
 

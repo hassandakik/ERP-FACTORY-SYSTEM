@@ -2,7 +2,7 @@
 import { formatNumber } from "@/lib/formatNumber";
 import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getSupplierRate } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
@@ -113,8 +113,7 @@ export function CreateMixBatchDialogSection({
           </Select>
         )}
 
-        <Input
-          type="number"
+        <NumericInput
           placeholder="Weight (kg)"
           value={weightInput}
           onChange={(e) => setWeightInput(e.target.value)}

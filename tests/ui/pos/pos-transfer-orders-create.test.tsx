@@ -59,8 +59,8 @@ describe("New transfer dialog", () => {
     await chooseRoute(page, dialog);
     await addItem(page, dialog, "rice", /Rice 25kg/);
     await addItem(page, dialog, "oil", /Cooking Oil/);
-    await page.user.type(within(dialog).getByRole("spinbutton", { name: "Quantity for Rice 25kg" }), "6");
-    await page.user.type(within(dialog).getByRole("spinbutton", { name: "Quantity for Cooking Oil" }), "2.5");
+    await page.user.type(within(dialog).getByRole("textbox", { name: "Quantity for Rice 25kg" }), "6");
+    await page.user.type(within(dialog).getByRole("textbox", { name: "Quantity for Cooking Oil" }), "2.5");
     await page.user.type(within(dialog).getByTestId("textarea-notes"), "  weekend restock ");
     await page.user.click(within(dialog).getByRole("button", { name: "Submit for Review" }));
 
@@ -86,7 +86,7 @@ describe("New transfer dialog", () => {
     await chooseRoute(page, dialog);
     await addItem(page, dialog, "rice", /Rice 25kg/);
     expect(submit).toBeDisabled();
-    await page.user.type(within(dialog).getByRole("spinbutton", { name: "Quantity for Rice 25kg" }), "0");
+    await page.user.type(within(dialog).getByRole("textbox", { name: "Quantity for Rice 25kg" }), "0");
     expect(submit).toBeDisabled();
     await page.user.click(submit);
     expect(page.writes()).toEqual([]);
@@ -97,7 +97,7 @@ describe("New transfer dialog", () => {
     await chooseRoute(page, dialog);
     await addItem(page, dialog, "rice", /Rice 25kg/);
     await page.user.click(within(dialog).getByRole("button", { name: "Remove Rice 25kg" }));
-    expect(within(dialog).queryByRole("spinbutton", { name: "Quantity for Rice 25kg" })).toBeNull();
+    expect(within(dialog).queryByRole("textbox", { name: "Quantity for Rice 25kg" })).toBeNull();
     expect(within(dialog).getByRole("button", { name: "Submit for Review" })).toBeDisabled();
   });
 
@@ -107,7 +107,7 @@ describe("New transfer dialog", () => {
     });
     await chooseRoute(page, dialog);
     await addItem(page, dialog, "rice", /Rice 25kg/);
-    await page.user.type(within(dialog).getByRole("spinbutton", { name: "Quantity for Rice 25kg" }), "60");
+    await page.user.type(within(dialog).getByRole("textbox", { name: "Quantity for Rice 25kg" }), "60");
     await page.user.click(within(dialog).getByRole("button", { name: "Submit for Review" }));
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText("Insufficient stock at Central Depot")).toBeInTheDocument();

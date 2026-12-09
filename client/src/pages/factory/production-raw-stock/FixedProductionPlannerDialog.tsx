@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Calculator, Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { formatNumber } from "@/lib/formatNumber";
 import { queryClient } from "@/lib/queryClient";
 import type { RawStockRow } from "./RawStockTable";
@@ -214,8 +214,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                       <td className="bg-amber-500/5 px-3 py-1.5 text-right">{locked || !recordChanges.allowed ? (
                           <span className="font-semibold">{displayKg(row.allocation20)}</span>
                         ) : (
-                          <Input
-                            type="number" inputMode="decimal" min="0" step="0.001"
+                          <NumericInput inputMode="decimal" min="0" step="0.001"
                             aria-label={tr("allocationLabel", { name: row.name })}
                             data-testid={`fixed-production-20t-${row.id}`}
                             className="ml-auto h-8 w-32 text-right font-mono"

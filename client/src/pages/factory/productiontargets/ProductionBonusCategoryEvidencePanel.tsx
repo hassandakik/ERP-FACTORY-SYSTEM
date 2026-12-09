@@ -4,6 +4,7 @@ import { CheckCircle2, ClipboardList, Loader2, ShieldAlert } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
@@ -164,7 +165,7 @@ export function ProductionBonusCategoryEvidencePanel({ initialDate }: {initialDa
             <div className="max-h-72 space-y-3 overflow-y-auto">
               {worker?.categories.map(cat=><label className="block space-y-1 text-sm" key={cat.categoryKey}>
                 {cat.categoryLabel} — {cat.creditedBales} credited bales
-                <Input type="number" min="0" max="100000" step="0.01"
+                <NumericInput min="0" max="100000" step="0.01"
                   aria-label={"Target for "+cat.categoryLabel}
                   value={targets[cat.categoryKey]??"0"}
                   onChange={e=>setTargets(previous=>({...previous,[cat.categoryKey]:e.target.value}))} />

@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import type { useFactorySettingsModel } from "./useFactorySettingsModel";
@@ -113,9 +114,8 @@ export function FactorySettingsCostConfigCard({
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="laborCostPerKg">Labor Cost per KG</Label>
-            <Input
+            <NumericInput
               id="laborCostPerKg"
-              type="number"
               step="0.01"
               min="0"
               value={settings.laborCostPerKg}
@@ -125,9 +125,8 @@ export function FactorySettingsCostConfigCard({
           </div>
           <div className="space-y-2">
             <Label htmlFor="overheadPerKg">Overhead per KG</Label>
-            <Input
+            <NumericInput
               id="overheadPerKg"
-              type="number"
               step="0.01"
               min="0"
               value={settings.overheadPerKg}

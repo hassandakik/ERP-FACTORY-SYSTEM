@@ -5,7 +5,7 @@
  * PaymentReceiptTab.tsx; the parent owns all state and validation.
  */
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 
 export type FxWalletSummary = {
   wallet: { id: number; ledgerAccountId: number; accountName: string };
@@ -126,9 +126,8 @@ export function FxWalletPaymentSection({
           <label className="block text-sm font-medium" htmlFor="fx-voucher-rate">
             Agreed payment rate — USD per 1 EUR
           </label>
-          <Input
+          <NumericInput
             id="fx-voucher-rate"
-            type="number"
             min="0"
             step="any"
             placeholder="e.g. 1.14"

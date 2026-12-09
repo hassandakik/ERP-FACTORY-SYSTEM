@@ -111,7 +111,7 @@ describe("Mix Optimizer", () => {
     await page.user.type(within(screen.getByTestId("row-material-1")).getByLabelText("KG Available"), "7");
     await page.user.click(within(screen.getByTestId("row-material-0")).getByRole("button", { name: "Remove" }));
     expect(screen.queryByTestId("row-material-1")).not.toBeInTheDocument();
-    expect(within(screen.getByTestId("row-material-0")).getByLabelText("KG Available")).toHaveValue(7);
+    expect(within(screen.getByTestId("row-material-0")).getByLabelText("KG Available")).toHaveValue("7");
   });
 
   it("cannot optimize before a target product is chosen", async () => {

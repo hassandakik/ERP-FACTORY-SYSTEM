@@ -2,6 +2,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Plus, Banknote, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -162,8 +163,7 @@ export default function FactoryEmployeeAdvancesTab() {
               </div>
               <div>
                 <Label>Amount</Label>
-                <Input
-                  type="number"
+                <NumericInput
                   placeholder="0.00"
                   value={repayForm.amount}
                   onChange={(e) => setRepayForm((f) => ({ ...f, amount: e.target.value }))}

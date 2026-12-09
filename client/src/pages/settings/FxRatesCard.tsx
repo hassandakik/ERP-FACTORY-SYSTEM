@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Loader2, Plus, Trash2, TrendingUp } from "lucide-react";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
@@ -186,12 +187,11 @@ export function FxRatesCard() {
               className="w-36"
               data-testid="input-fxrate-currency"
             />
-            <Input
+            <NumericInput
               placeholder="Rate to USD (e.g. 1.18)"
               value={newRate}
               onChange={(e) => setNewRate(e.target.value)}
               className="w-48"
-              type="number"
               step="0.0001"
               min="0"
               data-testid="input-fxrate-rate"

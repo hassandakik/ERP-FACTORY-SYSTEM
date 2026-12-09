@@ -2,7 +2,7 @@
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayMoney, displayQty } from "./POSItemReplacementTypes";
 import { usePOSItemReplacementState } from "./usePOSItemReplacementState";
@@ -110,8 +110,7 @@ export function POSItemReplacementCardSection({
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          <Input
-                            type="number"
+                          <NumericInput
                             min="0"
                             max={row.quantity}
                             step="0.001"

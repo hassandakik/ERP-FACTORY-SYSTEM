@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -185,8 +186,7 @@ export function OffloadDialog({
                   ? ` (max ${formatNumber(partialReceiptInfo.remaining)} kg remaining)`
                   : ""}
               </Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.001"
                 value={fields.actualReceivedKg}
                 onChange={(e) => setActualReceivedKg(e.target.value)}
@@ -195,8 +195,7 @@ export function OffloadDialog({
             </div>
             <div className="space-y-2">
               <Label>Base Cost per KG ({fields.currencyCode})</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.0001"
                 value={fields.costPerKg}
                 onChange={(e) => setCostPerKg(e.target.value)}

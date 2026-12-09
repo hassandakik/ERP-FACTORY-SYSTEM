@@ -8,6 +8,7 @@ import { CreateFormShell } from "./CreateFormShell";
 import { Package } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery } from "@tanstack/react-query";
@@ -117,7 +118,7 @@ function StockItemForm({
                 <FormItem>
                   <FormLabel>Selling Price</FormLabel>
                   <FormControl>
-                    <Input {...field} type="number" step="0.01" placeholder="0.00" data-testid="input-selling-price" />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-selling-price" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

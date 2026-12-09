@@ -4,6 +4,7 @@ import type { usePayrollModel } from "./usePayrollModel";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MoneyInput } from "@/components/ui/decimal-input";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
@@ -161,7 +162,7 @@ export function EmployeeCrudDialogsForm({
                 Positive = Credit (owed to employee). Negative = Debit (employee advance).
               </FormDescription>
               <FormControl>
-                <Input type="number" step="0.01" placeholder="0.00" {...field} data-testid="input-opening-balance" />
+                <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-opening-balance" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -206,8 +207,7 @@ export function EmployeeCrudDialogsForm({
                 <FormItem>
                   <FormLabel>Sales Bonus %</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.0001"
                       placeholder="e.g. 0.2"
                       {...field}
@@ -226,8 +226,7 @@ export function EmployeeCrudDialogsForm({
                 <FormItem>
                   <FormLabel>Bales Rate ($/unit)</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       placeholder="e.g. 2.00"
                       {...field}

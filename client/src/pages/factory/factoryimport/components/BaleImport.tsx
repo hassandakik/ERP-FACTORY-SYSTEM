@@ -7,6 +7,7 @@ import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -203,21 +204,19 @@ export function BaleImport() {
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.weightKg}
               onChange={(e) => onChange(i, "weightKg", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.001"
               data-testid={`input-bale-weight-${i}`}
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.costPerKg}
               onChange={(e) => onChange(i, "costPerKg", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.01"
               data-testid={`input-bale-costperkg-${i}`}
             />

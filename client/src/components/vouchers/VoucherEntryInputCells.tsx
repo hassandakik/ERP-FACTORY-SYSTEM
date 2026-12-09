@@ -4,6 +4,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 
@@ -30,9 +31,8 @@ export function VoucherAmountInputCell({
       render={({ field }) => (
         <FormItem>
           <FormControl>
-            <Input
+            <NumericInput
               {...field}
-              type="number"
               step="0.01"
               placeholder="0.00"
               className="font-mono tabular-nums text-right h-8"

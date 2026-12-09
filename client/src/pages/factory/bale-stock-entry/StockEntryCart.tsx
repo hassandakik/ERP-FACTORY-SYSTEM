@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Trash2, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -131,8 +131,7 @@ export function StockEntryCart({
                         >
                           <Minus className="h-4 w-4" />
                         </Button>
-                        <Input
-                          type="number"
+                        <NumericInput
                           inputMode="numeric"
                           min={0}
                           value={item.qty}
@@ -157,8 +156,7 @@ export function StockEntryCart({
 
                     <ResponsiveDataListField label="Kilograms per bale">
                       <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
+                        <NumericInput
                           inputMode="decimal"
                           min={0}
                           step="0.1"

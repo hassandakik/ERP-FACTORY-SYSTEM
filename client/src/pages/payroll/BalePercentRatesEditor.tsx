@@ -1,6 +1,6 @@
 // Extracted from ./EditEmployeeBaleRatesSection.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Plus, X } from "lucide-react";
@@ -136,8 +136,7 @@ export function BalePercentRatesEditor({
                 </SelectContent>
               </Select>
 
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 step="0.01"
                 placeholder="%"

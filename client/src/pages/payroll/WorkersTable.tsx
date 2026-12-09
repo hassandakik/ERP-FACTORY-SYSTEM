@@ -2,7 +2,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
@@ -132,8 +132,7 @@ export function WorkersTable({
                 </p>
 
                 <div className="flex items-center gap-1.5">
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
                     onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}
@@ -232,8 +231,7 @@ export function WorkersTable({
                   <p className="text-[11px] text-muted-foreground">Amount used for this payment run</p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
                     onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}

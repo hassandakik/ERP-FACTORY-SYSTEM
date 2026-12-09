@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Plus, Search, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
@@ -242,8 +242,7 @@ export default function ProformaAddLine() {
             <div className="flex gap-3 items-end">
               <div className="flex-1">
                 <label className="text-xs font-medium mb-1 block text-muted-foreground">Quantity (bales)</label>
-                <Input
-                  type="number"
+                <NumericInput
                   min="1"
                   placeholder="Qty"
                   value={qty}
@@ -257,8 +256,7 @@ export default function ProformaAddLine() {
               </div>
               <div className="flex-1">
                 <label className="text-xs font-medium mb-1 block text-muted-foreground">Price per bale</label>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   placeholder="0.00"
                   value={price}

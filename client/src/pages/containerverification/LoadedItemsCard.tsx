@@ -16,6 +16,7 @@ import { Pencil, Plus, RefreshCw, Save, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
@@ -148,8 +149,7 @@ export function LoadedItemsCard({
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       value={newItem.qty}
                       onChange={(e) => setNewItem({ ...newItem, qty: e.target.value })}
                       className="h-8 text-xs w-14 text-right"
@@ -157,8 +157,7 @@ export function LoadedItemsCard({
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.001"
                       value={newItem.weightPerBale}
                       onChange={(e) => setNewItem({ ...newItem, weightPerBale: e.target.value })}
@@ -166,8 +165,7 @@ export function LoadedItemsCard({
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       value={newItem.pricePerBale}
                       onChange={(e) => setNewItem({ ...newItem, pricePerBale: e.target.value })}
@@ -205,16 +203,14 @@ export function LoadedItemsCard({
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           value={editItemData.qty}
                           onChange={(e) => setEditItemData({ ...editItemData, qty: e.target.value })}
                           className="h-8 text-xs w-14 text-right"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.001"
                           value={editItemData.weightPerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, weightPerBale: e.target.value })}
@@ -222,8 +218,7 @@ export function LoadedItemsCard({
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           value={editItemData.pricePerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, pricePerBale: e.target.value })}

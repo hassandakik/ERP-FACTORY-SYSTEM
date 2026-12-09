@@ -3,6 +3,7 @@ import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import type { WorkerDialogsProps } from "./WorkerDialogs";
@@ -103,7 +104,7 @@ export function EditWorkerDialog({
                     }}
                   />
                   <FormControl>
-                    <Input type="number" step="0.01" {...field} data-testid="input-edit-worker-salary" />
+                    <NumericInput step="0.01" {...field} data-testid="input-edit-worker-salary" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

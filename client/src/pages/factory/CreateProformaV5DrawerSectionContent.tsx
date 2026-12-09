@@ -1,5 +1,5 @@
 // Extracted from ./CreateProformaV5DrawerSection.tsx
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
@@ -110,11 +110,10 @@ export function CreateProformaV5DrawerSectionContent({
 
             <td className="border-r px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">
-                <Input
+                <NumericInput
                   ref={(el) => {
                     qtyRefs.current[idx] = el;
                   }}
-                  type="number"
                   min={0}
                   value={rawVal}
                   onChange={(e) => handleQtyChange(row.articleCode, e.target.value)}
@@ -213,8 +212,7 @@ export function CreateProformaV5DrawerSectionContent({
                       </button>
                     </div>
                     {mode === "per_kg" ? (
-                      <Input
-                        type="number"
+                      <NumericInput
                         min={0}
                         step="0.001"
                         value={kgPrices[row.articleCode] ?? ""}
@@ -225,8 +223,7 @@ export function CreateProformaV5DrawerSectionContent({
                         data-testid={`input-v5-kgprice-${row.articleCode}`}
                       />
                     ) : (
-                      <Input
-                        type="number"
+                      <NumericInput
                         min={0}
                         step="0.01"
                         value={sellingPrices[row.articleCode] ?? ""}

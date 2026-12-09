@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -140,9 +140,8 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
                   <Label htmlFor="smart-target">
                     Target bales <span className="text-xs font-normal text-muted-foreground">(blank = auto)</span>
                   </Label>
-                  <Input
+                  <NumericInput
                     id="smart-target"
-                    type="number"
                     min="1"
                     step="1"
                     placeholder="Auto from sales"
@@ -154,9 +153,8 @@ export default function SmartTransferGeneratorDialog(props: SmartTransferGenerat
 
               <div className="space-y-2">
                 <Label htmlFor="smart-coverage">Target coverage days</Label>
-                <Input
+                <NumericInput
                   id="smart-coverage"
-                  type="number"
                   min="1"
                   max="180"
                   step="1"

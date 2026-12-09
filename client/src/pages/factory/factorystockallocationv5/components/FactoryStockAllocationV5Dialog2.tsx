@@ -1,6 +1,6 @@
 import { Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { labelled } from "../../factoryA11yProps";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
@@ -54,8 +54,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
                     <span className="text-right font-mono tabular-nums text-muted-foreground">
                       {a.currentExpectedQty}
                     </span>
-                    <Input
-                      type="number"
+                    <NumericInput
                       min={0}
                       className="w-full h-7 text-xs text-right"
                       value={editDraftQtys[a.articleCode] ?? a.currentExpectedQty}

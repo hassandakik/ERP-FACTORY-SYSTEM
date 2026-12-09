@@ -1,6 +1,7 @@
 // Extracted from ./FactoryMonthlyProductionMatrix.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useFactoryMonthlyProductionMatrixState } from "./useFactoryMonthlyProductionMatrixState";
 
@@ -87,9 +88,8 @@ export function FactoryMonthlyProductionMatrixDialogSection({
               {t("monthlyProduction.rowPosition")} (1–{orderedProducts.length})
             </label>
             <div className="flex gap-2">
-              <Input
+              <NumericInput
                 id="monthly-move-row"
-                type="number"
                 inputMode="numeric"
                 min={1}
                 max={orderedProducts.length}

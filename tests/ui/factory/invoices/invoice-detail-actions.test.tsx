@@ -19,7 +19,7 @@ describe("Factory invoice detail actions", () => {
     const page = openDetail({ api: (api) => api.patch(`${ORDER}/bales/reprice-article`, { ok: true }) });
     await page.user.click(await screen.findByTestId("button-edit-price-0"));
     const input = screen.getByTestId("input-price-0");
-    expect(input).toHaveValue(60);
+    expect(input).toHaveValue("60");
     await page.user.clear(input);
     await page.user.type(input, "65.5{Enter}");
     expect(await screen.findByText("Price updated")).toBeInTheDocument();

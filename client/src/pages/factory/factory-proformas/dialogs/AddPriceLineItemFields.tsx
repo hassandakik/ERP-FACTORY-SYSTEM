@@ -1,6 +1,6 @@
 // Extracted from ./AddPriceLineDialog.tsx
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { CatalogStockItem } from "@/pages/factory/factoryproformas/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -55,8 +55,7 @@ export function AddPriceLineItemFields({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">Quantity</label>
-          <Input
-            type="number"
+          <NumericInput
             placeholder="e.g. 10"
             value={newLine.quantity}
             onChange={(e) => setNewLine({ ...newLine, quantity: e.target.value })}
@@ -69,8 +68,7 @@ export function AddPriceLineItemFields({
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Price per Bale</label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             placeholder="e.g. 45.00"
             value={newLine.pricePerBale}

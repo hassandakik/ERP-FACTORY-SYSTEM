@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
 import type { EditorHistoryState, EditorSelection } from "./useEditorSession";
@@ -110,8 +110,7 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
     <div className="flex flex-wrap items-end gap-2">
       <label className="w-28 text-sm">
         Go to row
-        <Input
-          type="number"
+        <NumericInput
           min={1}
           max={L.rows}
           value={row}
@@ -123,8 +122,7 @@ export function CellToolbar({ definition, selection, disabled, addSection }: Cel
       </label>
       <label className="w-28 text-sm">
         Go to column
-        <Input
-          type="number"
+        <NumericInput
           min={1}
           max={L.columns}
           value={column}

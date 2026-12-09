@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Plus, Trash2, Upload, FileText, Pencil, Save, X } from "lucide-react";
@@ -143,16 +144,14 @@ export function SupplierProformaDetailCard({
                           />
                         </TableCell>
                         <TableCell>
-                          <Input
-                            type="number"
+                          <NumericInput
                             value={editLineData.qty}
                             onChange={(e) => setEditLineData({ ...editLineData, qty: e.target.value })}
                             className="h-8 text-xs w-16 text-right"
                           />
                         </TableCell>
                         <TableCell>
-                          <Input
-                            type="number"
+                          <NumericInput
                             step="0.01"
                             value={editLineData.pricePerBale}
                             onChange={(e) => setEditLineData({ ...editLineData, pricePerBale: e.target.value })}
