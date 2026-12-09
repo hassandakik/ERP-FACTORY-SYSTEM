@@ -113,6 +113,8 @@ export default function NetProfitDetails() {
       informationalGroup={informationalGroup}
     />
   );
+  const showGcMovement =
+    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady;
   const liabilitiesPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="liabilities"
@@ -125,7 +127,16 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
-      informationalGroup={informationalGroup}
+      informationalGroup={
+        showGcMovement ? (
+          <>
+            <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />
+            {informationalGroup}
+          </>
+        ) : (
+          informationalGroup
+        )
+      }
     />
   );
 
@@ -220,10 +231,6 @@ export default function NetProfitDetails() {
           {assetsPanel()}
           {liabilitiesPanel()}
         </div>
-      )}
-
-      {selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady && (
-        <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />
       )}
 
       {selectedCompany?.id != null && (
