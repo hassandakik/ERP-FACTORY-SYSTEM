@@ -4,6 +4,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { codePatchHistory } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import path from "path";
@@ -36,6 +37,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   app.post(
     "/api/chatbot/apply-patch",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(applyPatchInput),
@@ -123,7 +125,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   );
 
   // ── Code Agent: patch history (list) ─────────────────────────────────────
-  app.get("/api/chatbot/patch-history", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/chatbot/patch-history", requireAuth, requireCodeAgentEnabled, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       const userRole = req.session.currentRole;
@@ -156,6 +158,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   app.post(
     "/api/chatbot/revert-patch/:id",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(revertPatchInput),

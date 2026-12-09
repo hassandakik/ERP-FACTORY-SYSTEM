@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+test("production code-agent policy cannot be enabled by a feature flag", async () => {
+  const { isCodeAgentEnabled, requireCodeAgentEnabled } = await import("../server/security/codeAgentPolicy.ts");
+  assert.equal(isCodeAgentEnabled({ NODE_ENV: "production" }), false);
+  assert.equal(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "1" }), false);
+  assert.equal(isCodeAgentEnabled({ NODE_ENV: "development" }), true);
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    let status;
+    let payload;
+    requireCodeAgentEnabled({}, {
+      status(n) { status = n; return this; },
+      json(value) { payload = value; return this; },
+    }, () => assert.fail("a production request reached the code-agent handler"));
+    assert.equal(status, 403);
+    assert.equal(payload.code, "CODE_AGENT_DISABLED");
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
+test("all chatbot workspace and repository routes require the production guard", () => {
+  const routes = [
+    ["patches.ts", "git-push"],
+    ["registerChatbotPatchApplyRoutes.ts", "apply-patch"],
+    ["registerChatbotPatchApplyRoutes.ts", "revert-patch/:id"],
+    ["registerChatbotPatchApplyRoutes.ts", "patch-history"],
+    ["github-settings.ts", "github-settings"],
+  ];
+  for (const [file, path] of routes) {
+    const source = readFileSync(new URL("../server/routes/chatbot/" + file, import.meta.url), "utf8");
+    const matching = source.split('"/api/chatbot/' + path + '",').slice(1);
+    assert.equal(matching.length, path === "github-settings" ? 2 : 1);
+    for (const handler of matching) {
+      assert.match(handler, /^\s*requireAuth,\s*requireCodeAgentEnabled,/);
+    }
+  }
+});
+
+test("production code intents stop before assistant file reads", () => {
+  const source = readFileSync(new URL("../server/runChatWithProviders.ts", import.meta.url), "utf8");
+  assert.match(source, /classifyChatIntent\(userMessage, pageContext\);\s*if \(\(intent === "code_read" \|\| intent === "code_edit"\) && !isCodeAgentEnabled\(\)\)/);
+});

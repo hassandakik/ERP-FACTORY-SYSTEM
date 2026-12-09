@@ -9,6 +9,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { systemSettings, codePatchHistory } from "@shared/schema";
 import { eq, and, desc, isNull } from "drizzle-orm";
 import { logAIAction } from "../../lib/aiActionPermission";
@@ -69,6 +70,7 @@ export function registerChatbotPatchRoutes(app: Express) {
   app.post(
     "/api/chatbot/git-push",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(gitPushInput),

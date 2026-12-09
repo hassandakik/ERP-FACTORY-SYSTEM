@@ -2,7 +2,7 @@
  * Employee-group and worker-group management routes.
  *
  * CRUD and membership for employee groups and worker groups. Extracted from
- * employeeRoutes.ts as a sub-registrar; behaviour is unchanged.
+ * employeeRoutes.ts as a sub-registrar.
  */
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -43,7 +43,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
       // through employees and omit anything that is not employeeType=Worker.
       const groupsWithMembers = await Promise.all(
         workerGroups.map(async (group) => {
-          const memberRecords = await storage.getEmployeeGroupMembers(group.id);
+          const memberRecords = await storage.getEmployeeGroupMembers(group.id, companyId, "Worker");
           const members = await Promise.all(
             memberRecords.map(async (member) => {
               if (member.employeeId === null) return undefined;
@@ -85,7 +85,13 @@ export function registerEmployeeGroupRoutes(app: Express) {
 
   app.delete("/api/worker-groups/:id", requireAuth, validateRequest(deleteGroupInput), async (req, res) => {
     try {
-      await storage.deleteEmployeeGroup(parseInt(req.params.id));
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const groupId = parseInt(req.params.id);
+      if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
+      if (!(await storage.deleteEmployeeGroup(groupId, companyId, "Worker"))) {
+        return res.status(404).json({ message: "Worker group not found" });
+      }
       res.status(204).send();
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -98,23 +104,12 @@ export function registerEmployeeGroupRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
-      const group = await storage.getEmployeeGroupById(groupId);
-      if (!group || group.companyId !== companyId || group.groupType !== "Worker") {
+      const group = await storage.getEmployeeGroupById(groupId, companyId, "Worker");
+      if (!group) {
         return res.status(404).json({ message: "Worker group not found" });
       }
 
-      const memberRecords = await storage.getEmployeeGroupMembers(groupId);
-      const members = await Promise.all(
-        memberRecords.map(async (member) => {
-          if (member.employeeId === null) return undefined;
-          const [worker] = await db
-            .select()
-            .from(employees)
-            .where(and(eq(employees.id, member.employeeId), eq(employees.companyId, companyId)));
-          return worker?.employeeType === "Worker" ? member : undefined;
-        })
-      );
-      res.json(members.filter((member): member is NonNullable<typeof member> => Boolean(member)));
+      res.json(await storage.getEmployeeGroupMembers(groupId, companyId, "Worker"));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -135,23 +130,10 @@ export function registerEmployeeGroupRoutes(app: Express) {
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         if (isNaN(workerId)) return res.status(400).json({ message: "Invalid worker ID" });
 
-        const group = await storage.getEmployeeGroupById(groupId);
-        if (!group || group.companyId !== companyId || group.groupType !== "Worker") {
-          return res.status(403).json({ message: "Worker group not found or access denied" });
-        }
-
-        const [worker] = await db
-          .select()
-          .from(employees)
-          .where(and(eq(employees.id, workerId), eq(employees.companyId, companyId)));
-        if (!worker) {
-          return res.status(404).json({ message: "Worker not found" });
-        }
-        if (worker.employeeType !== "Worker") {
-          return res.status(400).json({ message: "Only Worker records can be added to worker groups" });
-        }
-
-        await storage.addEmployeeToGroup(groupId, workerId);
+        const result = await storage.addEmployeeToGroup(groupId, workerId, companyId, "Worker");
+        if (result === "group-not-found") return res.status(404).json({ message: "Worker group not found" });
+        if (result === "member-not-found") return res.status(404).json({ message: "Worker not found" });
+        if (result === "worker-required") return res.status(400).json({ message: "Only Worker records can be added to worker groups" });
         res.status(201).send();
       } catch (error: unknown) {
         res.status(400).json({ message: getErrorMessage(error) });
@@ -174,12 +156,9 @@ export function registerEmployeeGroupRoutes(app: Express) {
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         if (isNaN(workerId)) return res.status(400).json({ message: "Invalid worker ID" });
 
-        const group = await storage.getEmployeeGroupById(groupId);
-        if (!group || group.companyId !== companyId || group.groupType !== "Worker") {
-          return res.status(403).json({ message: "Worker group not found or access denied" });
+        if (!(await storage.removeEmployeeFromGroup(groupId, workerId, companyId, "Worker"))) {
+          return res.status(404).json({ message: "Worker group not found" });
         }
-
-        await storage.removeEmployeeFromGroup(groupId, workerId);
         res.status(204).send();
       } catch (error: unknown) {
         res.status(400).json({ message: getErrorMessage(error) });

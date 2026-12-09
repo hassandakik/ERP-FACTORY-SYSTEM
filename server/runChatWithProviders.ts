@@ -1,4 +1,5 @@
 // Extracted from ./chatService.ts
+import { isCodeAgentEnabled } from "./security/codeAgentPolicy";
 import { getErrorMessage, getErrorStack } from "./lib/httpHandlers";
 import { logger } from "./lib/logger";
 import { getSelectedAIProvider, getAvailableProviders, callAIWithFallback } from "./chat/aiProviders";
@@ -59,6 +60,9 @@ export async function runChatWithProviders(
 
     // ── Step 1: Classify intent (pure regex, no AI call) ─────────────────
     const intent = classifyChatIntent(userMessage, pageContext);
+    if ((intent === "code_read" || intent === "code_edit") && !isCodeAgentEnabled()) {
+      return { response: "The code assistant is turned off on this server.", suggestions: [] };
+    }
     const isActionIntent = ACTION_INTENTS.has(intent);
     logger.info(`[ChatService] Intent: ${intent} (action=${isActionIntent})`);
 

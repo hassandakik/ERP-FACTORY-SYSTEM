@@ -7,6 +7,7 @@
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { systemSettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { encryptToken } from "./_helpers";
@@ -24,7 +25,7 @@ const updateGithubSettingsInput = {
 
 export function registerChatbotGithubSettingsRoutes(app: Express) {
   // ── GitHub settings ────────────────────────────────────────────────────────
-  app.get("/api/chatbot/github-settings", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/chatbot/github-settings", requireAuth, requireCodeAgentEnabled, requireNonPOS, async (req, res) => {
     try {
       const userRole = req.session.currentRole;
       if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
@@ -59,6 +60,7 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
   app.patch(
     "/api/chatbot/github-settings",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     validateRequest(updateGithubSettingsInput),
     async (req, res) => {
