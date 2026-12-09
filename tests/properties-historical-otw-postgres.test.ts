@@ -280,7 +280,19 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await tx.execute(sql`DELETE FROM intercompany_receipt_local_charge_vouchers WHERE trade_id=${receipt.tradeId}`);
           await tx.execute(sql`DELETE FROM vouchers WHERE id=${ids[1]}`);
           await tx.execute(sql`SET LOCAL session_replication_role=origin`);
+          // Run the conversion as a deploy migration does: a role bound by the tenant row
+          // policies, with no company context of its own.
+          const scope=(await tx.execute<{company:string;ids:string}>(sql`SELECT current_setting('app.current_company_id',true) AS company,
+            current_setting('app.authorized_company_ids',true) AS ids`)).rows[0];
+          await tx.execute(sql`CREATE ROLE ic_split_migrator NOSUPERUSER NOBYPASSRLS`);
+          await tx.execute(sql`GRANT USAGE ON SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`GRANT ALL ON ALL TABLES IN SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`SELECT set_config('app.current_company_id','',true), set_config('app.authorized_company_ids','',true)`);
+          await tx.execute(sql`SET LOCAL ROLE ic_split_migrator`);
           const converted=await tx.execute<{n:number}>(sql`SELECT public.ic_split_linked_local_charge_journals() AS n`);
+          await tx.execute(sql`RESET ROLE`);
+          await tx.execute(sql`SELECT set_config('app.current_company_id',${scope.company??""},true), set_config('app.authorized_company_ids',${scope.ids??""},true)`);
           expect(Number(converted.rows[0].n)).toBe(1);
           const after=await payments();
           expect(after).toMatchObject(expected);
