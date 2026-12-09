@@ -77,8 +77,10 @@ describe("Pending invoice verification edits", () => {
   });
 
   it("removes a charge", async () => {
-    const page = openVerify({ api: (api) => api.delete(`${ORDER}/charges/:id`, { ok: true }) });
+    const page = openVerify({ confirmHost: true, api: (api) => api.delete(`${ORDER}/charges/:id`, { ok: true }) });
     await page.user.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(page.writes()).toEqual([]);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Charge removed")).toBeInTheDocument();
     expect(page.writes()).toEqual([{ method: "DELETE", path: `${ORDER}/charges/61`, body: undefined }]);
   });

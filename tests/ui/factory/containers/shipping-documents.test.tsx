@@ -113,6 +113,7 @@ describe("Shipping documents", () => {
 
   it("removes a document", async () => {
     const { page, dialog } = await openDocs({
+      confirmHost: true,
       api: (api) => {
         api.get(`${LIST}/2/documents`, DOCS);
         api.delete(`${LIST}/2/documents/:docId`, { success: true });
@@ -120,6 +121,8 @@ describe("Shipping documents", () => {
     });
     const row = await within(dialog).findByTestId("row-doc-5");
     await page.user.click(within(row).getByRole("button", { name: "Remove" }));
+    expect(page.api.callsTo("DELETE", `${LIST}/2/documents/5`)).toHaveLength(0);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     await waitFor(() => expect(within(dialog).queryByTestId("row-doc-5")).not.toBeInTheDocument());
     expect(page.api.callsTo("DELETE", `${LIST}/2/documents/5`)).toHaveLength(1);
     expect(await screen.findByText("Document removed")).toBeInTheDocument();

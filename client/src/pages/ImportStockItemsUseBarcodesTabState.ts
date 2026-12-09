@@ -38,10 +38,11 @@ export function useBarcodesTabState() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { read, utils } = await import("@/lib/excelHelper");
     const f = e.target.files?.[0];
     if (!f) return;
     e.currentTarget.value = "";
+    // Load ExcelJS only after the input is reset: React clears currentTarget once the handler awaits.
+    const { read, utils } = await import("@/lib/excelHelper");
     setFile(f);
     setResult(null);
     try {

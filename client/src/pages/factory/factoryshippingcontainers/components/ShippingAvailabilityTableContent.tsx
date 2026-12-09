@@ -1,4 +1,5 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
+import { confirmDestructive } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -153,9 +154,9 @@ export function ShippingAvailabilityTableContent({
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      deleteMutation.mutate(row.id);
+                      if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
                     }}
                     disabled={deleteMutation.isPending}
                     {...named("Delete", `button-avail-delete-${row.id}`)}

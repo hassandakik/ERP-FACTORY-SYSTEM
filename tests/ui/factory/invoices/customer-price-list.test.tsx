@@ -91,8 +91,10 @@ describe("Factory customer price list", () => {
   });
 
   it("removes a price from the selected destination", async () => {
-    const page = await openPrices({ api: (api) => api.delete(`${PRICES}/:code`, { ok: true }) });
+    const page = await openPrices({ confirmHost: true, api: (api) => api.delete(`${PRICES}/:code`, { ok: true }) });
     await page.user.click(await screen.findByRole("button", { name: "Delete A1" }));
+    expect(writeUrls(page)).toEqual([]);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Price removed from selected destination")).toBeInTheDocument();
     expect(writeUrls(page)).toEqual([
       { method: "DELETE", url: "/api/factory/customer-price-lists/42/A1?destination=L'SHI", body: {} },
@@ -101,6 +103,7 @@ describe("Factory customer price list", () => {
 
   it("reports refused saves and removals", async () => {
     const page = await openPrices({
+      confirmHost: true,
       api: (api) => api.put(PRICES, respond(500, { message: "x" })).delete(`${PRICES}/:code`, respond(500, {})),
     });
     await page.user.type(await screen.findByTestId("input-new-price-code"), "C3");
@@ -108,6 +111,7 @@ describe("Factory customer price list", () => {
     await page.user.click(screen.getByTestId("button-add-price"));
     expect(await screen.findByText("Failed to save destination prices")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Delete B2" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Failed to remove destination price")).toBeInTheDocument();
   });
 
