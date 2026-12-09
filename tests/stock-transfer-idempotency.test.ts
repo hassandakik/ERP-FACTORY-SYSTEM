@@ -18,7 +18,7 @@ import { pool } from "../server/db";
 const TEST_PREFIX = "sttidem";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 function transferBody(quantity: number, clientRequestId?: string) {
   return {

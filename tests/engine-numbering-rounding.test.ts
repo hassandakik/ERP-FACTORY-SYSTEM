@@ -39,7 +39,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "ph22anum";
 const dependencies = createDatabasePostingDependencies();
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let sequence = 0;
 

@@ -11,7 +11,7 @@ const TEST_PREFIX = "p11sale";
 // within a day of the server date (audit S-08): sell "today".
 const SALE_DAY = new Date().toISOString().slice(0, 10);
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function setInventory(quantity: number, averageRate: number, totalValue: number): Promise<void> {
   await pool.query(

@@ -23,8 +23,8 @@ const TEST_PREFIX = "factjcargo";
 let erpCtx: TestContext;
 let factoryCompanyId: number;
 let supplierId: number;
-let agent: request.SuperAgentTest;
-let managerAgent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
+let managerAgent: ReturnType<typeof request.agent>;
 
 function mockFetchOnce(response: { status: number; body?: any; throwError?: Error }) {
   return vi.fn(async () => {

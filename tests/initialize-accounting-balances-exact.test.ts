@@ -20,7 +20,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "initbalexact";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let profitAccountId: number;
 
 interface CompanyResult {

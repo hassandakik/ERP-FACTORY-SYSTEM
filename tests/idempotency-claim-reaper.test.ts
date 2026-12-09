@@ -33,7 +33,7 @@ const FINGERPRINT = "a".repeat(64);
 
 let ctx: TestContext;
 let other: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function guard(companyId: number, key: string, ageMinutes: number) {
   await pool.query(
@@ -66,7 +66,7 @@ async function guardRow(companyId: number, key: string) {
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   other = await seedTestData(OTHER_PREFIX);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

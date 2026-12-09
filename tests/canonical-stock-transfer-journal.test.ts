@@ -19,7 +19,7 @@ import { mergeStockTransferConvergenceEvidence } from "../server/services/invent
 const TEST_PREFIX = "canonjrnl";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function journalRows(companyId: number) {
   const { rows } = await pool.query(

@@ -30,7 +30,7 @@ type Bale = { id: number; referenceNumber: string };
 type Allocation = { baleId: number; orderId: number; color: string; priority: number };
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let joggerId: number;
 let otherId: number;
 let customerId: number;

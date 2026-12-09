@@ -27,7 +27,7 @@ import {
 const TEST_PREFIX = "smktest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function login() {
   const res = await agent.post("/api/auth/login").send({

@@ -32,7 +32,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "rsadj";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let seq = 0;
 
 /** A supplier with no receipt history, so no locked rate. */

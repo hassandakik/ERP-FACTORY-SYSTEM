@@ -5,7 +5,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 
 const PREFIX = "fxreversal";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sourceSupplier = 0;
 let destinationSupplier = 0;
 

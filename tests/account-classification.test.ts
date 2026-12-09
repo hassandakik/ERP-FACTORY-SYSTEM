@@ -159,7 +159,7 @@ describe("net position helper", () => {
 
 describe("ledger reports", () => {
   let ctx: TestContext;
-  let agent: request.SuperAgentTest;
+  let agent: ReturnType<typeof request.agent>;
   let seq = 0;
   const ids: Record<string, number> = {};
 

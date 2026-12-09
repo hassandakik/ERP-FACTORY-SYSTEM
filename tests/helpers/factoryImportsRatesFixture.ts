@@ -13,7 +13,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 export interface FactoryImportsRatesFixture {
   ctx: TestContext;
-  agent: request.SuperAgentTest;
+  agent: ReturnType<typeof request.agent>;
   companyB: number;
   ids: Record<string, number>;
 }

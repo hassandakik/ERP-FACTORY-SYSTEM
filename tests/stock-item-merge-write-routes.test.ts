@@ -29,7 +29,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "mergewr";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 /** Total quantity and value held against one stock item, across all locations. */
 async function inventoryTotals(stockItemId: number): Promise<{ quantity: number; value: number }> {

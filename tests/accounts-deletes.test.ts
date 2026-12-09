@@ -30,7 +30,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave18bacct";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const extraCompanyIds: number[] = [];
 let sequence = 0;
 const nextNumber = () => `${PREFIX}-${++sequence}`;

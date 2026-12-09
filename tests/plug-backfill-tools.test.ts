@@ -26,7 +26,7 @@ const PLUG = "/api/accounting/legacy-equity-plug";
 const MIRROR = "/api/accounting/stock-adjustment-inventory-mirror-reversal";
 const BACKFILL = "Inventory side (backfill) - ";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let plugKey: string;
 let accounts: Map<string, number>;
 let sequence = 0;

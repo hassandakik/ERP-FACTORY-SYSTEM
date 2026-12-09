@@ -66,7 +66,7 @@ const today = day(0);
 const CUTOVER = "2026-01-01";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let sequence = 0;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave17b-test", work);

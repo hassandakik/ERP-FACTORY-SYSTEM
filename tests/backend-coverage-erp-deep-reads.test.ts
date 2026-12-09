@@ -57,7 +57,7 @@ const EXCLUDED: RegExp[] = [
 ];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let ids: ResourceIds;
 let routes: RouteCase[] = [];
 let before: Fingerprint;

@@ -16,7 +16,7 @@ const TEST_PREFIX = "p2jeditver";
 const DATE = "2026-09-10";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 function paymentBody(amount: string, extra: Record<string, unknown> = {}) {
   return {

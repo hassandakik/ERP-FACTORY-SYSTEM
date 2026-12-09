@@ -10,7 +10,7 @@ const TEST_PREFIX = "p12xfer";
 const VOUCHER_DATE = "2026-09-14";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 type InventoryState = { quantity: number; averageRate: number; totalValue: number };
 

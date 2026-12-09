@@ -25,7 +25,7 @@ import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "concretaillast";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let variantId = 0;
 let shiftId = 0;
 let saleSeq = 0;

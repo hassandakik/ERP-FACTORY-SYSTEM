@@ -26,8 +26,8 @@ const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let admin: request.SuperAgentTest;
-let manager: request.SuperAgentTest;
+let admin: ReturnType<typeof request.agent>;
+let manager: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 /** A voucher with two lines (cash Dr / sales Cr) written straight to the database. */

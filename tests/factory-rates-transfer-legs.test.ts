@@ -28,7 +28,7 @@ const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceS
 const fixture = setupFactoryImportsRatesFixture(PREFIX);
 const { ids } = fixture;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyB: number;
 beforeAll(() => {
   ({ ctx, agent, companyB } = fixture);

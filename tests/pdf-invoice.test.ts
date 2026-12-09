@@ -21,7 +21,7 @@ import { generateInvoicePdfMeta, generateInvoicePdf } from "../server/helpers/ge
 const TEST_PREFIX = "pdfinvoicetest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 // Extra stock items created for large-sale tests
 const extraStockItemIds: number[] = [];

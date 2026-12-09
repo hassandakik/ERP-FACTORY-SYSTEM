@@ -43,7 +43,7 @@ const ENGINE_NUMBER = /^[A-Z0-9]+-\d+-\d{4}-\d{6}$/;
 
 let ctx: TestContext;
 let other: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 const contractIds: number[] = [];
 const unitIds: number[] = [];

@@ -18,7 +18,7 @@ import { recomputeBatchAndCascadeBales } from "../server/services/factory/rawSto
 const TEST_PREFIX = "issuefixreg";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

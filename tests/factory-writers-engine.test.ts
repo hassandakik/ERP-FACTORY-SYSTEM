@@ -31,7 +31,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "p22cfw";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const ids: Record<string, number> = {};
 let fixtureSeq = 0;
 

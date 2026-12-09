@@ -15,7 +15,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "mbstable";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierAId: number;
 let supplierBId: number;
 let expectedRateA: number;
@@ -33,7 +33,7 @@ async function loginAsTestUser(): Promise<void> {
   }
 }
 
-async function createAndLoginAs(username: string, role: string): Promise<request.SuperAgentTest> {
+async function createAndLoginAs(username: string, role: string): Promise<ReturnType<typeof request.agent>> {
   const bcrypt = await import("bcryptjs");
   const hashedPassword = await bcrypt.hash("testpassword123", 10);
   const [user] = await db.insert(schema.users).values({ username, password: hashedPassword }).returning();
@@ -492,9 +492,9 @@ describe("Landed-cost correction", () => {
 });
 
 describe("Diagnostic endpoint", () => {
-  let normalAgent: request.SuperAgentTest;
-  let adminAgent: request.SuperAgentTest;
-  let developerAgent: request.SuperAgentTest;
+  let normalAgent: ReturnType<typeof request.agent>;
+  let adminAgent: ReturnType<typeof request.agent>;
+  let developerAgent: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
     normalAgent = await createAndLoginAs(`${TEST_PREFIX}_diag_normal`, "Normal User");
