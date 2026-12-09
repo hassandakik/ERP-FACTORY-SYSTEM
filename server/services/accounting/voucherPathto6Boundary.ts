@@ -5,6 +5,8 @@ import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { replayAuthorizationContext } from "./replayAuthorizationContext";
+// A request that finishes after the reaper resolved its claim records its real answer.
+import { ABANDONED_REQUEST_CODE } from "./idempotencyClaimReaper";
 import {
   isPhase5OperationalVoucherRequest,
   isPhase6DeterministicSpecialRequest,
@@ -137,7 +139,8 @@ export async function completeVoucherPathRequest(
     UPDATE voucher_path_request_guards
     SET state = 'completed', response_status = ${status}, response_body = ${responseJson}::jsonb,
         updated_at = NOW()
-    WHERE company_id = ${companyId} AND idempotency_key = ${idempotencyKey} AND state = 'processing'
+    WHERE company_id = ${companyId} AND idempotency_key = ${idempotencyKey}
+      AND (state = 'processing' OR response_body->>'code' = ${ABANDONED_REQUEST_CODE})
   `);
 }
 
