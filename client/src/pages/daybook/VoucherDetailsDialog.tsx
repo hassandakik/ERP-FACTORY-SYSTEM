@@ -36,6 +36,7 @@ export function VoucherDetailsDialog({
   onOpenChange,
   onCloseForFxCorrection,
   onFxCorrectionClosed,
+  crossCompanyPreview,
   selectedVoucher,
   viewEntriesLoading,
   viewVoucherEntries,
@@ -79,23 +80,26 @@ export function VoucherDetailsDialog({
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: !!selectedVoucher?.id && isStockTransferType && open,
+    enabled: !!selectedVoucher?.id && isStockTransferType && open && !crossCompanyPreview,
     staleTime: 30_000,
   });
 
-  const transferDetail = voucherDetail?.transferData ?? null;
+  const transferDetail = crossCompanyPreview ? crossCompanyPreview.transferData : (voucherDetail?.transferData ?? null);
 
   if (!selectedVoucher) return null;
 
-  const retailSaleId = company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
+  const retailSaleId =
+    !crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
   const retailPurchaseId =
-    company?.companyType === "retail" && user?.role !== "POS" ? retailPurchaseIdFromVoucher(selectedVoucher) : null;
+    !crossCompanyPreview && company?.companyType === "retail" && user?.role !== "POS"
+      ? retailPurchaseIdFromVoucher(selectedVoucher)
+      : null;
   const isPOSUser = !user || user?.role === "POS";
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
     (selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (");
-  const mayCorrectFx = isAutomaticFx && (user?.role === "Admin" || user?.role === "Owner");
+  const mayCorrectFx = !crossCompanyPreview && isAutomaticFx && (user?.role === "Admin" || user?.role === "Owner");
   const resolveEntryName = createEntryNameResolver(employees, ledgerAccounts, bankAccounts);
   const isInvoiceLike =
     selectedVoucher.voucherType === "Purchase" ||
@@ -201,6 +205,7 @@ export function VoucherDetailsDialog({
                     <PurchaseVoucherEntries
                       viewVoucherEntries={viewVoucherEntries}
                       purchaseOrderData={purchaseOrderData}
+                      readOnlyPreview={!!crossCompanyPreview}
                       poSupplierBalance={poSupplierBalance}
                       showAccountingEntries={
                         (appMode === "properties" || company?.companyType === "properties") &&
@@ -240,7 +245,7 @@ export function VoucherDetailsDialog({
                 </div>
               )}
 
-              {appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
+              {!crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
 
               {isStockTransferVoucher && (
                 <VoucherRevisionHistory
@@ -254,6 +259,13 @@ export function VoucherDetailsDialog({
             </div>
           </div>
 
+          {crossCompanyPreview && (
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={crossCompanyPreview.onOpenOwnerDaybook}>
+                Open in owner’s Daybook
+              </Button>
+            </div>
+          )}
           <VoucherDetailsDialogFooter
             onOpenChange={onOpenChange}
             mayCorrectFx={mayCorrectFx}

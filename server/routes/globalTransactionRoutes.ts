@@ -1,3 +1,4 @@
+import { sendGlobalDaybookVoucherPreview } from "./globalDaybookVoucherPreview";
 import { parseId } from "../lib/parseId";
 import { logger } from "../lib/logger";
 import { requireNonPOS } from "../auth";
@@ -26,6 +27,9 @@ export function registerGlobalTransactionRoutes(app: Express, requireAuth: Reque
 
       if (!voucher) return res.status(404).json({ message: "Voucher not found" });
       await assertCompanyAccess(userId, voucher.companyId);
+      if (req.query.daybook === "1") {
+        return await sendGlobalDaybookVoucherPreview(req, res, voucherId, voucher.companyId, userId);
+      }
 
       const entries = await loadVoucherDetailEntries(voucherId);
 
