@@ -3315,7 +3315,6 @@
           "tests/container-tracking-parcels-api-db.test.ts": 1,
           "tests/container-tracking-provider-chain-fallbacks.test.ts": 12,
           "tests/container-tracking-track-one-db.test.ts": 6,
-          "tests/container-workbook-cost-visibility.test.ts": 4,
           "tests/containers-pdf-generator.test.ts": 1,
           "tests/cost-center-erp-page-access.test.ts": 3,
           "tests/credential-version-service-behavior.test.ts": 2,
