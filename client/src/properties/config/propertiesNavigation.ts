@@ -70,6 +70,7 @@ export function canUsePropertiesCapability(
   if (role === null) return false;
   if (capability === "workspace") return true;
   if (capability === "personal") return role !== "ERP Tester";
+  if (capability === "inventory") return role === "Admin" || role === "Owner" || role === "Developer";
   if (capability === "trading") return role === "Developer" || role === "Owner";
   if (capability === "admin") return role === "Admin" || role === "Developer";
   return role === "Developer";

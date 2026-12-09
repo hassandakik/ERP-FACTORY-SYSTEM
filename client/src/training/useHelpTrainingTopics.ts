@@ -51,13 +51,14 @@ export function useFactoryHelpTopics(user: HelpUser | undefined): TrainingTopic[
 export function usePropertiesHelpTopics(user: HelpUser | undefined): TrainingTopic[] {
   const { selectedCompany } = useCompany();
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
+  const canUseInventory = canUsePropertiesCapability("inventory", user, selectedCompany);
   return useMemo(
     () =>
       buildHelpTopics("properties", [
         { label: "Quick access", items: PROPERTIES_PINNED_DEFAULTS },
-        ...getPropertiesVisibleNavSections(isDeveloper),
+        ...getPropertiesVisibleNavSections(isDeveloper, canUseInventory),
       ]),
-    [isDeveloper]
+    [isDeveloper, canUseInventory]
   );
 }
 
