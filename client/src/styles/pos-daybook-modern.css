@@ -28,9 +28,9 @@ html.dark[data-christmas-mode="on"] [data-pos-daybook="modern"] .pos-daybook-sea
   box-shadow: none;
 }
 [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  border: 1px solid var(--pos-7c3aed-a150);
-  color: var(--pos-6d28d9);
-  background: var(--pos-7c3aed-a100);
+  border: 1px solid var(--pos-3a7fed-a150);
+  color: var(--pos-286cd9);
+  background: var(--pos-3a7fed-a100);
   box-shadow: none;
 }
 .dark [data-pos-daybook="modern"] .pos-daybook-sale-badge {
@@ -38,8 +38,8 @@ html.dark[data-christmas-mode="on"] [data-pos-daybook="modern"] .pos-daybook-sea
   background: var(--pos-2563eb-a250);
 }
 .dark [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  color: var(--pos-d7c2ff);
-  background: var(--pos-7c3aed-a250);
+  color: var(--pos-c2d9ff);
+  background: var(--pos-3a7fed-a250);
 }
 @media print {
   [data-pos-daybook="modern"] > :not([aria-hidden="true"]) {

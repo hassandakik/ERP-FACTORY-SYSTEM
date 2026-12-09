@@ -3,25 +3,25 @@
  * per-user data-christmas-mode flag instead of creating another toggle.
  */
 .pos-containers-page {
-  --pos-violet: var(--pos-7734c8);
-  --pos-violet-strong: var(--pos-6027ae);
+  --pos-violet: var(--pos-346dc8);
+  --pos-violet-strong: var(--pos-275bae);
   --pos-orange: var(--pos-f59033);
-  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 70%, #8e64ce 30%);
+  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 70%, #648dce 30%);
   position: relative;
   isolation: isolate;
   color: hsl(var(--foreground));
   background:
-    radial-gradient(ellipse at 18% 0%, var(--pos-a376e0-a100), transparent 45%),
+    radial-gradient(ellipse at 18% 0%, var(--pos-769fe0-a100), transparent 45%),
     radial-gradient(ellipse at 92% 5%, var(--pos-f19c55-a055), transparent 39%), hsl(var(--background));
 }
 
 html.dark .pos-containers-page {
-  --pos-violet: var(--pos-a983fa);
-  --pos-violet-strong: var(--pos-bba2ff);
-  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 77%, #7043be 23%);
+  --pos-violet: var(--pos-83b1fa);
+  --pos-violet-strong: var(--pos-a2c6ff);
+  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 77%, #4372be 23%);
   background:
-    radial-gradient(ellipse at 20% -8%, var(--pos-7041b1-a250), transparent 50%),
-    radial-gradient(ellipse at 94% 0%, var(--pos-814aa4-a120), transparent 45%), hsl(var(--background));
+    radial-gradient(ellipse at 20% -8%, var(--pos-416cb1-a250), transparent 50%),
+    radial-gradient(ellipse at 94% 0%, var(--pos-4a6ca4-a120), transparent 45%), hsl(var(--background));
 }
 
 .pos-containers-page .pos-containers-count {
@@ -34,8 +34,8 @@ html.dark .pos-containers-page {
 .pos-containers-page .pos-containers-count [data-pos-shown-badge] {
   color: var(--pos-ffffff);
   border: 0;
-  background: linear-gradient(115deg, var(--pos-7831bd), var(--pos-ab4bd0));
-  box-shadow: 0 3px 12px var(--pos-732cc2-a170);
+  background: linear-gradient(115deg, var(--pos-3167bd), var(--pos-4b7ed0));
+  box-shadow: 0 3px 12px var(--pos-2c66c2-a170);
   padding-inline: 0.75rem;
 }
 
@@ -48,18 +48,18 @@ html.dark .pos-containers-page {
   border: 1px solid var(--pos-page-border);
   border-radius: 1rem;
   padding: 0.85rem 1rem;
-  background: linear-gradient(122deg, hsl(var(--card)), color-mix(in srgb, hsl(var(--card)) 85%, #bb93eb 15%));
+  background: linear-gradient(122deg, hsl(var(--card)), color-mix(in srgb, hsl(var(--card)) 85%, #93b5eb 15%));
   box-shadow:
-    0 3px 12px var(--pos-271844-a045),
-    0 1px 2px var(--pos-271844-a035);
+    0 3px 12px var(--pos-182944-a045),
+    0 1px 2px var(--pos-182944-a035);
   transition:
     transform 160ms ease,
     box-shadow 160ms ease;
 }
 
 .pos-container-kpi[data-kpi-tone="violet"] {
-  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 84%, #bb7ef3 16%), hsl(var(--card)));
-  border-color: color-mix(in srgb, var(--pos-page-border) 63%, #bd8bf5 37%);
+  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 84%, #7eabf3 16%), hsl(var(--card)));
+  border-color: color-mix(in srgb, var(--pos-page-border) 63%, #8bb4f5 37%);
 }
 .pos-container-kpi[data-kpi-tone="orange"] {
   background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 86%, #f5b36e 14%), hsl(var(--card)));
@@ -80,8 +80,8 @@ html.dark .pos-containers-page {
   height: 2.8rem;
   place-items: center;
   border-radius: 0.85rem;
-  color: var(--pos-7b2dca);
-  background: var(--pos-a26bed-a140);
+  color: var(--pos-2d69ca);
+  background: var(--pos-6b9ded-a140);
 }
 .pos-container-kpi[data-kpi-tone="orange"] .pos-container-kpi-icon {
   color: var(--pos-d96909);
@@ -96,7 +96,7 @@ html.dark .pos-containers-page {
   background: var(--pos-4d91f9-a150);
 }
 html.dark .pos-container-kpi-icon {
-  color: var(--pos-cfb2ff);
+  color: var(--pos-b2d0ff);
 }
 html.dark .pos-container-kpi[data-kpi-tone="orange"] .pos-container-kpi-icon {
   color: var(--pos-ffc18b);
@@ -131,7 +131,7 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
   border-radius: 1rem;
   padding: 0.7rem;
   background: color-mix(in srgb, hsl(var(--card)) 95%, transparent);
-  box-shadow: 0 4px 16px var(--pos-2e1953-a045);
+  box-shadow: 0 4px 16px var(--pos-192f53-a045);
 }
 
 .pos-container-filters input,
@@ -153,7 +153,7 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
   border: 1px solid var(--pos-page-border);
   border-radius: 1rem;
   background: hsl(var(--card));
-  box-shadow: 0 7px 22px var(--pos-311a55-a055);
+  box-shadow: 0 7px 22px var(--pos-1a3155-a055);
 }
 
 .pos-container-table {
@@ -163,7 +163,7 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 
 .pos-container-table thead tr {
   border-bottom-color: var(--pos-ffffff-a150);
-  background: linear-gradient(100deg, var(--pos-61259f), var(--pos-8b3fbc));
+  background: linear-gradient(100deg, var(--pos-25549f), var(--pos-3f6fbc));
 }
 
 .pos-container-table thead th {
@@ -188,16 +188,16 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 
 .pos-container-table .pos-container-status,
 .pos-container-mobile-card .pos-container-status {
-  border-color: var(--pos-9e5bdd-a230);
+  border-color: var(--pos-5b8ddd-a230);
   border-radius: 999px;
-  background: var(--pos-9341da-a110);
-  color: var(--pos-7323af);
+  background: var(--pos-417cda-a110);
+  color: var(--pos-2359af);
   padding-inline: 0.65rem;
 }
 html.dark .pos-container-table .pos-container-status,
 html.dark .pos-container-mobile-card .pos-container-status {
-  color: var(--pos-ddbbff);
-  background: var(--pos-914fcb-a220);
+  color: var(--pos-bbd5ff);
+  background: var(--pos-4f7fcb-a220);
 }
 
 .pos-container-mobile-card {
@@ -211,12 +211,12 @@ html.dark .pos-container-mobile-card .pos-container-status {
 }
 html[data-christmas-mode="on"] .pos-containers-page {
   background:
-    radial-gradient(ellipse at 40% -6%, var(--pos-c2aef8-a140), transparent 56%),
+    radial-gradient(ellipse at 40% -6%, var(--pos-aecaf8-a140), transparent 56%),
     radial-gradient(ellipse at 88% 0%, var(--pos-bcd7f8-a140), transparent 35%), hsl(var(--background));
 }
 html.dark[data-christmas-mode="on"] .pos-containers-page {
   background:
-    radial-gradient(ellipse at 30% -8%, var(--pos-7c51c7-a240), transparent 50%),
+    radial-gradient(ellipse at 30% -8%, var(--pos-517ec7-a240), transparent 50%),
     radial-gradient(ellipse at 95% 0%, var(--pos-4d6ea9-a160), transparent 42%), hsl(var(--background));
 }
 html[data-christmas-mode="on"] .pos-container-seasonal {
@@ -237,7 +237,7 @@ html.dark[data-christmas-mode="on"] .pos-container-seasonal {
 @media (min-width: 1024px) {
   .pos-container-kpi:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px var(--pos-3a196e-a090);
+    box-shadow: 0 8px 20px var(--pos-193a6e-a090);
   }
 }
 @media (max-width: 640px) {

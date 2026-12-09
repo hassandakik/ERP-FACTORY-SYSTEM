@@ -24,6 +24,8 @@ import { useChristmasMode } from "@/hooks/useChristmasMode";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import "@/styles/palette/pos.css";
+import "@/styles/palette/shell.css";
+import "@/styles/erp-unified-theme.css";
 import "@/styles/pos-sidebar-modern.css";
 import "@/styles/pos-sidebar-premium-palette.css";
 import "@/styles/pos-sidebar-top-bar-refresh.css";

@@ -87,10 +87,6 @@
   --rent-border: hsl(var(--properties-brand) / 0.2);
   --rent-surface: hsl(var(--card));
 }
-:root[data-app-shell="properties"] .properties-rentals-hub .properties-rentals-tabs [role="tab"][data-state="active"] {
-  background: linear-gradient(120deg, hsl(var(--properties-brand)), hsl(var(--properties-brand-strong)));
-  color: white;
-}
 :root[data-app-shell="properties"] .properties-rentals-hero {
   background:
     radial-gradient(ellipse at 90% -22%, hsl(var(--properties-brand) / 0.18), transparent 45%),

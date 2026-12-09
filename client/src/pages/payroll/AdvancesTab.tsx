@@ -109,13 +109,11 @@ export function AdvancesTab(props: AdvancesTabProps) {
       </div>
 
       <Tabs value={advancesTab} onValueChange={(value) => isPayrollAdvancesTab(value) && setAdvancesTab(value)}>
-        <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Advance and deduction sections">
-            <TabsTrigger value="advances">Advances</TabsTrigger>
-            <TabsTrigger value="repayments">Repayments</TabsTrigger>
-            <TabsTrigger value="worker-deductions">Worker Deductions</TabsTrigger>
-          </TabsList>
-        </div>
+        <TabsList aria-label="Advance and deduction sections">
+          <TabsTrigger value="advances">Advances</TabsTrigger>
+          <TabsTrigger value="repayments">Repayments</TabsTrigger>
+          <TabsTrigger value="worker-deductions">Worker Deductions</TabsTrigger>
+        </TabsList>
 
         {/* ── Advances sub-tab ── */}
         <TabsContent value="advances" className="space-y-4 pt-4">

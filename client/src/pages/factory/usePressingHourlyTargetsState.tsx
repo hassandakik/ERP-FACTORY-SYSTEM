@@ -257,7 +257,7 @@ export function PressingHourlyTargetsDayPicker({
         <span>Sunday · off</span>
       </div>
       <div
-        role="tablist"
+        role="radiogroup"
         aria-label="Choose weekly pressing schedule day"
         className="grid grid-cols-3 gap-1.5 sm:grid-cols-6"
       >
@@ -265,8 +265,8 @@ export function PressingHourlyTargetsDayPicker({
           <button
             key={weekday.id}
             type="button"
-            role="tab"
-            aria-selected={selectedWeekday === weekday.id}
+            role="radio"
+            aria-checked={selectedWeekday === weekday.id}
             aria-label={weekday.name}
             disabled={savingSchedule}
             onClick={() => setSelectedWeekday(weekday.id)}

@@ -184,43 +184,38 @@ export default function BaleStockEntry() {
         }}
         className="min-w-0"
       >
-        <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList
-            aria-label="Bale stock entry sections"
-            className="bale-entry-tabs-list bale-stock-entry-tabs w-max min-w-full sm:min-w-0 sm:w-fit"
-          >
-            {showEntry && (
-              <TabsTrigger value="entry" data-testid="tab-stock-entry" className="bale-entry-tab">
-                <ScanLine className="mr-1 h-4 w-4" />
-                Stock Entry
-              </TabsTrigger>
-            )}
-            {showGroundScan && (
-              <TabsTrigger value="ground-scan" data-testid="tab-ground-scan" className="bale-entry-tab">
-                <ScanLine className="mr-1 h-4 w-4" />
-                Ground Scan
-              </TabsTrigger>
-            )}
-            {showDailyScan && (
-              <TabsTrigger value="daily-scan" data-testid="tab-daily-scan" className="bale-entry-tab">
-                <CalendarDays className="mr-1 h-4 w-4" />
-                Daily Scan
-              </TabsTrigger>
-            )}
-            {showPressingMachines && (
-              <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines" className="bale-entry-tab">
-                <Cog className="mr-1 h-4 w-4" />
-                Pressing Machines
-              </TabsTrigger>
-            )}
-            {showProductionTargets && (
-              <TabsTrigger value="production-targets" data-testid="tab-production-targets" className="bale-entry-tab">
-                <Target className="mr-1 h-4 w-4" />
-                {tr("productionTargets")}
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList aria-label="Bale stock entry sections" className="bale-stock-entry-tabs">
+          {showEntry && (
+            <TabsTrigger value="entry" data-testid="tab-stock-entry">
+              <ScanLine className="mr-1 h-4 w-4" />
+              Stock Entry
+            </TabsTrigger>
+          )}
+          {showGroundScan && (
+            <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
+              <ScanLine className="mr-1 h-4 w-4" />
+              Ground Scan
+            </TabsTrigger>
+          )}
+          {showDailyScan && (
+            <TabsTrigger value="daily-scan" data-testid="tab-daily-scan">
+              <CalendarDays className="mr-1 h-4 w-4" />
+              Daily Scan
+            </TabsTrigger>
+          )}
+          {showPressingMachines && (
+            <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines">
+              <Cog className="mr-1 h-4 w-4" />
+              Pressing Machines
+            </TabsTrigger>
+          )}
+          {showProductionTargets && (
+            <TabsTrigger value="production-targets" data-testid="tab-production-targets">
+              <Target className="mr-1 h-4 w-4" />
+              {tr("productionTargets")}
+            </TabsTrigger>
+          )}
+        </TabsList>
         {showEntry && (
           <TabsContent value="entry" className="mt-4 min-w-0">
             <StockEntryTab

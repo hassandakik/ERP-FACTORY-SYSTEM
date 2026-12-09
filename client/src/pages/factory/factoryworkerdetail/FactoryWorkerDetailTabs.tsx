@@ -32,40 +32,38 @@ export function FactoryWorkerDetailTabs({
           value={tabs.activeDetailTab}
           onValueChange={(value) => tabs.setRequestedDetailTab(value as WorkerDetailTab)}
         >
-          <div className="erp-mobile-scroll-tabs mb-4 pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory worker details">
-              {model.showProfile && (
-                <TabsTrigger value="profile" data-testid="tab-profile">
-                  Profile
-                </TabsTrigger>
-              )}
-              {model.showStatement && (
-                <TabsTrigger value="statement" data-testid="tab-statement">
-                  Statement
-                </TabsTrigger>
-              )}
-              {model.showAdvances && (
-                <TabsTrigger value="advances" data-testid="tab-advances">
-                  Advances
-                </TabsTrigger>
-              )}
-              {model.showAttendance && (
-                <TabsTrigger value="attendance" data-testid="tab-attendance">
-                  Attendance
-                </TabsTrigger>
-              )}
-              {model.showBales && (
-                <TabsTrigger value="bales" data-testid="tab-bales">
-                  Bales
-                </TabsTrigger>
-              )}
-              {model.showDocuments && (
-                <TabsTrigger value="documents" data-testid="tab-documents">
-                  Documents
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
+          <TabsList className="mb-4" aria-label="Factory worker details">
+            {model.showProfile && (
+              <TabsTrigger value="profile" data-testid="tab-profile">
+                Profile
+              </TabsTrigger>
+            )}
+            {model.showStatement && (
+              <TabsTrigger value="statement" data-testid="tab-statement">
+                Statement
+              </TabsTrigger>
+            )}
+            {model.showAdvances && (
+              <TabsTrigger value="advances" data-testid="tab-advances">
+                Advances
+              </TabsTrigger>
+            )}
+            {model.showAttendance && (
+              <TabsTrigger value="attendance" data-testid="tab-attendance">
+                Attendance
+              </TabsTrigger>
+            )}
+            {model.showBales && (
+              <TabsTrigger value="bales" data-testid="tab-bales">
+                Bales
+              </TabsTrigger>
+            )}
+            {model.showDocuments && (
+              <TabsTrigger value="documents" data-testid="tab-documents">
+                Documents
+              </TabsTrigger>
+            )}
+          </TabsList>
 
           {model.showProfile && (
             <TabsContent value="profile" className="space-y-4">

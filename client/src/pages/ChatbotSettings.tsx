@@ -131,15 +131,15 @@ export default function ChatbotSettings() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
-          <TabsTrigger value="users" className="gap-2" data-testid="tab-users">
+          <TabsTrigger value="users" data-testid="tab-users">
             <Users className="h-4 w-4" />
             User Access
           </TabsTrigger>
-          <TabsTrigger value="history" className="gap-2" data-testid="tab-history">
+          <TabsTrigger value="history" data-testid="tab-history">
             <MessageCircle className="h-4 w-4" />
             Chat History
           </TabsTrigger>
-          <TabsTrigger value="patches" className="gap-2" data-testid="tab-patches">
+          <TabsTrigger value="patches" data-testid="tab-patches">
             <History className="h-4 w-4" />
             Patch History
           </TabsTrigger>

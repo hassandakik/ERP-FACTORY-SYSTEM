@@ -23,19 +23,13 @@ export function PeopleHubTabStrip<T extends string>({
   testIdPrefix: string;
 }) {
   return (
-    <div className="erp-mobile-scroll-tabs mb-4 pb-1">
-      <TabsList
-        className="w-max min-w-full sm:min-w-0 sm:w-fit"
-        aria-label={ariaLabel}
-        data-testid={`tabs-${testIdPrefix}-section`}
-      >
-        {tabs.map(({ value, label, icon: ItemIcon }) => (
-          <TabsTrigger key={value} value={value} data-testid={`tab-${testIdPrefix}-${value}`}>
-            <ItemIcon className="h-4 w-4 shrink-0" />
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </div>
+    <TabsList className="mb-4" aria-label={ariaLabel} data-testid={`tabs-${testIdPrefix}-section`}>
+      {tabs.map(({ value, label, icon: ItemIcon }) => (
+        <TabsTrigger key={value} value={value} data-testid={`tab-${testIdPrefix}-${value}`}>
+          <ItemIcon className="h-4 w-4 shrink-0" />
+          {label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
   );
 }

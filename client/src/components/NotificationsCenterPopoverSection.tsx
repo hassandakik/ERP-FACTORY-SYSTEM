@@ -160,30 +160,28 @@ export function NotificationsCenterPopoverSection({
         <PushNotificationControl />
 
         {/* Tab bar */}
-        <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList className="w-max max-w-full" aria-label="Notifications">
-            {TABS.map((tab) => (
-              <PillTabButton
-                key={tab.id}
-                data-testid={`tab-notif-${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
-                selected={activeTab === tab.id}
-              >
-                {tab.label}
-                {tab.id === "intercompany" && (icCountData?.count ?? 0) > 0 && (
-                  <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
-                    {icCountData!.count}
-                  </span>
-                )}
-                {tab.id === "all" && (unreadData?.count ?? 0) > 0 && (
-                  <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
-                    {unreadData!.count}
-                  </span>
-                )}
-              </PillTabButton>
-            ))}
-          </TabsList>
-        </div>
+        <TabsList aria-label="Notifications">
+          {TABS.map((tab) => (
+            <PillTabButton
+              key={tab.id}
+              data-testid={`tab-notif-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              selected={activeTab === tab.id}
+            >
+              {tab.label}
+              {tab.id === "intercompany" && (icCountData?.count ?? 0) > 0 && (
+                <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
+                  {icCountData!.count}
+                </span>
+              )}
+              {tab.id === "all" && (unreadData?.count ?? 0) > 0 && (
+                <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
+                  {unreadData!.count}
+                </span>
+              )}
+            </PillTabButton>
+          ))}
+        </TabsList>
 
         {activeTab !== "intercompany" && (
           <div className="flex gap-2 px-4 py-2 border-t" aria-label="Notification visibility">

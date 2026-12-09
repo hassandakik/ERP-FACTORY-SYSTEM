@@ -3,37 +3,37 @@
  * No route, permission, account, drag-and-drop, or company-selection logic lives here.
  */
 :root {
-  --pnav-violet: var(--shell-8050dd);
-  --pnav-violet-text: var(--shell-612bb5);
+  --pnav-violet: var(--shell-5086dd);
+  --pnav-violet-text: var(--shell-2b60b5);
   --pnav-surface: var(--shell-f7f6fd);
   --pnav-raised: var(--shell-ffffff);
   --pnav-text: var(--shell-19213b);
   --pnav-muted: var(--shell-59627d);
-  --pnav-border: var(--shell-6950a2-a200);
-  --pnav-hover: var(--shell-8050dd-a080);
-  --pnav-active: linear-gradient(100deg, var(--shell-eee3ff), var(--shell-f9f6ff));
+  --pnav-border: var(--shell-506fa2-a200);
+  --pnav-hover: var(--shell-5086dd-a080);
+  --pnav-active: linear-gradient(100deg, var(--shell-e3eeff), var(--shell-f6f9ff));
   --pnav-brand:
-    radial-gradient(ellipse at 95% -20%, var(--shell-a66eff-a280), transparent 70%),
-    linear-gradient(115deg, var(--shell-f4eeff), var(--shell-ffffff));
+    radial-gradient(ellipse at 95% -20%, var(--shell-6ea6ff-a280), transparent 70%),
+    linear-gradient(115deg, var(--shell-eef5ff), var(--shell-ffffff));
   --pnav-top:
-    radial-gradient(ellipse at 40% -90%, var(--shell-9f69f8-a200), transparent 80%),
+    radial-gradient(ellipse at 40% -90%, var(--shell-69a0f8-a200), transparent 80%),
     linear-gradient(95deg, var(--shell-ffffff), var(--shell-f7f5ff));
 }
 :root.dark {
-  --pnav-violet: var(--shell-a46aff);
-  --pnav-violet-text: var(--shell-d6bdff);
+  --pnav-violet: var(--shell-6aa3ff);
+  --pnav-violet-text: var(--shell-bdd6ff);
   --pnav-surface: var(--shell-0f1629);
   --pnav-raised: var(--shell-192139);
   --pnav-text: var(--shell-f4f4ff);
   --pnav-muted: var(--shell-bdc4d6);
-  --pnav-border: var(--shell-aa91e5-a200);
-  --pnav-hover: var(--shell-955cfe-a150);
-  --pnav-active: linear-gradient(97deg, var(--shell-6335ae), var(--shell-462581) 70%, var(--shell-352057));
+  --pnav-border: var(--shell-91b1e5-a200);
+  --pnav-hover: var(--shell-5c9afe-a150);
+  --pnav-active: linear-gradient(97deg, var(--shell-3563ae), var(--shell-254881) 70%, var(--shell-203557));
   --pnav-brand:
-    radial-gradient(ellipse at 100% -10%, var(--shell-883ae9-a580), transparent 65%),
-    linear-gradient(110deg, var(--shell-101a2e), var(--shell-25163e));
+    radial-gradient(ellipse at 100% -10%, var(--shell-3a7de9-a580), transparent 65%),
+    linear-gradient(110deg, var(--shell-101a2e), var(--shell-16253e));
   --pnav-top:
-    radial-gradient(ellipse at 28% -95%, var(--shell-8a39e5-a500), transparent 76%),
+    radial-gradient(ellipse at 28% -95%, var(--shell-397be5-a500), transparent 76%),
     linear-gradient(100deg, var(--shell-0c1529), var(--shell-19152d) 67%, var(--shell-0e1729));
 }
 /* Identical navigation behavior in desktop sidebar and the phone drawer. */
@@ -77,10 +77,10 @@
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  border: 1px solid var(--shell-a86cfe-a280);
+  border: 1px solid var(--shell-6ca4fe-a280);
   box-shadow:
-    0 0 0 19px var(--shell-a86cfe-a035),
-    0 0 0 40px var(--shell-a86cfe-a025);
+    0 0 0 19px var(--shell-6ca4fe-a035),
+    0 0 0 40px var(--shell-6ca4fe-a025);
 }
 .premium-nav-brand-tile {
   background-color: var(--pnav-violet) !important;
@@ -88,7 +88,7 @@
   width: 45px;
   height: 45px;
   box-shadow:
-    0 5px 17px var(--shell-7640e1-a370),
+    0 5px 17px var(--shell-407ee1-a370),
     inset 0 1px var(--shell-ffffff-a300) !important;
 }
 .premium-nav-brand .text-sm.font-bold {
@@ -122,9 +122,9 @@
 .premium-nav-link.premium-nav-active:hover {
   background: var(--pnav-active) !important;
   color: var(--pnav-violet-text) !important;
-  border-color: var(--shell-8750e8-a320);
+  border-color: var(--shell-508ae8-a320);
   box-shadow:
-    0 3px 12px var(--shell-7449de-a120),
+    0 3px 12px var(--shell-4982de-a120),
     inset 0 1px var(--shell-ffffff-a080);
 }
 .dark .premium-nav-link.premium-nav-active,
@@ -137,7 +137,7 @@
   bottom: 6px;
   border-radius: 0 6px 6px 0;
   background: var(--pnav-violet) !important;
-  box-shadow: 0 0 9px var(--shell-9d66f9-a400);
+  box-shadow: 0 0 9px var(--shell-669ef9-a400);
 }
 .premium-nav-section {
   min-height: 40px;
