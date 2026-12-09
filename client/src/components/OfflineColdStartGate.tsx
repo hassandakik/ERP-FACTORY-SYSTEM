@@ -128,7 +128,7 @@ export function ColdStartReadOnlyBanner() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-50 w-full bg-amber-500 px-4 py-2 text-center text-sm font-medium text-black"
+      className="sticky top-0 z-50 w-full bg-warning px-4 py-2 text-center text-sm font-medium text-black"
       data-testid="banner-cold-start-read-only"
     >
       {t("offline.coldStart.banner")}

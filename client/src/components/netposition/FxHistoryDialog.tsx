@@ -51,8 +51,8 @@ const usd = (value: number) => new Intl.NumberFormat("en-US", {
 }).format(value);
 const num = (value: string | null) => value !== null && Number.isFinite(Number(value))
   ? formatNumber(Number(value), { maximumFractionDigits: 8 }) : "—";
-const color = (value: number) => value > 0 ? "text-green-600 dark:text-green-400"
-  : value < 0 ? "text-red-600 dark:text-red-400" : "text-foreground";
+const color = (value: number) => value > 0 ? "text-success-soft-foreground"
+  : value < 0 ? "text-destructive-soft-foreground" : "text-foreground";
 const eventLabels: Record<FxActivityEntry["kind"], string> = {
   voucher: "Voucher", rate: "Saved rate", container: "Container",
   supplier_payment: "Supplier payment", supplier_transfer: "Supplier transfer",
@@ -240,7 +240,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 </table>
                 {!entries.length && !activity.isLoading && <p className="p-5 text-center text-sm text-muted-foreground">No recorded entries in this date range.</p>}
               </div>
-              {activity.data?.truncated && <p className="text-xs text-amber-700 dark:text-amber-400">More records exist. Narrow the date range to see older entries.</p>}
+              {activity.data?.truncated && <p className="text-xs text-warning-soft-foreground">More records exist. Narrow the date range to see older entries.</p>}
             </>
           )}
         </div>

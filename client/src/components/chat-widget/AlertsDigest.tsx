@@ -22,11 +22,11 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
 
   return (
     <div
-      className="mx-3 mt-3 mb-1 rounded-md border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/30 text-sm overflow-hidden"
+      className="mx-3 mt-3 mb-1 rounded-md border border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/30 text-sm overflow-hidden"
       data-testid="alerts-digest"
     >
       <button
-        className="w-full flex items-center justify-between px-3 py-2 text-amber-700 dark:text-amber-400 font-medium"
+        className="w-full flex items-center justify-between px-3 py-2 text-warning-soft-foreground font-medium"
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-toggle-alerts"
       >
@@ -36,7 +36,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
         </span>
         <span className="flex items-center gap-1">
           <button
-            className="text-amber-500 hover:text-amber-700 p-0.5"
+            className="text-warning-soft-foreground hover:text-warning-soft-foreground p-0.5"
             onClick={(e) => {
               e.stopPropagation();
               onClose();
@@ -51,10 +51,10 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
       </button>
 
       {expanded && !isLoading && alerts && (
-        <div className="px-3 pb-3 space-y-2 border-t border-amber-500/20">
+        <div className="px-3 pb-3 space-y-2 border-t border-warning-soft-border">
           {alerts.lowStock.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 mt-2 mb-1">
+              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mt-2 mb-1">
                 <Package className="h-3 w-3" /> Low Stock ({alerts.lowStock.length})
               </p>
               <ul className="space-y-0.5">
@@ -62,7 +62,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                   <li key={item.id} className="text-xs text-muted-foreground flex items-center justify-between gap-2">
                     <span className="truncate">{item.name}</span>
                     <span className="flex items-center gap-1 shrink-0">
-                      <span className="text-amber-600 dark:text-amber-400">
+                      <span className="text-warning-soft-foreground">
                         {item.qty} / {item.reorderLevel}
                       </span>
                       <button
@@ -85,7 +85,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
 
           {alerts.openPOs.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
                 <FileText className="h-3 w-3" /> Open POs ({alerts.openPOs.length})
               </p>
               <ul className="space-y-0.5">
@@ -110,7 +110,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
 
           {alerts.overdueCustomers.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
                 <Users className="h-3 w-3" /> Customer Receivables ({alerts.overdueCustomers.length})
               </p>
               <ul className="space-y-0.5">
@@ -121,7 +121,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                   >
                     <span className="truncate">{c.name}</span>
                     <span className="flex items-center gap-1 shrink-0">
-                      <span className="text-amber-600 dark:text-amber-400">
+                      <span className="text-warning-soft-foreground">
                         ${formatNumber(c.balance, { maximumFractionDigits: 0 })}
                       </span>
                       <button
@@ -143,7 +143,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
 
           {alerts.pendingPayrolls.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+              <p className="flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground mb-1">
                 <Clock className="h-3 w-3" /> Pending Payrolls ({alerts.pendingPayrolls.length})
               </p>
               <ul className="space-y-0.5">

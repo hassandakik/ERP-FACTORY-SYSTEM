@@ -181,11 +181,11 @@ export function FactorySidebar({
               className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
               style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
             >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
               <span className="flex-1 leading-tight">Conflicts</span>
               <Badge
                 variant="outline"
-                className="text-xs min-w-5 justify-center border-orange-500/40 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400"
+                className="text-xs min-w-5 justify-center border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
                 data-testid="badge-factory-conflict-count"
               >
                 {conflictCount}

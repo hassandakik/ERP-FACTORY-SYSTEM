@@ -155,7 +155,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
                       </TableCell>
                       <TableCell className="text-right text-sm tabular-nums">
                         {advanceBalance > 0 ? (
-                          <span className="font-medium text-amber-600 dark:text-amber-400">
+                          <span className="font-medium text-warning-soft-foreground">
                             -{formatAmount(advanceBalance)}
                           </span>
                         ) : (

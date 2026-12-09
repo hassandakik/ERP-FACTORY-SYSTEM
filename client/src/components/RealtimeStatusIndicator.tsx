@@ -47,7 +47,7 @@ export function RealtimeStatusIndicator({ graceMs = 2_000 }: { graceMs?: number 
     <div
       role="status"
       aria-live="polite"
-      className="w-full px-3 py-1.5 flex items-center gap-2 text-xs border-b bg-amber-500/10 text-amber-800 dark:text-amber-300"
+      className="w-full px-3 py-1.5 flex items-center gap-2 text-xs border-b bg-warning-soft text-warning-soft-foreground"
       data-testid="realtime-status-indicator"
     >
       <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

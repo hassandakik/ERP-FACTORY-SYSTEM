@@ -43,7 +43,7 @@ export function OfflinePrepDatasetDetails({
                   <div key={r.datasetId} className="flex items-center justify-between text-xs py-0.5 pl-4">
                     <div className="flex items-center gap-1.5">
                       {r.success ? (
-                        <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400 shrink-0" />
+                        <CheckCircle2 className="h-3 w-3 text-success-soft-foreground shrink-0" />
                       ) : (
                         <XCircle className="h-3 w-3 text-destructive shrink-0" />
                       )}

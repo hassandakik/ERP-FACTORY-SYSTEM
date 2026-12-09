@@ -261,7 +261,7 @@ export function StockTransferConfirmCard({
           </p>
         )}
         {isAnalysis && (
-          <p className="text-[11px] text-amber-600 dark:text-amber-400 border-t pt-1">
+          <p className="text-[11px] text-warning-soft-foreground border-t pt-1">
             This is optional. Inventory will not move until approved/posted.
           </p>
         )}

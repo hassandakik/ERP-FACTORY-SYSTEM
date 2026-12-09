@@ -59,7 +59,7 @@ export function ChatWidgetOpenPanel({
           <div>
             <CardTitle className="text-sm font-medium">ERP Assistant</CardTitle>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <Circle className="h-1.5 w-1.5 fill-green-500 text-green-500" />
+              <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
               <p className="text-xs text-muted-foreground">Online</p>
             </div>
           </div>

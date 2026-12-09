@@ -206,18 +206,18 @@ export function ERPRunPayrollViewSection({
                         (() => {
                           const remaining = advBal - it.deduction;
                           return remaining > 0.005 ? (
-                            <span className="text-xs text-amber-600 dark:text-amber-400">
+                            <span className="text-xs text-warning-soft-foreground">
                               Remaining: {formatAmount(remaining)}
                             </span>
                           ) : (
-                            <span className="text-xs text-green-600 dark:text-green-400">Fully deducted</span>
+                            <span className="text-xs text-success-soft-foreground">Fully deducted</span>
                           );
                         })()}
                     </div>
                   </TableCell>
                   <TableCell className="text-right text-sm">
                     {it.pendingDeductions > 0 ? (
-                      <span className="text-orange-600 dark:text-orange-400 font-mono">
+                      <span className="text-warning-soft-foreground font-mono">
                         -{formatAmount(it.pendingDeductions)}
                       </span>
                     ) : (

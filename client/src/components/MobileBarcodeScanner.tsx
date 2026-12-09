@@ -76,7 +76,7 @@ export function MobileBarcodeScanner({
               aria-label="Live barcode camera"
               className="aspect-[4/3] w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-[18%] rounded-md border-2 border-emerald-400/80" />
+            <div className="pointer-events-none absolute inset-[18%] rounded-md border-2 border-success-soft-border" />
             {visibleFeedback && (
               <div
                 className="pointer-events-none absolute inset-x-2 bottom-2 z-10"
@@ -87,12 +87,12 @@ export function MobileBarcodeScanner({
                 <div
                   className={`rounded-xl border-2 p-3 text-white shadow-2xl ${
                     visibleFeedback.type === "success"
-                      ? "border-emerald-300 bg-emerald-700"
+                      ? "border-success-soft-border bg-success"
                       : visibleFeedback.type === "duplicate"
-                        ? "border-red-300 bg-red-700"
+                        ? "border-destructive-soft-border bg-destructive"
                         : visibleFeedback.type === "warn"
-                          ? "border-amber-200 bg-amber-500 text-amber-950"
-                          : "border-red-300 bg-red-700"
+                          ? "border-warning-soft-border bg-warning text-warning-foreground"
+                          : "border-destructive-soft-border bg-destructive"
                   }`}
                 >
                   <div className="flex items-center gap-2 text-base font-black uppercase tracking-wide">

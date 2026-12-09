@@ -41,9 +41,9 @@ export function VoucherSourceCard({
 
   const balColor = (v: number) =>
     v < 0
-      ? "text-red-600 dark:text-red-400"
+      ? "text-destructive-soft-foreground"
       : v > 0
-        ? "text-emerald-600 dark:text-emerald-400"
+        ? "text-success-soft-foreground"
         : "text-muted-foreground";
 
   const fmtCurr = (n: number, curr: string) =>

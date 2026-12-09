@@ -49,12 +49,12 @@ export function StockAdjustmentConfirmCard({
 
   return (
     <div
-      className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-warning-soft-border bg-warning-soft overflow-hidden"
       data-testid="stock-adj-confirm-card"
     >
-      <div className="px-3 py-2 bg-amber-500/10 flex items-center gap-2">
-        <Package className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-        <span className="text-sm font-semibold text-amber-700 dark:text-amber-400">Create {adjType} Voucher?</span>
+      <div className="px-3 py-2 bg-warning-soft flex items-center gap-2">
+        <Package className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+        <span className="text-sm font-semibold text-warning-soft-foreground">Create {adjType} Voucher?</span>
       </div>
       <div className="px-3 py-2 space-y-2 text-xs">
         <div className="flex justify-between gap-2 text-muted-foreground items-center">
@@ -105,7 +105,7 @@ export function StockAdjustmentConfirmCard({
         {draft.optional && (
           <div className="flex justify-between gap-2 text-muted-foreground">
             <span>Status</span>
-            <span className="font-medium text-amber-600 dark:text-amber-400">Optional</span>
+            <span className="font-medium text-warning-soft-foreground">Optional</span>
           </div>
         )}
 
@@ -164,7 +164,7 @@ export function StockAdjustmentConfirmCard({
                           <span className="truncate text-foreground">{selectedItems[i].name}</span>
                         )}
                         <span
-                          className={`text-center text-[11px] font-semibold ${item.type === "PRODUCE" ? "text-green-600 dark:text-green-400" : "text-destructive"}`}
+                          className={`text-center text-[11px] font-semibold ${item.type === "PRODUCE" ? "text-success-soft-foreground" : "text-destructive"}`}
                         >
                           {item.type === "PRODUCE" ? "Produce" : "Consume"}
                         </span>
@@ -182,7 +182,7 @@ export function StockAdjustmentConfirmCard({
                           >
                             {item.currentStock !== undefined ? `${item.currentStock}→` : ""}
                             {item.projectedStock !== undefined ? (
-                              <span className={isNegative ? "text-destructive" : "text-green-600 dark:text-green-400"}>
+                              <span className={isNegative ? "text-destructive" : "text-success-soft-foreground"}>
                                 {item.projectedStock}
                               </span>
                             ) : null}

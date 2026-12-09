@@ -54,7 +54,7 @@ export function VoucherSearchResultsCard({
                     {v.voucherType}
                   </span>
                   {v.optional && (
-                    <span className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-sm px-1 py-0.5">
+                    <span className="text-[11px] text-warning-soft-foreground bg-warning-soft rounded-sm px-1 py-0.5">
                       Optional
                     </span>
                   )}

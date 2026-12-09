@@ -142,7 +142,7 @@ function OfflineBannerInner() {
     <>
       <button
         type="button"
-        className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-amber-500/10 text-amber-800 dark:text-amber-300 text-left"
+        className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-warning-soft text-warning-soft-foreground text-left"
         onClick={() => setDrawerOpen(true)}
         data-testid="offline-banner"
       >

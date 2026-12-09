@@ -36,13 +36,13 @@ export function StockItemConfirmCard({
 
   return (
     <div
-      className="mt-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-success-soft-border bg-success-soft overflow-hidden"
       data-testid="stock-item-confirm-card"
     >
-      <div className="px-3 py-2 bg-emerald-500/10 flex items-center justify-between gap-2">
+      <div className="px-3 py-2 bg-success-soft flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Package className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Create Stock Item?</span>
+          <Package className="h-4 w-4 text-success-soft-foreground shrink-0" />
+          <span className="text-sm font-semibold text-success-soft-foreground">Create Stock Item?</span>
         </div>
         <Button
           aria-label="Dismiss"
@@ -118,7 +118,7 @@ export function StockItemConfirmCard({
           </div>
         </div>
         {!groupId && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">A stock group is required to create the item.</p>
+          <p className="text-xs text-warning-soft-foreground">A stock group is required to create the item.</p>
         )}
       </div>
       <div className="px-3 pb-3 flex items-center gap-2 justify-end">

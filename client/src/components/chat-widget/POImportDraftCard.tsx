@@ -106,15 +106,15 @@ export function POImportDraftCard({
 
   return (
     <div
-      className="mt-2 rounded-md border border-orange-500/30 bg-orange-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-warning-soft-border bg-warning-soft overflow-hidden"
       data-testid="po-import-draft-card"
     >
-      <div className="px-3 py-2 bg-orange-500/10 flex items-center justify-between gap-2">
+      <div className="px-3 py-2 bg-warning-soft flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
-          <span className="text-sm font-semibold text-orange-700 dark:text-orange-400">PO Import Preview</span>
+          <ShoppingCart className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+          <span className="text-sm font-semibold text-warning-soft-foreground">PO Import Preview</span>
           {unresolvedCount > 0 && (
-            <Badge variant="outline" className="text-[11px] px-1.5 text-orange-600 border-orange-400">
+            <Badge variant="outline" className="text-[11px] px-1.5 text-warning-soft-foreground border-warning">
               {unresolvedCount} unresolved
             </Badge>
           )}
@@ -181,7 +181,7 @@ export function POImportDraftCard({
                   ) : (
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-xs text-orange-600 dark:text-orange-400 truncate">
+                        <span className="text-xs text-warning-soft-foreground truncate">
                           {line.rawName} {line.rawCode ? `(${line.rawCode})` : ""}
                         </span>
                         <span className="text-xs text-right shrink-0">{fmt(line.lineTotal)}</span>
@@ -262,23 +262,23 @@ export function POImportDraftCard({
               </span>
             </div>
             {unresolvedCount > 0 && (
-              <p className="text-[11px] text-orange-600 dark:text-orange-400 mb-2">
+              <p className="text-[11px] text-warning-soft-foreground mb-2">
                 {unresolvedCount} item(s) still need to be mapped before importing.
               </p>
             )}
             {!supplierId && (
-              <p className="text-[11px] text-orange-600 dark:text-orange-400 mb-2">
+              <p className="text-[11px] text-warning-soft-foreground mb-2">
                 Please select a supplier before importing.
               </p>
             )}
             {importError && (
-              <p className="text-[11px] text-red-600 dark:text-red-400 mb-2 bg-red-50 dark:bg-red-950/30 rounded-sm px-2 py-1.5">
+              <p className="text-[11px] text-destructive-soft-foreground mb-2 bg-destructive-soft rounded-sm px-2 py-1.5">
                 {importError}
               </p>
             )}
             <Button
               size="sm"
-              className="w-full h-7 text-xs bg-orange-600 hover:bg-orange-600 text-white"
+              className="w-full h-7 text-xs bg-warning hover:bg-warning/90 text-white"
               onClick={handleImport}
               disabled={!canImport || isSubmitting}
               data-testid="button-confirm-po-import"

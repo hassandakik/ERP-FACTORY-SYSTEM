@@ -153,7 +153,7 @@ export function RemoteMouseControllerOverlay() {
             />
           </button>
         </div>
-        <p className="text-[11px] leading-relaxed text-slate-400">
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
           {t("ERP tab only")} · {t("Only safe search, filter and explicitly approved fields can be edited.")}
         </p>
         {passwordOpen && !combinedEnabled && (
@@ -184,7 +184,7 @@ export function RemoteMouseControllerOverlay() {
             </div>
           </form>
         )}
-        {statusLabel ? <p className="text-[11px] text-slate-400">{statusLabel}</p> : null}
+        {statusLabel ? <p className="text-[11px] text-muted-foreground">{statusLabel}</p> : null}
         {error ? (
           <p className="text-xs text-red-300" role="alert">
             {error}

@@ -38,7 +38,7 @@ function OfflinePanelHeader({ t, isOnline, paused }: Pick<OfflineModePanelViewPr
   return (
     <div className="space-y-1">
       <h3 className="text-sm font-semibold flex items-center gap-2">
-        {isOnline ? <Wifi className="h-4 w-4 text-emerald-600" /> : <WifiOff className="h-4 w-4 text-amber-600" />}
+        {isOnline ? <Wifi className="h-4 w-4 text-success-soft-foreground" /> : <WifiOff className="h-4 w-4 text-warning-soft-foreground" />}
         {t("offlineMode.title")}
         <span className="text-xs font-normal text-muted-foreground" data-testid="offline-mode-connection">
           {isOnline ? t("offlineMode.online") : t("offlineMode.offline")}
@@ -151,7 +151,7 @@ export function OfflineModePanelView(props: OfflineModePanelViewProps) {
           <OfflineSyncControls {...props} actor={actor} />
 
           {notice && (
-            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            <p role="alert" className="text-xs text-destructive-soft-foreground">
               {notice}
             </p>
           )}

@@ -157,14 +157,14 @@ export function useOfflinePrepPanelState() {
       );
     if (readiness.ready)
       return (
-        <Badge className="gap-1 bg-green-600 dark:bg-green-700 text-white">
+        <Badge className="gap-1 bg-success text-white">
           <CheckCircle2 className="h-3 w-3" />
           {t("offlineReads.readyLabel")}
         </Badge>
       );
     if (readiness.partial)
       return (
-        <Badge className="gap-1 bg-amber-500 dark:bg-amber-600 text-white">
+        <Badge className="gap-1 bg-warning text-white">
           <AlertCircle className="h-3 w-3" />
           Partially Ready
         </Badge>

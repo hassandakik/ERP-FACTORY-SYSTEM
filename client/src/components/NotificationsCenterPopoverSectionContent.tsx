@@ -81,7 +81,7 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : icRequests.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-            <CheckCircle className="h-6 w-6 text-emerald-500" />
+            <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
             <p className="text-sm">No pending requests</p>
           </div>
         ) : (
@@ -150,7 +150,7 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-            <CheckCircle className="h-6 w-6 text-emerald-500" />
+            <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
             <p className="text-sm">
               {history ? "No notifications on this page" : "All caught up — no unread notifications"}
             </p>

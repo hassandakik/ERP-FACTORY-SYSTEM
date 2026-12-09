@@ -113,6 +113,13 @@ function kindKey(kind) {
 export function transformClassText(text) {
   if (DARK_SURFACE.test(text)) return { text, changed: 0 };
   const mapped = new Set();
+  // Status groups painted as a solid fill in this string: their text sits on the fill.
+  const solidGroups = new Set();
+  for (const [, prefix, , kind, family, shade, alpha] of text.matchAll(TOKEN)) {
+    if (prefix === "" && kind === "bg" && alpha === undefined && mapUtility(kind, family, shade) === `bg-${GROUPS[family]}`) {
+      solidGroups.add(GROUPS[family]);
+    }
+  }
   let changed = 0;
   let output = text.replace(TOKEN, (match, prefix, bang, kind, family, shade, alpha) => {
     const variants = variantsOf(prefix);
@@ -120,6 +127,7 @@ export function transformClassText(text) {
     const replacement = mapUtility(kind, family, shade, alpha);
     if (!replacement) return match;
     let finalReplacement = replacement;
+    if (kind === "text" && solidGroups.has(GROUPS[family])) finalReplacement = `text-${GROUPS[family]}-foreground`;
     // A hover/active shade of a solid fill keeps a visible change on the token.
     if (variants.length > 0 && /^bg-(success|warning|destructive)$/.test(replacement)) {
       finalReplacement = `${replacement}/90`;
@@ -136,7 +144,7 @@ export function transformClassText(text) {
     changed += 1;
     return "\u0000";
   });
-  if (changed > 0) output = output.replace(/[ \t]*\u0000/g, "").replace(/^\u0000[ \t]*/, "");
+  if (changed > 0) output = output.replace(/[ \t]+\u0000|\u0000[ \t]*/g, "");
   return { text: output, changed };
 }
 

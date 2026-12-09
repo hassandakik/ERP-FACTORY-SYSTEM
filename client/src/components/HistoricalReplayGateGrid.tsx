@@ -9,7 +9,7 @@ export function HistoricalReplayGateGrid({ gateEntries }: { gateEntries: [string
           <div
             key={label}
             className={`flex items-center justify-between rounded-md border px-3 py-2 text-xs ${
-              failed ? "border-amber-500/30 bg-amber-500/10" : "border-emerald-500/20 bg-emerald-500/5"
+              failed ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"
             }`}
           >
             <span>{label}</span>

@@ -100,7 +100,7 @@ export function ExchangeRateSettings() {
         )}
 
         {todayRateCheck && !todayRateCheck.hasRate && (
-          <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="exchange-rate-not-today">
+          <p className="text-sm text-warning-soft-foreground" data-testid="exchange-rate-not-today">
             No rate recorded for {todayRateCheck.today}.{" "}
             {latestRate
               ? "The most recent earlier rate remains available for applicable new transactions."

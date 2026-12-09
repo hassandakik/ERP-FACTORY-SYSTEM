@@ -44,7 +44,7 @@ export function ChatMessageBubble({
             "px-4 py-2.5 text-sm leading-relaxed",
             msg.role === "user"
               ? "bg-blue-50 text-blue-900 dark:bg-blue-900/50 dark:text-blue-100 rounded-2xl rounded-tr-sm"
-              : "bg-gray-50 dark:bg-zinc-800/80 rounded-2xl rounded-tl-sm"
+              : "bg-muted rounded-2xl rounded-tl-sm"
           )}
         >
           {msg.role === "assistant" ? (
@@ -91,7 +91,7 @@ export function ChatMessageBubble({
               aria-label="Helpful"
               variant="ghost"
               size="icon"
-              className={cn("h-6 w-6", feedbackGiven[msg.id] === "positive" && "text-green-500")}
+              className={cn("h-6 w-6", feedbackGiven[msg.id] === "positive" && "text-success-soft-foreground")}
               onClick={() => handleFeedback(msg.id, "positive")}
               disabled={!!feedbackGiven[msg.id]}
               data-testid={`feedback-positive-${msg.id}`}
@@ -102,7 +102,7 @@ export function ChatMessageBubble({
               aria-label="Not helpful"
               variant="ghost"
               size="icon"
-              className={cn("h-6 w-6", feedbackGiven[msg.id] === "negative" && "text-red-500")}
+              className={cn("h-6 w-6", feedbackGiven[msg.id] === "negative" && "text-destructive-soft-foreground")}
               onClick={() => handleFeedback(msg.id, "negative")}
               disabled={!!feedbackGiven[msg.id]}
               data-testid={`feedback-negative-${msg.id}`}
@@ -122,7 +122,7 @@ export function ChatMessageBubble({
         )}
       </div>
       {msg.role === "user" && (
-        <div className="shrink-0 h-7 w-7 rounded-full bg-gray-200 dark:bg-zinc-700 flex items-center justify-center mt-1 text-xs font-semibold text-gray-600 dark:text-zinc-300">
+        <div className="shrink-0 h-7 w-7 rounded-full bg-gray-200 dark:bg-zinc-700 flex items-center justify-center mt-1 text-xs font-semibold text-muted-foreground">
           U
         </div>
       )}

@@ -61,9 +61,9 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-md border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40 p-3 flex gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="text-sm text-amber-800 dark:text-amber-300">
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 flex gap-2">
+            <ShieldAlert className="h-4 w-4 text-warning-soft-foreground shrink-0 mt-0.5" />
+            <div className="text-sm text-warning-soft-foreground">
               <p className="font-medium">{action}</p>
               {description && <p className="text-xs mt-0.5 opacity-80">{description}</p>}
             </div>

@@ -49,7 +49,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
         <div className="px-3 py-3">
           <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
           <p
-            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-red-500 dark:text-red-400"}`}
+            className={`text-2xl font-bold ${(result.balance ?? 0) >= 0 ? "text-foreground" : "text-destructive-soft-foreground"}`}
           >
             {(result.balance ?? 0) < 0 ? "-" : ""}
             {fmt(Math.abs(result.balance ?? 0))}
@@ -88,7 +88,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
                       </div>
                       <div className="text-right shrink-0">
                         <p
-                          className={`text-xs font-semibold ${isDebit ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+                          className={`text-xs font-semibold ${isDebit ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                         >
                           {isDebit ? "Dr" : "Cr"} {fmtAmt(String(amt))}
                         </p>

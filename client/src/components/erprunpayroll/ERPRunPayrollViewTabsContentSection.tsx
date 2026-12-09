@@ -79,14 +79,14 @@ export function ERPRunPayrollViewTabsContentSection({
                       {run.status === "PAID" ? (
                         <Badge
                           variant="secondary"
-                          className="bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400 no-default-active-elevate"
+                          className="bg-success-soft text-success-soft-foreground no-default-active-elevate"
                         >
                           Paid
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 no-default-active-elevate"
+                          className="bg-warning-soft text-warning-soft-foreground no-default-active-elevate"
                         >
                           Draft
                         </Badge>
