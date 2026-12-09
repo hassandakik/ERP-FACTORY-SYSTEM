@@ -19,7 +19,7 @@ import { insertExchangeRateSchema } from "@shared/schema";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { companyRateValueSchema, companyRateDateSchema } from "@shared/companyRatePolicy";
 import { saveCompanyExchangeRate } from "../services/accounting/exchangeRateWrites";
-import { invalidateCompanyFxRateCaches } from "../services/accounting/invalidateCompanyFxRateCaches";
+import { invalidateCompanyFxRateCachesEverywhere } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { MonetaryFxError } from "../services/accounting/monetaryFxRates";
 import { rateSaveAccess, rateSaveRefusal, revalueAfterRateSave } from "./exchangeRateSaveSteps";
 
@@ -258,7 +258,7 @@ export function registerExchangeRateRoutes(app: Express) {
       // This runs AFTER the audited rate transaction commits: no invalidation
       // on validation failures or rolled-back writes. All consumers (Settings,
       // daily popup, API clients) share this one backend event.
-      invalidateCompanyFxRateCaches(companyId);
+      invalidateCompanyFxRateCachesEverywhere(companyId);
       const fxRevaluation = await revalueAfterRateSave(companyId, req.session, requested, parsed);
       res.setHeader("Cache-Control", "private, no-store");
       res.json({ ...rate, fxRevaluation });
