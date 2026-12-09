@@ -1,3 +1,4 @@
+import { VoucherCorrectionError } from "../services/accounting/voucherCorrectionHelpers";
 // Extracted from ./offloadRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
 import { LinkedReceiptCorrectionBlocked } from "../services/intercompany/LinkedReceiptCorrectionBlocked";
@@ -127,6 +128,9 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         if (Number(req.params.id)<0 && (error instanceof LinkedReceiptCorrectionBlocked ||
             (error instanceof StockMovementValidationError && error.code==="STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))) {
           return res.status(409).json({message:error.message,code:error.code});
+        }
+        if (Number(req.params.id)<0 && error instanceof VoucherCorrectionError) {
+          return res.status(error.statusCode).json({message:error.message,code:error.code});
         }
         if (error instanceof IntercompanyEditError) {
           return res.status(error.status).json({ message:error.message,code:error.code });

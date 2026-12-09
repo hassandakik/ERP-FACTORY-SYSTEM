@@ -6,6 +6,7 @@ type Current = {
   tradeId:number; relationshipId:number; sourceCompanyId:number; containerId:number;
   originalPostingDate:string; state:"active"|"suspended"; version:number; hold:boolean;
   postingDate:string|null; heldPostingDate:string|null;
+  localChargeVoucherId:number|null; heldOptionalVoucherIds:unknown;
 };
 
 function rowsOf<T>(result:unknown):T[] {
@@ -25,7 +26,11 @@ export async function loadLinkedReceiptHoldStateTx(
       effective.state, effective.version, effective.hold, effective.posting_date::text AS "postingDate",
       (SELECT a.payload->>'heldPostingDate' FROM public.intercompany_audit_events a
         WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
-          AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldPostingDate"
+          AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldPostingDate",
+      (SELECT a.payload->'optionalVoucherIds' FROM public.intercompany_audit_events a
+        WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
+          AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldOptionalVoucherIds",
+      r.local_charge_voucher_id AS "localChargeVoucherId"
     FROM public.intercompany_destination_receipts r
     JOIN public.intercompany_trades t ON t.id=r.trade_id AND t.destination_company_id=r.destination_company_id
       AND t.relationship_id=r.relationship_id AND t.state='active'
@@ -38,9 +43,9 @@ export async function loadLinkedReceiptHoldStateTx(
 }
 
 /**
- * Status-only Suspend / Restore. The container returns to Tracking while
- * suspended, but no stock, canonical movement, voucher or posting date is
- * changed, so accounting is identical before, during and after the hold.
+ * Suspend / Restore hold. The container returns to Tracking while suspended
+ * and its local charge voucher becomes optional; no stock, canonical movement
+ * or posting date changes. Restore posts the same voucher again.
  * Each step appends one immutable lifecycle event under a unique version key.
  */
 export async function holdLinkedReceiptTx(
@@ -57,15 +62,45 @@ export async function holdLinkedReceiptTx(
   const base={mode:"hold",version,receiptId:input.receiptId,tradeId:current.tradeId,
     destinationCompanyId:input.companyId,originalPostingDate:current.originalPostingDate,
     reason:input.actor.reason,stock:[],journals:[]};
+  // Local charge vouchers follow the hold: optional while suspended, posted
+  // again on restore. Only vouchers this hold made optional are flipped back.
+  // Generic voucher editors refuse intercompany vouchers; this dedicated linked
+  // workflow flips only this receipt's own local charge voucher, inside an open
+  // period, and records the voucher ids in the immutable lifecycle event.
+  const flip=async(ids:number[],optional:boolean)=>{
+    for(const id of ids){
+      const [voucher]=rowsOf<{date:string}>(await tx.execute(sql`
+        SELECT voucher_date::text AS date FROM public.vouchers WHERE id=${id} AND company_id=${input.companyId}`));
+      if(!voucher) throw new Error("Local charge voucher not found");
+      await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId},${voucher.date}::date)`);
+    }
+    if(!ids.length) return;
+    await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids',${ids.join(",")},true)`);
+    const updated=rowsOf(await tx.execute(sql`UPDATE public.vouchers SET optional=${optional}
+      WHERE company_id=${input.companyId} AND optional=${!optional} AND deleted_at IS NULL
+        AND id IN (${sql.join(ids.map(id=>sql`${id}`),sql`, `)}) RETURNING id`));
+    await tx.execute(sql`SELECT set_config('app.linked_receipt_hold_voucher_ids','',true)`);
+    if(updated.length!==ids.length) throw new Error("Local charge voucher changed; refresh and try again");
+  };
   if(input.action==="suspend") {
     if(current.state!=="active") throw new Error("This linked offload is already suspended");
     const held=current.postingDate??current.originalPostingDate;
-    transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held};
+    const ids=current.localChargeVoucherId?rowsOf<{id:number}>(await tx.execute(sql`
+      SELECT id FROM public.vouchers WHERE id=${current.localChargeVoucherId} AND company_id=${input.companyId}
+        AND deleted_at IS NULL AND optional=false FOR UPDATE`)).map(row=>Number(row.id)):[];
+    await flip(ids,true);
+    transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held,optionalVoucherIds:ids};
   } else {
     if(current.state!=="suspended"||!current.hold||!current.heldPostingDate) {
       throw new Error("This linked offload is not on hold");
     }
-    transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate};
+    const held=Array.isArray(current.heldOptionalVoucherIds)
+      ? current.heldOptionalVoucherIds.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0) : [];
+    const ids=held.length?rowsOf<{id:number}>(await tx.execute(sql`
+      SELECT id FROM public.vouchers WHERE company_id=${input.companyId} AND deleted_at IS NULL AND optional=true
+        AND id IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)}) FOR UPDATE`)).map(row=>Number(row.id)):[];
+    await flip(ids,false);
+    transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate,restoredVoucherIds:ids};
   }
   const written=rowsOf(await tx.execute(sql`
     INSERT INTO public.intercompany_audit_events

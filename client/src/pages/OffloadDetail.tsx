@@ -101,7 +101,7 @@ export default function OffloadDetail() {
             <p className="text-sm text-muted-foreground">
               {offload.optional
                 ? (offload.linkedReceiptHold
-                  ? "This linked receipt is suspended (on hold). Its container is back in Tracking; stock and accounting are unchanged."
+                  ? "This linked receipt is suspended (on hold). Its container is back in Tracking and its local charges are optional; stock is unchanged."
                   : "This linked receipt is suspended. Its container is back in Tracking.")
                 : (offload.linkedReceiptCorrectionAvailable || offload.linkedReceiptHoldAvailable)
                   ? "Linked goods receipt. Corrections keep the original posting in its audit history."
