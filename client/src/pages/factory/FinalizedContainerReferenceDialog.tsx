@@ -1,32 +1,47 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Plus, Minus, ScanLine } from "lucide-react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormCheckboxField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { OrderDetail } from "./factoryinvoicedetail/types";
 
+const PRICE = /^\d{1,12}(?:\.\d{1,6})?$/;
+const referenceSchema = z.object({
+  reference: requiredText(),
+  unitPrice: z
+    .string()
+    .trim()
+    .refine((value) => !value || PRICE.test(value), "Enter a price with at most 6 decimals."),
+  reason: z.string().trim().min(5, "Give a reason of at least 5 characters."),
+  confirmed: z.boolean().refine(Boolean, "Confirm the physical REF first."),
+});
+type ReferenceValues = z.infer<typeof referenceSchema>;
+const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "", confirmed: false };
+
 export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetail }) {
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<"add" | "remove">("add");
-  const [reference, setReference] = useState("");
-  const [unitPrice, setUnitPrice] = useState("");
-  const [reason, setReason] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const { toast } = useToast();
-
-  const reset = () => {
-    setReference("");
-    setUnitPrice("");
-    setReason("");
-    setConfirmed(false);
+  const form = useFormDialogForm(referenceSchema, EMPTY);
+  const reference = form.watch("reference");
+  // Any change to what is being corrected needs a fresh confirmation.
+  const unconfirm = () => {
+    if (form.getValues("confirmed")) form.setValue("confirmed", false, { shouldValidate: true });
   };
-  const matched = (order.bales ?? []).find(b => b.baleReference.toLowerCase() === reference.trim().toLowerCase());
+  const switchAction = (next: "add" | "remove") => {
+    setAction(next);
+    form.reset(EMPTY);
+  };
+
+  const matched = (order.bales ?? []).find((b) => b.baleReference.toLowerCase() === reference.trim().toLowerCase());
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: ReferenceValues) => {
       const response = await fetch("/api/factory/finalized-sale-returns/apply", {
         method: "POST",
         credentials: "include",
@@ -34,11 +49,13 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         body: JSON.stringify({
           orderId: order.id,
           expectedTotal: String(order.grandTotal),
-          reason: reason.trim(),
-          confirmReturn: confirmed,
+          reason: values.reason,
+          confirmReturn: values.confirmed,
           referenceCorrection: {
-            action, reference: reference.trim(), expectedQty: Number(order.totalQtyBales),
-            ...(action === "add" && unitPrice.trim() ? { unitPrice: unitPrice.trim() } : {}),
+            action,
+            reference: values.reference,
+            expectedQty: Number(order.totalQtyBales),
+            ...(action === "add" && values.unitPrice ? { unitPrice: values.unitPrice } : {}),
           },
         }),
       });
@@ -52,68 +69,95 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         title: action === "add" ? "REF added to finalized invoice" : "REF returned to stock",
         description: result.reference + " · Invoice total: " + result.originalTotal + " → " + result.revisedTotal,
       });
-      reset();
       setOpen(false);
     },
-    onError: (error: Error) => toast({ title: "Correction not saved", description: error.message, variant: "destructive" }),
+    onError: (error: Error) =>
+      toast({ title: "Correction not saved", description: error.message, variant: "destructive" }),
   });
-  const canSubmit = reference.trim().length > 0 && reason.trim().length >= 5 && confirmed &&
-    (action === "remove" || !unitPrice.trim() || /^\d{1,12}(?:\.\d{1,6})?$/.test(unitPrice.trim()));
+
   return (
     <>
-      <Button variant="outline" onClick={() => { reset(); setAction("add"); setOpen(true); }} data-testid="button-edit-finalized-refs">
+      <Button
+        variant="outline"
+        onClick={() => {
+          setAction("add");
+          setOpen(true);
+        }}
+        data-testid="button-edit-finalized-refs"
+      >
         <ScanLine className="mr-2 h-4 w-4" /> Add / Remove REF
       </Button>
-      <Dialog open={open} onOpenChange={value => { if (!mutation.isPending) { setOpen(value); if (!value) reset(); } }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Correct finalized container</DialogTitle>
-            <DialogDescription>{order.containerNumber || order.invoiceNumber} · {order.totalQtyBales} REFs · Total {order.grandTotal}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant={action === "add" ? "default" : "outline"} disabled={mutation.isPending}
-                onClick={() => { setAction("add"); reset(); }}>
-                <Plus className="mr-2 h-4 w-4" /> Add REF
-              </Button>
-              <Button type="button" variant={action === "remove" ? "default" : "outline"} disabled={mutation.isPending}
-                onClick={() => { setAction("remove"); reset(); }}>
-                <Minus className="mr-2 h-4 w-4" /> Remove REF
-              </Button>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="finalized-ref">Bale reference / barcode</Label>
-              <Input id="finalized-ref" autoFocus value={reference} maxLength={100} disabled={mutation.isPending}
-                onChange={e => { setReference(e.target.value); setConfirmed(false); }} placeholder="Scan or enter exact REF" />
-              {matched && <p className="text-sm text-muted-foreground">{matched.baleName} · {matched.weight} kg · {matched.priceUsed}</p>}
-            </div>
-            {action === "add" && (
-              <div className="space-y-1">
-                <Label htmlFor="finalized-unit-price">Unit selling price (optional)</Label>
-                <Input id="finalized-unit-price" inputMode="decimal" value={unitPrice} disabled={mutation.isPending}
-                  onChange={e => { setUnitPrice(e.target.value); setConfirmed(false); }} placeholder="Use invoice / proforma price" />
-                <p className="text-xs text-muted-foreground">Leave blank to use the existing invoice or linked proforma rate. For a new article without a rate, enter the agreed price per bale.</p>
-              </div>
-            )}
-            <div className="space-y-1">
-              <Label htmlFor="finalized-ref-reason">Reason</Label>
-              <Input id="finalized-ref-reason" value={reason} maxLength={500} disabled={mutation.isPending}
-                onChange={e => { setReason(e.target.value); setConfirmed(false); }} placeholder="Reason for correcting the loading" />
-            </div>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={confirmed} disabled={mutation.isPending}
-                onChange={e => setConfirmed(e.target.checked)} className="mt-1" />
-              {action === "add" ? "I confirm this physical REF belongs in the container." : "I confirm this physical REF is no longer in the container and is returned to stock."}
-            </label>
-            <p className="text-xs text-muted-foreground">The invoice stays finalized. Stock, accounting, totals and exports will be updated together.</p>
-            <Button className="w-full" disabled={!canSubmit || mutation.isPending}
-              variant={action === "remove" ? "destructive" : "default"} onClick={() => mutation.mutate()}
-              data-testid="button-save-finalized-ref">
-              {mutation.isPending ? "Saving..." : action === "add" ? "Add REF & update invoice" : "Remove REF & update invoice"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        form={form}
+        title="Correct finalized container"
+        description={`${order.containerNumber || order.invoiceNumber} · ${order.totalQtyBales} REFs · Total ${order.grandTotal}`}
+        resetValues={EMPTY}
+        onSubmit={(values) => mutation.mutateAsync(values)}
+        pending={mutation.isPending}
+        submitVariant={action === "remove" ? "destructive" : "default"}
+        submitLabel={action === "add" ? "Add REF & update invoice" : "Remove REF & update invoice"}
+        otherErrors="caller"
+        contentClassName="max-w-md"
+        submitTestId="button-save-finalized-ref"
+      >
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant={action === "add" ? "default" : "outline"}
+            disabled={mutation.isPending}
+            onClick={() => switchAction("add")}
+          >
+            <Plus className="mr-2 h-4 w-4" /> Add REF
+          </Button>
+          <Button
+            type="button"
+            variant={action === "remove" ? "default" : "outline"}
+            disabled={mutation.isPending}
+            onClick={() => switchAction("remove")}
+          >
+            <Minus className="mr-2 h-4 w-4" /> Remove REF
+          </Button>
+        </div>
+        <FormTextField
+          control={form.control}
+          name="reference"
+          label="Bale reference / barcode"
+          onValueChange={unconfirm}
+          description={matched ? `${matched.baleName} · ${matched.weight} kg · ${matched.priceUsed}` : undefined}
+          inputProps={{ autoFocus: true, maxLength: 100, placeholder: "Scan or enter exact REF" }}
+        />
+        {action === "add" && (
+          <FormTextField
+            control={form.control}
+            name="unitPrice"
+            label="Unit selling price (optional)"
+            onValueChange={unconfirm}
+            description="Leave blank to use the existing invoice or linked proforma rate. For a new article without a rate, enter the agreed price per bale."
+            inputProps={{ inputMode: "decimal", placeholder: "Use invoice / proforma price" }}
+          />
+        )}
+        <FormTextField
+          control={form.control}
+          name="reason"
+          label="Reason"
+          onValueChange={unconfirm}
+          inputProps={{ maxLength: 500, placeholder: "Reason for correcting the loading" }}
+        />
+        <FormCheckboxField
+          control={form.control}
+          name="confirmed"
+          label={
+            action === "add"
+              ? "I confirm this physical REF belongs in the container."
+              : "I confirm this physical REF is no longer in the container and is returned to stock."
+          }
+        />
+        <p className="text-xs text-muted-foreground">
+          The invoice stays finalized. Stock, accounting, totals and exports will be updated together.
+        </p>
+      </FormDialog>
     </>
   );
 }

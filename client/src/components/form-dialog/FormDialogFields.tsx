@@ -56,10 +56,13 @@ export function FormTextField<T extends FieldValues>({
   className,
   inputProps,
   transform,
+  onValueChange,
 }: BaseFieldProps<T> & {
   inputProps?: TextInputProps;
   /** Rewrites the typed text before it is stored (for example to upper case). */
   transform?: (value: string) => string;
+  /** Runs after the form value changes (to update dependent fields). */
+  onValueChange?: (value: string) => void;
 }) {
   return (
     <FormField
@@ -72,7 +75,11 @@ export function FormTextField<T extends FieldValues>({
             <Input
               {...inputProps}
               {...field}
-              onChange={(event) => field.onChange(transform ? transform(event.target.value) : event.target.value)}
+              onChange={(event) => {
+                const value = transform ? transform(event.target.value) : event.target.value;
+                field.onChange(value);
+                onValueChange?.(value);
+              }}
               value={field.value ?? ""}
               disabled={disabled ?? field.disabled}
               aria-required={required || undefined}
