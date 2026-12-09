@@ -91,6 +91,36 @@ const mirror = (ctx: Ctx) => ({
   confirmedBoth: true,
 });
 
+describe("local ERP supplier vouchers", () => {
+  it("posts supplier payments and receipts in ERP without finance membership in Properties", () =>
+    inWorld(async (ctx) => {
+      const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);
+      const url = "/api/vouchers/payment-receipt";
+      const body = {
+        voucherDate: "2026-06-15", paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        entries: [{ accountType: "supplier", accountId: ctx.partnerSupplierId, amount: "10.00" }],
+        currency: "USD", localSupplierVoucher: true,
+      };
+      const count = async (companyId: number) => Number((await ctx.q(
+        "SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1 AND deleted_at IS NULL", [companyId]
+      ))[0].n);
+      const before = await count(ctx.sourceCompanyId);
+      const payment = await agent.post(url).send({ ...body, voucherType: "Payment", clientRequestId: "local-pay-"+ctx.tag });
+      expect(payment.status).toBe(200);
+      const receipt = await agent.post(url).send({ ...body, voucherType: "Receipt", clientRequestId: "local-receive-"+ctx.tag });
+      expect(receipt.status).toBe(200);
+      expect(await count(ctx.sourceCompanyId)).toBe(before);
+      const [movement] = await ctx.q(
+        "SELECT sum(debit_amount)::text AS debit,sum(credit_amount)::text AS credit FROM voucher_entries WHERE company_id=$1 AND supplier_id=$2",
+        [ctx.destinationCompanyId, ctx.partnerSupplierId]
+      );
+      expect(Number(movement.debit)).toBe(10);
+      expect(Number(movement.credit)).toBe(10);
+      const foreign = await agent.post(url).send({ ...body, voucherType: "Payment", entries: [{ accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "10.00" }], clientRequestId: "local-bad-"+ctx.tag });
+      expect(foreign.status).toBe(422);
+    }));
+});
+
 describe("voucher preview", () => {
   it("validates input, ignores unlinked accounts and resolves the counterpart for linked ones", () =>
     inWorld(async (ctx) => {
