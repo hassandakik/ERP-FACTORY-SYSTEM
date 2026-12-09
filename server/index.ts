@@ -43,7 +43,7 @@ import { capacitorCors } from "./middleware/capacitorCors";
 import { buildVersionHeader, apiNoCache, slowRequestLogger } from "./middleware/httpConventions";
 import { buildSessionMiddleware } from "./startup/sessionMiddleware";
 import { runPostStartupJobs } from "./startup/postStartupJobs";
-import { serveProductionClient } from "./startup/staticServing";
+import { serveProductionClient, serveProductionStaticAssets } from "./startup/staticServing";
 import { listenWithRetry } from "./startup/listenWithRetry";
 import { logRetailSackActivation } from "./startup/logRetailSackActivation";
 import { registerProcessErrorHandlers } from "./startup/registerProcessErrorHandlers";
@@ -117,6 +117,14 @@ app.use(capacitorCors);
 // ETags cause 304 "Not Modified" responses which prevent balance/data from refreshing.
 app.set("etag", false);
 
+// X-Build-Version on every response (static files included), so the frontend
+// can detect server updates.
+app.use(buildVersionHeader(BUILD_VERSION));
+
+// Built client files are served before the session middleware: asset requests
+// carry the session cookie but must not read or touch the session row.
+if (app.get("env") !== "development") serveProductionStaticAssets(app);
+
 // Session middleware (see server/startup/sessionMiddleware.ts)
 const sessionMiddleware = buildSessionMiddleware();
 app.use(sessionMiddleware);
@@ -138,9 +146,6 @@ app.use(permissionResponseObserver);
 app.use(blockViewOnlyWrites);
 app.use(blockUnverifiedCreateOnlyWrites);
 app.use(blockErpTesterSettings);
-
-// Add build version header to all responses for cache tracking
-app.use(buildVersionHeader(BUILD_VERSION));
 
 // Structured HTTP request logger — fires on res.finish, never logs secrets
 app.use(requestLogger);

@@ -3,8 +3,9 @@
  *
  * Builds the session config (cookie policy, SameSite, rolling expiry), swaps
  * in the PostgreSQL session store when a database is configured, and returns
- * the ready-to-use session middleware. Extracted from server/index.ts;
- * behaviour is unchanged.
+ * the ready-to-use session middleware. The store updates a session row's
+ * expiry at most once a minute (sessionTouchThrottle.ts) and uses the main
+ * pool's statement, lock and idle-in-transaction limits.
  */
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
@@ -16,8 +17,16 @@ import { logger } from "../lib/logger";
 import { SESSION_COOKIE_NAME } from "../services/security/sessionCookiePolicy";
 import { guardCompanySelectionWrites } from "../services/security/sessionCompanyWriteGuard";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
+import { throttleSessionTouch } from "./sessionTouchThrottle";
 
+// Held by server/index.ts so the WebSocket upgrade can resolve the same session
+// and learn which company a socket belongs to; see setupWS.
 export function buildSessionMiddleware(): RequestHandler {
+  return session(buildSessionConfig());
+}
+
+/** The session options, including the PostgreSQL store when a database is configured. */
+export function buildSessionConfig(): session.SessionOptions {
   // Session middleware
   const PgSession = connectPgSimple(session);
 
@@ -82,11 +91,11 @@ export function buildSessionMiddleware(): RequestHandler {
     // A request that finishes after a company switch must not write the
     // previous company back over it.
     guardCompanySelectionWrites(sessionConfig.store);
+    // rolling: true would otherwise UPDATE the session row after every response.
+    throttleSessionTouch(sessionConfig.store);
 
     logger.info(`✓ PostgreSQL session store configured (SSL: ${requiresSSL ? "enabled" : "disabled"})`);
   }
 
-  // Held so the WebSocket upgrade can resolve the same session and learn which
-  // company a socket belongs to; see setupWS.
-  return session(sessionConfig);
+  return sessionConfig;
 }
