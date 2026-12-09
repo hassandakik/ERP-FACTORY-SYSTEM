@@ -60,6 +60,7 @@
     "audit:ux-consistency": "node scripts/audit-ux-module-consistency.mjs",
     "audit:ui-unification": "node scripts/audit-ui-unification-ratchet.mjs",
     "audit:layering-debt": "node scripts/audit-layering-debt-ratchet.mjs",
+    "audit:code-shape": "node scripts/audit-code-shape-ratchet.mjs",
     "audit:access-control-v2-routes": "node scripts/audit-access-control-v2-routes.mjs",
     "audit:security-posture": "node scripts/audit-security-posture.mjs",
     "verify:permissions-shadow-migration": "bash scripts/permissions/validate-shadow-migration.sh",

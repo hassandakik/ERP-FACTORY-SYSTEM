@@ -46,6 +46,9 @@ export const RATCHET_CHECKS = {
     ],
   },
   "code-line-policy": { commands: [[node, "scripts/audit-file-lines.mjs"]] },
+  "code-shape-ratchet": {
+    commands: [[node, "scripts/audit-code-shape-ratchet.mjs"], vitest("tests/code-shape-ratchet.test.ts")],
+  },
   "company-scope-review": {
     commands: [
       [node, "scripts/audit-company-scope.mjs", "--fail-on-findings"],
