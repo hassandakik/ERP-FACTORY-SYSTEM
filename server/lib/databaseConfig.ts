@@ -6,7 +6,7 @@ const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
 const DEFAULT_SLOW_QUERY_MS = 1_000;
 // A statement waiting this long for a row or table lock fails instead of
 // holding its pooled connection until statement_timeout. 0 disables it.
-const DEFAULT_LOCK_TIMEOUT_MS = 5_000;
+const DEFAULT_LOCK_TIMEOUT_MS = 15_000;
 // A connection left idle inside an open transaction (holding its locks) is
 // closed by the server after this long. 0 disables it.
 const DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
