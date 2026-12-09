@@ -21,25 +21,22 @@ html.dark[data-christmas-mode="on"] [data-pos-daybook="modern"] .pos-daybook-sea
   border-color: var(--pos-59b384-a320);
   background: var(--pos-157047-a200);
 }
+/* Badge colours follow the ERP voucher-type convention (lib/voucherTypeBadge.ts):
+   Sales in the brand blue, Stock Transfer in teal. */
 [data-pos-daybook="modern"] .pos-daybook-sale-badge {
-  border: 1px solid var(--pos-2563eb-a150);
-  color: var(--pos-1d4ed8);
-  background: var(--pos-3b82f6-a110);
+  border: 1px solid hsl(var(--primary) / 0.4);
+  color: hsl(var(--erp-brand-ink, var(--primary)));
+  background: hsl(var(--primary) / 0.15);
   box-shadow: none;
 }
 [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  border: 1px solid var(--pos-7c3aed-a150);
-  color: var(--pos-6d28d9);
-  background: var(--pos-7c3aed-a100);
+  border: 1px solid var(--pos-14b8a6-a400);
+  color: var(--pos-0f766e);
+  background: var(--pos-14b8a6-a150);
   box-shadow: none;
 }
-.dark [data-pos-daybook="modern"] .pos-daybook-sale-badge {
-  color: var(--pos-b6d4ff);
-  background: var(--pos-2563eb-a250);
-}
 .dark [data-pos-daybook="modern"] .pos-daybook-transfer-badge {
-  color: var(--pos-d7c2ff);
-  background: var(--pos-7c3aed-a250);
+  color: var(--pos-5eead4);
 }
 @media print {
   [data-pos-daybook="modern"] > :not([aria-hidden="true"]) {
