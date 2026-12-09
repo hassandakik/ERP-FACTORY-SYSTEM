@@ -177,6 +177,7 @@ export function AdvancesPanelSection({
                         </Button>
                       ) : (
                         <Button
+                          aria-label="Delete"
                           variant="ghost"
                           size="icon"
                           onClick={() => setDeleteTarget(adv)}

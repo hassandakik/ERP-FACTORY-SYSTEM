@@ -149,6 +149,7 @@ export function WipersReEntryCardSection({
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button
+                          aria-label="Decrease"
                           size="icon"
                           variant="ghost"
                           onClick={() => updateQty(item.productId, -1)}
@@ -163,6 +164,7 @@ export function WipersReEntryCardSection({
                           data-testid={`input-qty-${item.productId}`}
                         />
                         <Button
+                          aria-label="Add"
                           size="icon"
                           variant="ghost"
                           onClick={() => updateQty(item.productId, 1)}
@@ -203,6 +205,7 @@ export function WipersReEntryCardSection({
                     </TableCell>
                     <TableCell>
                       <Button
+                        aria-label="Remove"
                         size="icon"
                         variant="ghost"
                         onClick={() => removeItem(item.productId)}

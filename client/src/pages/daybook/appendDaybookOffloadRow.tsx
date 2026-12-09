@@ -211,6 +211,7 @@ export function appendDaybookOffloadRow(
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150">
           <Button
+            aria-label="View"
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/offloads/${o.id}`)}
@@ -219,6 +220,7 @@ export function appendDaybookOffloadRow(
             <Eye className="w-4 h-4" />
           </Button>
           <Button
+            aria-label="Open"
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/containers/${o.containerId}`)}

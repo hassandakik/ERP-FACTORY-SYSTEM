@@ -8,6 +8,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { Edit, Plus, Trash2 } from "lucide-react";
 import { useStockItemDetailsDialogViewState } from "./useStockItemDetailsDialogViewState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function StockItemDetailsDialogViewTabsContentSection({
   deleteLocationPriceMutation,
@@ -90,6 +91,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                   sellingPrice: newLocationPrice,
                 });
               }}
+              disabled={upsertLocationPriceMutation.isPending}
               size="sm"
               data-testid="button-add-location-price"
             >
@@ -137,6 +139,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                             sellingPrice: newLocationPrice,
                           });
                         }}
+                        disabled={upsertLocationPriceMutation.isPending}
                         data-testid="button-save-location-price"
                       >
                         Save
@@ -162,6 +165,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
+                        aria-label="Edit"
                         size="sm"
                         variant="ghost"
                         onClick={() => {
@@ -173,9 +177,12 @@ export function StockItemDetailsDialogViewTabsContentSection({
                         <Edit className="h-4 w-4" />
                       </Button>
                       <Button
+                        aria-label="Delete"
                         size="sm"
                         variant="ghost"
-                        onClick={() => deleteLocationPriceMutation.mutate(price.id)}
+                        onClick={async () => {
+                          if (await confirmDestructive("Delete")) deleteLocationPriceMutation.mutate(price.id);
+                        }}
                         disabled={deleteLocationPriceMutation.isPending}
                         data-testid={`button-delete-location-price-${price.id}`}
                       >

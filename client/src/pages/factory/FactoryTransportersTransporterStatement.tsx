@@ -60,7 +60,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
+          <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
@@ -180,6 +180,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                       <td className="px-3 py-2 print:hidden">
                         {recordChanges.allowed && (
                           <Button
+                            aria-label="Delete"
                             variant="ghost"
                             size="icon"
                             onClick={() =>
@@ -188,6 +189,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                                 "Delete Transaction"
                               )
                             }
+                            disabled={deleteTx.isPending}
                             data-testid={`button-delete-tx-${tx.id}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />

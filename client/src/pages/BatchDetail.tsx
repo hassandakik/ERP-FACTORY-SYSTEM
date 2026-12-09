@@ -86,6 +86,7 @@ export default function BatchDetail(props: BatchDetailProps) {
         </Button>
         <div className="flex items-center gap-2">
           <Button
+            aria-label="Edit"
             size="icon"
             variant="outline"
             onClick={() => {
@@ -97,7 +98,13 @@ export default function BatchDetail(props: BatchDetailProps) {
           >
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button size="icon" variant="outline" onClick={() => setDeleteOpen(true)} data-testid="button-delete-batch">
+          <Button
+            aria-label="Delete"
+            size="icon"
+            variant="outline"
+            onClick={() => setDeleteOpen(true)}
+            data-testid="button-delete-batch"
+          >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
         </div>

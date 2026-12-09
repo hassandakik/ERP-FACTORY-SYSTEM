@@ -96,6 +96,7 @@ function FactoryPosMobileRowCard({
           {formatNum(row.quantity * row.unitPrice)}
         </span>
         <Button
+          aria-label="Delete"
           variant="ghost"
           size="icon"
           onClick={(e) => {

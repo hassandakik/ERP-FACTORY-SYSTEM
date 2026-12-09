@@ -156,6 +156,7 @@ export function SupplierProformasSection({
                       e.stopPropagation();
                       starMutation.mutate(p.id);
                     }}
+                    disabled={starMutation.isPending}
                     data-testid={`button-star-proforma-${p.id}`}
                     title={p.isStarred ? "Remove default for this destination" : "Use as default for this destination"}
                   >
@@ -166,12 +167,14 @@ export function SupplierProformasSection({
                 )}
                 {recordChanges.allowed && (
                   <Button
+                    aria-label="Delete"
                     variant="ghost"
                     size="icon"
                     onClick={(e) => {
                       e.stopPropagation();
                       setPendingDelete(() => () => deleteMutation.mutate(p.id));
                     }}
+                    disabled={deleteMutation.isPending}
                     data-testid={`button-delete-proforma-${p.id}`}
                   >
                     <Trash2 className="h-3 w-3" />

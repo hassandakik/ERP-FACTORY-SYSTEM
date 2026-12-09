@@ -156,6 +156,7 @@ export function ScheduledContainersTable() {
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <Button
+                                aria-label="Save"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => saveMutation.mutate(editing)}
@@ -165,6 +166,7 @@ export function ScheduledContainersTable() {
                                 <Check className="h-3.5 w-3.5 text-green-600" />
                               </Button>
                               <Button
+                                aria-label="Cancel"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setEditing(null)}
@@ -191,6 +193,7 @@ export function ScheduledContainersTable() {
                             <div className="flex items-center justify-end gap-1">
                               {recordChanges.allowed && (
                                 <Button
+                                  aria-label="Delete"
                                   size="icon"
                                   variant="ghost"
                                   onClick={(e) => {

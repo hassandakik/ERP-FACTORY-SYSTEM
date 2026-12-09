@@ -137,6 +137,7 @@ describe("Container extra items", () => {
 
   it("edits and removes a saved extra, and reports a refused save", async () => {
     const { page, dialog } = await openDialog({
+      confirmHost: true,
       api: (api) => api.put(EXTRAS, respond(409, { message: "Loading already verified" })),
     });
     const cream = within(dialog).getByText("CR-01 — Cream Rugs").closest("div.flex") as HTMLElement;
@@ -150,6 +151,8 @@ describe("Container extra items", () => {
     expect(page.sent("PUT", EXTRAS)).toEqual([{ articleCode: "CR-01", quantity: 5, pricePerBale: "45" }]);
 
     await page.user.click(within(dialog).getByRole("button", { name: "Remove GR-03" }));
+    expect(page.api.callsTo("DELETE", `${EXTRAS}/GR-03`)).toHaveLength(0);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Extra item removed from this container")).toBeInTheDocument();
     expect(page.api.callsTo("DELETE", `${EXTRAS}/GR-03`)).toHaveLength(1);
   });

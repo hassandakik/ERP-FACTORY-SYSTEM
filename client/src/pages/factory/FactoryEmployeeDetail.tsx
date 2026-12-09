@@ -82,7 +82,12 @@ export default function FactoryEmployeeDetail() {
   if (empError || !employee) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/factory/payroll-hub?section=employees")}>
+        <Button
+          aria-label="Back"
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate("/factory/payroll-hub?section=employees")}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex items-center justify-center py-20 text-muted-foreground">Employee not found</div>

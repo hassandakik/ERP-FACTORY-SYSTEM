@@ -228,6 +228,7 @@ export default function FactoryFinancialSnapshot() {
                     });
                     m.setPickerFor(null);
                   }}
+                  disabled={m.addAccountMutation.isPending}
                   data-testid={`button-picker-account-${acctId}`}
                 >
                   <div className="flex-1 min-w-0">

@@ -208,6 +208,7 @@ export function AgentDutyWhatsAppSection() {
                           {chatId ? "Change" : "Pick Group"}
                         </Button>
                         <Button
+                          aria-label="Remove"
                           size="icon"
                           variant="ghost"
                           onClick={() => removeAgent(name)}

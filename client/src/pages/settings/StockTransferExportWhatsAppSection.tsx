@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { StockTransferOrderApprovalSettings } from "./StockTransferOrderApprovalSettings";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 type WaGroup = { id: number; name: string; chatId: string };
 type GroupSettings = { groups: WaGroup[]; connected: boolean };
@@ -113,7 +114,9 @@ export function StockTransferExportWhatsAppSection() {
                     variant="ghost"
                     title={"Remove " + group.name}
                     disabled={removeGroup.isPending}
-                    onClick={() => removeGroup.mutate(group.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Remove")) removeGroup.mutate(group.id);
+                    }}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

@@ -118,6 +118,7 @@ export function LabelBannersSettingsCardAddColorForm({
         <CardTitle className="text-sm flex items-center justify-between flex-wrap gap-1">
           Add New Color
           <Button
+            aria-label="Cancel"
             size="icon"
             variant="ghost"
             className="h-7 w-7"

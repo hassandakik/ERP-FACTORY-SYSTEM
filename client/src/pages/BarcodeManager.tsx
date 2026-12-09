@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Checkbox } from "@/components/ui/checkbox";
 import { Printer, Trash2, Barcode, Check, FileSpreadsheet } from "lucide-react";
 import { useBarcodeManagerState } from "./useBarcodeManagerState";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export default function BarcodeManager() {
   const {
@@ -83,10 +84,12 @@ export default function BarcodeManager() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => {
+              onClick={async () => {
+                if (!(await confirmDestructive("Delete"))) return;
                 selectedIds.forEach((id) => deleteBarcode.mutate(id));
                 setSelectedIds([]);
               }}
+              disabled={deleteBarcode.isPending}
               data-testid="button-delete-selected"
             >
               <Trash2 className="h-4 w-4 mr-2" />
@@ -148,9 +151,13 @@ export default function BarcodeManager() {
                       <TableCell>{formatDisplayDate(barcode.createdAt)}</TableCell>
                       <TableCell className="text-right">
                         <Button
+                          aria-label="Delete"
                           variant="ghost"
                           size="icon"
-                          onClick={() => deleteBarcode.mutate(barcode.id)}
+                          onClick={async () => {
+                            if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
+                          }}
+                          disabled={deleteBarcode.isPending}
                           data-testid={`button-delete-${barcode.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -180,7 +187,15 @@ export default function BarcodeManager() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono font-medium text-sm">{barcode.barcode}</span>
-                        <Button variant="ghost" size="icon" onClick={() => deleteBarcode.mutate(barcode.id)}>
+                        <Button
+                          aria-label="Delete"
+                          variant="ghost"
+                          size="icon"
+                          onClick={async () => {
+                            if (await confirmDestructive("Delete")) deleteBarcode.mutate(barcode.id);
+                          }}
+                          disabled={deleteBarcode.isPending}
+                        >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

@@ -133,10 +133,17 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
               <ShieldCheck className="h-3.5 w-3.5" />
             </Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onEdit} data-testid={`button-edit-role-${role.id}`}>
+          <Button
+            aria-label="Edit"
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            data-testid={`button-edit-role-${role.id}`}
+          >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
           <Button
+            aria-label="Delete"
             variant="ghost"
             size="icon"
             className="text-destructive"

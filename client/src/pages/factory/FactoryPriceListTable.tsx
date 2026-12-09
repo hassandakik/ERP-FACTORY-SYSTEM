@@ -110,6 +110,7 @@ export function FactoryPriceListTable({
                       data-testid={`input-selling-price-${product.id}`}
                     />
                     <Button
+                      aria-label="Save"
                       size="icon"
                       variant="ghost"
                       onClick={() => handleSave()}
@@ -123,6 +124,7 @@ export function FactoryPriceListTable({
                       )}
                     </Button>
                     <Button
+                      aria-label="Cancel"
                       size="icon"
                       variant="ghost"
                       onClick={() => setEditingCell(null)}
@@ -164,6 +166,7 @@ export function FactoryPriceListTable({
                       data-testid={`input-production-price-${product.id}`}
                     />
                     <Button
+                      aria-label="Save"
                       size="icon"
                       variant="ghost"
                       onClick={() => handleSave()}
@@ -177,6 +180,7 @@ export function FactoryPriceListTable({
                       )}
                     </Button>
                     <Button
+                      aria-label="Cancel"
                       size="icon"
                       variant="ghost"
                       onClick={() => setEditingCell(null)}

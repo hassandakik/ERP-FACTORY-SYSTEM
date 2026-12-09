@@ -121,6 +121,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
           )}
         </Button>
         <Button
+          aria-label="Cancel"
           size="sm"
           variant="ghost"
           onClick={() => {

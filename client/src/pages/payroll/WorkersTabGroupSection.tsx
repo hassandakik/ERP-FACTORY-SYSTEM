@@ -80,6 +80,7 @@ export function WorkersTabGroupSection({
             <ConfirmationDialog
               trigger={
                 <Button
+                  aria-label="Delete"
                   size="icon"
                   variant="ghost"
                   className="text-destructive"

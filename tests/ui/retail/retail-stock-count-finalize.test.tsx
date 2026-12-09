@@ -23,17 +23,44 @@ async function openSession(page: RenderedPage) {
 
 describe("Retail stock count — review and finalize", () => {
   it.each([
-    ["Send to review", "review", {}],
-    ["Recount flagged", "recount", {}],
-    ["Cancel", "cancel", { reason: "Canceled from stock count screen" }],
-  ])("sends %s as the %s transition", async (button, action, body) => {
-    const page = openStockCount({ api: (api) => api.post(`${BASE}/:id/:action`, { session: session() }) });
+    ["Send to review", "review", {}, false],
+    ["Recount flagged", "recount", {}, false],
+    // Cancelling a count is destructive, so it is confirmed first.
+    ["Cancel", "cancel", { reason: "Canceled from stock count screen" }, true],
+  ])("sends %s as the %s transition", async (button, action, body, confirms) => {
+    const page = openStockCount({
+      confirmHost: true,
+      api: (api) => api.post(`${BASE}/:id/:action`, { session: session() }),
+    });
     await openSession(page);
     await page.user.click(screen.getByRole("button", { name: button }));
+    if (confirms) {
+      expect(page.writes()).toEqual([]);
+      await page.user.click(await screen.findByTestId("button-confirm-confirm"));
+    }
     expect(await screen.findByText(`Stock count ${action}`)).toBeInTheDocument();
     expect(page.api.callsTo("POST", `${BASE}/:id/:action`).map((call) => [call.path, call.body])).toEqual([
       [`${BASE}/77/${action}`, body],
     ]);
+  });
+
+  it("disables the transition buttons while one is being sent, so a double click sends once", async () => {
+    let release: () => void = () => {};
+    const page = openStockCount({
+      api: (api) =>
+        api.post(
+          `${BASE}/:id/:action`,
+          () => new Promise((resolve) => (release = () => resolve({ session: session() })))
+        ),
+    });
+    await openSession(page);
+    await page.user.click(screen.getByRole("button", { name: "Send to review" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send to review" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Recount flagged" })).toBeDisabled();
+    await page.user.click(screen.getByRole("button", { name: "Send to review" }));
+    release();
+    expect(await screen.findByText("Stock count review")).toBeInTheDocument();
+    expect(page.api.callsTo("POST", `${BASE}/:id/:action`)).toHaveLength(1);
   });
 
   it("starts counting a draft and reports a failed transition", async () => {

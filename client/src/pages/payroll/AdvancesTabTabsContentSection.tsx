@@ -88,6 +88,7 @@ export function AdvancesTabTabsContentSection({
                     <TableCell className="text-right">
                       {recordChanges.allowed && (
                         <Button
+                          aria-label="Delete"
                           size="icon"
                           variant="ghost"
                           className="text-destructive"

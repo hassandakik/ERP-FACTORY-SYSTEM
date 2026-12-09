@@ -147,6 +147,7 @@ export function FactoryEmployeeAdvancesTabSection({
                         </Button>
                       )}
                       <Button
+                        aria-label="Delete"
                         size="icon"
                         variant="ghost"
                         onClick={() => setDeleteConfirm(adv)}

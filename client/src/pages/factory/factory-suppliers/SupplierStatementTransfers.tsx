@@ -105,12 +105,14 @@ export function SupplierStatementTransfers({
                           <TableCell className="text-right">
                             {canChangeExistingRecords && (
                               <Button
+                                aria-label="Delete"
                                 variant="ghost"
                                 size="icon"
                                 className="text-destructive"
                                 onClick={() =>
                                   wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), "Delete FX Transfer")
                                 }
+                                disabled={deleteFxTransferMutation.isPending}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>

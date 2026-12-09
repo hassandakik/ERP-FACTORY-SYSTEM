@@ -99,6 +99,7 @@ export function ReplacePrepaidContainerDialog({
                       confirmDifferentAmount: amountsDiffer ? true : undefined,
                     });
                   }}
+                  disabled={replacePrepaidMutation.isPending}
                 >
                   <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 w-36 shrink-0">
                     {r.containerNumber}

@@ -125,7 +125,12 @@ export function BaleProductsCategoryManager({
                         >
                           Save
                         </Button>
-                        <Button size="icon" variant="ghost" onClick={() => setEditingCategory(null)}>
+                        <Button
+                          aria-label="Cancel"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => setEditingCategory(null)}
+                        >
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
@@ -157,6 +162,7 @@ export function BaleProductsCategoryManager({
                         {canChangeExistingRecords && (
                           <div className="flex items-center gap-1 shrink-0">
                             <Button
+                              aria-label="Edit"
                               size="icon"
                               variant="ghost"
                               onClick={() => setEditingCategory({ id: cat.id, name: cat.name })}
@@ -165,9 +171,11 @@ export function BaleProductsCategoryManager({
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button
+                              aria-label="Delete"
                               size="icon"
                               variant="ghost"
                               onClick={() => setPendingDelete(() => () => deleteCategoryMutation.mutate(cat.id))}
+                              disabled={deleteCategoryMutation.isPending}
                               data-testid={`button-delete-category-${cat.id}`}
                             >
                               <Trash2 className="h-4 w-4" />

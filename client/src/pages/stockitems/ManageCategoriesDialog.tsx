@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Check, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { StockCategory } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -112,7 +113,9 @@ export function ManageCategoriesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => deleteCategoryMutation.mutate(category.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Delete")) deleteCategoryMutation.mutate(category.id);
+                    }}
                     disabled={deleteCategoryMutation.isPending}
                     aria-label="Delete"
                     data-testid={`button-delete-category-${category.id}`}

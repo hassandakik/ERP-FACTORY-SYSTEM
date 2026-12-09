@@ -180,6 +180,7 @@ export function SpOffloadLandedCharges({
           {/* Remove */}
           <div className="col-span-1 flex items-end justify-end pb-0.5">
             <Button
+              aria-label="Remove"
               type="button"
               variant="ghost"
               size="icon"

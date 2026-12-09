@@ -134,6 +134,7 @@ export function StockItemDetailsDialogViewTabsContent({
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
+                      aria-label="Edit"
                       size="sm"
                       variant="ghost"
                       onClick={() => handleEditTransaction(transaction)}
@@ -142,6 +143,7 @@ export function StockItemDetailsDialogViewTabsContent({
                       <Edit className="h-4 w-4" />
                     </Button>
                     <Button
+                      aria-label="Open voucher"
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/vouchers/${transaction.voucherId}`)}

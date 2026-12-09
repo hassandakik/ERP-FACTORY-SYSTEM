@@ -211,7 +211,13 @@ export function ChatCardSection({
                   <p className="text-sm font-medium truncate">{pendingFile.file.name}</p>
                   <p className="text-xs text-muted-foreground">{formatFileSize(pendingFile.file.size)}</p>
                 </div>
-                <Button size="icon" variant="ghost" onClick={removePendingFile} data-testid="button-remove-file">
+                <Button
+                  aria-label="Remove"
+                  size="icon"
+                  variant="ghost"
+                  onClick={removePendingFile}
+                  data-testid="button-remove-file"
+                >
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -244,6 +250,7 @@ export function ChatCardSection({
                 data-testid="input-chat-message"
               />
               <Button
+                aria-label="Send"
                 size="icon"
                 onClick={handleSend}
                 disabled={(!messageText.trim() && !pendingFile) || isSending}

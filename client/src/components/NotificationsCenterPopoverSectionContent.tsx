@@ -200,6 +200,7 @@ export function NotificationsCenterPopoverSectionContent({
                             e.stopPropagation();
                             markReadMutation.mutate(item.id);
                           }}
+                          disabled={markReadMutation.isPending}
                           className="text-[11px] text-muted-foreground underline hover:text-foreground"
                           data-testid={`button-mark-read-${item.id}`}
                         >

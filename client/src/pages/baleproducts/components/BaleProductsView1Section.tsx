@@ -106,6 +106,7 @@ export function BaleProductsView1Section({
               </Button>
             )}
             <Button
+              aria-label="Clear"
               size="icon"
               variant="ghost"
               onClick={() => setSelectedIds(new Set())}

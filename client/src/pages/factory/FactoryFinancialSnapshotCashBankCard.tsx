@@ -50,6 +50,7 @@ export function FactoryFinancialSnapshotCashBankCard({
           </button>
           {m.canChangeExistingRecords && (
             <Button
+              aria-label="Add"
               size="icon"
               variant="ghost"
               className="shrink-0 mt-0.5"
@@ -88,10 +89,12 @@ export function FactoryFinancialSnapshotCashBankCard({
                   </span>
                   {m.canChangeExistingRecords && (
                     <Button
+                      aria-label="Remove"
                       size="icon"
                       variant="ghost"
                       className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
                       onClick={() => m.removeAccountMutation.mutate({ type: "cashbank", accountId: acct.compositeId })}
+                      disabled={m.removeAccountMutation.isPending}
                       data-testid={`button-remove-cashbank-${acct.id}`}
                     >
                       <X className="h-3 w-3" />

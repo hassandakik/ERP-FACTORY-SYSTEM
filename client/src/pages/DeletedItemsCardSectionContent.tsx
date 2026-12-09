@@ -123,6 +123,7 @@ export function DeletedItemsCardSectionContent({
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button
+                        aria-label="View"
                         variant="ghost"
                         size="icon"
                         onClick={(e) => {

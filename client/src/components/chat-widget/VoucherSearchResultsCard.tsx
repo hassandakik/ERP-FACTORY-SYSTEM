@@ -37,7 +37,7 @@ export function VoucherSearchResultsCard({
             {results.length} Voucher{results.length !== 1 ? "s" : ""} Found
           </span>
         </div>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+        <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
           <X className="h-3 w-3" />
         </Button>
       </div>

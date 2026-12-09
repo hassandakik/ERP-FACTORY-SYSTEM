@@ -126,6 +126,7 @@ export function BaleProductsGroupedTable({
                       <TableCell>
                         {canEditProducts && (
                           <Button
+                            aria-label="Edit"
                             size="icon"
                             variant="ghost"
                             onClick={(e) => {

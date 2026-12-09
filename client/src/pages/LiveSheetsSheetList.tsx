@@ -54,6 +54,7 @@ export function LiveSheetsSheetList({
                 {isAdmin && (
                   <>
                     <Button
+                      aria-label="Edit"
                       size="icon"
                       variant="ghost"
                       onClick={() => openEdit(sheet)}
@@ -62,6 +63,7 @@ export function LiveSheetsSheetList({
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button
+                      aria-label="Delete"
                       size="icon"
                       variant="ghost"
                       onClick={() => setDeleteTarget(sheet)}

@@ -170,6 +170,7 @@ export function BonusDialogBalesTab({
               data-testid={`input-bales-rate-${idx}`}
             />
             <Button
+              aria-label="Remove"
               type="button"
               size="icon"
               variant="ghost"

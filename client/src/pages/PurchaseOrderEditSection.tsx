@@ -174,6 +174,7 @@ export function PurchaseOrderEditSection({
                 </TableCell>
                 <TableCell>
                   <Button
+                    aria-label="Remove"
                     size="icon"
                     variant="ghost"
                     disabled={preserveLinkedIdentity}

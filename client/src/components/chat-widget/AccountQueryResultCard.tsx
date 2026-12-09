@@ -38,7 +38,7 @@ export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQ
           >
             Open
           </Button>
-          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
+          <Button aria-label="Dismiss" variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss}>
             <X className="h-3 w-3" />
           </Button>
         </div>

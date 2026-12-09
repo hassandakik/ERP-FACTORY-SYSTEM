@@ -73,6 +73,7 @@ export function ScheduledContainersTableTableRow({
       <TableCell>
         <div className="flex items-center gap-1">
           <Button
+            aria-label="Save"
             size="icon"
             variant="ghost"
             onClick={() => addMutation.mutate()}
@@ -82,6 +83,7 @@ export function ScheduledContainersTableTableRow({
             <Check className="h-3.5 w-3.5 text-green-600" />
           </Button>
           <Button
+            aria-label="Cancel"
             size="icon"
             variant="ghost"
             onClick={() => {

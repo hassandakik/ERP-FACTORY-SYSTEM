@@ -184,6 +184,11 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Save Changes", ar: "حفظ التغييرات", fr: "Enregistrer les modifications" },
   { en: "Cancel", ar: "إلغاء", fr: "Annuler" },
   { en: "Close", ar: "إغلاق", fr: "Fermer" },
+  // Accessible names of icon-only buttons (aria-label), translated at runtime.
+  { en: "Show password", ar: "إظهار كلمة المرور", fr: "Afficher le mot de passe" },
+  { en: "Hide password", ar: "إخفاء كلمة المرور", fr: "Masquer le mot de passe" },
+  { en: "Helpful", ar: "مفيد", fr: "Utile" },
+  { en: "Not helpful", ar: "غير مفيد", fr: "Pas utile" },
   { en: "Confirm", ar: "تأكيد", fr: "Confirmer" },
   { en: "Continue", ar: "متابعة", fr: "Continuer" },
   { en: "Back", ar: "رجوع", fr: "Retour" },

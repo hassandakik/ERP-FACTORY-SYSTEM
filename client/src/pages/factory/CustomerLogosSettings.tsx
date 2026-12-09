@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, Pencil, Trash2, Image } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 interface CustomerOption {
   id: number;
@@ -236,6 +237,7 @@ export default function CustomerLogosSettings() {
                           {logo.name}
                         </span>
                         <Button
+                          aria-label="Edit"
                           variant="ghost"
                           size="icon"
                           onClick={() => {
@@ -247,10 +249,13 @@ export default function CustomerLogosSettings() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
+                          aria-label="Delete"
                           variant="ghost"
                           size="icon"
                           className="text-destructive"
-                          onClick={() => deleteMutation.mutate(logo.id)}
+                          onClick={async () => {
+                            if (await confirmDestructive("Delete")) deleteMutation.mutate(logo.id);
+                          }}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-logo-${logo.id}`}
                         >

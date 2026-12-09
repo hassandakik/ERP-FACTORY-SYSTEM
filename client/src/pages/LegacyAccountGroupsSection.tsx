@@ -119,6 +119,7 @@ export function LegacyAccountGroupsSection({
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold">{selectedGroup.name}</h2>
                   <Button
+                    aria-label="Edit"
                     variant="ghost"
                     size="icon"
                     onClick={() => {
@@ -186,6 +187,7 @@ export function LegacyAccountGroupsSection({
                             {child.accountType}
                           </Badge>
                           <Button
+                            aria-label="Remove"
                             variant="ghost"
                             size="icon"
                             className="opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0"

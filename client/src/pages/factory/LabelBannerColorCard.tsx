@@ -21,6 +21,7 @@ function BannerEditActions({
   return (
     <>
       <Button
+        aria-label="Save"
         size="icon"
         variant="ghost"
         className="h-7 w-7"
@@ -31,6 +32,7 @@ function BannerEditActions({
         {editMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
       </Button>
       <Button
+        aria-label="Cancel"
         size="icon"
         variant="ghost"
         className="h-7 w-7"
@@ -48,6 +50,7 @@ function BannerViewActions({ c, state }: { c: BannerColor; state: Pick<BannerSta
   return (
     <>
       <Button
+        aria-label="Edit"
         size="icon"
         variant="ghost"
         className="h-7 w-7"
@@ -58,6 +61,7 @@ function BannerViewActions({ c, state }: { c: BannerColor; state: Pick<BannerSta
       </Button>
       {!c.isDefault && (
         <Button
+          aria-label="Delete"
           size="icon"
           variant="ghost"
           className="h-7 w-7 text-destructive"

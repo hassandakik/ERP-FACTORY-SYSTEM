@@ -60,6 +60,22 @@ export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
   });
 }
 
+/**
+ * Asks before a one-click destructive action (delete, remove, cancel, reset).
+ * The title and description are fixed, translated sentences; `confirmText`
+ * names the action ("Delete", "Remove", "Confirm"). Resolves false when no
+ * ConfirmHost is mounted, so the action never runs unconfirmed.
+ */
+export function confirmDestructive(confirmText: string, details?: ConfirmActionOptions["details"]): Promise<boolean> {
+  return confirmAction({
+    title: "Are you sure?",
+    description: "This action cannot be undone.",
+    confirmText,
+    tone: "destructive",
+    details,
+  });
+}
+
 export function promptText(options: PromptTextOptions): Promise<string | null> {
   return new Promise((resolve) => {
     if (!enqueue) {

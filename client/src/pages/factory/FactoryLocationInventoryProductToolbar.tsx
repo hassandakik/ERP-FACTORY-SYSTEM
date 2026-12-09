@@ -139,6 +139,7 @@ export function FactoryLocationInventoryProductToolbar({
           ))}
         </div>
         <Button
+          aria-label="Sort"
           variant="outline"
           size="icon"
           onClick={() => inventory.setProdSortDir((d) => (d === "asc" ? "desc" : "asc"))}

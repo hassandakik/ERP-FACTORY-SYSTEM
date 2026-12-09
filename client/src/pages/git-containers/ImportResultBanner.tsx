@@ -55,6 +55,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
             </Button>
           )}
           <Button
+            aria-label="Close"
             variant="ghost"
             size="icon"
             className="h-8 w-8 text-green-700 hover:bg-green-100"

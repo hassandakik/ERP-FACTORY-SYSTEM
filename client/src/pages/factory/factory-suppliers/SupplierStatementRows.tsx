@@ -237,12 +237,12 @@ export function SupplierStatementRows({
                           </Button>
                         )}
                         {row.onEdit && (
-                          <Button variant="ghost" size="icon" onClick={row.onEdit}>
+                          <Button aria-label="Edit" variant="ghost" size="icon" onClick={row.onEdit}>
                             <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                           </Button>
                         )}
                         {row.onDelete && (
-                          <Button variant="ghost" size="icon" onClick={row.onDelete}>
+                          <Button aria-label="Delete" variant="ghost" size="icon" onClick={row.onDelete}>
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />
                           </Button>
                         )}

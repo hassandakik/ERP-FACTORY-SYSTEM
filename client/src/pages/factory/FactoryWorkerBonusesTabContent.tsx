@@ -71,6 +71,7 @@ export function FactoryWorkerBonusesTabContent({
                       )}
                       {(!b.source || b.source === "worker") && (
                         <Button
+                          aria-label="Delete"
                           size="icon"
                           variant="ghost"
                           onClick={() => setDeleteConfirm(b)}
@@ -124,7 +125,7 @@ export function FactoryWorkerBonusesTabContent({
                     </Button>
                   )}
                   {(!b.source || b.source === "worker") && (
-                    <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
+                    <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   )}

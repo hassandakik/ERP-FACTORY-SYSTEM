@@ -121,6 +121,7 @@ export default function IntercompanyLinks() {
                           <Users className="h-3.5 w-3.5" />
                         </Button>
                         <Button
+                          aria-label="Edit"
                           size="icon"
                           variant="ghost"
                           onClick={() => openEdit(link)}
@@ -129,12 +130,14 @@ export default function IntercompanyLinks() {
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button
+                          aria-label="Delete"
                           size="icon"
                           variant="ghost"
                           onClick={async () => {
                             if (await confirmAction({ title: "Delete this link?", tone: "destructive" }))
                               deleteMutation.mutate(link.id);
                           }}
+                          disabled={deleteMutation.isPending}
                           data-testid={`button-delete-${link.id}`}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-destructive" />

@@ -160,6 +160,7 @@ export function DeductionsView() {
                       <TableCell>
                         {recordChanges.allowed && !d.applied && (
                           <Button
+                            aria-label="Delete"
                             size="icon"
                             variant="ghost"
                             onClick={() => setDeleteTarget(d)}

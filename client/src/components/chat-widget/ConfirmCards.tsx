@@ -44,7 +44,14 @@ export function StockItemConfirmCard({
           <Package className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Create Stock Item?</span>
         </div>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss} disabled={isSubmitting}>
+        <Button
+          aria-label="Dismiss"
+          variant="ghost"
+          size="icon"
+          className="h-5 w-5"
+          onClick={onDismiss}
+          disabled={isSubmitting}
+        >
           <X className="h-3 w-3" />
         </Button>
       </div>
@@ -185,7 +192,14 @@ export function PriceUpdateConfirmCard({
           <Search className="h-4 w-4 text-violet-600 dark:text-violet-400 shrink-0" />
           <span className="text-sm font-semibold text-violet-700 dark:text-violet-400">Update Price List?</span>
         </div>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onDismiss} disabled={isSubmitting}>
+        <Button
+          aria-label="Dismiss"
+          variant="ghost"
+          size="icon"
+          className="h-5 w-5"
+          onClick={onDismiss}
+          disabled={isSubmitting}
+        >
           <X className="h-3 w-3" />
         </Button>
       </div>

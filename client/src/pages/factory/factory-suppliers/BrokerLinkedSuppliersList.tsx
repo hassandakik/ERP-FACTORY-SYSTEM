@@ -168,6 +168,7 @@ export function BrokerLinkedSuppliersList({
                     </Button>
                   )}
                   <Button
+                    aria-label="Statement"
                     variant="ghost"
                     size="icon"
                     onClick={() => openChildStatement(child.id)}

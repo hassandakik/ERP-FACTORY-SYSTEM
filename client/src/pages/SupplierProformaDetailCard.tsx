@@ -165,13 +165,20 @@ export function SupplierProformaDetailCard({
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button
+                              aria-label="Save"
                               size="icon"
                               variant="ghost"
                               onClick={() => updateLineMutation.mutate({ id: line.id, data: editLineData })}
+                              disabled={updateLineMutation.isPending}
                             >
                               <Save className="h-3 w-3" />
                             </Button>
-                            <Button size="icon" variant="ghost" onClick={() => setEditingLineId(null)}>
+                            <Button
+                              aria-label="Cancel"
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setEditingLineId(null)}
+                            >
                               <X className="h-3 w-3" />
                             </Button>
                           </div>
@@ -192,6 +199,7 @@ export function SupplierProformaDetailCard({
                           {recordChanges.allowed && (
                             <div className="flex items-center justify-end gap-1">
                               <Button
+                                aria-label="Edit"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => startEdit(line)}
@@ -200,9 +208,11 @@ export function SupplierProformaDetailCard({
                                 <Pencil className="h-3 w-3" />
                               </Button>
                               <Button
+                                aria-label="Delete"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setPendingDelete(() => () => deleteLineMutation.mutate(line.id))}
+                                disabled={deleteLineMutation.isPending}
                                 data-testid={`button-delete-line-${line.id}`}
                               >
                                 <Trash2 className="h-3 w-3" />

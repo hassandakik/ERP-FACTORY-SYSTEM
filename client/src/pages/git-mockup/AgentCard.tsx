@@ -198,6 +198,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
             <div className="flex justify-end px-3 py-1 border-b">
               <button
                 onClick={() => setAllPrepaidMutation.mutate([])}
+                disabled={setAllPrepaidMutation.isPending}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-sm border border-muted text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors"
                 data-testid={`button-reset-prepaid-transit-${agentName}`}
               >

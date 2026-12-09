@@ -13,6 +13,7 @@ import type { Location, PosDraftSummary, PosStockPrintRow } from "./posTypes";
 import { PrintInvoiceDialog } from "./PrintInvoiceDialog";
 import { LocationStockReportDialog } from "./LocationStockReportDialog";
 import { activationProps } from "@/lib/keyboardActivation";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -259,6 +260,7 @@ function DraftListItem({
       </div>
       <div className="flex items-center gap-1">
         <Button
+          aria-label="Open"
           variant="ghost"
           size="icon"
           onClick={() => handleLoadDraft(draft.id)}
@@ -268,9 +270,12 @@ function DraftListItem({
         </Button>
         {allowDraftMutations && (
           <Button
+            aria-label="Delete"
             variant="ghost"
             size="icon"
-            onClick={() => deleteDraftMutation.mutate(draft.id)}
+            onClick={async () => {
+              if (await confirmDestructive("Delete")) deleteDraftMutation.mutate(draft.id);
+            }}
             disabled={deleteDraftMutation.isPending}
             data-testid={`button-delete-draft-${draft.id}`}
           >

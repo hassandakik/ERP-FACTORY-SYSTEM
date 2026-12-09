@@ -64,6 +64,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
             <TableRow key={line.clientId}>
               <TableCell>
                 <Button
+                  aria-label="Details"
                   type="button"
                   variant="ghost"
                   size="icon"
@@ -135,6 +136,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               </TableCell>
               <TableCell>
                 <Button
+                  aria-label="Remove"
                   type="button"
                   variant="ghost"
                   size="icon"

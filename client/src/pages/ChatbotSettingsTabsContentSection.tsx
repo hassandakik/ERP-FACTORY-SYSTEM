@@ -8,6 +8,7 @@ import { Bot, Loader2, MessageCircle, Trash2, Users } from "lucide-react";
 import { format } from "date-fns";
 import { useChatbotSettingsState, type MySession } from "./useChatbotSettingsState";
 import { EmptyState } from "@/components/ui/page-state";
+import { confirmDestructive } from "@/components/ConfirmHost";
 export { ChatbotSettingsAppliedPatches } from "./ChatbotSettingsAppliedPatches";
 
 export function ChatbotSettingsTabsContentSection({
@@ -132,7 +133,9 @@ export function ChatbotSettingsTabsContentSection({
                           size="icon"
                           variant="ghost"
                           className="h-8 w-8 mt-1.5 mr-1 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 text-destructive"
-                          onClick={() => deleteSessionMutation.mutate(sid)}
+                          onClick={async () => {
+                            if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(sid);
+                          }}
                           disabled={deleteSessionMutation.isPending}
                           title="Delete conversation"
                           data-testid={`button-delete-session-${sid}`}
@@ -158,7 +161,9 @@ export function ChatbotSettingsTabsContentSection({
                   size="sm"
                   variant="outline"
                   className="text-destructive border-destructive/40 hover:bg-destructive/10"
-                  onClick={() => deleteSessionMutation.mutate(selectedSession)}
+                  onClick={async () => {
+                    if (await confirmDestructive("Delete")) deleteSessionMutation.mutate(selectedSession);
+                  }}
                   disabled={deleteSessionMutation.isPending}
                   data-testid="button-delete-selected-session"
                 >

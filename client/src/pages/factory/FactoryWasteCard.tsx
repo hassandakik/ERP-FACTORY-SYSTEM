@@ -62,6 +62,7 @@ export function FactoryWasteCard({
                     <TableCell>
                       {recordChanges.allowed && (
                         <Button
+                          aria-label="Delete"
                           size="icon"
                           variant="ghost"
                           onClick={() => setPendingDeleteId(entry.id)}

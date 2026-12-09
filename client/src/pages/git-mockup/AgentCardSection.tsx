@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { fmt } from "./helpers";
 import { useAgentCardState } from "./useAgentCardState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function AgentCardSection({
   adjustments,
@@ -62,7 +63,9 @@ export function AgentCardSection({
                 {a.type === "debit" ? "Dr" : "Cr"}
               </Badge>
               <button
-                onClick={() => deleteAdjMutation.mutate(a.id)}
+                onClick={async () => {
+                  if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
+                }}
                 disabled={deleteAdjMutation.isPending}
                 className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-40"
                 title="Remove"

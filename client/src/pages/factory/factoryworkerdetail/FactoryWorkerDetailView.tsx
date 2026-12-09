@@ -39,6 +39,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
     return (
       <div className="space-y-4">
         <Button
+          aria-label="Back"
           variant="ghost"
           size="icon"
           onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
@@ -60,6 +61,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
   return (
     <div className="space-y-4">
       <Button
+        aria-label="Back"
         variant="ghost"
         size="icon"
         onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
