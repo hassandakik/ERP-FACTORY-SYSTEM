@@ -64,7 +64,7 @@ export function FactorySupplierReturnsContent({
                 <div className="text-muted-foreground">{first?.name}</div>
               </td>
               <td className="p-2 font-mono">{row.quantity}</td>
-              <td className="p-2 min-w-80 space-y-2">
+              <td className="p-2 sm:min-w-80 space-y-2">
                 {entry.lines.map(({ allocation, candidate }, index) => (
                   <div key={index} className="rounded border p-2 space-y-1">
                     <div className="flex flex-wrap gap-1 items-center">

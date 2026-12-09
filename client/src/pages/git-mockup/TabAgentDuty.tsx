@@ -175,7 +175,7 @@ export function TabAgentDuty() {
         {[1, 2, 3].map((i) => (
           <div key={i} className="rounded-md border overflow-hidden">
             <Skeleton className="h-9 w-full rounded-none" />
-            <div className="grid grid-cols-4 divide-x border-b">
+            <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x border-b">
               {[1, 2, 3, 4].map((j) => (
                 <div key={j} className="px-2 py-3 space-y-1.5">
                   <Skeleton className="h-2.5 w-20 mx-auto" />
