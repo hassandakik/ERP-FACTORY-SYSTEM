@@ -61,7 +61,7 @@ async function renderAgentCardImage(
       </table>
       ${sections.transitHtml}
       <div style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:5px 12px;font-size:10px;color:#9ca3af;text-align:right;">
-        HMD International Group &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${new Date().toLocaleString("en-GB")}
+        Dakzo Systems &nbsp;·&nbsp; ERP System &nbsp;·&nbsp; ${new Date().toLocaleString("en-GB")}
       </div>`;
 
   document.body.appendChild(capture);

@@ -55,7 +55,7 @@ export async function generateExcel(
   const lr1 = sheet1.addRow([]);
   lr1.height = 90;
   if (xlLogoId2 !== null) sheet1.addImage(xlLogoId2, { tl: { col: 1.5, row: 0 }, ext: { width: 300, height: 90 } });
-  const rn1 = sheet1.addRow(["HMD INTERNATIONAL GROUP"]);
+  const rn1 = sheet1.addRow(["DAKZO SYSTEMS"]);
   rn1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
   rn1.getCell(1).alignment = { horizontal: "center" };
   const rn1Title = sheet1.addRow(["Supplier Usage Report"]);

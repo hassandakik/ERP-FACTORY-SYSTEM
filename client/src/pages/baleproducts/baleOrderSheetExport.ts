@@ -46,7 +46,7 @@ export async function downloadPricedBaleOrderSheet(
   const C_TOTAL_LABEL = "FF00205B";
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "HMD International Group";
+  wb.creator = "Dakzo Systems";
   const ws = wb.addWorksheet("Make Your Order");
 
   ws.columns = [
@@ -83,7 +83,7 @@ export async function downloadPricedBaleOrderSheet(
     return r;
   };
 
-  addHeaderRow("HMD International Group", 24, { bold: true, size: 16, color: { argb: C_NAVY } });
+  addHeaderRow("Dakzo Systems", 24, { bold: true, size: 16, color: { argb: C_NAVY } });
   addHeaderRow(`Make Your Order – ${priceHeader}`, 20, { bold: true, size: 12, color: { argb: C_ACCENT } });
   addHeaderRow(`Enter quantities in the "Bales" column`, 16, { size: 10, color: { argb: C_MUTED } });
   addHeaderRow(`Generated: ${today}`, 16, { size: 10, color: { argb: C_MUTED } });

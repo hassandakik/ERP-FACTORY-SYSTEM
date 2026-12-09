@@ -99,7 +99,7 @@ function buildApplicationMenu({
               type: 'info',
               title: 'About ERP Warehouse',
               message: 'ERP Warehouse',
-              detail: `Version: ${app.getVersion()}\nHMD International Group\nhttps://www.hmdinternationalgroup.com`,
+              detail: `Version: ${app.getVersion()}\nDakzo Systems\nhttps://www.hmdinternationalgroup.com`,
               icon: ICON_PATH,
             });
           },

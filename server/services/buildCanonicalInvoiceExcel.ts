@@ -43,7 +43,7 @@ export async function buildCanonicalInvoiceExcel(
   const logoRow = sheet.addRow([]);
   logoRow.height = 20;
 
-  const companyRow = sheet.addRow(["HMD INTERNATIONAL GROUP"]);
+  const companyRow = sheet.addRow(["DAKZO SYSTEMS"]);
   companyRow.height = 26;
   companyRow.getCell(1).font = { bold: true, size: 16, color: { argb: DARK_BLUE } };
   companyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
