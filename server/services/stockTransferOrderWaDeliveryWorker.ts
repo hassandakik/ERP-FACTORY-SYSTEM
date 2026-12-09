@@ -7,6 +7,7 @@
  * ambiguous HTTP result, status='uncertain' and NEVER auto-retry.
  */
 import { pool } from "../db";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "../edge/edgeRuntimePolicy.mjs";
 import { runWithDatabaseMaintenanceScope } from "./security/databaseScopeRuntimeContext";
@@ -244,7 +245,9 @@ export function queueStockTransferOrderWaDeliveries(batchId:number):void{
 // prettier-ignore
 export function startStockTransferOrderWaDeliveryWorker():void{
   if(timer || !stockTransferOrderWaDeliveryEnabled())return;
-  timer=setInterval(()=>{void sweepStockTransferOrderWaDeliveries();},INTERVAL_MS);
+  // One instance sweeps at a time (audit 4.8); the per-row claims stay.
+  const tick=clusterSingletonTick("stoWaDeliverySweep",sweepStockTransferOrderWaDeliveries);
+  timer=setInterval(()=>{void tick();},INTERVAL_MS);
   timer.unref();
   void sweepStockTransferOrderWaDeliveries();
   logger.info("[STO WA] Approved no-cost Excel delivery worker started");

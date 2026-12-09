@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../db";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import { AUDIT_LOG_MAINTENANCE_SETTING, AUDIT_LOG_RETENTION_MODE } from "./audit/auditLogRetentionPolicy";
 
@@ -81,6 +82,8 @@ export function installRemoteSupportAuditRetention(): void {
   initialTimer = setTimeout(() => void runSweep(), 60_000);
   (initialTimer as unknown as { unref?: () => void }).unref?.();
 
-  timer = setInterval(() => void runSweep(), SWEEP_INTERVAL_MS);
+  // One instance sweeps at a time (audit 4.8).
+  const tick = clusterSingletonTick("remoteSupportAuditRetention", runSweep);
+  timer = setInterval(() => void tick(), SWEEP_INTERVAL_MS);
   (timer as unknown as { unref?: () => void }).unref?.();
 }

@@ -260,6 +260,10 @@
     {
       "id": "0065_fx_rate_quotes_view",
       "checksum": "c653567d92f0ca5278ac9dc33e4b18ca04006acb610c92a00416a043144b7e33"
+    },
+    {
+      "id": "0066_multi_instance_coordination",
+      "checksum": "4dd21bb537a67fc89bd00f668ff431e037363abdb8e706d1a9f1a601b32cc766"
     }
   ]
 }

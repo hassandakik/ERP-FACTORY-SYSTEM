@@ -7,6 +7,7 @@
  * row locks and one terminal batch status, not process-local memory.
  */
 import { pool } from "../db";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import { readFactoryEdgeConfiguration, shouldStartEdgeBackgroundJobs } from "../edge/edgeRuntimePolicy.mjs";
 import { runWithDatabaseMaintenanceScope } from "./security/databaseScopeRuntimeContext";
@@ -104,8 +105,10 @@ export async function sweepStockTransferOrderWaDecisions(): Promise<number> {
 
 export function startStockTransferOrderWaApprovalWorker(): void {
   if (timer || !stockTransferOrderWaExecutionEnabled()) return;
+  // One instance sweeps at a time (audit 4.8); the batch execution keeps its own row locks.
+  const tick = clusterSingletonTick("stoWaDecisionSweep", sweepStockTransferOrderWaDecisions);
   timer = setInterval(() => {
-    void sweepStockTransferOrderWaDecisions();
+    void tick();
   }, SWEEP_INTERVAL_MS);
   timer.unref();
   void sweepStockTransferOrderWaDecisions();
