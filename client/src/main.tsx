@@ -14,6 +14,7 @@ import "./styles/mobile/factory-mobile-touch-targets.css";
 import "./styles/mobile/mobile-touch-targets.css";
 import "./styles/voucher-narration-cleanup.css";
 import { installClientObservability } from "./lib/clientObservability";
+import { installWebVitals } from "./lib/webVitals";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
 import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
 import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
@@ -262,6 +263,7 @@ if ("serviceWorker" in navigator) {
 }
 
 installClientObservability();
+installWebVitals();
 
 createRoot(document.getElementById("root")!).render(
   <ObservabilityErrorBoundary>
