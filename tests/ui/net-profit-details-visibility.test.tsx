@@ -9,7 +9,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ company: {} as Record<string, unknown>, reportOptions: vi.fn() }));
+const state = vi.hoisted(() => ({
+  company: {} as Record<string, unknown>,
+  reportOptions: vi.fn(),
+  fromDate: undefined as string | undefined,
+  toDate: undefined as string | undefined,
+}));
 
 vi.mock("@/pages/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
@@ -29,7 +34,7 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
       downloadExcel: () => {},
       error: null,
       formatAmount: (value: number) => String(value),
-      fromDate: undefined,
+      fromDate: state.fromDate,
       fxHistorySide: null,
       isFiltered: false,
       isLoading: false,
@@ -41,7 +46,7 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
       selectedCompany: state.company,
       sendWhatsApp: () => {},
       setFxHistorySide: () => {},
-      toDate: undefined,
+      toDate: state.toDate,
     };
   },
 }));
@@ -56,11 +61,21 @@ vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => nul
 
 import NetProfitDetails from "@/pages/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
+import * as currencyContext from "@/contexts/CurrencyContext";
 
 // A spy on the real context module (no vi.mock) supplies the selected company.
 vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
 
-afterEach(() => cleanup());
+vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
+  () => ({ formatAmount: (value: number) => String(value) }) as never
+);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  state.fromDate = undefined;
+  state.toDate = undefined;
+});
 
 function show(company: Record<string, unknown>, me: Record<string, unknown>) {
   state.company = company;
@@ -114,6 +129,42 @@ describe("Net Position details visibility", () => {
     );
   });
 
+  it("shows today’s Sales Report profit separately from the current balance for any ERP company", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0));
+    const fetch = vi.fn().mockResolvedValue(
+      Response.json({
+        totals: { totalSales: 16910, totalCost: 14933.68, costProfit: 1976.32 },
+      })
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+      const sales = await screen.findByTestId("erp-net-position-sales-profit");
+      expect(sales).toHaveTextContent("1976.32");
+      expect(sales).toHaveTextContent("not the Net Position balance");
+      const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+      expect(url.pathname).toBe("/api/sales-report/summary");
+      expect(url.searchParams.get("startDate")).toBe("2026-12-09");
+      expect(url.searchParams.get("endDate")).toBe("2026-12-09");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads the selected period for another ERP company, including zero profit", async () => {
+    state.fromDate = "2026-12-01";
+    state.toDate = "2026-12-08";
+    const fetch = vi.fn().mockResolvedValue(Response.json({ totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }));
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const sales = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
+    const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+    expect(url.searchParams.get("startDate")).toBe("2026-12-01");
+    expect(url.searchParams.get("endDate")).toBe("2026-12-08");
+  });
+
   it("shows Partner Capital / Equity only for a supplier-partner company", () => {
     show({ id: 1, role: "Admin", companyType: "supplier_partner" }, { role: "Admin" });
     expect(equity()).not.toBeNull();
@@ -122,6 +173,7 @@ describe("Net Position details visibility", () => {
     for (const companyType of ["erp", "factory", undefined]) {
       show({ id: 1, role: "Admin", companyType }, { role: "Admin" });
       expect(equity(), String(companyType)).toBeNull();
+      if (companyType !== "erp") expect(screen.queryByTestId("erp-net-position-sales-profit")).toBeNull();
       cleanup();
     }
   });
