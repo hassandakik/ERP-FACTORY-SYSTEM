@@ -11,6 +11,7 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { users } from "../../shared/schema";
 import { storage } from "../storage";
+import { clientAddress } from "../security/clientAddress";
 import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
 
@@ -148,8 +149,7 @@ export function registerPasskeyRoutes(app: Express) {
         req.session.username = cred.username;
         req.session.csrfToken = randomBytes(32).toString("hex");
         req.session.companyRevision = randomUUID();
-        req.session.ip =
-          (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || null;
+        req.session.ip = clientAddress(req);
         req.session.userAgent = req.headers["user-agent"] || null;
         req.session.loginAt = new Date().toISOString();
 

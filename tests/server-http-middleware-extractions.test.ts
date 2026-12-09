@@ -34,7 +34,7 @@ describe("capacitorCors", () => {
     expect(res.headers["access-control-allow-methods"]).toContain("DELETE");
   });
 
-  it.each(["capacitor://localhost", "ionic://localhost", "https://localhost", "http://localhost"])(
+  it.each(["capacitor://localhost", "ionic://localhost", "https://localhost"])(
     "allows every header a preflight from %s asks for",
     async (origin) => {
       const asked = "content-type,x-client-date,x-csrf-token,x-request-id,x-idempotency-key";
@@ -88,6 +88,30 @@ describe("capacitorCors", () => {
     expect(res.headers["access-control-allow-credentials"]).toBeUndefined();
     expect(res.headers["access-control-allow-headers"]).toBeUndefined();
     expect(res.status).not.toBe(204);
+  });
+
+  it("trusts http://localhost only when NODE_ENV is development", async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    const preflight = () =>
+      request(buildApp())
+        .options("/api/ping")
+        .set("Origin", "http://localhost")
+        .set("Access-Control-Request-Method", "POST");
+    try {
+      for (const nodeEnv of ["production", "test"]) {
+        process.env.NODE_ENV = nodeEnv;
+        const refused = await preflight();
+        expect(refused.headers["access-control-allow-origin"], nodeEnv).toBeUndefined();
+        expect(refused.headers["access-control-allow-credentials"], nodeEnv).toBeUndefined();
+      }
+      process.env.NODE_ENV = "development";
+      const allowed = await preflight();
+      expect(allowed.status).toBe(204);
+      expect(allowed.headers["access-control-allow-origin"]).toBe("http://localhost");
+      expect(allowed.headers["access-control-allow-credentials"]).toBe("true");
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
   });
 
   it("passes through requests from non-Capacitor origins without CORS headers", async () => {

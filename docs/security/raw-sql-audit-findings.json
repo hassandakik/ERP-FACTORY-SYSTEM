@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8142,
+    "scannedFiles": 8147,
     "perRoot": {
       "server": 4351,
-      "shared": 289,
-      "scripts": 321,
+      "shared": 290,
+      "scripts": 322,
       "migrations": 158,
-      "tests": 3020
+      "tests": 3023
     },
     "totalSites": 1470,
     "byCategory": {
@@ -10724,7 +10724,7 @@
       "findingId": "RSQL-0475",
       "id": "9d5825fce217b99c0655",
       "path": "server/routes/supplier-profit-check/proforma.ts",
-      "line": 182,
+      "line": 183,
       "category": "query-text",
       "sink": "client.query",
       "context": "insertLines",
@@ -28030,7 +28030,7 @@
       "findingId": "RSQL-1278",
       "id": "241196ce9da02872cd0f",
       "path": "tests/login-rate-limit-configuration.test.ts",
-      "line": 75,
+      "line": 92,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -31039,7 +31039,7 @@
       "findingId": "RSQL-1422",
       "id": "d030a42dcef593b6ffba",
       "path": "tests/setup.ts",
-      "line": 201,
+      "line": 204,
       "category": "query-text",
       "sink": "pool.query",
       "context": "clearRestrictingReferences",
@@ -31073,7 +31073,7 @@
       "findingId": "RSQL-1423",
       "id": "022139a3d7b54509a9c2",
       "path": "tests/setup.ts",
-      "line": 546,
+      "line": 549,
       "category": "query-text",
       "sink": "pool.query",
       "context": "cleanupTestData",

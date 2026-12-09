@@ -2,7 +2,7 @@ import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
+import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
 import { getFactoryCompanyId, getErpCompanyId } from "./helpers";
@@ -78,6 +78,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   app.post(
     "/api/payroll/workers/:id/deductions",
     requireAuth,
+    requireNonPOS,
     validateRequest(createDeductionInput),
     async (req: Request, res: Response) => {
       try {
@@ -110,6 +111,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   app.delete(
     "/api/payroll/workers/:workerId/deductions/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(deleteDeductionInput),
     async (req: Request, res: Response) => {
       try {

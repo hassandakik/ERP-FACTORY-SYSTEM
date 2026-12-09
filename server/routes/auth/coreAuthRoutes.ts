@@ -13,6 +13,9 @@ import { storage } from "../../storage";
 import { companies, loginHistory } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { logAudit, verifyPassword } from "../_helpers";
+import { verifyLoginPassword } from "../helpers/passwordHelpers";
+import { clientAddress, clientAddressRateLimitKey } from "../../security/clientAddress";
+import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
 import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
 
@@ -49,8 +52,9 @@ const loginRateLimiter = rateLimit({
   max: LOGIN_RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) =>
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown",
+  // The address Express resolves under `trust proxy`, not the client-written
+  // left-most X-Forwarded-For entry, which let a client choose its own bucket.
+  keyGenerator: clientAddressRateLimitKey,
   handler: (_req, res) => res.status(429).json({ message: "Too many login attempts. Please try again later." }),
 });
 
@@ -69,19 +73,31 @@ export function registerCoreAuthRoutes(app: Express) {
       const { username, password } = req.body;
       if (!username || !password) return res.status(400).json({ message: "Username and password are required" });
 
-      const user = await storage.getUserByUsername(username);
-      if (!user) return res.status(401).json({ message: "Invalid credentials" });
+      if (loginFailureLockout.remainingLockMs(username) > 0) {
+        return res.status(429).json({
+          message: "Too many failed sign-in attempts for this account. Please try again later.",
+          code: "LOGIN_ACCOUNT_LOCKED",
+        });
+      }
 
-      const { valid: passwordValid } = await verifyPassword(password, user.password);
+      const user = await storage.getUserByUsername(username);
+      // An unknown username is compared against a dummy hash so it costs as
+      // much as a wrong password and the timing does not reveal real accounts.
+      const passwordValid = await verifyLoginPassword(password, user?.password);
       // The expiry window is re-checked on every attempt so a long-lived
       // server stops honoring the emergency password the moment it lapses.
       const usedMasterPassword =
+        !!user &&
         !passwordValid &&
         isMasterPasswordWindowActive() &&
         !!MASTER_PASSWORD_HASH &&
         (await bcrypt.compare(password, await MASTER_PASSWORD_HASH));
 
-      if (!passwordValid && !usedMasterPassword) return res.status(401).json({ message: "Invalid credentials" });
+      if (!user || (!passwordValid && !usedMasterPassword)) {
+        loginFailureLockout.recordFailure(username);
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      loginFailureLockout.recordSuccess(username);
 
       if (usedMasterPassword) {
         logger.warn(
@@ -91,8 +107,7 @@ export function registerCoreAuthRoutes(app: Express) {
             ts: new Date().toISOString(),
           })
         );
-        const clientIpMaster =
-          (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+        const clientIpMaster = clientAddress(req);
         logAudit({
           userId: user.id,
           username: user.username,
@@ -130,8 +145,7 @@ export function registerCoreAuthRoutes(app: Express) {
 
       req.session.userId = user.id;
       req.session.username = user.username;
-      const clientIpForSession =
-        (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || null;
+      const clientIpForSession = clientAddress(req);
       const userAgentForSession = req.headers["user-agent"] || null;
       req.session.ip = clientIpForSession;
       req.session.userAgent = userAgentForSession;
@@ -154,8 +168,7 @@ export function registerCoreAuthRoutes(app: Express) {
         req.session.currentCompanyName = firstCompanyName;
       }
 
-      const clientIp =
-        (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+      const clientIp = clientAddress(req);
       const userAgentStr = req.headers["user-agent"] || "unknown";
       const loginCompanyId = firstCompanyId;
       const loginCompanyName = firstCompanyName;

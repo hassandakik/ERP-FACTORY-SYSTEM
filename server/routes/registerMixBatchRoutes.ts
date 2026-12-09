@@ -4,7 +4,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { db } from "../db";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { createMixBatch, mixBatchSourceKinds } from "./mixBatchCreation";
@@ -57,7 +57,7 @@ export function registerMixBatchRoutes(app: Express) {
     }
   });
 
-  app.post("/api/mix-batches", requireAuth, validateRequest(createMixBatchInput), async (req, res) => {
+  app.post("/api/mix-batches", requireAuth, requireNonPOS, validateRequest(createMixBatchInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       const userId = req.session.userId;

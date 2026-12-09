@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { pool } from "../db";
-import { requireAuth } from "../auth";
+import { requireAuth, requireRole } from "../auth";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -80,41 +80,53 @@ export function registerBusinessAlertRoutes(app: Express) {
   });
 
   // POST /api/business-alerts/:id/dismiss
-  app.post("/api/business-alerts/:id/dismiss", requireAuth, validateRequest(alertActionInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const userId = req.session.userId!;
-      const id = parseInt(req.params.id);
-      await pool.query(
-        `UPDATE business_alerts
+  app.post(
+    "/api/business-alerts/:id/dismiss",
+    requireAuth,
+    requireRole("Admin", "Owner", "Manager"),
+    validateRequest(alertActionInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const userId = req.session.userId!;
+        const id = parseInt(req.params.id);
+        await pool.query(
+          `UPDATE business_alerts
          SET status = 'dismissed', dismissed_by = $1
          WHERE id = $2 AND company_id = $3`,
-        [userId, id, companyId]
-      );
-      res.json({ ok: true });
-    } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+          [userId, id, companyId]
+        );
+        res.json({ ok: true });
+      } catch (e: unknown) {
+        res.status(500).json({ message: getErrorMessage(e) });
+      }
     }
-  });
+  );
 
   // POST /api/business-alerts/:id/resolve
-  app.post("/api/business-alerts/:id/resolve", requireAuth, validateRequest(alertActionInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const id = parseInt(req.params.id);
-      await pool.query(
-        `UPDATE business_alerts
+  app.post(
+    "/api/business-alerts/:id/resolve",
+    requireAuth,
+    requireRole("Admin", "Owner", "Manager"),
+    validateRequest(alertActionInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const id = parseInt(req.params.id);
+        await pool.query(
+          `UPDATE business_alerts
          SET status = 'resolved', resolved_at = NOW()
          WHERE id = $1 AND company_id = $2`,
-        [id, companyId]
-      );
-      res.json({ ok: true });
-    } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+          [id, companyId]
+        );
+        res.json({ ok: true });
+      } catch (e: unknown) {
+        res.status(500).json({ message: getErrorMessage(e) });
+      }
     }
-  });
+  );
 
   // POST /api/business-alerts/:id/reopen
   app.post("/api/business-alerts/:id/reopen", requireAuth, validateRequest(alertActionInput), async (req, res) => {

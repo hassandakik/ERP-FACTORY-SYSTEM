@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import type Decimal from "decimal.js";
 import { signedOpeningBalance, toMoney } from "../lib/money";
@@ -143,6 +143,7 @@ export function registerDashboardCashAccountRoutes(app: Express) {
   app.post(
     "/api/dashboard-cash-accounts",
     requireAuth,
+    requireNonPOS,
     validateRequest(addDashboardCashAccountInput),
     async (req, res) => {
       try {

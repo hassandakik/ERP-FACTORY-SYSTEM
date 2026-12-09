@@ -10,6 +10,7 @@ import { z } from "zod";
 import { logger } from "../../lib/logger";
 import { SESSION_COOKIE_NAME } from "../../services/security/sessionCookiePolicy";
 import { storage } from "../../storage";
+import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 import {
   advanceCurrentSessionAfterPasswordChange,
   replacePasswordAndRevokeSessions,
@@ -104,8 +105,8 @@ export function registerCoreAuthSessionRoutes(app: Express) {
         const { currentPassword, newPassword, confirmPassword } = req.body;
         if (!currentPassword || !newPassword || !confirmPassword)
           return res.status(400).json({ message: "All password fields are required." });
-        if (newPassword.trim().length < 6)
-          return res.status(400).json({ message: "New password must be at least 6 characters." });
+        if (isPasswordTooShort(newPassword))
+          return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
         if (newPassword !== confirmPassword)
           return res.status(400).json({ message: "New password and confirmation do not match." });
 

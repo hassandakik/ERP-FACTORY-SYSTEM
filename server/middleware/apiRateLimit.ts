@@ -1,6 +1,8 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
 
+import { clientAddressRateLimitKey } from "../security/clientAddress";
+
 /**
  * Global API rate limiter — the baseline flood/abuse guard for every /api/*
  * route. Narrower limiters (login, privileged mutations) still apply on top.
@@ -32,18 +34,13 @@ const ANON_MAX = readPositiveInt(process.env.API_RATE_LIMIT_ANON_MAX, 120);
 
 function clientKey(req: Request): string {
   const sessionUserId = req.session?.userId;
-  if (
-    sessionUserId !== undefined &&
-    sessionUserId !== null &&
-    String(sessionUserId) !== ""
-  ) {
+  if (sessionUserId !== undefined && sessionUserId !== null && String(sessionUserId) !== "") {
     return `user:${String(sessionUserId)}`;
   }
-  // Same client-IP derivation as the login limiter: left-most X-Forwarded-For
-  // entry (Render/Replit terminate TLS in front of us) else the socket.
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = typeof forwarded === "string" ? forwarded.split(",")[0]?.trim() : undefined;
-  return `ip:${first || req.socket.remoteAddress || "unknown"}`;
+  // Same client address as the login limiter: req.ip as Express resolves it
+  // under `trust proxy` (one Render/Replit proxy hop), never the client-written
+  // left-most X-Forwarded-For entry.
+  return clientAddressRateLimitKey(req);
 }
 
 function isExempt(req: Request): boolean {
@@ -78,11 +75,7 @@ function buildLimiter(max: number): RequestHandler {
 
 // These reads are needed to keep an already authenticated ERP/Factory shell
 // available. They receive their own finite budget, not an unbounded exemption.
-const CRITICAL_AUTHED_READS = new Set([
-  "/api/auth/me",
-  "/api/my-erp-pages",
-  "/api/factory/my-access",
-]);
+const CRITICAL_AUTHED_READS = new Set(["/api/auth/me", "/api/my-erp-pages", "/api/factory/my-access"]);
 
 const authedReadLimiter = buildLimiter(AUTHED_MAX);
 const authedWriteLimiter = buildLimiter(AUTHED_WRITE_MAX);

@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { storage } from "../storage";
-import { requireAuth } from "../auth";
+import { requireAuth, requireNonPOS } from "../auth";
 import { insertProductionBaleSchema } from "@shared/schema";
 import { getBwipjs } from "./registerProductionBaleReadRoutes";
 import { validateRequest } from "../lib/validateRequest";
@@ -16,7 +16,7 @@ import {
 } from "./registerProductionBaleRoutesSchemas";
 
 export function registerProductionBaleCreateRoutes(app: Express) {
-  app.post("/api/production-bales", requireAuth, validateRequest(createInput), async (req, res) => {
+  app.post("/api/production-bales", requireAuth, requireNonPOS, validateRequest(createInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -32,27 +32,33 @@ export function registerProductionBaleCreateRoutes(app: Express) {
     }
   });
 
-  app.post("/api/production-bales/bulk", requireAuth, validateRequest(bulkCreateInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+  app.post(
+    "/api/production-bales/bulk",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(bulkCreateInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
+        const balesData = req.body.bales || [];
+
+        if (!Array.isArray(balesData)) {
+          return res.status(400).json({ message: "Invalid data format" });
+        }
+
+        const validatedBales = balesData.map((b) => insertProductionBaleSchema.parse({ ...b, companyId }));
+
+        const created = await storage.bulkCreateProductionBales(validatedBales);
+        res.json({ success: true, count: created.length, bales: created });
+      } catch (error: unknown) {
+        logger.error("Error bulk creating bales:", { error: error });
+        res.status(400).json({ message: getErrorMessage(error) });
       }
-      const balesData = req.body.bales || [];
-
-      if (!Array.isArray(balesData)) {
-        return res.status(400).json({ message: "Invalid data format" });
-      }
-
-      const validatedBales = balesData.map((b) => insertProductionBaleSchema.parse({ ...b, companyId }));
-
-      const created = await storage.bulkCreateProductionBales(validatedBales);
-      res.json({ success: true, count: created.length, bales: created });
-    } catch (error: unknown) {
-      logger.error("Error bulk creating bales:", { error: error });
-      res.status(400).json({ message: getErrorMessage(error) });
     }
-  });
+  );
 
   app.get("/api/production-bales/next-barcode", requireAuth, async (req, res) => {
     try {
@@ -69,7 +75,7 @@ export function registerProductionBaleCreateRoutes(app: Express) {
     }
   });
 
-  app.post("/api/production-bales/scan", requireAuth, validateRequest(scanInput), async (req, res) => {
+  app.post("/api/production-bales/scan", requireAuth, requireNonPOS, validateRequest(scanInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
@@ -155,20 +161,26 @@ export function registerProductionBaleCreateRoutes(app: Express) {
     }
   });
 
-  app.delete("/api/production-bales/:id", requireAuth, validateRequest(deleteInput), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+  app.delete(
+    "/api/production-bales/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(deleteInput),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
+          return res.status(400).json({ message: "No company selected" });
+        }
 
-      const id = parseInt(req.params.id, 10);
-      if (isNaN(id)) return res.status(400).json({ message: "Invalid bale ID" });
-      await storage.deleteProductionBale(id, companyId);
-      res.json({ success: true });
-    } catch (error: unknown) {
-      logger.error("Error deleting production bale:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id)) return res.status(400).json({ message: "Invalid bale ID" });
+        await storage.deleteProductionBale(id, companyId);
+        res.json({ success: true });
+      } catch (error: unknown) {
+        logger.error("Error deleting production bale:", { error: error });
+        res.status(500).json({ message: getErrorMessage(error) });
+      }
     }
-  });
+  );
 }

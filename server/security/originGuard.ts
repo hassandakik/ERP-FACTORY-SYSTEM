@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 
 import { logger } from "../lib/logger";
+import { isNativeAppOrigin } from "./nativeAppOrigins";
 import { isTrustedOriginHost } from "./originHostPolicy";
 
 // ── Phase D: Origin / Referer guard (CSRF defense layer 1) ─────────────────
@@ -30,13 +31,6 @@ export const ORIGIN_GUARD_EXEMPT_PATHS = new Set<string>([
   "/api/stock-transfer-order/wa-approval/webhook",
 ]);
 
-const CAPACITOR_ORIGINS = new Set([
-  "capacitor://localhost",
-  "http://localhost",
-  "https://localhost",
-  "ionic://localhost",
-]);
-
 /**
  * Whether a WebSocket upgrade may proceed. Browsers always send Origin on a
  * WebSocket handshake and the session cookie goes with it, so without this
@@ -46,7 +40,7 @@ const CAPACITOR_ORIGINS = new Set([
  */
 export function isAllowedWebSocketOrigin(origin: string | undefined, host: string | undefined): boolean {
   if (!origin) return true;
-  if (CAPACITOR_ORIGINS.has(origin)) return true;
+  if (isNativeAppOrigin(origin)) return true;
   if (!host) return false;
   try {
     return isTrustedOriginHost(new URL(origin).host, host);
@@ -80,11 +74,10 @@ export const originGuard: RequestHandler = (req, res, next) => {
 
   if (isTrustedOriginHost(sourceHost, host)) return next();
 
-  // Capacitor WebView origins — cannot be spoofed by web-based CSRF attacks.
-  // iOS:     capacitor://localhost
-  // Android: http://localhost or https://localhost (depending on androidScheme)
-  // Ionic:   ionic://localhost
-  if (originHeader && CAPACITOR_ORIGINS.has(originHeader)) return next();
+  // Native app WebView origins (iOS capacitor://localhost, Android
+  // https://localhost, Ionic ionic://localhost; http://localhost in
+  // development only). See security/nativeAppOrigins.ts.
+  if (isNativeAppOrigin(originHeader)) return next();
 
   logger.warn(
     `[OriginGuard] BLOCKED ${method} ${req.path} | host=${host} origin=${originHeader || "-"} referer=${refererHeader || "-"}`

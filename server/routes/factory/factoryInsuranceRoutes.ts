@@ -3,7 +3,7 @@ import { logger } from "../../lib/logger";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { generateInput } from "./factoryInsuranceRouteSchemas";
 import { insuranceMemberMonthlyAmounts, insuranceMembers } from "@shared/schema";
@@ -27,6 +27,7 @@ function registerInsuranceGenerateRoutes(app: Express) {
   app.post(
     "/api/insurance/generate",
     requireAuth,
+    requireNonPOS,
     validateRequest(generateInput),
     async (req: Request, res: Response) => {
       try {

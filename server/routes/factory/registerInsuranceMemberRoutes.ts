@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { and, desc, eq } from "drizzle-orm";
 import { db, pool } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireNonPOS } from "../../auth";
 import {
   insertInsuranceMemberSchema,
   insuranceMembers,
@@ -56,6 +56,7 @@ export function registerInsuranceMemberRoutes(app: Express) {
   app.post(
     "/api/insurance/members",
     requireAuth,
+    requireNonPOS,
     validateRequest(createMemberInput),
     async (req: Request, res: Response) => {
       try {
@@ -97,6 +98,7 @@ export function registerInsuranceMemberRoutes(app: Express) {
   app.patch(
     "/api/insurance/members/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(updateMemberInput),
     async (req: Request, res: Response) => {
       try {
@@ -137,6 +139,7 @@ export function registerInsuranceMemberRoutes(app: Express) {
   app.patch(
     "/api/insurance/members/:id/toggle",
     requireAuth,
+    requireNonPOS,
     validateRequest(memberActionInput),
     async (req: Request, res: Response) => {
       try {
@@ -165,6 +168,7 @@ export function registerInsuranceMemberRoutes(app: Express) {
   app.delete(
     "/api/insurance/members/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(memberActionInput),
     async (req: Request, res: Response) => {
       try {

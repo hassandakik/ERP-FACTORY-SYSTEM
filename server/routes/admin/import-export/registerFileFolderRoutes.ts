@@ -2,7 +2,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
+import { requireAuth, requireNonPOS } from "../../../auth";
 import { storedFiles, fileFolders } from "@shared/schema";
 import { eq, and, desc, asc } from "drizzle-orm";
 import { z } from "zod";
@@ -43,6 +43,7 @@ export function registerFileFolderRoutes(app: Express) {
   app.post(
     "/api/file-folders",
     requireAuth,
+    requireNonPOS,
     validateRequest(createFolderInput),
     async (req: import("express").Request, res) => {
       try {
@@ -62,6 +63,7 @@ export function registerFileFolderRoutes(app: Express) {
   app.patch(
     "/api/file-folders/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(updateFolderInput),
     async (req: Request, res: Response) => {
       try {
@@ -86,6 +88,7 @@ export function registerFileFolderRoutes(app: Express) {
   app.delete(
     "/api/file-folders/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(deleteByIdInput),
     async (req: Request, res: Response) => {
       try {
