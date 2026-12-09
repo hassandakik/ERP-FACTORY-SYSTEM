@@ -15,7 +15,7 @@
 import { Fragment, createElement, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import { formatMessage, formatMessageParts, type MessageParams, type PluralBaseKey } from "@shared/i18n/messageFormat";
-import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { getInterfaceLanguage, subscribeInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 
 type NonEnglishLanguage = Exclude<ApplicationLanguage, "en">;
 type PartialCatalog = Readonly<Record<string, string>>;
@@ -102,7 +102,7 @@ export function translateModuleNode<K extends string>(
 }
 
 export function useModuleTranslation<K extends string>(catalog: ModuleCatalog<K>) {
-  const language = useApplicationLanguageCode();
+  const language = useSyncExternalStore(subscribeInterfaceLanguage, getInterfaceLanguage, () => "en" as const);
   const version = useSyncExternalStore(catalog.subscribe, catalog.version, catalog.version);
 
   useEffect(() => {

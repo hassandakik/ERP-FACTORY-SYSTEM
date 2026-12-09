@@ -32,6 +32,11 @@ export function SaleSummary({ count, name, onSave }: { count: number; name: stri
       <code>Do not translate</code>
       <button onClick={save}>Save</button>
       <span>{LABELS.idle}</span>
+      <small>
+        <b>{name}</b>
+        {" · "}
+        {count} pending
+      </small>
     </section>
   );
 }
@@ -43,6 +48,10 @@ function renderBadge(label: string) {
 export function MemoNote() {
   const note = useMemo(() => <p>Memo text</p>, []);
   return <div>{note}{renderBadge("x")}</div>;
+}
+
+export function useSaleNotice() {
+  return () => toast({ title: "Notice sent" });
 }
 
 export function describeSale(total: number) {
@@ -81,6 +90,11 @@ describe("i18n literals codemod", () => {
     expect(source).toContain('description: t("demo.saleSummary.savedLines", { count: String(count) })');
     // Outside components the page language is read at call time.
     expect(source).toContain('toast({ title: demoText("demo.saleSummary.saleExported") });');
+    // Edge spaces of a {" · "} literal are kept.
+    expect(source).toMatch(/\{" "\}\s*\{tNode\("demo\.saleSummary\.pending", \{ count \}\)\}/);
+    // A use* function that calls no hook gets no hook (it may be called as a plain function).
+    expect(source).toContain('toast({ title: demoText("demo.saleSummary.noticeSent") })');
+    expect(english["demo.saleSummary.pending"]).toBe("· {count} pending");
     // JSX in render helpers becomes a component that follows the language.
     expect(source).toContain('<DemoMessage k="demo.saleSummary.status" params={{ label }} />');
     // Module-level constants, memoized values and <code> are left as they are.

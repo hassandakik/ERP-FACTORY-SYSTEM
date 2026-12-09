@@ -169,6 +169,29 @@ function containsJsx(fnPath) {
   return found;
 }
 
+function callsHook(fnPath) {
+  let found = false;
+  fnPath.traverse({
+    Function(inner) {
+      inner.skip();
+    },
+    CallExpression(callPath) {
+      const callee = callPath.node.callee;
+      const name =
+        callee.type === "Identifier"
+          ? callee.name
+          : callee.type === "MemberExpression" && !callee.computed
+            ? callee.property.name
+            : "";
+      if (/^use[A-Z]/.test(name)) {
+        found = true;
+        callPath.stop();
+      }
+    },
+  });
+  return found;
+}
+
 export function makeScopeClassifier(ast) {
   const calledAsFunction = new Set();
   traverse(ast, {
@@ -182,7 +205,9 @@ export function makeScopeClassifier(ast) {
     let result = false;
     if (!fnPath.isClassMethod() && !fnPath.isObjectMethod()) {
       const name = functionName(fnPath);
-      if (name && /^use[A-Z]/.test(name)) result = true;
+      // A use* function that calls no hook may be called as a plain function
+      // (tests, event code): adding a hook to it would break those callers.
+      if (name && /^use[A-Z]/.test(name)) result = callsHook(fnPath);
       else if (name && /^[A-Z]/.test(name) && !calledAsFunction.has(name) && !fnPath.node.async && !fnPath.node.generator)
         result = containsJsx(fnPath);
     }

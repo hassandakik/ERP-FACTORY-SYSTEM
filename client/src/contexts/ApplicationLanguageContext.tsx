@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -30,6 +31,7 @@ import {
   type ApplicationMessageKey,
 } from "@/i18n/applicationTranslations";
 import type { MessageParams } from "@shared/i18n/messageFormat";
+import { notifyInterfaceLanguage, resetInterfaceLanguage, setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import {
   applyApplicationLanguageToDocument,
   getApplicationDirection,
@@ -74,6 +76,10 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
   const [language, setLanguageState] = useState<ApplicationLanguage>(readLocalPreference);
   // Number and date formatters used outside React follow the interface language.
   setFormatSettings({ language });
+  // Keyed module catalogs (i18n/moduleCatalog.ts) read the language from this store.
+  setInterfaceLanguage(language);
+  useLayoutEffect(() => notifyInterfaceLanguage(), [language]);
+  useLayoutEffect(() => () => resetInterfaceLanguage(), []);
   const [announcement, setAnnouncement] = useState("");
   const [translationCatalogReady, setTranslationCatalogReady] = useState(() =>
     isApplicationTranslationCatalogLoaded(language)

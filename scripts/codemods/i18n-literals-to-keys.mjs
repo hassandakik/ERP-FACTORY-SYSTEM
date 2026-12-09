@@ -97,7 +97,7 @@ function catalogSource(module) {
  */
 import type { ReactNode } from "react";
 import type { MessageParams } from "@shared/i18n/messageFormat";
-import { pageLanguage } from "@/i18n/pageLanguage";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import {
   defineModuleCatalog,
   translateModuleText,
@@ -113,9 +113,9 @@ export const ${id}Catalog = defineModuleCatalog("${module}", english, {
 
 export type ${Type}MessageKey = ModuleMessageKey<Extract<keyof typeof english, string>>;
 
-/** For code outside components (event handlers, toasts): uses the page language at call time. */
+/** For code outside components (event handlers, toasts): uses the interface language at call time. */
 export function ${id}Text(key: ${Type}MessageKey, params?: MessageParams): string {
-  return translateModuleText(${id}Catalog, key, pageLanguage(), params);
+  return translateModuleText(${id}Catalog, key, getInterfaceLanguage(), params);
 }
 
 /** Text in JSX built outside a component body (render helpers, column definitions); follows the language. */
@@ -267,8 +267,20 @@ function transformFile(file, module, allocator) {
     // keeps (same line as a sibling) is still rendered.
     const key = allocator.allocate(file, message);
     const paramsSource = params.length ? `{ ${params.join(", ")} }` : null;
-    if (scope.kind === "plain" && !stringOnly) out.overwrite(start, end, messageElement(key, paramsSource));
-    else out.overwrite(start, end, `{${callFor(scope, params.length > 0, key, paramsSource)}}`);
+    // Whitespace at the edges of a {" ... "} literal is not kept by the JSX
+    // text around the range, so it is written back explicitly.
+    const isLiteral = (piece) => !piece.isJSXText();
+    const lead = isLiteral(first) ? text.slice(0, text.length - text.trimStart().length) : "";
+    const trail = isLiteral(last) ? text.slice(text.trimEnd().length) : "";
+    const replacement =
+      scope.kind === "plain" && !stringOnly
+        ? messageElement(key, paramsSource)
+        : `{${callFor(scope, params.length > 0, key, paramsSource)}}`;
+    out.overwrite(
+      start,
+      end,
+      `${lead ? `{${quote(lead)}}` : ""}${replacement}${trail ? `{${quote(trail)}}` : ""}`
+    );
     run.forEach((piece) => handledText.add(piece.node));
     replacements += 1;
   }
