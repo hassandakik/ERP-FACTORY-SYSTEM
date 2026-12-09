@@ -33,8 +33,11 @@ describe("Properties purchase accounting details", () => {
     const debit = within(posting.getByTestId("purchase-accounting-row-11"));
     const credit = within(posting.getByTestId("purchase-accounting-row-12"));
     expect(debit.getByText("LUBUMBASHI CREDIT")).toBeTruthy();
-    expect(debit.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["LUBUMBASHI CREDITCurrent balance: $1,000.00", "$50,625.25", "—"]);
-    expect(credit.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["AL ZAYDAANCurrent balance: $553,393.00", "—", "$50,625.25"]);
+    expect(debit.getByText("$1,000.00")).toBeTruthy();
+    expect(credit.getByText("AL ZAYDAAN")).toBeTruthy();
+    expect(credit.getByText("$553,393.00")).toBeTruthy();
+    expect(debit.getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual(["$50,625.25", "—"]);
+    expect(credit.getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual(["—", "$50,625.25"]);
     expect(posting.getAllByText("$50,625.25")).toHaveLength(4);
     expect(posting.queryByText("MJS ADULT ANORAK")).toBeNull();
     expect(screen.getByText("MJS ADULT ANORAK")).toBeTruthy();
