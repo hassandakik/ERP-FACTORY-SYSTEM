@@ -19,6 +19,7 @@ import {
 import { users, userCompanyRoles, chatMessages } from "@shared/schema";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
+import { resolveChatAccess } from "../../chat/chatAccess";
 import { chatMessageRateLimiter } from "./_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
@@ -79,13 +80,16 @@ export function registerChatbotMessageRoutes(app: Express) {
         const history = await getConversationHistoryForAI(sessionId, 10);
 
         // Get AI response (excluding current message from history context)
+        // The assistant reads only what this user may see through the ERP routes.
+        const access = await resolveChatAccess(req);
         const result = await chat(
           message,
           companyId,
           history.slice(0, -1),
           undefined,
           pageContext,
-          sessionReadFiles ?? []
+          sessionReadFiles ?? [],
+          access
         );
 
         // Save assistant response
