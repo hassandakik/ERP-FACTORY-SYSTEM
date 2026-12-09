@@ -1317,8 +1317,6 @@
           "client/src/pages/factory/factory-location-inventory/dialogs/RenameLocationDialog.tsx": 1,
           "client/src/pages/factory/factory-proformas/dialogs/AddPriceLineDialog.tsx": 1,
           "client/src/pages/factory/factory-proformas/dialogs/ImportProformaExcelDialog.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/FactorySuppliersMoveContainerDialog.tsx": 1,
-          "client/src/pages/factory/factory-suppliers/SupplierBrokerLinkDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierFormDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierFxConversionDialog.tsx": 1,
           "client/src/pages/factory/factory-suppliers/SupplierOtherDialogs.tsx": 1,
