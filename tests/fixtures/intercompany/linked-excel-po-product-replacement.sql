@@ -26,7 +26,7 @@ INSERT INTO purchase_orders VALUES(10,1,'Open'),(20,2,'Open');
 INSERT INTO po_line_items VALUES(4,10,11,'OLD',1,100,100),(5,20,21,'OLD',1,100,100);
 INSERT INTO stock_items VALUES(11,1,'A','OLD','BALE',true,NULL),(21,2,'A','OLD','BALE',true,NULL),(12,1,'B','NEW','BALE',true,NULL),(22,2,'B','NEW','BALE',true,NULL);
 INSERT INTO intercompany_trade_revisions VALUES(2,1,'line_edit','posting',2,'{"productReplacements":[{"lineLinkId":3,"sourceId":4,"destId":5,"sourceBeforeId":11,"destBeforeId":21,"sourceAfterId":12,"destAfterId":22,"sourceBeforeName":"OLD","destBeforeName":"OLD","newName":"NEW"}]}');
-\ir ../../../migrations/0053_linked_excel_po_product_replacement.sql
+\ir ../../../migrations/0059_linked_excel_po_product_replacement.sql
 
 CREATE TRIGGER ic_po_line_lock BEFORE INSERT OR UPDATE OR DELETE ON po_line_items FOR EACH ROW EXECUTE FUNCTION intercompany_block_legacy_po_change();
 DO $$ BEGIN
