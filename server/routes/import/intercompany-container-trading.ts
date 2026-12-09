@@ -96,7 +96,7 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
   app.get(
     "/api/intercompany-container-trading/setup",
     requireAuth,
-    requireRole("Owner", "Developer"),
+    requireRole("Owner", "Developer", "Admin"),
     async (req, res) => {
       try {
         const { companyId, userId, role } = companyFromSession(req);
@@ -162,7 +162,7 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
   app.post(
     "/api/intercompany-container-trading/preview",
     requireAuth,
-    requireRole("Owner", "Developer"),
+    requireRole("Owner", "Developer", "Admin"),
     upload.single("file"),
     validateRequest(workbookPreviewInput),
     async (req, res) => {
@@ -189,7 +189,7 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
   app.post(
     "/api/intercompany-container-trading/stock-preview",
     requireAuth,
-    requireRole("Owner", "Developer"),
+    requireRole("Owner", "Developer", "Admin"),
     upload.single("file"),
     validateRequest(stockPreviewInput),
     async (req, res) => {
@@ -235,7 +235,7 @@ export function registerIntercompanyContainerTradingRoutes(app: Express) {
   app.post(
     "/api/intercompany-container-trading/import",
     requireAuth,
-    requireRole("Owner", "Developer"),
+    requireRole("Owner", "Developer", "Admin"),
     upload.single("file"),
     validateRequest(importInput),
     async (req, res) => {

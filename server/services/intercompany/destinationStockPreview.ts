@@ -23,7 +23,7 @@ export async function previewDestinationStock(args: {
   selections: StockPreviewSelection[];
 }) {
   const { sourceCompanyId, userId, role, preview, selections, externalSupplierId } = args;
-  const allowed = await eligibleDestinations(sourceCompanyId, userId, role);
+  const allowed = await eligibleDestinations(sourceCompanyId, userId, role, true);
   const allowedIds = new Set(allowed.map((destination) => destination.id));
   if (selections.length !== preview.containers.length) {
     throw new TradingImportError(400, "Verify one destination for every container");

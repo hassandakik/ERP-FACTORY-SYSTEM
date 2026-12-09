@@ -178,7 +178,7 @@ export function CommandPalette({
       ...(canAdmin ? PROPERTIES_ADMIN_EXTRAS : []),
     ];
     return buildEntries(
-      getPropertiesVisibleNavSections(canDeveloper),
+      getPropertiesVisibleNavSections(canDeveloper, canUsePropertiesCapability("inventory", user, selectedCompany)),
       candidateExtras.filter((entry) => canNavigateProperties(entry.path, user, selectedCompany))
     );
   }, [user, selectedCompany]);

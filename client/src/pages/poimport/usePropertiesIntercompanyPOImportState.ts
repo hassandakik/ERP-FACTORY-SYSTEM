@@ -30,6 +30,7 @@ export function usePropertiesIntercompanyPOImportState() {
   const { toast } = useToast();
   const copy = propertiesPoImportText(useApplicationLanguageCode());
   const companyId = selectedCompany?.id ?? 0;
+  const canConfigureTrading = ["Owner", "Developer"].includes(selectedCompany?.role ?? "");
   const activeCompanyId = useRef(companyId);
   activeCompanyId.current = companyId;
 
@@ -199,6 +200,13 @@ export function usePropertiesIntercompanyPOImportState() {
       // below remains one all-or-nothing multi-company PostgreSQL transaction.
       for (const destinationCompanyId of usedDestinations) {
         if (activeCompanyId.current !== requestedCompanyId) throw new Error(copy.stale);
+        if (!canConfigureTrading) {
+          // Admin imports reuse an already enabled relationship; configuration is Owner/Developer-only.
+          const policy = setup.policies.find((entry) => entry.destinationCompanyId === destinationCompanyId && entry.tradeEnabled);
+          if (!policy) throw new Error("An Owner or Developer must enable trading for this destination first.");
+          relationshipIds.set(destinationCompanyId, policy.id);
+          continue;
+        }
         const response = await apiRequest("POST", `${API}/relationships/auto`, {
           destinationCompanyId,
         });
@@ -295,6 +303,7 @@ export function usePropertiesIntercompanyPOImportState() {
     }
   })();
   return {
+    canConfigureTrading,
     changeDefault,
     changeFile,
     companyId,
