@@ -9,7 +9,7 @@ import { receiveLinkedTrade } from "../server/services/intercompany/receipt";
 afterEach(()=>vi.unstubAllEnvs());
 
 describe("linked receipt correction through the signed-in ERP",()=>{
-  it.each(["correct-date","suspend"])("%s preserves the original posted receipt",action=>withRolledBackPool(async(client)=>{
+  it.each(["correct-date","suspend","short-ledger"])("%s preserves the original posted receipt",action=>withRolledBackPool(async(client)=>{
     vi.stubEnv("LINKED_RECEIPT_CORRECTION_ENABLED",undefined);
     const w=await createIntercompanyTradeWorld(client);
     const t=await w.trade("A");
@@ -17,6 +17,12 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       [w.destinationCompanyId,w.tag+"Y"]);
     const inventoryAccountId=await w.one(`INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'INVENTORY','Inventory','Asset') RETURNING id`,[w.destinationCompanyId]);
     const original="2026-06-20";
+    if(action==="short-ledger"){
+      await w.q(`INSERT INTO canonical_stock_movements
+        (company_id,stock_item_id,location_id,quantity_delta,unit_cost,movement_kind,source_type,source_id,idempotency_key,occurred_at)
+        VALUES ($1,$2,$3,-1,100,'issue','legacy-test','predecessor',$4,'2026-06-19T12:00:00Z')`,
+        [w.destinationCompanyId,w.stockItemId,locationId,"predecessor-"+w.tag]);
+    }
     const receipt=await receiveLinkedTrade({
       tradeId:t.tradeId,expectedVersion:1,requestKey:"linked-correction-original-"+w.tag,postingDate:original,locationId,inventoryAccountId,
       arrivalEvidence:"Gate pass 4411 signed",reason:"Container arrived",confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
@@ -31,9 +37,18 @@ describe("linked receipt correction through the signed-in ERP",()=>{
     expect(selected.status,selected.text).toBe(200);
     const path=`/api/offloads/-${receipt.receiptId}`;
     const key="linked-correction-http-"+w.tag;
-    const body={clientRequestId:key,linkedReceipt:{action,expectedVersion:1,expectedPostingDate:original,
+    const body={clientRequestId:key,linkedReceipt:{action:action==="short-ledger"?"suspend":action,expectedVersion:1,expectedPostingDate:original,
       ...(action==="correct-date"?{postingDate:"2026-06-21"}:{}),reason:"Correct paper receipt date"}};
     const correction=await agent.post(path+"/toggle-optional").send(body);
+    if(action==="short-ledger"){
+      expect(correction.status,correction.text).toBe(409);
+      expect(correction.body.code).toBe("LINKED_RECEIPT_CANONICAL_BALANCE");
+      expect(correction.body.message).toMatch(/0 available.*requires 1/);
+      const receipts=await w.q(`SELECT id FROM intercompany_audit_events WHERE event_key=$1`,
+        [`ic-linked-receipt-lifecycle:${receipt.receiptId}:2`]);
+      expect(receipts).toEqual([]);
+      return;
+    }
     expect(correction.status,correction.text).toBe(200);
     expect(correction.body).toMatchObject(action==="correct-date"?{state:"active",version:2,postingDate:"2026-06-21"}
       :{state:"suspended",version:2,postingDate:null});

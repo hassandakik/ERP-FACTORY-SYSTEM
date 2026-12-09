@@ -1,5 +1,7 @@
 // Extracted from ./offloadRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
+import { LinkedReceiptCorrectionBlocked } from "../services/intercompany/LinkedReceiptCorrectionBlocked";
+import { StockMovementValidationError } from "../services/inventory/stockMovementIntegrityService";
 import { runLinkedReceiptCorrection } from "../services/intercompany/runLinkedReceiptCorrection";
 import { IntercompanyEditError } from "../services/intercompany/tradeSync";
 import { getClientDate } from "../lib/dateUtils";
@@ -122,6 +124,10 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const outcome = await db.transaction(async (tx) => applyOffloadOptionalToggleTx(tx, toggleInput));
         res.json({ optional: outcome.optional, replayed: outcome.replayed, message: outcome.message });
       } catch (error: unknown) {
+        if (Number(req.params.id)<0 && (error instanceof LinkedReceiptCorrectionBlocked ||
+            (error instanceof StockMovementValidationError && error.code==="STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))) {
+          return res.status(409).json({message:error.message,code:error.code});
+        }
         if (error instanceof IntercompanyEditError) {
           return res.status(error.status).json({ message:error.message,code:error.code });
         }
