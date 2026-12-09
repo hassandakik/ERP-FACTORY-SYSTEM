@@ -133,7 +133,8 @@ export function registerEmployeeGroupRoutes(app: Express) {
         const result = await storage.addEmployeeToGroup(groupId, workerId, companyId, "Worker");
         if (result === "group-not-found") return res.status(404).json({ message: "Worker group not found" });
         if (result === "member-not-found") return res.status(404).json({ message: "Worker not found" });
-        if (result === "worker-required") return res.status(400).json({ message: "Only Worker records can be added to worker groups" });
+        if (result === "worker-required")
+          return res.status(400).json({ message: "Only Worker records can be added to worker groups" });
         res.status(201).send();
       } catch (error: unknown) {
         res.status(400).json({ message: getErrorMessage(error) });

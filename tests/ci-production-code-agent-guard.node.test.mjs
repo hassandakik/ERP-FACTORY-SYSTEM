@@ -12,10 +12,20 @@ test("production code-agent policy cannot be enabled by a feature flag", async (
   try {
     let status;
     let payload;
-    requireCodeAgentEnabled({}, {
-      status(n) { status = n; return this; },
-      json(value) { payload = value; return this; },
-    }, () => assert.fail("a production request reached the code-agent handler"));
+    requireCodeAgentEnabled(
+      {},
+      {
+        status(n) {
+          status = n;
+          return this;
+        },
+        json(value) {
+          payload = value;
+          return this;
+        },
+      },
+      () => assert.fail("a production request reached the code-agent handler")
+    );
     assert.equal(status, 403);
     assert.equal(payload.code, "CODE_AGENT_DISABLED");
   } finally {
@@ -44,5 +54,8 @@ test("all chatbot workspace and repository routes require the production guard",
 
 test("production code intents stop before assistant file reads", () => {
   const source = readFileSync(new URL("../server/runChatWithProviders.ts", import.meta.url), "utf8");
-  assert.match(source, /classifyChatIntent\(userMessage, pageContext\);\s*if \(\(intent === "code_read" \|\| intent === "code_edit"\) && !isCodeAgentEnabled\(\)\)/);
+  assert.match(
+    source,
+    /classifyChatIntent\(userMessage, pageContext\);\s*if \(\(intent === "code_read" \|\| intent === "code_edit"\) && !isCodeAgentEnabled\(\)\)/
+  );
 });

@@ -34,14 +34,19 @@ function groupScope(id: number, companyId: number, groupType?: GroupType) {
   return and(
     eq(schema.employeeGroups.id, id),
     eq(schema.employeeGroups.companyId, companyId),
-    groupType ? eq(schema.employeeGroups.groupType, groupType) : undefined,
+    groupType ? eq(schema.employeeGroups.groupType, groupType) : undefined
   );
 }
 
 export async function getEmployeeGroupById(
-  id: number, companyId: number, groupType?: GroupType,
+  id: number,
+  companyId: number,
+  groupType?: GroupType
 ): Promise<schema.EmployeeGroup | undefined> {
-  const [group] = await db.select().from(schema.employeeGroups).where(groupScope(id, companyId, groupType));
+  const [group] = await db
+    .select()
+    .from(schema.employeeGroups)
+    .where(groupScope(id, companyId, groupType));
   return group;
 }
 
@@ -53,9 +58,17 @@ export async function createEmployeeGroup(group: schema.InsertEmployeeGroup): Pr
 export async function updateEmployeeGroup(
   id: number,
   companyId: number,
-  { name, description, active, groupType }: {
-    name?: string; description?: string | null; active?: boolean; groupType?: GroupType;
-  },
+  {
+    name,
+    description,
+    active,
+    groupType,
+  }: {
+    name?: string;
+    description?: string | null;
+    active?: boolean;
+    groupType?: GroupType;
+  }
 ): Promise<schema.EmployeeGroup | undefined> {
   if ([name, description, active, groupType].every((value) => value === undefined)) {
     return getEmployeeGroupById(id, companyId);
@@ -70,8 +83,11 @@ export async function updateEmployeeGroup(
 
 export async function deleteEmployeeGroup(id: number, companyId: number, groupType?: GroupType): Promise<boolean> {
   return db.transaction(async (tx) => {
-    const [group] = await tx.select({ id: schema.employeeGroups.id }).from(schema.employeeGroups)
-      .where(groupScope(id, companyId, groupType)).for("update");
+    const [group] = await tx
+      .select({ id: schema.employeeGroups.id })
+      .from(schema.employeeGroups)
+      .where(groupScope(id, companyId, groupType))
+      .for("update");
     if (!group) return false;
     await tx.delete(schema.employeeGroupMembers).where(eq(schema.employeeGroupMembers.employeeGroupId, group.id));
     await tx.delete(schema.employeeGroups).where(groupScope(group.id, companyId, groupType));
@@ -91,7 +107,9 @@ export interface EmployeeGroupMember {
 }
 
 export async function getEmployeeGroupMembers(
-  groupId: number, companyId: number, groupType?: GroupType,
+  groupId: number,
+  companyId: number,
+  groupType?: GroupType
 ): Promise<EmployeeGroupMember[]> {
   return db
     .select({
@@ -105,35 +123,51 @@ export async function getEmployeeGroupMembers(
     })
     .from(schema.employeeGroupMembers)
     .innerJoin(schema.employeeGroups, eq(schema.employeeGroupMembers.employeeGroupId, schema.employeeGroups.id))
-    .innerJoin(schema.employees, and(
-      eq(schema.employeeGroupMembers.employeeId, schema.employees.id),
-      eq(schema.employees.companyId, companyId),
-    ))
-    .where(and(
-      groupScope(groupId, companyId, groupType),
-      or(ne(schema.employeeGroups.groupType, "Worker"), eq(schema.employees.employeeType, "Worker")),
-    ));
+    .innerJoin(
+      schema.employees,
+      and(eq(schema.employeeGroupMembers.employeeId, schema.employees.id), eq(schema.employees.companyId, companyId))
+    )
+    .where(
+      and(
+        groupScope(groupId, companyId, groupType),
+        or(ne(schema.employeeGroups.groupType, "Worker"), eq(schema.employees.employeeType, "Worker"))
+      )
+    );
 }
 
 type AddGroupMemberResult = "ok" | "group-not-found" | "member-not-found" | "worker-required";
 
 export async function addEmployeeToGroup(
-  groupId: number, employeeId: number, companyId: number, groupType?: GroupType,
+  groupId: number,
+  employeeId: number,
+  companyId: number,
+  groupType?: GroupType
 ): Promise<AddGroupMemberResult> {
   return db.transaction(async (tx) => {
     // Group locking also serializes retries and races with group deletion.
-    const [group] = await tx.select({ id: schema.employeeGroups.id, type: schema.employeeGroups.groupType })
-      .from(schema.employeeGroups).where(groupScope(groupId, companyId, groupType)).for("update");
+    const [group] = await tx
+      .select({ id: schema.employeeGroups.id, type: schema.employeeGroups.groupType })
+      .from(schema.employeeGroups)
+      .where(groupScope(groupId, companyId, groupType))
+      .for("update");
     if (!group) return "group-not-found";
-    const [employee] = await tx.select({ id: schema.employees.id, type: schema.employees.employeeType })
+    const [employee] = await tx
+      .select({ id: schema.employees.id, type: schema.employees.employeeType })
       .from(schema.employees)
       .where(and(eq(schema.employees.id, employeeId), eq(schema.employees.companyId, companyId)))
       .for("share");
     if (!employee) return "member-not-found";
     if (group.type === "Worker" && employee.type !== "Worker") return "worker-required";
 
-    const [existing] = await tx.select({ id: schema.employeeGroupMembers.id }).from(schema.employeeGroupMembers)
-      .where(and(eq(schema.employeeGroupMembers.employeeGroupId, group.id), eq(schema.employeeGroupMembers.employeeId, employee.id)));
+    const [existing] = await tx
+      .select({ id: schema.employeeGroupMembers.id })
+      .from(schema.employeeGroupMembers)
+      .where(
+        and(
+          eq(schema.employeeGroupMembers.employeeGroupId, group.id),
+          eq(schema.employeeGroupMembers.employeeId, employee.id)
+        )
+      );
     if (!existing) {
       await tx.insert(schema.employeeGroupMembers).values({ employeeGroupId: group.id, employeeId: employee.id });
     }
@@ -142,16 +176,26 @@ export async function addEmployeeToGroup(
 }
 
 export async function removeEmployeeFromGroup(
-  groupId: number, employeeId: number, companyId: number, groupType?: GroupType,
+  groupId: number,
+  employeeId: number,
+  companyId: number,
+  groupType?: GroupType
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
-    const [group] = await tx.select({ id: schema.employeeGroups.id }).from(schema.employeeGroups)
-      .where(groupScope(groupId, companyId, groupType)).for("update");
+    const [group] = await tx
+      .select({ id: schema.employeeGroups.id })
+      .from(schema.employeeGroups)
+      .where(groupScope(groupId, companyId, groupType))
+      .for("update");
     if (!group) return false;
-    await tx.delete(schema.employeeGroupMembers).where(and(
-      eq(schema.employeeGroupMembers.employeeGroupId, group.id),
-      eq(schema.employeeGroupMembers.employeeId, employeeId),
-    ));
+    await tx
+      .delete(schema.employeeGroupMembers)
+      .where(
+        and(
+          eq(schema.employeeGroupMembers.employeeGroupId, group.id),
+          eq(schema.employeeGroupMembers.employeeId, employeeId)
+        )
+      );
     return true;
   });
 }
