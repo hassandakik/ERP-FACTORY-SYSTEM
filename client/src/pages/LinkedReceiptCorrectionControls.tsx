@@ -55,9 +55,9 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
         <DialogHeader>
           <DialogTitle>{action?titles[action]:"Offload correction"}</DialogTitle>
           <DialogDescription>
-            {action==="suspend" ? "Put this container on hold and return it to Tracking. Stock, vouchers and accounting are not changed."
+            {action==="suspend" ? "Put this container on hold and return it to Tracking. Its local charges become optional; stock is not changed."
               : action==="restore" ? (offload.linkedReceiptHold
-                ? "Return this container to Offloaded on its original offload date. Stock, vouchers and accounting are not changed."
+                ? "Return this container to Offloaded on its original offload date and post its local charges again. Stock is not changed."
                 : "Restore the verified stock and journals as of today.")
               : "Move the effective offload and related journal postings to the selected date."}
           </DialogDescription>

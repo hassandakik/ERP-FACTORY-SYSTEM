@@ -28,6 +28,17 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       tradeId:t.tradeId,expectedVersion:1,requestKey:"linked-correction-original-"+w.tag,postingDate:original,locationId,inventoryAccountId,
       arrivalEvidence:"Gate pass 4411 signed",reason:"Container arrived",confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
     },w.identity(w.destinationCompanyId));
+    if(hold){
+      // Fixture only: attach a posted local charge voucher to the immutable receipt (rolled back).
+      const voucherId=await w.one(`INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,currency,source_module)
+        VALUES($1,$2,'Journal',$3,50,'USD','INTERCOMPANY_CONTAINER') RETURNING id`,[w.destinationCompanyId,"LC-"+w.tag,original]);
+      const dutiesAccountId=await w.one(`INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'DUTIES-PAYABLE','Duties payable','Liability') RETURNING id`,[w.destinationCompanyId]);
+      await w.q(`INSERT INTO voucher_entries(voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES($1,$2,50,0),($1,$3,0,50)`,
+        [voucherId,inventoryAccountId,dutiesAccountId]);
+      await w.q(`SET LOCAL session_replication_role=replica`);
+      await w.q(`UPDATE intercompany_destination_receipts SET local_charge_voucher_id=$1, local_charge_total=50 WHERE id=$2`,[voucherId,receipt.receiptId]);
+      await w.q(`SET LOCAL session_replication_role=origin`);
+    }
     const pass="receipt-correction-test-pass";
     await w.q(`UPDATE users SET password=$1 WHERE id=$2`,[await bcrypt.hash(pass,4),w.userId]);
     const [{username}]=await w.q<{username:string}>(`SELECT username FROM users WHERE id=$1`,[w.userId]);
@@ -84,6 +95,10 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       const before=await stockOf();
       expect(before).toEqual([{quantity:"1.000",total_value:expect.any(String)}]);
       const ledgerBefore=await ledgerOf();
+      const localOptional=()=>w.q<{optional:boolean}>(`SELECT v.optional FROM vouchers v
+        JOIN intercompany_destination_receipts r ON r.local_charge_voucher_id=v.id WHERE r.id=$1`,[receipt.receiptId]);
+      expect(await localOptional()).toEqual([{optional:true}]);
+      expect(correction.body.optionalVoucherIds).toHaveLength(1);
       const restore=await agent.post(path+"/toggle-optional").send({
         clientRequestId:key+"-restore",linkedReceipt:{action:"restore",expectedVersion:2,expectedPostingDate:original,reason:"Confirm physical goods"},
       });
@@ -91,18 +106,21 @@ describe("linked receipt correction through the signed-in ERP",()=>{
       expect(restore.body).toMatchObject({state:"active",version:3,optional:false,postingDate:original,mode:"hold"});
       expect(await stockOf()).toEqual(before);
       expect(await ledgerOf()).toEqual(ledgerBefore);
+      expect(await localOptional()).toEqual([{optional:false}]);
       const restored=await agent.get(path);
       expect(restored.body).toMatchObject({offloadedAt:restore.body.postingDate,optional:false});
       expect(await countDaybookOffloads(restore.body.postingDate)).toBe(1);
-      // Holds can be repeated; each cycle still leaves stock and vouchers untouched.
+      // Holds can be repeated; each cycle still leaves stock untouched and toggles local charges.
       const again=await agent.post(path+"/toggle-optional").send({clientRequestId:key+"-again",
         linkedReceipt:{action:"suspend",expectedVersion:3,expectedPostingDate:original,reason:"Hold again"}});
       expect(again.status,again.text).toBe(200);
       expect(again.body).toMatchObject({state:"suspended",version:4,optional:true});
+      expect(await localOptional()).toEqual([{optional:true}]);
       const back=await agent.post(path+"/toggle-optional").send({clientRequestId:key+"-back",
         linkedReceipt:{action:"restore",expectedVersion:4,expectedPostingDate:original,reason:"Release hold"}});
       expect(back.status,back.text).toBe(200);
       expect(back.body).toMatchObject({state:"active",version:5,postingDate:original,optional:false});
+      expect(await localOptional()).toEqual([{optional:false}]);
       expect(await stockOf()).toEqual(before);
       expect(await ledgerOf()).toEqual(ledgerBefore);
     }

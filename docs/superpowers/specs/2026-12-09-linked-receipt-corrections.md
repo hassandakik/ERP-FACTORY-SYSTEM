@@ -9,3 +9,5 @@ Require destination and pair permissions, a reason, expected version and idempot
 ## Status-only Suspend (hold)
 
 Suspend no longer reverses stock or journals. It appends a `mode:"hold"` lifecycle event that returns the container to Tracking and hides the offload row, while inventory, canonical movements and vouchers stay exactly as posted. Restore appends a matching hold event that returns the receipt to the effective date it had when suspended. Holds can be repeated and work for receipts whose stock ledger has later activity or a shortage, because nothing is reposted. Earlier stock-compensated suspensions (version 2 without a mode) still restore through the verified accounting path. Edit Offload Date is still limited to unmodified (version 1) receipts.
+
+Suspend also marks the receipt's own local charge voucher optional, and Restore posts it again. The flip goes through migration 0060, which allows only the `optional` flag of a linked receipt's local charge voucher to change, only when the hold workflow names that voucher in a transaction-local setting, and only in an open accounting period. The voucher ids are recorded in the lifecycle event.
