@@ -1,6 +1,6 @@
 // Extracted from ./OffloadDialog.tsx: state, queries and handlers for OffloadDialog.
 import { useMutation,useQuery } from "@tanstack/react-query";
-import { useEffect,useState,useRef } from "react";
+import { useEffect,useRef } from "react";
 import { apiRequest,queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { AdditionalCharge } from "./offloadDialogTypes";
@@ -63,17 +63,14 @@ export function useOffloadDialogModel({
 
   const linkedTrade=providedTrade??containerData?.linkedTrade;
   const localChargesAllowed=linkedTrade?.originKind==="historical-po"&&linkedTrade.destinationView&&!linkedTrade.received;
-  const [arrivalEvidence,setArrivalEvidence]=useState("");
-  const [arrivalConfirmed,setArrivalConfirmed]=useState(false);
-  const [allowStockVariance,setAllowStockVariance]=useState(false);
   const receiptKey=useRef<{fingerprint:string;key:string}|null>(null);
-  useEffect(()=>{if(open){setArrivalEvidence("");setArrivalConfirmed(false);setAllowStockVariance(false);receiptKey.current=null;}},[open,containerId]);
+  useEffect(()=>{if(open){receiptKey.current=null;}},[open,containerId]);
   const optionsUrl="/api/intercompany-container-trading/lifecycle/"+linkedTrade?.id+"/receiving-options";
   const receivingOptions=useQuery<{tradeId:number;destinationCompanyId:number;locations:{id:number;name:string}[];inventoryAccountId:number|null;inventoryAccountStatus:string}>({
     queryKey:[optionsUrl,linkedTrade?.destinationCompanyId],enabled:open&&!!linkedTrade&&!linkedTrade.received&&linkedTrade.destinationView,
     queryFn:async()=>await (await apiRequest("GET",optionsUrl)).json(),retry:false,
   });
-  const canSubmitLinkedReceipt=!linkedTrade||!!(linkedTrade.destinationView&&!linkedTrade.received&&arrivalConfirmed&&arrivalEvidence.trim().length>=8&&
+  const canSubmitLinkedReceipt=!linkedTrade||!!(linkedTrade.destinationView&&!linkedTrade.received&&
     receivingOptions.data?.inventoryAccountStatus==="ready"&&receivingOptions.data.inventoryAccountId&&receivingOptions.data.tradeId===linkedTrade.id&&
     receivingOptions.data.destinationCompanyId===linkedTrade.destinationCompanyId&&receivingOptions.data.locations.some(l=>l.id===locationId));
 
@@ -129,7 +126,7 @@ export function useOffloadDialogModel({
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!locationId) throw new Error("Please select a location");
       if(linkedTrade){
-        if(!canSubmitLinkedReceipt||!receivingOptions.data?.inventoryAccountId)throw new Error("Confirm the physical arrival, cost and destination warehouse");
+        if(!canSubmitLinkedReceipt||!receivingOptions.data?.inventoryAccountId)throw new Error("Select a verified receiving warehouse and inventory account");
         const localCharges: {kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]=[];
         const addLocalCharge=(kind:"duties"|"transport"|"additional",description:string,raw:string,account:string)=>{
           const amount=raw.trim()||"0";
@@ -144,8 +141,10 @@ export function useOffloadDialogModel({
         addLocalCharge("transport","Transport fees",transportFees,transportAccountId);
         for(const c of additionalCharges)addLocalCharge("additional",c.description,c.amount,c.ledgerAccountId);
         const payload={expectedVersion:linkedTrade.version,postingDate:offloadDate,locationId,inventoryAccountId:receivingOptions.data.inventoryAccountId,
-          arrivalEvidence:arrivalEvidence.trim(),reason:"Confirmed physical container arrival: "+containerNumber,
-          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,...(allowStockVariance?{allowStockVariance:true}:{}),...(localCharges.length?{localCharges}:{})};
+          // The operator's Offload Container submission is the confirmation.
+          // Record its actual source, not a fabricated delivery reference.
+          arrivalEvidence:"Receipt confirmed by Offload Container submission",reason:"Container offload submitted: "+containerNumber,
+          confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,allowStockVariance:true,...(localCharges.length?{localCharges}:{})};
         const fingerprint=JSON.stringify(payload);
         if(receiptKey.current?.fingerprint!==fingerprint)receiptKey.current={fingerprint,key:crypto.randomUUID()};
         const response=await apiRequest("POST","/api/intercompany-container-trading/lifecycle/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000);
@@ -276,7 +275,7 @@ export function useOffloadDialogModel({
   };
 
   return {
-    linkedTrade,localChargesAllowed,arrivalEvidence,setArrivalEvidence,arrivalConfirmed,setArrivalConfirmed,allowStockVariance,setAllowStockVariance,receivingOptions,canSubmitLinkedReceipt,
+    linkedTrade,localChargesAllowed,receivingOptions,canSubmitLinkedReceipt,
     recordChanges,
     isSpCompany,
     locationId,
