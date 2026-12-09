@@ -13,6 +13,7 @@ export function PurchaseOrderEditSection({
   activeRow,
   containerRef,
   filteredStockItems,
+  itemDisplayName,
   focusIdRef,
   handleAddItem,
   handleItemChange,
@@ -36,6 +37,7 @@ export function PurchaseOrderEditSection({
   | "activeRow"
   | "containerRef"
   | "filteredStockItems"
+  | "itemDisplayName"
   | "focusIdRef"
   | "handleAddItem"
   | "handleItemChange"
@@ -83,7 +85,7 @@ export function PurchaseOrderEditSection({
                   <input
                     type="text"
                     disabled={preserveLinkedIdentity}
-                    value={activeRow === index ? searchTerm : item.itemName || ""}
+                    value={activeRow === index ? searchTerm : itemDisplayName(item)}
                     onChange={(event) => {
                       setSearchTerm(event.target.value);
                       setHighlightedIndex(0);
@@ -91,7 +93,7 @@ export function PurchaseOrderEditSection({
                     onFocus={(event) => {
                       focusIdRef.current += 1;
                       setActiveRow(index);
-                      setSearchTerm(item.itemName || "");
+                      setSearchTerm(itemDisplayName(item));
                       setHighlightedIndex(0);
                       setShowItemSidebar(true);
                       const row = event.currentTarget.closest("tr");

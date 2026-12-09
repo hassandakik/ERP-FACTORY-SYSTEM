@@ -146,6 +146,14 @@ export function usePurchaseOrderEditState() {
     if (!searchTerm.trim()) return stockItemsList.slice(0, 100);
     return stockItemsList.filter((item) => searchAny(searchTerm, item.name, item.code)).slice(0, 100);
   }, [stockItemsList, searchTerm]);
+  // Barcode-imported lines keep an empty itemName; show the stock item's name
+  // without changing the saved value (linked-line guards compare it exactly).
+  const stockNameById = useMemo(() => new Map(stockItemsList.map((item) => [item.id, item.name])), [stockItemsList]);
+  const itemDisplayName = useCallback(
+    (item: { itemName?: string | null; stockItemId: number | null }) =>
+      item.itemName?.trim() || (item.stockItemId != null ? stockNameById.get(item.stockItemId) : undefined) || "",
+    [stockNameById]
+  );
 
   const handleSelectItem = useCallback(
     (stockItem: StockItem) => {
@@ -224,6 +232,7 @@ export function usePurchaseOrderEditState() {
     documentCharges,
     error,
     filteredStockItems,
+    itemDisplayName,
     focusIdRef,
     freight,
     freightOwnAccountId,

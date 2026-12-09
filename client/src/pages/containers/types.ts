@@ -35,7 +35,7 @@ export interface SoldContainer {
 export interface LinkedContainerTrade { id:number; version:number; sourceCompanyId:number; destinationCompanyId:number; destinationPoId:number|null; destinationView:boolean; originKind?:string; received:{id:number;postingDate:string;locationId:number;landedCost?:string;localChargeTotal?:string;localChargeVoucherId?:number|null}|null }
 export interface ContainerDetailData {
   container: Container;
-  pos: (PurchaseOrder & { items: POLineItem[] })[];
+  pos: (PurchaseOrder & { items: (POLineItem & { stockItemName?: string | null; stockItemCode?: string | null })[] })[];
   charges: ContainerCharge[];
   offloadId?: number | null;
   linkedTrade?: LinkedContainerTrade;
