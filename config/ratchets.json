@@ -54,7 +54,9 @@
         "GET /api/admin/idempotency-claims [requireAuth > <anonymous> > validateRequest > <anonymous>]",
         "POST /api/admin/idempotency-claims/reap [requireAuth > <anonymous> > validateRequest > <anonymous>]",
         "GET /api/bootstrap [requireAuth > <anonymous>]",
-        "POST /api/client-metrics/web-vitals [requireAuth > <anonymous> > validateRequest > <anonymous>]"
+        "POST /api/client-metrics/web-vitals [requireAuth > <anonymous> > validateRequest > <anonymous>]",
+        "GET /api/export-jobs/:id [requireAuth > <anonymous>]",
+        "GET /api/export-jobs/:id/download [requireAuth > <anonymous>]"
       ],
       "routeManifestMountAdditions": [],
       "routeManifestReplacements": [

@@ -10,6 +10,9 @@ import {
   GroupHistoricalCurrencyError,
 } from "../../helpers/groupNetPosition";
 import { generateGroupNetPositionExcel } from "../../helpers/generateGroupNetPositionExcel";
+import { describeExportJob, ExportJobLimitError, startExportJob } from "../../lib/exportWorker/exportJobs";
+
+const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,6 +37,7 @@ async function resolveAllowedCompanyIds(req: Request): Promise<ReadonlySet<numbe
 function sendGroupError(res: Response, error: unknown, exportRequest = false) {
   const message = getErrorMessage(error);
   if (message.startsWith("Invalid toDate")) return res.status(400).json({ message });
+  if (error instanceof ExportJobLimitError) return res.status(429).json({ message });
 
   if (error instanceof GroupHistoricalCurrencyError) {
     return res.status(409).json({
@@ -93,10 +97,24 @@ export function registerGroupNetPositionRoutes(app: Express) {
       const asOfDate = resolveAsOfDate(req);
       const allowedCompanyIds = await resolveAllowedCompanyIds(req);
       const useCurrentSnapshot = asOfDate === getClientDate(req);
-      const snapshot = await calculateGroupNetPosition(asOfDate, allowedCompanyIds, useCurrentSnapshot);
-      const workbook = await generateGroupNetPositionExcel(snapshot);
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="group-net-position-${asOfDate}.xlsx"`);
+      const produce = async () =>
+        generateGroupNetPositionExcel(await calculateGroupNetPosition(asOfDate, allowedCompanyIds, useCurrentSnapshot));
+      const fileName = `group-net-position-${asOfDate}.xlsx`;
+      // ?async=1: answer 202 with a job to poll instead of holding the request
+      // open while every member company is calculated.
+      if (String(req.query.async || "") === "1") {
+        const job = startExportJob({
+          userId: req.session.userId!,
+          label: "group-net-position",
+          fileName,
+          contentType: XLSX_CONTENT_TYPE,
+          produce,
+        });
+        return res.status(202).json(describeExportJob(job));
+      }
+      const workbook = await produce();
+      res.setHeader("Content-Type", XLSX_CONTENT_TYPE);
+      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
       res.setHeader("Cache-Control", "no-store");
       return res.send(workbook);
     } catch (error: unknown) {
