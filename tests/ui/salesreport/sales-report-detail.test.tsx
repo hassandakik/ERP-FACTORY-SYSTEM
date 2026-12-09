@@ -161,6 +161,22 @@ describe("Sales Report detail states", () => {
     expect(page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query.get("companyFilter")).toBe("2");
   });
 
+  it("scopes an all-companies drill-down to the stock group by name", async () => {
+    const page = open(`${PERIOD}&allCompanies=true&stockGroupId=7&stockGroupName=Shirts`, (a) =>
+      a.get("/api/dashboard/sales-report-all", SALES)
+    );
+    await screen.findByTestId("row-item-101");
+    const request = page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query;
+    expect(request.get("stockGroupName")).toBe("Shirts");
+    expect(request.get("stockGroupId")).toBe("7");
+  });
+
+  it("does not send a stock group name for the current company's report", async () => {
+    const page = open(`${PERIOD}&stockGroupId=7&stockGroupName=Shirts`);
+    await screen.findByTestId("row-item-101");
+    expect(page.api.callsTo("GET", "/api/sales-report")[0].query.has("stockGroupName")).toBe(false);
+  });
+
   it("goes back to the Sales Report", async () => {
     const page = open();
     await page.user.click(await screen.findByTestId("button-back-to-sales-report"));
