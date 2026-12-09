@@ -5,8 +5,6 @@
  * Seasonal accents follow the existing developer-controlled document attributes.
  */
 [data-pos-transfer-orders] {
-  --pos-order-purple: var(--pos-6f34d3);
-  --pos-order-orange: var(--pos-f97316);
   color: hsl(var(--foreground));
 }
 [data-pos-transfer-orders] .pos-orders-hero {
@@ -38,21 +36,21 @@
   display: inline-flex;
   padding: 0.65rem;
   border-radius: 0.95rem;
-  color: white;
-  background: linear-gradient(135deg, var(--pos-fb923c), var(--pos-f97316) 58%, var(--pos-b948f2));
-  box-shadow: 0 8px 18px var(--pos-f97316-a240);
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  box-shadow: none;
 }
 [data-pos-transfer-orders] .pos-orders-new-button,
 [data-pos-transfer-orders] .pos-orders-adjust {
   border: 0;
-  color: white;
-  background: linear-gradient(120deg, var(--pos-883cea), var(--pos-6030c5));
-  box-shadow: 0 4px 12px var(--pos-6f34d3-a220);
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  box-shadow: none;
 }
 [data-pos-transfer-orders] .pos-orders-new-button:hover,
 [data-pos-transfer-orders] .pos-orders-adjust:hover {
-  color: white;
-  background: linear-gradient(120deg, var(--pos-7733d2), var(--pos-5226af));
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary-border, var(--primary)));
 }
 [data-pos-transfer-orders] .pos-orders-stats {
   display: grid;
@@ -68,8 +66,8 @@
   min-width: 0;
   padding: 0.75rem 0.85rem;
   border-radius: 1rem;
-  border: 1px solid var(--pos-ded2fa);
-  background: var(--pos-f4efff);
+  border: 1px solid hsl(var(--primary) / 0.22);
+  background: hsl(var(--primary) / 0.06);
 }
 [data-pos-transfer-orders] .pos-orders-stat-icon {
   width: 2.45rem;
@@ -78,8 +76,8 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: var(--pos-ffffff-a650);
-  color: var(--pos-6a37c6);
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
 }
 [data-pos-transfer-orders] .pos-orders-stat-copy {
   display: flex;
@@ -89,7 +87,7 @@
 [data-pos-transfer-orders] .pos-orders-stat-label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--pos-5a5172);
+  color: hsl(var(--muted-foreground));
   white-space: nowrap;
 }
 [data-pos-transfer-orders] .pos-orders-stat-value {
@@ -97,7 +95,7 @@
   line-height: 1.25;
   font-weight: 750;
   letter-spacing: -0.04em;
-  color: var(--pos-241d40);
+  color: hsl(var(--foreground));
 }
 [data-pos-transfer-orders] .pos-orders-stat-applied {
   background: var(--pos-e8f8f1);
@@ -114,18 +112,18 @@
   color: var(--pos-dd6619);
 }
 [data-pos-transfer-orders] .pos-orders-filters {
-  background: var(--pos-ffffff-a860);
-  border-color: var(--pos-e9e2f6);
-  box-shadow: 0 7px 26px var(--pos-412675-a080);
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }
 [data-pos-transfer-orders] .pos-orders-control {
-  border-color: var(--pos-e2dcef);
+  border-color: hsl(var(--input));
   border-radius: 0.7rem;
   box-shadow: none;
 }
 [data-pos-transfer-orders] .pos-orders-control:focus-visible {
-  outline-color: var(--pos-7a39d9);
-  box-shadow: 0 0 0 3px var(--pos-7a39d9-a120);
+  outline-color: hsl(var(--ring));
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.12);
 }
 [data-pos-transfer-orders] .pos-orders-clear {
   border-radius: 0.7rem;
@@ -134,15 +132,15 @@
   margin-top: 0.45rem;
 }
 [data-pos-transfer-orders] .pos-orders-list-heading > span {
-  color: var(--pos-695e83);
+  color: hsl(var(--muted-foreground));
   letter-spacing: 0.09em;
 }
 [data-pos-transfer-orders] .pos-orders-row {
   position: relative;
   overflow: hidden;
-  border-color: var(--pos-e9e3f3);
+  border-color: hsl(var(--border));
   background: hsl(var(--card));
-  box-shadow: 0 4px 14px var(--pos-301f5f-a070);
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }
 [data-pos-transfer-orders] .pos-orders-row::before {
   content: "";
@@ -152,12 +150,12 @@
   inset-inline-start: 0;
   width: 4px;
   border-radius: 4px 0 0 4px;
-  background: linear-gradient(to bottom, var(--pos-fb923c), var(--pos-ef6b14));
+  background: hsl(var(--primary));
   pointer-events: none;
 }
 [data-pos-transfer-orders] .pos-orders-row:hover {
-  border-color: var(--pos-d8c6f0);
-  box-shadow: 0 9px 22px var(--pos-301f5f-a120);
+  border-color: hsl(var(--primary) / 0.35);
+  box-shadow: 0 6px 16px hsl(var(--primary) / 0.1);
   transform: translateY(-1px);
 }
 [data-pos-transfer-orders] .pos-orders-route {
@@ -165,40 +163,29 @@
 }
 [data-pos-transfer-orders] .pos-orders-count {
   min-width: 4rem;
-  background: var(--pos-f1edfc);
-  color: var(--pos-36245d);
+  background: hsl(var(--erp-brand-soft, var(--muted)));
+  color: hsl(var(--erp-brand-ink, var(--foreground)));
 }
 [data-pos-transfer-orders] .pos-orders-count > div:last-child {
-  color: var(--pos-71628e);
+  color: hsl(var(--muted-foreground));
 }
 [data-pos-transfer-orders] .pos-orders-view {
-  border-color: var(--pos-ded6f3);
-  color: var(--pos-372b59);
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
   border-radius: 0.7rem;
-  background: var(--pos-fcfbff);
+  background: hsl(var(--card));
 }
 [data-pos-transfer-orders] .pos-orders-view:hover {
-  border-color: var(--pos-ad92e0);
-  background: var(--pos-f3edff);
-  color: var(--pos-5c2bb4);
+  border-color: hsl(var(--primary) / 0.45);
+  background: hsl(var(--accent));
+  color: hsl(var(--primary));
 }
 [data-pos-transfer-orders] .pos-orders-empty {
-  border-color: var(--pos-d8cdef);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-stat {
-  border-color: var(--pos-604b88);
-  background: var(--pos-27203e);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-stat-label,
-html.dark [data-pos-transfer-orders] .pos-orders-list-heading > span {
-  color: var(--pos-c9badf);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-stat-value {
-  color: var(--pos-f8f4ff);
+  border-color: hsl(var(--border));
 }
 html.dark [data-pos-transfer-orders] .pos-orders-stat-icon {
-  background: var(--pos-ffffff-a075);
-  color: var(--pos-c9a8ff);
+  background: hsl(var(--background) / 0.6);
+  color: hsl(var(--ring));
 }
 html.dark [data-pos-transfer-orders] .pos-orders-stat-applied {
   border-color: var(--pos-1f664e);
@@ -214,43 +201,8 @@ html.dark [data-pos-transfer-orders] .pos-orders-stat-pending {
 html.dark [data-pos-transfer-orders] .pos-orders-stat-pending .pos-orders-stat-icon {
   color: var(--pos-ffb978);
 }
-html.dark [data-pos-transfer-orders] .pos-orders-filters {
-  border-color: var(--pos-413454);
-  background: var(--pos-211a31);
-  box-shadow: 0 8px 24px var(--pos-080417-a250);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-control {
-  border-color: var(--pos-4e405e);
-  background: var(--pos-1a1528);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-row {
-  border-color: var(--pos-403553);
-  background: var(--pos-211b30);
-  box-shadow: 0 6px 20px var(--pos-05030f-a230);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-row:hover {
-  border-color: var(--pos-7d59ae);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-count {
-  background: var(--pos-332748);
-  color: var(--pos-f4eaff);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-count > div:last-child {
-  color: var(--pos-c3b1dc);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-view {
-  border-color: var(--pos-5b4777);
-  color: var(--pos-eee5ff);
-  background: var(--pos-2a213c);
-}
 html.dark [data-pos-transfer-orders] .pos-orders-view:hover {
-  border-color: var(--pos-9e79d6);
-  color: white;
-  background: var(--pos-3c2c5c);
-}
-html.dark [data-pos-transfer-orders] .pos-orders-empty {
-  border-color: var(--pos-544469);
-  background: var(--pos-211b30);
+  color: hsl(var(--foreground));
 }
 /* Developer-scoped Christmas Mode uses the app-wide controls; no duplicated toggle. */
 html[data-christmas-mode="on"][data-christmas-garlands="on"] [data-pos-transfer-orders] .pos-orders-hero::after {
