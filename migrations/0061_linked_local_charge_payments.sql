@@ -223,6 +223,8 @@ CREATE FUNCTION public.ic_split_linked_local_charge_journals() RETURNS integer
 LANGUAGE plpgsql AS $convert$
 DECLARE
   converted integer := 0;
+  prior_maintenance text := COALESCE(current_setting('app.company_scope_maintenance', true),'');
+  prior_company text := COALESCE(current_setting('app.current_company_id', true),'');
   rec record; v record; charge jsonb; n integer; i integer; target integer; label text; phrase text;
   entry_ids integer[]; amounts numeric[]; cols text; closed boolean;
 BEGIN
@@ -231,6 +233,10 @@ BEGIN
    WHERE table_schema='public' AND table_name='vouchers' AND is_generated='NEVER' AND identity_generation IS NULL
      AND column_name NOT IN ('id','voucher_number','voucher_type','description','total_amount');
   PERFORM set_config('app.linked_local_charge_split','on',true);
+  -- Tenant row policies: this one-off repair reads every company's receipts,
+  -- then writes each receipt under its own destination company.
+  PERFORM set_config('app.company_scope_maintenance','on',true);
+  IF prior_company='' THEN PERFORM set_config('app.current_company_id','0',true); END IF;
   FOR rec IN
     SELECT r.id AS receipt_id, r.trade_id, r.destination_company_id AS company_id, r.local_charge_voucher_id AS voucher_id,
            r.local_charge_total, c.container_number, a.payload->'localCharges' AS charges
@@ -243,6 +249,7 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers x WHERE x.trade_id=r.trade_id)
      ORDER BY r.id
   LOOP
+    PERFORM set_config('app.current_company_id',rec.company_id::text,true);
     SELECT * INTO v FROM public.vouchers WHERE id=rec.voucher_id FOR UPDATE;
     n := CASE WHEN jsonb_typeof(rec.charges)='array' THEN jsonb_array_length(rec.charges) ELSE 0 END;
     SELECT array_agg(e.id ORDER BY e.id), array_agg(COALESCE(NULLIF(e.debit_amount,0),e.credit_amount) ORDER BY e.id)
@@ -297,6 +304,8 @@ BEGIN
     converted := converted + 1;
   END LOOP;
   PERFORM set_config('app.linked_local_charge_split','',true);
+  PERFORM set_config('app.company_scope_maintenance',prior_maintenance,true);
+  PERFORM set_config('app.current_company_id',prior_company,true);
   RETURN converted;
 END $convert$;
 
