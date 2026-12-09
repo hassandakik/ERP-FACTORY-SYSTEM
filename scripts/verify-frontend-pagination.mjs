@@ -14,8 +14,6 @@ async function read(relativePath) {
 const [
   main,
   accountingGuard,
-  viteConfig,
-  vitePlugin,
   stockEntrySource,
   stockEntryReports,
   stockEntryReportsLegacy,
@@ -24,8 +22,6 @@ const [
   await Promise.all([
     read("client/src/main.tsx"),
     read("client/src/lib/accountingRequestFetchGuard.ts"),
-    read("vite.config.ts"),
-    read("build/viteHeavyListPaginationPlugin.ts"),
     // The page keeps its data wiring in extracted siblings (see ./lib/readModuleFamily.mjs).
     readModuleFamily(path.join(ROOT, "client/src/pages/StockEntryHistory.tsx")),
     read("client/src/pages/stockentryhistory/reports.ts"),
@@ -71,20 +67,17 @@ assert.match(
   "the normal API cap must remain while the Stock Entry History screen can load its complete result"
 );
 
-assert.match(viteConfig, /heavyListPaginationPlugin\(\)/, "Vite must retain export-safety transforms for heavy lists");
 assert.match(
   stockEntryReports,
   /groupsWithBales\.map/,
   "Stock Entry History export must use the complete filtered groups"
 );
-assert.match(vitePlugin, /Missing transform target/, "transform drift must fail loudly");
-assert.match(vitePlugin, /Ambiguous transform target/, "ambiguous transforms must fail loudly");
 
 const originalSummaryMarker = "const summaryRows = filteredGroups.map((g) => ({";
 const fullFetchMarker = "const groupsWithBales = await fetchGroupsWithBales();";
 assert.ok(
   stockEntryReportsLegacy.includes(originalSummaryMarker),
-  "source marker for the exact transform must still exist"
+  "the on-screen summary export must still map the filtered groups"
 );
 assert.ok(
   stockEntryReports.includes(fullFetchMarker),
@@ -101,7 +94,6 @@ console.log(
         "normal API page-size cap preserved for other callers",
         "condensed/detailed payload mode preservation",
         "full-data Excel summary transform",
-        "transform drift guards",
       ],
     },
     null,

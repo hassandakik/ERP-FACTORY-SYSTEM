@@ -3,7 +3,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
-import { heavyListPaginationPlugin } from "./build/viteHeavyListPaginationPlugin.ts";
 import { salesReportBandwidthPlugin } from "./build/viteSalesReportBandwidthPlugin.ts";
 import { salesReportInvalidationPlugin } from "./build/viteSalesReportInvalidationPlugin.ts";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
@@ -41,7 +40,6 @@ const productionNodeEnvPlugin = {
 export default defineConfig({
   plugins: [
     productionNodeEnvPlugin,
-    heavyListPaginationPlugin(),
     // The Phase 3 Sales Report bandwidth transform rewrites the working legacy
     // report at build time. Keep the transform available for controlled testing,
     // but fail safe to the proven legacy report until the compact path is
