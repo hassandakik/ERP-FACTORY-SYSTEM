@@ -6,7 +6,7 @@
  */
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -44,44 +44,45 @@ export function registerPayrollSummaryRoutes(app: Express) {
       // Get all ledger accounts for current company
       const allAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
 
-      // Calculate total paid per worker by checking their employee liability account
-      const workerPayments = await Promise.all(
-        workers.map(async (worker) => {
-          // Find employee's liability account (code: EMP-{worker.code})
-          const employeeAccountCode = `EMP-${worker.code}`;
-          const employeeAccount = allAccounts.find((a) => a.code === employeeAccountCode);
-
-          let totalPaid = new MoneyDecimal(0);
-
-          if (employeeAccount) {
-            // Get all voucher entries that credit this employee account (withdrawals/payments)
-            const entries = await db
-              .select({
-                creditAmount: voucherEntries.creditAmount,
-              })
-              .from(voucherEntries)
-              .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-              .where(
-                and(
-                  eq(vouchers.companyId, req.session.currentCompanyId!),
-                  eq(voucherEntries.ledgerAccountId, employeeAccount.id),
-                  isNull(vouchers.deletedAt),
-                  eq(vouchers.optional, false)
-                )
-              );
-
-            // Sum all credits (payments to worker)
-            totalPaid = sumMoney(entries.map((entry) => entry.creditAmount));
-          }
-
-          return {
-            workerId: worker.id,
-            workerCode: worker.code,
-            workerName: `${worker.firstName} ${worker.lastName}`,
-            totalPaid: totalPaid.toFixed(2),
-          };
-        })
+      // Each worker's employee liability account (code EMP-{worker.code}), and the
+      // credits (payments to the worker) on each of those accounts, summed in one query.
+      const accountFor = new Map(
+        workers.map((worker) => [worker.id, allAccounts.find((a) => a.code === `EMP-${worker.code}`)])
       );
+      const accountIds = [...new Set([...accountFor.values()].flatMap((account) => (account ? [account.id] : [])))];
+      const paidByAccount = new Map<number, string>();
+      if (accountIds.length) {
+        const totals = await db
+          .select({
+            ledgerAccountId: voucherEntries.ledgerAccountId,
+            paid: sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.creditAmount}, 'NaN')), 0)::text`,
+          })
+          .from(voucherEntries)
+          .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
+          .where(
+            and(
+              eq(vouchers.companyId, req.session.currentCompanyId),
+              inArray(voucherEntries.ledgerAccountId, accountIds),
+              isNull(vouchers.deletedAt),
+              eq(vouchers.optional, false)
+            )
+          )
+          .groupBy(voucherEntries.ledgerAccountId);
+        for (const row of totals) if (row.ledgerAccountId != null) paidByAccount.set(row.ledgerAccountId, row.paid);
+      }
+
+      const workerPayments = workers.map((worker) => {
+        const employeeAccount = accountFor.get(worker.id);
+        const totalPaid = employeeAccount
+          ? sumMoney([paidByAccount.get(employeeAccount.id) ?? "0"])
+          : new MoneyDecimal(0);
+        return {
+          workerId: worker.id,
+          workerCode: worker.code,
+          workerName: `${worker.firstName} ${worker.lastName}`,
+          totalPaid: totalPaid.toFixed(2),
+        };
+      });
 
       // Calculate grand total
       const grandTotal = sumMoney(workerPayments.map((wp) => wp.totalPaid));

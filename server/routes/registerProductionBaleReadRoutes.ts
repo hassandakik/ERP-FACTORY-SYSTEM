@@ -2,7 +2,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
@@ -122,20 +122,31 @@ export function registerProductionBaleReadRoutes(app: Express) {
         .where(eq(pressingBatches.companyId, companyId))
         .orderBy(desc(pressingBatches.createdAt));
 
-      const batchesWithBales = await Promise.all(
-        batches.map(async (b) => {
-          const bales = await db
+      // Every listed batch's bales in one query, grouped by batch.
+      const batchIds = batches.map((b) => b.batch.id);
+      const allBales = batchIds.length
+        ? await db
             .select()
             .from(productionBales)
-            .where(and(eq(productionBales.pressingBatchId, b.batch.id), eq(productionBales.companyId, companyId)));
-          return {
-            ...b,
-            bales,
-            pendingCount: bales.filter((bl) => bl.status === "PENDING").length,
-            finalizedCount: bales.filter((bl) => bl.status !== "PENDING").length,
-          };
-        })
-      );
+            .where(and(inArray(productionBales.pressingBatchId, batchIds), eq(productionBales.companyId, companyId)))
+            .orderBy(asc(productionBales.id))
+        : [];
+      const balesByBatch = new Map<number, (typeof allBales)[number][]>();
+      for (const bale of allBales) {
+        if (bale.pressingBatchId == null) continue;
+        const list = balesByBatch.get(bale.pressingBatchId);
+        if (list) list.push(bale);
+        else balesByBatch.set(bale.pressingBatchId, [bale]);
+      }
+      const batchesWithBales = batches.map((b) => {
+        const bales = balesByBatch.get(b.batch.id) ?? [];
+        return {
+          ...b,
+          bales,
+          pendingCount: bales.filter((bl) => bl.status === "PENDING").length,
+          finalizedCount: bales.filter((bl) => bl.status !== "PENDING").length,
+        };
+      });
 
       res.json(batchesWithBales);
     } catch (error: unknown) {
