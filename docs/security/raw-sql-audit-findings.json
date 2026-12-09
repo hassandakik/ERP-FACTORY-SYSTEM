@@ -1,26 +1,26 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8236,
+    "scannedFiles": 8246,
     "perRoot": {
-      "server": 4382,
+      "server": 4385,
       "shared": 293,
-      "scripts": 329,
+      "scripts": 330,
       "migrations": 162,
-      "tests": 3067
+      "tests": 3073
     },
-    "totalSites": 1484,
+    "totalSites": 1485,
     "byCategory": {
       "plpgsql-execute": 26,
       "indirect-query-text": 164,
-      "query-text": 659,
+      "query-text": 660,
       "assembled-sql-text": 514,
       "sql.raw": 90,
       "dynamic-identifier": 24,
       "sql-array-join": 7
     },
     "byDisposition": {
-      "auto-verified": 749,
+      "auto-verified": 750,
       "reviewed": 730,
       "UNRESOLVED": 5
     },
@@ -15883,7 +15883,7 @@
       "findingId": "RSQL-0728",
       "id": "7e0726dcc0e649d29c30",
       "path": "server/services/factory/factoryPosSaleBales.ts",
-      "line": 22,
+      "line": 23,
       "category": "indirect-query-text",
       "sink": "tx.execute",
       "context": "rows",
@@ -32429,6 +32429,24 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:not-sql-text",
       "reason": "The SQL-shaped template is an expected substring passed to expect(check).toContain() over the committed manifest's erp_voucher_balance_check body; it is never sent to a database."
+    },
+    {
+      "findingId": "RSQL-1485",
+      "id": "6f6319ae03c97e7f708b",
+      "path": "tests/voucher-edit-entries-engine.database.test.ts",
+      "line": 59,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
     }
   ]
 }
