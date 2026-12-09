@@ -269,3 +269,5 @@ createRoot(document.getElementById("root")!).render(
   </ObservabilityErrorBoundary>
 );
 removeRecoveryMarkersAfterStableLoad();
+// Android hardware Back: close dialogs, then go back, then leave the app (no-op in browsers).
+void import("./lib/nativeBackButton").then(({ installNativeBackButton }) => installNativeBackButton()).catch(() => {});
