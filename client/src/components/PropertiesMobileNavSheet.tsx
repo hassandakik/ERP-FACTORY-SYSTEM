@@ -24,7 +24,10 @@ interface PhoneNavGroup {
   items: NavItem[];
 }
 
-const normalisePath = (href: string) => href.split(/[?#]/)[0] || "/";
+/** Pages that stay in the More menu even when a bottom tab also leads to them. */
+const ALWAYS_LISTED = new Set(["/properties/stock"]);
+
+const normalisePath =(href: string) => href.split(/[?#]/)[0] || "/";
 
 /**
  * The Properties phone page menu behind the bottom navigation's More button, built like the ERP
@@ -53,7 +56,9 @@ export function PropertiesMobileNavSheet({
     const primaryHrefs = new Set(primary.map((section) => section.href));
     const seen = new Set<string>();
     const keep = (item: NavItem) => {
-      if (seen.has(item.url) || primaryHrefs.has(item.url)) return false;
+      // Stock is listed by name even though the Inventory tab also opens it: users look for it
+      // under "Stock" in More, not behind the Inventory label.
+      if (seen.has(item.url) || (primaryHrefs.has(item.url) && !ALWAYS_LISTED.has(item.url))) return false;
       if (!canNavigateProperties(item.url, user, selectedCompany)) return false;
       seen.add(item.url);
       return true;
