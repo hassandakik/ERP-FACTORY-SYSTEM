@@ -182,6 +182,7 @@ export function OffloadDialog({ open, onOpenChange, containerId, containerNumber
           {m.linkedTrade&&<div className="space-y-2 rounded border p-3 text-sm">
             <label>Arrival evidence / delivery reference<Input value={m.arrivalEvidence} onChange={e=>m.setArrivalEvidence(e.target.value)} maxLength={2000}/></label>
             <label className="flex gap-2 items-start"><input type="checkbox" checked={m.arrivalConfirmed} onChange={e=>m.setArrivalConfirmed(e.target.checked)}/>I confirm physical arrival and that all new local charges are entered above.</label>
+            {m.linkedTrade.destinationView&&!m.linkedTrade.received&&<label className="flex gap-2 items-start rounded border p-2"><input type="checkbox" checked={m.allowStockVariance} onChange={e=>m.setAllowStockVariance(e.target.checked)} disabled={m.offloadMutation.isPending} data-testid="checkbox-offload-stock-variance"/><span><strong>Allow stock shortage / COGS settlement</strong><br/>Receive even if destination stock is negative or has residual value. The actual cost difference is recorded separately; the original PO and charges remain unchanged.</span></label>}
             {m.receivingOptions.isLoading&&<p>Checking destination inventory account…</p>}
             {m.receivingOptions.isError&&<p className="text-destructive">Could not verify receiving options.</p>}
             {m.receivingOptions.data&&m.receivingOptions.data.inventoryAccountStatus!=="ready"&&<p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>}

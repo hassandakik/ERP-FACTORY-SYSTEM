@@ -1,4 +1,5 @@
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
+import { postLinkedReceiptSettlementTx } from "./linkedReceiptSettlement";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
 /** Phase 5: receive linked goods into the destination ERP, never into Properties stock. */
@@ -106,6 +107,7 @@ async function applyLinkedTradeReceiptTx(
       const adapter = createDatabaseStockMovementAdapter();
       const occurredAt = input.postingDate + "T12:00:00.000Z";
       const stockEvidence: ReturnType<typeof linkedReceiptStockEvidence>[] = [];
+      const settlements: { stockItemId: number; quantity: string; grossValue: string; valueDelta: string; cogsVariance: string }[] = [];
       for (const row of rows) {
         const received = await receiveInventoryAtValue(tx, {
           locationId: input.locationId,
@@ -117,12 +119,18 @@ async function applyLinkedTradeReceiptTx(
           captureExactReceiptImage: true,
           ...(voucher?{sourceVoucherId:voucher.voucher.id}:{}),
         });
-        if (!cents(received.valueDelta).eq(cents(row.value)) || !cents(received.shortageSettlementVariance).isZero()) {
+        const valueDelta = cents(received.valueDelta);
+        const variance = cents(received.shortageSettlementVariance);
+        if (!valueDelta.plus(variance).eq(cents(row.value))) {
+          rejectEdit("Receipt and shortage settlement do not conserve landed cost", "IC_RECEIPT_STOCK_VARIANCE");
+        }
+        if (input.allowStockVariance !== true && (!valueDelta.eq(cents(row.value)) || !variance.isZero())) {
           rejectEdit(
             "Receipt inventory value differs from the verified GIT cost; transaction rolled back",
             "IC_RECEIPT_STOCK_VARIANCE"
           );
         }
+        settlements.push({ stockItemId: row.stockItemId, quantity: row.quantity, grossValue: row.value, valueDelta: valueDelta.toFixed(2), cogsVariance: variance.toFixed(2) });
         const movement = await postStockMovementTx(
           tx,
           {
@@ -145,7 +153,7 @@ async function applyLinkedTradeReceiptTx(
         );
         if (!cents(movement.value).eq(cents(row.value))) {
           rejectEdit(
-            "Canonical stock movement value does not match actual ERP inventory receipt",
+            "Canonical stock movement value does not match gross ERP landed receipt",
             "IC_RECEIPT_CANONICAL_VALUE"
           );
         }
@@ -156,17 +164,24 @@ async function applyLinkedTradeReceiptTx(
           companyId: data.trade.destinationCompanyId, receiptId: receipt.id, locationId: input.locationId,
           stockItemId: row.stockItemId, movementId: movement.movements[0].id,
           receivedQuantity: exactAmount(row.quantity).toFixed(3),
-          receivedValue: cents(row.value).toFixed(2), image: received.exactReceiptImage,
+          receivedValue: valueDelta.toFixed(2), image: received.exactReceiptImage,
+          ...(input.allowStockVariance === true ? { settlement: { grossValue: cents(row.value).toFixed(2), cogsVariance: variance.toFixed(2) } } : {}),
         }));
         await tx.insert(intercompanyDestinationReceiptItems).values({
           receiptId: receipt.id,
           stockItemId: row.stockItemId,
           quantity: row.quantity,
           landedValue: row.value,
-          valueMoved: cents(received.valueDelta).toFixed(2),
+          // The immutable receipt item represents the gross canonical movement.
+          // Approved shortage settlement is a distinct valued adjustment, with
+          // exact net change and COGS evidence recorded below in the same transaction.
+          valueMoved: cents(row.value).toFixed(2),
           canonicalMovementId: movement.movements[0].id,
         });
       }
+      const settlement = input.allowStockVariance === true
+        ? await postLinkedReceiptSettlementTx(tx, { companyId: data.trade.destinationCompanyId, receiptId: receipt.id, tradeId: data.trade.id, inventoryAccountId: account.id, locationId: input.locationId, postingDate: input.postingDate, containerNumber: data.physical.containerNumber, accountingBasis, actorUserId: actor.actorUserId, reason: input.reason.trim(), rows: settlements })
+        : null;
       await tx.insert(intercompanyAuditEvents).values({
         eventKey: "ic-destination-stock-received:" + receipt.id,
         relationshipId: data.trade.relationshipId,
@@ -184,7 +199,8 @@ async function applyLinkedTradeReceiptTx(
           landedCost: value,
           localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localCharges:charges,inventoryValue,
           receivedLines: rows,
-          stockEvidenceVersion: "linked-receipt-stock-v1",
+          stockEvidenceVersion: settlement ? "linked-receipt-stock-v2" : "linked-receipt-stock-v1",
+          ...(settlement ? { stockVarianceOverride: true, stockVarianceSettlement: settlement, netInventoryValue: settlement.netInventoryValue } : {}),
           stockEvidence,
           noPropertiesStockCreated: true,
           noCashOrSupplierVoucherPosted: charges.length===0,

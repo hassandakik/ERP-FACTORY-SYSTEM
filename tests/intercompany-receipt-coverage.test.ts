@@ -234,6 +234,48 @@ describe("receiveLinkedTrade refusals", () => {
 });
 
 describe("receiveLinkedTrade posting", () => {
+  it("requires explicit approval and settles a negative-stock receipt without changing gross landed cost", () =>
+    world(async (w) => {
+      const s = await setup(w);
+      await w.q(
+        `INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, total_value)
+         VALUES ($1, $2, $3, -2, 0)`,
+        [w.destinationCompanyId, s.locationId, w.stockItemId]
+      );
+      await refused(w, s.t.tradeId, () => receiveLinkedTrade(s.input, destinationIdentity(w)), "IC_RECEIPT_STOCK_VARIANCE");
+      await refused(w, s.t.tradeId, () => receiveLinkedTrade({ ...s.input, allowStockVariance: true }, w.identity(w.sourceCompanyId, "Owner")), "IC_RECEIPT_VARIANCE_ACCESS", 403);
+      const approved = { ...s.input, allowStockVariance: true };
+      const result = await receiveLinkedTrade(approved, destinationIdentity(w));
+      const [stock] = await w.q(
+        `SELECT quantity::text AS qty, total_value::text AS value FROM inventory WHERE location_id=$1 AND stock_item_id=$2`,
+        [s.locationId, w.stockItemId]
+      );
+      expect(Number(stock.qty)).toBe(-1);
+      expect(Number(stock.value)).toBe(0);
+      const [item] = await w.q(
+        `SELECT landed_value::text, value_moved::text FROM intercompany_destination_receipt_items WHERE receipt_id=$1`,
+        [result.receiptId]
+      );
+      expect(Number(item.landed_value)).toBe(100);
+      expect(Number(item.value_moved)).toBe(100);
+      const [event] = await w.q(
+        `SELECT payload FROM intercompany_audit_events WHERE event_key=$1`,
+        ["ic-destination-stock-received:" + result.receiptId]
+      );
+      expect(event.payload).toMatchObject({
+        stockVarianceOverride: true, netInventoryValue: "0.00",
+        stockVarianceSettlement: { grossReceiptValue: "100.00", cogsVariance: "100.00", netInventoryValue: "0.00", voucherId: expect.any(Number) },
+      });
+      const [evidence] = await w.q(
+        `SELECT quantity_delta::text, value_delta::text FROM inventory_value_movements WHERE company_id=$1 AND source_number=$2`,
+        [w.destinationCompanyId, "IC-RECEIPT-SETTLEMENT-" + result.receiptId]
+      );
+      expect(Number(evidence.quantity_delta)).toBe(1);
+      expect(Number(evidence.value_delta)).toBe(0);
+      expect(await receiveLinkedTrade(approved, destinationIdentity(w))).toMatchObject({ receiptId: result.receiptId, replayed: true });
+      await refused(w, s.t.tradeId, () => receiveLinkedTrade(s.input, destinationIdentity(w)), "IC_RECEIPT_REPLAY");
+    }));
+
   it("receives the goods at the landed cost, then replays exactly and refuses a modified replay", () =>
     world(async (w) => {
       const s = await setup(w);

@@ -4,6 +4,8 @@ import { auditDigest } from "./cutoverAuditCore";
 const cents = /^(\d+)\.(\d{2})$/;
 const quantity = /^(\d+)\.(\d{3})$/;
 const rate = /^\d+\.\d{7}$/;
+const signedCents = /^(-?\d+)\.(\d{2})$/;
+const signedQuantity = /^(-?\d+)\.(\d{3})$/;
 const id = (value: number) => Number.isSafeInteger(value) && value > 0;
 
 function integer(value: string, format: RegExp) {
@@ -20,6 +22,8 @@ export function linkedReceiptStockEvidence(input: {
   movementId: number;
   receivedQuantity: string;
   receivedValue: string;
+  /** Gross receipt and independently measured settlement, when explicitly approved. */
+  settlement?: { grossValue: string; cogsVariance: string };
   image: ExactInventoryReceiptImage | undefined;
 }) {
   const {
@@ -30,6 +34,7 @@ export function linkedReceiptStockEvidence(input: {
     movementId,
     receivedQuantity,
     receivedValue,
+    settlement,
     image,
   } = input;
   if (
@@ -39,12 +44,18 @@ export function linkedReceiptStockEvidence(input: {
     throw new Error("Missing linked receipt stock evidence");
   }
   const { before, after, existedBefore } = image;
-  const beforeQty = integer(before.quantity, quantity);
-  const beforeValue = integer(before.totalValue, cents);
-  const afterQty = integer(after.quantity, quantity);
-  const afterValue = integer(after.totalValue, cents);
+  const beforeQty = integer(before.quantity, settlement ? signedQuantity : quantity);
+  const beforeValue = integer(before.totalValue, settlement ? signedCents : cents);
+  const afterQty = integer(after.quantity, settlement ? signedQuantity : quantity);
+  const afterValue = integer(after.totalValue, settlement ? signedCents : cents);
   const deltaQty = integer(receivedQuantity, quantity);
-  const deltaValue = integer(receivedValue, cents);
+  const deltaValue = integer(receivedValue, settlement ? signedCents : cents);
+  if (
+    settlement &&
+    deltaValue + integer(settlement.cogsVariance, signedCents) !== integer(settlement.grossValue, cents)
+  ) {
+    throw new Error("Linked receipt settlement does not conserve the gross landed cost");
+  }
   if (
     afterQty - beforeQty !== deltaQty ||
     deltaQty === 0n ||
@@ -65,6 +76,7 @@ export function linkedReceiptStockEvidence(input: {
     movementId,
     receivedQuantity,
     receivedValue,
+    ...(settlement ? { settlement } : {}),
     existedBefore,
     before,
     after,
