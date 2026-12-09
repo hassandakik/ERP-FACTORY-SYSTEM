@@ -80,11 +80,11 @@ describe("registerWriteInvalidationSignal", () => {
     expect(broadcast.mock.calls.map(([, options]) => options.excludeRealtimeClientId)).toEqual(["tab-1", null]);
   });
 
-  it("sends a company-less write such as login only to the user's own sockets", () => {
+  it("sends a company-less write such as a company switch only to the user's own sockets", () => {
     const middleware = mountedMiddleware();
     respond(middleware, {
       method: "POST",
-      url: "/api/auth/login",
+      url: "/api/auth/set-company",
       session: {},
       onRequest: (session) => Object.assign(session ?? {}, { userId: 7 }),
     });
@@ -95,11 +95,11 @@ describe("registerWriteInvalidationSignal", () => {
     expect(options).not.toHaveProperty("companyId");
   });
 
-  it("uses the company the login selected when the session has one by the end", () => {
+  it("uses the company the write selected when the session has one by the end", () => {
     const middleware = mountedMiddleware();
     respond(middleware, {
       method: "POST",
-      url: "/api/auth/login",
+      url: "/api/auth/set-company",
       session: {},
       onRequest: (session) => Object.assign(session ?? {}, { userId: 7, currentCompanyId: 5 }),
     });
@@ -109,7 +109,19 @@ describe("registerWriteInvalidationSignal", () => {
 
   it("never broadcasts a write that has neither a company nor a user", () => {
     const middleware = mountedMiddleware();
-    respond(middleware, { method: "POST", url: "/api/auth/login", session: {} });
+    respond(middleware, { method: "POST", url: "/api/auth/set-company", session: {} });
+
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
+  it("does not broadcast a login, which changes no data another session shows", () => {
+    const middleware = mountedMiddleware();
+    respond(middleware, {
+      method: "POST",
+      url: "/api/auth/login",
+      session: {},
+      onRequest: (session) => Object.assign(session ?? {}, { userId: 7, currentCompanyId: 5 }),
+    });
 
     expect(broadcast).not.toHaveBeenCalled();
   });
