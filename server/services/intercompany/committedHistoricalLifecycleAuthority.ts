@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { assertTestCutoverDatabase } from "./propertiesTestCutoverAuthority";
+import { productionOtwDatabase, productionOtwTarget, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import type { EditIdentity, Trade } from "./tradeSyncLoadTradeTx";
@@ -8,9 +9,10 @@ import type { EditIdentity, Trade } from "./tradeSyncLoadTradeTx";
 type Operation="receipt"|"goods-adjustment";
 const active=new WeakMap<DbTransaction,{tradeId:number;operation:Operation}>();
 
-/** Only a verified committed conversion on the specifically configured demo
- * database may enter a live historical lifecycle. This is NOT a cutover writer
- * capability and cannot enable cancellation, delete, generic edits, or production.
+/** A verified committed conversion may be received on its original database.
+ * Production authority is receipt-only; the isolated test lifecycle retains its
+ * existing goods-adjustment support. Neither grants cutover writer authority,
+ * cancellation, deletion or generic edits.
  */
 export function hasCommittedHistoricalLifecycleAuthority(tx:DbTransaction,tradeId:number,operation?:Operation){
   const capability=active.get(tx);
@@ -28,8 +30,26 @@ export async function withCommittedHistoricalLifecycleTx<T>(
       scope.companyId!==identity.initiatingCompanyId||
       pair.some(id=>id!==scope.companyId&&!scope.authorizedCompanyIds.includes(id)))
     throw new Error("Verified historical lifecycle company pair required");
-  const actual=await tx.execute<{db:string}>(sql`SELECT current_database() AS db`);
-  const database=assertTestCutoverDatabase(actual.rows[0]?.db??"");
+  // Production receiving is not a second cutover. Verify the same primary
+  // database identity that was durably recorded by the committed cutover.
+  const production = operation === "receipt" && productionOtwTarget()
+    ? productionOtwDatabase((await tx.execute<ProductionDatabaseIdentity>(sql`
+        SELECT current_database() AS db, system_identifier::text AS cluster,
+          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
+        FROM pg_control_system(), pg_roles WHERE rolname=current_user
+      `)).rows[0])
+    : null;
+  if (operation === "receipt" && productionOtwTarget() && !production)
+    throw new Error("Verified primary production receipt database required");
+  const database = production?.database ?? assertTestCutoverDatabase(
+    (await tx.execute<{db:string}>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? "");
+  const eventType = production ? "properties-production-otw-cutover-committed" : "properties-isolated-test-cutover-committed";
+  const committedEvidence = production
+    ? sql`a.payload->>'version'='properties-production-otw-v1'
+        AND a.payload->>'systemIdentifier'=${production.systemIdentifier}
+        AND a.event_key='properties-production-otw-cutover:v1:'||a.source_reference
+        AND a.payload#>>'{independentConsolidation,passed}'='true'`
+    : sql`a.payload->>'productionActivationAuthorized'='false'`;
   await tx.execute(sql`SELECT set_config('app.authorized_company_ids',${pair.slice().sort((a,b)=>a-b).join(",")},true)`);
   await assertTransactionCompanyScope(tx,identity.initiatingCompanyId);
   // Recheck the current account, including the role in the initiating
@@ -50,17 +70,17 @@ export async function withCommittedHistoricalLifecycleTx<T>(
     JOIN intercompany_import_batch_containers bc ON bc.trade_id=t.id AND bc.physical_container_id=t.physical_container_id
     JOIN intercompany_import_batches b ON b.id=bc.batch_id AND b.origin_kind='historical-po'
     JOIN intercompany_audit_events a ON a.source_company_id=t.source_company_id
-      AND a.event_type='properties-isolated-test-cutover-committed'
+      AND a.event_type=${eventType}
     WHERE t.id=${trade.id} AND t.state='active' AND t.source_company_id=${trade.sourceCompanyId}
       AND t.destination_company_id=${trade.destinationCompanyId} AND t.physical_container_id=${trade.physicalContainerId}
       AND a.payload->>'committed'='true' AND a.payload->>'database'=${database}
-      AND a.payload->>'productionActivationAuthorized'='false'
+      AND (${committedEvidence})
       AND EXISTS(SELECT 1 FROM jsonb_array_elements(a.payload#>'{otwSummary,containers}') c
         WHERE c->>'tradeId'=t.id::text AND c->>'containerId'=t.physical_container_id::text
           AND c->>'destinationPoId'=t.destination_po_id::text AND c->>'sourcePoId'=t.original_supplier_po_id::text
           AND c->>'manifestDigest'=b.file_sha256)
   ) AS ok`);
-  if(recorded.rows[0]?.ok!==true)throw new Error("No committed isolated-test conversion evidence for this historical trade");
+  if(recorded.rows[0]?.ok!==true)throw new Error("No verified committed conversion evidence for this historical trade on the current database");
   active.set(tx,{tradeId:trade.id,operation});
   try{return await work();}finally{active.delete(tx);}
 }

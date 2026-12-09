@@ -99,3 +99,52 @@ describe("Committed demo linked lifecycle authority",()=>{
     }finally{vi.unstubAllEnvs();}
   });
 });
+
+describe("Committed production historical receipt authority",()=>{
+  const trade={id:223,sourceCompanyId:13,destinationCompanyId:9,physicalContainerId:723} as Trade;
+  const identity={initiatingCompanyId:9,actorUserId:"receiver",actorRole:"Admin"};
+  const scope=createTenantDatabaseScope(9,[13],"authorized-companies");
+  const productionIdentity={db:"erp_live",cluster:"1234567890123456789",primary:true,rlsRole:true};
+  function configure(){
+    vi.stubEnv("NODE_ENV","production");
+    vi.stubEnv("DATABASE_URL","postgresql://user:password@db.example.com/erp_live");
+    vi.stubEnv("PROPERTIES_TEST_CUTOVER_ENABLE","");
+  }
+  const transaction=(database:typeof productionIdentity,member=true,committed=true)=>({execute:vi.fn()
+    .mockResolvedValueOnce({rows:[database]})
+    .mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]})
+    .mockResolvedValueOnce({rows:[{ok:member}]})
+    .mockResolvedValueOnce({rows:[{ok:committed}]})} as unknown as DbTransaction);
+  it("allows a receipt on the verified original production database only while its transaction is active",async()=>{
+    configure();
+    const tx=transaction(productionIdentity);
+    try{
+      await runWithDatabaseScopeRuntimeContext(scope,()=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"receipt",async()=>{
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,223,"receipt")).toBe(true);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,223,"goods-adjustment")).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,224)).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority({} as DbTransaction,223)).toBe(false);
+      }));
+      expect(hasCommittedHistoricalLifecycleAuthority(tx,223)).toBe(false);
+    }finally{vi.unstubAllEnvs();}
+  });
+  it("rejects copied databases, replicas, RLS bypass, revoked membership and absent matching production evidence",async()=>{
+    configure();
+    const work=vi.fn(async()=>true);
+    try{
+      for(const tx of [
+        transaction({...productionIdentity,db:"erp_copy"}),
+        transaction({...productionIdentity,primary:false}),
+        transaction({...productionIdentity,rlsRole:false}),
+        transaction(productionIdentity,false,true),
+        transaction(productionIdentity,true,false),
+      ]){
+        await expect(runWithDatabaseScopeRuntimeContext(scope,()=>withCommittedHistoricalLifecycleTx(tx,trade,identity,"receipt",work))).rejects.toThrow();
+        expect(hasCommittedHistoricalLifecycleAuthority(tx,223)).toBe(false);
+      }
+      await expect(runWithDatabaseScopeRuntimeContext(scope,()=>withCommittedHistoricalLifecycleTx(transaction(productionIdentity),trade,identity,"goods-adjustment",work))).rejects.toThrow();
+      await expect(runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(9,[],"authorized-companies"),()=>withCommittedHistoricalLifecycleTx(transaction(productionIdentity),trade,identity,"receipt",work))).rejects.toThrow();
+      expect(work).not.toHaveBeenCalled();
+    }finally{vi.unstubAllEnvs();}
+  });
+});
