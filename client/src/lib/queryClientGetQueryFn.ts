@@ -160,59 +160,70 @@ export function assertCreateOnlyRequestAllowed(method: string, url: string): voi
 
 export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey, signal: querySignal }) => {
+  async ({ queryKey, signal: querySignal }) =>
     // The queryKey is expected to be a single URL string as the first element
-    const url = queryKey[0] as string;
-    // Callers that genuinely need hidden system accounts request
-    // ?includeHidden=true explicitly. Do not globally upgrade every Factory
-    // ledger request: restricted Factory pages may legitimately have no Accounts
-    // access, and the global rewrite caused avoidable 403s.
-    const requestUrl = url;
-    const readScope = isCompanyOwnedApiRead(requestUrl.split("?")[0]) ? captureCompanyReadSnapshot() : null;
-    if (readScope) assertCompanyReadSnapshot(readScope);
+    readApiJson(queryKey[0] as string, { signal: querySignal, on401: unauthorizedBehavior });
 
-    // Apply a 5-minute hard timeout so queries never hang indefinitely.
-    // We race the caller's own signal (query cancellation) against our timeout.
-    const controller = new AbortController();
-    let timedOut = false;
-    const timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 300000);
+/**
+ * The read half of the client request pipeline: one GET of an API URL with the
+ * session cookie, the app date header, the company read-scope check, a hard
+ * timeout and the shared error shape (throwIfResNotOk). The default query
+ * function and client/src/lib/api/request.ts both read through it.
+ */
+export async function readApiJson(
+  url: string,
+  { signal: querySignal, on401: unauthorizedBehavior }: { signal?: AbortSignal; on401: UnauthorizedBehavior }
+) {
+  // Callers that genuinely need hidden system accounts request
+  // ?includeHidden=true explicitly. Do not globally upgrade every Factory
+  // ledger request: restricted Factory pages may legitimately have no Accounts
+  // access, and the global rewrite caused avoidable 403s.
+  const requestUrl = url;
+  const readScope = isCompanyOwnedApiRead(requestUrl.split("?")[0]) ? captureCompanyReadSnapshot() : null;
+  if (readScope) assertCompanyReadSnapshot(readScope);
 
-    // Forward query-level cancellation (e.g. component unmount) into our controller
-    querySignal?.addEventListener("abort", () => controller.abort(), { once: true });
+  // Apply a 5-minute hard timeout so queries never hang indefinitely.
+  // We race the caller's own signal (query cancellation) against our timeout.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 300000);
 
-    try {
-      // Capacitor: resolve to absolute URL when VITE_API_BASE_URL is set; no-op on web.
-      const _apiUrl =
-        _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
-      const res = await fetch(_apiUrl, {
-        credentials: "include",
-        signal: controller.signal,
-        headers: { "X-Client-Date": getAppDate() },
-      });
+  // Forward query-level cancellation (e.g. component unmount) into our controller
+  querySignal?.addEventListener("abort", () => controller.abort(), { once: true });
 
-      clearTimeout(timeoutId);
+  try {
+    // Capacitor: resolve to absolute URL when VITE_API_BASE_URL is set; no-op on web.
+    const _apiUrl =
+      _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
+    const res = await fetch(_apiUrl, {
+      credentials: "include",
+      signal: controller.signal,
+      headers: { "X-Client-Date": getAppDate() },
+    });
 
-      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-        return null;
-      }
+    clearTimeout(timeoutId);
 
-      await throwIfResNotOk(res);
-      const body = await res.json();
-      // A body can finish parsing after its request has been cancelled or the
-      // selected company changed. Never commit that body to a Query cache.
-      if (readScope) assertCompanyReadSnapshot(readScope);
-      return body;
-    } catch (error) {
-      clearTimeout(timeoutId);
-      if (timedOut && getErrorDetails(error).name === "AbortError") {
-        throw new Error(`Request timed out after 30 seconds: GET ${requestUrl}`, { cause: error });
-      }
-      throw error;
+    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+      return null;
     }
-  };
+
+    await throwIfResNotOk(res);
+    const body = await res.json();
+    // A body can finish parsing after its request has been cancelled or the
+    // selected company changed. Never commit that body to a Query cache.
+    if (readScope) assertCompanyReadSnapshot(readScope);
+    return body;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (timedOut && getErrorDetails(error).name === "AbortError") {
+      throw new Error(`Request timed out after 30 seconds: GET ${requestUrl}`, { cause: error });
+    }
+    throw error;
+  }
+}
 
 // ── Global query error handler ────────────────────────────────────────────
 // TQ v5 is supposed to suppress AbortErrors when signal.aborted === true, but

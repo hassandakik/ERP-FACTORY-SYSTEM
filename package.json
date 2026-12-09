@@ -61,6 +61,7 @@
     "audit:ui-unification": "node scripts/audit-ui-unification-ratchet.mjs",
     "audit:i18n-terminology": "node scripts/audit-i18n-terminology.mjs",
     "audit:local-formatters": "node scripts/audit-local-formatters.mjs",
+    "audit:client-api-urls": "node scripts/audit-client-api-urls.mjs",
     "audit:layering-debt": "node scripts/audit-layering-debt-ratchet.mjs",
     "audit:code-shape": "node scripts/audit-code-shape-ratchet.mjs",
     "audit:access-control-v2-routes": "node scripts/audit-access-control-v2-routes.mjs",
