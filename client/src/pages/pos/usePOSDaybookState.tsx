@@ -7,6 +7,7 @@ import { useDaybookDayKeys } from "@/components/daybook/useDaybookDayKeys";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Voucher } from "./posdaybook/types";
 import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
+import { API } from "@/lib/api/endpoints";
 
 export function usePOSDaybookState() {
   const {
@@ -184,9 +185,9 @@ function usePOSDaybookOptionalSale({
       return voucher;
     },
     onSuccess: (voucher) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/vouchers/optional"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pos"] });

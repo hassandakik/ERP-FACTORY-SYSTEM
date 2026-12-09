@@ -12,6 +12,7 @@ import {
   PRIORITY_SCAN_COLORS,
   isApprovedPriorityScanColor,
 } from "@shared/priorityScanColors";
+import { API } from "@/lib/api/endpoints";
 
 const PRIORITY_SCAN_CONFIGS_URL = "/api/factory/customer-orders/loading-list/priority-scan-configs";
 
@@ -57,7 +58,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
   });
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const effectiveRole = currentUser?.currentRole ?? currentUser?.role ?? "";
   const canManagePriority = effectiveRole === "Admin" || effectiveRole === "Developer" || effectiveRole === "Owner";

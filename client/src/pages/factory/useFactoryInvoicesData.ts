@@ -18,6 +18,7 @@ import type { Customer, CustomerOrder, StatusFilter } from "./factoryinvoices/ty
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import type { EditableShippingField, InvoiceColumnKey } from "./factoryinvoices/InvoiceOrderRow";
 import { downloadFromUrl } from "@/lib/exportFile";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-invoices");
 // All permitted invoice columns are visible unless the user chooses to hide them.
@@ -91,14 +92,14 @@ export function useFactoryInvoicesData() {
   );
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
   const accessReady = Boolean(myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess);
   const isAdmin = accessReady && myAccess?.fullAccess === true;
   const recordChanges = useExistingRecordChangeAccess();
-  const { data: authUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 5 * 60000 });
+  const { data: authUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 5 * 60000 });
   const showBookingInfo =
     accessReady &&
     ["admin", "owner", "developer"].includes(String(authUser?.currentRole || authUser?.role || "").toLowerCase());
@@ -132,7 +133,7 @@ export function useFactoryInvoicesData() {
   };
 
   const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -171,7 +172,7 @@ export function useFactoryInvoicesData() {
       setChangingCustomerOrderId(null);
       setNewCustomerId("");
       setCustomerFilter("all");
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
     onError: (error: Error) =>
@@ -194,7 +195,7 @@ export function useFactoryInvoicesData() {
     onSuccess: (_saved, { orderId, field, value }) => {
       // Update cached list/detail rows immediately, even if the browser still
       // has the GET response in its short HTTP cache.
-      queryClient.setQueriesData({ predicate: keyStartsWith("/api/factory/customer-orders") }, (cached: unknown) => {
+      queryClient.setQueriesData({ predicate: keyStartsWith(API.factory.customerOrders.path) }, (cached: unknown) => {
         const applyEdit = (order: CustomerOrder) =>
           order.id === orderId ? { ...order, [field]: value || null } : order;
         if (Array.isArray(cached)) return cached.map((item) => applyEdit(item as CustomerOrder));
@@ -202,7 +203,7 @@ export function useFactoryInvoicesData() {
         return cached;
       });
       for (const prefix of [
-        "/api/factory/customer-orders",
+        API.factory.customerOrders.path,
         "/api/factory/shipping-container",
         "/api/factory/invoice-container-tracking",
         "/api/factory/invoices",
@@ -223,7 +224,7 @@ export function useFactoryInvoicesData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

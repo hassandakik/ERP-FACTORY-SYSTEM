@@ -8,6 +8,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getAiResult, type SalesItem, type ItemRow, type ViewFilter } from "./salesReportComparisonModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useSalesReportComparisonModel() {
   const [, navigate] = useLocation();
   const { formatAmount } = useCurrencyContext();
@@ -55,7 +56,7 @@ export function useSalesReportComparisonModel() {
   });
 
   const { data: stockGroups = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
   });
 
   const displayCompanies = useMemo(

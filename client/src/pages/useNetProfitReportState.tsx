@@ -10,6 +10,7 @@ import type { ApiListRow, AuthMe } from "@shared/apiTypes";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
+import { API } from "@/lib/api/endpoints";
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
 export function formatAmount(n: number) {
@@ -139,7 +140,7 @@ export function AccountSection({
 }
 
 export function useNetProfitReportState() {
-  const { data: user } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdminOrDev = user?.role === "Admin" || user?.role === "Developer";
 
   const now = new Date();
@@ -171,7 +172,7 @@ export function useNetProfitReportState() {
   }, [period, specificMonth, specificYear, customFromDate, customToDate]);
 
   const { data: companies = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
     enabled: isAdminOrDev,
   });
 

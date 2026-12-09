@@ -12,6 +12,7 @@ import {
   useDaybookLinkedVoucherIds,
 } from "./useDaybookIntercompany";
 import { useDaybookRows } from "./useDaybookRows";
+import { API } from "@/lib/api/endpoints";
 
 export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }["user"] }) {
   const daybookRows = useDaybookRows(user);
@@ -82,7 +83,7 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
       return apiRequest("PATCH", `/api/vouchers/${id}`, updates);
     },
     onSuccess: () => {
-      void invalidateCompanyApiFamily(queryClient, "/api/vouchers", f.selectedCompany?.id);
+      void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, f.selectedCompany?.id);
       f.refreshBalances();
       f.toast({ title: "Updated", description: "Voucher updated" });
       f.setEditDialogOpen(false);

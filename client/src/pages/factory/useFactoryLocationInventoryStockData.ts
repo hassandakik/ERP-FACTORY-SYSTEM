@@ -6,6 +6,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { Customer } from "./factorylocationinventory/types";
 import { buildActiveInventoryData } from "./factorylocationinventory/activeInventory";
 import { useFactoryLocationInventoryViewState } from "./useFactoryLocationInventoryViewState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryLocationInventoryStockData() {
   const factoryLocationInventoryViewState = useFactoryLocationInventoryViewState();
@@ -26,9 +27,9 @@ export function useFactoryLocationInventoryStockData() {
   } = factoryLocationInventoryViewState;
 
   const { data: catalogCategories = [] } = useQuery<Array<{ id: number; name: string }>>({
-    queryKey: companyQueryKey("/api/factory/categories", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/categories", { credentials: "include" });
+      const res = await fetch(API.factory.categories.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch categories");
       return res.json();
     },
@@ -59,7 +60,7 @@ export function useFactoryLocationInventoryStockData() {
   );
 
   const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: finalizeOpen && Boolean(selectedCompany?.id),
   });
   return {
@@ -88,12 +89,12 @@ export function useFactoryLocationInventoryCreateCustomer({
 >) {
   const createCustomerMutation = useMutation({
     mutationFn: async (data: { legalName: string }) => {
-      return await modeApiRequest("POST", "/api/factory/customers", data);
+      return await modeApiRequest("POST", API.factory.customers.path, data);
     },
     onSuccess: (newCustomer: Response) => {
       toast({ title: "Customer created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       const newCustomerId = "id" in newCustomer ? newCustomer.id : undefined;
       setSelectedCustomerId(String(newCustomerId));
       setShowCreateCustomer(false);

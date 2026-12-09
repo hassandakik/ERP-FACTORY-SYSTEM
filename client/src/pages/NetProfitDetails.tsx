@@ -17,12 +17,13 @@ import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 import { ErpCustomNetPositionView } from "./netprofitdetails/ErpCustomNetPositionView";
+import { API } from "@/lib/api/endpoints";
 
 function useNetProfitReportAccess() {
   const { selectedCompany } = useCompany();
   const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
     {
-      queryKey: ["/api/auth/me"],
+      queryKey: [API.auth.me.path],
     }
   );
   const isDeveloperMode =

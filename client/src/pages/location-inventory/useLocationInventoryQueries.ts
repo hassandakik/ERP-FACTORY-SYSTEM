@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { locationInventoryFullUrl } from "@/api/inventoryApi";
 import type { InventoryLocation as Location, InventoryItem, NegativeInventoryRow } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 interface UseLocationInventoryQueriesParams {
   waGroupDialogOpen: boolean;
@@ -65,9 +66,9 @@ export function useLocationInventoryQueries({
     // Putting ?companyId=X in the URL triggers requireAuth's cross-company guard,
     // which compares it against resolveActiveCompanyId(req) — that returns
     // factoryCompanyId first, causing 403s for admin users who have been in factory mode.
-    queryKey: companyId ? ["/api/locations", companyId] : [],
+    queryKey: companyId ? [API.locations.list.path, companyId] : [],
     queryFn: async () => {
-      const res = await fetch("/api/locations", { credentials: "include" });
+      const res = await fetch(API.locations.list.path, { credentials: "include" });
       if (!res.ok) throw new Error(`Failed to fetch locations: ${res.status}`);
       return res.json();
     },

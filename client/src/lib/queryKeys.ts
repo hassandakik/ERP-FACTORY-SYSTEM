@@ -1,5 +1,6 @@
 import { companyQueryKey } from "./companyQueryScope";
 import { canonicalApiUrl, companyDataKey } from "./frontendDataArchitecture";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Shared query-key factories for all heavy endpoints.
@@ -39,12 +40,12 @@ export const companyKeys = {
   accounts: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/accounts/all", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.accounts.all.path, params), companyId),
 
   vouchers: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/vouchers", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.vouchers.root.path, params), companyId),
 
   dashboardCash: (companyId: number | string | null | undefined) =>
     companyDataKey("/api/dashboard-cash-accounts", companyId),
@@ -71,31 +72,31 @@ export const referenceKeys = {
   locations: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/locations", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.locations.list.path, params), companyId),
   suppliers: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/suppliers", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.suppliers.list.path, params), companyId),
   customers: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/customers", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.customers.list.path, params), companyId),
   employees: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/employees", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.employees.list.path, params), companyId),
   stockGroups: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/stock-groups", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.stockGroups.list.path, params), companyId),
   factoryWorkers: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/factory/workers", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.factory.workers.path, params), companyId),
   factoryBaleProducts: (
     companyId: number | string | null | undefined,
     params?: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/factory/bale-products", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.factory.baleProducts.path, params), companyId),
   userCompanies: () => ["/api/user/companies"] as const,
 };
 
@@ -114,11 +115,11 @@ function filteredCompanyListKey(
 
 export const factoryKeys = {
   bales: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    filteredCompanyListKey("/api/factory/bales", companyId, filters),
+    filteredCompanyListKey(API.factory.bales.path, companyId, filters),
   stockAllocation: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
     filteredCompanyListKey("/api/factory/v5/stock-allocation", companyId, filters),
   daybook: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
-    filteredCompanyListKey("/api/factory/daybook", companyId, filters),
+    filteredCompanyListKey(API.factory.daybook.path, companyId, filters),
   stockEntryHistory: (companyId: number | string | undefined, filters?: Record<string, unknown>) =>
     filteredCompanyListKey("/api/factory/bales/stock-entry-history", companyId, filters),
 };
@@ -130,12 +131,12 @@ export const inventoryKeys = {
 
 export const stockItemKeys = {
   identity: (companyId: number | string | undefined) => ["/api/stock-items/light?profile=identity", companyId] as const,
-  light: (companyId: number | string | undefined) => ["/api/stock-items/light", companyId] as const,
-  full: (companyId: number | string | undefined) => ["/api/stock-items", companyId] as const,
+  light: (companyId: number | string | undefined) => [API.stockItems.light.path, companyId] as const,
+  full: (companyId: number | string | undefined) => [API.stockItems.list.path, companyId] as const,
   page: (
     companyId: number | string | undefined,
     params: Record<string, string | number | boolean | null | undefined>
-  ) => companyDataKey(canonicalApiUrl("/api/stock-items", params), companyId),
+  ) => companyDataKey(canonicalApiUrl(API.stockItems.list.path, params), companyId),
 };
 
 export const analyticsKeys = {
@@ -169,7 +170,7 @@ type CompanyIdentity = number | string | null | undefined;
  */
 export const sessionKeys = {
   bootstrap: () => ["/api/bootstrap"] as const,
-  authenticatedUser: () => ["/api/auth/me"] as const,
+  authenticatedUser: () => [API.auth.me.path] as const,
   userCompanies: () => referenceKeys.userCompanies(),
   languagePreference: () => ["/api/language-preference"] as const,
   userPreferences: () => ["/api/user-preferences"] as const,

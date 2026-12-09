@@ -3,20 +3,17 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { transformSalesReportBandwidthSource } from "../build/viteSalesReportBandwidthPlugin";
 import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
 /**
- * The Sales Report page does not request the endpoints written in its source.
- * build/viteSalesReportInvalidationPlugin.ts rewrites the module at build time
- * to the compact SQL-aggregated routes, and it does that unconditionally — so a
- * compact route that exists but is never mounted is invisible to `npm run dev`
- * smoke checks and fatal in a production build: the request falls through to the
- * SPA index.html fallback, the summary fetch rejects, and the page shows
- * "Sales report unavailable".
+ * The Sales Report pages request compact SQL-aggregated routes. A compact route
+ * that exists but is never mounted is fatal in a production build: the request
+ * falls through to the SPA index.html fallback, the summary fetch rejects, and
+ * the page shows "Sales report unavailable".
  *
- * These tests therefore run the real transform, take the URLs the built client
- * actually fetches, and require the registry the server mounts to serve them.
+ * These tests therefore take the URLs the client pages fetch and require the
+ * registry the server mounts to serve them. (The compact form used to be applied
+ * by a build-time rewrite; it is now the committed source.)
  */
 
 const repoRoot = path.resolve(__dirname, "..");
@@ -136,8 +133,7 @@ function clientRequestedSalesReportUrls(): string[] {
 
   const urls = new Set<string>();
   for (const [file, source] of pageSources) {
-    const built = transformSalesReportBandwidthSource(source, path.join(repoRoot, file)) ?? source;
-    for (const match of built.matchAll(/["'`](\/api\/[a-z0-9\-/]+)/gi)) {
+    for (const match of source.matchAll(/["'`](\/api\/[a-z0-9\-/]+)/gi)) {
       if (match[1].includes("sales-report")) urls.add(match[1]);
     }
   }
@@ -159,7 +155,7 @@ describe("compact sales-report routes are mounted by the live registry", () => {
     const registered = registeredPaths(mounted);
     const requested = clientRequestedSalesReportUrls();
 
-    // Sanity: the transform must be producing the compact routes at all, and the
+    // Sanity: the pages must be requesting the compact routes at all, and the
     // mount graph must be resolving real files.
     expect(requested.length).toBeGreaterThan(3);
     expect(registered.size).toBeGreaterThan(10);
@@ -170,24 +166,19 @@ describe("compact sales-report routes are mounted by the live registry", () => {
 
   it("keeps the automatic COGS reconciliation query and its bindings in the built Sales Report", () => {
     const file = "client/src/pages/SalesReportLegacy.tsx";
-    // The page is split across its module family; the bandwidth transform is integrated into it.
+    // The page is split across its module family.
     const source = readModuleFamily(path.join(repoRoot, file));
-    const built = transformSalesReportBandwidthSource(read(file), path.join(repoRoot, file)) ?? source;
 
-    // The built page still requests the reconciliation endpoint...
+    // The page still requests the reconciliation endpoint...
     expect(clientRequestedSalesReportUrls()).toEqual(expect.arrayContaining(["/api/sales-report/cogs-reconciliation"]));
 
-    // ...and the transform must not drop a declaration the built code still reads:
-    // that compiles away silently and fails only at runtime with a ReferenceError.
-    const sourceBindings = declaredBindings(source);
-    const builtBindings = declaredBindings(built);
-    const builtReferences = referencedIdentifiers(built);
+    // ...and still declares and reads the bindings that render it.
+    const bindings = declaredBindings(source);
+    const references = referencedIdentifiers(source);
     for (const name of ["isAllTimeReconciliationView", "cogsReconciliation", "displayedCostProfit"]) {
-      expect(builtBindings.has(name), `${name} must stay declared`).toBe(true);
-      expect(builtReferences.has(name), `${name} must stay in use`).toBe(true);
+      expect(bindings.has(name), `${name} must stay declared`).toBe(true);
+      expect(references.has(name), `${name} must stay in use`).toBe(true);
     }
-    const dropped = [...sourceBindings].filter((name) => !builtBindings.has(name) && builtReferences.has(name));
-    expect(dropped, `declarations removed but still referenced: ${dropped.join(", ")}`).toEqual([]);
   });
 
   it("registers the compact summary routes before the legacy raw report route", () => {

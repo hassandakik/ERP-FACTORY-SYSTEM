@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryProformasUiState } from "./useFactoryProformasUiState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryProformasDataModel() {
   const factoryProformasUiState = useFactoryProformasUiState();
@@ -109,7 +110,7 @@ export function useFactoryProformasDataModel() {
   const priceListMap = Object.fromEntries(customerPriceList.map((p) => [p.article_code, p.price_per_bale]));
 
   const { data: warehouseLocations } = useQuery<{ id: number; name: string; code: string; active?: boolean; companyId?: number }[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: !!createLoadingProforma && Boolean(selectedCompany?.id),
   });
 
@@ -132,7 +133,7 @@ export function useFactoryProformasDataModel() {
         title: "Pending Loading Created",
         description: `Loading #${data.order.id} created — ${balesAdded} bale${balesAdded !== 1 ? "s" : ""} added from stock`,
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setCreateLoadingProforma(null);
       setCreateLoadingLocationId("");
       navigate("/factory/sales/loadings");

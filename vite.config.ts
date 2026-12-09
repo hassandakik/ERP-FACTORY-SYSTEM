@@ -3,11 +3,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
-import { heavyListPaginationPlugin } from "./build/viteHeavyListPaginationPlugin.ts";
-import { salesReportBandwidthPlugin } from "./build/viteSalesReportBandwidthPlugin.ts";
-import { salesReportInvalidationPlugin } from "./build/viteSalesReportInvalidationPlugin.ts";
-import { phase1PaginationPlugin } from "./build/vitePaginationGuardPlugin.ts";
-import { lazyHeavyImportsPlugin } from "./build/viteLazyHeavyImportsPlugin.ts";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
@@ -43,16 +38,6 @@ const productionNodeEnvPlugin = {
 export default defineConfig({
   plugins: [
     productionNodeEnvPlugin,
-    heavyListPaginationPlugin(),
-    // The Phase 3 Sales Report bandwidth transform rewrites the working legacy
-    // report at build time. Keep the transform available for controlled testing,
-    // but fail safe to the proven legacy report until the compact path is
-    // production-hardened. This restores the ERP Sales Report immediately while
-    // preserving the bandwidth implementation and its verification markers.
-    ...(process.env.ENABLE_SALES_REPORT_BANDWIDTH === "true" ? [salesReportBandwidthPlugin()] : []),
-    salesReportInvalidationPlugin(),
-    phase1PaginationPlugin(),
-    lazyHeavyImportsPlugin(),
     labelAssetExtractionPlugin(),
     cssColorMixPlugin(),
     fortuneSheetNoEvalPlugin(),

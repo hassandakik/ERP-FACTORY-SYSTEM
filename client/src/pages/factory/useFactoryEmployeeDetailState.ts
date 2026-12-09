@@ -5,6 +5,7 @@ import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryEmployeeDetailState() {
   const factoryEmployeeDetailData = useFactoryEmployeeDetailData();
@@ -72,9 +73,9 @@ export function useFactoryEmployeeDetailState() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Balance recalculated", description: `New balance: $${data.newBalance?.toFixed(2)}` });
     },
     onError: (e: ClientErrorLike) => {
@@ -100,12 +101,12 @@ export function useFactoryEmployeeDetailState() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
       });
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId, "statement"),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Deposit recorded" });
       setDepositOpen(false);
       setDepositAmount("");
@@ -135,12 +136,12 @@ export function useFactoryEmployeeDetailState() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
       });
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId, "statement"),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Withdrawal recorded" });
       setWithdrawOpen(false);
       setWithdrawAmount("");

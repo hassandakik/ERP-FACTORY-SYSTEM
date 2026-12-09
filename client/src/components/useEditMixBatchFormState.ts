@@ -14,6 +14,7 @@ import {
 } from "./editMixBatchSources";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -36,12 +37,12 @@ export function useEditMixBatchFormState(
   const [sourceReview, setSourceReview] = useState<SourceEditReview | null>(null);
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
-    queryKey: ["/api/factory/raw-stock"],
+    queryKey: [API.factory.rawStock.path],
     enabled: open && !readOnly,
   });
 
   const { data: existingBatches } = useQuery<FactoryMixBatch[]>({
-    queryKey: ["/api/factory/mix-batches"],
+    queryKey: [API.factory.mixBatches.path],
     enabled: open && !readOnly,
   });
 
@@ -51,7 +52,7 @@ export function useEditMixBatchFormState(
     isLoading: sourcesLoading,
     isError: sourcesError,
   } = useQuery<StoredMixBatchSource[]>({
-    queryKey: ["/api/factory/mix-batches", batch?.id, "sources"],
+    queryKey: [API.factory.mixBatches.path, batch?.id, "sources"],
     queryFn: async () => {
       const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load mix batch sources");

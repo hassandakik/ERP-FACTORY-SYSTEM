@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertSupplierSchema } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { ApiListRow } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 type SupplierFormValues = {
   code: string;
@@ -36,10 +37,10 @@ export function useEditSupplierState() {
   });
 
   const { data: stockGroups = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/stock-groups", selectedCompany?.id],
+    queryKey: [API.stockGroups.list.path, selectedCompany?.id],
     enabled: !!selectedCompany?.id,
     queryFn: async () => {
-      const res = await fetch("/api/stock-groups", { credentials: "include" });
+      const res = await fetch(API.stockGroups.list.path, { credentials: "include" });
       return res.ok ? res.json() : [];
     },
   });
@@ -92,7 +93,7 @@ export function useEditSupplierState() {
         title: "Updated",
         description: `Supplier "${data.legalName}" updated successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
       queryClient.invalidateQueries({
         queryKey: [`/api/suppliers/${supplierId}`],

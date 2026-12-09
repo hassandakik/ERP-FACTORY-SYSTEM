@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 interface UnresolvedOpening {
   entity_type: "ledger" | "bank" | "customer" | "supplier" | "employee" | "fixedAsset";
@@ -71,8 +72,8 @@ export function HistoricalOpeningResolver() {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/unresolved-openings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/readiness"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
     },
     onError: (error: ClientErrorLike) => {
       toast({

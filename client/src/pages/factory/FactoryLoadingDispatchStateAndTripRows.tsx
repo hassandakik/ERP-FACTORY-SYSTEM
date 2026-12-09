@@ -23,6 +23,7 @@ import {
   type TripFilter,
   type TripForm,
 } from "./FactoryLoadingDispatchTripEditor";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryLoadingDispatchState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
@@ -47,7 +48,7 @@ export function useFactoryLoadingDispatchState() {
     currentRole?: string | null;
     role?: string | null;
   }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const { data: user } = authQuery;
   const companyId = user?.currentCompanyId;

@@ -11,6 +11,7 @@ import { FactoryCustomerFormDialogs } from "./factorycustomers/FactoryCustomerFo
 import { useFactoryCustomersState } from "./useFactoryCustomersState";
 import { FactoryCustomersSection, FactoryCustomersSection2 } from "./FactoryCustomersSection";
 import { FactoryCustomersContent } from "./FactoryCustomersContent";
+import { API } from "@/lib/api/endpoints";
 
 export default function FactoryCustomers() {
   const {
@@ -121,7 +122,7 @@ export default function FactoryCustomers() {
               {showZeroBalance ? "Hide 0 Balance" : `Show 0 Balance (${zeroBalanceCount})`}
             </Button>
           )}
-          {recordChanges.canCreate("POST", "/api/factory/customers") && (
+          {recordChanges.canCreate("POST", API.factory.customers.path) && (
             <Button onClick={openCreate} data-testid="button-add-customer" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
               Add Customer

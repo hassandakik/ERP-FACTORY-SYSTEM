@@ -20,6 +20,7 @@ import { useBalesHistoryPage } from "./useBalesHistoryPage";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 const useView = scopedHistoryViewState("factory-bale-history");
 
 export function useBalesHistoryUiState() {
@@ -92,7 +93,7 @@ export function useBalesHistoryUiState() {
   };
 
   const { data: factoryAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   // View Only / Create Only company roles never change existing bales: the page

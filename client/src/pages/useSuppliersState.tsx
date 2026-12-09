@@ -32,6 +32,7 @@ import {
 } from "./suppliers/ledgerSummaries";
 import type { SupplierDetailTab } from "./suppliers/SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
+import { API } from "@/lib/api/endpoints";
 
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -71,7 +72,7 @@ export function useSuppliersState() {
       return suppliersApi.delete(id);
     },
     onSuccess: () => {
-      void invalidateErpDataFamilies(queryClient, ["/api/suppliers"]);
+      void invalidateErpDataFamilies(queryClient, [API.suppliers.list.path]);
       toast({ title: "Supplier deleted" });
       setSupplierToDelete(null);
     },
@@ -117,7 +118,7 @@ export function useSuppliersState() {
   });
 
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const unifiedLedgerUrl =

@@ -3,12 +3,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { RealtimeInvalidationMessage, RealtimeInvalidationTopic } from "@shared/realtimeInvalidation";
 import type { BandwidthInvalidationScope } from "@/lib/bandwidthInvalidationPolicy";
 import { isFxRateDependentQuery } from "@shared/fxRateQueryInvalidation";
+import { API } from "@/lib/api/endpoints";
 
 // Heavy analytical queries that are intentionally excluded from automatic WS invalidation.
 // These are expensive to compute, have a manual Refresh button, and should not jump
 // around every time any write happens anywhere in the system.
 const STABLE_QUERY_PREFIXES = [
-  "/api/auth/me", // staleTime=Infinity on purpose — spurious auth re-checks cause login redirects
+  API.auth.me.path, // staleTime=Infinity on purpose — spurious auth re-checks cause login redirects
   "/api/stats/net-profit", // full balance-sheet computation; user refreshes manually
   "/api/reports/net-profit-statement", // P&L report; heavy computation
   "/api/balance-sheet", // balance sheet; heavy computation
@@ -17,7 +18,7 @@ const STABLE_QUERY_PREFIXES = [
 
 const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]> = {
   inventory: [
-    "/api/locations",
+    API.locations.list.path,
     "/api/inventory",
     "/api/stock",
     "/api/bales",
@@ -47,8 +48,8 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/accounts",
     "/api/voucher",
     "/api/ledger",
-    "/api/daybook",
-    "/api/factory/daybook",
+    API.daybook.root.path,
+    API.factory.daybook.path,
     "/api/fiscal-transfers",
     "/api/global-transactions",
     "/api/global/transactions",
@@ -58,7 +59,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/reports/net-profit",
     "/api/balance-sheet",
     "/api/dashboard-payable-accounts",
-    "/api/factory/customers", // This list includes live account balances.
+    API.factory.customers.path, // This list includes live account balances.
     "/api/accounting",
     "/api/cost-centers",
     "/api/recurring-journals",
@@ -84,7 +85,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/worker-groups",
   ],
   containers: [
-    "/api/containers",
+    API.containers.list.path,
     "/api/import",
     "/api/sp/",
     "/api/supplier-proforma",
@@ -100,28 +101,28 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/ai-import",
   ],
   reference: [
-    "/api/suppliers",
-    "/api/customers",
-    "/api/employees",
-    "/api/locations",
-    "/api/stock-groups",
+    API.suppliers.list.path,
+    API.customers.list.path,
+    API.employees.list.path,
+    API.locations.list.path,
+    API.stockGroups.list.path,
     "/api/stock-categories",
     "/api/stock-grades",
-    "/api/stock-items",
-    "/api/ledger-accounts",
-    "/api/bank-accounts",
+    API.stockItems.list.path,
+    API.ledgerAccounts.list.path,
+    API.bankAccounts.list.path,
     "/api/fixed-assets",
     "/api/company-settings",
     "/api/user-preferences",
-    "/api/factory/bale-products",
-    "/api/factory/categories",
-    "/api/factory/settings",
-    "/api/factory/my-access",
+    API.factory.baleProducts.path,
+    API.factory.categories.path,
+    API.factory.settings.path,
+    API.factory.myAccess.path,
     "/api/factory/users",
-    "/api/factory/customers",
-    "/api/factory/suppliers",
-    "/api/factory/workers",
-    "/api/factory/employees",
+    API.factory.customers.path,
+    API.factory.suppliers.path,
+    API.factory.workers.path,
+    API.factory.employees.path,
     "/api/factory/worker-categories",
     "/api/factory/cash-accounts",
     "/api/bale-products",
@@ -161,7 +162,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/my-erp-pages",
     "/api/user-locations",
     "/api/user-location-cash-accounts",
-    "/api/companies",
+    API.companies.list.path,
     "/api/user/companies",
     "/api/system",
     "/api/notification-rules",
@@ -169,7 +170,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/approvals",
     "/api/ai-agent",
     "/api/admin/users",
-    "/api/factory/my-access",
+    API.factory.myAccess.path,
   ],
   documents: [
     "/api/files",

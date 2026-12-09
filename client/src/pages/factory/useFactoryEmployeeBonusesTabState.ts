@@ -12,6 +12,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 interface Employee {
   id: number;
   code: string;
@@ -88,10 +89,10 @@ export function useFactoryEmployeeBonusesTabState() {
   const [addForm, setAddForm] = useState({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
 
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/employees", { credentials: "include" });
+      const res = await fetch(API.factory.employees.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },
@@ -173,7 +174,7 @@ export function useFactoryEmployeeBonusesTabState() {
       queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -193,7 +194,7 @@ export function useFactoryEmployeeBonusesTabState() {
       queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });

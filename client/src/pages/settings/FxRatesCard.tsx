@@ -13,6 +13,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { confirmAction } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 /** A saved or removed rate can post or replace wallet revaluation journals. */
 function invalidateFxRateDependents() {
@@ -27,10 +28,10 @@ function invalidateFxRateDependents() {
         typeof path === "string" &&
         (path.startsWith("/api/accounts") ||
           path.startsWith("/api/factory/accounts") ||
-          path.startsWith("/api/vouchers") ||
+          path.startsWith(API.vouchers.root.path) ||
           path.startsWith("/api/factory/vouchers") ||
-          path.startsWith("/api/daybook") ||
-          path.startsWith("/api/factory/daybook"))
+          path.startsWith(API.daybook.root.path) ||
+          path.startsWith(API.factory.daybook.path))
       );
     },
   });

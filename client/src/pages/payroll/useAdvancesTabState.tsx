@@ -11,6 +11,7 @@ import { calculateAdvanceStats } from "./advanceStats";
 import { useAdvancesTabData } from "./useAdvancesTabData";
 import { emptyWorkerDeduction } from "./AddWorkerDeductionDialog";
 
+import { API } from "@/lib/api/endpoints";
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
 }
@@ -90,7 +91,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
   });
 
-  const workerDeductionsWorkerBase = appMode === "factory" ? "/api/factory/workers" : "/api/payroll/workers";
+  const workerDeductionsWorkerBase = appMode === "factory" ? API.factory.workers.path : "/api/payroll/workers";
 
   const addWorkerDeductionMutation = useMutation({
     mutationFn: async (data: { workerId: string; amount: string; reason: string; deductionDate: string }) => {

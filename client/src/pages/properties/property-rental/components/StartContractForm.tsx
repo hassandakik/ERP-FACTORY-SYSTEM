@@ -22,6 +22,7 @@ import { CURRENCIES, billingDayLabel } from "../utils";
 import { useApiBase } from "../shared";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { StartContractOpeningAmountField } from "./StartContractOpeningAmountField";
+import { API } from "@/lib/api/endpoints";
 
 /** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
 function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
@@ -71,9 +72,9 @@ export function StartContractForm({
   const pendingCreate = useRef<{ payload: string; requestId: string } | null>(null);
 
   const { data: allCompanies = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
     queryFn: async () => {
-      const res = await fetch("/api/companies", { credentials: "include" });
+      const res = await fetch(API.companies.list.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load companies");
       return res.json();
     },

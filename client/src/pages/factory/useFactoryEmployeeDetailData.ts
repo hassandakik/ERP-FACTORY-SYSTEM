@@ -29,9 +29,10 @@ import {
 } from "./FactoryEmployeeDetailTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryEmployeeDetailData() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = currentUser?.role === "Developer";
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/payroll-hub?section=employees");
@@ -81,7 +82,7 @@ export function useFactoryEmployeeDetailData() {
     isLoading: empLoading,
     error: empError,
   } = useQuery<Employee>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}`);
       if (!res.ok) throw new Error("Employee not found");
@@ -95,7 +96,7 @@ export function useFactoryEmployeeDetailData() {
     isError: stmtError,
     refetch: refetchStatement,
   } = useQuery<{ employee: Employee; rows: StatementRow[] }>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId, "statement"),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId, "statement"),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", `/api/factory/employees/${employeeId}/statement`);
       if (!res.ok) throw new Error("Failed to fetch statement");
@@ -105,10 +106,10 @@ export function useFactoryEmployeeDetailData() {
   });
 
   const { data: cashAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyQueryKey("/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id),
+    queryKey: companyQueryKey(API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/ledger-accounts?includeHidden=true&profile=picker", { credentials: "include" });
+      const res = await fetch(API.ledgerAccounts.pickerWithHidden.path, { credentials: "include" });
       if (!res.ok) return [];
       const data = await res.json();
       return (data || []).filter(
@@ -121,7 +122,7 @@ export function useFactoryEmployeeDetailData() {
 
   // Tabs reuse the Employees hub access keys for Advances and Attendance.
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -206,9 +207,9 @@ export function useFactoryEmployeeDetailData() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, employeeId),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
       });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Employee updated" });
       setEditOpen(false);
     },

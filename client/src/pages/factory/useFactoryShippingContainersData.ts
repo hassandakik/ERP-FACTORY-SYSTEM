@@ -9,6 +9,7 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useShippingColumnVisibility } from "./factoryshippingcontainers/hooks/useShippingColumnVisibility";
 import type { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
+import { API } from "@/lib/api/endpoints";
 
 interface AuthMe {
   id: number;
@@ -28,7 +29,7 @@ export function useFactoryShippingContainersData({
   ReturnType<typeof useFactoryShippingContainersFilters>,
   "donePage" | "doneExpanded" | "docsRowId" | "toast" | "setShippingInvoiceUploadingId" | "shippingInvoiceUploadingId"
 >) {
-  const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { colVis, toggleCol, showAllCols, hiddenCount } = useShippingColumnVisibility(me?.id);
   const clientLeft: 130 | 0 = colVis.invoiceNumber ? 130 : 0;
   const containerLeft = clientLeft + (colVis.clientName ? 144 : 0);

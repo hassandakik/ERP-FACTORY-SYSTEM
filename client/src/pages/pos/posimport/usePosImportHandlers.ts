@@ -4,6 +4,7 @@ import type { ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePosImportState } from "./usePosImportState";
+import { API } from "@/lib/api/endpoints";
 
 export function usePosImportHandlers({
   applicableExchangeRate,
@@ -113,8 +114,8 @@ export function usePosImportHandlers({
         title: "Credit Sale Import successful",
         description: `${data.itemsCount} items imported. Total: $${data.totalSales} to ${data.customerName}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/for-pos"] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));

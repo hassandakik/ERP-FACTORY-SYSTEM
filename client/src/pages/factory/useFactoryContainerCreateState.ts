@@ -9,6 +9,7 @@ import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactorySupplier } from "@shared/schema";
 import type { ApiListRow } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 type OtherChargeLine = { amount: string; currencyCode: string; ledgerAccountId: string };
 
@@ -109,11 +110,11 @@ export function useFactoryContainerCreateState() {
   }, [formData.commissionCurrencyCode, currency, fxRate]);
 
   const { data: suppliers } = useQuery<FactorySupplier[]>({
-    queryKey: ["/api/factory/suppliers"],
+    queryKey: [API.factory.suppliers.path],
   });
 
   const { data: ledgerAccounts = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker"],
+    queryKey: [API.ledgerAccounts.pickerWithHidden.path],
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -162,7 +163,7 @@ export function useFactoryContainerCreateState() {
         otherCharges: "0",
         otherChargesAccountId: null,
       };
-      const res = await factoryApiRequest("POST", "/api/factory/containers", payload);
+      const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.message || "Failed to create container");
@@ -182,8 +183,8 @@ export function useFactoryContainerCreateState() {
       return container;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       const hasCommission = parseFloat(formData.commissionAmount || "0") > 0;
       toast({
         title: "Container created",

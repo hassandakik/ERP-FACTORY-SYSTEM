@@ -5,6 +5,7 @@
  */
 import { queryClient } from "./queryClient";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 type FxRevaluationOutcome = {
   status?: "posted" | "nothing_to_post" | "skipped" | "failed";
@@ -59,12 +60,12 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
 }
 
 const POSTED_JOURNAL_QUERY_FAMILIES = [
-  "/api/vouchers",
-  "/api/daybook",
+  API.vouchers.root.path,
+  API.daybook.root.path,
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/customers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.customers.list.path,
   "/api/stats",
 ];
 

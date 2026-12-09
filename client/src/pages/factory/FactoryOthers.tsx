@@ -13,6 +13,7 @@ import ProductionComparison from "./ProductionComparison";
 import ProductComparisonCharts from "./productcomparison/ProductComparisonCharts";
 import FactorySupplierReturns from "./FactorySupplierReturns";
 import FactoryFinalizedSaleReturns from "./FactoryFinalizedSaleReturns";
+import { API } from "@/lib/api/endpoints";
 
 type OthersTab = "comparison" | "product-comparison" | "supplier-returns" | "sale-returns";
 const ALL_TABS: readonly OthersTab[] = ["comparison", "product-comparison", "supplier-returns", "sale-returns"];
@@ -22,7 +23,7 @@ export default function FactoryOthers() {
   const { language } = useApplicationLanguage();
   const copy = getSupplierReturnsCopy(language);
   const returnCopy = getFinalizedSaleReturnCopy(language);
-  const { data: user } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const mayReturnToSupplier = user?.role === "Admin" || user?.role === "Developer";
   const hidden = isPrivileged ? [] : (access?.hiddenCostFields ?? []);
   const visibleTabs = ALL_TABS.filter((tab) =>

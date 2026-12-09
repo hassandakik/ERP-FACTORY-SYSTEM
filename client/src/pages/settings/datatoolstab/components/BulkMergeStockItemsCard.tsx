@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
+import { API } from "@/lib/api/endpoints";
 
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -72,8 +73,8 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Bulk merge failed");
       setResults(data.results ?? []);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
       toast({ title: `Bulk merge done — ${succeeded} of ${data.results.length} merged` });
     } catch (err) {

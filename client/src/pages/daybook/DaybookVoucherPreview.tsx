@@ -14,6 +14,7 @@ import { openDaybookVoucherEditor } from "../useDaybookIntercompany";
 import { useDaybookVoucherDetails } from "../useDaybookVoucherDetails";
 import { VoucherDetailsDialog } from "./VoucherDetailsDialog";
 import type { BankAccount, DaybookPurchaseOrderData, DaybookUser, Employee, LedgerAccount, Voucher } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export type DaybookVoucherTarget = { id: number; companyId: number };
 type VoucherHeader = Voucher & { companyId: number };
@@ -45,7 +46,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
   const recordChanges = useExistingRecordChangeAccess();
   const { formatHistoricalBaseAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
-  const { data: me } = useQuery<DaybookUser>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<DaybookUser>({ queryKey: [API.auth.me.path] });
   const role = me ? (selectedCompany?.role ?? me.currentRole ?? me.role) : undefined;
   const user = role ? { ...me, role } : undefined;
   const {
@@ -59,17 +60,17 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
   });
   const selectedVoucher = !isError && header?.companyId === target.companyId && header.id === target.id ? header : null;
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey("/api/ledger-accounts", target.companyId),
+    queryKey: companyDataKey(API.ledgerAccounts.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });
   const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey("/api/bank-accounts", target.companyId),
+    queryKey: companyDataKey(API.bankAccounts.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey("/api/employees", target.companyId),
+    queryKey: companyDataKey(API.employees.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });

@@ -7,6 +7,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 type PriceField = "productionPrice" | "sellingPrice";
 type PriceCell = { id: number; field: PriceField; value: string };
@@ -52,7 +53,7 @@ export function useBaleProductPriceGrid(
         clearTimeout(refreshTimer.current);
         refreshTimer.current = null;
         void queryClient.invalidateQueries({
-          queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+          queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
           refetchType: "none",
         });
         void queryClient.invalidateQueries({
@@ -91,7 +92,7 @@ export function useBaleProductPriceGrid(
       refreshTimer.current = null;
       const refetchType = mounted.current ? "active" : "none";
       void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+        queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
         refetchType,
       });
       void queryClient.invalidateQueries({
@@ -134,7 +135,7 @@ export function useBaleProductPriceGrid(
     }
     const value = amount.toFixed(2);
     const { id, field } = edit;
-    const key = companyQueryKey("/api/factory/bale-products", companyId);
+    const key = companyQueryKey(API.factory.baleProducts.path, companyId);
     if (refreshTimer.current) {
       clearTimeout(refreshTimer.current);
       refreshTimer.current = null;

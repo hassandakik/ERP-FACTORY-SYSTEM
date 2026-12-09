@@ -13,6 +13,7 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
+import { API } from "@/lib/api/endpoints";
 
 type LoadingsTab = "loadings" | "pending" | "priority";
 const ALL_LOADING_TABS: readonly LoadingsTab[] = ["loadings", "pending", "priority"];
@@ -23,9 +24,9 @@ export default function FactoryLoadingsHub() {
   const priorityScanLabel = translatePriorityScanText("priorityScan", language);
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
@@ -33,7 +34,7 @@ export default function FactoryLoadingsHub() {
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

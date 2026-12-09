@@ -17,6 +17,7 @@ import FactoryMasterBales from "./FactoryMasterBales";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
 import "./balesExplorerModern.css";
 import "./balesExplorerTableAndToolbar.css";
+import { API } from "@/lib/api/endpoints";
 
 type BalesTab = "history" | "barcode" | "products" | "customer-loading" | "master-bales";
 
@@ -26,17 +27,17 @@ export default function FactoryBalesHub() {
   const { selectedCompany } = useCompany();
   const navigationAccess = useFactoryNavigationAccess();
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
   });
 
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

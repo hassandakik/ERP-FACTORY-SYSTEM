@@ -9,6 +9,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getApiRequest } from "@/lib/factoryApi";
+import { API } from "@/lib/api/endpoints";
 
 const AUTOSAVE_KEY = "proforma-autosave-enabled";
 
@@ -88,7 +89,7 @@ export function useProformaAddLineState() {
     isError: itemsError,
     refetch: refetchItems,
   } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     enabled: !!selectedCompany,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,

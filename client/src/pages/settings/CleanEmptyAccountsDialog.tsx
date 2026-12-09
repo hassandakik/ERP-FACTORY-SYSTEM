@@ -18,6 +18,7 @@ import type { LedgerAccount } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Eraser } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 interface CleanEmptyAccountsDialogProps {
   open: boolean;
@@ -45,7 +46,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/empty", companyId] });
       setSelected([]);
       toast({

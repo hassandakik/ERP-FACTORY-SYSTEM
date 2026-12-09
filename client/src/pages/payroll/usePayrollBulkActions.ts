@@ -5,6 +5,7 @@ import type { BulkPaymentFormData } from "./payrollSchemas";
 import { bulkPayWorkerLines } from "./payrollUtils";
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
 import { usePayrollBonusAndBulkTransfers } from "./usePayrollBonusAndBulkTransfers";
+import { API } from "@/lib/api/endpoints";
 
 export function usePayrollBulkActions({
   allCompanyLocations,
@@ -154,7 +155,7 @@ export function usePayrollBulkActions({
     onSuccess: () => {
       const count = Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length;
       toast({ title: "Saved", description: `Bonus deposited for ${count} employees` });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setBulkBonusDialogOpen(false);
       setBulkBonusAmounts({});
       setBulkBonusBreakdowns({});
@@ -183,7 +184,7 @@ export function usePayrollBulkActions({
     },
     onSuccess: () => {
       toast({ title: "Saved", description: `Paid ${selectedPayments.length} workers` });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setBulkPaymentDialogOpen(false);
       bulkPaymentForm.reset();
       setWorkerOverrides({});

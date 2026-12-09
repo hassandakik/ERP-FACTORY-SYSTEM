@@ -16,6 +16,7 @@ import {
   isOfflineQueued,
   useJournalFormState,
 } from "./useJournalFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useJournalFormSubmit({
   appMode,
@@ -92,18 +93,18 @@ export function useJournalFormSubmit({
       const prompt = resolveWhatsAppPrompt(data);
       if (prompt) setWaPendingPrompt(prompt);
       discardJournalDraft();
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers/") });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       if (editing) setLocation(`${modePrefix}/daybook`);
       else journalForm.reset(emptyJournal());
     },
@@ -122,7 +123,7 @@ export function useJournalFormSubmit({
           optional: formData.optional || false,
           createdAt: new Date().toISOString(),
         };
-        queryClient.setQueriesData({ queryKey: ["/api/vouchers"] }, (old: unknown) =>
+        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old: unknown) =>
           Array.isArray(old) ? [syntheticVoucher, ...old] : old
         );
         discardJournalDraft();

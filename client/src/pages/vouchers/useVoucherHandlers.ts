@@ -5,6 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { UseFieldArrayAppend, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "./voucherTypes";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
@@ -85,7 +86,7 @@ export function useVoucherHandlers({
       if (existingAccount) return existingAccount;
 
       const payload = { name: name.trim(), accountType: "Indirect Expense", companyId: selectedCompany.id };
-      const response = await fetch("/api/ledger-accounts", {
+      const response = await fetch(API.ledgerAccounts.list.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -97,7 +98,7 @@ export function useVoucherHandlers({
       }
       const newAccount = await response.json();
       await queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar", selectedCompany.id] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts", selectedCompany.id] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, selectedCompany.id] });
       toast({ title: "Account created", description: `"${newAccount.name}" created as Indirect Expense.` });
       return {
         id: newAccount.id,

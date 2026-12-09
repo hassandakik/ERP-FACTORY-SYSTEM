@@ -15,6 +15,7 @@ import type {
   ContainerOffloadData,
 } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
+import { API } from "@/lib/api/endpoints";
 
 export function useOffloadDialogFormState(
   open: {
@@ -80,11 +81,11 @@ export function useOffloadDialogFormState(
 
   // ── Queries ───────────────────────────────────────────────────────────────
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
     enabled: open && !isSpCompany,
   });
 

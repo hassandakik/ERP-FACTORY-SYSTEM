@@ -10,6 +10,7 @@ import { CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Loader2, Save } from "lucide-react";
 import type { InstanceState, Location, PosInstanceSettings, WaChat } from "./PosWhatsAppSectionInstanceStateBadge";
+import { API } from "@/lib/api/endpoints";
 
 export function usePosWhatsAppSectionState() {
   const { toast } = useToast();
@@ -57,7 +58,7 @@ export function usePosWhatsAppSectionState() {
     isError: locError,
     refetch: refetchLocations,
   } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const {
@@ -99,7 +100,7 @@ export function usePosWhatsAppSectionState() {
       return res.json();
     },
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({
         title: updated.whatsappGroupChatId ? "Group linked" : "Group removed",
         description: updated.whatsappGroupChatId

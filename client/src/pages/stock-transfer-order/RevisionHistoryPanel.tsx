@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -99,7 +100,7 @@ export function RevisionHistoryPanel({
                             });
                           } finally {
                             queryClient.invalidateQueries({
-                              queryKey: ["/api/stock-transfers", transferId, "revisions"],
+                              queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                             });
                           }
                         }}
@@ -121,7 +122,7 @@ export function RevisionHistoryPanel({
                           return;
                         await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
                         queryClient.invalidateQueries({
-                          queryKey: ["/api/stock-transfers", transferId, "revisions"],
+                          queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
                         });
                       }}
                       data-testid={`button-delete-revision-${revision.id}`}

@@ -9,6 +9,7 @@ import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordCha
 import type { useToast } from "@/hooks/use-toast";
 import type { DaybookRow, Voucher } from "./daybook/types";
 import { voucherEditPath } from "./daybook/voucherEditRoute";
+import { API } from "@/lib/api/endpoints";
 
 /** Ids of the displayed Daybook vouchers that belong to an intercompany container trade. */
 export function useDaybookLinkedVoucherIds(companyId: number | undefined, displayedRows: DaybookRow[]) {
@@ -98,8 +99,8 @@ export function useDaybookDeleteMutation({
       return { linked: false };
     },
     onSuccess: ({ linked, retailTransfer }) => {
-      void invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId);
-      void invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId);
+      void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
+      void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       if (retailTransfer) {
         for (const key of ["retail-pos-items", "retail-products", "retail-catalog-facets", "retail-voucher-transfer-items",
           "retail-transfer-options", "retail-variant-movements", "retail-transfer-edit-items", "/api/net-position"]) {
@@ -110,8 +111,8 @@ export function useDaybookDeleteMutation({
         "/api/intercompany-container-trading/daybook-linked-vouchers",
         "/api/intercompany-container-trading/lifecycle",
         "/api/purchase-orders",
-        "/api/containers",
-        "/api/suppliers",
+        API.containers.list.path,
+        API.suppliers.list.path,
       ]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }

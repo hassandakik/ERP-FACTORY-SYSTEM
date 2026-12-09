@@ -7,6 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { DispatchOrderReconciliation } from "./FactoryDispatchOrderFinancialReview";
 import { Comparison, Filter, getComparison, PAGE_SIZE } from "./FactoryLoadingDispatchCompareParts";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryLoadingDispatchCompareState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
@@ -30,7 +31,7 @@ export function useFactoryLoadingDispatchCompareState() {
     currentCompanyId?: number | null;
     currentRole?: string | null;
     role?: string | null;
-  }>({ queryKey: ["/api/auth/me"] });
+  }>({ queryKey: [API.auth.me.path] });
   const companyId = auth?.currentCompanyId;
   const url =
     "/api/factory/customer-orders/" +

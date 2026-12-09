@@ -13,6 +13,7 @@ import {
 } from "./factoryinvoices/invoiceCalculations";
 import type { EditableShippingField } from "./factoryinvoices/InvoiceOrderRow";
 import { useFactoryInvoicesData } from "./useFactoryInvoicesData";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryInvoicesGrouping({
   allOrders,
@@ -80,9 +81,9 @@ export function useFactoryInvoicesGrouping({
         title: "Loading deleted",
         description: "Eligible bales returned to available stock. The loading can be found in Deleted Items.",
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/stock") });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/bales") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.bales.path) });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/locations") });
       invalidateCustomerBalances();
     },
@@ -106,7 +107,7 @@ export function useFactoryInvoicesGrouping({
         title: "Invoice reverted successfully",
         description: "The original workflow stage has been restored.",
       });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
     onError: (error: ClientErrorLike) => {

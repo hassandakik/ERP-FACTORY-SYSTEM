@@ -12,6 +12,7 @@ import {
   type LedgerAccount,
   type User,
 } from "./IntercompanyLinksTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useIntercompanyLinksState() {
   const { toast } = useToast();
@@ -36,12 +37,12 @@ export function useIntercompanyLinksState() {
   });
 
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   // Fetch accounts per selected company so cross-company picks always populate
   const { data: srcAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", "company", form.sourceCompanyId],
+    queryKey: [API.ledgerAccounts.picker.path, "company", form.sourceCompanyId],
     queryFn: async () => {
       if (!form.sourceCompanyId) return [];
       const r = await fetch(`/api/ledger-accounts?profile=picker&companyId=${form.sourceCompanyId}`, {
@@ -54,7 +55,7 @@ export function useIntercompanyLinksState() {
   });
 
   const { data: dstAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", "company", form.destCompanyId],
+    queryKey: [API.ledgerAccounts.picker.path, "company", form.destCompanyId],
     queryFn: async () => {
       if (!form.destCompanyId) return [];
       const r = await fetch(`/api/ledger-accounts?profile=picker&companyId=${form.destCompanyId}`, {
@@ -68,7 +69,7 @@ export function useIntercompanyLinksState() {
 
   // Dest-company members for the create-dialog recipient picker
   const { data: createDialogMemberIds = [] } = useQuery<string[]>({
-    queryKey: ["/api/companies", form.destCompanyId, "member-ids"],
+    queryKey: [API.companies.list.path, form.destCompanyId, "member-ids"],
     queryFn: async () => {
       if (!form.destCompanyId) return [];
       const r = await fetch(`/api/companies/${form.destCompanyId}/member-ids`, { credentials: "include" });
@@ -102,7 +103,7 @@ export function useIntercompanyLinksState() {
 
   // Load user IDs that have a role in the dest company — constrains recipient dialog
   const { data: destCompanyMemberIds = [] } = useQuery<string[]>({
-    queryKey: ["/api/companies", recipientsDialogLink?.destCompanyId, "member-ids"],
+    queryKey: [API.companies.list.path, recipientsDialogLink?.destCompanyId, "member-ids"],
     queryFn: async () => {
       if (!recipientsDialogLink?.destCompanyId) return [];
       const r = await fetch(`/api/companies/${recipientsDialogLink.destCompanyId}/member-ids`, {

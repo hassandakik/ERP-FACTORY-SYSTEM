@@ -6,6 +6,7 @@ import type { DaybookRow, DaybookUser } from "./daybook/types";
 import { usePaginatedDaybookVouchers } from "./daybook/usePaginatedDaybookVouchers";
 import { editVoucherFormValues, filterDaybookVouchers } from "./daybookRowOrdering";
 import { useDaybookFiltersModel } from "./DaybookFiltersModel";
+import { API } from "@/lib/api/endpoints";
 
 type FiltersModel = ReturnType<typeof useDaybookFiltersModel>;
 
@@ -98,7 +99,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
   });
   const pageRows = loadedPageRows ?? vouchers.map((data) => ({ _type: "voucher" as const, data }));
   const completeRowsQuery = useQuery({
-    queryKey: ["/api/daybook", "complete-condensed", f.selectedCompany?.id, queryUrl],
+    queryKey: [API.daybook.root.path, "complete-condensed", f.selectedCompany?.id, queryUrl],
     queryFn: ({ signal }) => loadAllRows(signal),
     enabled: Boolean(f.selectedCompany?.id) && f.viewMode === "condensed",
   });

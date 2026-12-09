@@ -17,6 +17,7 @@ import {
   type TrackingDefaultsResponse,
   type DraftValue,
 } from "./SupplierTrackingDefaultsTabHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?: boolean }) {
   const { toast } = useToast();
@@ -82,7 +83,7 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       };
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/git/containers"] });
       toast({
         title: "Blank tracking fields backfilled",

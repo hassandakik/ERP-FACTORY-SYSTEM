@@ -17,13 +17,14 @@ import type { FactoryWorker } from "@shared/schema";
 import type { RepaymentRecord } from "../types";
 import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { API } from "@/lib/api/endpoints";
 
 export function RepaymentsView() {
   const { formatDisplayDate } = useDateFormat();
   const [filterWorker, setFilterWorker] = useState("all");
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers"],
+    queryKey: [API.factory.workers.path],
     queryFn: async () => {
       const res = await fetch("/api/factory/workers?active=true", { credentials: "include" });
       return res.json();

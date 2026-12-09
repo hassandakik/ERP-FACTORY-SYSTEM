@@ -7,6 +7,7 @@ import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
+import { API } from "@/lib/api/endpoints";
 
 type Account = { id: number; name: string; type: "bank" | "cash" };
 type Payment = {
@@ -132,10 +133,10 @@ function usePayment({
       ...[
         "retail-inventory-reconciliation",
         "retail-sack-factory-reconciliation",
-        "/api/vouchers",
-        "/api/daybook",
-        "/api/suppliers",
-        "/api/customers",
+        API.vouchers.root.path,
+        API.daybook.root.path,
+        API.suppliers.list.path,
+        API.customers.list.path,
       ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
     ]);
   });

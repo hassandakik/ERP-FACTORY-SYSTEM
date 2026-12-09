@@ -13,6 +13,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { BaleDetailResponse } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-bale-month");
 
@@ -36,7 +37,7 @@ export function useFactoryBaleProductMonthDetailState() {
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const accessReady = Boolean(

@@ -9,14 +9,15 @@ import { DeductionsView } from "./factoryadvancestab/components/DeductionsView";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 export default function FactoryAdvancesTab() {
   const { selectedCompany } = useCompany();
   const [subTab, setSubTab] = useState<"advances" | "repayments" | "deductions">("advances");
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
@@ -24,7 +25,7 @@ export default function FactoryAdvancesTab() {
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 
 export interface StockItemEditDialogProps {
   open: boolean;
@@ -52,7 +53,7 @@ export function useStockItemEditDialogState({
 
   // Fetch stock groups
   const { data: stockGroups = [] } = useQuery<StockGroup[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
     enabled: open,
   });
 
@@ -75,8 +76,8 @@ export function useStockItemEditDialogState({
       return await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
       toast({
@@ -101,8 +102,8 @@ export function useStockItemEditDialogState({
       return await apiRequest("DELETE", `/api/stock-items/${stockItemId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Stock Item Deleted",
         description: "The stock item has been deleted successfully.",

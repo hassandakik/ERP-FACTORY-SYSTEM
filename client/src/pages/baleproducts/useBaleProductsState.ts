@@ -14,6 +14,7 @@ import { productSourceOptions } from "@shared/factoryProductSource";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import type { ImportPreviewRow } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useBaleProductsState() {
   const { selectedCompany } = useCompany();
@@ -82,18 +83,18 @@ export function useBaleProductsState() {
     }
   }, [editingProduct]);
 
-  const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.currentRole ?? currentUser?.role ?? "");
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: factorySettingsData } = useQuery<{ hideAvgCost?: boolean; hideSellingPrice?: boolean }>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/settings", { credentials: "include" });
+      const res = await fetch(API.factory.settings.path, { credentials: "include" });
       return res.ok ? res.json() : {};
     },
   });
@@ -117,12 +118,12 @@ export function useBaleProductsState() {
     perUserHiddenBP.includes("hide_export_selling_price");
 
   const { data: products, isLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -177,11 +178,11 @@ export function useBaleProductsState() {
 
   const createCategoryMutation = useMutation({
     mutationFn: async (name: string) => {
-      const response = await modeApiRequest("POST", "/api/factory/categories", { name });
+      const response = await modeApiRequest("POST", API.factory.categories.path, { name });
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       setNewCategoryName("");
       toast({ title: "Category created" });
     },
@@ -198,8 +199,8 @@ export function useBaleProductsState() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingCategory(null);
       toast({ title: "Category updated" });
     },
@@ -216,7 +217,7 @@ export function useBaleProductsState() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: "Category deleted" });
     },
     onError: (error: Error) => {

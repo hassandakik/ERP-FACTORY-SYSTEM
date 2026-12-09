@@ -16,6 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { FiscalPeriodClosure, LedgerAccount } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 const fiscalCloseSchema = z
   .object({
@@ -53,7 +54,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
 
   // Fetch Equity ledger accounts for the current company
   const { data: equityAccounts = [], isLoading: isLoadingAccounts } = useQuery<Serialized<LedgerAccount>[]>({
-    queryKey: ["/api/ledger-accounts", { companyId: currentCompanyId, accountType: "Equity" }],
+    queryKey: [API.ledgerAccounts.list.path, { companyId: currentCompanyId, accountType: "Equity" }],
     queryFn: async () => {
       if (!currentCompanyId) return [];
       const response = await fetch(`/api/ledger-accounts?accountType=Equity`);
@@ -101,8 +102,8 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
       });
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       form.reset();
       setIsConfirmDialogOpen(false);
       setPendingFormData(null);
@@ -131,8 +132,8 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
     onSuccess: () => {
       toast({ title: "Fiscal Period Reopened", description: "The period is open again." });
       queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       setReopenTarget(null);
       setReopenReason("");
     },

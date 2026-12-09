@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { Employee } from "@shared/schema";
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
+import { API } from "@/lib/api/endpoints";
 
 export function usePayrollBonusAndBulkTransfers({
   allCompanyLocations,
@@ -170,7 +171,7 @@ export function usePayrollBonusAndBulkTransfers({
     },
     onSuccess: () => {
       toast({ title: "Saved", description: "Bonus recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       if (selectedEmployee)
         queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
       setBonusDialogOpen(false);
@@ -244,7 +245,7 @@ export function usePayrollBonusAndBulkTransfers({
     },
     onSuccess: () => {
       toast({ title: "Saved", description: `Deposited salary for ${validSelectedEmployees.length} employees` });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setBulkDepositDialogOpen(false);
       setBulkDepositSelections({});
       setBulkDepositAmounts({});
@@ -270,7 +271,7 @@ export function usePayrollBonusAndBulkTransfers({
     onSuccess: () => {
       const count = Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length;
       toast({ title: "Saved", description: `Processed withdrawals for ${count} employees` });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setBulkWithdrawalDialogOpen(false);
       setBulkWithdrawalAmounts({});
     },

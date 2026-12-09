@@ -6,13 +6,14 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { SettingsMessageResult } from "./settingsTypes";
 import { scheduleLabel, type Company, type Recipient, type StockSettings } from "./StockReportSectionHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockReportSectionState() {
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
 
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
     enabled: expanded,
   });
 

@@ -6,6 +6,7 @@ import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson } from "./retailInventoryTypes";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 type Review = {
   identity: { dispatchId: number; revision: number };
   totalBales: number;
@@ -107,10 +108,10 @@ function useTripCorrection(companyId: number, sackId: number, disabled: boolean)
           "retail-sack-location-inventory",
           "retail-products",
           "retail-pos-items",
-          "/api/suppliers",
-          "/api/customers",
-          "/api/daybook",
-          "/api/vouchers",
+          API.suppliers.list.path,
+          API.customers.list.path,
+          API.daybook.root.path,
+          API.vouchers.root.path,
         ].map((k) => queryClient.invalidateQueries({ queryKey: [k] }))
       );
     },

@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { money } from "./retailPosTypes";
 import { createRetailCustomer, searchRetailCustomers } from "./retailApi";
 import type { RetailCustomerSummary as Customer } from "./retailTypes";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Optional customer picker for retail checkout.
@@ -67,9 +68,9 @@ export function RetailCustomerPicker({
       // are revisited, so the new customer and zero opening show immediately.
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/customers", selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts", selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/all", selectedCompany?.id] }),
+        queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] }),
+        queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id] }),
+        queryClient.invalidateQueries({ queryKey: [API.accounts.all.path, selectedCompany?.id] }),
         queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-pos-customers", selectedCompany?.id] }),
       ]);

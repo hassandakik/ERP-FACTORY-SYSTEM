@@ -16,6 +16,7 @@ import type { Voucher } from "./daybook/types";
 
 import { resolveVoucherEditDestination } from "./daybook/voucherEditRoute";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 export function useOptionalVouchersState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -70,8 +71,8 @@ export function useOptionalVouchersState() {
     onSuccess: () => {
       void invalidateErpDataFamilies(queryClient, [
         "/api/vouchers/optional",
-        "/api/vouchers",
-        "/api/daybook",
+        API.vouchers.root.path,
+        API.daybook.root.path,
         "/api/inventory-by-location",
         "/api/location-summary",
         "/api/stock-transfers/list",
@@ -90,7 +91,11 @@ export function useOptionalVouchersState() {
       await apiRequest("DELETE", `/api/vouchers/${id}`);
     },
     onSuccess: () => {
-      void invalidateErpDataFamilies(queryClient, ["/api/vouchers/optional", "/api/vouchers", "/api/daybook"]);
+      void invalidateErpDataFamilies(queryClient, [
+        "/api/vouchers/optional",
+        API.vouchers.root.path,
+        API.daybook.root.path,
+      ]);
       toast({ title: "Voucher Deleted", description: "The voucher has been deleted." });
       setDeleteVoucherId(null);
     },

@@ -9,11 +9,12 @@ import { defaultSettings } from "./utils";
 import { factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { OcContainer, BaleValidationResult } from "./factorySettingsMaintenanceTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactorySettingsMaintenanceTools() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = currentUser?.role === "Developer";
   const [settings, setSettings] = useState<FactorySettingsData>(defaultSettings);
 
@@ -91,8 +92,8 @@ export function useFactorySettingsMaintenanceTools() {
       toast({ title: "Fixed", description: `${data.fixed} container(s) re-posted in USD.` });
       queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -132,7 +133,7 @@ export function useFactorySettingsMaintenanceTools() {
     onSuccess: (data: { updated: number }) => {
       toast({ title: "Renamed successfully", description: `${data.updated} product name(s) updated.` });
       setRenamePreview(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -159,7 +160,7 @@ export function useFactorySettingsMaintenanceTools() {
       setExcelResult(data);
       setExcelFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Excel import complete",
         description: `${data.updated} updated, ${data.created} created${data.categoriesCreated > 0 ? `, ${data.categoriesCreated} categories created` : ""}`,
@@ -229,7 +230,7 @@ export function useFactorySettingsMaintenanceTools() {
       setBaleValidationResult(null);
       setBaleImportFile(null);
       if (baleFileInputRef.current) baleFileInputRef.current.value = "";
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       toast({
         title: "Bale import complete",
         description: `${data.totalBalesCreated} bale(s) created${data.skippedRows > 0 ? `, ${data.skippedRows} row(s) skipped` : ""}`,

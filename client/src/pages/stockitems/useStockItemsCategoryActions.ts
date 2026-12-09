@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useStockItemsCoreState } from "./useStockItemsCoreState";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockItemsCategoryActions({
   adjustLocationId,
@@ -68,8 +69,8 @@ export function useStockItemsCategoryActions({
     mutationFn: async (id: number) => apiRequest("DELETE", `/api/stock-categories/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/stock-categories"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({ title: "Category deleted" });
     },
     onError: (error: Error) => {

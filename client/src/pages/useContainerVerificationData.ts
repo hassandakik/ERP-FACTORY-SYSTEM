@@ -12,6 +12,7 @@ import type { ContainerDetailData } from "./containers/types";
 import type { Supplier, SupplierProforma } from "@shared/schema";
 import type { AuthMe } from "@shared/apiTypes";
 import type { LoadedItemSyncResult, SupplierDetailResponse } from "./ContainerVerificationTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useContainerVerificationData() {
   const { toast } = useToast();
@@ -27,7 +28,7 @@ export function useContainerVerificationData() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Keep barcode-conflict diagnostics visible only to the Developer role.
-  const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isDeveloper = currentUser?.role === "Developer";
 
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
@@ -42,7 +43,7 @@ export function useContainerVerificationData() {
   });
 
   const { data: suppliers = [] } = useQuery<Supplier[]>({
-    queryKey: ["/api/suppliers", "allowParentFallback"],
+    queryKey: [API.suppliers.list.path, "allowParentFallback"],
     queryFn: async () => {
       const res = await fetch("/api/suppliers?allowParentFallback=true", { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch suppliers");
@@ -51,7 +52,7 @@ export function useContainerVerificationData() {
   });
 
   const { data: selectedSupplierData } = useQuery<SupplierDetailResponse | null>({
-    queryKey: ["/api/suppliers", selectedSupplierId],
+    queryKey: [API.suppliers.list.path, selectedSupplierId],
     queryFn: async () => {
       if (!selectedSupplierId) return null;
       const res = await fetch(`/api/suppliers/${selectedSupplierId}`, { credentials: "include" });
@@ -62,7 +63,7 @@ export function useContainerVerificationData() {
   });
 
   const { data: proformas = [] } = useQuery<SupplierProforma[]>({
-    queryKey: ["/api/suppliers", selectedSupplierId, "proformas"],
+    queryKey: [API.suppliers.list.path, selectedSupplierId, "proformas"],
     queryFn: async () => {
       if (!selectedSupplierId) return [];
       const res = await fetch(`/api/suppliers/${selectedSupplierId}/proformas`, { credentials: "include" });
@@ -73,7 +74,7 @@ export function useContainerVerificationData() {
   });
 
   const { data: loadedItems = [] } = useQuery<LoadedItem[]>({
-    queryKey: ["/api/containers", containerId, "loaded-items"],
+    queryKey: [API.containers.list.path, containerId, "loaded-items"],
     queryFn: async () => {
       const res = await fetch(`/api/containers/${containerId}/loaded-items`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch loaded items");
@@ -88,7 +89,7 @@ export function useContainerVerificationData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers", containerId, "loaded-items"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) generateComparison();
     },
     onError: (e: ClientErrorLike) => {
@@ -103,7 +104,7 @@ export function useContainerVerificationData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers", containerId, "loaded-items"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) generateComparison();
     },
     onError: (e: ClientErrorLike) => {
@@ -117,7 +118,7 @@ export function useContainerVerificationData() {
       await apiRequest("DELETE", `/api/container-loaded-items/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers", containerId, "loaded-items"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       if (verificationResult) generateComparison();
     },
     onError: (e: ClientErrorLike) => {
@@ -134,7 +135,7 @@ export function useContainerVerificationData() {
   const autoPopulateMutation = useMutation({
     mutationFn: async (_showToast: boolean) => syncLoadedItemsFromContainer(),
     onSuccess: (data, showToast) => {
-      queryClient.setQueryData<LoadedItem[]>(["/api/containers", containerId, "loaded-items"], data.items);
+      queryClient.setQueryData<LoadedItem[]>([API.containers.list.path, containerId, "loaded-items"], data.items);
       if (!showToast) return;
       const skippedMsg = data.skipped > 0 ? ` (${data.skipped} skipped - missing barcodes)` : "";
       toast({
@@ -156,7 +157,7 @@ export function useContainerVerificationData() {
       return res.json() as Promise<{ imported: number; items: LoadedItem[] }>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers", containerId, "loaded-items"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       toast({ title: "Import complete", description: `${data.imported} items imported` });
       if (verificationResult) generateComparison();
     },
@@ -213,7 +214,10 @@ export function useContainerVerificationData() {
           // container's items directly, so a failed refresh must not block it.
           try {
             const syncResult = await syncLoadedItemsFromContainer();
-            queryClient.setQueryData<LoadedItem[]>(["/api/containers", containerId, "loaded-items"], syncResult.items);
+            queryClient.setQueryData<LoadedItem[]>(
+              [API.containers.list.path, containerId, "loaded-items"],
+              syncResult.items
+            );
           } catch {
             /* keep comparing against the container's live items */
           }

@@ -6,6 +6,7 @@ import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryWorkerDetailSettlement({
   endCashAccountId,
   endEnd,
@@ -63,7 +64,7 @@ export function useFactoryWorkerDetailSettlement({
         const err = await res.json();
         throw new Error(err.message || "Upload failed");
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Photo updated" });
     } catch (err: unknown) {
       toast({ title: "Photo upload failed", description: errorMessage(err), variant: "destructive" });
@@ -133,9 +134,9 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({
         title: "Contract ended",
         description: payNow ? `Paid ${fmt(data.balance)}` : "Balance recorded as pending",
@@ -164,9 +165,9 @@ export function useFactoryWorkerDetailSettlement({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to end contract");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Contract ended", description: "Worker deactivated. No settlement payroll was created." });
       setEndOpen(false);
     } catch (err: unknown) {

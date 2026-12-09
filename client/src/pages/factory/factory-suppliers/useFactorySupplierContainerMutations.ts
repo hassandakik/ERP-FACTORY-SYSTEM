@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { responseMessage, type MoveResult, type OpeningCommissionUpdatePayload } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactorySupplierContainerMutations({
   parentViewSupplierId,
@@ -36,7 +37,7 @@ export function useFactorySupplierContainerMutations({
     onSuccess: (data) => {
       setMoveContainerDialog({ open: false, containerId: null, containerRef: "" });
       setMoveTargetSupplierId("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: `Moved to ${data.toSupplierName}`, description: `Was under ${data.fromSupplierName}` });
     },
     onError: (error: Error) => toast({ title: "Move failed", description: error.message, variant: "destructive" }),
@@ -60,18 +61,18 @@ export function useFactorySupplierContainerMutations({
     },
     onSuccess: (results) => {
       setAssignTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       queryClient.invalidateQueries({
-        queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers"],
+        queryKey: [API.factory.suppliers.path, parentViewSupplierId, "direct-containers"],
       });
       toast({
         title: `${results.length} container${results.length !== 1 ? "s" : ""} assigned to ${results[0]?.toSupplierName}`,
       });
     },
     onError: (error: Error) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       queryClient.invalidateQueries({
-        queryKey: ["/api/factory/suppliers", parentViewSupplierId, "direct-containers"],
+        queryKey: [API.factory.suppliers.path, parentViewSupplierId, "direct-containers"],
       });
       toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
     },
@@ -84,7 +85,7 @@ export function useFactorySupplierContainerMutations({
     },
     onSuccess: () => {
       setEditObComm(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
     },
   });
   return { moveContainerMutation, assignContainersMutation, updateObCommissionMutation };

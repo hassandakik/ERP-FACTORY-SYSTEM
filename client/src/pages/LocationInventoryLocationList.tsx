@@ -14,6 +14,7 @@ import type { SetStateAction } from "react";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { InventoryItem } from "@/pages/location-inventory/locationInventoryTypes";
 import type { useLocation as useRoute } from "wouter";
+import { API } from "@/lib/api/endpoints";
 
 export function LocationInventoryLocationList({
   stockQueryEnabled,
@@ -171,7 +172,7 @@ export function LocationInventoryLocationList({
                 >
                   <Globe className="h-4 w-4" /> View All Stock
                 </Button>
-                {canCreate("POST", "/api/locations") && (
+                {canCreate("POST", API.locations.list.path) && (
                   <Button
                     size="sm"
                     className="h-9 gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 font-semibold text-white shadow-[0_5px_18px_-8px_rgba(147,51,234,.85)] hover:from-violet-700 hover:to-fuchsia-700"

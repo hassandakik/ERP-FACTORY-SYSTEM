@@ -2,6 +2,7 @@
 import { type BrowserOperationRecord } from "../db";
 import { offlineRetryDelay } from "./operationContract";
 import { getBrowserOperation, openBrowserOperation, updateBrowserOperation, type BrowserActor } from "./browserOutbox";
+import { API } from "@/lib/api/endpoints";
 
 export const COMMITTED = new Set(["cloud-applied", "already-present"]);
 
@@ -22,7 +23,7 @@ export function pauseKey(actor: BrowserActor): string {
 export async function sessionActor(transport: typeof fetch): Promise<BrowserActor | null> {
   try {
     const [me, company] = await Promise.all([
-      transport("/api/auth/me", { credentials: "include", cache: "no-store" }),
+      transport(API.auth.me.path, { credentials: "include", cache: "no-store" }),
       transport("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
     ]);
     if (!me.ok || !company.ok) return null;

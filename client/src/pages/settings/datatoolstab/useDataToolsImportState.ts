@@ -6,6 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { SilentImportRow } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 /** One parsed line from /api/inventory/silent-transfer/parse. */
 export type SilentTransferItem = {
@@ -53,7 +54,7 @@ export function useDataToolsImportState() {
   const [isImportingStock, setIsImportingStock] = useState(false);
   const [stockImportComplete, setStockImportComplete] = useState(false);
 
-  const { data: dtCurrentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: dtCurrentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
 
   const [silentProdOpen, setSilentProdOpen] = useState(false);
   const [silentProdType, setSilentProdType] = useState<"Production" | "Consumption">("Production");
@@ -87,12 +88,12 @@ export function useDataToolsImportState() {
   const [bulkRenameOpen, setBulkRenameOpen] = useState(false);
 
   const { data: locations = [] } = useQuery<LocationRow[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
     enabled: !!selectedCompany,
   });
 
   const { data: allStockItems = [] } = useQuery<StockItemLight[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     enabled: !!selectedCompany && dtCurrentUser?.role === "Developer",
     staleTime: 10 * 60 * 1000,
     refetchOnMount: false,

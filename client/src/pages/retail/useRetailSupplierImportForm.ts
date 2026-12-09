@@ -19,6 +19,7 @@ import {
   type SupplierOption,
   type SupplierPurchaseResult,
 } from "./retailSupplierImportTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { open, onOpenChange } = props;
@@ -82,12 +83,12 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
 
   const { data: suppliers = [], isError: suppliersFailed } = useQuery<SupplierOption[]>({
     queryKey: ["retail-supplier-import-suppliers", companyId],
-    queryFn: () => getJson("/api/suppliers"),
+    queryFn: () => getJson(API.suppliers.list.path),
     enabled,
   });
   const { data: locations = [], isError: locationsFailed } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyId],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
     enabled,
   });
   const summary = useMemo(() => summarizeRetailSupplierImport(rows), [rows]);
@@ -158,10 +159,10 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
     queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
     queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+    queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
     queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-    void invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId);
-    void invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId);
+    void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
+    void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
     toast({
       title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
       description: result.voucherId ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`

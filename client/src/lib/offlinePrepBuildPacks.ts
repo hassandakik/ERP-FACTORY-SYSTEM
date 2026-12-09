@@ -2,6 +2,7 @@
 import { asRecord, isRecord, toPositiveInteger } from "@shared/typeGuards";
 import { type CachedEntity } from "./db";
 import { extractArray, type PrepPack } from "./offlinePrepBuildPacksHelpers";
+import { API } from "@/lib/api/endpoints";
 export {
   _inProgress,
   _lastPreparedAt,
@@ -62,7 +63,7 @@ export function buildPacks(): PrepPack[] {
         {
           id: "user",
           label: "Current user",
-          endpoint: "/api/auth/me",
+          endpoint: API.auth.me.path,
           tableKey: "users",
           extractItems: (data, cid) => [toEntity(entityId(asRecord(data)?.id, "me"), cid, data)],
         },
@@ -113,28 +114,28 @@ export function buildPacks(): PrepPack[] {
         {
           id: "locations",
           label: "Locations",
-          endpoint: "/api/locations",
+          endpoint: API.locations.list.path,
           tableKey: "locations",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "ledgerAccounts",
           label: "Ledger accounts",
-          endpoint: "/api/ledger-accounts",
+          endpoint: API.ledgerAccounts.list.path,
           tableKey: "ledgerAccounts",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "suppliers",
           label: "ERP suppliers",
-          endpoint: "/api/suppliers",
+          endpoint: API.suppliers.list.path,
           tableKey: "suppliers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "customers",
           label: "Customers",
-          endpoint: "/api/customers",
+          endpoint: API.customers.list.path,
           tableKey: "customers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
@@ -143,7 +144,7 @@ export function buildPacks(): PrepPack[] {
           label: "Stock items",
           // Use the lightweight endpoint — only id/code/name/uom/barcode/active needed
           // for offline lookups.  The full 649 KB payload is not required here.
-          endpoint: "/api/stock-items/light",
+          endpoint: API.stockItems.light.path,
           tableKey: "stockItems",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
@@ -186,7 +187,7 @@ export function buildPacks(): PrepPack[] {
         {
           id: "employees",
           label: "Employees",
-          endpoint: "/api/employees",
+          endpoint: API.employees.list.path,
           tableKey: "employees",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
@@ -199,35 +200,35 @@ export function buildPacks(): PrepPack[] {
         {
           id: "factorySuppliers",
           label: "Factory suppliers",
-          endpoint: "/api/factory/suppliers",
+          endpoint: API.factory.suppliers.path,
           tableKey: "factorySuppliers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryCategories",
           label: "Factory categories",
-          endpoint: "/api/factory/categories",
+          endpoint: API.factory.categories.path,
           tableKey: "factoryCategories",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryBaleProducts",
           label: "Factory bale products",
-          endpoint: "/api/factory/bale-products",
+          endpoint: API.factory.baleProducts.path,
           tableKey: "factoryBaleProducts",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryContainers",
           label: "Containers",
-          endpoint: "/api/factory/containers",
+          endpoint: API.factory.containers.path,
           tableKey: "factoryContainers",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
         {
           id: "factoryRawStock",
           label: "Raw stock entries",
-          endpoint: "/api/factory/raw-stock",
+          endpoint: API.factory.rawStock.path,
           tableKey: "factoryRawStock",
           extractItems: (data, cid) => entitiesById(data, cid),
         },
@@ -241,7 +242,7 @@ export function buildPacks(): PrepPack[] {
         {
           id: "factoryDaybook",
           label: "Factory daybook",
-          endpoint: "/api/factory/daybook",
+          endpoint: API.factory.daybook.path,
           tableKey: null,
           extractItems: (data, cid) => extractArray(data).map((e) => toEntity(entityId(e.id, Math.random()), cid, e)),
         },

@@ -9,6 +9,7 @@ import type {
 } from "../stocktransferorder/types";
 import { STORAGE_KEY } from "../stocktransferorder/utils";
 import { useStockTransferOrderFormState } from "./useStockTransferOrderFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -100,7 +101,7 @@ export function useStockTransferOrderQueries() {
   } = formState;
 
   const { data: existingVoucher } = useQuery<ExistingVoucherHeader | undefined>({
-    queryKey: ["/api/vouchers", editVoucherId],
+    queryKey: [API.vouchers.root.path, editVoucherId],
     queryFn: async () => {
       const response = await fetch(`/api/vouchers/${editVoucherId}`, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to fetch voucher");
@@ -110,7 +111,7 @@ export function useStockTransferOrderQueries() {
   });
 
   const { data: stockItems = [] } = useQuery<StockItemOption[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -118,7 +119,7 @@ export function useStockTransferOrderQueries() {
   });
 
   const { data: revisions = [] } = useQuery<StockTransferRevision[]>({
-    queryKey: ["/api/stock-transfers", existingTransfer?.id, "revisions"],
+    queryKey: [API.stockTransfers.root.path, existingTransfer?.id, "revisions"],
     queryFn: async () => {
       const response = await fetch(`/api/stock-transfers/${existingTransfer!.id}/revisions`, {
         credentials: "include",

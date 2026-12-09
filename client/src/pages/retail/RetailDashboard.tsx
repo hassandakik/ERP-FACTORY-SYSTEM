@@ -35,6 +35,7 @@ import {
 } from "./RetailDashboardRankingTable";
 import { brandLabel, locationLabel, productLabel, rankingSheet, sizeLabel, stockSheet } from "./retailDashboardExport";
 import { StockTable, type Location } from "./RetailDashboardStockTable";
+import { API } from "@/lib/api/endpoints";
 
 export default function RetailDashboard() {
   const { selectedCompany } = useCompany();
@@ -62,7 +63,7 @@ export default function RetailDashboard() {
 
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
     enabled: retailEnabled,
   });
   const { data, isLoading, isFetching, refetch, error } = useQuery<RetailDashboardData>({

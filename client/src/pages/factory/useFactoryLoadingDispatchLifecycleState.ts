@@ -11,6 +11,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 interface ClosingSummary {
   expectedBales: number | null;
@@ -131,7 +132,7 @@ export function useFactoryLoadingDispatchLifecycleState({
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: access } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", companyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, companyId),
     enabled: Boolean(companyId) && selectedCompany?.id === companyId,
   });
   const { formatDisplayDateTime } = useDateFormat();

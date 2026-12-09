@@ -8,6 +8,7 @@ import {
   type PriceListLine,
 } from "./factorycustomerstatement/statementHelpers";
 import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementData";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryCustomerStatementState() {
   const {
@@ -170,7 +171,7 @@ function useFactoryCustomerStatementActions({
     setSavingRowNote(entryId);
     try {
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/balance/${entryId}/note`, { rowNote: note });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
     } catch {
       toast({ title: "Failed to save row note", variant: "destructive" });
     } finally {

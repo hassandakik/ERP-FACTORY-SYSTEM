@@ -3,6 +3,7 @@ import { queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import type { SilentImportRow } from "./types";
 import { useDataToolsCostPriceImport } from "./useDataToolsCostPriceImport";
+import { API } from "@/lib/api/endpoints";
 
 export function useDataToolsStockImport({
   allStockItems,
@@ -131,7 +132,7 @@ export function useDataToolsStockImport({
       });
       const response = await res.json();
       queryClient.invalidateQueries({ queryKey: [`/api/locations/${stockLocationId}/inventory`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       setStockImportComplete(true);
       toast({
         title: "Import Successful",

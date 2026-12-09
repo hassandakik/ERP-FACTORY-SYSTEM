@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferFormMutations({
   hydratedVoucherIdRef,
@@ -68,9 +69,9 @@ export function useStockTransferFormMutations({
       setTransferRevisionsExpanded(true);
       hydratedVoucherIdRef.current = null;
       queryClient.invalidateQueries({
-        queryKey: ["/api/stock-transfers", lastKnownTransferIdRef.current, "revisions"],
+        queryKey: [API.stockTransfers.root.path, lastKnownTransferIdRef.current, "revisions"],
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers", voucherIdToEdit] });
+      queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
     },
     onError: (err: ClientErrorLike) => {
@@ -135,10 +136,10 @@ export function useStockTransferFormMutations({
     },
     onSuccess: (data) => {
       toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       setImportDialogOpen(false);
@@ -188,7 +189,7 @@ export function useStockTransferFormMutations({
             })),
           });
         } else {
-          await modeApiRequest("POST", "/api/stock-transfers", {
+          await modeApiRequest("POST", API.stockTransfers.root.path, {
             voucherId: voucherIdToEdit,
             destinationLocationId: data.destinationLocationId,
             notes: data.notes || "",
@@ -207,7 +208,7 @@ export function useStockTransferFormMutations({
       }
 
       const destLoc = locations.find((l) => l.id === data.destinationLocationId);
-      const voucherRes = await modeApiRequest("POST", "/api/vouchers", {
+      const voucherRes = await modeApiRequest("POST", API.vouchers.root.path, {
         companyId: selectedCompany?.id,
         voucherType: "Stock Transfer",
         voucherNumber: `TRANSFER-${Date.now()}`,
@@ -217,7 +218,7 @@ export function useStockTransferFormMutations({
         optional: data.optional,
       });
       const voucher = await voucherRes.json();
-      await modeApiRequest("POST", "/api/stock-transfers", {
+      await modeApiRequest("POST", API.stockTransfers.root.path, {
         voucherId: voucher.id,
         destinationLocationId: data.destinationLocationId,
         notes: data.notes || "",
@@ -235,9 +236,9 @@ export function useStockTransferFormMutations({
       if (!savingTransferRevisionRef.current) {
         toast({ title: "Saved", description: `Stock transfer ${isEditMode ? "updated" : "created"} successfully` });
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });

@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 interface ProductOption {
   id: number;
@@ -50,7 +51,7 @@ export function FactoryCatalogTranslationEditor() {
   const { toast } = useToast();
   const companyId = useOptionalCompany()?.selectedCompany?.id;
   const { data: products = [] } = useQuery<ProductOption[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", companyId, "translation-editor"),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/bale-products?lang=en", { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load products");
@@ -59,7 +60,7 @@ export function FactoryCatalogTranslationEditor() {
     enabled: open,
   });
   const { data: categories = [] } = useQuery<CategoryOption[]>({
-    queryKey: companyQueryKey("/api/factory/categories", companyId, "translation-editor"),
+    queryKey: companyQueryKey(API.factory.categories.path, companyId, "translation-editor"),
     queryFn: async () => {
       const response = await fetch("/api/factory/categories?lang=en", { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load categories");
@@ -90,7 +91,7 @@ export function FactoryCatalogTranslationEditor() {
         descriptionAr: descriptionAr.trim() || null,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: "Arabic product translation updated" });
     },
     onError: (error: Error) => toast({ title: "Update failed", description: error.message, variant: "destructive" }),
@@ -102,8 +103,8 @@ export function FactoryCatalogTranslationEditor() {
         nameAr: categoryNameAr.trim() || null,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      await queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: "Arabic category translation updated" });
     },
     onError: (error: Error) => toast({ title: "Update failed", description: error.message, variant: "destructive" }),

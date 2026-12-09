@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useFactoryPayrollMutations } from "./useFactoryPayrollMutations";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * State, queries, mutations and derived values for the Factory payroll tab.
@@ -23,8 +24,8 @@ export default function useFactoryPayroll() {
     },
     onSuccess: (data) => {
       hs.setRepairResult(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       hs.toast({
         title: "Ledger repaired",
         description: `${data.total} orphaned voucher${data.total !== 1 ? "s" : ""} removed`,

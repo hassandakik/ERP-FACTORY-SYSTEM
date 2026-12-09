@@ -15,6 +15,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { MaterialRow, OptimizeSuggestion, BaleProduct, Supplier } from "./FactoryMixOptimizerTypes";
 import { labelled } from "./factoryA11yProps";
+import { API } from "@/lib/api/endpoints";
 
 export default function FactoryMixOptimizer() {
   const { selectedCompany } = useCompany();
@@ -34,7 +35,7 @@ export default function FactoryMixOptimizer() {
   });
 
   const suppliersQuery = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/factory/suppliers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 

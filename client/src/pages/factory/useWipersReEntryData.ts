@@ -17,6 +17,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useWipersReEntryData() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -25,7 +26,7 @@ export function useWipersReEntryData() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -55,11 +56,11 @@ export function useWipersReEntryData() {
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: locations } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: categories = [] } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   interface WorkerOption {
@@ -76,7 +77,7 @@ export function useWipersReEntryData() {
     product: FactoryBaleProduct;
   }
   const { data: allBalesData = [], isLoading: balesLoading } = useQuery<BaleListRow[]>({
-    queryKey: companyQueryKey("/api/factory/bales", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.bales.path, selectedCompany?.id),
     enabled: cleanupOpen && Boolean(selectedCompany?.id),
   });
   useEffect(() => {
@@ -182,10 +183,10 @@ export function useWipersReEntryData() {
       setCreatedBales(data.bales || []);
       setCart([]);
       setConfirmOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({ title: "Bales Created", description: `${data.bales?.length || 0} bales entered under ${entryDate}` });
     },
     onError: (err: Error) => {
@@ -212,7 +213,7 @@ export function useWipersReEntryData() {
       setCleanupSelectedIds(new Set());
       setSupervisorUsername("");
       setSupervisorPassword("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       toast({
         title: "Bales Removed",
         description: `${data.removed} bales removed from stock`,

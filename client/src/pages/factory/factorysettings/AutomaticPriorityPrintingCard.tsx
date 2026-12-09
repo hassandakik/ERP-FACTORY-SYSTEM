@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { NonBalePriorityManager } from "./NonBalePriorityManager";
+import { API } from "@/lib/api/endpoints";
 
 const URL = "/api/factory/automatic-priority-mode";
 
@@ -53,7 +54,7 @@ export function AutomaticPriorityPrintingCard() {
         previous ? { ...previous, enabled: updated.enabled } : updated
       );
       void queryClient.invalidateQueries({ queryKey: [URL] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/settings"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       toast({
         title: updated.enabled ? "Automatic Priority Printing enabled" : "Automatic Priority Printing disabled",
       });

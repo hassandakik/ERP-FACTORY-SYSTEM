@@ -6,6 +6,7 @@ import { emptyRow, formatNum } from "./utils";
 import { invalidateRefSacReports } from "../invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
+import { API } from "@/lib/api/endpoints";
 
 type SaleResponse = Record<string, unknown> & {
   hasRefSacs?: boolean;
@@ -67,7 +68,7 @@ export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationPa
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       storeSavedSale(params, data);
       resetSaleForm(params);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       toast({ title: "Sale recorded", description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}` });
       params.setShowPrintDialog(true);
     },

@@ -6,6 +6,7 @@ import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProdu
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { API } from "@/lib/api/endpoints";
 
 export type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -157,7 +158,7 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
   const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
   const canEditProducts = isAdmin && canChangeExistingRecords;
-  const openCreateDialog = canCreate("POST", "/api/factory/bale-products")
+  const openCreateDialog = canCreate("POST", API.factory.baleProducts.path)
     ? () => setCreateDialogOpen(true)
     : undefined;
   return {

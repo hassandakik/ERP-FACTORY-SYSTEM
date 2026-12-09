@@ -6,6 +6,7 @@ import { removePosDraftSummary, upsertPosDraftSummary } from "@/api/posApi";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosSalePayload } from "../pos-components/posTypes";
 import { submitPosSale, type UsePosMutationsParams } from "./submitPosSale";
+import { API } from "@/lib/api/endpoints";
 
 const GOLDEN_COAST_PHASE7_READINESS = "/api/sp/golden-coast/phase7/sales-cash-transfer/readiness";
 
@@ -61,7 +62,7 @@ export function usePosMutations({
         queryClient.invalidateQueries({ queryKey: ["/api/sp/stock"] });
         queryClient.invalidateQueries({ queryKey: [GOLDEN_COAST_PHASE7_READINESS] });
       } else invalidateLocationInventoryQueries(locationId);
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       if (editVoucherId) queryClient.invalidateQueries({ queryKey: [`/api/vouchers/${editVoucherId}`] });
       if (isSpCompany) {
         queryClient.invalidateQueries({ predicate: keyStartsWith("/api/sp/report/profit") });

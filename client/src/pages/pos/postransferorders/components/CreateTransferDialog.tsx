@@ -18,6 +18,7 @@ import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
 import { TransferLocationSelects } from "./TransferLocationSelects";
 import { NewTransferItemsTable } from "./NewTransferItemsTable";
+import { API } from "@/lib/api/endpoints";
 
 export function CreateTransferDialog({
   open,
@@ -38,7 +39,7 @@ export function CreateTransferDialog({
 
   // All company locations for destination
   const { data: allLocations = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: open,
   });
 
@@ -106,7 +107,7 @@ export function CreateTransferDialog({
         })),
         optional: true, // POS-created transfers go for admin review
       };
-      const res = await fetch("/api/stock-transfers", {
+      const res = await fetch(API.stockTransfers.root.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

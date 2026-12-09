@@ -6,6 +6,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useContainerDetailDataState } from "./useContainerDetailDataState";
 import { zodResolver } from "@/lib/form-resolver";
 import { emptyFreightCharge, freightChargeSchema } from "./components/ContainerDetailFreightDialog";
+import { API } from "@/lib/api/endpoints";
 
 export type PaymentFormValues = { paymentDate: string; amount: string; method: string; reference: string };
 
@@ -93,7 +94,7 @@ export function useContainerDetailDataModel({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", containerId, "freight"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "freight"] });
       setShowFreightDialog(false);
       freightForm.reset();
       toast({ title: "Freight charge added" });

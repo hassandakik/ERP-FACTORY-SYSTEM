@@ -22,13 +22,14 @@ import type {
 } from "./factorylocationinventory/types";
 import { useFactoryLocationReprint } from "./factorylocationinventory/useFactoryLocationReprint";
 import { useFactoryLocationInventoryViewQueries } from "./useFactoryLocationInventoryViewQueries";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-location");
 
 /** The selected location is kept by ID and resolved from current company data, never a stale object. */
 function useSelectedFactoryLocation(companyId: number | undefined) {
   const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", companyId),
+    queryKey: companyQueryKey(API.locations.list.path, companyId),
     enabled: Boolean(companyId),
   });
   const [selectedLocationId, setSelectedLocationId] = useView<number | null>("selectedLocationId", null);
@@ -58,7 +59,7 @@ export function useFactoryLocationInventoryViewState() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateCustomer = recordChanges.canCreate("POST", "/api/factory/customers");
+  const canCreateCustomer = recordChanges.canCreate("POST", API.factory.customers.path);
   const canCreateProforma = recordChanges.canCreate("POST", "/api/factory/customer-proformas/bulk");
 
   const [proformaMode, setProformaMode] = useState(false);

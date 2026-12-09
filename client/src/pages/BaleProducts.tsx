@@ -19,6 +19,7 @@ import { BaleProductsDialog1 } from "./baleproducts/components/BaleProductsDialo
 import { BaleProductsDialog2 } from "./baleproducts/components/BaleProductsDialog2";
 import { BaleProductsView1 } from "./baleproducts/components/BaleProductsView1";
 import { BaleProductsCategoryManager } from "./BaleProductsCategoryManager";
+import { API } from "@/lib/api/endpoints";
 
 /** Standalone route entry. Route components receive router props, so the hub uses `BaleProductsContent` directly. */
 export default function BaleProducts() {
@@ -64,9 +65,9 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
     canChangeExistingRecords,
     canCreate,
   } = model;
-  const canCreateCategory = canCreate("POST", "/api/factory/categories");
+  const canCreateCategory = canCreate("POST", API.factory.categories.path);
 
-  const canCreateProduct = canCreate("POST", "/api/factory/bale-products");
+  const canCreateProduct = canCreate("POST", API.factory.baleProducts.path);
   const headerActions = (isAdmin || canCreateProduct) && (
     <>
       {isAdmin && (

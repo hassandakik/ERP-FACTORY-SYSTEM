@@ -9,6 +9,7 @@ import {
   type FormData,
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import type { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useContainerFormDialogCreation(
   {
@@ -76,7 +77,7 @@ export function useContainerFormDialogCreation(
         otherCharges: "0",
         otherChargesAccountId: null,
       };
-      const res = await factoryApiRequest("POST", "/api/factory/containers", payload);
+      const res = await factoryApiRequest("POST", API.factory.containers.path, payload);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.message || "Failed to create container");
@@ -95,9 +96,9 @@ export function useContainerFormDialogCreation(
       return container;
     },
     onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({
         title: "Container saved",
         description:

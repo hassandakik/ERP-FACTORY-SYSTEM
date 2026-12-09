@@ -11,6 +11,7 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 
 const FactoryEmployeePayrollTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeePayrollTab"));
 const FactoryEmployeeAttendanceTab = lazyRetry(() => import("@/pages/factory/FactoryEmployeeAttendanceTab"));
@@ -32,7 +33,7 @@ const TAB_OPTIONS: { value: TabValue; label: string; icon: React.ElementType; hi
 export default function FactoryEmployeesHub() {
   const { selectedCompany } = useCompany();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

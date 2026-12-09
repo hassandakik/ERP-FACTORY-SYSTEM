@@ -13,6 +13,7 @@ import { Upload, Pencil, Trash2, Image } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 interface CustomerOption {
   id: number;
@@ -38,12 +39,12 @@ export default function CustomerLogosSettings() {
   }, [selectedCompany?.id]);
 
   const { data: allCustomers = [] } = useQuery<CustomerOption[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: () => fetch("/api/factory/customers", { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
   });
 
-  const logosKey = companyQueryKey("/api/factory/customers", selectedCompany?.id, selectedCustomerId, "logos");
+  const logosKey = companyQueryKey(API.factory.customers.path, selectedCompany?.id, selectedCustomerId, "logos");
   const {
     data: logosData,
     isLoading,

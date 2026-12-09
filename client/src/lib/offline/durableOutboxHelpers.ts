@@ -1,6 +1,7 @@
 // Extracted from ./durableOutbox.ts
 import { db } from "../db";
 import { isValidOfflineActor, type OfflineActor, type OfflineMode } from "./operationContract";
+import { API } from "@/lib/api/endpoints";
 
 const DEVICE_ID_KEY = "erp_offline_device_id";
 
@@ -35,7 +36,7 @@ export function getDeviceId(): string {
 export async function getAuthenticatedActor(transport: typeof fetch): Promise<OfflineActor | null> {
   try {
     const [userRes, companyRes] = await Promise.all([
-      transport("/api/auth/me", { credentials: "include", cache: "no-store" }),
+      transport(API.auth.me.path, { credentials: "include", cache: "no-store" }),
       transport("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
     ]);
     if (!userRes.ok || !companyRes.ok) return null;

@@ -10,6 +10,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Container, Supplier } from "@shared/schema";
 import type { SpContainerWithLines } from "./types";
 import { buildSpContainerCancelBody } from "./spContainerCancelRequest";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Common display shape the SP list and the ERP (PO Import) containers are
@@ -60,7 +61,7 @@ export function useContainerSpViewControls({
   const [supplierFilter, setSupplierFilter] = useState("");
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string | null }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const role = currentUser?.currentRole ?? currentUser?.role ?? "";
   const recordChanges = useExistingRecordChangeAccess();
@@ -80,7 +81,7 @@ export function useContainerSpViewControls({
       queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
       queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${selectedContainer?.id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       toast({
         title: "Container cancelled",
         description: data.cancellationVoucherId

@@ -5,6 +5,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { API } from "@/lib/api/endpoints";
 
 export interface DisplayNode {
   key: string;
@@ -36,7 +37,7 @@ export function useAccountDisplayOrder(enabled = true) {
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const { data: me } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   // The saved layout is shared company data: read-only company roles never save it, whatever their user role.
   const canArrange = !isError && recordChanges.allowed && (me?.role === "Admin" || me?.role === "Developer");
 

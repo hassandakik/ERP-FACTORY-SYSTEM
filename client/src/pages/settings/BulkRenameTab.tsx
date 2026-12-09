@@ -24,6 +24,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { RefreshCw, Loader2 } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 export function BulkRenameTab() {
   const { toast } = useToast();
@@ -53,7 +54,7 @@ export function BulkRenameTab() {
     }
     setIsSearching(true);
     try {
-      const res = await fetch("/api/stock-items/light", { credentials: "include" });
+      const res = await fetch(API.stockItems.light.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch stock items");
       const allItems = await res.json();
       const regex = buildRegex();
@@ -117,8 +118,8 @@ export function BulkRenameTab() {
         caseInsensitive,
       });
       const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Bulk Rename Complete",
         description: `${data.updated} item(s) renamed successfully`,

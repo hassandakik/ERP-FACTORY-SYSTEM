@@ -15,6 +15,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { activationProps } from "@/lib/keyboardActivation";
 import { StockQueryHeaderFilter } from "./StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
+import { API } from "@/lib/api/endpoints";
 
 interface StockItem {
   id: number;
@@ -101,7 +102,7 @@ export default function StockQuery() {
     isError: factoryError,
     refetch: refetchFactory,
   } = useQuery<FactoryBaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
     enabled: isFactory,
   });
 

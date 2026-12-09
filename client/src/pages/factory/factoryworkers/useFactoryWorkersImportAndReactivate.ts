@@ -5,6 +5,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
 import type { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryWorkersImportAndReactivate({
   recordChanges,
@@ -45,7 +46,7 @@ export function useFactoryWorkersImportAndReactivate({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.message || "Import failed");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       const parts: string[] = [];
       if (result.created) parts.push(`${result.created} created`);
       if (result.updated) parts.push(`${result.updated} updated`);

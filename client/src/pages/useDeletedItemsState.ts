@@ -28,6 +28,7 @@ import {
   Users,
 } from "lucide-react";
 import type { DeletedItem, DeletedItemsResponse } from "./useDeletedItemsStateModel";
+import { API } from "@/lib/api/endpoints";
 export { typeLabels } from "./useDeletedItemsStateModel";
 
 export const typeIcons: Record<string, LucideIcon> = {
@@ -75,7 +76,7 @@ export function useDeletedItemsState() {
   const { data: voucherEntries = [], isLoading: entriesLoading } = useQuery<
     { id?: number; accountName?: string; description?: string; debitAmount?: string; creditAmount?: string }[]
   >({
-    queryKey: ["/api/vouchers", detailItem?.id, "view-entries"],
+    queryKey: [API.vouchers.root.path, detailItem?.id, "view-entries"],
     queryFn: async () => {
       const res = await fetch(`/api/vouchers/${detailItem!.id}/view-entries`, { credentials: "include" });
       if (!res.ok) return [];
@@ -90,16 +91,16 @@ export function useDeletedItemsState() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-groups"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockGroups.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       toast({
         title: "Item Restored",
         description: "The item has been restored successfully.",

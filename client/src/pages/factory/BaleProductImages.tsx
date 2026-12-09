@@ -14,6 +14,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { labelled } from "./factoryA11yProps";
 import { activationProps } from "@/lib/keyboardActivation";
+import { API } from "@/lib/api/endpoints";
 
 const IMAGE_FILE_INPUT = {
   type: "file",
@@ -42,7 +43,7 @@ export default function BaleProductImages() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const productsQuery = useQuery<BaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
   });
 
   const imagesQueryKey = selectedProduct

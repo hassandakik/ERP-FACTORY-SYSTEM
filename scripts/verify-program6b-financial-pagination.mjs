@@ -42,7 +42,7 @@ assert(daybookRoute.includes("hasNextPage"), "Factory Daybook pagination metadat
 assert(daybookRoute.includes("ORDER BY sort_date"), "Factory Daybook must retain deterministic server ordering.");
 
 assert(
-  accountsPage.includes('appMode === "factory" ? "/api/factory/accounts/list" : "/api/accounts/all"') &&
+  accountsPage.includes('appMode === "factory" ? "/api/factory/accounts/list" : API.accounts.all.path') &&
     accountsPage.includes("queryKey: [d.accountsListUrl, d.selectedCompany?.id") &&
     accountsPage.includes('params.set("balanceBasis", "book")'),
   "Accounts screen must retain the company-scoped, balance-aware accounts endpoint."

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import type { useCompany } from "@/contexts/CompanyContext";
 import type { AccountOption, EmployeeGroup, EmployeeTransaction, WorkerGroup } from "./payrollTypes";
+import { API } from "@/lib/api/endpoints";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -84,20 +85,20 @@ export function usePayrollData({
   const { data: employeeRows = [], isLoading: employeesLoading } = useQuery<
     Array<Employee & { calculatedBalance: string }>
   >({
-    queryKey: ["/api/employees", selectedCompany?.id],
+    queryKey: [API.employees.list.path, selectedCompany?.id],
     enabled: !!selectedCompany,
   });
 
   const employees = useMemo(() => employeeRows.map(row => ({ ...row, monthlySalary: currentEmployeeSalaryUsd(row, exchangeRate) })), [employeeRows, exchangeRate]);
 
   const { data: bankAccounts = [], isLoading: bankAccountsLoading } = useQuery<AccountOption[]>({
-    queryKey: ["/api/bank-accounts"],
+    queryKey: [API.bankAccounts.list.path],
     enabled: !!selectedCompany,
   });
 
   const { data: ledgerAccountsList = [] } = useQuery<AccountOption[]>({
     // Posting pickers must exclude account groups, including legacy parent accounts.
-    queryKey: ["/api/ledger-accounts?profile=picker", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.picker.path, selectedCompany?.id],
     queryFn: async () => {
       if (!selectedCompany?.id) return [];
       const res = await fetch(`/api/ledger-accounts?companyId=${selectedCompany.id}&profile=picker`, { credentials: "include" });

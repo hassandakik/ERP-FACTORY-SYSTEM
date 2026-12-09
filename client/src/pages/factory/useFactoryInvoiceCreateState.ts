@@ -4,6 +4,7 @@ import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/qu
 import { useCallback, useEffect } from "react";
 import type { OrderBale } from "./FactoryInvoiceCreateTypes";
 import { useFactoryInvoiceCreateData } from "./useFactoryInvoiceCreateData";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryInvoiceCreateState() {
   const factoryInvoiceCreateData = useFactoryInvoiceCreateData();
@@ -54,7 +55,7 @@ export function useFactoryInvoiceCreateState() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
     },
     onError: (error: Error) => {
@@ -68,7 +69,7 @@ export function useFactoryInvoiceCreateState() {
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/finalize`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances(customerId ?? undefined);
       toast({ title: "Invoice finalized", description: "Invoice has been created successfully" });
       setShowFinalizeDialog(false);
@@ -118,7 +119,7 @@ export function useFactoryInvoiceCreateState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       toast({ title: "Prices updated", description: `Applied current prices to ${data.repriced} bale(s)` });
     },
     onError: (error: Error) => {

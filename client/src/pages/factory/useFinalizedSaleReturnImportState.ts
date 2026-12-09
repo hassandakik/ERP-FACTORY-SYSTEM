@@ -21,6 +21,7 @@ import {
   type InvoiceGroup,
   type Outcome,
 } from "./FinalizedSaleReturnImportHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useFinalizedSaleReturnImportState() {
   const { selectedCompany } = useCompany();
@@ -211,8 +212,8 @@ export function useFinalizedSaleReturnImportState() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [endpoint + "/orders"] }),
       queryClient.invalidateQueries({ queryKey: [endpoint + "/history"] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] }),
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] }),
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock"] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] }),
     ]);

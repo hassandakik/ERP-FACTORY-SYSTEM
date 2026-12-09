@@ -7,6 +7,7 @@ import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { invalidateRefSacReports } from "../invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPosEditSaleMutation({
   editSaleData,
@@ -24,7 +25,7 @@ export function useFactoryPosEditSaleMutation({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Sale updated", description: `${data.saleNumber || editSaleData?.saleNumber} saved` });
       navigate("/factory/daybook");
     },

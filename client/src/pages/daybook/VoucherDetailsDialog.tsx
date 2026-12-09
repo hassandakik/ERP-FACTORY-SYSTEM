@@ -28,6 +28,7 @@ import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHi
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
 import { projectGcOwnerWithdrawalForDisplay } from "./voucherGcOwnerWithdrawalDisplay";
+import { API } from "@/lib/api/endpoints";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 
@@ -74,7 +75,7 @@ export function VoucherDetailsDialog({
     selectedVoucher?.voucherType === "Transfer";
 
   const { data: voucherDetail } = useQuery({
-    queryKey: ["/api/vouchers", selectedVoucher?.id, "detail-transfer"],
+    queryKey: [API.vouchers.root.path, selectedVoucher?.id, "detail-transfer"],
     queryFn: async () => {
       const res = await apiRequest("GET", `/api/vouchers/${selectedVoucher!.id}`);
       if (!res.ok) return null;

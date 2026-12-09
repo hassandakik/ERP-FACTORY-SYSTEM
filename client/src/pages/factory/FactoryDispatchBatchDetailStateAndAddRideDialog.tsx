@@ -19,6 +19,7 @@ import type { AuditScan, BatchDetail, InvoicePreview } from "./factorydispatchba
 import { fmt } from "./factorydispatchbatchdetail/utils";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { API } from "@/lib/api/endpoints";
 
 const TRUCK_PLATE_FIELD = {
   placeholder: "e.g. LEB-1234",
@@ -51,7 +52,7 @@ export function useFactoryDispatchBatchDetailState() {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [reopenRideId, setReopenRideId] = useState<number | null>(null);
   const [reopenReason, setReopenReason] = useState("");
-  const { data: me } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = me?.role === "Developer";
   const recordChanges = useExistingRecordChangeAccess();
 

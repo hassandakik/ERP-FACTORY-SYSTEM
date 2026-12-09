@@ -11,6 +11,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
+import { API } from "@/lib/api/endpoints";
 
 type Section = "report" | "statement" | "scores";
 const SECTIONS = ["report", "statement", "scores"] as const;
@@ -23,7 +24,7 @@ const HIDDEN_KEYS: Record<Section, string> = {
 export default function FactorySupplierHub() {
   const { selectedCompany } = useCompany();
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

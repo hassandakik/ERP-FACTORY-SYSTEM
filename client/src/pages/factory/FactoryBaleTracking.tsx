@@ -10,11 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { Search, ScanLine } from "lucide-react";
 import { FactoryBaleTrackingDetailsCard, STATUS_CONFIG, type BaleSearchResult } from "./FactoryBaleTrackingDetailsCard";
+import { API } from "@/lib/api/endpoints";
 
 export default function FactoryBaleTracking() {
   const mhd = useFactoryMhdView();
   const [, navigate] = useLocation();
-  const { data: me } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = me?.role === "Developer";
 
   const [query, setQuery] = useState("");

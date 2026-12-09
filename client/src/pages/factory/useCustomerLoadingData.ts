@@ -21,6 +21,7 @@ import type {
   LoadingFilter,
 } from "./customerLoadingTypes";
 import { COLUMN_PREFERENCE_KEY, initialVisibleColumns, PAGE_SIZE, readJson } from "./customerLoadingHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useCustomerLoadingData() {
   const mhd = useFactoryMhdView();
@@ -56,8 +57,8 @@ export function useCustomerLoadingData() {
   }, [visibleColumns]);
 
   const customersQuery = useQuery<CustomerOption[]>({
-    queryKey: ["/api/factory/customers", "customer-loading-picker"],
-    queryFn: () => readJson<CustomerOption[]>("/api/factory/customers"),
+    queryKey: [API.factory.customers.path, "customer-loading-picker"],
+    queryFn: () => readJson<CustomerOption[]>(API.factory.customers.path),
     staleTime: 60_000,
   });
   const loadingQuery = useQuery<CustomerLoadingResponse>({

@@ -17,6 +17,7 @@ import {
   FactoryWorkersRosterPanelTableHeaderSection,
 } from "./FactoryWorkersRosterPanelTableBodySection";
 import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSection";
+import { API } from "@/lib/api/endpoints";
 
 export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
   const {
@@ -104,7 +105,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
           exportBusy={pdfBusy}
           addLabel="Add Worker"
           onAdd={
-            canCreate("POST", "/api/factory/workers")
+            canCreate("POST", API.factory.workers.path)
               ? () => {
                   resetForm();
                   setCreateOpen(true);

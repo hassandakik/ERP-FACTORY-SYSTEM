@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 // ─── New Items tab types ──────────────────────────────────────────────────────
 
@@ -125,7 +126,7 @@ export function useNewItemsTabState() {
     }
     setIsProcessing(true);
     try {
-      const stockGroupsData: { id: number; code: string }[] = await fetch("/api/stock-groups", {
+      const stockGroupsData: { id: number; code: string }[] = await fetch(API.stockGroups.list.path, {
         credentials: "include",
       }).then((r) => r.json());
       const stockGroupMap = new Map(stockGroupsData.map((sg) => [sg.code, sg.id]));
@@ -149,8 +150,8 @@ export function useNewItemsTabState() {
         return item;
       });
       await apiRequest("POST", "/api/stock-items/import", { items: itemsToImport });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setImportComplete(true);
       toast({ title: "Import Successful", description: `Successfully imported ${itemsToImport.length} stock items` });
     } catch (error) {

@@ -8,6 +8,7 @@ import {
 } from "@shared/stockItemHeaderFilters";
 import type { HeaderSelection, StockItemHeaderField, StockItemHeaders } from "@shared/stockItemHeaderFilters";
 import type { StockItemsModel } from "./useStockItemsViewState";
+import { API } from "@/lib/api/endpoints";
 
 export const stockItemHeaderLabels: Record<StockItemHeaderField, string> = {
   name: "Name",
@@ -77,7 +78,7 @@ export function StockItemsHeaderFilter({
       onApply={apply}
       onSort={(direction) => save({ ...filters, sort: direction ? { field, direction } : undefined })}
       queryKey={[
-        "/api/stock-items",
+        API.stockItems.list.path,
         "header-values",
         model.selectedCompany?.id,
         field,
