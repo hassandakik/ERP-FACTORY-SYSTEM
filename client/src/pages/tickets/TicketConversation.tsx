@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { readJson, uploadFile, type Conversation, type Detail } from "./TicketConversationApi";
 import { TicketAttachmentList, TicketCaseHistory, TicketCommentList } from "./TicketConversationPanels";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
 export async function uploadInitialTicketEvidence(ticketId: number, file: File) {
   await uploadFile(ticketId, file);
@@ -23,6 +25,8 @@ export default function TicketConversation({
   userNames: Map<string, string>;
   onChanged: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(ticketsCatalog);
+
   const qc = useQueryClient();
   const [body, setBody] = useState("");
   const [resolutionNote, setResolutionNote] = useState("");
@@ -104,9 +108,9 @@ export default function TicketConversation({
   return (
     <section className="mx-auto max-w-4xl space-y-4">
       <Button variant="outline" onClick={onBack}>
-        Back to tickets
+        {t("tickets.ticketConversation.backToTickets")}
       </Button>
-      {detail.isLoading && <p role="status">Loading ticket...</p>}
+      {detail.isLoading && <p role="status">{t("tickets.ticketConversation.loadingTicket")}</p>}
       {detail.isError && (
         <p role="alert" className="text-destructive">
           {(detail.error as Error).message}
@@ -119,24 +123,33 @@ export default function TicketConversation({
             <h2 className="mt-1 text-xl font-semibold">{current.ticket.title}</h2>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm">{current.ticket.description}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              <span className="rounded bg-muted px-2 py-1">Status: {current.ticket.status}</span>
-              <span className="rounded bg-muted px-2 py-1">Priority: {current.ticket.priority}</span>
               <span className="rounded bg-muted px-2 py-1">
-                Assigned: {userNames.get(current.ticket.assignedTo) ?? "Employee"}
+                {tNode("tickets.ticketConversation.status", { status: current.ticket.status })}
+              </span>
+              <span className="rounded bg-muted px-2 py-1">
+                {tNode("tickets.ticketConversation.priority", { priority: current.ticket.priority })}
+              </span>
+              <span className="rounded bg-muted px-2 py-1">
+                {tNode("tickets.ticketConversation.assigned", {
+                  userNames: userNames.get(current.ticket.assignedTo) ?? "Employee",
+                })}
               </span>
             </div>
             {current.records.map((record) => (
               <p key={record.id} className="mt-2 text-sm">
-                Linked {record.recordType}: {record.displayReference}
+                {tNode("tickets.ticketConversation.linked", {
+                  recordType: record.recordType,
+                  displayReference: record.displayReference,
+                })}
               </p>
             ))}
           </article>
           <div className="rounded-xl border bg-card p-4 sm:p-6">
-            <h3 className="font-semibold">Progress and correction</h3>
+            <h3 className="font-semibold">{t("tickets.ticketConversation.progressAndCorrection")}</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {current.capabilities.start && (
                 <Button variant="outline" disabled={action.isPending} onClick={() => action.mutate({ kind: "start" })}>
-                  Start working
+                  {t("tickets.ticketConversation.startWorking")}
                 </Button>
               )}
             </div>
@@ -149,7 +162,7 @@ export default function TicketConversation({
                 }}
               >
                 <label className="block text-sm font-medium" htmlFor="ticket-resolution">
-                  Correction / resolution explanation
+                  {t("tickets.ticketConversation.correctionResolutionExplanation")}
                 </label>
                 <Textarea
                   id="ticket-resolution"
@@ -159,10 +172,10 @@ export default function TicketConversation({
                   rows={3}
                   value={resolutionNote}
                   onChange={(e) => setResolutionNote(e.target.value)}
-                  placeholder="Explain exactly what was corrected. Attach evidence below if applicable."
+                  placeholder={t("tickets.ticketConversation.explainExactlyWhatWasCorrectedAttach")}
                 />
                 <Button disabled={action.isPending || !resolutionNote.trim()} type="submit">
-                  Finalize ticket
+                  {t("tickets.ticketConversation.finalizeTicket")}
                 </Button>
               </form>
             )}
@@ -175,7 +188,7 @@ export default function TicketConversation({
                 }}
               >
                 <label className="block text-sm font-medium" htmlFor="ticket-reopen">
-                  Reason to reopen
+                  {t("tickets.ticketConversation.reasonToReopen")}
                 </label>
                 <Textarea
                   id="ticket-reopen"
@@ -186,20 +199,20 @@ export default function TicketConversation({
                   rows={2}
                 />
                 <Button disabled={action.isPending || !reopenReason.trim()} variant="outline" type="submit">
-                  Reopen ticket
+                  {t("tickets.ticketConversation.reopenTicket")}
                 </Button>
               </form>
             )}
             {current.ticket.status === "finalized" && (
               <p className="mt-2 text-sm text-muted-foreground">
-                Finalized. The creator or an authorized administrator can reopen with a reason.
+                {t("tickets.ticketConversation.finalizedTheCreatorOrAnAuthorized")}
               </p>
             )}
           </div>
           <div className="rounded-xl border bg-card p-4 sm:p-6">
-            <h3 className="font-semibold">Photos and evidence</h3>
+            <h3 className="font-semibold">{t("tickets.ticketConversation.photosAndEvidence")}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Private attachments. JPEG, PNG, WebP or PDF, maximum 5 MB each.
+              {t("tickets.ticketConversation.privateAttachmentsJpegPngWebpOr")}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <input
@@ -208,7 +221,7 @@ export default function TicketConversation({
                 accept="image/*"
                 capture="environment"
                 className="sr-only"
-                aria-label="Capture ticket photo"
+                aria-label={t("tickets.ticketConversation.captureTicketPhoto")}
                 onChange={takeFile}
               />
               <input
@@ -216,7 +229,7 @@ export default function TicketConversation({
                 type="file"
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 className="sr-only"
-                aria-label="Upload ticket evidence"
+                aria-label={t("tickets.ticketConversation.uploadTicketEvidence")}
                 onChange={takeFile}
               />
               <Button
@@ -225,7 +238,7 @@ export default function TicketConversation({
                 disabled={upload.isPending}
                 onClick={() => cameraInput.current?.click()}
               >
-                Take photo
+                {t("tickets.ticketConversation.takePhoto")}
               </Button>
               <Button
                 type="button"
@@ -233,17 +246,17 @@ export default function TicketConversation({
                 disabled={upload.isPending}
                 onClick={() => fileInput.current?.click()}
               >
-                Upload file
+                {t("tickets.ticketConversation.uploadFile")}
               </Button>
             </div>
             {upload.isPending && (
               <p role="status" className="mt-2 text-sm">
-                Uploading evidence...
+                {t("tickets.ticketConversation.uploadingEvidence")}
               </p>
             )}
             {conversation.isLoading && (
               <p role="status" className="mt-2 text-sm">
-                Loading evidence...
+                {t("tickets.ticketConversation.loadingEvidence")}
               </p>
             )}
             <TicketAttachmentList
@@ -254,11 +267,11 @@ export default function TicketConversation({
           </div>
           <TicketCaseHistory events={conversation.data?.events} userNames={userNames} />
           <div className="rounded-xl border bg-card p-4 sm:p-6">
-            <h3 className="font-semibold">Case conversation</h3>
+            <h3 className="font-semibold">{t("tickets.ticketConversation.caseConversation")}</h3>
             <TicketCommentList comments={conversation.data?.comments} userNames={userNames} />
             <form onSubmit={submitComment} className="mt-4 space-y-2">
               <label htmlFor="ticket-comment" className="block text-sm font-medium">
-                Add a comment or correction update
+                {t("tickets.ticketConversation.addACommentOrCorrectionUpdate")}
               </label>
               <Textarea
                 id="ticket-comment"
@@ -266,10 +279,10 @@ export default function TicketConversation({
                 maxLength={10000}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="What have you checked or corrected?"
+                placeholder={t("tickets.ticketConversation.whatHaveYouCheckedOrCorrected")}
               />
               <Button disabled={comment.isPending || !body.trim()} type="submit">
-                Post comment
+                {t("tickets.ticketConversation.postComment")}
               </Button>
             </form>
           </div>

@@ -1,5 +1,7 @@
 // Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
 import type { Attachment, Comment, TicketEvent } from "./TicketConversationApi";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
 export function TicketAttachmentList({
   ticketId,
@@ -10,6 +12,8 @@ export function TicketAttachmentList({
   attachments: Attachment[] | undefined;
   userNames: Map<string, string>;
 }) {
+  const { tNode } = useModuleTranslation(ticketsCatalog);
+
   return (
     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       {attachments?.map((a) => (
@@ -31,7 +35,10 @@ export function TicketAttachmentList({
             {a.fileName}
           </a>
           <p className="text-xs text-muted-foreground">
-            {(a.sizeBytes / 1024).toFixed(0)} KB · {userNames.get(a.uploadedBy) ?? "Employee"}
+            {tNode("tickets.ticketConversationPanels.kb", {
+              value: (a.sizeBytes / 1024).toFixed(0),
+              userNames: userNames.get(a.uploadedBy) ?? "Employee",
+            })}
           </p>
         </div>
       ))}
@@ -46,9 +53,11 @@ export function TicketCaseHistory({
   events: TicketEvent[] | undefined;
   userNames: Map<string, string>;
 }) {
+  const { t } = useModuleTranslation(ticketsCatalog);
+
   return (
     <div className="rounded-xl border bg-card p-4 sm:p-6">
-      <h3 className="font-semibold">Case history</h3>
+      <h3 className="font-semibold">{t("tickets.ticketConversationPanels.caseHistory")}</h3>
       <ol className="mt-3 space-y-2 text-sm">
         {events?.map((event) => (
           <li key={event.id} className="rounded-md border-l-2 pl-3">
@@ -71,6 +80,8 @@ export function TicketCommentList({
   comments: Comment[] | undefined;
   userNames: Map<string, string>;
 }) {
+  const { t } = useModuleTranslation(ticketsCatalog);
+
   return (
     <div className="mt-3 space-y-3">
       {comments?.map((c) => (
@@ -81,7 +92,9 @@ export function TicketCommentList({
           <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
         </div>
       ))}
-      {comments?.length === 0 && <p className="text-sm text-muted-foreground">No comments yet.</p>}
+      {comments?.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t("tickets.ticketConversationPanels.noCommentsYet")}</p>
+      )}
     </div>
   );
 }
