@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
+  activeCompanyId: 4,
+  otherCompanyType: "erp",
   selectCompany: vi.fn(),
   setLocation: vi.fn(),
   apiRequest: vi.fn(),
@@ -10,7 +12,7 @@ const harness = vi.hoisted(() => ({
   refetch: vi.fn(),
   queryError: null as Error | null,
   hiddenJournalVoucherIds: [] as number[],
-  detail: null as unknown,
+  detail: null as { voucher: Record<string, unknown>; entries: unknown[] } | null,
   viewEntries: [] as unknown,
 }));
 
@@ -67,6 +69,9 @@ const journalData = {
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: any) => {
     if (queryKey?.[0] === "/api/my-erp-pages") return { data: { hiddenErpCostFields: [] } };
+    if (queryKey?.[0] === "/api/auth/me") return { data: { role: "Admin" } };
+    if (queryKey?.[0] === "/api/vouchers/101") return { data: harness.detail?.voucher, isLoading: false };
+    if (queryKey?.[0] === "/api/vouchers/101/view-entries") return { data: harness.viewEntries, isLoading: false };
     if (queryKey?.[0] === "/api/user-preferences") {
       return { data: { hiddenTransactionJournalVoucherIds: harness.hiddenJournalVoucherIds } };
     }
@@ -91,15 +96,33 @@ vi.mock("wouter", () => ({ useLocation: () => ["/transaction-journal", harness.s
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({
     selectCompany: harness.selectCompany,
+    selectedCompany: { id: harness.activeCompanyId, active: true, role: "Admin", companyType: "erp" },
+    isSyncingCompany: false,
     // Drilldowns only switch to an assigned, active company.
     companies: [
       { id: 4, name: "GC Lshi", active: true },
-      { id: 5, name: "GC #2", active: true },
+      { id: 5, name: "GC #2", active: true, companyType: harness.otherCompanyType },
     ],
   }),
 }));
 vi.mock("@/contexts/CurrencyContext", () => ({
-  useCurrencyContext: () => ({ formatCashAmount: (value: unknown) => String(value) }),
+  useCurrencyContext: () => ({ formatCashAmount: String, formatHistoricalBaseAmount: String }),
+}));
+vi.mock("@/contexts/DateFormatContext", () => ({
+  useDateFormat: () => ({ formatDisplayDate: String, formatDisplayTime: String }),
+}));
+vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
+  useExistingRecordChangeAccess: () => ({ allowed: true }),
+}));
+vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
+  VoucherDetailsDialog: ({ open, selectedVoucher, purchaseOrderData, canEdit }: any) =>
+    open && selectedVoucher ? (
+      <div role="dialog" data-testid="canonical-daybook-voucher">
+        <span>{selectedVoucher.voucherNumber}</span>
+        <span>{purchaseOrderData?.containerId}</span>
+        {canEdit(selectedVoucher) ? <button>Edit</button> : null}
+      </div>
+    ) : null,
 }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
@@ -295,25 +318,68 @@ describe("transaction journal page behavior", () => {
     fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
 
     await waitFor(() => expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })));
-    await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith("/daybook?voucherId=102"), { timeout: 1000 });
+    await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith("/daybook?viewVoucherId=102&companyId=5"), {
+      timeout: 1000,
+    });
   });
 
-  it("edits a purchase from the voucher detail through its container, not a voucher tab", async () => {
+  it("opens a purchase in the same Daybook voucher dialog without a company switch", async () => {
     harness.detail = {
       voucher: { ...journalData.vouchers[0], voucherType: "Purchase", voucherNumber: "PUR-101" },
       entries: [],
     };
     harness.viewEntries = {
       entries: [],
-      items: [],
-      purchaseOrder: { id: 9, poNumber: "PO-9", supplierId: 3, supplierName: "Supplier", containerId: 77 },
+      purchaseOrder: { id: 9, poNumber: "PO-9", containerId: 77 },
     };
     render(<TransactionJournal />);
     fireEvent.click(screen.getByTestId("button-preview-voucher-101"));
-    fireEvent.click(await screen.findByTestId("button-detail-edit"));
+    const dialog = await screen.findByTestId("canonical-daybook-voucher");
+    expect(dialog).toHaveTextContent("PUR-101");
+    expect(dialog).toHaveTextContent("77");
+    expect(dialog).not.toHaveTextContent("Edit");
+    expect(harness.selectCompany).not.toHaveBeenCalled();
+    expect(harness.setLocation).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 4 })));
-    await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith("/containers/77"), { timeout: 1000 });
+  it("waits for a confirmed company switch before opening another company's voucher", async () => {
+    let confirm!: (value: boolean) => void;
+    harness.selectCompany.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        confirm = resolve;
+      })
+    );
+    render(<TransactionJournal />);
+    fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+    expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+    expect(harness.setLocation).not.toHaveBeenCalled();
+    confirm(true);
+    await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith("/daybook?viewVoucherId=102&companyId=5"));
+  });
+
+  it.each([
+    ["properties", "/properties/daybook"],
+    ["factory_v2", "/factory/daybook"],
+  ])("opens the owner Daybook for a %s voucher", async (type, path) => {
+    harness.otherCompanyType = type;
+    try {
+      render(<TransactionJournal />);
+      fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+      await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith(`${path}?viewVoucherId=102&companyId=5`));
+    } finally {
+      harness.otherCompanyType = "erp";
+    }
+  });
+
+  it("does not open another company's voucher when the authorized switch fails", async () => {
+    harness.selectCompany.mockResolvedValueOnce(false);
+    render(<TransactionJournal />);
+    fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
+    await waitFor(() =>
+      expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Could not switch company" }))
+    );
+    expect(harness.setLocation).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("canonical-daybook-voucher")).not.toBeInTheDocument();
   });
 
   it("navigates the journal date with keyboard shortcuts and refreshes explicitly", () => {

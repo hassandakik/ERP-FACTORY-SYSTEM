@@ -43,6 +43,8 @@ export type PurchaseOrderDialogData = {
 export interface VoucherDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseForFxCorrection?: () => void;
+  onFxCorrectionClosed?: () => void;
   selectedVoucher: Voucher | null;
   viewEntriesLoading: boolean;
   viewVoucherEntries: ViewVoucherEntry[];

@@ -34,6 +34,8 @@ const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 export function VoucherDetailsDialog({
   open,
   onOpenChange,
+  onCloseForFxCorrection,
+  onFxCorrectionClosed,
   selectedVoucher,
   viewEntriesLoading,
   viewVoucherEntries,
@@ -200,7 +202,10 @@ export function VoucherDetailsDialog({
                       viewVoucherEntries={viewVoucherEntries}
                       purchaseOrderData={purchaseOrderData}
                       poSupplierBalance={poSupplierBalance}
-                      showAccountingEntries={(appMode === "properties" || company?.companyType === "properties") && user?.currentRole !== "POS"}
+                      showAccountingEntries={
+                        (appMode === "properties" || company?.companyType === "properties") &&
+                        user?.currentRole !== "POS"
+                      }
                       entryBalances={entryBalances}
                       isPOSUser={isPOSUser}
                       formatAmount={formatAmount}
@@ -252,7 +257,11 @@ export function VoucherDetailsDialog({
           <VoucherDetailsDialogFooter
             onOpenChange={onOpenChange}
             mayCorrectFx={mayCorrectFx}
-            setCorrectFxOpen={setCorrectFxOpen}
+            startFxCorrection={() => {
+              if (onCloseForFxCorrection) onCloseForFxCorrection();
+              else onOpenChange(false);
+              setCorrectFxOpen(true);
+            }}
             isAutomaticFx={isAutomaticFx}
             canEdit={canEdit}
             selectedVoucher={selectedVoucher}
@@ -263,7 +272,14 @@ export function VoucherDetailsDialog({
         </DialogContent>
       </Dialog>
       {mayCorrectFx && (
-        <FxRevaluationCorrectionDialog open={correctFxOpen} onOpenChange={setCorrectFxOpen} voucher={selectedVoucher} />
+        <FxRevaluationCorrectionDialog
+          open={correctFxOpen}
+          onOpenChange={(open) => {
+            setCorrectFxOpen(open);
+            if (!open) onFxCorrectionClosed?.();
+          }}
+          voucher={selectedVoucher}
+        />
       )}
     </>
   );

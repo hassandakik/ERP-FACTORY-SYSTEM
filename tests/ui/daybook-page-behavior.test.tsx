@@ -108,7 +108,7 @@ vi.mock("react-hook-form", () => ({
   useFieldArray: () => harness.fieldArrayApi,
 }));
 vi.mock("@hookform/resolvers/zod", () => ({ zodResolver: () => undefined }));
-vi.mock("wouter", () => ({ useLocation: () => ["/daybook", harness.navigate] }));
+vi.mock("wouter", () => ({ useLocation: () => ["/daybook", harness.navigate], useSearch: () => "" }));
 vi.mock("@/contexts/CompanyContext", () => ({
   // No provider role: the shared change-access helper leaves controls as they are.
   useOptionalCompany: () => null,

@@ -1,3 +1,4 @@
+import { DaybookLinkedVoucherPreview } from "@/pages/daybook/DaybookVoucherPreview";
 /**
  * Factory Daybook page shell, on the shared Daybook frame (header, export menu,
  * tabs in `?tab=`, filter bar, results table and states).
@@ -116,6 +117,7 @@ function AuthorizedDaybook({
         <FactoryDaybookTable model={model} />
         <FactoryDaybookDialogs model={model} />
       </DaybookTabs>
+      {model.showAmounts && <DaybookLinkedVoucherPreview />}
       {model.AdminDialog}
     </DaybookPage>
   );
