@@ -6,7 +6,7 @@ import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedW
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gt } from "drizzle-orm";
 import { registerBaleReimportRoute } from "./registerBaleReimportRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdateNamesInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
@@ -23,57 +23,16 @@ function registerBaleNameBulkEditRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const bales = await db
-        .select()
-        .from(factoryBales)
-        .where(eq(factoryBales.companyId, companyId))
-        .orderBy(factoryBales.id);
-
-      const ExcelJS = (await import("exceljs")).default;
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet("Bales");
-
-      sheet.columns = [
-        { header: "ID (do not edit)", key: "id", width: 18 },
-        { header: "Bale Code", key: "baleCode", width: 18 },
-        { header: "Reference Number", key: "referenceNumber", width: 22 },
-        { header: "Category", key: "category", width: 16 },
-        { header: "Grade", key: "grade", width: 12 },
-        { header: "Product Name", key: "productName", width: 30 },
-      ];
-
-      const headerRow = sheet.getRow(1);
-      headerRow.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } };
-      });
-      const idHeaderCell = sheet.getCell("A1");
-      idHeaderCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6B7280" } };
-
-      for (const bale of bales) {
-        const row = sheet.addRow({
-          id: bale.id,
-          baleCode: bale.baleCode,
-          referenceNumber: bale.referenceNumber,
-          category: bale.category ?? "",
-          grade: bale.grade ?? "",
-          productName: bale.productName ?? "",
-        });
-        const idCell = row.getCell("id");
-        idCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F4F6" } };
-        idCell.font = { color: { argb: "FF6B7280" } };
-      }
-
-      sheet.protect("", { selectLockedCells: true, selectUnlockedCells: true });
-
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      // Read the first batch before any byte is written so a query error
+      // still answers with a JSON 500.
+      const firstBatch = await readBaleNameBatch(companyId, 0);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", `attachment; filename="bale_names_${companyId}.xlsx"`);
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await streamBaleNamesWorkbook(res, companyId, firstBatch);
     } catch (error: unknown) {
       logger.error("Error exporting bale names:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      else res.destroy(error instanceof Error ? error : undefined);
     }
   });
 
@@ -157,4 +116,79 @@ function registerBaleNameBulkEditRoutes(app: Express) {
       }
     }
   );
+}
+
+/** Rows read per id-keyset batch while streaming the bale names workbook. */
+const BALE_NAMES_BATCH_SIZE = 1000;
+
+function readBaleNameBatch(companyId: number, afterId: number) {
+  return db
+    .select({
+      id: factoryBales.id,
+      baleCode: factoryBales.baleCode,
+      referenceNumber: factoryBales.referenceNumber,
+      category: factoryBales.category,
+      grade: factoryBales.grade,
+      productName: factoryBales.productName,
+    })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.companyId, companyId), gt(factoryBales.id, afterId)))
+    .orderBy(factoryBales.id)
+    .limit(BALE_NAMES_BATCH_SIZE);
+}
+
+/**
+ * Stream every bale of the company for bulk name editing (system audit
+ * BP-18): id-keyset batches, each row committed as it is written through
+ * ExcelJS's WorkbookWriter. Columns, fills and sheet protection match the
+ * old in-memory workbook.
+ */
+async function streamBaleNamesWorkbook(
+  res: Response,
+  companyId: number,
+  firstBatch: Awaited<ReturnType<typeof readBaleNameBatch>>
+): Promise<void> {
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: true });
+  const sheet = workbook.addWorksheet("Bales");
+
+  sheet.columns = [
+    { header: "ID (do not edit)", key: "id", width: 18 },
+    { header: "Bale Code", key: "baleCode", width: 18 },
+    { header: "Reference Number", key: "referenceNumber", width: 22 },
+    { header: "Category", key: "category", width: 16 },
+    { header: "Grade", key: "grade", width: 12 },
+    { header: "Product Name", key: "productName", width: 30 },
+  ];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } };
+  });
+  headerRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6B7280" } };
+  headerRow.commit();
+
+  let bales = firstBatch;
+  while (bales.length > 0) {
+    for (const bale of bales) {
+      const row = sheet.addRow({
+        id: bale.id,
+        baleCode: bale.baleCode,
+        referenceNumber: bale.referenceNumber,
+        category: bale.category ?? "",
+        grade: bale.grade ?? "",
+        productName: bale.productName ?? "",
+      });
+      const idCell = row.getCell("id");
+      idCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F4F6" } };
+      idCell.font = { color: { argb: "FF6B7280" } };
+      row.commit();
+    }
+    bales = bales.length < BALE_NAMES_BATCH_SIZE ? [] : await readBaleNameBatch(companyId, bales[bales.length - 1].id);
+  }
+
+  await sheet.protect("", { selectLockedCells: true, selectUnlockedCells: true });
+  sheet.commit();
+  await workbook.commit();
 }

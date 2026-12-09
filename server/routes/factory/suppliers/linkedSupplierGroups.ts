@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 
 import {
   factoryContainers,
@@ -36,28 +36,46 @@ export async function buildLinkedSupplierGroups(
     .from(factorySuppliers)
     .where(and(eq(factorySuppliers.parentId, supplierId), eq(factorySuppliers.companyId, companyId)));
 
+  // Every linked supplier's containers, payments and FX transfers in one query
+  // each (containers keep their arrival order within each supplier).
+  const linkedIds = linkedSuppliers.map((linked) => linked.id);
+  const allContainers = linkedIds.length
+    ? await db
+        .select()
+        .from(factoryContainers)
+        .where(and(eq(factoryContainers.companyId, companyId), inArray(factoryContainers.supplierId, linkedIds)))
+        .orderBy(factoryContainers.arrivalDate, factoryContainers.createdAt)
+    : [];
+  const allPayments = linkedIds.length
+    ? await db
+        .select()
+        .from(factorySupplierPayments)
+        .where(
+          and(eq(factorySupplierPayments.companyId, companyId), inArray(factorySupplierPayments.supplierId, linkedIds))
+        )
+    : [];
+  const allFxTransfers = linkedIds.length
+    ? await db
+        .select()
+        .from(factorySupplierFxTransfers)
+        .where(
+          and(
+            eq(factorySupplierFxTransfers.companyId, companyId),
+            or(
+              inArray(factorySupplierFxTransfers.fromSupplierId, linkedIds),
+              inArray(factorySupplierFxTransfers.toSupplierId, linkedIds)
+            )
+          )
+        )
+    : [];
+
   const linkedSupplierGroups = [];
   for (const linked of linkedSuppliers) {
-    const linkedContainers = await db
-      .select()
-      .from(factoryContainers)
-      .where(and(eq(factoryContainers.companyId, companyId), eq(factoryContainers.supplierId, linked.id)))
-      .orderBy(factoryContainers.arrivalDate, factoryContainers.createdAt);
-
-    const linkedPayments = await db
-      .select()
-      .from(factorySupplierPayments)
-      .where(and(eq(factorySupplierPayments.companyId, companyId), eq(factorySupplierPayments.supplierId, linked.id)));
-
-    const linkedFxTransfers = await db
-      .select()
-      .from(factorySupplierFxTransfers)
-      .where(
-        and(
-          eq(factorySupplierFxTransfers.companyId, companyId),
-          sql`(${factorySupplierFxTransfers.fromSupplierId} = ${linked.id} OR ${factorySupplierFxTransfers.toSupplierId} = ${linked.id})`
-        )
-      );
+    const linkedContainers = allContainers.filter((c) => c.supplierId === linked.id);
+    const linkedPayments = allPayments.filter((p) => p.supplierId === linked.id);
+    const linkedFxTransfers = allFxTransfers.filter(
+      (t) => t.fromSupplierId === linked.id || t.toSupplierId === linked.id
+    );
 
     const linkedByCurrency: Record<string, { containers: unknown[]; totalValue: Decimal; totalCommission: Decimal }> =
       {};

@@ -15,7 +15,7 @@ import {
   voucherEntries,
   vouchers,
 } from "@shared/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 export function registerCreditNoteReadRoutes(app: Express) {
   app.get("/api/credit-notes/:id", requireAuth, async (req, res) => {
@@ -54,6 +54,17 @@ export function registerCreditNoteReadRoutes(app: Express) {
         .leftJoin(locations, eq(creditNoteItems.locationId, locations.id))
         .where(eq(creditNoteItems.voucherId, voucherId));
 
+      const entryLedgerIds = [...new Set(entries.map((entry) => entry.ledgerAccountId).filter((id) => id != null))];
+      const ledgerTypes = new Map(
+        entryLedgerIds.length
+          ? (
+              await db
+                .select({ id: ledgerAccounts.id, accountType: ledgerAccounts.accountType })
+                .from(ledgerAccounts)
+                .where(inArray(ledgerAccounts.id, entryLedgerIds))
+            ).map((ledger) => [ledger.id, ledger.accountType])
+          : []
+      );
       let cashAccountId = 0;
       let cashAccountType = "";
       for (const entry of entries) {
@@ -61,9 +72,8 @@ export function registerCreditNoteReadRoutes(app: Express) {
           cashAccountId = entry.bankAccountId;
           cashAccountType = "bank";
           break;
-        } else if (entry.ledgerAccountId) {
-          const [ledger] = await db.select().from(ledgerAccounts).where(eq(ledgerAccounts.id, entry.ledgerAccountId));
-          if (ledger && ["Cash", "Bank"].includes(ledger.accountType || "")) {
+        } else if (entry.ledgerAccountId && ledgerTypes.has(entry.ledgerAccountId)) {
+          if (["Cash", "Bank"].includes(ledgerTypes.get(entry.ledgerAccountId) || "")) {
             cashAccountId = entry.ledgerAccountId;
             cashAccountType = "ledger";
             break;
@@ -71,50 +81,18 @@ export function registerCreditNoteReadRoutes(app: Express) {
         }
       }
 
-      const itemsWithCosts = await Promise.all(
-        noteItems.map(async (item) => {
-          let costRate = "0";
-          const [inv] = await db
-            .select()
-            .from(inventory)
-            .where(and(eq(inventory.stockItemId, item.stockItemId), eq(inventory.locationId, item.locationId)));
-
-          if (inv?.averageRate && toInventoryDecimal(inv.averageRate).isPositive()) {
-            costRate = inv.averageRate;
-          } else {
-            const [anyInv] = await db
-              .select()
-              .from(inventory)
-              .where(eq(inventory.stockItemId, item.stockItemId))
-              .orderBy(desc(inventory.quantity))
-              .limit(1);
-
-            if (anyInv?.averageRate && toInventoryDecimal(anyInv.averageRate).isPositive()) {
-              costRate = anyInv.averageRate;
-            } else {
-              const [offloadItem] = await db
-                .select()
-                .from(containerOffloadItems)
-                .where(eq(containerOffloadItems.stockItemId, item.stockItemId))
-                .orderBy(desc(containerOffloadItems.id))
-                .limit(1);
-              if (offloadItem?.rate && toInventoryDecimal(offloadItem.rate).isPositive()) costRate = offloadItem.rate;
-            }
-          }
-
-          return {
-            stockItemId: item.stockItemId,
-            stockItemName: item.stockItemName || "",
-            stockItemCode: item.stockItemCode || "",
-            locationId: item.locationId,
-            locationName: item.locationName || "",
-            quantity: item.quantity,
-            refundRate: item.rate,
-            inventoryCost: costRate,
-            uom: item.stockItemUom || "",
-          };
-        })
-      );
+      const costRateFor = await loadCreditNoteItemCostRates(noteItems);
+      const itemsWithCosts = noteItems.map((item) => ({
+        stockItemId: item.stockItemId,
+        stockItemName: item.stockItemName || "",
+        stockItemCode: item.stockItemCode || "",
+        locationId: item.locationId,
+        locationName: item.locationName || "",
+        quantity: item.quantity,
+        refundRate: item.rate,
+        inventoryCost: costRateFor(item),
+        uom: item.stockItemUom || "",
+      }));
 
       res.json({
         voucher: {
@@ -136,4 +114,56 @@ export function registerCreditNoteReadRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+const isPositiveRate = (rate: string | null | undefined): rate is string =>
+  !!rate && toInventoryDecimal(rate).isPositive();
+
+/**
+ * Each returned item's inventory cost: the average rate at its own location,
+ * else at the location holding the most of it, else the rate of its latest
+ * container offload, else "0". Reads all items' stock rows and offload rates
+ * in two queries instead of up to three per item.
+ */
+async function loadCreditNoteItemCostRates(items: Array<{ stockItemId: number; locationId: number }>) {
+  const stockItemIds = [...new Set(items.map((item) => item.stockItemId))];
+  const rows = stockItemIds.length
+    ? await db
+        .select({
+          stockItemId: inventory.stockItemId,
+          locationId: inventory.locationId,
+          quantity: inventory.quantity,
+          averageRate: inventory.averageRate,
+        })
+        .from(inventory)
+        .where(inArray(inventory.stockItemId, stockItemIds))
+        .orderBy(asc(inventory.stockItemId), desc(inventory.quantity), asc(inventory.id))
+    : [];
+  const atLocation = new Map(rows.map((row) => [`${row.stockItemId}:${row.locationId}`, row.averageRate]));
+  const largestHolding = new Map<number, string>();
+  for (const row of rows)
+    if (!largestHolding.has(row.stockItemId)) largestHolding.set(row.stockItemId, row.averageRate);
+
+  const needOffloadRate = stockItemIds.filter((id) => !isPositiveRate(largestHolding.get(id)));
+  const offloadRates = new Map<number, string>();
+  if (needOffloadRate.length) {
+    const latest = await db
+      .selectDistinctOn([containerOffloadItems.stockItemId], {
+        stockItemId: containerOffloadItems.stockItemId,
+        rate: containerOffloadItems.rate,
+      })
+      .from(containerOffloadItems)
+      .where(inArray(containerOffloadItems.stockItemId, needOffloadRate))
+      .orderBy(asc(containerOffloadItems.stockItemId), desc(containerOffloadItems.id));
+    for (const row of latest) if (row.rate != null) offloadRates.set(row.stockItemId, row.rate);
+  }
+
+  return (item: { stockItemId: number; locationId: number }): string => {
+    const own = atLocation.get(`${item.stockItemId}:${item.locationId}`);
+    if (isPositiveRate(own)) return own;
+    const largest = largestHolding.get(item.stockItemId);
+    if (isPositiveRate(largest)) return largest;
+    const offload = offloadRates.get(item.stockItemId);
+    return isPositiveRate(offload) ? offload : "0";
+  };
 }

@@ -12,6 +12,7 @@ import { stockItems, containerOffloads, containerOffloadItems, poLineItems } fro
 import { eq, inArray } from "drizzle-orm";
 import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
+import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 
 export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
@@ -170,19 +171,17 @@ export function registerContainerDocumentsRoutes(app: Express) {
       const includeCosts = await canExportErpCosts(req, "container_costs");
       const allContainers = await storage.getAllContainers(req.session.currentCompanyId);
       const workbook = createWorkbook();
+      const details = await loadContainersExportDetails(allContainers, req.session.currentCompanyId);
 
       for (const container of allContainers) {
-        const supplier = await storage.getSupplierById(container.supplierId);
-        const purchaseOrders = await storage.getPurchaseOrdersByContainerForCompany(
-          container.id,
-          req.session.currentCompanyId
-        );
+        const supplierName = details.supplierNames.get(container.supplierId);
+        const purchaseOrders = details.purchaseOrdersByContainer.get(container.id) ?? [];
 
         const sheetData: unknown[][] = [];
 
         sheetData.push(["CONTAINER DETAILS"]);
         sheetData.push(["Container Number", container.containerNumber]);
-        sheetData.push(["Supplier", supplier?.legalName || ""]);
+        sheetData.push(["Supplier", supplierName || ""]);
         sheetData.push(["Status", container.status]);
         sheetData.push(["Import Date", container.importDate]);
         if (includeCosts) {
@@ -211,11 +210,11 @@ export function registerContainerDocumentsRoutes(app: Express) {
           }
           sheetData.push([]);
 
-          const lineItems = await storage.getLineItemsByPO(po.id);
+          const lineItems = details.lineItemsByPo.get(po.id) ?? [];
           if (lineItems.length > 0) {
             sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
             for (const item of lineItems) {
-              const stockItem = item.stockItemId ? await storage.getStockItemById(item.stockItemId) : null;
+              const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
               sheetData.push([
                 stockItem?.code || "",
                 stockItem?.name || item.itemName,
@@ -227,15 +226,11 @@ export function registerContainerDocumentsRoutes(app: Express) {
           }
         }
 
-        const [offloadRecord] = await db
-          .select()
-          .from(containerOffloads)
-          .where(eq(containerOffloads.containerId, container.id))
-          .limit(1);
+        const offloadRecord = details.offloadByContainer.get(container.id);
         if (offloadRecord) {
-          const location = await storage.getLocationById(offloadRecord.locationId);
+          const locationName = details.locationNames.get(offloadRecord.locationId);
           sheetData.push(["OFFLOAD DETAILS"]);
-          sheetData.push(["Location", location?.name || ""]);
+          sheetData.push(["Location", locationName || ""]);
           if (includeCosts) {
             sheetData.push(["Duties", offloadRecord.duties]);
             sheetData.push(["Office Charges", offloadRecord.officeCharges]);
@@ -248,16 +243,13 @@ export function registerContainerDocumentsRoutes(app: Express) {
           sheetData.push(["Offloaded At", offloadRecord.offloadedAt?.toISOString() || ""]);
           sheetData.push([]);
 
-          const offloadItems = await db
-            .select()
-            .from(containerOffloadItems)
-            .where(eq(containerOffloadItems.offloadId, offloadRecord.id));
+          const offloadItems = details.offloadItemsByOffload.get(offloadRecord.id) ?? [];
 
           if (offloadItems.length > 0) {
             sheetData.push(["OFFLOAD ITEMS"]);
             sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
             for (const item of offloadItems) {
-              const stockItem = await storage.getStockItemById(item.stockItemId);
+              const stockItem = details.stockItems.get(item.stockItemId);
               sheetData.push([
                 stockItem?.code || "",
                 stockItem?.name || "",

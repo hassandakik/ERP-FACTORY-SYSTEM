@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 let seq = 0;
@@ -130,11 +131,25 @@ describe("payroll bonus auto-calculation", () => {
             : `INSERT INTO employee_bale_pct_rates (company_id, employee_id, location_id, pct) VALUES ($1, $2, $3, $4)`;
         await w.q(text, [w.companyId, emp, loc, value]);
       }
-      const res = await auto(w, {});
+      const second = await employee(w);
+      await w.q(`INSERT INTO employee_bale_rates (company_id, employee_id, location_id, rate) VALUES ($1, $2, $3, 1)`, [
+        w.companyId,
+        second,
+        w.locationId,
+      ]);
+      let res = await auto(w, {});
+      // The rate tables are read once for all employees, not once per employee.
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await auto(w, {});
+      });
+      const reads = (table: string) => issued.filter((sql) => new RegExp(`from "${table}"`, "i").test(sql)).length;
+      expect([reads("employee_bale_rates"), reads("employee_bale_pct_rates")]).toEqual([1, 1]);
       expect(res.status).toBe(200);
       const mine = res.body.results.find((r: { employeeId: number }) => r.employeeId === emp);
       expect(mine.amount).toBe("25.00");
       expect(mine.breakdown).toEqual(["10 bales × $1.5 (Yard) = $15.00", "$200.00 sales × 5% (Yard) = $10.00"]);
+      const theirs = res.body.results.find((r: { employeeId: number }) => r.employeeId === second);
+      expect([theirs.amount, theirs.breakdown]).toEqual(["10.00", ["10 bales × $1 (Yard) = $10.00"]]);
       expect(res.body.results.some((r: { employeeId: number }) => r.employeeId === idle)).toBe(false);
     });
   });

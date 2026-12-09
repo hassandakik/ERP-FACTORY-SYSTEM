@@ -21,7 +21,14 @@ import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { logAudit } from "../../_helpers";
 import { stockItems, insertStockItemSchema } from "@shared/schema";
-import { eq, and, or, sql, isNull, ilike, type SQL } from "drizzle-orm";
+import { asc, eq, and, or, sql, isNull, ilike, type SQL } from "drizzle-orm";
+import {
+  LIST_PAGE_DEFAULT_LIMIT,
+  parseListPagination,
+  sendLegacyListPage,
+  sendStructuredListPage,
+  wantsListPagination,
+} from "../../../lib/sqlListPage";
 import { toMoney } from "../../../lib/money";
 import {
   finishStockItemEditCaptureTx,
@@ -43,10 +50,35 @@ export function registerStockItemRoutes(app: Express) {
 
       const { page, pageSize, search, stockGroupId, active } = req.query;
 
-      // No page param → flat array (backward-compat for dropdowns / offline sync)
+      // No page param: read the page in SQL. A legacy caller (no pagination
+      // parameter) gets the first rows by name as a flat array, as the runtime
+      // pagination bridge used to cut it, with X-Has-More saying whether rows
+      // were left out; limit/offset/pageSize/pagination=1 get a structured page.
       if (!page) {
-        const items = await storage.getAllStockItems(companyId);
-        return res.json(items);
+        const where = and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt));
+        const [{ total }] = await db
+          .select({ total: sql<number>`count(*)::int` })
+          .from(stockItems)
+          .where(where);
+        const byName = [asc(stockItems.name), asc(stockItems.id)];
+        if (wantsListPagination(req.query)) {
+          const list = parseListPagination(req.query);
+          const items = await db
+            .select()
+            .from(stockItems)
+            .where(where)
+            .orderBy(...byName)
+            .limit(list.limit)
+            .offset(list.offset);
+          return sendStructuredListPage(res, items, { total, ...list });
+        }
+        const items = await db
+          .select()
+          .from(stockItems)
+          .where(where)
+          .orderBy(...byName)
+          .limit(LIST_PAGE_DEFAULT_LIMIT);
+        return sendLegacyListPage(res, items, { limit: LIST_PAGE_DEFAULT_LIMIT, total });
       }
 
       // Paginated path

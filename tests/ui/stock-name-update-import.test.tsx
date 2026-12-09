@@ -33,7 +33,7 @@ import { StockNameUpdateImport } from "@/components/StockNameUpdateImport";
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(
-    ["/api/stock-items"],
+    ["/api/stock-items/light"],
     [
       { id: 1, code: "A-1", name: "Old A" },
       { id: 2, code: "B-2", name: "Same B" },

@@ -2,13 +2,13 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, isNull, sql } from "drizzle-orm";
+import { eq, and, asc, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { autoCalculateBonusesInput } from "./payrollWriteSchemas";
-import { locations, salesItems, vouchers } from "@shared/schema";
+import { employeeBalePctRates, employeeBaleRates, locations, salesItems, vouchers } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
@@ -144,12 +144,36 @@ export function registerPayrollBonusCalculationRoutes(app: Express) {
 
         const results: Array<{ employeeId: number; amount: string; breakdown: string[] }> = [];
 
+        // Every active employee's per-location bale and sales-% rates, read once.
+        const employeeIds = activeEmployees.map((emp) => emp.id);
+        const allBaleRates = employeeIds.length
+          ? await db
+              .select()
+              .from(employeeBaleRates)
+              .where(
+                and(eq(employeeBaleRates.companyId, companyId), inArray(employeeBaleRates.employeeId, employeeIds))
+              )
+              .orderBy(asc(employeeBaleRates.id))
+          : [];
+        const allBalePctRates = employeeIds.length
+          ? await db
+              .select()
+              .from(employeeBalePctRates)
+              .where(
+                and(
+                  eq(employeeBalePctRates.companyId, companyId),
+                  inArray(employeeBalePctRates.employeeId, employeeIds)
+                )
+              )
+              .orderBy(asc(employeeBalePctRates.id))
+          : [];
+
         for (const emp of activeEmployees) {
           const lines: string[] = [];
           const subtotals: Decimal[] = [];
 
           // Per-location bale rates (employee_bale_rates table) — flat $/bale
-          const baleRates = await storage.getEmployeeBaleRates(emp.id, companyId);
+          const baleRates = allBaleRates.filter((entry) => entry.employeeId === emp.id);
           for (const entry of baleRates) {
             const rate = toMoney(entry.rate as string);
             if (!rate.gt(0) || !entry.locationId) continue;
@@ -168,7 +192,7 @@ export function registerPayrollBonusCalculationRoutes(app: Express) {
           }
 
           // Per-location sales % rates (employee_bale_pct_rates table) — % of sales amount
-          const balePctRates = await storage.getEmployeeBalePctRates(emp.id, companyId);
+          const balePctRates = allBalePctRates.filter((entry) => entry.employeeId === emp.id);
           for (const entry of balePctRates) {
             const pct = toMoney(entry.pct as string);
             if (!pct.gt(0) || !entry.locationId) continue;
