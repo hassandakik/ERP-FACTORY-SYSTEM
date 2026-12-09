@@ -1,4 +1,5 @@
 // Extracted from ./centralJournalLifecycleRoute.ts to keep that module under the source-size cap.
+import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpError";
@@ -197,6 +198,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       error,
     });
     if (sendVoucherCorrectionRefusal(res, error)) return;
+    if (sendPropertiesCutoverRefusal(res, error)) return;
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
 }
