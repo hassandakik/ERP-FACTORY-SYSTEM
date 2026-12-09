@@ -9,7 +9,8 @@ import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte, count } from "drizzle-orm";
+import { sendBoundedList } from "../../lib/sqlListPage";
 import { factoryWasteEntries, factoryWorkers, customerOrders } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
@@ -115,13 +116,18 @@ export function registerFactoryDashboardWasteRoutes(app: Express, requireAuth: A
       if (from) conditions.push(gte(factoryWasteEntries.date, from));
       if (to) conditions.push(lte(factoryWasteEntries.date, to));
 
-      const results = await db
-        .select()
-        .from(factoryWasteEntries)
-        .where(and(...conditions))
-        .orderBy(desc(factoryWasteEntries.date));
-
-      res.json(results);
+      const scope = and(...conditions);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryWasteEntries)
+            .where(scope)
+            .orderBy(desc(factoryWasteEntries.date), desc(factoryWasteEntries.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factoryWasteEntries).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching waste entries:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

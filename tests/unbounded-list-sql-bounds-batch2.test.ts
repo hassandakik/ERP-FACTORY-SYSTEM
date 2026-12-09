@@ -131,4 +131,26 @@ describe("formerly unbounded lists, batch 2", () => {
       );
       await expectPaged(w, "/api/factory/fx-rates", 3);
     }));
+
+  it("GET /api/factory/suppliers, /api/factory/waste and /api/factory/bales/unlinked", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(`INSERT INTO factory_suppliers (company_id, name) SELECT $1, 'S' || n FROM generate_series(1, 3) n`, [
+        w.companyId,
+      ]);
+      await expectPaged(w, "/api/factory/suppliers", 3);
+      await w.q(
+        `INSERT INTO factory_waste_entries (company_id, date, kg_waste)
+         SELECT $1, date '2026-03-01' + n, n FROM generate_series(1, 3) n`,
+        [w.companyId]
+      );
+      // The waste log belongs to the Developer-only Factory dashboard.
+      await w.setRole("Developer");
+      await expectPaged(w, "/api/factory/waste", 3);
+      await w.q(
+        `INSERT INTO factory_bales (company_id, reference_number, status, pressed_at)
+         SELECT $1, $2 || n, 'IN_STOCK', now() - n * interval '1 hour' FROM generate_series(1, 3) n`,
+        [w.companyId, w.tag]
+      );
+      await expectPaged(w, "/api/factory/bales/unlinked", 3);
+    }));
 });

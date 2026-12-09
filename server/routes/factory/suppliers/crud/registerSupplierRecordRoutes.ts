@@ -20,7 +20,8 @@ import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factorySuppliers, insertFactorySupplierSchema } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc, count } from "drizzle-orm";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { factorySupplierActor, sendFactorySupplierWriteError } from "./suppliersHelpers";
 
 // The create and update paths still re-parse with the insert schema
@@ -59,13 +60,18 @@ export function registerSupplierRecordRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const results = await db
-        .select()
-        .from(factorySuppliers)
-        .where(eq(factorySuppliers.companyId, companyId))
-        .orderBy(factorySuppliers.name);
-
-      res.json(results);
+      const scope = eq(factorySuppliers.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factorySuppliers)
+            .where(scope)
+            .orderBy(asc(factorySuppliers.name), asc(factorySuppliers.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factorySuppliers).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching factory suppliers:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
