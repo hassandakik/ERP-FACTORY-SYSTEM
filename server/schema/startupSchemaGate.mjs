@@ -21,6 +21,7 @@ import process from "node:process";
 import pg from "pg";
 
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
+import { evaluateRuntimeRolePosture, readRuntimeRolePosture } from "./runtimeRolePosture.mjs";
 import { verifyDatabaseSchema } from "./verifyDatabaseSchema.mjs";
 
 const RUN_KEY = Symbol.for("erp.startup-schema-gate.verified");
@@ -90,6 +91,10 @@ export async function verifyStartupSchema({ connectionString = connectionStringF
       throw new DatabaseSchemaMismatchError(result.problems);
     }
     log("INFO", "Database schema verified", { mode, ms: Date.now() - started, ...result.summary });
+    const posture = await readRuntimeRolePosture(client);
+    const verdict = evaluateRuntimeRolePosture(posture);
+    log(verdict.level, verdict.message, { action: "runtime-role", ...posture });
+    if (verdict.level === "ERROR") throw new Error(`${verdict.message}; DATABASE_REQUIRE_RESTRICTED_ROLE is set`);
     return result;
   } finally {
     await client.end().catch(() => {});
