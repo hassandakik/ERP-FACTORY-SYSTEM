@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./netprofitdetails/ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
@@ -95,7 +96,7 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
-  const assetsPanel = (
+  const assetsPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="assets"
       onFxClick={setFxHistorySide}
@@ -107,9 +108,10 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
+      informationalGroup={informationalGroup}
     />
   );
-  const liabilitiesPanel = (
+  const liabilitiesPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="liabilities"
       onFxClick={setFxHistorySide}
@@ -121,6 +123,7 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
+      informationalGroup={informationalGroup}
     />
   );
 
@@ -212,8 +215,8 @@ export default function NetProfitDetails() {
         />
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-          {assetsPanel}
-          {liabilitiesPanel}
+          {assetsPanel()}
+          {liabilitiesPanel()}
         </div>
       )}
 

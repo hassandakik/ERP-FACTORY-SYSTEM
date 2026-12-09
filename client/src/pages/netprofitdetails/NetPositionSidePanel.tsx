@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/ui/page-state";
  * Assets / liabilities / equity side panels for the Net Position Details page,
  * extracted from NetProfitDetails.tsx.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronDown, ChevronRight, ArrowUpRight, ArrowDownRight, Scale } from "lucide-react";
 import type { AccountDisplayLayout } from "../accounts/DisplayAccountGroups";
@@ -23,6 +23,7 @@ export function SidePanel({
   displayLayout,
   orderActions,
   onFxClick,
+  informationalGroup,
 }: {
   id: string;
   title: string;
@@ -34,6 +35,8 @@ export function SidePanel({
   displayLayout?: AccountDisplayLayout;
   orderActions?: InlineOrderActions;
   onFxClick?: (side: "gain" | "loss") => void;
+  /** Display-only sibling of account groups. Never included in accounts or totals. */
+  informationalGroup?: ReactNode;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -139,7 +142,7 @@ export function SidePanel({
 
       {open && (
         <CardContent className="pt-3 pb-4 flex-1 space-y-2">
-          {sortedCategories.length > 0 ? (
+          {sortedCategories.length > 0 || informationalGroup ? (
             <>
               {sortedCategories.map(([cat, catAccounts]) => (
                 <CategoryGroup
@@ -154,6 +157,7 @@ export function SidePanel({
                   onFxClick={onFxClick}
                 />
               ))}
+              {informationalGroup}
               <div
                 className={`flex justify-between items-center px-3 py-2.5 rounded-md border font-semibold text-sm mt-2 ${footerBg}`}
               >

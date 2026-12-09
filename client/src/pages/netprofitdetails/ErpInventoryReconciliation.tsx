@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { getQueryFn } from "@/lib/queryClient";
 import type { InventoryReconciliation } from "@shared/erpInventoryReconciliation";
@@ -15,8 +15,8 @@ export function ErpInventoryReconciliation({
 }: {
   companyId: number;
   day?: string;
-  assets: ReactNode;
-  liabilities: ReactNode;
+  assets: (informationalGroup?: ReactNode) => ReactNode;
+  liabilities: (informationalGroup?: ReactNode) => ReactNode;
 }) {
   const params = new URLSearchParams({ inventoryReconciliation: "1", expectedCompany: String(companyId) });
   if (day) params.set("day", day);
@@ -31,27 +31,42 @@ export function ErpInventoryReconciliation({
   const value = result?.status === "available" && result.netEffectUsd != null ? Number(result.netEffectUsd) : NaN;
   const net = Number.isFinite(value) ? value : null;
   const side = net === null || net === 0 ? "neutral" : net < 0 ? "liability" : "asset";
+  const tint =
+    side === "asset"
+      ? "bg-emerald-50/60 dark:bg-emerald-950/30"
+      : side === "liability"
+        ? "bg-rose-50/60 dark:bg-rose-950/30"
+        : "";
   const note = (
     <details
-      className="group rounded-lg border bg-card text-card-foreground"
+      className={`group overflow-hidden ${side === "neutral" ? "" : "rounded-md border border-border/60"}`}
       data-testid="erp-inventory-shortage-ledger"
       data-side={side}
     >
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-        <span className="font-semibold">Inventory impact on Net Position</span>
-        {result && <span className="text-xs text-muted-foreground">{result.day}</span>}
-        <span className="text-xs text-muted-foreground">Not included in either total</span>
+      <summary
+        className={`flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 text-sm font-semibold hover-elevate [&::-webkit-details-marker]:hidden ${tint}`}
+      >
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-open:rotate-90" aria-hidden />
+          <span className="text-foreground">Inventory Impact</span>
+          {result?.rows.length ? (
+            <span className="rounded-sm bg-background/60 px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+              {result.rows.length}
+            </span>
+          ) : null}
+          <span className="text-xs font-normal text-muted-foreground">Not included in either total</span>
+        </span>
         {net !== null && (
           <span
-            className={`ml-auto font-semibold tabular-nums ${side === "liability" ? "text-destructive" : side === "asset" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+            className={`ml-auto font-mono font-bold tabular-nums ${side === "liability" ? "text-rose-600 dark:text-rose-400" : side === "asset" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
           >
             {net > 0 ? "+" : ""}
             {usd.format(net)}
           </span>
         )}
       </summary>
-      <div className="space-y-2 border-t px-4 py-3 text-sm">
+      <div className="space-y-2 border-t border-border/50 px-3 py-2 text-sm">
+        {result && <p className="text-xs text-muted-foreground">{result.day}</p>}
         <p className="text-xs text-muted-foreground">
           Shows supported inventory differences for this day only. It is not a new loss posting, an amount owed, or a
           complete reconciliation. Nothing here is added to either column.
@@ -92,14 +107,8 @@ export function ErpInventoryReconciliation({
   );
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-      <div className="min-w-0 space-y-2">
-        {assets}
-        {side === "asset" && note}
-      </div>
-      <div className="min-w-0 space-y-2">
-        {liabilities}
-        {side === "liability" && note}
-      </div>
+      {assets(side === "asset" ? note : undefined)}
+      {liabilities(side === "liability" ? note : undefined)}
       {side === "neutral" && <div className="xl:col-span-2">{note}</div>}
     </div>
   );
