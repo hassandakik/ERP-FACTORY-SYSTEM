@@ -36,7 +36,7 @@
   align-items: center;
   gap: 0.8rem;
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.85rem 1rem;
   background: hsl(var(--card));
   box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
@@ -67,7 +67,7 @@
   flex: 0 0 2.8rem;
   height: 2.8rem;
   place-items: center;
-  border-radius: 0.85rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   color: hsl(var(--primary));
   background: hsl(var(--primary) / 0.12);
 }
@@ -109,14 +109,14 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
   margin-top: 0.12rem;
   font-size: clamp(1.3rem, 2vw, 1.7rem);
   line-height: 1.08;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 .pos-container-filters {
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.7rem;
   background: hsl(var(--card));
   box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
@@ -127,7 +127,7 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 .pos-container-filters button[data-testid="button-pos-container-columns"] {
   border-color: var(--pos-page-border);
   background: color-mix(in srgb, hsl(var(--background)) 92%, hsl(var(--card)) 8%);
-  border-radius: 0.7rem;
+  border-radius: var(--radius);
 }
 
 .pos-container-filters input:focus-visible,
@@ -139,7 +139,7 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 .pos-container-mobile-card,
 .pos-container-table {
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: hsl(var(--card));
   box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }

@@ -39,7 +39,7 @@
   overflow: hidden;
   background: linear-gradient(106deg, var(--pos-panel-bg) 54%, var(--pos-soft-blue));
   border: 1px solid var(--pos-panel-edge);
-  border-radius: 1.25rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   box-shadow: var(--pos-panel-shadow);
 }
 
@@ -65,14 +65,14 @@
   width: 3.25rem;
   height: 3.25rem;
   flex-shrink: 0;
-  border-radius: 1.05rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   color: hsl(var(--primary));
   background: var(--pos-soft-blue);
   border: 1px solid color-mix(in srgb, hsl(var(--primary)) 15%, transparent);
 }
 
 [data-pos-modern-workspace] [data-pos-header-actions] button {
-  border-radius: 0.85rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   min-height: 2.55rem;
 }
 
@@ -138,7 +138,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
   justify-content: center;
   gap: 0.05rem;
   border: 1px solid var(--pos-panel-edge);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: var(--pos-panel-bg);
   box-shadow: 0 5px 17px var(--pos-18355b-a055);
 }
@@ -183,7 +183,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 [data-pos-modern-workspace] .pos-checkout-field select:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 3px;
-  border-radius: 0.3rem;
+  border-radius: calc(var(--radius) - 2px);
 }
 
 [data-pos-modern-workspace] .pos-checkout-field [disabled],
@@ -204,7 +204,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 [data-pos-modern-workspace] [data-pos-sale-panel],
 [data-pos-modern-workspace] [data-pos-inventory-picker] {
   border: 1px solid var(--pos-panel-edge);
-  border-radius: 1.2rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   background: var(--pos-panel-bg);
   box-shadow: var(--pos-panel-shadow);
 }
@@ -222,7 +222,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 [data-pos-modern-workspace] [data-pos-sale-grid] {
   min-height: 0;
   border: 1px solid var(--pos-panel-edge);
-  border-radius: 0.85rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   box-shadow: none;
   background: var(--pos-panel-bg);
 }

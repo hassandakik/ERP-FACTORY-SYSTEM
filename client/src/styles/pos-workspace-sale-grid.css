@@ -19,7 +19,7 @@
 [data-pos-modern-workspace] [data-pos-sale-grid] input:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
-  border-radius: 0.35rem;
+  border-radius: calc(var(--radius) - 2px);
 }
 
 [data-pos-modern-workspace] [data-pos-sale-summary] {
@@ -33,7 +33,7 @@
   display: inline-block;
   min-width: 8.4rem;
   padding: 0.46rem 0.9rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   color: hsl(var(--primary-foreground));
   background: hsl(var(--primary));
   text-align: center;
@@ -48,7 +48,7 @@
   margin: 0.65rem 0.65rem 0;
   padding: 0.65rem 0.85rem;
   border: 1px solid var(--pos-panel-edge);
-  border-radius: 0.85rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: var(--pos-panel-bg);
 }
 
@@ -86,7 +86,7 @@
   place-items: center;
   width: 4.2rem;
   height: 4.2rem;
-  border-radius: 1.2rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   background: var(--pos-soft-blue);
   color: hsl(var(--primary));
 }
@@ -102,7 +102,7 @@
   min-height: 3.2rem;
   padding: 0.65rem 0.85rem;
   margin-bottom: 0.6rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius);
   background: var(--pos-soft-blue);
 }
 
@@ -113,7 +113,7 @@
 
 [data-pos-modern-workspace] [data-pos-product-search] {
   min-height: 2.8rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   border-color: color-mix(in srgb, hsl(var(--primary)) 45%, hsl(var(--border)));
 }
 
@@ -131,7 +131,7 @@
   padding-inline: 0.65rem;
   border: 0;
   border-bottom: 1px solid var(--pos-panel-edge);
-  border-radius: 0.65rem;
+  border-radius: var(--radius);
 }
 
 [data-pos-modern-workspace] [data-pos-product-list] > button:hover {
@@ -153,7 +153,7 @@
   width: 2.8rem;
   height: 2.8rem;
   flex-shrink: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   color: hsl(var(--primary));
   background: var(--pos-soft-blue);
   border: 1px solid var(--pos-panel-edge);
