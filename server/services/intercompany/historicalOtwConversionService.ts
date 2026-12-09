@@ -80,7 +80,9 @@ const parentProvisioningOnly=/^\d+:(verified-properties-partner-policy-required|
  * and parent validators against ONE read-only repeatable-read baseline.
  * Client approval is explicit; no generated journal/ledger or posting occurs. */
 type QuickReviewInput=AuditInput&{otw:HistoricalOtwRequest;parent:ParentCutoverRequest;reviewEvidence:string};
-export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,input:QuickReviewInput,prior:readonly number[],converted:readonly number[]){
+/** Plan builders the compact review runs; injectable so tests can isolate the conflict classification. */
+export const quickCutoverPlanners={freezePropertiesPhase2ReviewFromBaseline,prepareSupplierTransferPlan,prepareHistoricalOtwPlan,preparePropertiesParentCutoverPlan};
+export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,input:QuickReviewInput,prior:readonly number[],converted:readonly number[],planners:typeof quickCutoverPlanners=quickCutoverPlanners){
     if(input.otw.fullGroup!==true)
       throw new TradingImportError(400,"Compact cutover verification requires the complete OTW group.","PROPERTIES_CUTOVER_FULL_GROUP_REQUIRED");
     if(input.otw.baselineDigest!==baseline.digest||input.parent.baselineDigest!==baseline.digest)
@@ -88,7 +90,7 @@ export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,inpu
     const evidence=input.reviewEvidence.trim();
     if(evidence.length<8||evidence.length>1000)throw new TradingImportError(400,"Document and approve the complete review first");
     const review=baseline.data.phase2Review;
-    const frozen=freezePropertiesPhase2ReviewFromBaseline(baseline,{...input,baselineDigest:baseline.digest,mappings:input.otw.mappings,
+    const frozen=planners.freezePropertiesPhase2ReviewFromBaseline(baseline,{...input,baselineDigest:baseline.digest,mappings:input.otw.mappings,
       parentReviews:review.parentReview.map(p=>({poId:p.poId,action:p.status==="held"?"hold":"retain-proof",
         voucherId:p.status==="held"?null:p.parentVoucherId,receivableAccountId:p.status==="held"?null:p.parentReceivableAccountId,
         evidence:p.status==="held"?p.heldReasons.join("; "):evidence+" | Baseline "+baseline.digest})),
@@ -96,9 +98,9 @@ export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,inpu
         receivableAccountId:p.heldReasons.length?null:p.originalParentReceivableAccountId,
         evidence:p.heldReasons.length?p.heldReasons.join("; "):evidence+" | Baseline "+baseline.digest}))});
     try{
-      const supplier=prepareSupplierTransferPlan(baseline,input.otw,prior);
-      const otw=prepareHistoricalOtwPlan(baseline,input.otw,prior,converted);
-      const parent=preparePropertiesParentCutoverPlan(baseline,input.parent);
+      const supplier=planners.prepareSupplierTransferPlan(baseline,input.otw,prior);
+      const otw=planners.prepareHistoricalOtwPlan(baseline,input.otw,prior,converted);
+      const parent=planners.preparePropertiesParentCutoverPlan(baseline,input.parent);
       if(supplier.digest!==otw.data.supplierPlanDigest)throw new Error("Supplier preview identity changed");
       const idsMatch=input.otw.containerIds.slice().sort((a,b)=>a-b).join(",")===parent.data.outstandingOtwContainerIds.slice().sort((a,b)=>a-b).join(",");
       const groupHolds=[...otw.data.groupHeldReasons,...(idsMatch?[]:["Selected OTW scope differs from parent review"])];
@@ -121,11 +123,18 @@ export function prepareQuickPropertiesCutoverPlans(baseline:CutoverBaseline,inpu
     }catch(error){throw new TradingImportError(400,error instanceof Error?error.message:"Invalid compact cutover review");}
 }
 
-export async function previewQuickPropertiesCutover(input:QuickReviewInput){
-  return withPropertiesCutoverAuditScope(input,ids=>db.transaction(async tx=>{
-    const baseline=await loadPropertiesCutoverBaselineTx(tx,input,ids);
-    const prior=await previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===input.erpCompanyId).map(s=>s.id));
-    const converted=await previouslyConvertedContainerIds(tx,input.otw.containerIds);
-    return prepareQuickPropertiesCutoverPlans(baseline,input,prior,converted);
+/** Collaborators of the compact preview; injectable so tests need no module mocks. */
+export const quickCutoverPreviewDeps={
+  withPropertiesCutoverAuditScope,
+  transaction:((run,config)=>db.transaction(run,config)) as typeof db.transaction,
+  loadPropertiesCutoverBaselineTx,previouslyTransferredSupplierIds,previouslyConvertedContainerIds,
+  planners:quickCutoverPlanners,
+};
+export async function previewQuickPropertiesCutover(input:QuickReviewInput,deps:typeof quickCutoverPreviewDeps=quickCutoverPreviewDeps){
+  return deps.withPropertiesCutoverAuditScope(input,ids=>deps.transaction(async tx=>{
+    const baseline=await deps.loadPropertiesCutoverBaselineTx(tx,input,ids);
+    const prior=await deps.previouslyTransferredSupplierIds(tx,baseline.data.documents.supplierMasters.filter(s=>s.companyId===input.erpCompanyId).map(s=>s.id));
+    const converted=await deps.previouslyConvertedContainerIds(tx,input.otw.containerIds);
+    return prepareQuickPropertiesCutoverPlans(baseline,input,prior,converted,deps.planners);
   },{isolationLevel:"repeatable read",accessMode:"read only"}));
 }

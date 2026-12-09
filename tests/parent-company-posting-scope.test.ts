@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { companies, propertiesPurchasingEnrollments } from "@shared/schema";
 
 const harness = vi.hoisted(() => ({
   select: vi.fn(),
   assertCompanyAccess: vi.fn(),
-  purchasingEnrollment: vi.fn(),
 }));
 
+// The real purchasing-enrollment policy reads through this same db, so the fake
+// answers each table with its own rows and records which tables were read.
 vi.mock("../server/db", () => ({ db: { select: harness.select } }));
-vi.mock("../server/services/intercompany/propertiesPurchasingPolicy", () => ({
-  purchasingEnrollment: harness.purchasingEnrollment,
-}));
 
 vi.mock("../server/security/companyAccessBoundary", async () => {
   const actual = await vi.importActual<typeof import("../server/security/companyAccessBoundary")>(
@@ -44,11 +45,31 @@ function requestContext(companyId = ACTIVE_COMPANY_ID) {
   };
 }
 
-/** `db.select().from().where().limit()` resolving to the given rows. */
+const dialect = new PgDialect();
+let enrollmentRows: unknown[] = [];
+let companyRows: unknown[] = [];
+let reads: Array<{ table: unknown; params: unknown[] }> = [];
+
+/** `db.select().from(table).where(condition).limit()` resolving to that table's rows. */
+function installDbFake() {
+  enrollmentRows = [];
+  companyRows = [];
+  reads = [];
+  harness.select.mockImplementation(() => ({
+    from: (table: unknown) => ({
+      where: (condition: SQL) => {
+        reads.push({ table, params: dialect.sqlToQuery(condition).params });
+        return {
+          limit: () => Promise.resolve(table === propertiesPurchasingEnrollments ? enrollmentRows : companyRows),
+        };
+      },
+    }),
+  }));
+}
+
+/** Rows the `companies` parent-link lookup returns. */
 function parentLinkRows(rows: Array<{ id?: number; parentCompanyId?: number | null }>) {
-  harness.select.mockReturnValue({
-    from: () => ({ where: () => ({ limit: () => Promise.resolve(rows) }) }),
-  });
+  companyRows = rows;
 }
 
 function runInRequest<T>(run: () => Promise<T>, companyId = ACTIVE_COMPANY_ID): Promise<T> {
@@ -61,21 +82,29 @@ describe("parent company posting scope", () => {
   beforeEach(() => {
     harness.select.mockReset();
     harness.assertCompanyAccess.mockReset();
-    harness.purchasingEnrollment.mockReset().mockResolvedValue(null);
+    installDbFake();
   });
 
-  it.each(["posting", "edit"] as const)("holds enrolled legacy parent %s before any parent lookup", async operation => {
-    harness.purchasingEnrollment.mockResolvedValue({erpCompanyId: ACTIVE_COMPANY_ID});
-    const work = vi.fn();
-    await expect(runInRequest(() => operation === "posting"
-      ? runWithVerifiedParentCompanyScope(PARENT_COMPANY_ID, work)
-      : runWithVerifiedPoParentScope(ACTIVE_COMPANY_ID, work)
-    )).rejects.toMatchObject({status: 409});
-    expect(harness.purchasingEnrollment).toHaveBeenCalledWith(ACTIVE_COMPANY_ID);
-    expect(harness.select).not.toHaveBeenCalled();
-    expect(harness.assertCompanyAccess).not.toHaveBeenCalled();
-    expect(work).not.toHaveBeenCalled();
-  });
+  it.each(["posting", "edit"] as const)(
+    "holds enrolled legacy parent %s before any parent lookup",
+    async (operation) => {
+      enrollmentRows = [{ erpCompanyId: ACTIVE_COMPANY_ID }];
+      parentLinkRows([{ id: ACTIVE_COMPANY_ID, parentCompanyId: PARENT_COMPANY_ID }]);
+      const work = vi.fn();
+      await expect(
+        runInRequest(() =>
+          operation === "posting"
+            ? runWithVerifiedParentCompanyScope(PARENT_COMPANY_ID, work)
+            : runWithVerifiedPoParentScope(ACTIVE_COMPANY_ID, work)
+        )
+      ).rejects.toMatchObject({ status: 409 });
+      // Only the enrollment of the active company was read; no parent lookup followed.
+      expect(reads).toEqual([{ table: propertiesPurchasingEnrollments, params: [ACTIVE_COMPANY_ID] }]);
+      expect(reads.some(({ table }) => table === companies)).toBe(false);
+      expect(harness.assertCompanyAccess).not.toHaveBeenCalled();
+      expect(work).not.toHaveBeenCalled();
+    }
+  );
   it("re-pins the database scope to the parent once the link and membership check out", async () => {
     parentLinkRows([{ id: ACTIVE_COMPANY_ID }]);
     harness.assertCompanyAccess.mockResolvedValue(undefined);

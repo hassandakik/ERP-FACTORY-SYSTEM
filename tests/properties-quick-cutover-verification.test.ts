@@ -1,69 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { auditDigest } from "../server/services/intercompany/cutoverAuditJson";
-import { previewQuickPropertiesCutover } from "../server/services/intercompany/historicalOtwConversionService";
-
-const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
-  freeze: vi.fn(),
-  transaction: vi.fn(),
-}));
-vi.mock("../server/db", () => ({ db: { transaction: mocks.transaction } }));
-vi.mock("../server/services/intercompany/capturePropertiesCutoverBaseline", () => ({
-  loadPropertiesCutoverBaselineTx: mocks.capture,
-  freezePropertiesPhase2ReviewFromBaseline: mocks.freeze,
-  withPropertiesCutoverAuditScope: (_input: unknown, run: (ids: number[]) => unknown) => run([10, 11]),
-}));
-vi.mock("../server/services/intercompany/containerTradingWorkbook", () => ({
-  TradingImportError: class extends Error {
-    constructor(
-      public status: number,
-      message: string,
-      public code: string
-    ) {
-      super(message);
-    }
-  },
-}));
-vi.mock("../server/services/intercompany/preparePropertiesParentCutoverPlan", () => ({
-  preparePropertiesParentCutoverPlan: () => ({
-    digest: "parent",
-    data: {
-      outstandingOtwContainerIds: [42],
-      heldReasons: [],
-      pairRows: [],
-      tradingSetup: {
-        digest: "setup",
-        data: { heldReasons: [], counts: { ledgers: 0, suppliers: 0, relationships: 0 } },
-      },
-    },
-  }),
-}));
-vi.mock("../server/services/intercompany/supplierTransferPlan", () => ({
-  prepareSupplierTransferPlan: () => ({ digest: "supplier", data: { signedTransferTotal: "0.00" } }),
-}));
-vi.mock("../server/services/intercompany/prepareHistoricalOtwPlan", () => ({
-  prepareHistoricalOtwPlan: () => ({
-    digest: "otw",
-    data: {
-      supplierPlanDigest: "supplier",
-      groupHeldReasons: [],
-      rows: [],
-      retainedPartnerSuppliers: [],
-      heldSupplierIds: [],
-      supplierIdsToTransfer: [],
-    },
-  }),
-}));
-vi.mock("../server/services/intercompany/supplierHistoryEvidence", () => ({
-  previouslyTransferredSupplierIds: async () => [],
-}));
-vi.mock("../server/services/intercompany/applyHistoricalOtwRehearsalTx", () => ({
-  applyHistoricalOtwRehearsalTx: vi.fn(),
-  previouslyConvertedContainerIds: async () => [],
-}));
-vi.mock("../server/services/intercompany/cutoverAuditCore", () => ({ exactAmount: vi.fn() }));
+import {
+  previewQuickPropertiesCutover,
+  quickCutoverPreviewDeps,
+} from "../server/services/intercompany/historicalOtwConversionService";
 
 type Input = Parameters<typeof previewQuickPropertiesCutover>[0];
+type Deps = typeof quickCutoverPreviewDeps;
+
 function evidence(quantity: string) {
   return {
     phase2Review: { parentReview: [], creditReview: [] },
@@ -88,36 +32,82 @@ const request = (digest: string, fullGroup = true) =>
     parent: { baselineDigest: digest },
   }) as Input;
 
+/** Injected collaborators: a synthetic baseline and plan builders, no database. */
+function fakeDeps() {
+  const capture = vi.fn();
+  const freeze = vi.fn(() => ({ digest: "frozen" }));
+  const transaction = vi.fn((run: (tx: unknown) => unknown, _config?: unknown) => run({}));
+  const deps = {
+    withPropertiesCutoverAuditScope: (_input: unknown, run: (ids: number[]) => unknown) => run([10, 11]),
+    transaction,
+    loadPropertiesCutoverBaselineTx: capture,
+    previouslyTransferredSupplierIds: async () => [],
+    previouslyConvertedContainerIds: async () => [],
+    planners: {
+      freezePropertiesPhase2ReviewFromBaseline: freeze,
+      prepareSupplierTransferPlan: () => ({ digest: "supplier", data: { signedTransferTotal: "0.00" } }),
+      prepareHistoricalOtwPlan: () => ({
+        digest: "otw",
+        data: {
+          supplierPlanDigest: "supplier",
+          groupHeldReasons: [],
+          rows: [],
+          retainedPartnerSuppliers: [],
+          heldSupplierIds: [],
+          supplierIdsToTransfer: [],
+        },
+      }),
+      preparePropertiesParentCutoverPlan: () => ({
+        digest: "parent",
+        data: {
+          outstandingOtwContainerIds: [42],
+          heldReasons: [],
+          pairRows: [],
+          tradingSetup: {
+            digest: "setup",
+            data: { heldReasons: [], counts: { ledgers: 0, suppliers: 0, relationships: 0 } },
+          },
+        },
+      }),
+    },
+  };
+  return { capture, freeze, transaction, deps: deps as unknown as Deps };
+}
+
 describe("compact Properties verification conflict classification", () => {
   it("verifies twice with stable synthetic evidence and refuses genuine digest drift", async () => {
-    mocks.transaction.mockImplementation((run) => run({}));
-    mocks.freeze.mockReturnValue({ digest: "frozen" });
+    const { capture, freeze, transaction, deps } = fakeDeps();
     const captured = fixtures("15.00");
-    mocks.capture
+    capture
       .mockResolvedValueOnce(fixtures("15.00", true))
       .mockResolvedValueOnce(fixtures("15.00"))
       .mockResolvedValueOnce(fixtures("16.00"));
     const input = request(captured.digest);
-    const first = await previewQuickPropertiesCutover(input);
-    expect(await previewQuickPropertiesCutover(input)).toEqual(first);
+    const first = await previewQuickPropertiesCutover(input, deps);
+    expect(await previewQuickPropertiesCutover(input, deps)).toEqual(first);
     expect(first.postingAuthorized).toBe(false);
     expect(first.productionActivationAuthorized).toBe(false);
-    await expect(previewQuickPropertiesCutover(input)).rejects.toMatchObject({
+    await expect(previewQuickPropertiesCutover(input, deps)).rejects.toMatchObject({
       status: 409,
       code: "PROPERTIES_CUTOVER_BASELINE_STALE",
     });
-    expect(mocks.freeze).toHaveBeenCalledTimes(2);
-    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), {
+    expect(freeze).toHaveBeenCalledTimes(2);
+    expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: "repeatable read",
       accessMode: "read only",
     });
   });
   it("does not mislabel an incomplete group as stale evidence", async () => {
+    const { capture, deps } = fakeDeps();
     const captured = fixtures("15.00");
-    mocks.capture.mockResolvedValueOnce(captured);
-    await expect(previewQuickPropertiesCutover(request(captured.digest, false))).rejects.toMatchObject({
+    capture.mockResolvedValueOnce(captured);
+    await expect(previewQuickPropertiesCutover(request(captured.digest, false), deps)).rejects.toMatchObject({
       status: 400,
       code: "PROPERTIES_CUTOVER_FULL_GROUP_REQUIRED",
     });
+  });
+  it("defaults to the real collaborators", () => {
+    expect(quickCutoverPreviewDeps.planners.prepareHistoricalOtwPlan.name).toBe("prepareHistoricalOtwPlan");
+    expect(quickCutoverPreviewDeps.loadPropertiesCutoverBaselineTx.name).toBe("loadPropertiesCutoverBaselineTx");
   });
 });
