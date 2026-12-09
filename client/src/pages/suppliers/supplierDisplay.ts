@@ -72,14 +72,6 @@ export interface SupplierPurchaseOrder {
 export const isPaymentRow = (t: SupplierLedgerRow) =>
   t.debit > 0 || t.voucherType === "Payment" || t.voucherType === "Receipt";
 
-export const typeBadgeClass: Record<string, string> = {
-  Payment: "bg-green-500/10 text-green-600 dark:text-green-400",
-  Receipt: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  Journal: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-  "Credit Note": "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  "Debit Note": "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-};
-
 export const getInitials = (name: string) =>
   name
     .split(" ")

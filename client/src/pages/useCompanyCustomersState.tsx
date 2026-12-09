@@ -9,16 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { z } from "zod";
 import { useCompanyCustomersData, formSchema } from "./useCompanyCustomersData";
 
-export const typeBadgeClass: Record<string, string> = {
-  Payment: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
-  Receipt: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
-  Journal: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300",
-  "Credit Note": "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  "Debit Note": "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  Transfer: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300",
-  Adjustment: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300",
-};
-
 export function useCompanyCustomersState() {
   const companyCustomersData = useCompanyCustomersData();
   const {

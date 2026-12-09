@@ -14,6 +14,7 @@ import {
   attendancePastDates,
   attendanceToday,
 } from "./factoryattendance/attendanceEditPolicy";
+import { statusPillClass } from "@/lib/statusColors";
 
 export type AttendanceStatus = "Present" | "Absent" | "Late" | "Half Day" | "Leave";
 
@@ -46,13 +47,11 @@ export const STATUS_OPTIONS: AttendanceStatus[] = ["Present", "Absent", "Late", 
 
 // Visual-only palette: status identifiers and attendance rules remain unchanged.
 export const STATUS_COLORS: Record<string, string> = {
-  Present:
-    "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-200",
-  Absent: "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-200",
-  Late: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-200",
-  "Half Day": "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/50 dark:bg-sky-500/15 dark:text-sky-200",
-  Leave:
-    "border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-500/50 dark:bg-violet-500/15 dark:text-violet-200",
+  Present: statusPillClass("success"),
+  Absent: statusPillClass("danger"),
+  Late: statusPillClass("warning"),
+  "Half Day": statusPillClass("info"),
+  Leave: statusPillClass("accent"),
 };
 
 const SUMMARY_TONES: Record<string, { card: string; icon: string; glow: string }> = {

@@ -102,13 +102,3 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
     </Card>
   );
 }
-
-export const voucherTypeColors: Record<string, string> = {
-  Payment: "bg-red-500",
-  Receipt: "bg-green-500",
-  Journal: "bg-blue-500",
-  "Stock Transfer": "bg-purple-500",
-  Production: "bg-orange-500",
-  Consumption: "bg-yellow-500",
-  "Purchase Import": "bg-indigo-500",
-};
