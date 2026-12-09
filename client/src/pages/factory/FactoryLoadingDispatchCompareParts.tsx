@@ -13,6 +13,7 @@ import { StatusBadge as SharedStatusBadge, type StatusKind } from "@/components/
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ArticleStatus, BaleFinding, Comparison, FindingsKind } from "./FactoryLoadingDispatchComparePartsTypes";
+import { formatNumber } from "@/lib/format/numbers";
 export type {
   TripSummary,
   ArticleStatus,
@@ -28,7 +29,7 @@ export const PAGE_SIZE = 80;
 
 export function printNumber(value: number | null, digits = 0): string {
   if (value === null || !Number.isFinite(value)) return "—";
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits });
+  return formatNumber(value, { maximumFractionDigits: digits });
 }
 export function tripLabel(n: number): string {
   return "Dispatch #" + String(n).padStart(3, "0");

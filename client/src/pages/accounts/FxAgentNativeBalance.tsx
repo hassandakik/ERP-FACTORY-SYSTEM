@@ -1,10 +1,8 @@
 import type { FxAgentAccountBalance } from "./accountTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 const fmt = (amount: string) =>
-  Number(amount).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * Display-only denomination projection for a Factory FX ledger.

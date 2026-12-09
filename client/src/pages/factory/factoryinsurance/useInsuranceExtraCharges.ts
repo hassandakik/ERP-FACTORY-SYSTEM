@@ -18,6 +18,7 @@ import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { useToast } from "@/hooks/use-toast";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export interface LedgerAccountOption {
   id: number;
   name: string;
@@ -43,7 +44,7 @@ type ExtraChargeAction =
   | { type: "reset" };
 
 /** Today's calendar date where the user is (not UTC, which can be a day off). */
-export const localToday = () => new Date().toLocaleDateString("en-CA");
+export const localToday = () => toIsoLocalDate(new Date());
 
 export const emptyExtraChargeForm = (): ExtraChargeForm => ({
   date: localToday(),

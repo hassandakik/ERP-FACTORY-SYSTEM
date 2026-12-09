@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Location } from "./retailInventoryTypes";
 import type { RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { catalogLabels, type CatalogPreview, type SupplierOption } from "./retailSupplierImportTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface RetailSupplierImportPreviewProps {
   rows: RetailSupplierImportRow[];
@@ -96,7 +97,7 @@ export function RetailSupplierImportPreview({
         <span className="rounded-md border px-2 py-1">{summary.totalUnits} valid units</span>
         <span className="rounded-md border px-2 py-1">
           {currency}{" "}
-          {summary.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}{" "}
+          {formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}{" "}
           estimated cost (valid lines)
         </span>
         {summary.invalidRows > 0 && (

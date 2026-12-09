@@ -9,6 +9,7 @@ import { type TransferInventoryItem, usePendingTransferRevisions } from "./useTr
 import type { TransferImportValidationResult, TransferRevision } from "./transferFormTypes";
 import type { useStockTransferFormQueries } from "./useStockTransferFormQueries";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useStockTransferFormEntryState(
   {
     stockTransferToEdit,
@@ -108,7 +109,7 @@ export function useStockTransferFormEntryState(
   } | null>(null);
   const [importValidationResult, setImportValidationResult] = useState<TransferImportValidationResult | null>(null);
   const [importDestLocation, setImportDestLocation] = useState<string>("");
-  const [importDate, setImportDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [importDate, setImportDate] = useState<string>(toIsoLocalDate(new Date()));
   const [importNotes, setImportNotes] = useState<string>("");
   const [importConfirmDialogOpen, setImportConfirmDialogOpen] = useState(false);
 

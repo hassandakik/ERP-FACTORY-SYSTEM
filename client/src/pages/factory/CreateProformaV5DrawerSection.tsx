@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { CreateProformaV5DrawerSectionContent } from "./CreateProformaV5DrawerSectionContent";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CreateProformaV5DrawerSection({
   errors,
@@ -138,7 +139,7 @@ export function CreateProformaV5DrawerSection({
             <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {totalKg > 0 ? (
                 <span className="text-foreground">
-                  {totalKg.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg
+                  {formatNumber(totalKg, { maximumFractionDigits: 1 })} kg
                 </span>
               ) : (
                 <span className="text-muted-foreground/40">—</span>

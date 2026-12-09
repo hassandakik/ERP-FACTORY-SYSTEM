@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, PlusCircle } from "lucide-react";
 import type { RawStockRow } from "./RawStockTable";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 const DATE_INPUT = { type: "date", "aria-label": "Date" } as const;
 
 interface SupplierOption {
@@ -58,7 +59,7 @@ export function StockAdjustmentDialog({
   const [adjCurrency] = useState("USD");
   const [adjNotes, setAdjNotes] = useState("");
   const [adjReference, setAdjReference] = useState("");
-  const [adjDate, setAdjDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [adjDate, setAdjDate] = useState(() => toIsoLocalDate(new Date()));
   const [adjMaterialLabel, setAdjMaterialLabel] = useState("");
   const [adjSupplierId, setAdjSupplierId] = useState<string>("");
 

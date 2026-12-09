@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAdvancesDataModel, wasHandledGlobally } from "./useAdvancesDataModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAdvancesMutations({
   advances,
   bulkAmounts,
@@ -145,7 +146,7 @@ export function useAdvancesMutations({
       setAddOpen(false);
       setForm({
         workerId: "",
-        advanceDate: new Date().toLocaleDateString("en-CA"),
+        advanceDate: toIsoLocalDate(new Date()),
         amount: "",
         cashAccountId: "",
         notes: "",
@@ -225,7 +226,7 @@ export function useAdvancesMutations({
       setBulkAmounts({});
       setBulkSelected(new Set());
       setBulkForm({
-        advanceDate: new Date().toLocaleDateString("en-CA"),
+        advanceDate: toIsoLocalDate(new Date()),
         cashAccountId: "",
         repaymentType: "salary_deduction",
         notes: "",

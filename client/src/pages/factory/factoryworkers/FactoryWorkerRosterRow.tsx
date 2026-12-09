@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { PeopleRowActions, PersonNameCell, PersonStatusBadge } from "../people/PeopleRoster";
 import type { useFactoryWorkersRosterPanelState } from "./useFactoryWorkersRosterPanelState";
+import { formatNumber } from "@/lib/format/numbers";
 
 type PanelState = ReturnType<typeof useFactoryWorkersRosterPanelState>;
 type RosterWorker = PanelState["filteredWorkers"][number];
@@ -46,7 +47,7 @@ export function WorkerRosterSkeletonRow() {
   );
 }
 
-const fmt = (n: number) => `${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmt = (n: number) => `${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtDate = (s: string) =>
   new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 

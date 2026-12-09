@@ -53,6 +53,9 @@ export const RATCHET_CHECKS = {
     ],
   },
   "god-file-boundaries": { commands: [vitest("tests/god-file-boundaries.test.ts")] },
+  "local-formatter-ratchet": {
+    commands: [[node, "scripts/audit-local-formatters.mjs"], vitest("tests/local-formatter-ratchet.test.ts")],
+  },
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },

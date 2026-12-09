@@ -1,6 +1,7 @@
 // Extracted from ./LocationVouchers.tsx
 import { ArrowDownToLine, ArrowUpFromLine, Layers } from "lucide-react";
 import { useLocationVouchersState } from "./useLocationVouchersState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function LocationVouchersContent({
   calculatedTotals,
@@ -16,7 +17,7 @@ export function LocationVouchersContent({
         </div>
         <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
           {calculatedTotals.inwardQty > 0
-            ? calculatedTotals.inwardQty.toLocaleString(undefined, { maximumFractionDigits: 0 })
+            ? formatNumber(calculatedTotals.inwardQty, { maximumFractionDigits: 0 })
             : "—"}
         </div>
         {!posUser && calculatedTotals.inwardValue > 0 && (
@@ -30,7 +31,7 @@ export function LocationVouchersContent({
         </div>
         <div className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400">
           {calculatedTotals.outwardQty > 0
-            ? calculatedTotals.outwardQty.toLocaleString(undefined, { maximumFractionDigits: 0 })
+            ? formatNumber(calculatedTotals.outwardQty, { maximumFractionDigits: 0 })
             : "—"}
         </div>
         {!posUser && calculatedTotals.outwardValue > 0 && (
@@ -45,7 +46,7 @@ export function LocationVouchersContent({
         <div
           className={`text-lg font-bold font-mono ${calculatedTotals.closingQty < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}
         >
-          {calculatedTotals.closingQty.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+          {formatNumber(calculatedTotals.closingQty, { maximumFractionDigits: 0 })}
         </div>
         {!posUser && (
           <div className="text-xs font-mono text-muted-foreground">{formatAmount(calculatedTotals.closingValue)}</div>

@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface BaleDetail {
   ref: string;
@@ -35,10 +36,7 @@ export function fmtMoney(n: number): string {
 }
 
 export function fmtKg(n: number) {
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 1,
-  }).format(n);
+  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }
 
 export type SectionKey = "currentStock" | "wasteStock" | "sold" | "wasteDispatched" | "pendingLoading";

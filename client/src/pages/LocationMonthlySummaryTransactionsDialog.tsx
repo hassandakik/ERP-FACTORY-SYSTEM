@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function LocationMonthlySummaryTransactionsDialog({
   detailOpen,
@@ -115,13 +116,10 @@ export function LocationMonthlySummaryTransactionsDialog({
                         <td className="px-3 py-2 text-muted-foreground">{tx.date}</td>
                         <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{tx.reference}</td>
                         <td className="text-right px-3 py-2 tabular-nums font-medium">
-                          {(tx.qty || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          {formatNumber((tx.qty || 0), { maximumFractionDigits: 2 })}
                         </td>
                         <td className="text-right px-3 py-2 tabular-nums text-muted-foreground">
-                          {(tx.rate || 0).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {formatNumber((tx.rate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="text-right px-3 py-2 tabular-nums">{formatAmount(tx.value || 0)}</td>
                       </tr>
@@ -131,10 +129,10 @@ export function LocationMonthlySummaryTransactionsDialog({
                     <tr>
                       <td colSpan={3} className="px-3 py-2 text-xs text-muted-foreground">
                         {rows.length} transaction{rows.length !== 1 ? "s" : ""} · Avg rate:{" "}
-                        {avgRate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatNumber(avgRate, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="text-right px-3 py-2 tabular-nums">
-                        {totalQty.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        {formatNumber(totalQty, { maximumFractionDigits: 2 })}
                       </td>
                       <td />
                       <td className="text-right px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>

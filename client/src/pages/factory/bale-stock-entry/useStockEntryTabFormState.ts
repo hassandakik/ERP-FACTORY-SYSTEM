@@ -13,6 +13,7 @@ import type { FactoryBaleProduct, FactoryCategory, Location } from "@shared/sche
 import type { WorkerCategoryRow, WorkerOption } from "./types";
 import { eligibleProductionPositions, type StockEntryProductionPosition } from "./StockEntryProductionPositions";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export interface CartItem {
   productId: number;
   product: FactoryBaleProduct;
@@ -40,7 +41,7 @@ export function useStockEntryTabFormState() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-  const [entryDate, setEntryDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [entryDate, setEntryDate] = useState<string>(toIsoLocalDate(new Date()));
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("none");
   const [selectedLogoId, setSelectedLogoId] = useState<number | null>(null);
   const [productionPositionByProduct, setProductionPositionByProduct] = useState<Record<number, number | null>>({});

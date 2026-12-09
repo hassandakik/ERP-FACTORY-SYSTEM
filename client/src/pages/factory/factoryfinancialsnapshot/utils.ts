@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Pure helpers and lookup tables for the FactoryFinancialSnapshot page.
  *
@@ -13,4 +14,4 @@ export const usd = (n: number) =>
   }).format(n);
 
 export const kg = (n: number) =>
-  new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n) + " kg";
+  formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " kg";

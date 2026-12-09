@@ -10,6 +10,7 @@ import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface ClosingSummary {
   expectedBales: number | null;
@@ -103,7 +104,7 @@ export interface Props {
 export function fmt(n: number | null | undefined, precision = 0) {
   return n === null || n === undefined
     ? "—"
-    : Number(n).toLocaleString(undefined, { maximumFractionDigits: precision });
+    : formatNumber(Number(n), { maximumFractionDigits: precision });
 }
 
 export function errorMessage(error: unknown) {

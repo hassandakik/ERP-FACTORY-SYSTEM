@@ -1,5 +1,6 @@
 import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
 import { useFactorySuppliersMutations } from "./useFactorySuppliersMutations";
+import { formatNumber } from "@/lib/format/numbers";
 export type { FxSourceType, SupplierFilter, SupplierFormData } from "./useFactorySuppliersModelTypes";
 
 export function useFactorySuppliersModel() {
@@ -286,10 +287,10 @@ function useFactorySuppliersModelPart3({
       return next;
     });
   const formatNum = (value: string) =>
-    parseFloat(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    formatNumber(parseFloat(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const formatDate = (date: string) => formatDisplayDate(date);
   const formatKg = (value: string) =>
-    `${parseFloat(value).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`;
+    `${formatNumber(parseFloat(value), { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`;
   const statusDisplayLabel = (status: string) =>
     status === "OTW" ? "On the Way" : status.charAt(0) + status.slice(1).toLowerCase();
   return { formatDate, formatKg, formatNum, statusDisplayLabel, toggleStmtSection };

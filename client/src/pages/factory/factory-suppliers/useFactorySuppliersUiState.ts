@@ -23,13 +23,14 @@ import {
   type SupplierFormData,
 } from "./useFactorySuppliersModelTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactorySuppliersUiState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = toIsoLocalDate(new Date());
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateSupplier = recordChanges.canCreate("POST", "/api/factory/suppliers");
   const canRecordSupplierPayment = recordChanges.canCreate("POST", "/api/factory/supplier-payments");

@@ -1,4 +1,5 @@
 import type { Account } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * Balance arithmetic for the Analytics account tables.
@@ -204,9 +205,9 @@ export function formatSmartCurrency(value: number): string {
   const absValue = Math.abs(value);
   const isWholeNumber = absValue % 1 === 0;
   if (isWholeNumber) {
-    return "$" + absValue.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    return "$" + formatNumber(absValue, { maximumFractionDigits: 0 });
   }
-  return "$" + absValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "$" + formatNumber(absValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** Preserve the sign of a credit/negative balance in cash analytics. */

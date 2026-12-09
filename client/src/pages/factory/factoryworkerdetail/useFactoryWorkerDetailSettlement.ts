@@ -5,6 +5,7 @@ import { fmt } from "./utils";
 import { errorMessage } from "./useFactoryWorkerDetailModelTypes";
 import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryWorkerDetailSettlement({
   endCashAccountId,
   endEnd,
@@ -75,7 +76,7 @@ export function useFactoryWorkerDetailSettlement({
     setEndStep(1);
     setEndResult(null);
     setEndCashAccountId("");
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = toIsoLocalDate(new Date());
     const firstOfMonth = today.slice(0, 7) + "-01";
     setEndStart(worker.contractStartDate || worker.dateJoined || firstOfMonth);
     setEndEnd(today);
@@ -155,7 +156,7 @@ export function useFactoryWorkerDetailSettlement({
     }
     setEndSubmitting(true);
     try {
-      const today = new Date().toLocaleDateString("en-CA");
+      const today = toIsoLocalDate(new Date());
       const res = await factoryApiRequest("POST", `/api/factory/workers/${workerId}/settle-and-end`, {
         companyId: worker.companyId,
         endDate: endEnd || today,

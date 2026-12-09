@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { readCostCenterApi } from "@/api/costCentersApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/format/numbers";
 
 type CostCenterMode = "erp" | "factory" | "properties";
 type BudgetSummary = {
@@ -44,7 +45,7 @@ type BudgetSummary = {
 };
 
 const displayMoney = (value: string) =>
-  Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (

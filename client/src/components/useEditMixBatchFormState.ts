@@ -13,6 +13,7 @@ import {
   type SupplierRawStock,
 } from "./editMixBatchSources";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -65,7 +66,7 @@ export function useEditMixBatchFormState(
 
     setBatchName(batch.name || "");
     setNotes(batch.notes || "");
-    setBatchDate(batch.batchDate || new Date().toLocaleDateString("en-CA"));
+    setBatchDate(batch.batchDate || toIsoLocalDate(new Date()));
 
     // Aggregate supplier sources by supplierId
     const supplierMap = new Map<

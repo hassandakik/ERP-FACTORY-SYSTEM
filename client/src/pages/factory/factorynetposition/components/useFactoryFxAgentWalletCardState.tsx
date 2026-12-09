@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatNumber } from "@/lib/format/numbers";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -34,7 +35,7 @@ type WalletResponse = {
 type WalletWrite = { path: string; body: Record<string, unknown> };
 
 export const fmt = (v: string | number) =>
-  Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function useFactoryFxAgentWalletCardState({
   asOf,

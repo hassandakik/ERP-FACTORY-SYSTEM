@@ -14,6 +14,7 @@ import type { InlineOrderActions } from "@/components/accounts/InlineOrderButton
 import { differenceNetProfitSection } from "./netprofitdetails/differenceNetProfitSection";
 import { todayStr, type NetProfitData } from "./NetProfitDetailsTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useNetProfitDetailsState(
   companyId: number | undefined,
   includeReconciliation: boolean,
@@ -90,13 +91,13 @@ export function useNetProfitDetailsState(
 
   const sendWhatsApp = useMutation({
     mutationFn: () => {
-      const today = new Date().toLocaleDateString("en-CA");
+      const today = toIsoLocalDate(new Date());
       const start =
         fromDate ||
         (() => {
           const d = new Date();
           d.setFullYear(d.getFullYear() - 1);
-          return d.toLocaleDateString("en-CA");
+          return toIsoLocalDate(d);
         })();
       const end = toDate || today;
       return apiRequest("POST", "/api/whatsapp/send-net-position", { startDate: start, endDate: end });

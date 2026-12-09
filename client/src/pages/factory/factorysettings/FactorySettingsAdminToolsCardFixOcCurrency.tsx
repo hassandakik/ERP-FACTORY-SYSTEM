@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertTriangle, CheckCircle, DollarSign, Loader2, Search } from "lucide-react";
 import { useFactorySettingsAdminToolsState } from "./useFactorySettingsAdminToolsState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactorySettingsAdminToolsCardFixOcCurrency({
   ocFixMutation,
@@ -93,10 +94,7 @@ export function FactorySettingsAdminToolsCardFixOcCurrency({
                         )}
                         <TableCell className="text-muted-foreground">{charge.description}</TableCell>
                         <TableCell className="text-right font-mono">
-                          {parseFloat(charge.amount).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {formatNumber(parseFloat(charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell className="text-center">
                           <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">

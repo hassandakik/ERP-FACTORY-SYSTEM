@@ -21,6 +21,7 @@ import {
   stockMovementDrillKinds,
   stockMovementDrillValues,
 } from "@shared/stockMovementDrillHeaders";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface StockMovementDialogProps {
   stockMovementOpen: boolean;
@@ -83,7 +84,7 @@ export function useStockMovementDialogState({
     return n === 0 ? (
       <span className="text-muted-foreground/35">—</span>
     ) : (
-      <>{n.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec })}</>
+      <>{formatNumber(n, { minimumFractionDigits: dec, maximumFractionDigits: dec })}</>
     );
   };
 

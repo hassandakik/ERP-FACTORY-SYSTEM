@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
+import { formatNumber } from "@/lib/format/numbers";
 
 export type CombinedAccount = {
   type: "ledger" | "bank" | "supplier" | "employee" | "fixedAsset" | "customer" | "factorySupplier";
@@ -256,10 +257,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
                 {account.balance !== undefined && (
                   <span className="text-sm text-muted-foreground font-mono">
                     $
-                    {parseFloat(account.balance || "0").toLocaleString(undefined, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(parseFloat(account.balance || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   </span>
                 )}
               </button>

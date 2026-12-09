@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Pencil } from "lucide-react";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
+import { formatNumber } from "@/lib/format/numbers";
 
 /** The lines card; Escape cancels an open price edit (the shared handler would blur the input, which saves it). */
 function PriceEditCard({ m, children }: { m: FactoryInvoiceDetailPageModel; children: ReactNode }) {
@@ -82,16 +83,10 @@ export function FactoryInvoiceLinesTable({
                   {line.qty}
                 </TableCell>
                 <TableCell className="text-right font-mono" data-testid={`text-weight-per-bale-${idx}`}>
-                  {Number(line.weightPerBale || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(Number(line.weightPerBale || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell className="text-right font-mono" data-testid={`text-total-weight-${idx}`}>
-                  {Number(line.totalWeight || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(Number(line.totalWeight || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </TableCell>
                 {m.isAdmin &&
                   (() => {
@@ -133,19 +128,13 @@ export function FactoryInvoiceLinesTable({
                               title={m.recordChanges.reason ?? "Click to edit price"}
                             >
                               <span>
-                                {displayRate.toLocaleString(undefined, {
-                                  minimumFractionDigits: 0,
-                                  maximumFractionDigits: 4,
-                                })}
+                                {formatNumber(displayRate, { minimumFractionDigits: 0, maximumFractionDigits: 4 })}
                               </span>
                               <Pencil className="h-3 w-3 text-muted-foreground invisible group-hover:visible touch:visible" />
                             </button>
                           )
                         ) : (
-                          displayRate.toLocaleString(undefined, {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 4,
-                          })
+                          formatNumber(displayRate, { minimumFractionDigits: 0, maximumFractionDigits: 4 })
                         )}
                       </TableCell>
                     );
@@ -155,10 +144,7 @@ export function FactoryInvoiceLinesTable({
                     className={`text-right font-mono font-semibold${m.hideExportSelling ? " print:hidden" : ""}`}
                     data-testid={`text-total-price-${idx}`}
                   >
-                    {Number(line.totalPrice || 0).toLocaleString(undefined, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(Number(line.totalPrice || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   </TableCell>
                 )}
               </TableRow>

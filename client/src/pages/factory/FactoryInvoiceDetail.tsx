@@ -13,6 +13,7 @@ import { useFactoryInvoiceDetailPageModel, deriveFactoryInvoiceView } from "./Fa
 import { FactoryInvoiceChargesCard } from "./FactoryInvoiceChargesCard";
 import { FactoryInvoiceLinesTable } from "./FactoryInvoiceLinesTable";
 import { FactoryInvoiceDetailHeader } from "./FactoryInvoiceDetailHeader";
+import { formatNumber } from "@/lib/format/numbers";
 
 export default function FactoryInvoiceDetail() {
   const m = useFactoryInvoiceDetailPageModel();
@@ -145,7 +146,7 @@ export default function FactoryInvoiceDetail() {
           <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
             <span>Total Weight</span>
             <span className="font-mono" data-testid="text-total-weight-kg">
-              {v.totalWeightKg.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} kg
+              {formatNumber(v.totalWeightKg, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} kg
             </span>
           </div>
         </div>

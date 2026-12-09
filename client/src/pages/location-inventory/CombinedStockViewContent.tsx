@@ -4,6 +4,7 @@ import type { CombinedInventoryField } from "./combinedInventoryColumnFilters";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockGroupRow, CombinedStockItemRow } from "./CombinedStockViewRows";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CombinedStockViewContent({
   allStockGroupFilter,
@@ -97,7 +98,7 @@ export function CombinedStockViewContent({
               <td key={loc.name} className="px-4 py-2.5 text-right font-mono whitespace-nowrap text-muted-foreground">
                 {locTotal !== 0 ? (
                   <span className={locTotal < 0 ? "text-red-600 dark:text-red-400" : undefined}>
-                    {locTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    {formatNumber(locTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   </span>
                 ) : (
                   <span className="opacity-30">—</span>

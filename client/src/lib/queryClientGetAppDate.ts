@@ -9,6 +9,7 @@ import {
   captureCompanyMutationSnapshot,
 } from "./companyCacheScope";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 /* ── Timezone-aware date utility ───────────────────────────────────────────── */
 // Stores the configured timezone for the current company.
 // Defaults to the browser's local timezone so behaviour is unchanged until a
@@ -129,7 +130,7 @@ export function getAppDate(): string {
       // Invalid timezone string — fall through to browser local
     }
   }
-  return new Date().toLocaleDateString("en-CA");
+  return toIsoLocalDate(new Date());
 }
 
 export function isNetworkError(error: unknown): boolean {

@@ -7,13 +7,14 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getAiResult, type SalesItem, type ItemRow, type ViewFilter } from "./salesReportComparisonModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useSalesReportComparisonModel() {
   const [, navigate] = useLocation();
   const { formatAmount } = useCurrencyContext();
   const { companies: allCompanies } = useCompany();
 
-  const today = new Date().toLocaleDateString("en-CA");
-  const firstOfYear = new Date(new Date().getFullYear(), 0, 1).toLocaleDateString("en-CA");
+  const today = toIsoLocalDate(new Date());
+  const firstOfYear = toIsoLocalDate(new Date(new Date().getFullYear(), 0, 1));
 
   const [startDate, setStartDate] = useState(firstOfYear);
   const [endDate, setEndDate] = useState(today);

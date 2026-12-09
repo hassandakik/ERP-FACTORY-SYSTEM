@@ -13,6 +13,7 @@ import { MutationResultPanel } from "./postoffloaddialog/components/MutationResu
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSectionContent } from "./PostOffloadDialogDialogSectionContent";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function PostOffloadDialogDialogSection({
   activeCharges,
   chargeHistory,
@@ -144,7 +145,7 @@ export function PostOffloadDialogDialogSection({
                                   onClick={() => {
                                     setUndoCharge(charge);
                                     setUndoLegacyRate("");
-                                    setUndoDate(new Date().toLocaleDateString("en-CA"));
+                                    setUndoDate(toIsoLocalDate(new Date()));
                                   }}
                                   title="Undo charge"
                                 >
@@ -200,7 +201,7 @@ export function PostOffloadDialogDialogSection({
                   () =>
                     postOffloadMutation.mutate({
                       containerId: container.id,
-                      txDate: txDate || new Date().toLocaleDateString("en-CA"),
+                      txDate: txDate || toIsoLocalDate(new Date()),
                       charges: valid.map((c) => ({
                         description: c.description || "Post-offload charge",
                         amount: c.amount,

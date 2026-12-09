@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { POImportSuccessSummary } from "./POImportSuccessSummary";
 import { POImportDraftFields } from "./POImportDraftFields";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function POImportDraftCard({
   draft,
@@ -51,7 +52,7 @@ export function POImportDraftCard({
   const [currency, setCurrency] = useState(draft.currency);
   const [currencyConfirmed, setCurrencyConfirmed] = useState(false);
   const fmt = (n: number | string) =>
-    parseFloat(String(n)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    formatNumber(parseFloat(String(n)), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const [supplierId, setSupplierId] = useState<number | null>(draft.supplierId);
   const [poNumber, setPoNumber] = useState(draft.poNumber);

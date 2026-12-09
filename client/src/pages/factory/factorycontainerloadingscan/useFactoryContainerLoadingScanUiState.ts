@@ -16,6 +16,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import type { Customer, Location, OrderDetail, Proforma } from "./types";
 import { useScanFlashReset } from "./scanFeedback";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryContainerLoadingScanUiState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -36,7 +37,7 @@ export function useFactoryContainerLoadingScanUiState() {
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
-  const [orderDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [orderDate] = useState(() => toIsoLocalDate(new Date()));
   const [orderId, setOrderId] = useState<number | null>(null);
   const [isResuming, setIsResuming] = useState(false);
   const [loadingNote, setLoadingNote] = useState<string>("");
@@ -49,7 +50,7 @@ export function useFactoryContainerLoadingScanUiState() {
   const [pendingBypassOverloadRef, setPendingBypassOverloadRef] = useState<string | null>(null);
   const [ignoreProforma, setIgnoreProforma] = useState(false);
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
-  const [finalizeDate, setFinalizeDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [finalizeDate, setFinalizeDate] = useState(toIsoLocalDate(new Date()));
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"detailed" | "condensed">("detailed");
   const [lastScannedRef, setLastScannedRef] = useState<{

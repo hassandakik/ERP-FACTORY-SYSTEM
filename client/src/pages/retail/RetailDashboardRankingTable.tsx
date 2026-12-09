@@ -1,6 +1,7 @@
 // Extracted from ./RetailDashboard.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface DashboardRow {
   product_id?: number;
@@ -72,10 +73,10 @@ export async function getJson<T>(url: string): Promise<T> {
 }
 
 export const money = (value: number | undefined) =>
-  new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0));
+  formatNumber(Number(value ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const quantity = (value: number | undefined) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value ?? 0));
+  formatNumber(Number(value ?? 0), { maximumFractionDigits: 2 });
 
 export function isoDateInput(date: Date) {
   const year = date.getFullYear();

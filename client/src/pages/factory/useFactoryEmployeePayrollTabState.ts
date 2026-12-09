@@ -7,6 +7,8 @@ import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatNumber } from "@/lib/format/numbers";
 interface Employee {
   id: number;
   code: string;
@@ -37,10 +39,10 @@ interface PayrollPreview {
 
 export function fmt(val: string | number | null | undefined) {
   const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => toIsoLocalDate(new Date());
 
 const currentMonthStart = () => {
   const d = new Date();

@@ -3,6 +3,7 @@ import type { Employee } from "@shared/schema";
 import { getThisMonthRange, type SalaryAdvance } from "./payrollSchemas";
 import type { BaleBonusRow, EmployeeDeleteConflict, EmployeeGroup, SalesPreview, WorkerGroup } from "./payrollTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePayrollState() {
   // Shared state for dialogs
   const [empSearch, setEmpSearch] = useState("");
@@ -17,7 +18,7 @@ export function usePayrollState() {
   const [bonusSalesPreview, setBonusSalesPreview] = useState<SalesPreview | null>(null);
   const [bonusSalesLoading, setBonusSalesLoading] = useState(false);
   const [bonusSalesCustomPct, setBonusSalesCustomPct] = useState<string>("");
-  const [bonusDate, setBonusDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [bonusDate, setBonusDate] = useState<string>(toIsoLocalDate(new Date()));
   const [bonusNotes, setBonusNotes] = useState<string>("");
   const [balesRows, setBalesRows] = useState<BaleBonusRow[]>([
     { locationId: "", sourceCompanyId: "", qty: "", rate: "", preview: null, loading: false },
@@ -50,11 +51,11 @@ export function usePayrollState() {
   const [workerDeductionTarget, setWorkerDeductionTarget] = useState<Employee | null>(null);
   const [workerDeductionAmount, setWorkerDeductionAmount] = useState("");
   const [workerDeductionReason, setWorkerDeductionReason] = useState("");
-  const [workerDeductionDate, setWorkerDeductionDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [workerDeductionDate, setWorkerDeductionDate] = useState(toIsoLocalDate(new Date()));
   const [bulkDepositSelections, setBulkDepositSelections] = useState<Record<number, boolean>>({});
   const [bulkDepositAmounts, setBulkDepositAmounts] = useState<Record<number, string>>({});
   const [bulkDepositDialogOpen, setBulkDepositDialogOpen] = useState(false);
-  const [bulkDepositDate, setBulkDepositDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bulkDepositDate, setBulkDepositDate] = useState(toIsoLocalDate(new Date()));
   const [bulkDepositNotes, setBulkDepositNotes] = useState("");
   const [editBaleRates, setEditBaleRates] = useState<{ locationId: string; rate: string; sourceCompanyId: string }[]>(
     []
@@ -68,7 +69,7 @@ export function usePayrollState() {
   const [bulkBonusAutoLoading, setBulkBonusAutoLoading] = useState(false);
   const [bulkBonusAutoPctLocationId, setBulkBonusAutoPctLocationId] = useState<string>("");
   const [bulkBonusDialogOpen, setBulkBonusDialogOpen] = useState(false);
-  const [bulkBonusDate, setBulkBonusDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bulkBonusDate, setBulkBonusDate] = useState(toIsoLocalDate(new Date()));
   const [bulkBonusNotes, setBulkBonusNotes] = useState("");
   const [bulkBonusAmounts, setBulkBonusAmounts] = useState<Record<number, string>>({});
   const [bulkBonusBreakdowns, setBulkBonusBreakdowns] = useState<Record<number, string[]>>({});
@@ -77,7 +78,7 @@ export function usePayrollState() {
     Record<number, { amount: number; description: string; employeeName: string }>
   >({});
   const [bulkWithdrawalDialogOpen, setBulkWithdrawalDialogOpen] = useState(false);
-  const [bulkWithdrawalDate, setBulkWithdrawalDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bulkWithdrawalDate, setBulkWithdrawalDate] = useState(toIsoLocalDate(new Date()));
   const [bulkWithdrawalNotes, setBulkWithdrawalNotes] = useState("");
   const [bulkWithdrawalAmounts, setBulkWithdrawalAmounts] = useState<Record<number, string>>({});
   const [bulkWithdrawalAccountType, setBulkWithdrawalAccountType] = useState<"bank" | "cash">("cash");

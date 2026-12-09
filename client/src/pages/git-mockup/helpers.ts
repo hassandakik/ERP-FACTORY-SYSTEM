@@ -1,4 +1,5 @@
 import type { ApiAllocatedRow, ApiAllocStatus, EnrichedContainerApi } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * GET /api/git/containers paginates at 50 rows per page by default. The GIT
@@ -17,7 +18,7 @@ export function gitContainersUrl(
 }
 
 export function fmt(n: number, decimals = 0) {
-  return n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function fmtD(d: string | null) {

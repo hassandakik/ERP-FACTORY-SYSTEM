@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface AgentStatementExcelContext {
   account: Account;
@@ -103,7 +104,7 @@ function agentFxNote(
   }
   const { selectedCurrency, baseCurrency, displayCurrency, exchangeRate, isMultiCurrency } = state;
   return isMultiCurrency && displayCurrency && exchangeRate
-    ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${displayCurrency}`
+    ? `Displayed in ${selectedCurrency}; 1 ${baseCurrency} = ${formatNumber(exchangeRate, { maximumFractionDigits: 6 })} ${displayCurrency}`
     : null;
 }
 

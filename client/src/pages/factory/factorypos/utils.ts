@@ -5,6 +5,7 @@
  */
 
 import type { CartRow } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function emptyRow(id?: string): CartRow {
   return {
@@ -22,7 +23,7 @@ export function emptyRow(id?: string): CartRow {
 export function formatNum(v: string | number) {
   const n = parseFloat(String(v));
   if (isNaN(n)) return "0.00";
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export const COLUMNS = [

@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import type { Company, LedgerAccount } from "@shared/schema";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface AccountPreviewItem {
   account: LedgerAccount;
@@ -62,7 +63,7 @@ export interface ExecuteResult {
 }
 
 export function fmt(n: number) {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function fmtSigned(n: number) {

@@ -15,6 +15,7 @@ import { LoadingAgentCell } from "./LoadingAgentCell";
 import { fmtKg, type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { InvoiceOrderRowTableCell } from "./InvoiceOrderRowTableCell";
+import { formatNumber } from "@/lib/format/numbers";
 export {
   fmtKg,
   type EditableShippingField,
@@ -173,20 +174,14 @@ export function InvoiceOrderRow({
               {parseFloat(order.freightAmount || "0") > 0 && (
                 <span className="text-blue-600 dark:text-blue-400">
                   $
-                  {parseFloat(order.freightAmount).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(parseFloat(order.freightAmount), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   <span className="text-muted-foreground/60 text-xs ml-1">freight</span>
                 </span>
               )}
               {parseFloat(order.otherChargesTotal || "0") > 0 && (
                 <span className="text-purple-600 dark:text-purple-400">
                   $
-                  {parseFloat(order.otherChargesTotal).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(parseFloat(order.otherChargesTotal), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   <span className="text-muted-foreground/60 text-xs ml-1">other</span>
                 </span>
               )}
@@ -197,10 +192,7 @@ export function InvoiceOrderRow({
       {isColumnVisible("total") && (
         <TableCell className="text-right font-mono font-semibold" data-testid={`text-grand-total-${order.id}`}>
           $
-          {parseFloat(order.grandTotal || "0").toLocaleString(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-          })}
+          {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </TableCell>
       )}
       <InvoiceOrderRowTableCell

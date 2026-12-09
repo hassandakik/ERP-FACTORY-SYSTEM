@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
+import { formatNumber } from "@/lib/format/numbers";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
@@ -73,10 +74,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
                   <span className="text-muted-foreground">Current total</span>
                   <span className="font-mono">
                     $
-                    {parseFloat(returnToStockOrderInfo.grandTotal || "0").toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(parseFloat(returnToStockOrderInfo.grandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between">

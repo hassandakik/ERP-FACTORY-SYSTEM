@@ -10,6 +10,7 @@ import { FileText, X } from "lucide-react";
 import { OptionalVoucherDetailsDialog } from "./optional-vouchers/OptionalVoucherDetailsDialog";
 import { useOptionalVouchersState } from "./useOptionalVouchersState";
 import { OptionalVouchersContent } from "./OptionalVouchersContent";
+import { formatNumber } from "@/lib/format/numbers";
 
 export default function OptionalVouchers() {
   const {
@@ -125,7 +126,7 @@ export default function OptionalVouchers() {
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
             <span className="text-muted-foreground">Grand Total</span>
             <span className="font-semibold" data-testid="text-optional-grand-total">
-              {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+              {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>

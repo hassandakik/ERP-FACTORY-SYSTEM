@@ -4,6 +4,7 @@ import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveConta
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import type { StatementDisplayRow } from "./factorySupplierTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
 interface VoucherPayment {
@@ -147,7 +148,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   const yesterday = (() => {
     const date = new Date(model.today);
     date.setDate(date.getDate() - 1);
-    return date.toLocaleDateString("en-CA");
+    return toIsoLocalDate(date);
   })();
   const filteredRows = allRows
     .filter((row) => {

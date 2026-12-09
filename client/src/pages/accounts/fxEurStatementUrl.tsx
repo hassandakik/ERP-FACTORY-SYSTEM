@@ -27,12 +27,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { EurStatement } from "./fxEurStatementUrlTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const eur = (amount: string) =>
-  Number(amount).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  });
+  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 
 export function fxEurStatementUrl(walletId: number, period: PeriodFilterValue, extension = "", showDeleted = false) {
   const params = new URLSearchParams();

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useExportAccountsSectionState } from "./useExportAccountsSectionState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function ExportAccountsSection() {
   const {
@@ -87,7 +88,7 @@ export function ExportAccountsSection() {
                       {acc.balance !== undefined && (
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {acc.balanceSide}{" "}
-                          {Math.abs(Number(acc.balance ?? 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          {formatNumber(Math.abs(Number(acc.balance ?? 0)), { maximumFractionDigits: 2 })}
                         </span>
                       )}
                     </label>

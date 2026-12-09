@@ -6,9 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
+import { formatNumber } from "@/lib/format/numbers";
 
 const fmt = (value: string | number) =>
-  Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(value || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function FactoryFinalizedSaleReturns() {
   const {

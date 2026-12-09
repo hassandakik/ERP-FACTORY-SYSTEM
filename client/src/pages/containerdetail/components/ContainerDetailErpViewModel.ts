@@ -1,6 +1,7 @@
 // Extracted from ./ContainerDetailErpView.tsx: state, queries and handlers for ContainerDetailErpView.
 import type { Model } from "./ContainerDetailErpView";
 import { compareItemNamesAZ, poLineDisplayName } from "@/lib/itemNameSort";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useContainerDetailErpViewModel({ model }: { model: { model: Model }["model"] }) {
   // prettier-ignore
@@ -103,7 +104,7 @@ export function deriveContainerErpView({
   const fmtQty = (q: string | number | null | undefined) => {
     const n = parseFloat(String(q ?? "0"));
     if (isNaN(n)) return "0";
-    return n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+    return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
   };
 
   return {

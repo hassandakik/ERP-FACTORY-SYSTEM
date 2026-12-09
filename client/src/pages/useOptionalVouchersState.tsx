@@ -15,6 +15,7 @@ import { Check, Eye, Pencil, Trash2 } from "lucide-react";
 import type { Voucher } from "./daybook/types";
 
 import { resolveVoucherEditDestination } from "./daybook/voucherEditRoute";
+import { formatNumber } from "@/lib/format/numbers";
 export function useOptionalVouchersState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -234,10 +235,7 @@ export function OptionalVouchersTableBodySection({
           </TableCell>
           <TableCell className="px-4 py-3 text-muted-foreground text-sm">{v.description || "—"}</TableCell>
           <TableCell className="px-4 py-3 text-right tabular-nums font-medium">
-            {parseFloat(v.totalAmount || "0").toLocaleString(undefined, {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 2,
-            })}
+            {formatNumber(parseFloat(v.totalAmount || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>
           <TableCell className="px-4 py-3">
             <div className="flex items-center justify-end gap-1">

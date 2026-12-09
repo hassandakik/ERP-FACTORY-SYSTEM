@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StockTransferDraft } from "./chatWidgetTypes";
 import { cn } from "@/lib/utils";
 import { formatOtwLine } from "./TransferContainerCardsParts";
+import { formatNumber } from "@/lib/format/numbers";
 export { VerifyContainerCard, DataQueryResultCard } from "./TransferContainerCardsParts";
 
 // ── Stock Transfer Confirmation Card ───────────────────────────────
@@ -193,7 +194,7 @@ export function StockTransferConfirmCard({
                       className={`text-right text-[11px] ${insufficient ? "text-destructive font-semibold" : "text-muted-foreground"}`}
                     >
                       {item.currentStock !== undefined
-                        ? item.currentStock.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                        ? formatNumber(item.currentStock, { maximumFractionDigits: 2 })
                         : "—"}
                     </span>
                     {isAnalysis && (

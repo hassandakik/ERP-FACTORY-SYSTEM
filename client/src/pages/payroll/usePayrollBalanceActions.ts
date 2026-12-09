@@ -6,6 +6,7 @@ import { getThisMonthRange } from "./payrollSchemas";
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
 import { usePayrollDepositWithdrawal } from "./usePayrollDepositWithdrawal";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePayrollBalanceActions({
   assertCanChangeRecords,
   balesEnd,
@@ -122,7 +123,7 @@ export function usePayrollBalanceActions({
       },
     ]);
     setBalesPeriod("thisMonth");
-    setBonusDate(new Date().toLocaleDateString("en-CA"));
+    setBonusDate(toIsoLocalDate(new Date()));
     setBonusNotes("");
     setBonusDialogOpen(true);
   };

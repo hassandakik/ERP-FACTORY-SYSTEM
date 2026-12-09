@@ -12,6 +12,7 @@ import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { AttendanceEntry, CashAccount, PayrollGroup, PayrollRecord, PreviewWorkerRow } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryPayrollState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -23,11 +24,11 @@ export function useFactoryPayrollState() {
   const [payOpen, setPayOpen] = useState(false);
   const [payTargetId, setPayTargetId] = useState<number | null>(null);
   const [payCashAccountId, setPayCashAccountId] = useState("");
-  const [payPaymentDate, setPayPaymentDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [payPaymentDate, setPayPaymentDate] = useState(toIsoLocalDate(new Date()));
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkPayOpen, setBulkPayOpen] = useState(false);
   const [bulkCashAccountId, setBulkCashAccountId] = useState("");
-  const [bulkPaymentDate, setBulkPaymentDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bulkPaymentDate, setBulkPaymentDate] = useState(toIsoLocalDate(new Date()));
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [undoTargetId, setUndoTargetId] = useState<number | null>(null);
   const [deleteBatchGroup, setDeleteBatchGroup] = useState<PayrollGroup | null>(null);

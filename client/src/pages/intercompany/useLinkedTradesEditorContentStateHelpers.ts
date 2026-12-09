@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 // Extracted from ./useLinkedTradesEditorContentState.ts
 
 export const BASE = "/api/intercompany-container-trading";
@@ -60,7 +61,7 @@ export interface InvoiceDetail {
 export type EditableLine = Pick<TradeLine, "lineLinkId" | "quantity" | "rate" | "itemName">;
 
 export function today() {
-  return new Date().toLocaleDateString("en-CA");
+  return toIsoLocalDate(new Date());
 }
 
 export function key() {

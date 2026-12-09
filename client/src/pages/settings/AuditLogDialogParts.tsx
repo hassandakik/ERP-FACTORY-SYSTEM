@@ -1,9 +1,10 @@
 // Extracted from ./AuditLogDialog.tsx
 import { type AuditEntry, type AuditItem, type AuditJson } from "./AuditLogDialogRevisionItemsTable";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function fmtEntryAmount(v: unknown): string {
   const n = parseFloat(String(v ?? 0));
-  return isNaN(n) ? "—" : n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isNaN(n) ? "—" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function asAuditItems(value: unknown): AuditItem[] {

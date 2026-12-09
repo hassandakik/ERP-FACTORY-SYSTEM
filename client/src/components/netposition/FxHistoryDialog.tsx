@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
+import { formatNumber } from "@/lib/format/numbers";
 export type { FxHistoryBreakdown } from "./fxReportAccounts";
 
 interface FxActivityEntry {
@@ -49,7 +50,7 @@ const usd = (value: number) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 2,
 }).format(value);
 const num = (value: string | null) => value !== null && Number.isFinite(Number(value))
-  ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 }).format(Number(value)) : "—";
+  ? formatNumber(Number(value), { maximumFractionDigits: 8 }) : "—";
 const color = (value: number) => value > 0 ? "text-green-600 dark:text-green-400"
   : value < 0 ? "text-red-600 dark:text-red-400" : "text-foreground";
 const eventLabels: Record<FxActivityEntry["kind"], string> = {

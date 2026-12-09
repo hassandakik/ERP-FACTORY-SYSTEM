@@ -9,6 +9,7 @@ import { EtaCell } from "./factoryotwtrackingtab/components/EtaCell";
 import { NotesCell } from "./factoryotwtrackingtab/components/NotesCell";
 import type { OtwTrackingTabProps } from "./factoryotwtrackingtab/types";
 import type { FactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactoryOtwTrackingTable({
   m,
@@ -135,7 +136,7 @@ export function FactoryOtwTrackingTable({
                     <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
                   )}
                   <TableCell className="py-3 text-right tabular-nums text-foreground/80">
-                    {c.totalKg ? Number(c.totalKg).toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—"}
+                    {c.totalKg ? formatNumber(Number(c.totalKg), { maximumFractionDigits: 0 }) : "—"}
                   </TableCell>
                   <TableCell className="py-3">
                     {delayDays > 0 ? (

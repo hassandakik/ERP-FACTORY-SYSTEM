@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSection } from "./FactoryInvoiceCreateSection";
 import { FactoryInvoiceCreateContent } from "./FactoryInvoiceCreateContent";
+import { formatNumber } from "@/lib/format/numbers";
 
 export default function FactoryInvoiceCreate() {
   const {
@@ -139,7 +140,7 @@ export default function FactoryInvoiceCreate() {
           >
             <PackageCheck className="mr-2 h-5 w-5" />
             Finalize Invoice ·{" "}
-            {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </Button>
         </FactoryMobileActionBar>
       )}
@@ -162,7 +163,7 @@ export default function FactoryInvoiceCreate() {
               <div className="flex justify-between font-bold border-t pt-2">
                 <span>Grand Total:</span>
                 <span className="font-mono">
-                  {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                  {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

@@ -3,6 +3,7 @@ import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconci
 import type { NotInLedgerSectionData } from "@/components/netposition/NotInLedgerCard";
 import type { AccountItem, BreakdownItem } from "./netprofitdetails/NetPositionSidePanel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export interface NetProfitData {
   totalIncome: number;
   totalExpenses: number;
@@ -38,5 +39,5 @@ export interface NetProfitData {
 }
 
 export function todayStr() {
-  return new Date().toLocaleDateString("en-CA");
+  return toIsoLocalDate(new Date());
 }

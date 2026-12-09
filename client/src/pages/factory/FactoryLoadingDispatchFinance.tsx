@@ -10,10 +10,11 @@ import {
   type Props,
 } from "./useFactoryLoadingDispatchFinanceState";
 import { FactoryLoadingDispatchFinanceDispatchTripChargeForm } from "./FactoryLoadingDispatchFinanceDispatchTripChargeForm";
+import { formatNumber } from "@/lib/format/numbers";
 const money = (value: string | undefined) => {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed)
-    ? parsed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : "—";
 };
 

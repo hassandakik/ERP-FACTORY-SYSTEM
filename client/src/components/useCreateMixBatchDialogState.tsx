@@ -21,6 +21,7 @@ import {
 } from "./CreateMixBatchDialogTypes";
 import { buildCreateMixBatchDialogSourceHandlers } from "./useCreateMixBatchDialogStateSourceHandlers";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: CreateMixBatchDialogProps) {
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
@@ -38,7 +39,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
   const [weightInput, setWeightInput] = useState<string>("");
   const [batchName, setBatchName] = useState("");
   const [notes, setNotes] = useState("");
-  const [batchDate, setBatchDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [batchDate, setBatchDate] = useState<string>(toIsoLocalDate(new Date()));
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
     queryKey: ["/api/factory/raw-stock"],
@@ -228,7 +229,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     setWeightInput("");
     setBatchName("");
     setNotes("");
-    setBatchDate(new Date().toLocaleDateString("en-CA"));
+    setBatchDate(toIsoLocalDate(new Date()));
     setAddSourceType("supplier");
   };
 

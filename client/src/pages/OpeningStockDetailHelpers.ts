@@ -1,3 +1,4 @@
+import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 // Extracted from ./OpeningStockDetail.tsx
 
 interface StockItemData {
@@ -65,10 +66,7 @@ export interface DebugData {
 }
 
 export function formatNumber(value: number, decimals: number = 2): string {
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  return formatNumberInLanguage(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function formatQty(value: number, uom: string = "BL"): string {

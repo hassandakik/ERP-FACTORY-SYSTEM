@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx to keep that module under the source-size cap.
 
 export type Section = "TRIPS" | "CHARGES" | "PO_FILES" | "HISTORY";
@@ -136,10 +137,7 @@ export interface Props {
 export const fmtAmount = (v: string | null | undefined): string =>
   v === null || v === undefined
     ? "—"
-    : Number(v).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
+    : formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fmtCount = (v: number) => v.toLocaleString();
 

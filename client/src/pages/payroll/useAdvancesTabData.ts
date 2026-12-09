@@ -23,6 +23,7 @@ import {
 } from "./payrollSchemas";
 import type { WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAdvancesTabData() {
   const appMode = useAppMode();
   const { user } = useAuthenticatedUser();
@@ -118,7 +119,7 @@ export function useAdvancesTabData() {
       workerId: "",
       amount: "",
       reason: "",
-      deductionDate: new Date().toLocaleDateString("en-CA"),
+      deductionDate: toIsoLocalDate(new Date()),
     },
   });
 

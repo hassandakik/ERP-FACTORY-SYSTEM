@@ -1,3 +1,5 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./FactoryEmployeeWithdrawalsTab.tsx
 
 export interface Employee {
@@ -16,7 +18,7 @@ export interface CashAccount {
 
 export function fmt(v: string | number | null | undefined) {
   const n = parseFloat(String(v || 0));
-  return isNaN(n) ? "0.00" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export const today = () => new Date().toLocaleDateString("en-CA");
+export const today = () => toIsoLocalDate(new Date());

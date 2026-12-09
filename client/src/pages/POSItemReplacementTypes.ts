@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./POSItemReplacement.tsx to keep that module under the source-size cap.
 
 export interface Location {
@@ -67,11 +68,11 @@ export function initialDateRange(): { from: string; to: string } {
 export function displayQty(value: string | number): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return "0";
-  return n.toLocaleString(undefined, { maximumFractionDigits: 3 });
+  return formatNumber(n, { maximumFractionDigits: 3 });
 }
 
 export function displayMoney(value: string | number): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return "0.00";
-  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

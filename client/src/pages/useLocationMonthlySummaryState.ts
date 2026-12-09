@@ -19,6 +19,7 @@ import {
   stockMovementMonthlyValues,
 } from "@shared/stockMovementMonthlyHeaders";
 import { useCompany } from "@/contexts/CompanyContext";
+import { formatNumber } from "@/lib/format/numbers";
 
 const useView = scopedHistoryViewState("location-monthly");
 
@@ -266,13 +267,13 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
   const fmtQty = (value: unknown) => {
     const n = toSafeNumber(value);
     if (n === 0) return "—";
-    return n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   };
 
   const fmtRate = (value: unknown) => {
     const n = toSafeNumber(value);
     if (n === 0) return "—";
-    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   const fmtVal = (value: unknown) => {

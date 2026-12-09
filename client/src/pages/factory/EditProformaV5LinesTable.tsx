@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { EditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 import { SrTh } from "./proformaA11y";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }) {
   return (
@@ -118,7 +119,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                 <td className="border-r px-2 py-2.5 text-center text-xs text-muted-foreground tabular-nums">
                   {totalKgRow != null ? (
                     <span className="text-foreground font-medium">
-                      {totalKgRow.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg
+                      {formatNumber(totalKgRow, { maximumFractionDigits: 1 })} kg
                     </span>
                   ) : (
                     <span className="text-muted-foreground/40">—</span>
@@ -228,7 +229,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
             <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {m.totalKg > 0 ? (
                 <span className="text-foreground">
-                  {m.totalKg.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg
+                  {formatNumber(m.totalKg, { maximumFractionDigits: 1 })} kg
                 </span>
               ) : (
                 <span className="text-muted-foreground/40">—</span>

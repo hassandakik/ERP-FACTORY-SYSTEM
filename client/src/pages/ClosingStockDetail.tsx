@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 
 interface StockItem {
   id: number;
@@ -33,10 +34,7 @@ interface ClosingStockDetailData {
 
 function formatNumber(value: number | null | undefined, decimals: number = 2): string {
   if (value == null || isNaN(value)) return "";
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  return formatNumberInLanguage(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function formatQty(value: number): string {

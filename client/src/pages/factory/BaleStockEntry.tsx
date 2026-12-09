@@ -27,9 +27,10 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export default function BaleStockEntry() {
   const { selectedCompany } = useCompany();
-  const todayStr = new Date().toLocaleDateString("en-CA");
+  const todayStr = toIsoLocalDate(new Date());
   const [summaryDate] = useState<string>(todayStr);
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof translateFactoryStaffTrackingText>[0]) =>

@@ -16,6 +16,7 @@ import { Info } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { SupplierFxConversionDialog, type SupplierPaymentFxDialogsProps } from "./SupplierFxConversionDialog";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function SupplierPaymentFxDialogs({
   paymentDialogSupplier,
@@ -149,10 +150,7 @@ export function SupplierPaymentFxDialogs({
                 {paymentForm.amount && paymentForm.fxRateToUsd && parseFloat(paymentForm.fxRateToUsd) > 0 && (
                   <p className="text-sm font-medium mt-1.5 text-primary">
                     = $
-                    {(parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd)).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}{" "}
+                    {formatNumber((parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd)), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
                     USD
                   </p>
                 )}

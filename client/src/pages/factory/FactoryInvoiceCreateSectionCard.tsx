@@ -9,6 +9,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { labelled } from "./factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactoryInvoiceCreateSectionCard({
   addChargeMutation,
@@ -117,10 +118,7 @@ export function FactoryInvoiceCreateSectionCard({
               <span className="text-sm">{charge.name}</span>
               <div className="flex items-center gap-1">
                 <span className="font-mono text-sm" data-testid={`text-charge-amount-${charge.id}`}>
-                  {parseFloat(charge.amount).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(parseFloat(charge.amount), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </span>
                 <Button
                   variant="ghost"

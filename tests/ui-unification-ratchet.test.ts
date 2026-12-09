@@ -226,6 +226,26 @@ describe("UI unification ratchet", () => {
     expect(report.measured["icon-button-name"]).toEqual({ "fixture-src/pages/IconPage.tsx": 2 });
   });
 
+  it('counts "$" joined to the shared formatNumber, but not to an unrelated helper of that name', () => {
+    const { root, configPath } = makeFixture({});
+    const pagesDir = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pagesDir, "MoneyPage.tsx"),
+      `import { formatNumber as formatAmount } from "@/lib/format/numbers";
+export const total = (n: number) => "$" + formatAmount(n, { minimumFractionDigits: 2 });
+export const label = (n: number) => \`$\${formatAmount(n)}\`;
+`
+    );
+    fs.writeFileSync(
+      path.join(pagesDir, "LocalPage.tsx"),
+      `const formatNumber = (n: number) => String(n);
+export const total = (n: number) => "$" + formatNumber(n);
+`
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["hand-built-usd"]).toEqual({ "fixture-src/pages/MoneyPage.tsx": 2 });
+  });
+
   it("passes on the repository at its committed baseline", () => {
     const result = spawnSync(process.execPath, [script], { cwd: projectRoot, encoding: "utf8" });
     expect(result.status).toBe(0);

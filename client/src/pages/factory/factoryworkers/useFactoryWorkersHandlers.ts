@@ -7,6 +7,7 @@ import type { FactoryWorker } from "@shared/schema";
 import { useFactoryWorkersRosterModel } from "./useFactoryWorkersRosterModel";
 import { getErrorMessage } from "./factoryWorkerErrors";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 function parseCodeNumber(code: string | null | undefined): number {
   if (!code) return Infinity;
   const m = code.match(/(\d+)$/);
@@ -32,7 +33,7 @@ export function useFactoryWorkersHandlers() {
     r.setEndStep(1);
     r.setEndResult(null);
     r.setEndCashAccountId("");
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = toIsoLocalDate(new Date());
     const firstOfMonth = today.slice(0, 7) + "-01";
     r.setEndStart(w.contractStartDate || w.dateJoined || firstOfMonth);
     r.setEndEnd(today);

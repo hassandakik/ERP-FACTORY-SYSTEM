@@ -4,6 +4,7 @@ import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import { columnsFromOperationalRows, exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import type { SaleRow, APIInventoryItem, Location } from "../pos-components/posTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 interface PosInvoiceActionsParams {
   rows: SaleRow[];
   savedSale: InvoiceSale | null | undefined;
@@ -51,7 +52,7 @@ export function usePosInvoiceActions({
   // ISSUE 6: Real stock print handler
   const handleStockPrint = useReactToPrint({
     contentRef: stockPrintRef,
-    documentTitle: `STK_${(activeLocation?.name || "Location").replace(/\s+/g, "_")}_${new Date().toLocaleDateString("en-CA")}`,
+    documentTitle: `STK_${(activeLocation?.name || "Location").replace(/\s+/g, "_")}_${toIsoLocalDate(new Date())}`,
   });
 
   // ISSUE 8: Export inventory as Excel
@@ -86,7 +87,7 @@ export function usePosInvoiceActions({
         "Inventory_" +
         activeLocation.name.replace(/\s+/g, "_") +
         "_" +
-        new Date().toLocaleDateString("en-CA") +
+        toIsoLocalDate(new Date()) +
         ".xlsx";
       await exportOperationalWorkbook({
         title: "POS Inventory",
@@ -133,7 +134,7 @@ export function usePosInvoiceActions({
     try {
       await exportOperationalWorkbook({
         title: "POS Sale Summary",
-        fileName: "POS_Summary_" + new Date().toLocaleDateString("en-CA") + ".xlsx",
+        fileName: "POS_Summary_" + toIsoLocalDate(new Date()) + ".xlsx",
         sheets: [
           {
             name: "Summary",
@@ -178,7 +179,7 @@ export function usePosInvoiceActions({
     try {
       await exportOperationalWorkbook({
         title: "POS Sale Details",
-        fileName: "POS_Detailed_" + new Date().toLocaleDateString("en-CA") + ".xlsx",
+        fileName: "POS_Detailed_" + toIsoLocalDate(new Date()) + ".xlsx",
         sheets: [
           {
             name: "Detailed",

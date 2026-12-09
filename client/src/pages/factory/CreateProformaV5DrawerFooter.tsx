@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, Save, Loader2 } from "lucide-react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CreateProformaV5DrawerFooter({
   filledLines,
@@ -39,7 +40,7 @@ export function CreateProformaV5DrawerFooter({
         {totalKg > 0 && (
           <span>
             <span className="font-semibold text-foreground">
-              {totalKg.toLocaleString(undefined, { maximumFractionDigits: 1 })}
+              {formatNumber(totalKg, { maximumFractionDigits: 1 })}
             </span>{" "}
             kg
           </span>

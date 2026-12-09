@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { computeGroupTotals, getLoadedBalesColorClass, type CustomerOrderGroup } from "./invoiceCalculations";
 import { fmtKg, InvoiceOrderRow, type InvoiceOrderRowContext } from "./InvoiceOrderRow";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface InvoiceGroupRowProps extends InvoiceOrderRowContext {
   group: CustomerOrderGroup;
@@ -100,10 +101,7 @@ export function InvoiceGroupRow({
         {orderRowContext.isColumnVisible("total") && (
           <TableCell className="text-right font-mono">
             $
-            {totals.totalAmount.toLocaleString(undefined, {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 2,
-            })}
+            {formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>
         )}
         <TableCell />

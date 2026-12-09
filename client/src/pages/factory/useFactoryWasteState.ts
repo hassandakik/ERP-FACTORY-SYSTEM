@@ -11,6 +11,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getDefaultDateRange, type WasteEntry } from "./FactoryWasteHelpers";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryWasteState() {
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
@@ -24,7 +25,7 @@ export function useFactoryWasteState() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
-  const [formDate, setFormDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [formDate, setFormDate] = useState(toIsoLocalDate(new Date()));
   const [formKg, setFormKg] = useState("");
   const [formWasteType, setFormWasteType] = useState("");
   const [formReason, setFormReason] = useState("");
@@ -95,7 +96,7 @@ export function useFactoryWasteState() {
   });
 
   function resetForm() {
-    setFormDate(new Date().toLocaleDateString("en-CA"));
+    setFormDate(toIsoLocalDate(new Date()));
     setFormKg("");
     setFormWasteType("");
     setFormReason("");

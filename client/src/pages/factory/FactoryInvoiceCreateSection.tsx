@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
+import { formatNumber } from "@/lib/format/numbers";
 
 const labelFor = (htmlFor: string) => ({ htmlFor, className: "text-sm font-medium mb-1 block" });
 const DATE_INPUT = { id: "invoice-create-date", type: "date" } as const;
@@ -220,25 +221,25 @@ export function FactoryInvoiceCreateSection({
         <div className="flex items-center justify-between gap-2 text-sm">
           <span>Subtotal</span>
           <span className="font-mono" data-testid="text-summary-subtotal">
-            {subtotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {formatNumber(subtotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
           <span>Freight</span>
           <span className="font-mono" data-testid="text-summary-freight">
-            {freightCharges.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {formatNumber(freightCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
           <span>Other Charges</span>
           <span className="font-mono" data-testid="text-summary-other">
-            {otherCharges.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {formatNumber(otherCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="border-t pt-2 flex items-center justify-between gap-2">
           <span className="font-semibold">Grand Total</span>
           <span className="font-mono font-bold text-lg" data-testid="text-grand-total">
-            {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">

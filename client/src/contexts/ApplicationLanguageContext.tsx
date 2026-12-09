@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
+import { setFormatSettings } from "@/lib/format/formatSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   APPLICATION_LANGUAGE_COOKIE,
@@ -70,6 +71,8 @@ function persistBrowserPreference(language: ApplicationLanguage) {
 
 export function ApplicationLanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<ApplicationLanguage>(readLocalPreference);
+  // Number and date formatters used outside React follow the interface language.
+  setFormatSettings({ language });
   const [announcement, setAnnouncement] = useState("");
   const [translationCatalogReady, setTranslationCatalogReady] = useState(() =>
     isApplicationTranslationCatalogLoaded(language)

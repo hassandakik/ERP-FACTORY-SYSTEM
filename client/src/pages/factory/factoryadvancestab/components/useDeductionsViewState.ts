@@ -8,6 +8,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { DeductionRecord } from "../types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -30,7 +31,7 @@ export function useDeductionsViewState() {
     workerId: "",
     amount: "",
     reason: "",
-    deductionDate: new Date().toLocaleDateString("en-CA"),
+    deductionDate: toIsoLocalDate(new Date()),
   });
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
@@ -68,7 +69,7 @@ export function useDeductionsViewState() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction recorded" });
       setAddOpen(false);
-      setForm({ workerId: "", amount: "", reason: "", deductionDate: new Date().toLocaleDateString("en-CA") });
+      setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
     },
     onError: (err: Error) => {
       if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;

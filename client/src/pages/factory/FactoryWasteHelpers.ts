@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 // Extracted from ./FactoryWaste.tsx
 
 export interface WasteEntry {
@@ -16,7 +17,7 @@ export function getDefaultDateRange() {
   const from = new Date();
   from.setDate(from.getDate() - 30);
   return {
-    from: from.toLocaleDateString("en-CA"),
-    to: to.toLocaleDateString("en-CA"),
+    from: toIsoLocalDate(from),
+    to: toIsoLocalDate(to),
   };
 }

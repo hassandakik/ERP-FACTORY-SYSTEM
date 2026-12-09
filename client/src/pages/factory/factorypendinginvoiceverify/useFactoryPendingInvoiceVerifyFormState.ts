@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FinalizePreview, OrderDetail, VerificationSummary } from "./types";
 import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendingInvoiceVerifyReviewMutations";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryPendingInvoiceVerifyFormState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -43,7 +44,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const [unpricedItems, setUnpricedItems] = useState<string[]>([]);
   const [pendingFinalizeData, setPendingFinalizeData] = useState<FinalizePreview | null>(null);
   const [showFixBalesDialog, setShowFixBalesDialog] = useState(false);
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [invoiceDate, setInvoiceDate] = useState(toIsoLocalDate(new Date()));
 
   const [showProformaDialog, setShowProformaDialog] = useState(false);
   const [showViewProformaDialog, setShowViewProformaDialog] = useState(false);

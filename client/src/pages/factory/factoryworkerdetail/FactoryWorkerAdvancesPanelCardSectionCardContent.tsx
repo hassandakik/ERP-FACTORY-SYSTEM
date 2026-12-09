@@ -10,6 +10,7 @@ import { fmt } from "./utils";
 import { AdvanceRow } from "./components/AdvanceRow";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function FactoryWorkerAdvancesPanelCardSectionCardContent({
   advanceAmount,
   advanceCashAccountId,
@@ -232,7 +233,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
                         canChangeExistingRecords
                           ? () => {
                               setRepayAdvanceId(adv.id);
-                              setRepayDate(new Date().toLocaleDateString("en-CA"));
+                              setRepayDate(toIsoLocalDate(new Date()));
                               setRepayAmount("");
                               setRepayCashAccountId("");
                               setRepayNotes("");

@@ -9,6 +9,7 @@ import { Plus, Package, Eye, Ban, Loader2, Truck, Check } from "lucide-react";
 import { useContainerSpViewState, type ContainerSpViewProps } from "./useContainerSpViewState";
 import { ContainerSpViewFilters } from "./ContainerSpViewFilters";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function ContainerSpView(props: ContainerSpViewProps) {
   const {
@@ -147,7 +148,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
                 <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground">Total (USD)</p>
                   <p className="text-sm font-mono font-semibold">
-                    ${c.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${formatNumber(c.totalUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 </div>
                 {canCancel && c._source === "sp" && c.status === "open" && (

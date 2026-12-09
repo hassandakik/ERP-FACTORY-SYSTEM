@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Layers } from "lucide-react";
 import type { SupplierDialogsProps } from "./SupplierDialogsTypes";
 import { SupplierBulkFxDialogForm } from "./SupplierBulkFxDialogForm";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function SupplierDialogs({
   createOpen,
@@ -141,20 +142,14 @@ export function SupplierDialogs({
                   <span className="text-muted-foreground">Total to settle</span>
                   <span className="font-semibold tabular-nums">
                     {bulkFxForm.fromCurrencyCode}{" "}
-                    {parseFloat(bulkFxPreview.totalAllocated).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(parseFloat(bulkFxPreview.totalAllocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">≈ USD equivalent</span>
                   <span className="font-semibold tabular-nums text-green-600 dark:text-green-400">
                     $
-                    {parseFloat(bulkFxPreview.totalUsd || "0").toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -177,10 +172,7 @@ export function SupplierDialogs({
                             {overpaid && (
                               <div className="text-xs text-amber-600 dark:text-amber-400">
                                 incl. {bulkFxForm.fromCurrencyCode}{" "}
-                                {parseFloat(t.overpayment || "0").toLocaleString(undefined, {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}{" "}
+                                {formatNumber(parseFloat(t.overpayment || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
                                 overpayment (will show as CR)
                               </div>
                             )}
@@ -188,17 +180,11 @@ export function SupplierDialogs({
                           <div className="text-right space-y-0.5">
                             <div className="tabular-nums font-medium">
                               {bulkFxForm.fromCurrencyCode}{" "}
-                              {parseFloat(t.allocated).toLocaleString(undefined, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {formatNumber(parseFloat(t.allocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               ≈ $
-                              {parseFloat(t.toAmountUsd).toLocaleString(undefined, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{" "}
+                              {formatNumber(parseFloat(t.toAmountUsd), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
                               USD
                             </div>
                           </div>

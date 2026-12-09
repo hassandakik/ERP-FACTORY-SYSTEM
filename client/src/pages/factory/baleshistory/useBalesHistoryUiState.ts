@@ -19,6 +19,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useBalesHistoryPage } from "./useBalesHistoryPage";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 const useView = scopedHistoryViewState("factory-bale-history");
 
 export function useBalesHistoryUiState() {
@@ -34,7 +35,7 @@ export function useBalesHistoryUiState() {
   const [searchTerm, setSearchTerm] = useView("searchTerm", "");
   const [batchFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useView("statusFilter", "all");
-  const [dateFilter, setDateFilter] = useView("dateFilter", () => new Date().toLocaleDateString("en-CA"));
+  const [dateFilter, setDateFilter] = useView("dateFilter", () => toIsoLocalDate(new Date()));
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState("");
