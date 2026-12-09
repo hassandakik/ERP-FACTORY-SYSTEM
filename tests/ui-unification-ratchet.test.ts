@@ -16,6 +16,7 @@ const CHECK_IDS = [
   "component-state-tabs",
   "hand-built-usd",
   "icon-button-name",
+  "ad-hoc-dialog-form",
 ];
 
 // One violation per check, each in its own page file.
@@ -63,6 +64,19 @@ export function IconPage({ onDelete }: { onDelete: () => void }) {
 }
 `,
 };
+
+VIOLATIONS["DialogPage.tsx"] = `export function DialogPage({ open }: { open: boolean }) {
+  return (
+    <Dialog open={open}>
+      <DialogContent>
+        <DialogTitle>Rename</DialogTitle>
+        <Input aria-label="Name" />
+        <Button onClick={() => {}}>Save</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+`;
 
 // Code that uses the shared pieces must not be counted.
 const CLEAN = `import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -141,6 +155,7 @@ describe("UI unification ratchet", () => {
         ["native-confirm", "fixture-src/pages/ConfirmPage.tsx"],
         ["raw-export", "fixture-src/pages/ExportPage.tsx"],
         ["icon-button-name", "fixture-src/pages/IconPage.tsx"],
+        ["ad-hoc-dialog-form", "fixture-src/pages/DialogPage.tsx"],
       ].sort()
     );
   });
@@ -153,6 +168,7 @@ describe("UI unification ratchet", () => {
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -171,6 +187,7 @@ describe("UI unification ratchet", () => {
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -224,6 +241,33 @@ describe("UI unification ratchet", () => {
     );
     const report = auditUiUnificationRatchet({ root, configPath });
     expect(report.measured["icon-button-name"]).toEqual({ "fixture-src/pages/IconPage.tsx": 2 });
+  });
+
+  it("does not count a dialog built with FormDialog, a dialog without fields, or a field outside a dialog", () => {
+    const { root, configPath } = makeFixture({});
+    const pages = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pages, "DialogPage.tsx"),
+      `export function DialogPage({ form }: { form: object }) {
+  return (
+    <FormDialog open form={form} title="Rename" onOpenChange={() => {}} onSubmit={() => {}}>
+      <FormTextField name="name" label="Name" />
+      <Input aria-label="Search" />
+    </FormDialog>
+  );
+}
+`
+    );
+    fs.writeFileSync(
+      path.join(pages, "InfoDialog.tsx"),
+      "export const InfoDialog = () => <Dialog open><DialogContent><DialogTitle>Info</DialogTitle></DialogContent></Dialog>;\n"
+    );
+    fs.writeFileSync(
+      path.join(pages, "SearchBar.tsx"),
+      'export const SearchBar = () => <Input aria-label="Search" />;\n'
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["ad-hoc-dialog-form"]).toEqual({});
   });
 
   it("passes on the repository at its committed baseline", () => {

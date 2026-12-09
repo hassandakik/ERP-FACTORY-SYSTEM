@@ -50,6 +50,11 @@ type HostRequest =
 let enqueue: ((request: HostRequest) => void) | null = null;
 let nextRequestId = 1;
 
+/** True while a <ConfirmHost /> is mounted to answer confirmAction (always in the app). */
+export function isConfirmHostMounted(): boolean {
+  return enqueue !== null;
+}
+
 export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
   return new Promise((resolve) => {
     if (!enqueue) {

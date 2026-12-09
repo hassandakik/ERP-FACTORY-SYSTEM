@@ -5,7 +5,7 @@
  * Guard rails for the UI unification program (docs/ui-unification/plan.md,
  * phase 10). Phases 1–9 moved the client onto shared pieces; this ratchet keeps
  * new code from reintroducing the patterns they replaced. It scans client/src
- * (tests excluded) and counts, per file, six patterns:
+ * (tests excluded) and counts, per file, seven patterns:
  *
  *   native-confirm         window.confirm( / bare confirm( calls.
  *                          Fix: `await confirmAction(...)` from @/lib/confirmAction.
@@ -35,6 +35,13 @@
  *                          and no sr-only text (scripts/lib/iconButtonNames.mjs).
  *                          Fix: aria-label="Delete" (plain English: the interface
  *                          translator translates aria-label at runtime).
+ *   ad-hoc-dialog-form     A .tsx/.jsx file that renders `<DialogContent` and a form
+ *                          control (`<Input`, `<Textarea`, `<Select`, `<NumericInput`,
+ *                          `<DecimalInput`, `<MoneyInput`, `<input`, `<textarea`,
+ *                          `<select`) but no `<FormDialog`. At most 1 per file.
+ *                          Fix: build the dialog with FormDialog
+ *                          (@/components/form-dialog/FormDialog), system audit
+ *                          2026-12-09 item 2.16.
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -92,6 +99,12 @@ export const CHECKS = {
     fix:
       'Add aria-label="<what it does>" (for example aria-label="Delete") to the button. Use plain English: ' +
       "the interface translator translates aria-label at runtime; add the phrase to a translation file if it is new.",
+  },
+  "ad-hoc-dialog-form": {
+    title: "Dialog form not built with FormDialog",
+    fix:
+      "Build the dialog with <FormDialog> from @/components/form-dialog/FormDialog: useFormDialogForm(schema, defaults), " +
+      "fields from @/components/form-dialog/FormDialogFields, and keep each data-testid on the field (testId=...).",
   },
 };
 
@@ -308,6 +321,14 @@ function countHandBuiltUsd(source, relativePath) {
   return hits;
 }
 
+const DIALOG_FORM_CONTROL = /<(?:Input|Textarea|Select|NumericInput|DecimalInput|MoneyInput|input|textarea|select)(?=[\s>/])/;
+
+function countAdHocDialogForms(source) {
+  const code = stripLineComments(source);
+  if (!/<DialogContent(?=[\s>/])/.test(code) || /<FormDialog(?=[\s>/])/.test(code)) return 0;
+  return DIALOG_FORM_CONTROL.test(code) ? 1 : 0;
+}
+
 // --------------------------------------------------------------------------
 // Audit
 // --------------------------------------------------------------------------
@@ -328,6 +349,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "component-state-tabs": countComponentStateTabs(source, relativePath, scan),
       "hand-built-usd": usdAllowlist.has(relativePath) ? 0 : countHandBuiltUsd(source, relativePath),
       "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
+      "ad-hoc-dialog-form": /\.[jt]sx$/.test(relativePath) ? countAdHocDialogForms(source) : 0,
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];
