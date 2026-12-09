@@ -264,6 +264,10 @@
     {
       "id": "0066_multi_instance_coordination",
       "checksum": "4dd21bb537a67fc89bd00f668ff431e037363abdb8e706d1a9f1a601b32cc766"
+    },
+    {
+      "id": "0067_supplier_masters",
+      "checksum": "b7275bff4973bb6c30a459e553753e42d9b7aa34ca2084e7c3ea7395aa3fb59b"
     }
   ]
 }

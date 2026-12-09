@@ -14,6 +14,7 @@ export * from "./erp";
 export * from "./containers";
 export * from "./intercompanyTrading";
 export * from "./supplierTrackingDefaults";
+export * from "./supplierMasters";
 export * from "./factory";
 export * from "./languagePreferences";
 export * from "./properties";

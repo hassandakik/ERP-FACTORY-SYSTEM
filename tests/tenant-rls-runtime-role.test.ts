@@ -180,7 +180,8 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND NOT c.relforcerowsecurity
         ORDER BY 1`
     );
-    expect(covered.rows.length).toBe(312);
+    // 312 from 0063, plus supplier_masters (0067) created with the same policy.
+    expect(covered.rows.length).toBe(313);
     await asRuntime();
     await scope({ companyId: companyA });
     const notRefused: string[] = [];

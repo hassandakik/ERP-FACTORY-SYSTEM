@@ -10,13 +10,17 @@ import {
   stockItems,
   stockTransferVouchers,
   stockTransferItems,
-  suppliers,
   customers,
   bankAccounts,
   employees,
   fixedAssets,
-  factorySuppliers,
 } from "../../shared/schema";
+import {
+  erpSupplierMaster,
+  erpSupplierMasterJoin,
+  factorySupplierMaster,
+  factorySupplierMasterJoin,
+} from "../services/parties/supplierMasterJoins";
 import { eq, sql } from "drizzle-orm";
 import {
   assertCompanyAccess,
@@ -64,10 +68,10 @@ export async function loadGlobalVoucherViewEntries(req: Request, res: Response) 
       ledgerName: ledgerAccounts.name,
       bankName: bankAccounts.name,
       fixedAssetName: fixedAssets.name,
-      supplierName: suppliers.legalName,
+      supplierName: erpSupplierMaster.displayName,
       employeeFirst: employees.firstName,
       employeeLast: employees.lastName,
-      factorySupplierName: factorySuppliers.name,
+      factorySupplierName: factorySupplierMaster.displayName,
       customerName: customers.legalName,
       debitAmount: voucherEntries.debitAmount,
       creditAmount: voucherEntries.creditAmount,
@@ -77,9 +81,9 @@ export async function loadGlobalVoucherViewEntries(req: Request, res: Response) 
     .leftJoin(ledgerAccounts, eq(ledgerAccounts.id, voucherEntries.ledgerAccountId))
     .leftJoin(bankAccounts, eq(bankAccounts.id, voucherEntries.bankAccountId))
     .leftJoin(fixedAssets, eq(fixedAssets.id, voucherEntries.fixedAssetId))
-    .leftJoin(suppliers, eq(suppliers.id, voucherEntries.supplierId))
+    .leftJoin(erpSupplierMaster, erpSupplierMasterJoin)
     .leftJoin(employees, eq(employees.id, voucherEntries.employeeId))
-    .leftJoin(factorySuppliers, eq(factorySuppliers.id, voucherEntries.factorySupplierId))
+    .leftJoin(factorySupplierMaster, factorySupplierMasterJoin)
     .leftJoin(customers, eq(customers.id, voucherEntries.customerId))
     .where(eq(voucherEntries.voucherId, voucherId))
     .orderBy(voucherEntries.id);
