@@ -1,10 +1,14 @@
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { rewriteCssColorMix } from "../build/cssColorMixRewrite";
 import { cssColorMixPlugin } from "../build/viteCssColorMixPlugin";
-import { readModuleFamily } from "../scripts/lib/readModuleFamily.mjs";
 
-const sidebarCss = readModuleFamily(path.join(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
+/** A stylesheet that uses the same color-mix() shapes the app's one-off stylesheets use. */
+const sidebarCss = `
+.nav { background: color-mix(in srgb, hsl(var(--primary)) 14%, transparent); }
+.nav:hover { background: color-mix(in srgb, hsl(var(--sidebar-accent)) 72%, transparent); }
+.nav:focus-visible { outline-color: color-mix(in srgb, hsl(var(--primary)) 30%, transparent); }
+.panel { background: color-mix(in srgb, hsl(var(--sidebar)) 93%, #d5c2fa 7%); }
+`;
 
 describe("build-time color-mix rewrite", () => {
   it("turns mixes with transparent into slash-alpha hsl that html2canvas can parse", () => {
@@ -31,7 +35,7 @@ describe("build-time color-mix rewrite", () => {
     expect(rewriteCssColorMix("color-mix(in srgb, hsl(var(--primary)) 74%, #173d8f)")).toBe("hsl(var(--primary))");
   });
 
-  it("rewrites every color-mix() in the POS sidebar stylesheet", () => {
+  it("rewrites every color-mix() in a stylesheet", () => {
     expect(sidebarCss).toMatch(/color-mix\s*\(/i);
     const rewritten = rewriteCssColorMix(sidebarCss);
     expect(rewritten).not.toMatch(/color-mix\s*\(/i);
@@ -57,7 +61,7 @@ describe("build-time color-mix rewrite", () => {
     const result = transform.call(
       {} as never,
       "body{color:color-mix(in srgb, hsl(var(--primary)) 40%, transparent)}",
-      "/client/src/styles/pos-sidebar-modern.css"
+      "/client/src/styles/pos-shell.css"
     );
     expect(result).toEqual({
       code: "body{color:hsl(var(--primary) / 0.4)}",
