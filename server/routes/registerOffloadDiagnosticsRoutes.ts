@@ -1,5 +1,8 @@
 // Extracted from ./offloadRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
+import { runLinkedReceiptCorrection } from "../services/intercompany/runLinkedReceiptCorrection";
+import { IntercompanyEditError } from "../services/intercompany/tradeSync";
+import { getClientDate } from "../lib/dateUtils";
 import { logger } from "../lib/logger";
 import { desc, eq } from "drizzle-orm";
 import { db } from "../db";
@@ -36,6 +39,13 @@ const toggleOptionalInput = {
   body: z.strictObject({
     optional: z.union([z.boolean(), z.string()]).nullable().optional(),
     clientRequestId: z.string().optional(),
+    linkedReceipt: z.strictObject({
+      action:z.enum(["suspend","restore","correct-date"]),
+      expectedVersion:z.number().int().min(1).max(2),
+      expectedPostingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      postingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      reason:z.string().trim().min(3).max(1000),
+    }).optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -56,10 +66,28 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
     async (req, res) => {
       try {
         const access = await assertActiveCompanyAccess(req);
-        const offloadId = parseInt(req.params.id);
-        if (isNaN(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
+        const offloadId = /^-?[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
+        if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
         const requestId = resolveOptionalFinancialOperationKey(req);
+        if (offloadId < 0) {
+          // Rollout stays locked until the command has passed the complete ERP
+          // database and browser replay checks. This flag is not an auth bypass.
+          if (process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "1") {
+            return res.status(409).json({ message: "Linked receipt corrections have not been activated" });
+          }
+          const linked = req.body.linkedReceipt;
+          if (!linked || !requestId || !req.session.userId ||
+              (linked.action === "correct-date") !== !!linked.postingDate) {
+            return res.status(422).json({ message: "Select the correction, date if required, and a reason" });
+          }
+          const outcome = await runLinkedReceiptCorrection({...linked,receiptId:-offloadId,
+            requestKey:requestId,currentDay:getClientDate(req)},{
+              initiatingCompanyId:Number(access.activeCompanyId),actorUserId:String(req.session.userId),actorRole:access.role,
+          });
+          return res.json({...outcome.value,replayed:outcome.replayed,optional:outcome.value.state==="suspended"});
+        }
+        if (req.body.linkedReceipt) return res.status(422).json({ message: "Not a linked receipt" });
         const toggleInput = {
           companyId: access.activeCompanyId,
           offloadId,
@@ -94,6 +122,9 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const outcome = await db.transaction(async (tx) => applyOffloadOptionalToggleTx(tx, toggleInput));
         res.json({ optional: outcome.optional, replayed: outcome.replayed, message: outcome.message });
       } catch (error: unknown) {
+        if (error instanceof IntercompanyEditError) {
+          return res.status(error.status).json({ message:error.message,code:error.code });
+        }
         if (error instanceof OffloadOptionalToggleError) {
           return res.status(error.status).json({ message: error.message, code: error.code });
         }

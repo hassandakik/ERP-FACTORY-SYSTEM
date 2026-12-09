@@ -6,23 +6,26 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import type { EditIdentity, Trade } from "./tradeSyncLoadTradeTx";
 
-type Operation="receipt"|"goods-adjustment";
+type Operation="receipt"|"receipt-correction"|"goods-adjustment";
 const active=new WeakMap<DbTransaction,{tradeId:number;operation:Operation}>();
 
 /** A verified committed conversion may be received on its original database.
- * Production authority is receipt-only; the isolated test lifecycle retains its
+ * Production authority covers receiving and destination receipt corrections only; the isolated test lifecycle retains its
  * existing goods-adjustment support. Neither grants cutover writer authority,
  * cancellation, deletion or generic edits.
  */
 export function hasCommittedHistoricalLifecycleAuthority(tx:DbTransaction,tradeId:number,operation?:Operation){
   const capability=active.get(tx);
-  return capability?.tradeId===tradeId&&(!operation||capability.operation===operation);
+  return capability?.tradeId===tradeId&&(
+    operation ? capability.operation===operation : capability.operation!=="receipt-correction"
+  );
 }
 export async function withCommittedHistoricalLifecycleTx<T>(
   tx:DbTransaction,trade:Trade,identity:EditIdentity,operation:Operation,work:()=>Promise<T>
 ):Promise<T>{
   if(active.has(tx)||!["Admin","Owner","Developer"].includes(identity.actorRole)||
-     ![trade.sourceCompanyId,trade.destinationCompanyId].includes(identity.initiatingCompanyId))
+     ![trade.sourceCompanyId,trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
+     (operation==="receipt-correction"&&identity.initiatingCompanyId!==trade.destinationCompanyId))
     throw new Error("Verified linked historical lifecycle authority required");
   const scope=getDatabaseScopeRuntimeContext();
   const pair=[trade.sourceCompanyId,trade.destinationCompanyId];
@@ -32,14 +35,15 @@ export async function withCommittedHistoricalLifecycleTx<T>(
     throw new Error("Verified historical lifecycle company pair required");
   // Production receiving is not a second cutover. Verify the same primary
   // database identity that was durably recorded by the committed cutover.
-  const production = operation === "receipt" && productionOtwTarget()
+  const productionReceipt = operation === "receipt" || operation === "receipt-correction";
+  const production = productionReceipt && productionOtwTarget()
     ? productionOtwDatabase((await tx.execute<ProductionDatabaseIdentity>(sql`
         SELECT current_database() AS db, system_identifier::text AS cluster,
           NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
         FROM pg_control_system(), pg_roles WHERE rolname=current_user
       `)).rows[0])
     : null;
-  if (operation === "receipt" && productionOtwTarget() && !production)
+  if (productionReceipt && productionOtwTarget() && !production)
     throw new Error("Verified primary production receipt database required");
   const database = production?.database ?? assertTestCutoverDatabase(
     (await tx.execute<{db:string}>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? "");

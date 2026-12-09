@@ -17,6 +17,7 @@ function records<T>(value: unknown): T[] {
 
 export async function loadLinkedReceiptCorrectionJournalsTx(
   tx: CompanyScopedTransaction, request: { companyId: number; receiptId: number },
+  suspension?: { correctionDate: string; journals: readonly {originalVoucherId:number;compensationVoucherId:number;replacementVoucherId:null}[] },
 ) {
   if (!Number.isSafeInteger(request.receiptId) || request.receiptId <= 0) throw new Error("Invalid linked receipt");
   const companyId = await assertTransactionCompanyScope(tx, request.companyId);
@@ -49,23 +50,26 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     !Number.isSafeInteger(c.creditAccountId) || c.creditAccountId <= 0)) {
     throw new Error("Malformed linked charge evidence");
   }
-  async function journal(voucherId: number | null, kind: string) {
+  async function journal(voucherId: number | null, kind: string, expected={
+    date:receipt.date, sourceId:String(receipt.tradeId), allowedCompensationId:null as number|null,
+  }) {
     if (voucherId === null) return null;
     const headers = records<JournalHeader>(await tx.execute(sql`
       SELECT v.id, v.company_id AS "companyId", COALESCE(v.effective_date,v.voucher_date)::text AS date,
         v.total_amount::text AS total, v.voucher_type AS type, v.currency, v.source_module AS "sourceModule", v.description,
         (v.deleted_at IS NULL AND NOT v.optional AND NOT v.is_hidden AND v.posted_by_engine
-          AND v.voucher_date=${receipt.date}::date AND COALESCE(v.exchange_rate,1)=1
+          AND v.voucher_date=${expected.date}::date AND COALESCE(v.exchange_rate,1)=1
           AND v.reversal_of_voucher_id IS NULL
           AND NOT EXISTS(SELECT 1 FROM public.vouchers rev WHERE rev.company_id=v.company_id AND rev.reversal_of_voucher_id=v.id)
           AND NOT EXISTS(SELECT 1 FROM public.accounting_posting_requests p
             WHERE p.company_id=v.company_id AND p.source_type='ic-linked-receipt-compensation'
-              AND p.source_id LIKE (v.id::text || ':%'))
+              AND p.source_id LIKE (v.id::text || ':%')
+              AND p.voucher_id IS DISTINCT FROM ${expected.allowedCompensationId}::int)
         ) AS available
       FROM public.vouchers v
       JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
-        AND p.source_type=${kind} AND p.source_id=${String(receipt.tradeId)}
-        AND p.idempotency_key=${kind + ":" + receipt.tradeId}
+        AND p.source_type=${kind} AND p.source_id=${expected.sourceId}
+        AND p.idempotency_key=${kind + ":" + expected.sourceId}
       WHERE v.company_id=${companyId} AND v.id=${voucherId}
       FOR UPDATE OF v
     `));
@@ -100,9 +104,41 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     { key:"local" as const, id:receipt.localVoucherId, source:"ic-linked-local-offload-charges" },
   ].sort((a,b)=>(a.id??0)-(b.id??0));
   const documents: { receipt: Awaited<ReturnType<typeof journal>>; local: Awaited<ReturnType<typeof journal>> } = {receipt:null,local:null};
-  for(const step of steps) documents[step.key]=await journal(step.id,step.source);
+  for(const step of steps) {
+    const match=suspension?.journals.find(row=>row.originalVoucherId===step.id);
+    if(suspension && step.id!==null && (!match || !Number.isSafeInteger(match.compensationVoucherId) ||
+      match.compensationVoucherId<1 || match.replacementVoucherId!==null)) throw new Error("Missing suspension journal chain");
+    documents[step.key]=await journal(step.id,step.source,{
+      date:receipt.date,sourceId:String(receipt.tradeId),allowedCompensationId:match?.compensationVoucherId??null,
+    });
+  }
   const eligible = verifyLinkedReceiptCorrectionJournals({ ...receipt, ...documents, charges: receipt.charges });
   // Return the richer snapshots only for exact verifier-approved voucher IDs.
   const approved = new Set(eligible.map(doc=>doc.id));
-  return { receipt, documents:[documents.receipt,documents.local].filter((doc): doc is NonNullable<typeof doc> => doc !== null && approved.has(doc.id)) };
+  const snapshots=[documents.receipt,documents.local].filter((doc): doc is NonNullable<typeof doc> => doc !== null && approved.has(doc.id));
+  if(suspension) {
+    if(snapshots.length!==suspension.journals.length ||
+      new Set(suspension.journals.map(row=>row.compensationVoucherId)).size!==snapshots.length) {
+      throw new Error("Incomplete or duplicate suspension journals");
+    }
+    const signature=(line:JournalLine,reverse:boolean)=>JSON.stringify([
+      line.ledgerAccountId,reverse ? line.credit : line.debit,reverse ? line.debit : line.credit,line.narration,
+    ]);
+    for(const original of snapshots){
+      const match=suspension.journals.find(row=>row.originalVoucherId===original.id)!;
+      const id=match.compensationVoucherId;
+      const compensation=await journal(id,"ic-linked-receipt-compensation",{
+        date:suspension.correctionDate,sourceId:`${original.id}:${request.receiptId}:2`,allowedCompensationId:null,
+      });
+      if(!compensation || approved.has(id) || compensation.available!==true ||
+        compensation.date!==suspension.correctionDate || compensation.currency!=="USD" ||
+        compensation.sourceModule!=="INTERCOMPANY_CONTAINER" || compensation.type!=="Journal" ||
+        compensation.total!==original.total || compensation.lines.some(line=>line.ledgerOnly!==true||line.active!==true) ||
+        JSON.stringify(compensation.lines.map(line=>signature(line,false)).sort())!==
+          JSON.stringify(original.lines.map(line=>signature(line,true)).sort())) {
+        throw new Error("Suspension journals no longer match the original accounting");
+      }
+    }
+  }
+  return { receipt, documents:snapshots };
 }

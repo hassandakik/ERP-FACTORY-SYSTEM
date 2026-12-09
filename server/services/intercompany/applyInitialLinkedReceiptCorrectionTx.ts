@@ -9,7 +9,11 @@ import { planLinkedReceiptLifecycle } from "./linkedReceiptLifecycle";
 
 type JournalWriter = Parameters<typeof postLinkedReceiptCorrectionJournalsTx>[2];
 type ReceiptWriter = (input:{companyId:number;locationId:number;stockItemId:number;quantity:string;value:string})=>Promise<{
-  exactReceiptImage?: { after:{quantity:string;totalValue:string;costMemory:string} };
+  exactReceiptImage?: {
+    existedBefore:boolean;
+    before:{quantity:string;totalValue:string;costMemory:string};
+    after:{quantity:string;totalValue:string;costMemory:string};
+  };
 }>;
 type Input = {
   companyId:number; receiptId:number; expectedVersion:number; expectedPostingDate:string;

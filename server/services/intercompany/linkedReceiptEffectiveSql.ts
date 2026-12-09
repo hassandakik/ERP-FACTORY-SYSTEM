@@ -26,7 +26,19 @@ export const linkedReceiptEffectiveSql = `
         OR (a.payload->>'version'='2' AND a.payload->>'action'='correct-date' AND a.payload->>'state'='active'
           AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
           AND pg_input_is_valid(a.payload->>'postingDate','date'))
+        OR (a.payload->>'version'='3' AND a.payload->>'action'='restore' AND a.payload->>'state'='active'
+          AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          AND pg_input_is_valid(a.payload->>'postingDate','date')
+          AND EXISTS (SELECT 1 FROM public.intercompany_audit_events old
+            WHERE old.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':2'
+              AND old.event_type=a.event_type AND old.relationship_id=a.relationship_id
+              AND old.source_company_id=a.source_company_id AND old.source_reference=a.source_reference
+              AND old.payload->>'receiptId'=r.id::text AND old.payload->>'tradeId'=t.id::text
+              AND old.payload->>'destinationCompanyId'=r.destination_company_id::text
+              AND old.payload->>'originalPostingDate'=r.posting_date::text
+              AND old.payload->>'version'='2' AND old.payload->>'action'='suspend' AND old.payload->>'state'='suspended'
+              AND old.payload->>'postingDate' IS NULL AND old.payload->>'correctionDate'<=a.payload->>'postingDate'))
       )
-    ORDER BY a.id DESC LIMIT 1
+    ORDER BY (a.payload->>'version')::integer DESC, a.id DESC LIMIT 1
   ) e ON true
 `;

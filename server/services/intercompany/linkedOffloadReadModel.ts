@@ -134,6 +134,7 @@ export async function readLinkedOffloadDetail(
     companyId,
     optional: receipt.suspended,
     linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
+    linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED === "1",
     totalBales,
     items,
     officeCharges: "0",
