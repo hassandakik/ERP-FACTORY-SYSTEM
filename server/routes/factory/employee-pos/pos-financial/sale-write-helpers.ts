@@ -5,14 +5,9 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { updateFactoryPosSaleInput } from "./saleInputSchemas";
-import {
-  factoryBales,
-  customerBalances,
-  factoryDaybookEntries,
-  factoryPosSales,
-  factoryPosSaleItems,
-} from "@shared/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { customerBalances, factoryDaybookEntries, factoryPosSales, factoryPosSaleItems } from "@shared/schema";
+import { eq, and, sql } from "drizzle-orm";
+import { takeFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 import { toMoney } from "../../../../lib/money";
 import { postFactoryPosCogsTx } from "../../../../services/accounting/perpetualInventory/factoryPosCogs";
 import {
@@ -83,27 +78,15 @@ export function registerPosSaleUpdateRoute(app: Express) {
           const oldItems = await tx.select().from(factoryPosSaleItems).where(eq(factoryPosSaleItems.saleId, saleId));
           for (const oldItem of released.legacy ? oldItems : []) {
             if (oldItem.productId && existingSale.locationId) {
-              const soldBales = await tx
-                .select({ id: factoryBales.id })
-                .from(factoryBales)
-                .where(
-                  and(
-                    eq(factoryBales.companyId, companyId),
-                    eq(factoryBales.productId, oldItem.productId),
-                    eq(factoryBales.erpLocationId, existingSale.locationId),
-                    eq(factoryBales.status, "SOLD")
-                  )
-                )
-                .orderBy(desc(factoryBales.id))
-                .limit(oldItem.quantity)
-                .for("update");
-              const baleIds = soldBales.map((b) => b.id);
-              if (baleIds.length > 0) {
-                await tx
-                  .update(factoryBales)
-                  .set({ status: "IN_STOCK", updatedAt: new Date() })
-                  .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
-              }
+              await takeFactoryBalesTx(tx, {
+                companyId,
+                productId: oldItem.productId,
+                locationId: existingSale.locationId,
+                fromStatus: "SOLD",
+                toStatus: "IN_STOCK",
+                count: oldItem.quantity,
+                newestFirst: true,
+              });
             }
           }
 
@@ -146,31 +129,21 @@ export function registerPosSaleUpdateRoute(app: Express) {
             });
 
             if (item.productId && locationId) {
-              const availableBales = await tx
-                .select({ id: factoryBales.id })
-                .from(factoryBales)
-                .where(
-                  and(
-                    eq(factoryBales.companyId, companyId),
-                    eq(factoryBales.productId, item.productId),
-                    eq(factoryBales.erpLocationId, locationId),
-                    eq(factoryBales.status, "IN_STOCK")
-                  )
-                )
-                .orderBy(factoryBales.id)
-                .limit(qty)
-                .for("update");
-              if (availableBales.length < qty) {
+              const { taken, available } = await takeFactoryBalesTx(tx, {
+                companyId,
+                productId: item.productId,
+                locationId,
+                fromStatus: "IN_STOCK",
+                toStatus: "SOLD",
+                count: qty,
+                requireAll: true,
+              });
+              if (taken.length < qty) {
                 throw new Error(
-                  `INSUFFICIENT_BALE_STOCK: requested ${qty} bale(s) of "${item.productName || item.articleCode || item.productId}" at this location, only ${availableBales.length} available`
+                  `INSUFFICIENT_BALE_STOCK: requested ${qty} bale(s) of "${item.productName || item.articleCode || item.productId}" at this location, only ${available} available`
                 );
               }
-              const baleIds = availableBales.map((b) => b.id);
-              await tx
-                .update(factoryBales)
-                .set({ status: "SOLD", updatedAt: new Date() })
-                .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
-              soldBaleIds.push(...baleIds);
+              soldBaleIds.push(...taken);
             }
           }
 

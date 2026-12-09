@@ -11,8 +11,9 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { voidFactoryPosSaleInput } from "./saleInputSchemas";
-import { factoryBales, factoryPosSales, factoryPosSaleItems } from "@shared/schema";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { factoryPosSales, factoryPosSaleItems } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
+import { takeFactoryBalesTx } from "../../../../services/factory/factoryStockState";
 import { removeFactoryPosCogsTx } from "../../../../services/accounting/perpetualInventory/factoryPosCogs";
 import { releasePosSaleBalesTx } from "../../../../services/factory/factoryPosSaleBales";
 import { reverseFactoryPosSaleFinancialsTx } from "./sale-financials";
@@ -69,27 +70,15 @@ export function registerPosSaleDeleteRoutes(app: Express) {
           for (const item of items) {
             if (item.productId && sale.locationId) {
               // Re-open the most recently SOLD bales for that product at that location
-              const soldBales = await tx
-                .select({ id: factoryBales.id })
-                .from(factoryBales)
-                .where(
-                  and(
-                    eq(factoryBales.companyId, companyId),
-                    eq(factoryBales.productId, item.productId),
-                    eq(factoryBales.erpLocationId, sale.locationId),
-                    eq(factoryBales.status, "SOLD")
-                  )
-                )
-                .orderBy(desc(factoryBales.id))
-                .limit(item.quantity)
-                .for("update");
-              const baleIds = soldBales.map((b) => b.id);
-              if (baleIds.length > 0) {
-                await tx
-                  .update(factoryBales)
-                  .set({ status: "IN_STOCK", updatedAt: new Date() })
-                  .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
-              }
+              await takeFactoryBalesTx(tx, {
+                companyId,
+                productId: item.productId,
+                locationId: sale.locationId,
+                fromStatus: "SOLD",
+                toStatus: "IN_STOCK",
+                count: item.quantity,
+                newestFirst: true,
+              });
             }
           }
           // Take the sale's daybook rows (main #2129), its operational receivable

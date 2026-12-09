@@ -9,6 +9,7 @@ import { recordFactoryStockValueEventTx } from "../../../services/factory/factor
 import { toMoney } from "../../../lib/money";
 import { requireMixRawStockCapacity } from "../../../services/factory/mixRawStockQuantityGuard";
 import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
+import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
@@ -75,10 +76,7 @@ export async function consumeMixBatchSourcesTx(
       requestedKg: weight.toFixed(3),
       source: `container #${containerId}`,
     });
-    await tx
-      .update(factoryRawStock)
-      .set({ usedKg: sql`${factoryRawStock.usedKg} + ${weight.toFixed()}` })
-      .where(eq(factoryRawStock.id, rawStock.id));
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rawStock.id, deltaKg: weight.toFixed() });
 
     mixCost.add(weight, costUsd, { supplierId: ctnSupplierId, containerId });
     mixCost.addPriceDifference(weight, costUsd, await containerUsdRate(tx, companyId, containerId));
