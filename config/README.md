@@ -55,6 +55,7 @@ tightening direction. Run one with its npm alias or all of them with
 | `i18n-phase9-final-release` | Phase 9 release caps, still checked by the manual release-verification workflow (`node scripts/verify-final-i18n-baseline.mjs`). | When `i18n-phase14-baseline` is at zero in every module, which satisfies every Phase 9 cap. |
 | `runtime-only-tables` | Tables the migrations create but `shared/schema` does not declare. | When `tables` is empty. |
 | `source-text-assertion-baseline` | Tests that assert on literal source text (`npm run audit:source-text-assertions`). | When `sourceCoupledTests` is empty. |
+| `test-typecheck-ratchet` | Per-file counts of type errors in tests, which `tsconfig.json` excludes (`npm run check:tests` runs `tsc -p tsconfig.tests.json`); a file not in the baseline must type-check cleanly. | When every baseline count is zero: `check:tests` becomes a plain zero-error type-check. |
 | `layering-debt-ratchet` | Per-file counts of raw `fetch(` in client pages/components, route files importing `server/db`, and `vi.mock(` in tests (`npm run audit:layering-debt`). | When every baseline count is zero. |
 | `ui-unification-ratchet` | Per-file counts of legacy UI patterns (`npm run audit:ui-unification`). | When every baseline count is zero. |
 | `voucher-write-evidence-review` | The reviewed inventory of files that create voucher rows (`npm run audit:write-evidence`). | When `write-evidence-baseline` has no voucher backlog and only canonical writers create vouchers. |

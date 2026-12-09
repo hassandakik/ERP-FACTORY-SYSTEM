@@ -64,6 +64,9 @@ export const RATCHET_CHECKS = {
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },
   "runtime-only-tables": { commands: [vitest("tests/runtime-only-tables-ratchet.test.ts")] },
   "source-text-assertion-baseline": { commands: [vitest("tests/source-text-assertions.test.ts")] },
+  "test-typecheck-ratchet": {
+    commands: [[node, "scripts/audit-test-typecheck-ratchet.mjs"], vitest("tests/test-typecheck-ratchet.test.ts")],
+  },
   "ui-unification-ratchet": { commands: [[node, "scripts/audit-ui-unification-ratchet.mjs"]] },
   "voucher-write-evidence-review": {
     commands: [[node, "scripts/audit-write-evidence.mjs"], vitest("tests/write-evidence-ratchet.test.ts")],

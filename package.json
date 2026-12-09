@@ -67,6 +67,7 @@
     "report:dead-code": "node scripts/report-dead-code.mjs",
     "start": "node scripts/db/migrate.mjs deploy && node --expose-gc --import ./server/startupPreload.mjs --import ./server/runtimeMemoryGuard.mjs dist/index.js",
     "check": "node --max-old-space-size=4096 node_modules/.bin/tsc --noEmit",
+    "check:tests": "node scripts/audit-test-typecheck-ratchet.mjs",
     "verify:security-wave3": "node scripts/verify-security-closeout.mjs",
     "check:security": "node scripts/run-program-6-focused-security-checks.mjs",
     "build:cap": "vite build --mode capacitor",
