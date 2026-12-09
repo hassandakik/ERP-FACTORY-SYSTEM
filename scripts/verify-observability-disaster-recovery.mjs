@@ -92,10 +92,10 @@ if (!/actions\/upload-artifact@[0-9a-f]{40}\b/.test(resilienceWorkflow)) {
   failures.push(".github/workflows/nightly-training-audit.yml: actions/upload-artifact must be pinned to a full commit SHA.");
 }
 
-if (!/^  schedule:/m.test(resilienceWorkflow)) {
+if (!/^ {2}schedule:/m.test(resilienceWorkflow)) {
   failures.push("Resilience rehearsal must retain its scheduled trigger.");
 }
-if (!/^  workflow_dispatch:/m.test(resilienceWorkflow)) {
+if (!/^ {2}workflow_dispatch:/m.test(resilienceWorkflow)) {
   failures.push("Resilience rehearsal must remain manually dispatchable.");
 }
 // The workflow file also holds the nightly audit, which has a path-filtered main
@@ -103,9 +103,9 @@ if (!/^  workflow_dispatch:/m.test(resilienceWorkflow)) {
 // or a manual `resilience-rehearsal` dispatch may start it, never a push.
 const rehearsalStart = resilienceWorkflow.indexOf("\n  backup-restore-rehearsal:\n");
 const rehearsalRest = rehearsalStart < 0 ? "" : resilienceWorkflow.slice(rehearsalStart + 1);
-const rehearsalNext = rehearsalRest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n/);
+const rehearsalNext = rehearsalRest.slice(1).search(/\n {2}[a-z][a-z0-9-]*:\n/);
 const rehearsalJob = rehearsalNext < 0 ? rehearsalRest : rehearsalRest.slice(0, rehearsalNext + 1);
-const rehearsalIf = (rehearsalJob.match(/^    if: \|-\n((?:      .*\n)+)/m) || [])[1] || "";
+const rehearsalIf = (rehearsalJob.match(/^ {4}if: \|-\n((?: {6}.*\n)+)/m) || [])[1] || "";
 if (
   !rehearsalIf.includes("github.event.schedule == '17 3 * * 0'") ||
   !rehearsalIf.includes("inputs.only == 'resilience-rehearsal'") ||

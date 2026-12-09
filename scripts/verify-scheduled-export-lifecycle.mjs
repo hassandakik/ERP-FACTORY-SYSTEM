@@ -46,7 +46,7 @@ const email = requireAll("server/services/emailService.ts", [
 ]);
 if (email.includes("Promise.all(recipients")) failures.push("emailService.ts: recipients are still sent concurrently");
 
-const whatsapp = requireAll("server/services/whatsappService.ts", [
+requireAll("server/services/whatsappService.ts", [
   "buffer: ExportAttachmentSource",
   "getExportAttachmentSize(buffer)",
   "withSerializedExportAttachmentBuffer(buffer",

@@ -262,7 +262,7 @@ function loadCompatibilityCoveredValues() {
 function looksLikeCssClassList(value) {
   const tokens = value.trim().split(/\s+/).filter(Boolean);
   if (tokens.length < 2) return false;
-  const utility = /^(?:!?-?(?:bg|text|border|ring|fill|stroke|font|leading|tracking|p[trblxy]?|m[trblxy]?|w|min-w|max-w|h|min-h|max-h|gap|space-[xy]|rounded|shadow|opacity|z|top|right|bottom|left|inset|grid|col|row|flex|items|justify|content|self|place|overflow|overscroll|whitespace|break|truncate|cursor|select|pointer-events|transition|duration|ease|delay|transform|translate|scale|rotate|skew|origin|animate|object|aspect|columns|divide|outline|decoration|underline|line-clamp|sr-only|hidden|block|inline|absolute|relative|fixed|sticky|grow|shrink|basis|order|visible|invisible)(?:[-:\[\]/.%#\w]+)?|(?:hover|focus|active|disabled|checked|data|aria|dark|sm|md|lg|xl|2xl):.+)$/;
+  const utility = /^(?:!?-?(?:bg|text|border|ring|fill|stroke|font|leading|tracking|p[trblxy]?|m[trblxy]?|w|min-w|max-w|h|min-h|max-h|gap|space-[xy]|rounded|shadow|opacity|z|top|right|bottom|left|inset|grid|col|row|flex|items|justify|content|self|place|overflow|overscroll|whitespace|break|truncate|cursor|select|pointer-events|transition|duration|ease|delay|transform|translate|scale|rotate|skew|origin|animate|object|aspect|columns|divide|outline|decoration|underline|line-clamp|sr-only|hidden|block|inline|absolute|relative|fixed|sticky|grow|shrink|basis|order|visible|invisible)(?:[-:[\]/.%#\w]+)?|(?:hover|focus|active|disabled|checked|data|aria|dark|sm|md|lg|xl|2xl):.+)$/;
   return tokens.every((token) => utility.test(token));
 }
 

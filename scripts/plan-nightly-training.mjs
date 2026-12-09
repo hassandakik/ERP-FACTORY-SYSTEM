@@ -12,7 +12,6 @@ const TOPICS = [
   "erp-tracking", "erp-inventory", "erp-pos", "erp-vouchers",
   "erp-daybook", "erp-reports",
 ];
-const ALL = new Set(TOPICS);
 const names = {
   stockEntry: "factory-stock-entry", raw: "factory-raw-materials",
   bales: "factory-bale-explorer", container: "factory-containers",
@@ -22,7 +21,7 @@ const names = {
 };
 function classify(files) {
   const chosen = new Set();
-  let unknownRoutes = [];
+  const unknownRoutes = [];
   const all = () => TOPICS.forEach((id) => chosen.add(id));
   for (const f of files) {
     if (/^(training\/|client\/src\/training\/|scripts\/record-training-guides\.mjs|scripts\/training-screen\.mjs|scripts\/seed-training-demo-data\.mjs|scripts\/prepare-browser-e2e-fixture\.mjs|scripts\/training-narration(?:-tts)?\.(?:mjs|py)|\.github\/workflows\/training-videos\.yml|\.github\/workflows\/nightly-training-audit\.yml|shared\/factoryAccessRegistry\.ts)/.test(f)) { all(); continue; }

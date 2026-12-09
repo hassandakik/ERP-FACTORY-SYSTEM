@@ -124,16 +124,6 @@ function normalizeCcy(raw) {
 
 // ─── Rate helpers ─────────────────────────────────────────────────────────────
 
-function isValidPositiveRate(val) {
-  if (val === null || val === undefined || val === "") return false;
-  try {
-    const d = new Decimal(val);
-    return d.isFinite() && d.gt(0);
-  } catch {
-    return false;
-  }
-}
-
 function toDecimalRate(val, fallback) {
   try {
     const d = new Decimal(val);
@@ -502,7 +492,7 @@ async function main() {
   if (apply) {
     console.log("\nValidating confirmation token against current database state...");
     const validateClient = await pool.connect();
-    let preScanReports = [];
+    const preScanReports = [];
     try {
       await establishRlsScope(validateClient, companyIds);
       for (const cid of companyIds) {

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
@@ -86,7 +85,7 @@ export function auditPlatformModernization() {
     cordovaAndroidVersion: "14.0.1",
   };
   const androidMismatches = Object.entries(androidExpected).filter(([key, expected]) => {
-    const actual = capture(vars, new RegExp(`${key}\\s*=\\s*['\"]?([^'\"\\s]+)`));
+    const actual = capture(vars, new RegExp(`${key}\\s*=\\s*['"]?([^'"\\s]+)`));
     return actual !== expected;
   });
   check(
@@ -124,7 +123,7 @@ export function auditPlatformModernization() {
   );
 
   const podfile = read("ios/App/Podfile");
-  const iosTarget = Number(capture(podfile, /platform\s+:ios,\s*['\"]([0-9.]+)['\"]/));
+  const iosTarget = Number(capture(podfile, /platform\s+:ios,\s*['"]([0-9.]+)['"]/));
   check(
     "iOS deployment target",
     Number.isFinite(iosTarget) && iosTarget >= 15,

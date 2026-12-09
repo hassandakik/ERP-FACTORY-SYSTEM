@@ -36,7 +36,7 @@ for (const forbidden of ["@shared/schema", "../../db", ".insert(", ".update(", "
 }
 
 const stableFallbackPath = "server/services/factory/rawStockStableCost.ts";
-const stableFallback = requireText(
+requireText(
   stableFallbackPath,
   "calculateWeightedAverageCost",
   "central weighted fallback",

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
 import path from "node:path";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
