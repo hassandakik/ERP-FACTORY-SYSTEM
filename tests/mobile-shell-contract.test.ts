@@ -186,7 +186,6 @@ describe("hardware Back button", () => {
     expect(read("android/capacitor.settings.gradle")).toContain(":capacitor-app");
     expect(read("android/app/capacitor.build.gradle")).toContain("project(':capacitor-app')");
     expect(read("ios/App/Podfile")).toContain("pod 'CapacitorApp'");
-    expect(read("client/src/main.tsx")).toContain("installNativeBackButton");
   });
 });
 

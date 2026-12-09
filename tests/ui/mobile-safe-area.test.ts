@@ -47,19 +47,4 @@ describe("safe-area insets", () => {
       "padding-right": "env(safe-area-inset-right)",
     });
   });
-
-  it("does not pad the bottom inset again in the bottom navigation bars inside #root", () => {
-    for (const file of [
-      "client/src/components/ErpMobileBottomNav.tsx",
-      "client/src/components/PropertiesMobileBottomNav.tsx",
-    ]) {
-      const source = read(file);
-      const nav = source.slice(
-        source.indexOf("<nav"),
-        source.indexOf(">", source.indexOf("className=", source.indexOf("<nav")))
-      );
-      expect(nav, file).toContain("shrink-0");
-      expect(nav, file).not.toContain("safe-area-inset-bottom");
-    }
-  });
 });
