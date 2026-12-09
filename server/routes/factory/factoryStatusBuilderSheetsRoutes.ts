@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
@@ -9,10 +9,10 @@ import { spreadsheetUpload } from "../helpers/uploadHelpers";
 import xlsxStyle from "xlsx-js-style";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deleteSheetInput, importSheetsInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
-import type { WorkBook } from "xlsx-js-style";
+import { readUploadedWorkbook, sheetRowsAsArrays } from "../../lib/uploadedWorkbook";
 import { registerStatusBuilderSheetRoutes, getColLabel, type SRow } from "./registerStatusBuilderSheetRoutes";
 
-const { read: readExcel, utils: xlsxUtils, write: writeExcel } = xlsxStyle;
+const { utils: xlsxUtils, write: writeExcel } = xlsxStyle;
 
 const upload = spreadsheetUpload;
 
@@ -65,15 +65,14 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
         const companyId = req.session.currentCompanyId!;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const wb: WorkBook = readExcel(req.file.buffer, { type: "buffer", cellDates: true });
+        const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
 
         await db.delete(statusBuilderSheets).where(eq(statusBuilderSheets.companyId, companyId));
 
         const created = [];
         for (let sheetIdx = 0; sheetIdx < wb.SheetNames.length; sheetIdx++) {
           const sheetName = wb.SheetNames[sheetIdx];
-          const ws = wb.Sheets[sheetName];
-          const rawData = xlsxUtils.sheet_to_json<unknown[]>(ws, { header: 1, defval: null });
+          const rawData = sheetRowsAsArrays(wb.sheets.get(sheetName), { defval: null });
 
           if (!rawData || rawData.length === 0) {
             const [s] = await db
@@ -148,7 +147,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
 
         res.json(finalSheets);
       } catch (err: unknown) {
-        res.status(500).json({ message: getErrorMessage(err) });
+        res.status(errorStatus(err)).json({ message: getErrorMessage(err) });
       }
     }
   );

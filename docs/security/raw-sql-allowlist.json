@@ -12907,6 +12907,69 @@
         }
       ],
       "reason": "Executes the statements of a committed, checksum-locked migration file one at a time (CONCURRENTLY cannot run in a multi-statement string). Runs only in the operator migration CLI; no request or user input reaches this text."
+    },
+    {
+      "id": "5db3102c90a0b5b73fbd",
+      "path": "migrations/0062_validate_historical_constraints.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('ALTER TABLE %s VALIDATE CONSTRAINT %I', target.tbl, target.conname)",
+          "source": "target comes from pg_constraint filtered to a literal list of 24 (table, constraint) pairs in the same migration; tbl is regclass::text, already quoted by PostgreSQL.",
+          "validation": "The table is the catalog's own quoted regclass text and the constraint name is quoted with %I; only names from the literal list can match."
+        }
+      ],
+      "reason": "Validates the baseline's NOT VALID constraints one at a time so one with violating historical rows can be reported and left NOT VALID."
+    },
+    {
+      "id": "1815176a1976040ced38",
+      "path": "tests/db-historical-constraints-validated.test.ts",
+      "kind": "query-text",
+      "context": "makeNotValid",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "string literals passed by the test's own calls (user_company_roles, import_logs, chat_messages and their constraint names)",
+          "validation": "Test-only literals; no request or file input reaches them."
+        },
+        {
+          "expression": "name",
+          "source": "string literals passed by the test's own calls (user_company_roles, import_logs, chat_messages and their constraint names)",
+          "validation": "Test-only literals; no request or file input reaches them."
+        }
+      ],
+      "reason": "Drops a constraint inside a rolled-back test transaction to recreate the historical NOT VALID state. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "ecf6dd9caddd546f6c82",
+      "path": "tests/db-historical-constraints-validated.test.ts",
+      "kind": "query-text",
+      "context": "makeNotValid",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "string literals passed by the test's own calls (user_company_roles, import_logs, chat_messages and their constraint names)",
+          "validation": "Test-only literals; no request or file input reaches them."
+        },
+        {
+          "expression": "name",
+          "source": "string literals passed by the test's own calls (user_company_roles, import_logs, chat_messages and their constraint names)",
+          "validation": "Test-only literals; no request or file input reaches them."
+        },
+        {
+          "expression": "rows[0].def",
+          "source": "pg_get_constraintdef output for that same literal constraint",
+          "validation": "Catalog output for a test-chosen constraint; no request or file input reaches it."
+        }
+      ],
+      "reason": "Re-adds the constraint NOT VALID inside a rolled-back test transaction. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     }
   ]
 }

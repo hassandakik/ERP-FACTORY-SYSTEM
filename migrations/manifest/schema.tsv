@@ -6367,7 +6367,7 @@ constraint	public.canonical_stock_movements.canonical_stock_movements_quantity_n
 constraint	public.canonical_stock_movements.canonical_stock_movements_reversal_of_movement_id_fkey	{"type":"f","def":"FOREIGN KEY (reversal_of_movement_id) REFERENCES canonical_stock_movements(id) ON DELETE RESTRICT","validated":true}
 constraint	public.canonical_stock_movements.canonical_stock_movements_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE RESTRICT","validated":true}
 constraint	public.canonical_stock_movements.canonical_stock_movements_unit_cost_nonnegative	{"type":"c","def":"CHECK (unit_cost >= 0::numeric)","validated":true}
-constraint	public.chat_messages.chat_messages_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.chat_messages.chat_messages_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.chat_messages.chat_messages_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.code_patch_history.code_patch_history_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.companies.companies_code_unique	{"type":"u","def":"UNIQUE (code)","validated":true}
@@ -6395,7 +6395,7 @@ constraint	public.container_offload_items.container_offload_items_offload_id_fke
 constraint	public.container_offload_items.container_offload_items_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.container_offload_items.container_offload_items_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE RESTRICT","validated":true}
 constraint	public.container_offloads.container_offloads_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE RESTRICT","validated":true}
-constraint	public.container_offloads.container_offloads_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.container_offloads.container_offloads_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
 constraint	public.container_offloads.container_offloads_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.container_sales.container_sales_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.container_sales.container_sales_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE RESTRICT","validated":true}
@@ -6930,7 +6930,7 @@ constraint	public.factory_master_bales.factory_master_bales_reference_number_key
 constraint	public.factory_master_bales.factory_master_bales_scope_uq	{"type":"u","def":"UNIQUE (company_id, id)","validated":true}
 constraint	public.factory_master_bales.factory_master_bales_weight_ck	{"type":"c","def":"CHECK (original_weight_kg > 0::numeric AND original_weight_kg < 'Infinity'::numeric)","validated":true}
 constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES factory_containers(id) ON DELETE RESTRICT","validated":true}
-constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_inventory_supplier_fk	{"type":"f","def":"FOREIGN KEY (inventory_supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_inventory_supplier_fk	{"type":"f","def":"FOREIGN KEY (inventory_supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_mix_batch_id_fkey	{"type":"f","def":"FOREIGN KEY (mix_batch_id) REFERENCES factory_mix_batches(id)","validated":true}
 constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_mix_batch_sources.factory_mix_batch_sources_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT","validated":true}
@@ -7061,7 +7061,7 @@ constraint	public.factory_production_target_bonus_weekly_methods.factory_product
 constraint	public.factory_raw_material_adjustments.factory_raw_material_adjustments_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_raw_material_adjustments.factory_raw_material_adjustments_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_raw_material_adjustments.factory_raw_material_adjustments_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT","validated":true}
-constraint	public.factory_raw_material_adjustments.factory_raw_material_adjustments_valuation_basis_chk	{"type":"c","def":"CHECK (valuation_basis IS NULL OR (valuation_basis::text = ANY (ARRAY['QUANTITY_ONLY'::character varying::text, 'VALUED_TRANSFER'::character varying::text, 'OPENING_BALANCE'::character varying::text]))) NOT VALID","validated":false}
+constraint	public.factory_raw_material_adjustments.factory_raw_material_adjustments_valuation_basis_chk	{"type":"c","def":"CHECK (valuation_basis IS NULL OR (valuation_basis::text = ANY (ARRAY['QUANTITY_ONLY'::character varying::text, 'VALUED_TRANSFER'::character varying::text, 'OPENING_BALANCE'::character varying::text])))","validated":true}
 constraint	public.factory_raw_stock.factory_raw_stock_commission_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (commission_supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_raw_stock.factory_raw_stock_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_raw_stock.factory_raw_stock_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES factory_containers(id) ON DELETE RESTRICT","validated":true}
@@ -7331,7 +7331,7 @@ constraint	public.historical_sales_cost_repair_rows.historical_sales_cost_repair
 constraint	public.historical_sales_cost_repair_runs.historical_sales_cost_repair_runs_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.historical_sales_cost_repair_runs.historical_sales_cost_repair_runs_status_check	{"type":"c","def":"CHECK (status = ANY (ARRAY['building'::text, 'blocked'::text, 'ready'::text, 'applying'::text, 'applied'::text, 'failed'::text]))","validated":true}
 constraint	public.import_batches.import_batches_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.import_logs.import_logs_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.import_logs.import_logs_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.import_logs.import_logs_file_hash_unique	{"type":"u","def":"UNIQUE (file_hash)","validated":true}
 constraint	public.import_logs.import_logs_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.insurance_member_monthly_amounts.insurance_member_monthly_amounts_member_id_fkey	{"type":"f","def":"FOREIGN KEY (member_id) REFERENCES insurance_members(id) ON DELETE CASCADE","validated":true}
@@ -7565,7 +7565,7 @@ constraint	public.intercompany_trades.intercompany_trades_pkey	{"type":"p","def"
 constraint	public.intercompany_trades.intercompany_trades_relationship_id_fkey	{"type":"f","def":"FOREIGN KEY (relationship_id) REFERENCES intercompany_relationship_policies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.intercompany_trades.intercompany_trades_source_company_id_fkey	{"type":"f","def":"FOREIGN KEY (source_company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.inventory.inventory_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
-constraint	public.inventory.inventory_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.inventory.inventory_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
 constraint	public.inventory.inventory_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.inventory.inventory_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE RESTRICT","validated":true}
 constraint	public.inventory_negative_layers.inventory_negative_layers_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
@@ -7778,7 +7778,7 @@ constraint	public.purchase_orders.purchase_orders_container_id_fkey	{"type":"f",
 constraint	public.purchase_orders.purchase_orders_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.purchase_orders.purchase_orders_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.purchase_orders.purchase_orders_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE RESTRICT","validated":true}
-constraint	public.purchase_orders.purchase_orders_zmw_historical_rate_ck	{"type":"c","def":"CHECK (upper(currency) <> 'ZMW'::text OR historical_exchange_rate > 0::numeric AND historical_rate_date IS NOT NULL AND native_line_count > 0 AND native_items_total IS NOT NULL AND native_freight IS NOT NULL AND native_surcharge IS NOT NULL AND native_fumigation IS NOT NULL AND native_document_charges IS NOT NULL AND native_discount IS NOT NULL AND native_other_charges IS NOT NULL) NOT VALID","validated":false}
+constraint	public.purchase_orders.purchase_orders_zmw_historical_rate_ck	{"type":"c","def":"CHECK (upper(currency) <> 'ZMW'::text OR historical_exchange_rate > 0::numeric AND historical_rate_date IS NOT NULL AND native_line_count > 0 AND native_items_total IS NOT NULL AND native_freight IS NOT NULL AND native_surcharge IS NOT NULL AND native_fumigation IS NOT NULL AND native_document_charges IS NOT NULL AND native_discount IS NOT NULL AND native_other_charges IS NOT NULL)","validated":true}
 constraint	public.recurring_journals.recurring_journals_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.recurring_journals.recurring_journals_created_by_user_id_fkey	{"type":"f","def":"FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL","validated":true}
 constraint	public.recurring_journals.recurring_journals_last_generated_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (last_generated_voucher_id) REFERENCES vouchers(id) ON DELETE SET NULL","validated":true}
@@ -8098,9 +8098,9 @@ constraint	public.stock_transfer_export_wa_groups.stock_transfer_export_wa_group
 constraint	public.stock_transfer_export_wa_groups.stock_transfer_export_wa_groups_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE","validated":true}
 constraint	public.stock_transfer_export_wa_groups.stock_transfer_export_wa_groups_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.stock_transfer_items.stock_transfer_items_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.stock_transfer_items.stock_transfer_items_source_location_id_fkey	{"type":"f","def":"FOREIGN KEY (source_location_id) REFERENCES locations(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.stock_transfer_items.stock_transfer_items_source_location_id_fkey	{"type":"f","def":"FOREIGN KEY (source_location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_items.stock_transfer_items_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE RESTRICT","validated":true}
-constraint	public.stock_transfer_items.stock_transfer_items_transfer_id_fkey	{"type":"f","def":"FOREIGN KEY (transfer_id) REFERENCES stock_transfer_vouchers(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.stock_transfer_items.stock_transfer_items_transfer_id_fkey	{"type":"f","def":"FOREIGN KEY (transfer_id) REFERENCES stock_transfer_vouchers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_order_approval_batch_items.sto_wa_items_batch_fk	{"type":"f","def":"FOREIGN KEY (company_id, batch_id) REFERENCES stock_transfer_order_approval_batches(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_order_approval_batch_items.sto_wa_items_identity_uq	{"type":"u","def":"UNIQUE (company_id, batch_id, transfer_id)","validated":true}
 constraint	public.stock_transfer_order_approval_batch_items.stock_transfer_order_approval_batch_items_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -8123,10 +8123,10 @@ constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_attem
 constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_batch_fk	{"type":"f","def":"FOREIGN KEY (company_id, batch_id) REFERENCES stock_transfer_order_approval_batches(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_identity_uq	{"type":"u","def":"UNIQUE (company_id, batch_id, recipient_kind)","validated":true}
 constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_kind_ck	{"type":"c","def":"CHECK (recipient_kind = ANY (ARRAY['approval_group'::text, 'destination'::text]))","validated":true}
-constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_status_ck	{"type":"c","def":"CHECK (status = ANY (ARRAY['pending'::text, 'sending'::text, 'accepted'::text, 'failed'::text, 'uncertain'::text, 'verified'::text])) NOT VALID","validated":false}
-constraint	public.stock_transfer_order_approval_deliveries.sto_wa_manual_retry_count_ck	{"type":"c","def":"CHECK (manual_retry_count >= 0 AND manual_retry_count <= 3) NOT VALID","validated":false}
+constraint	public.stock_transfer_order_approval_deliveries.sto_wa_delivery_status_ck	{"type":"c","def":"CHECK (status = ANY (ARRAY['pending'::text, 'sending'::text, 'accepted'::text, 'failed'::text, 'uncertain'::text, 'verified'::text]))","validated":true}
+constraint	public.stock_transfer_order_approval_deliveries.sto_wa_manual_retry_count_ck	{"type":"c","def":"CHECK (manual_retry_count >= 0 AND manual_retry_count <= 3)","validated":true}
 constraint	public.stock_transfer_order_approval_deliveries.stock_transfer_order_approval_deliveries_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.stock_transfer_order_approval_events.sto_wa_event_type_ck	{"type":"c","def":"CHECK (event_type = ANY (ARRAY['draft_created'::text, 'request_sent'::text, 'request_stale'::text, 'done_received'::text, 'decline_received'::text, 'approved'::text, 'declined'::text, 'ignored'::text, 'delivery_queued'::text, 'delivery_accepted'::text, 'delivery_failed'::text, 'delivery_uncertain'::text, 'cancelled'::text, 'delivery_manually_verified'::text, 'delivery_manual_retry'::text])) NOT VALID","validated":false}
+constraint	public.stock_transfer_order_approval_events.sto_wa_event_type_ck	{"type":"c","def":"CHECK (event_type = ANY (ARRAY['draft_created'::text, 'request_sent'::text, 'request_stale'::text, 'done_received'::text, 'decline_received'::text, 'approved'::text, 'declined'::text, 'ignored'::text, 'delivery_queued'::text, 'delivery_accepted'::text, 'delivery_failed'::text, 'delivery_uncertain'::text, 'cancelled'::text, 'delivery_manually_verified'::text, 'delivery_manual_retry'::text]))","validated":true}
 constraint	public.stock_transfer_order_approval_events.sto_wa_events_batch_fk	{"type":"f","def":"FOREIGN KEY (company_id, batch_id) REFERENCES stock_transfer_order_approval_batches(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_order_approval_events.sto_wa_events_details_ck	{"type":"c","def":"CHECK (jsonb_typeof(details) = 'object'::text)","validated":true}
 constraint	public.stock_transfer_order_approval_events.stock_transfer_order_approval_events_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -8149,7 +8149,7 @@ constraint	public.stock_transfer_revision_items.stock_transfer_revision_items_st
 constraint	public.stock_transfer_revisions.stock_transfer_revisions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.stock_transfer_revisions.stock_transfer_revisions_status_check	{"type":"c","def":"CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text, 'superseded'::text]))","validated":true}
 constraint	public.stock_transfer_revisions.stock_transfer_revisions_superseded_fk	{"type":"f","def":"FOREIGN KEY (superseded_by_revision_id) REFERENCES stock_transfer_revisions(id) ON DELETE SET NULL","validated":true}
-constraint	public.stock_transfer_vouchers.sto_transfer_origin_ck	{"type":"c","def":"CHECK (workflow_origin = ANY (ARRAY['stock_transfer'::text, 'stock_transfer_order'::text])) NOT VALID","validated":false}
+constraint	public.stock_transfer_vouchers.sto_transfer_origin_ck	{"type":"c","def":"CHECK (workflow_origin = ANY (ARRAY['stock_transfer'::text, 'stock_transfer_order'::text]))","validated":true}
 constraint	public.stock_transfer_vouchers.stock_transfer_vouchers_destination_location_id_fkey	{"type":"f","def":"FOREIGN KEY (destination_location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
 constraint	public.stock_transfer_vouchers.stock_transfer_vouchers_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.stock_transfer_vouchers.stock_transfer_vouchers_source_location_id_fkey	{"type":"f","def":"FOREIGN KEY (source_location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
@@ -8228,7 +8228,7 @@ constraint	public.user_company_roles.user_company_roles_assigned_location_id_fke
 constraint	public.user_company_roles.user_company_roles_cash_account_id_fkey	{"type":"f","def":"FOREIGN KEY (cash_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
 constraint	public.user_company_roles.user_company_roles_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.user_company_roles.user_company_roles_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.user_company_roles.user_company_roles_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID","validated":false}
+constraint	public.user_company_roles.user_company_roles_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_credential_versions.user_credential_versions_pkey	{"type":"p","def":"PRIMARY KEY (user_id)","validated":true}
 constraint	public.user_credential_versions.user_credential_versions_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_feature_overrides.user_feature_overrides_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
@@ -8241,14 +8241,14 @@ constraint	public.user_language_preferences.user_language_preferences_pkey	{"typ
 constraint	public.user_language_preferences.user_language_preferences_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_location_cash_accounts.ulca_user_company_location_unique	{"type":"u","def":"UNIQUE (user_id, company_id, location_id)","validated":true}
 constraint	public.user_location_cash_accounts.user_location_cash_accounts_cash_account_id_fkey	{"type":"f","def":"FOREIGN KEY (cash_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
-constraint	public.user_location_cash_accounts.user_location_cash_accounts_company_fk	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.user_location_cash_accounts.user_location_cash_accounts_company_fk	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.user_location_cash_accounts.user_location_cash_accounts_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_location_cash_accounts.user_location_cash_accounts_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.user_location_cash_accounts.user_location_cash_accounts_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID","validated":false}
+constraint	public.user_location_cash_accounts.user_location_cash_accounts_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_locations.user_locations_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.user_locations.user_locations_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_locations.user_locations_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.user_locations.user_locations_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID","validated":false}
+constraint	public.user_locations.user_locations_user_fk	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.user_locations.user_locations_user_id_company_id_location_id_key	{"type":"u","def":"UNIQUE (user_id, company_id, location_id)","validated":true}
 constraint	public.user_notes.user_notes_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.user_notes.user_notes_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
@@ -8266,15 +8266,15 @@ constraint	public.user_security_permissions.user_security_permissions_pkey	{"typ
 constraint	public.user_security_permissions.user_security_permissions_user_id_fkey	{"type":"f","def":"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE","validated":true}
 constraint	public.users.users_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.users.users_username_unique	{"type":"u","def":"UNIQUE (username)","validated":true}
-constraint	public.voucher_entries.voucher_entries_amounts_non_negative	{"type":"c","def":"CHECK (COALESCE(debit_amount, 0::numeric) >= 0::numeric AND COALESCE(credit_amount, 0::numeric) >= 0::numeric) NOT VALID","validated":false}
-constraint	public.voucher_entries.voucher_entries_bank_account_id_fkey	{"type":"f","def":"FOREIGN KEY (bank_account_id) REFERENCES bank_accounts(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.voucher_entries.voucher_entries_amounts_non_negative	{"type":"c","def":"CHECK (COALESCE(debit_amount, 0::numeric) >= 0::numeric AND COALESCE(credit_amount, 0::numeric) >= 0::numeric)","validated":true}
+constraint	public.voucher_entries.voucher_entries_bank_account_id_fkey	{"type":"f","def":"FOREIGN KEY (bank_account_id) REFERENCES bank_accounts(id) ON DELETE RESTRICT","validated":true}
 constraint	public.voucher_entries.voucher_entries_customer_id_fkey	{"type":"f","def":"FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT","validated":true}
-constraint	public.voucher_entries.voucher_entries_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT NOT VALID","validated":false}
-constraint	public.voucher_entries.voucher_entries_factory_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (factory_supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT NOT VALID","validated":false}
-constraint	public.voucher_entries.voucher_entries_fixed_asset_id_fkey	{"type":"f","def":"FOREIGN KEY (fixed_asset_id) REFERENCES fixed_assets(id) ON DELETE RESTRICT NOT VALID","validated":false}
-constraint	public.voucher_entries.voucher_entries_ledger_account_id_fkey	{"type":"f","def":"FOREIGN KEY (ledger_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT NOT VALID","validated":false}
+constraint	public.voucher_entries.voucher_entries_employee_id_fkey	{"type":"f","def":"FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT","validated":true}
+constraint	public.voucher_entries.voucher_entries_factory_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (factory_supplier_id) REFERENCES factory_suppliers(id) ON DELETE RESTRICT","validated":true}
+constraint	public.voucher_entries.voucher_entries_fixed_asset_id_fkey	{"type":"f","def":"FOREIGN KEY (fixed_asset_id) REFERENCES fixed_assets(id) ON DELETE RESTRICT","validated":true}
+constraint	public.voucher_entries.voucher_entries_ledger_account_id_fkey	{"type":"f","def":"FOREIGN KEY (ledger_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
 constraint	public.voucher_entries.voucher_entries_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
-constraint	public.voucher_entries.voucher_entries_single_side	{"type":"c","def":"CHECK (COALESCE(debit_amount, 0::numeric) = 0::numeric OR COALESCE(credit_amount, 0::numeric) = 0::numeric) NOT VALID","validated":false}
+constraint	public.voucher_entries.voucher_entries_single_side	{"type":"c","def":"CHECK (COALESCE(debit_amount, 0::numeric) = 0::numeric OR COALESCE(credit_amount, 0::numeric) = 0::numeric)","validated":true}
 constraint	public.voucher_entries.voucher_entries_supplier_id_fkey	{"type":"f","def":"FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.voucher_entries.voucher_entries_voucher_id_fkey	{"type":"f","def":"FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE CASCADE","validated":true}
 constraint	public.voucher_number_sequences.voucher_number_sequences_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE","validated":true}

@@ -1,5 +1,5 @@
 // Extracted from ./registerGitExcelImportRoutes.ts
-import XLSX from "xlsx-js-style";
+import { excelSerialDateParts } from "../../lib/uploadedWorkbook";
 import { parseMoneyInput } from "../../lib/money";
 
 // Plain digits, or digits grouped in thousands with commas ("1,250.50"). A comma
@@ -91,7 +91,7 @@ export function toDateStr(v: unknown): string {
   const n = Number(s);
   if (!isNaN(n) && Number.isInteger(n) && n > 1000 && n < 200000) {
     try {
-      const parsed = XLSX.SSF.parse_date_code(n);
+      const parsed = excelSerialDateParts(n);
       if (parsed && parsed.y > 1900 && parsed.y < 2100) {
         const mm = String(parsed.m).padStart(2, "0");
         const dd = String(parsed.d).padStart(2, "0");

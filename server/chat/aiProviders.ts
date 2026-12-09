@@ -13,6 +13,7 @@ import OpenAI from "openai";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { buildVendorPayload } from "./chatRedaction";
 
 // AI Provider types
 export type AIProvider = "gemini" | "chatgpt" | "grok";
@@ -171,6 +172,8 @@ export async function callAIWithFallback(
   userMessage: string
 ): Promise<{ response: string; usedProvider: AIProvider }> {
   const available = getAvailableProviders();
+  // Every vendor call goes through here: secrets are removed and contact details masked first.
+  const payload = buildVendorPayload({ systemPrompt, conversationHistory, userMessage });
 
   // Build fallback order starting with selected provider
   const fallbackOrder = [provider, ...available.filter((p) => p !== provider)];
@@ -186,13 +189,13 @@ export async function callAIWithFallback(
 
       switch (currentProvider) {
         case "gemini":
-          response = await callGemini(systemPrompt, conversationHistory, userMessage);
+          response = await callGemini(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
           break;
         case "chatgpt":
-          response = await callChatGPT(systemPrompt, conversationHistory, userMessage);
+          response = await callChatGPT(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
           break;
         case "grok":
-          response = await callGrok(systemPrompt, conversationHistory, userMessage);
+          response = await callGrok(payload.systemPrompt, payload.conversationHistory, payload.userMessage);
           break;
         default:
           continue;

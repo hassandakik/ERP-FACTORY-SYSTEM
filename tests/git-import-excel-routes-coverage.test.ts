@@ -99,7 +99,7 @@ describe("access and upload refusals", () => {
     const text = await upload(admin, Buffer.from("a,b"), "git.csv", "text/csv");
     expect([text.status, text.body.message]).toEqual([400, "Only Excel files (.xlsx, .xls) are allowed"]);
     const corrupt = await upload(admin, Buffer.concat([Buffer.from("PK\u0003\u0004"), Buffer.alloc(64, 7)]));
-    expect(corrupt.status).toBe(500);
+    expect([corrupt.status, corrupt.body.message]).toEqual([400, "The .xlsx file is damaged."]);
     expect((await row(OWN)).status).toBe("OTW");
   });
 });

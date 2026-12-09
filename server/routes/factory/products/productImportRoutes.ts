@@ -6,8 +6,9 @@
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -61,10 +62,9 @@ function registerBaleExcelImportRoute(app: Express) {
           return res.status(400).json({ message: "Location not found" });
         }
 
-        const XLSX = (await import("xlsx-js-style")).default;
-        const workbook = XLSX.read(req.file.buffer, { type: "buffer", cellDates: true });
+        const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true });
         const sheetName = workbook.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[sheetName]);
+        const rows = sheetRowsAsObjects(workbook.sheets.get(sheetName));
 
         const getVal = (row: Record<string, unknown>, ...keys: string[]) => {
           const rowKeys = Object.keys(row);
@@ -265,7 +265,7 @@ function registerBaleExcelImportRoute(app: Express) {
       } catch (innerError: unknown) {
         if (sendStockImportRefusal(res, innerError)) return;
         logger.error("Error processing bale Excel import:", { error: innerError });
-        res.status(500).json({ message: getErrorMessage(innerError) });
+        res.status(errorStatus(innerError)).json({ message: getErrorMessage(innerError) });
       }
     }
   );
