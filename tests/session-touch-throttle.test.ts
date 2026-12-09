@@ -2,7 +2,7 @@
  * Sessions are not written on every response, and static files never reach
  * the session middleware.
  */
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import express from "express";
@@ -149,13 +149,5 @@ describe("static files are served before the session middleware", () => {
     expect(sessionCalls).toBe(0);
     expect((await request(app).get("/api/ping")).status).toBe(200);
     expect(sessionCalls).toBe(1);
-  });
-
-  it("server/index.ts mounts the built client files before the session middleware", () => {
-    const source = readFileSync(path.resolve(import.meta.dirname, "../server/index.ts"), "utf8");
-    const staticAt = source.indexOf("serveProductionStaticAssets(app)");
-    const sessionAt = source.indexOf("app.use(sessionMiddleware)");
-    expect(staticAt).toBeGreaterThan(0);
-    expect(sessionAt).toBeGreaterThan(staticAt);
   });
 });

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8147,
+    "scannedFiles": 8151,
     "perRoot": {
       "server": 4351,
       "shared": 290,
       "scripts": 322,
       "migrations": 158,
-      "tests": 3023
+      "tests": 3027
     },
     "totalSites": 1470,
     "byCategory": {
@@ -23277,7 +23277,7 @@
       "findingId": "RSQL-1064",
       "id": "7bb4b59fa38116e36d8f",
       "path": "tests/db/migration-runner.node.test.mjs",
-      "line": 58,
+      "line": 46,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "createDatabase",
@@ -23306,7 +23306,7 @@
       "findingId": "RSQL-1065",
       "id": "7bc9dae78b665a5ceeec",
       "path": "tests/db/migration-runner.node.test.mjs",
-      "line": 58,
+      "line": 46,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "createDatabase",
@@ -23330,7 +23330,7 @@
       "findingId": "RSQL-1066",
       "id": "5e3650012e6767e71b43",
       "path": "tests/db/migration-runner.node.test.mjs",
-      "line": 68,
+      "line": 56,
       "category": "query-text",
       "sink": "admin.query",
       "context": "dropDatabases",
@@ -23354,7 +23354,7 @@
       "findingId": "RSQL-1067",
       "id": "5eef22f3ba5768853a84",
       "path": "tests/db/migration-runner.node.test.mjs",
-      "line": 733,
+      "line": 455,
       "category": "query-text",
       "sink": "c.query",
       "context": "<module>",
