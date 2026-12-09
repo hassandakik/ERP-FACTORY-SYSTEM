@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { nameOrStockName, withStockItemNames } from "./loadedItemNames";
 import { supplierContainerLoadedItems } from "@shared/schema";
 import { z } from "zod";
 import {
@@ -65,15 +66,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         .select()
         .from(supplierContainerLoadedItems)
         .where(eq(supplierContainerLoadedItems.containerId, containerId));
-      // Rows scanned or auto-populated without a name are shown with their
-      // stock item's name rather than a blank.
-      if (items.some((item) => !item.itemName?.trim())) {
-        const { names } = await buildAliasMap(companyId);
-        for (const item of items) {
-          if (!item.itemName?.trim()) item.itemName = names.get(item.barcode.trim().toUpperCase()) ?? item.itemName;
-        }
-      }
-      res.json(items);
+      res.json(await withStockItemNames(companyId, items));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -96,13 +89,12 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         // items entered with supplier/alias codes match the proforma correctly.
         const { map: aliasMap, names } = await buildAliasMap(companyId);
         const resolvedBarcode = resolveBarcode(String(barcode ?? "").trim(), aliasMap);
-        const resolvedName = String(itemName ?? "").trim() || names.get(resolvedBarcode.toUpperCase()) || null;
         const [item] = await db
           .insert(supplierContainerLoadedItems)
           .values({
             containerId,
             barcode: resolvedBarcode,
-            itemName: resolvedName,
+            itemName: nameOrStockName(itemName, resolvedBarcode, names),
             qty: parseInt(qty) || 0,
             weightPerBale: weightPerBale || null,
             pricePerBale: pricePerBale || null,
