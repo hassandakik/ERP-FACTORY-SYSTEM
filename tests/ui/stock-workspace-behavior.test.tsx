@@ -159,7 +159,7 @@ describe("Properties Stock navigation", () => {
     expect(href()).toBe("/properties/import-stock-items");
   });
 
-  it("registers Stock, item details and import for trading roles only, with correct parents", () => {
+  it("registers Stock, item details and import for authorized inventory roles only, with correct parents", () => {
     for (const path of [
       "/properties/stock",
       "/properties/stock?tab=items",
@@ -172,6 +172,7 @@ describe("Properties Stock navigation", () => {
       expect(findPropertiesNavigationEntry(path), path).toBeDefined();
       expect(canNavigateProperties(path, { role: "User" }, properties("Developer"))).toBe(true);
       expect(canNavigateProperties(path, { role: "User" }, properties("Owner"))).toBe(true);
+      expect(canNavigateProperties(path, { role: "User" }, properties("Admin"))).toBe(true);
       expect(canNavigateProperties(path, { role: "Developer" }, properties("User"))).toBe(false);
       expect(canNavigateProperties(path, { role: "Developer" }, { companyType: "erp", role: "Developer" })).toBe(false);
     }

@@ -23,7 +23,9 @@ import {
   recordVoucherEditAuditTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
+import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
+import { replaceVoucherEntriesTx } from "../../services/accounting/replaceVoucherEntriesTx";
 import {
   buildLegacyPaymentReceiptEditTarget,
   isActivePaymentReceiptType,
@@ -201,11 +203,8 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
         .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
         .returning();
 
-      await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-      const insertedEntries = await tx
-        .insert(voucherEntries)
-        .values(built.request.entries.map((entry) => ({ voucherId, ...entry })))
-        .returning();
+      // Only changed lines are rewritten, so an untouched protected line stays put.
+      const insertedEntries = await replaceVoucherEntriesTx(tx, voucherId, built.request.entries);
 
       await applyEmployeeBalanceDeltasTx({
         tx,
@@ -276,6 +275,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
     });
     if (sendIntercompanyTransferLegRefusal(res, error)) return;
     if (sendVoucherCorrectionRefusal(res, error)) return;
+    if (sendPropertiesCutoverRefusal(res, error)) return;
     if (error instanceof PostingValidationError) {
       res.status(400).json({ message: error.message, code: error.code });
       return;

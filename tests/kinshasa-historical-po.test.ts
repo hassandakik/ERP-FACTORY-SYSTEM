@@ -53,6 +53,28 @@ describe("historical Kinshasa stock proof", () => {
       planDestinationStockMapping({ ...input, historicalStockProofs: new Map([[14, { ...proof, ...changes }]]) })
     ).toThrow(/conflict/i);
   });
+  it("follows a merged placeholder to the item now holding the destination code", () => {
+    const kept = { ...source, id: 77, code: "EG12345" };
+    const merged = { ...source, active: false, deletedAt: new Date() };
+    const plan = planDestinationStockMapping({
+      ...input,
+      items: [destination, merged, kept],
+      historicalStockProofs: new Map([[14, { ...proof, resolvedPropertiesStockItemId: 77 }]]),
+    });
+    expect(plan.creations).toEqual([]);
+    expect(plan.sourceCreations).toEqual([]);
+    expect(plan.assignments[0]).toMatchObject({ sourceItemId: 77, destinationItemId: 14 });
+  });
+  it("rejects a resolved item under an unrelated code", () => {
+    const other = { ...source, id: 78, code: "EG99999" };
+    expect(() =>
+      planDestinationStockMapping({
+        ...input,
+        items: [destination, other],
+        historicalStockProofs: new Map([[14, { ...proof, resolvedPropertiesStockItemId: 78 }]]),
+      })
+    ).toThrow(/conflict/i);
+  });
   it("never adopts a same-name historical item without proven linkage", () => {
     expect(() => planDestinationStockMapping({ ...input, historicalStockProofs: new Map() })).toThrow(/conflict/i);
   });

@@ -51,15 +51,24 @@ export function withinTrustedPair<T>(source: number, destinations: number[], ope
   );
 }
 
-export async function eligibleDestinations(sourceCompanyId: number, userId: string, role: string) {
+export async function eligibleDestinations(sourceCompanyId: number, userId: string, role: string, allowAdminImport = false) {
   const [source] = await db.select().from(companies).where(eq(companies.id, sourceCompanyId));
+  const adminImport = allowAdminImport && role === "Admin";
+  if (adminImport && (source?.companyType !== "properties" || !source.active)) {
+    throw new TradingImportError(403, "Trading is available only from an active Properties company");
+  }
   assert(
     source?.companyType === "properties" && source.active,
     "Trading is available only from an active Properties company"
   );
-  assert(role === "Developer" || role === "Owner", "Only Owners and Developers may import containers");
+  assert(role === "Developer" || role === "Owner" || adminImport, "Only Owners and Developers, or authorized Admins, may import containers");
   const memberships = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.userId, userId));
-  const ids = memberships.filter((m) => m.role === "Owner" || m.role === "Developer").map((m) => m.companyId);
+  if (adminImport && !memberships.some((m) => m.companyId === sourceCompanyId && m.role === "Admin")) {
+    throw new TradingImportError(403, "An active Properties Admin assignment is required");
+  }
+  const ids = memberships
+    .filter((m) => m.role === "Owner" || m.role === "Developer" || (adminImport && m.role === "Admin"))
+    .map((m) => m.companyId);
   const candidates =
     role === "Developer"
       ? await db.select().from(companies).where(eq(companies.active, true))
@@ -71,7 +80,7 @@ export async function eligibleDestinations(sourceCompanyId: number, userId: stri
 }
 
 export async function getTradingSetup(sourceCompanyId: number, userId: string, role: string) {
-  const destinations = await eligibleDestinations(sourceCompanyId, userId, role);
+  const destinations = await eligibleDestinations(sourceCompanyId, userId, role, true);
   return withinTrustedPair(
     sourceCompanyId,
     destinations.map((c) => c.id),
@@ -113,6 +122,18 @@ export async function getTradingSetup(sourceCompanyId: number, userId: string, r
             )
           ),
       ]);
+      if (role === "Admin") {
+        const authorizedIds = new Set(destinations.map((destination) => destination.id));
+        const enabled = policies.filter((policy) => policy.tradeEnabled && authorizedIds.has(policy.destinationCompanyId));
+        const configuredIds = new Set(enabled.map((policy) => policy.destinationCompanyId));
+        return {
+          sourceCompanyId,
+          destinations: destinations.filter((destination) => configuredIds.has(destination.id)),
+          accounts: accounts.filter((account) => account.companyId === sourceCompanyId || configuredIds.has(account.companyId)),
+          suppliers: suppliers.filter((supplier) => supplier.companyId === sourceCompanyId || configuredIds.has(supplier.companyId)),
+          policies: enabled,
+        };
+      }
       return { sourceCompanyId, destinations, accounts, suppliers, policies };
     }
   );

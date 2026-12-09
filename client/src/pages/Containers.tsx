@@ -15,6 +15,7 @@ import { useContainerFilters } from "./containers/useContainerFilters";
 import { ContainerFilters } from "./containers/ContainerFilters";
 import { ActiveContainersTable } from "./containers/ActiveContainersTable";
 import { ContainerToolbar } from "./containers/ContainerToolbar";
+import { canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ContainerSpView } from "./containers/ContainerSpView";
 import { ContainerConfirmDialogs } from "./containers/ContainerConfirmDialogs";
@@ -162,6 +163,7 @@ export default function Containers() {
           onExportExcel={importExport.exportToExcel}
           onExportAllFull={importExport.exportAllContainersFull}
           propertiesMode={isProperties}
+          canImport={!isProperties || canUsePropertiesCapability("inventory", null, selectedCompany)}
           canExportFiltered={hasLoadedContainers}
         />
       </PageHeader>

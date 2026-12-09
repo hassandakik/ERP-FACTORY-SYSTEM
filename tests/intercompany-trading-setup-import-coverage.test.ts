@@ -147,7 +147,12 @@ describe("trading setup and destinations", () => {
       expect(all.every((d) => d.companyType === "erp")).toBe(true);
       const loner = await w.otherUser([[w.sourceCompanyId, "Owner"]]);
       expect(await eligibleDestinations(w.sourceCompanyId, loner, "Owner")).toEqual([]);
-      await expect(getTradingSetup(w.sourceCompanyId, w.userId, "Admin")).rejects.toThrow(/Only Owners and Developers/);
+      await expect(getTradingSetup(w.sourceCompanyId, w.userId, "Admin")).rejects.toThrow(/Properties Admin assignment/);
+      const admin = await w.otherUser([[w.sourceCompanyId, "Admin"], [w.destinationCompanyId, "Admin"]]);
+      expect((await getTradingSetup(w.sourceCompanyId, admin, "Admin")).destinations.map((d) => d.id)).toEqual([w.destinationCompanyId]);
+      await expect(eligibleDestinations(w.sourceCompanyId, admin, "Admin")).rejects.toThrow(/Only Owners and Developers/);
+      const adminWithoutDestination = await w.otherUser([[w.sourceCompanyId, "Admin"]]);
+      expect((await getTradingSetup(w.sourceCompanyId, adminWithoutDestination, "Admin")).destinations).toEqual([]);
       await expect(getTradingSetup(w.destinationCompanyId, w.userId, "Owner")).rejects.toThrow(
         /only from an active Properties company/
       );

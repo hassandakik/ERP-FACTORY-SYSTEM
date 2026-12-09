@@ -22,6 +22,7 @@ export default function PurchaseOrderEdit() {
     documentCharges,
     error,
     filteredStockItems,
+    itemDisplayName,
     focusIdRef,
     freight,
     freightOwnAccountId,
@@ -157,6 +158,7 @@ export default function PurchaseOrderEdit() {
               activeRow={activeRow}
               containerRef={containerRef}
               filteredStockItems={filteredStockItems}
+              itemDisplayName={itemDisplayName}
               focusIdRef={focusIdRef}
               handleAddItem={handleAddItem}
               handleItemChange={handleItemChange}

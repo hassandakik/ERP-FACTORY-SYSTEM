@@ -194,7 +194,9 @@ export function planDestinationStockMapping(input: {
     const proof = trustedDestination ? input.historicalStockProofs?.get(trustedDestination.id) : undefined;
     let scopedSource: StockIdentity | null = null;
     if (proof !== undefined && trustedDestination) {
-      const candidate = proof ? itemsById.get(proof.propertiesStockItemId) : undefined;
+      const candidate = proof
+        ? itemsById.get(proof.resolvedPropertiesStockItemId ?? proof.propertiesStockItemId)
+        : undefined;
       if (
         !proof ||
         !candidate ||
@@ -203,7 +205,8 @@ export function planDestinationStockMapping(input: {
         proof.erpCompanyId !== trustedDestination.companyId ||
         proof.erpStockItemId !== trustedDestination.id ||
         proof.storageCode !== "IC-HIST-" + trustedDestination.companyId + "-" + trustedDestination.id ||
-        candidate.code !== proof.storageCode ||
+        // The placeholder storage code, or the destination code it was renamed to.
+        (candidate.code !== proof.storageCode && normCode(candidate.code) !== normCode(proof.original.code)) ||
         normCode(proof.original.code) !== normCode(trustedDestination.code) ||
         ![proof.original.code, ...proof.original.aliases].some((code) => normCode(code) === normCode(line.barcode)) ||
         proof.original.groupId !== trustedDestination.stockGroupId ||
