@@ -60,10 +60,10 @@ export function LoginContent() {
             style={{ background: "radial-gradient(circle, rgba(212,175,55,0.12) 0%, transparent 80%)" }}
           />
           <img
-            src="/dakzo-mark-dark-v2.svg"
-            alt="Dakzo Systems"
-            className="relative w-36 h-36 object-contain"
-            style={{ filter: "drop-shadow(0 0 18px rgba(212,175,55,0.30))" }}
+            src="/hmd-logo-new.jpeg"
+            alt="HMD International Group"
+            className="relative w-44 h-auto object-contain rounded-full"
+            style={{ mixBlendMode: "screen", filter: "drop-shadow(0 0 18px rgba(212,175,55,0.30))" }}
           />
         </div>
         <div
@@ -137,7 +137,7 @@ export function LoginContent() {
 
       {/* Copyright — readable warm gold */}
       <p className="relative z-10 text-[0.68rem]" style={{ color: "rgba(212,175,55,0.38)" }}>
-        &copy; {new Date().getFullYear()} Dakzo Systems. All rights reserved.
+        &copy; {new Date().getFullYear()} HMD International Group. All rights reserved.
       </p>
     </div>
   );
