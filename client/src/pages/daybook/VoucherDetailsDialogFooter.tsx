@@ -2,8 +2,6 @@
 import { Pencil } from "lucide-react";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
 import type { Voucher } from "@/pages/daybook/types";
 import type { PurchaseOrderDialogData } from "@/pages/daybook/voucherdetailsdialog/types";
 import { purchaseOrderLinks } from "@/pages/daybook/voucherdetailsdialog/purchaseOrderLinks";
@@ -11,7 +9,7 @@ import { purchaseOrderLinks } from "@/pages/daybook/voucherdetailsdialog/purchas
 export function VoucherDetailsDialogFooter({
   onOpenChange,
   mayCorrectFx,
-  setCorrectFxOpen,
+  startFxCorrection,
   isAutomaticFx,
   canEdit,
   selectedVoucher,
@@ -21,7 +19,7 @@ export function VoucherDetailsDialogFooter({
 }: {
   onOpenChange: (open: boolean) => void;
   mayCorrectFx: boolean;
-  setCorrectFxOpen: Dispatch<SetStateAction<boolean>>;
+  startFxCorrection: () => void;
   isAutomaticFx: boolean;
   canEdit: (v: Voucher) => boolean;
   selectedVoucher: Voucher;
@@ -35,13 +33,7 @@ export function VoucherDetailsDialogFooter({
         Close
       </Button>
       {mayCorrectFx && (
-        <Button
-          onClick={() => {
-            onOpenChange(false);
-            setCorrectFxOpen(true);
-          }}
-          data-testid="button-correct-automatic-fx"
-        >
+        <Button onClick={startFxCorrection} data-testid="button-correct-automatic-fx">
           Correct FX
         </Button>
       )}

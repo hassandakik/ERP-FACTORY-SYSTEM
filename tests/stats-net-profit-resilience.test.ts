@@ -138,6 +138,26 @@ describe("net-profit resilience middleware", () => {
     expect(followerRes.headers["X-Financial-Data-Status"]).toBe("cached");
   });
 
+  it("never serves or stores a balance-sheet payload for inventory evidence", async () => {
+    const middleware = await registeredMiddleware();
+    const normal = response();
+    await middleware(request(109), normal, () => normal.json({ totalIncome: 12, netPosition: 8 }));
+
+    const evidenceReq = request(109);
+    evidenceReq.query.inventoryReconciliation = "1";
+    const evidence = response();
+    const downstream = vi.fn(() => evidence.status(503).json({ message: "Evidence unavailable" }));
+    await middleware(evidenceReq, evidence, downstream);
+
+    expect(downstream).toHaveBeenCalledOnce();
+    expect(evidence.statusCode).toBe(503);
+    expect(evidence.body).toEqual({ message: "Evidence unavailable" });
+    expect(evidence.headers["X-Financial-Data-Status"]).toBeUndefined();
+    const cached = response();
+    await middleware(request(109), cached, vi.fn());
+    expect(cached.body).toEqual({ totalIncome: 12, netPosition: 8 });
+  });
+
   it("does not fabricate a payload when the first calculation fails without a cache", async () => {
     const middleware = await registeredMiddleware();
     const res = response();

@@ -91,6 +91,8 @@ export function useVoucherQueries({
   } = useQuery<Account[]>({
     queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const { data: voucherToEdit, isLoading: loadingVoucher } = useQuery({

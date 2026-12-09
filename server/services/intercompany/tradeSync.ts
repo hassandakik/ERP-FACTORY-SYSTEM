@@ -1,3 +1,5 @@
+import { resolveLinkedProductPair } from "./resolveLinkedProductPair";
+import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
 /** Phase 3: atomically mirror source/destination PO pricing, and append adjustment journals. */
 import { and, eq, sql } from "drizzle-orm";
@@ -122,6 +124,8 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
   ) {
     rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
   }
+  const replacementRequested = input.lines.some(line => line.replacementStockItemId !== undefined);
+  const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${trade.sourceCompanyId})`);
@@ -133,6 +137,8 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         if (duplicate.tradeId !== input.tradeId || duplicate.kind !== "line_edit" || duplicate.state !== "completed" || (duplicate.evidence as {historicalAdjustment?:boolean}).historicalAdjustment) {
           rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
         }
+        const saved = (duplicate.evidence as {replacementFingerprint?:string | null}).replacementFingerprint ?? null;
+        if (saved !== replacementFingerprint) rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
         return {
           tradeId: input.tradeId,
           revisionId: duplicate.id,
@@ -155,6 +161,11 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       const dst = new Map(data.destination.lines.map((l) => [l.id, l] as const));
       const link = new Map(data.links.map((l) => [l.id, l] as const));
       const goodsByPo = new Map<number, Decimal>();
+      const productReplacements: {
+        lineLinkId: number; sourceId: number; destId: number;
+        sourceBeforeId: number | null; destBeforeId: number | null; sourceAfterId: number; destAfterId: number;
+        sourceBeforeName: string; destBeforeName: string; newName: string;
+      }[] = [];
       const updates: {
         sourceId: number;
         destId: number;
@@ -180,6 +191,15 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         }
         if (!edited.itemName?.trim() || edited.itemName.length > 300)
           rejectEdit("Invalid item description", "IC_EDIT_INPUT", 422);
+        let replacementName = edited.itemName.trim();
+        if (edited.replacementStockItemId !== undefined) {
+          const pair = await resolveLinkedProductPair(tx,data,identity,a.stockItemId,c.stockItemId,edited.replacementStockItemId);
+          replacementName = pair.source.name;
+          productReplacements.push({lineLinkId:paired.id,sourceId:a.id,destId:c.id,sourceBeforeId:a.stockItemId,
+            destBeforeId:c.stockItemId,sourceAfterId:pair.source.id,destAfterId:pair.destination.id,
+            sourceBeforeName:a.itemName,destBeforeName:c.itemName,newName:replacementName});
+          changed = true;
+        }
         let total: Decimal;
         try {
           total = lineTotal(edited.quantity, edited.rate);
@@ -192,7 +212,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
           quantity: String(edited.quantity),
           rate: cents(edited.rate).toFixed(2),
           lineTotal: total!.toFixed(2),
-          itemName: edited.itemName.trim(),
+          itemName: replacementName,
         };
         updates.push(row);
         goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total!));
@@ -221,12 +241,16 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         postingDate: input.postingDate,
         amountAfter: next.toFixed(2),
         reason: input.reason.trim(),
-        evidence: { lines: updates },
+        evidence: { lines: updates, ...(replacementRequested ? {productReplacements,replacementFingerprint} : {}) },
       });
+      const replacementsBySource = new Map(productReplacements.map(p => [p.sourceId,p]));
       for (const line of updates) {
         const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };
-        await tx.update(poLineItems).set(patch).where(eq(poLineItems.id, line.sourceId));
-        await tx.update(poLineItems).set(patch).where(eq(poLineItems.id, line.destId));
+        const replacement = replacementsBySource.get(line.sourceId);
+        await tx.update(poLineItems).set({...patch,...(replacement ? {stockItemId:replacement.sourceAfterId} : {})})
+          .where(eq(poLineItems.id,line.sourceId));
+        await tx.update(poLineItems).set({...patch,...(replacement ? {stockItemId:replacement.destAfterId} : {})})
+          .where(eq(poLineItems.id,line.destId));
       }
       const result = await applyCostDeltasTx(tx, data, {
         revisionId: revision.id,
@@ -249,7 +273,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         result.vouchers,
         identity,
         "line_edit",
-        { changedLines: updates.length, releasedCredit }
+        { changedLines: updates.length, releasedCredit, ...(replacementRequested ? {productReplacements} : {}) }
       );
       return {
         tradeId: input.tradeId,

@@ -136,7 +136,7 @@ export default function PurchaseOrderEdit() {
                 reverse and rebook.
               </p>
             )}
-            {linked&&<p className="text-sm text-muted-foreground">Saving quantities, rates and supported charges updates both companies together. Existing invoice history and article identities remain protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
+            {linked&&<p className="text-sm text-muted-foreground">Saving quantities, rates and supported charges updates both companies together. Replacing a product on an open imported PO requires an exact match in both companies. Original invoice history remains protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
             <fieldset disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={currency}
@@ -155,6 +155,7 @@ export default function PurchaseOrderEdit() {
             <fieldset disabled={!!linked&&!linked.editable}>
             <PurchaseOrderEditSection
               preserveLinkedIdentity={!!linked}
+              allowLinkedProductReplacement={linked?.editable === true && !historical}
               activeRow={activeRow}
               containerRef={containerRef}
               filteredStockItems={filteredStockItems}

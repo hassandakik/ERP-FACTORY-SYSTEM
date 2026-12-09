@@ -1,6 +1,7 @@
 // Extracted from ./voucher-sidebar.ts
 import { db } from "../../db";
 import { storage } from "../../storage";
+import { loadErpVoucherSidebarAccounts } from "./loadErpVoucherSidebarAccounts";
 import { getCustomersWithBalances } from "../customers/customerBalanceQuery";
 import {
   vouchers,
@@ -25,7 +26,15 @@ export async function loadVoucherSidebarSources(
 
   const companyId = req.session.currentCompanyId;
 
-  // Check TTL cache
+  const company = await storage.getCompanyById(companyId);
+  // Financial entry forms must read current posted balances, not a stale
+  // sidebar snapshot. ERP uses the same attribution and openings as statements.
+  if (company && (!company.companyType || company.companyType === "erp")) {
+    res.setHeader("Cache-Control", "no-store");
+    return { done: true as const, value: res.json(await loadErpVoucherSidebarAccounts(companyId)) };
+  }
+
+  // Retain the legacy cache only for non-ERP company-specific views.
   const _vsCached = _vsBCache.get(companyId);
   if (_vsCached && Date.now() < _vsCached.expiresAt) {
     return { done: true as const, value: res.json(_vsCached.data) };
@@ -36,7 +45,7 @@ export async function loadVoucherSidebarSources(
   // enforces tenant/authorized-company visibility, so the ledger aggregate
   // can avoid rejoining vouchers for every entry below.
   const [currentCompany, excludedLedgerVouchers] = await Promise.all([
-    storage.getCompanyById(companyId),
+    Promise.resolve(company),
     db
       .select({ id: vouchers.id })
       .from(vouchers)

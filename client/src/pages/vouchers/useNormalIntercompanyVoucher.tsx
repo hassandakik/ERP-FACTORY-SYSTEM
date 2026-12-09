@@ -44,6 +44,7 @@ export type IntercompanyVoucherMirror = {
 export function useNormalIntercompanyVoucher(options: {
   companyId: number;
   enabled: boolean;
+  allowLocalSupplierVouchers?: boolean;
   voucherType: "Payment" | "Receipt";
   paymentAccountType: string;
   paymentAccountId: number;
@@ -57,13 +58,26 @@ export function useNormalIntercompanyVoucher(options: {
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [allocations, setAllocations] = useState<Record<number, string>>({});
+  const [pairSupplierTransfer, setPairSupplierTransfer] = useState(false);
+  useEffect(() => setPairSupplierTransfer(false), [companyId, voucherType]);
   const accountKeys = useMemo(
     () => entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId })),
     [entries]
   );
   const signature = JSON.stringify(accountKeys);
+  const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
+  const localSupplierEligible = !!options.allowLocalSupplierVouchers &&
+    selectedKeys.some((row) => row.accountType === "supplier") &&
+    selectedKeys.every((row) => ["supplier", "ledger"].includes(row.accountType)) &&
+    ["ledger", "bank"].includes(paymentAccountType);
+  // Only a single supplier line can represent an actual paired cash transfer.
+  // Mixed supplier/expense vouchers always use the ordinary local posting path.
+  const canChoosePairedTransfer = enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
+  useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
+  const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
   const shouldCheck =
     enabled &&
+    !localSupplierVoucher &&
     companyId > 0 &&
     paymentAccountId > 0 &&
     accountKeys.some((row) => row.accountId > 0 && ["ledger", "supplier"].includes(row.accountType));
@@ -110,11 +124,14 @@ export function useNormalIntercompanyVoucher(options: {
   });
 
   const buildMirror = (): IntercompanyVoucherMirror | undefined => {
-    if (!enabled) return undefined;
+    if (!enabled || localSupplierVoucher) return undefined;
     if (shouldCheck && (!previewQuery.data || previewQuery.isError || previewQuery.isFetching)) {
       throw new Error("Verify the linked intercompany account before posting. Both companies must be online.");
     }
-    if (!match) return undefined;
+    if (!match) {
+      if (localSupplierEligible && pairSupplierTransfer) throw new Error("No paired relationship was found. Use local supplier voucher instead.");
+      return undefined;
+    }
     if (!selectedCash || !reference.trim() || !evidence.trim() || !confirmed) {
       throw new Error(
         "Choose the linked company's bank/cash account, add actual transfer proof and confirm both movements."
@@ -256,5 +273,15 @@ export function useNormalIntercompanyVoucher(options: {
     );
   };
 
-  return { match, previewQuery, buildMirror, details: Details() };
+  const localSupplierChoice = localSupplierEligible ? (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" data-testid="erp-supplier-voucher-scope">
+      <span>{localSupplierVoucher ? "Local supplier voucher — posts only in this ERP company." : "Paired transfer — use only when money actually moves to Properties."}</span>
+      {canChoosePairedTransfer && (
+        <Button type="button" variant="outline" size="sm" onClick={() => setPairSupplierTransfer((current) => !current)}>
+          {localSupplierVoucher ? "Record paired transfer instead" : "Use local supplier voucher"}
+        </Button>
+      )}
+    </div>
+  ) : null;
+  return { match, previewQuery, buildMirror, localSupplierVoucher, details: <>{localSupplierChoice}{Details()}</> };
 }

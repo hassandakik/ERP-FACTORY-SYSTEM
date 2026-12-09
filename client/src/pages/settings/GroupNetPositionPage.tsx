@@ -211,27 +211,6 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                       </td>
                     </tr>
                   ))}
-                  {(data.intercompany.differences ?? []).map((line) => (
-                    <tr
-                      key={line.label}
-                      className="border-b border-border/50"
-                      data-testid="row-intercompany-difference"
-                    >
-                      <td className="py-3 pr-4">
-                        <div className="font-medium">Intercompany difference</div>
-                        <div className="text-xs text-muted-foreground">{line.label}</div>
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        {line.side === "forUs" ? formatAmount(line.value) : "—"}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        {line.side === "onUs" ? formatAmount(line.value) : "—"}
-                      </td>
-                      <td className="py-3 pl-3 text-right font-mono tabular-nums">
-                        {formatAmount(line.side === "forUs" ? line.value : -line.value)}
-                      </td>
-                    </tr>
-                  ))}
                   <tr className="bg-muted/30 font-semibold">
                     <td className="py-3 pr-4">GROUP TOTAL</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">

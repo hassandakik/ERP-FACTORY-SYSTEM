@@ -57,6 +57,8 @@ function isFinancialPayload(value: unknown): value is FinancialPayload {
 }
 
 function buildCacheKey(req: Parameters<RequestHandler>[0]): string | null {
+  // The read-only component is not a balance-sheet payload and never shares its cache.
+  if (req.query.inventoryReconciliation === "1") return null;
   const companyId = req.session.currentCompanyId;
   if (!companyId) return null;
 

@@ -41,7 +41,7 @@ export interface GroupNetPositionData {
   intercompany: {
     mode: "paired-elimination";
     additionalElimination: number;
-    /** Unmatched or mismatched intercompany amounts, part of the group totals (wave 13). */
+    /** Reconciliation-only intercompany differences, excluded from group totals. */
     differences?: GroupLineItem[];
     note: string;
   };

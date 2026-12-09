@@ -117,7 +117,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
     validateRequest(voucherPreviewInput),
     async (req, res) => {
       try {
-        const { identity, match } = await inspect(req);
+        const { identity, match } = await inspect(req, "preview");
         if (!match) return res.json({ matched: false });
         const setup = await getPairPaymentSetup(match.relationshipId, identity);
         const counterpartCompanyId =
@@ -154,6 +154,8 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
             409
           );
         }
+        // Intent is consumed here, before the ordinary strict voucher schema.
+        if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
       if (isPhase9LanPrimary()) {
@@ -225,8 +227,8 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
     }
   });
 
-  // Editing an original mirrored voucher requires the paired reversal, and
-  // a standalone editor cannot be used to inject a mapped company liability.
+  // Editing an original mirrored voucher still requires paired reversal.
+  // Ordinary local supplier/expense vouchers may be edited without a mirror.
   app.patch("/api/vouchers/:id/payment-receipt", requireAuth, requireNonPOS, async (req, res, next) => {
     try {
       const identity = actor(req);
@@ -254,6 +256,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
           409
         );
       }
+      if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
       return next();
     } catch (error) {
       return fail(res, error);
