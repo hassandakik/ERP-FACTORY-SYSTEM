@@ -1,4 +1,5 @@
-import "./production-overview-premium.css";
+import "./production-overview-premium-skin.css";
+import "./production-overview-premium-kpis.css";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { productionOverviewExport } from "./productionOverviewExport";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
