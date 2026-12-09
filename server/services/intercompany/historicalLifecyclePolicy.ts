@@ -48,7 +48,7 @@ export function assertHistoricalPolicySnapshot(recorded: unknown, current: Polic
   const snapshot = historicalPolicySnapshot(current);
   const evidence = recorded as Record<string, unknown>;
   for (const [key, value] of Object.entries(snapshot)) {
-    if (evidence[key] !== value) throw new Error("Historical conversion accounting policy changed: " + key);
+    if (evidence[key] !== value) throw new Error(`Historical conversion accounting policy changed: ${key}`);
   }
 }
 

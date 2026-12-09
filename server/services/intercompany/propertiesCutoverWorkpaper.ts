@@ -11,7 +11,7 @@ export function buildPropertiesCutoverWorkpaper(pairs:readonly Pair[],original:C
     for(const c of controls)for(const r of c.ledger){
       if(r.id===null||!["ledger","supplier"].includes(r.kind))continue;
       const key=c.companyId+":"+r.kind+":"+r.id;
-      if(rows.has(key))throw new Error("Duplicate canonical balance identity: "+key);
+      if(rows.has(key))throw new Error(`Duplicate canonical balance identity: ${key}`);
       rows.set(key,supplierCents(r.historicalBaseClosing));
     }
     return rows;
@@ -28,7 +28,7 @@ export function buildPropertiesCutoverWorkpaper(pairs:readonly Pair[],original:C
       throw new Error("Reporting account kind mismatch");
     const left=p.leftCompanyId+":ledger:"+p.leftLedgerAccountId,right=p.rightCompanyId+":"+(supplier?"supplier":"ledger")+":"+(supplier?p.rightSupplierId:p.rightLedgerAccountId);
     for(const k of [left,right]){
-      if(used.has(k)||!after.has(k))throw new Error("Repeated or missing reporting account: "+k);
+      if(used.has(k)||!after.has(k))throw new Error(`Repeated or missing reporting account: ${k}`);
       used.add(k);
     }
     const a=after.get(left)!,b=after.get(right)!,oldA=before.get(left)??0n,oldB=before.get(right)??0n;

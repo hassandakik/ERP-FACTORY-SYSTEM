@@ -47,7 +47,7 @@ export function planPropertiesCreditHandover(input:{
   }
   const account=(companyId:number,id:number)=>{
     const row=indexed.get(companyId+":"+id);
-    if(!row)throw new Error("Missing current account evidence: "+companyId+":"+id);
+    if(!row)throw new Error(`Missing current account evidence: ${companyId}:${id}`);
     return row;
   };
   const seen=new Set<number>(),used=new Set<number>();

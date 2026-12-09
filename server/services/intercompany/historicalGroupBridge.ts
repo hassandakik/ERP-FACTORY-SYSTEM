@@ -33,10 +33,10 @@ export function assertHistoricalPairBridge(pair:Pair,erp:Balance,properties:Bala
   const delta=(b:Balance)=>supplierCents(b.after)-supplierCents(b.before);
   if(delta(erp)!==supplierCents(pair.erpClearingDelta)||delta(properties)!==supplierCents(pair.propertiesClearingDelta)||
     supplierCents(erp.before)+supplierCents(properties.before)!==0n||supplierCents(erp.after)+supplierCents(properties.after)!==0n)
-    throw new Error("Migration clearing pair does not reconcile: "+pair.companyId);
+    throw new Error(`Migration clearing pair does not reconcile: ${pair.companyId}`);
   if((supplierCents(pair.landed)!==0n&&!resale)||(resale&&(
     delta(resale.receivable)!==supplierCents(pair.propertiesReceivableDelta)||delta(resale.payable)!==supplierCents(pair.erpPayableDelta))))
-    throw new Error("Resale pair does not reconcile: "+pair.companyId);
+    throw new Error(`Resale pair does not reconcile: ${pair.companyId}`);
   return {...pair,erpClearingClosing:erp.after,propertiesClearingClosing:properties.after,clearingDifference:"0.00",
     resaleDeltaDifference:"0.00",preexistingResaleDifference:resale?supplierMoney(supplierCents(resale.receivable.before)+supplierCents(resale.payable.before)):null,
     manualSettlementRequired:supplierCents(erp.after)!==0n};
