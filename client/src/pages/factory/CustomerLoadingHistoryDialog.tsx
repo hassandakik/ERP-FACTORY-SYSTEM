@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDateTime, formatNumber } from "./customerLoadingFormat";
 import type { CustomerLoadingProduct, HistoryResponse } from "./customerLoadingTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface CustomerLoadingHistoryDialogProps {
   product: CustomerLoadingProduct | null;
@@ -43,7 +44,7 @@ export function CustomerLoadingHistoryDialog({
           ) : isError ? (
             <div className="text-sm text-destructive">{error?.message}</div>
           ) : data?.history.length ? (
-            <table className="w-full min-w-[760px] text-sm">
+            <MobileCardsTable className="w-full min-w-[760px] text-sm">
               <thead className="bg-muted">
                 <tr>
                   <th className="px-3 py-2 text-left">Date</th>
@@ -81,7 +82,7 @@ export function CustomerLoadingHistoryDialog({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           ) : (
             <div className="py-10 text-center text-sm text-muted-foreground">
               No non-cancelled loading history found.

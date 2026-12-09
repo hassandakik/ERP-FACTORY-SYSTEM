@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { type Props } from "./ContainerPlannerCustomerAllocationHelpers";
 import { useContainerPlannerCustomerAllocationState } from "./useContainerPlannerCustomerAllocationState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 /**
  * Phase 5 workspace: reserve containers for customers and read back the loading
@@ -215,7 +216,7 @@ export function ContainerPlannerCustomerAllocation({ planId, onPlanChanged }: Pr
 
       {summary.customers.length > 0 && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-xs" data-testid="table-customer-coverage">
+          <MobileCardsTable className="w-full text-xs" data-testid="table-customer-coverage">
             <thead className="text-muted-foreground">
               <tr>
                 <th className="py-1 text-left font-medium">Customer</th>
@@ -236,7 +237,7 @@ export function ContainerPlannerCustomerAllocation({ planId, onPlanChanged }: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
 

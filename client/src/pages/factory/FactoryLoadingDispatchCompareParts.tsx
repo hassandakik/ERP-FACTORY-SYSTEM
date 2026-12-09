@@ -13,6 +13,7 @@ import { StatusBadge as SharedStatusBadge, type StatusKind } from "@/components/
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ArticleStatus, BaleFinding, Comparison, FindingsKind } from "./FactoryLoadingDispatchComparePartsTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type {
   TripSummary,
   ArticleStatus,
@@ -176,7 +177,7 @@ export function Findings({
         ) : (
           <>
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto rounded-lg border dark:border-slate-700">
-              <table className="w-full min-w-[480px] text-left text-xs">
+              <MobileCardsTable className="w-full min-w-[480px] text-left text-xs">
                 <thead className="sticky top-0 bg-slate-100 text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Bale reference</th>
@@ -218,7 +219,7 @@ export function Findings({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {items.length > visibleCount && (

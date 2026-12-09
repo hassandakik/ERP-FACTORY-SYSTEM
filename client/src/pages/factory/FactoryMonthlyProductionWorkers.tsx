@@ -13,6 +13,7 @@ import {
   useFactoryMonthlyProductionWorkersState,
   type Worker,
 } from "./FactoryMonthlyProductionWorkersParts";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export {
   root,
   validMonths,
@@ -186,7 +187,7 @@ export function FactoryMonthlyProductionWorkers() {
               className="hidden overflow-auto rounded-xl border bg-card md:block phone-land:hidden"
               style={{ maxHeight: "calc(100dvh - 315px)" }}
             >
-              <table className="min-w-max w-full border-separate border-spacing-0 text-sm tabular-nums">
+              <MobileCardsTable className="min-w-max w-full border-separate border-spacing-0 text-sm tabular-nums">
                 <thead className="sticky top-0 z-20 bg-muted text-foreground">
                   <tr>
                     <th className="sticky left-0 z-30 min-w-64 border-b border-r bg-muted p-3 text-left">Worker</th>
@@ -281,7 +282,7 @@ export function FactoryMonthlyProductionWorkers() {
                     <td className="sticky right-0 z-10 border-t bg-muted p-3 text-right">{format(data.totalBales)}</td>
                   </tr>
                 </tfoot>
-              </table>
+              </MobileCardsTable>
               {filtered.length === 0 && (
                 <p className="p-6 text-center text-muted-foreground">No workers match your search.</p>
               )}

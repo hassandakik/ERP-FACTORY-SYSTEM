@@ -11,6 +11,7 @@ import { translateApplicationText, type ApplicationTranslationKey } from "@/i18n
 import { Download, FileUp, Loader2, Save } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { exportFileName } from "@/lib/exportFile";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type InputRow = { articleCode: string; itemName: string };
 type Product = { id: number; articleCode: string; name: string };
@@ -233,7 +234,7 @@ export function MhdViewManager() {
               {t("mhd.uploadPreview")} · {preview.length} {t("mhd.rows")} · {issues.length} {t("mhd.errors")}
             </p>
             <div className="max-h-72 overflow-auto rounded-lg border">
-              <table className="w-full text-left text-sm">
+              <MobileCardsTable className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-muted">
                     <th className="p-2">{t("mhd.order")}</th>
@@ -256,7 +257,7 @@ export function MhdViewManager() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             {preview.length > 250 && <p className="text-xs text-muted-foreground">{t("mhd.previewLimit")}</p>}
             <Button type="button" onClick={() => void publish()} disabled={busy || issues.length > 0 || !data?.canEdit}>

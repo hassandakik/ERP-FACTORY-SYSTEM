@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Loader2, Package, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { fmt, fmtKg } from "../utils";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface WasteDispatchPrintBale {
   id: number;
@@ -178,7 +179,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
                   {props.printData.dispatch.notes && <>&nbsp;|&nbsp;Note: {props.printData.dispatch.notes}</>}
                 </p>
               </div>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <MobileCardsTable style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
                     {["Reference", "Weight (kg)", "Cost Written Off"].map((heading, index) => (
@@ -235,7 +236,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
                     </td>
                   </tr>
                 </tfoot>
-              </table>
+              </MobileCardsTable>
               <p style={{ marginTop: 24, fontSize: 10, color: "#777" }}>
                 This document confirms the waste disposal of factory bales. A daybook expense entry has been created
                 automatically.

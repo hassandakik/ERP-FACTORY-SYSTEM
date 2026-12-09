@@ -85,7 +85,7 @@ export function BulkAdvanceWorkerAmountsTable({
         </div>
       </div>
       <div className="border rounded-md overflow-x-auto">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead className="w-10"></TableHead>
@@ -174,7 +174,9 @@ export function BulkAdvanceWorkerAmountsTable({
                               {due.attendanceRecorded && (
                                 <div className="flex justify-between text-xs text-muted-foreground">
                                   <span>Paid days / absent days</span>
-                                  <span className="font-mono">{due.presentDays} / {due.absenceDays}</span>
+                                  <span className="font-mono">
+                                    {due.presentDays} / {due.absenceDays}
+                                  </span>
                                 </div>
                               )}
                               {due.pendingDeductions > 0 && (
@@ -201,7 +203,9 @@ export function BulkAdvanceWorkerAmountsTable({
                               </div>
                             </div>
                             <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
-                              {due.attendanceRecorded ? "Payroll attendance and deductions" : "Payroll default calculation (no attendance records)"}
+                              {due.attendanceRecorded
+                                ? "Payroll attendance and deductions"
+                                : "Payroll default calculation (no attendance records)"}
                             </p>
                           </PopoverContent>
                         </Popover>

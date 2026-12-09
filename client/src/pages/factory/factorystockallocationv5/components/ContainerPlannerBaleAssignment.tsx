@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { useContainerPlannerBaleAssignmentState, type Props } from "./useContainerPlannerBaleAssignmentState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 /**
  * Phase 4 loading screen: turns planned quantities into named physical bales.
@@ -190,7 +191,7 @@ export function ContainerPlannerBaleAssignment({ planId, onPlanChanged }: Props)
           </div>
 
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-xs">
+            <MobileCardsTable className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr>
                   <th className="py-1 text-left font-medium">Product</th>
@@ -209,7 +210,7 @@ export function ContainerPlannerBaleAssignment({ planId, onPlanChanged }: Props)
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
 
           {selectedAssignments.length > 0 && (

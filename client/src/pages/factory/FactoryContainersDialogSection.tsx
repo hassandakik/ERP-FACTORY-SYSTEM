@@ -95,7 +95,7 @@ export function FactoryContainersDialogSection({
                 </Button>
               </div>
               <div className="border rounded-md overflow-auto max-h-64">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>#</TableHead>
