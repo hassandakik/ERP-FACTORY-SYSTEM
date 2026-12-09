@@ -7,8 +7,8 @@ import type { MessageParams } from "@shared/i18n/messageFormat";
 import { pageLanguage } from "@/i18n/pageLanguage";
 import {
   defineModuleCatalog,
-  translateModuleNode,
   translateModuleText,
+  useModuleTranslation,
   type ModuleMessageKey,
 } from "@/i18n/moduleCatalog";
 import english from "./retail.en.json";
@@ -20,11 +20,13 @@ export const retailCatalog = defineModuleCatalog("retail", english, {
 
 export type RetailMessageKey = ModuleMessageKey<Extract<keyof typeof english, string>>;
 
-/** For code outside components (event helpers, render helpers): uses the page language at call time. */
+/** For code outside components (event handlers, toasts): uses the page language at call time. */
 export function retailText(key: RetailMessageKey, params?: MessageParams): string {
   return translateModuleText(retailCatalog, key, pageLanguage(), params);
 }
 
-export function retailNode(key: RetailMessageKey, params: Readonly<Record<string, ReactNode>>): ReactNode {
-  return translateModuleNode(retailCatalog, key, pageLanguage(), params);
+/** Text in JSX built outside a component body (render helpers, column definitions); follows the language. */
+export function RetailMessage({ k, params }: { k: RetailMessageKey; params?: Readonly<Record<string, ReactNode>> }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+  return params ? tNode(k, params) : t(k);
 }

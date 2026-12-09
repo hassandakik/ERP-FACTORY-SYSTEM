@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error -- plain .mjs script helper without type declarations
 import { scanLiterals } from "../scripts/codemods/lib/i18nLiteralScan.mjs";
 
-const FIXTURE = `import { toast } from "@/hooks/use-toast";
+const FIXTURE = `import { useMemo } from "react";
+import { toast } from "@/hooks/use-toast";
 
 const LABELS = { idle: "Idle state" };
 
@@ -33,6 +34,15 @@ export function SaleSummary({ count, name, onSave }: { count: number; name: stri
       <span>{LABELS.idle}</span>
     </section>
   );
+}
+
+function renderBadge(label: string) {
+  return <span>Status {label}</span>;
+}
+
+export function MemoNote() {
+  const note = useMemo(() => <p>Memo text</p>, []);
+  return <div>{note}{renderBadge("x")}</div>;
 }
 
 export function describeSale(total: number) {
@@ -71,7 +81,10 @@ describe("i18n literals codemod", () => {
     expect(source).toContain('description: t("demo.saleSummary.savedLines", { count: String(count) })');
     // Outside components the page language is read at call time.
     expect(source).toContain('toast({ title: demoText("demo.saleSummary.saleExported") });');
-    // Module-level constants and <code> are left as they are.
+    // JSX in render helpers becomes a component that follows the language.
+    expect(source).toContain('<DemoMessage k="demo.saleSummary.status" params={{ label }} />');
+    // Module-level constants, memoized values and <code> are left as they are.
+    expect(source).toContain("<p>Memo text</p>");
     expect(source).toContain('const LABELS = { idle: "Idle state" };');
     expect(source).toContain("<code>Do not translate</code>");
 
@@ -87,6 +100,6 @@ describe("i18n literals codemod", () => {
     const before = scanLiterals(FIXTURE, "SaleSummary.tsx").length;
     const after = scanLiterals(source, "SaleSummary.tsx").length;
     expect(before).toBeGreaterThan(5);
-    expect(after).toBe(0);
+    expect(after).toBe(1); // the memoized "Memo text"
   });
 });

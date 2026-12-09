@@ -100,8 +100,8 @@ import type { MessageParams } from "@shared/i18n/messageFormat";
 import { pageLanguage } from "@/i18n/pageLanguage";
 import {
   defineModuleCatalog,
-  translateModuleNode,
   translateModuleText,
+  useModuleTranslation,
   type ModuleMessageKey,
 } from "@/i18n/moduleCatalog";
 import english from "./${module}.en.json";
@@ -113,13 +113,15 @@ export const ${id}Catalog = defineModuleCatalog("${module}", english, {
 
 export type ${Type}MessageKey = ModuleMessageKey<Extract<keyof typeof english, string>>;
 
-/** For code outside components (event helpers, render helpers): uses the page language at call time. */
+/** For code outside components (event handlers, toasts): uses the page language at call time. */
 export function ${id}Text(key: ${Type}MessageKey, params?: MessageParams): string {
   return translateModuleText(${id}Catalog, key, pageLanguage(), params);
 }
 
-export function ${id}Node(key: ${Type}MessageKey, params: Readonly<Record<string, ReactNode>>): ReactNode {
-  return translateModuleNode(${id}Catalog, key, pageLanguage(), params);
+/** Text in JSX built outside a component body (render helpers, column definitions); follows the language. */
+export function ${Type}Message({ k, params }: { k: ${Type}MessageKey; params?: Readonly<Record<string, ReactNode>> }) {
+  const { t, tNode } = useModuleTranslation(${id}Catalog);
+  return params ? tNode(k, params) : t(k);
 }
 `;
 }
@@ -137,7 +139,7 @@ function transformFile(file, module, allocator) {
   const isHookScope = makeScopeClassifier(ast);
   const out = new MagicString(source);
   const hookScopes = new Map(); // fn node -> { usesT, usesNode, path }
-  const plainUse = { text: false, node: false };
+  const plainUse = { text: false, message: false };
   let replacements = 0;
   const handledText = new Set();
 
@@ -149,9 +151,14 @@ function transformFile(file, module, allocator) {
       else entry.usesT = true;
       return `${rich ? names.tNode : names.t}(${quote(key)}${paramsSource ? `, ${paramsSource}` : ""})`;
     }
-    if (rich) plainUse.node = true;
-    else plainUse.text = true;
-    return `${rich ? names.node : names.text}(${quote(key)}${paramsSource ? `, ${paramsSource}` : ""})`;
+    plainUse.text = true;
+    return `${names.text}(${quote(key)}${paramsSource ? `, ${paramsSource}` : ""})`;
+  }
+
+  /** JSX outside a component body (render helpers, column definitions): a small component that follows the language. */
+  function messageElement(key, paramsSource) {
+    plainUse.message = true;
+    return `<${names.message} k=${quote(key)}${paramsSource ? ` params={${paramsSource}}` : ""} />`;
   }
 
   function templateMessage(node) {
@@ -259,8 +266,9 @@ function transformFile(file, module, allocator) {
     // Whitespace outside [start, end) stays as JSX text, so a space that JSX
     // keeps (same line as a sibling) is still rendered.
     const key = allocator.allocate(file, message);
-    const call = callFor(scope, params.length > 0, key, params.length ? `{ ${params.join(", ")} }` : null);
-    out.overwrite(start, end, `{${call}}`);
+    const paramsSource = params.length ? `{ ${params.join(", ")} }` : null;
+    if (scope.kind === "plain" && !stringOnly) out.overwrite(start, end, messageElement(key, paramsSource));
+    else out.overwrite(start, end, `{${callFor(scope, params.length > 0, key, paramsSource)}}`);
     run.forEach((piece) => handledText.add(piece.node));
     replacements += 1;
   }
@@ -325,7 +333,7 @@ function transformFile(file, module, allocator) {
   const catalogImports = [];
   if (hookScopes.size) catalogImports.push(names.catalog);
   if (plainUse.text) catalogImports.push(names.text);
-  if (plainUse.node) catalogImports.push(names.node);
+  if (plainUse.message) catalogImports.push(names.message);
   imports.push(`import { ${catalogImports.join(", ")} } from "@/i18n/catalog/${module}";`);
   const importNodes = ast.program.body.filter((node) => node.type === "ImportDeclaration");
   const anchor = importNodes.length ? importNodes[importNodes.length - 1].end : 0;
@@ -362,7 +370,7 @@ function main() {
       if (!fs.existsSync(file)) writeJson(file, {});
     }
     const tsFile = path.join(CATALOG_DIR, `${args.module}.ts`);
-    if (!fs.existsSync(tsFile)) fs.writeFileSync(tsFile, catalogSource(args.module));
+    fs.writeFileSync(tsFile, catalogSource(args.module));
   }
   console.log(
     JSON.stringify({ module: args.module, files: changed.length, replacements: total, newKeys: allocator.added }, null, 2)

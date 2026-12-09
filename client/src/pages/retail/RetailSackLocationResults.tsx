@@ -2,7 +2,7 @@ import type { LocationInventoryView, Result, Row } from "./useRetailSackLocation
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog, retailText, retailNode } from "@/i18n/catalog/retail";
+import { retailCatalog, RetailMessage } from "@/i18n/catalog/retail";
 const statusLabel = {
   receiving: "Receiving — not offloaded",
   available: "Available — offloaded",
@@ -22,21 +22,21 @@ function inventoryPagination(view: LocationInventoryView, data: Result) {
         disabled={!offset || inventory.isFetching}
         onClick={() => setOffset(Math.max(0, offset - 50))}
       >
-        {retailText("retail.retailSackLocationResults.previous")}
+        <RetailMessage k="retail.retailSackLocationResults.previous" />
       </Button>
       <span>
         {data.total ? offset + 1 : 0}
-        {retailNode("retail.retailSackLocationResults.ofRows", {
-          min: Math.min(offset + data.rows.length, data.total),
-          total: data.total.toLocaleString(),
-        })}
+        <RetailMessage
+          k="retail.retailSackLocationResults.ofRows"
+          params={{ min: Math.min(offset + data.rows.length, data.total), total: data.total.toLocaleString() }}
+        />
       </span>
       <Button
         variant="outline"
         disabled={data.nextOffset === null || inventory.isFetching}
         onClick={() => setOffset(data.nextOffset ?? 0)}
       >
-        {retailText("retail.retailSackLocationResults.next")}
+        <RetailMessage k="retail.retailSackLocationResults.next" />
       </Button>
     </div>
   );
@@ -79,10 +79,10 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
             {r.sackCode} · {r.receivedDate}
           </span>
           <span className="block text-xs">
-            {retailNode("retail.retailSackLocationResults.from", {
-              supplierName: supplierName(r.supplierId),
-              locationName: locationName(r.originalLocationId),
-            })}
+            <RetailMessage
+              k="retail.retailSackLocationResults.from"
+              params={{ supplierName: supplierName(r.supplierId), locationName: locationName(r.originalLocationId) }}
+            />
           </span>
           <Button
             variant="ghost"
@@ -132,19 +132,22 @@ function offloadSelection(view: LocationInventoryView) {
         disabled={!pageReceivingIds.length || inventory.isFetching}
         onClick={() => setSelectedSacks((p) => [...new Set([...p, ...pageReceivingIds])].slice(0, 50))}
       >
-        {retailText("retail.retailSackLocationResults.selectReceivingSacksOnPage")}
+        <RetailMessage k="retail.retailSackLocationResults.selectReceivingSacksOnPage" />
       </Button>
       <Button variant="outline" size="sm" disabled={!selectedSacks.length} onClick={() => setSelectedSacks([])}>
-        {retailText("retail.retailSackLocationResults.clearSelection")}
+        <RetailMessage k="retail.retailSackLocationResults.clearSelection" />
       </Button>
       <Button
         disabled={!selectedSacks.length || inventory.isFetching}
         onClick={() => setOffloadIds([...selectedSacks])}
       >
-        {retailNode("retail.retailSackLocationResults.offloadSelectedSacks", { count: selectedSacks.length })}
+        <RetailMessage
+          k="retail.retailSackLocationResults.offloadSelectedSacks"
+          params={{ count: selectedSacks.length }}
+        />
       </Button>
       <span className="text-xs text-muted-foreground">
-        {retailText("retail.retailSackLocationResults.selectUpTo50SacksReview")}
+        <RetailMessage k="retail.retailSackLocationResults.selectUpTo50SacksReview" />
       </span>
     </div>
   );
@@ -155,21 +158,31 @@ function locationValuation(view: LocationInventoryView, summary: Result["summary
 
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-      <span>{retailNode("retail.retailSackLocationResults.receivingCost", { usd: usd(summary.receivingValue) })}</span>
-      <span>{retailNode("retail.retailSackLocationResults.availableCost", { usd: usd(summary.availableValue) })}</span>
+      <span>
+        <RetailMessage
+          k="retail.retailSackLocationResults.receivingCost"
+          params={{ usd: usd(summary.receivingValue) }}
+        />
+      </span>
+      <span>
+        <RetailMessage
+          k="retail.retailSackLocationResults.availableCost"
+          params={{ usd: usd(summary.availableValue) }}
+        />
+      </span>
       {["sold", "discarded", "all"].includes(filters.status) && (
         <>
           <span>
-            {retailNode("retail.retailSackLocationResults.soldOriginalCost", {
-              pieces: pieces(summary.soldQuantity),
-              usd: usd(summary.soldValue),
-            })}
+            <RetailMessage
+              k="retail.retailSackLocationResults.soldOriginalCost"
+              params={{ pieces: pieces(summary.soldQuantity), usd: usd(summary.soldValue) }}
+            />
           </span>
           <span>
-            {retailNode("retail.retailSackLocationResults.discardedOriginalCost", {
-              pieces: pieces(summary.discardedQuantity),
-              usd: usd(summary.discardedValue),
-            })}
+            <RetailMessage
+              k="retail.retailSackLocationResults.discardedOriginalCost"
+              params={{ pieces: pieces(summary.discardedQuantity), usd: usd(summary.discardedValue) }}
+            />
           </span>
         </>
       )}

@@ -7,8 +7,8 @@ import type { MessageParams } from "@shared/i18n/messageFormat";
 import { pageLanguage } from "@/i18n/pageLanguage";
 import {
   defineModuleCatalog,
-  translateModuleNode,
   translateModuleText,
+  useModuleTranslation,
   type ModuleMessageKey,
 } from "@/i18n/moduleCatalog";
 import english from "./tickets.en.json";
@@ -20,11 +20,13 @@ export const ticketsCatalog = defineModuleCatalog("tickets", english, {
 
 export type TicketsMessageKey = ModuleMessageKey<Extract<keyof typeof english, string>>;
 
-/** For code outside components (event helpers, render helpers): uses the page language at call time. */
+/** For code outside components (event handlers, toasts): uses the page language at call time. */
 export function ticketsText(key: TicketsMessageKey, params?: MessageParams): string {
   return translateModuleText(ticketsCatalog, key, pageLanguage(), params);
 }
 
-export function ticketsNode(key: TicketsMessageKey, params: Readonly<Record<string, ReactNode>>): ReactNode {
-  return translateModuleNode(ticketsCatalog, key, pageLanguage(), params);
+/** Text in JSX built outside a component body (render helpers, column definitions); follows the language. */
+export function TicketsMessage({ k, params }: { k: TicketsMessageKey; params?: Readonly<Record<string, ReactNode>> }) {
+  const { t, tNode } = useModuleTranslation(ticketsCatalog);
+  return params ? tNode(k, params) : t(k);
 }

@@ -11,7 +11,7 @@ import { compareRetailSizes, money, type RetailProduct, type RetailVariant } fro
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText, RetailMessage } from "@/i18n/catalog/retail";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 
@@ -271,7 +271,9 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
               onOpen={() => state.navigate(`/retail/products/${product.id}`)}
             />
             {!product.active && (
-              <p className="text-xs text-muted-foreground">{retailText("retail.retailInventoryCatalog.archived")}</p>
+              <p className="text-xs text-muted-foreground">
+                <RetailMessage k="retail.retailInventoryCatalog.archived" />
+              </p>
             )}
           </div>
         </div>
@@ -326,10 +328,10 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
             disabled={!ids.length || state.catalogPending}
             onClick={() => state.reprintProductLabels(product)}
           >
-            <Printer className="h-4 w-4" /> {retailText("retail.retailInventoryCatalog.reprintLabel")}
+            <Printer className="h-4 w-4" /> <RetailMessage k="retail.retailInventoryCatalog.reprintLabel" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>
-            {retailText("retail.retailInventoryCatalog.details")}
+            <RetailMessage k="retail.retailInventoryCatalog.details" />
           </Button>
           <RetailQuickPhotoButton
             product={product}

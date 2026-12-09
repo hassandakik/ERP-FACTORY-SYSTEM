@@ -192,11 +192,36 @@ export function makeScopeClassifier(ast) {
 }
 
 /** The component/hook whose hook result a literal can use, or a plain function, or null (module level). */
+const DEPENDENCY_HOOKS = new Set(["useEffect", "useLayoutEffect", "useCallback", "useMemo", "useInsertionEffect"]);
+
+/** The hook (useEffect, useCallback, useMemo, ...) this callback is passed to, if any. */
+function dependencyHookName(fnPath) {
+  const parent = fnPath.parentPath;
+  if (!parent?.isCallExpression() || parent.node.arguments[0] !== fnPath.node) return null;
+  const callee = parent.node.callee;
+  const name =
+    callee.type === "Identifier"
+      ? callee.name
+      : callee.type === "MemberExpression" && !callee.computed
+        ? callee.property.name
+        : "";
+  return DEPENDENCY_HOOKS.has(name) ? name : null;
+}
+
+/**
+ * The component/hook whose hook result a literal can use, or a plain function,
+ * or null (module level, or inside useMemo). Literals inside useEffect/
+ * useCallback callbacks use the plain form so dependency lists stay as they are.
+ */
 export function resolveScope(literalPath, isHookScope) {
   let fn = literalPath.getFunctionParent();
   const nearest = fn;
   while (fn) {
     if (isHookScope(fn)) return { kind: "hook", fn };
+    const dependencyHook = dependencyHookName(fn);
+    // A memoized value would keep the old language after a switch: leave it.
+    if (dependencyHook === "useMemo") return null;
+    if (dependencyHook) return { kind: "plain", fn: nearest };
     fn = fn.parentPath?.getFunctionParent() ?? null;
   }
   return nearest ? { kind: "plain", fn: nearest } : null;
@@ -226,9 +251,9 @@ export function chooseNames(identifiers, module) {
   ];
   const pair = options.find(([a, b]) => !identifiers.has(a) && !identifiers.has(b));
   const text = `${id}Text`;
-  const node = `${id}Node`;
-  if (!pair || identifiers.has(text) || identifiers.has(node) || identifiers.has(`${id}Catalog`)) return null;
-  return { t: pair[0], tNode: pair[1], text, node, catalog: `${id}Catalog` };
+  const message = `${id[0].toUpperCase()}${id.slice(1)}Message`;
+  if (!pair || [text, message, `${id}Catalog`].some((name) => identifiers.has(name))) return null;
+  return { t: pair[0], tNode: pair[1], text, message, catalog: `${id}Catalog` };
 }
 
 export function quote(value) {
