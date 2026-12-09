@@ -72,8 +72,6 @@ export default function PropertyRentalPage(props: Props) {
     renameGroup,
     renameLocationGroup,
     setRenameGroup,
-    newGroupName,
-    setNewGroupName,
     confirmDeleteUnit,
     deleteUnit,
   } = m;
@@ -274,8 +272,6 @@ export default function PropertyRentalPage(props: Props) {
             renameLocationGroup={renameLocationGroup}
             setRenameGroup={setRenameGroup}
             testIdPrefix={testIdPrefix}
-            newGroupName={newGroupName}
-            setNewGroupName={setNewGroupName}
             renameGroup={renameGroup}
           />
         )}

@@ -103,9 +103,10 @@ export function useIntercompanyRequestsData() {
     });
   }
 
-  function handleDismiss() {
+  /** The dismiss dialog passes its note; resolves when the dismissal is saved. */
+  async function handleDismiss(note: string = dismissNote) {
     if (!dismissDialogRequest) return;
-    dismissMutation.mutate({ id: dismissDialogRequest.id, note: dismissNote });
+    await dismissMutation.mutateAsync({ id: dismissDialogRequest.id, note });
   }
   return {
     statusFilter,
