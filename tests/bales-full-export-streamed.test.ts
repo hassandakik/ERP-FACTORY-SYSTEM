@@ -1,0 +1,102 @@
+/**
+ * GET /api/factory/bales/export-full.xlsx streams the day's bales from
+ * id-keyset batches instead of loading every bale and buffering a finished
+ * workbook (system audit BP-18). Against the real database in one rolled-back
+ * transaction: the workbook still lists every bale of the date in id order
+ * with its location label and cost columns, the header keeps the Factory
+ * look, and the bales are read with a LIMIT per batch.
+ */
+import ExcelJS from "exceljs";
+import type request from "supertest";
+import { describe, expect, it } from "vitest";
+
+import { resolveUniversalExcelAppearance } from "../shared/universal-excel/design";
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
+import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+
+function binary(test: request.Test): request.Test {
+  return test.buffer(true).parse((res, done) => {
+    const chunks: Buffer[] = [];
+    res.on("data", (chunk: Buffer) => chunks.push(chunk));
+    res.on("end", () => done(null, Buffer.concat(chunks)));
+  });
+}
+
+describe("GET /api/factory/bales/export-full.xlsx", () => {
+  it("streams every bale of the date in keyset batches with the same columns", () =>
+    withFactoryWorld(async (w) => {
+      const total = 1005;
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, weight_kg, cost_per_kg, total_cost,
+                                    erp_location_id, finalized_at)
+         SELECT $1, $2 || '-' || lpad(n::text, 4, '0'), $2 || 'R' || lpad(n::text, 4, '0'), 'IN_STOCK', 10 + n, 2, 2 * (10 + n),
+                CASE WHEN n % 2 = 0 THEN $3::int END, timestamp '2026-05-04 08:00' + n * interval '1 second'
+           FROM generate_series(1, $4::int) n`,
+        [w.companyId, w.tag, w.locationId, total]
+      );
+      // A bale finalized on another day stays out.
+      await w.q(
+        `INSERT INTO factory_bales (company_id, bale_code, reference_number, status, finalized_at)
+         VALUES ($1, $2 || '-other', $2 || 'R-other', 'IN_STOCK', '2026-05-05 09:00')`,
+        [w.companyId, w.tag]
+      );
+      const [yard] = await w.q<{ code: string }>(`SELECT code FROM locations WHERE id = $1`, [w.locationId]);
+
+      let res: request.Response | undefined;
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await binary(w.agent.get("/api/factory/bales/export-full.xlsx").query({ date: "2026-05-04" })).expect(200);
+      });
+      expect(res!.headers["content-disposition"]).toBe('attachment; filename="bales_export_2026-05-04.xlsx"');
+
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(res!.body as Buffer);
+      const sheet = workbook.getWorksheet("Bales")!;
+      const header = (sheet.getRow(1).values as unknown[]).slice(1);
+      expect(header).toEqual([
+        "Reference Number",
+        "Article Code",
+        "Product Name",
+        "Category",
+        "Weight (kg)",
+        "Cost Per Kg",
+        "Total Cost",
+        "Location Code",
+        "Location ID",
+        "Status",
+        "Mix Batch ID",
+        "Bale Code",
+        "Grade",
+        "Finalized At",
+      ]);
+      const headerFill = sheet.getRow(1).getCell(1).fill as ExcelJS.FillPattern;
+      expect(headerFill.fgColor?.argb).toBe(resolveUniversalExcelAppearance().palette.primary);
+
+      const refs: string[] = [];
+      sheet.eachRow((row, n) => {
+        if (n > 1) refs.push(String(row.getCell(1).value));
+      });
+      expect(refs).toHaveLength(total);
+      expect(refs[0]).toBe(`${w.tag}R0001`);
+      expect(refs[total - 1]).toBe(`${w.tag}R1005`);
+      expect(refs).toEqual([...refs].sort());
+
+      const second = sheet.getRow(3);
+      expect([second.getCell(5).value, second.getCell(6).value, second.getCell(7).value]).toEqual([12, 2, 24]);
+      expect([second.getCell(8).value, second.getCell(9).value]).toEqual([`${yard.code} - Yard`, w.locationId]);
+      // A bale without a location leaves both cells blank.
+      const first = sheet.getRow(2);
+      expect([first.getCell(8).value ?? "", first.getCell(9).value ?? ""]).toEqual(["", ""]);
+      expect(second.getCell(14).value).toBe(new Date("2026-05-04T08:00:02").toISOString());
+
+      const baleReads = issued.filter((sql) => /^select .* from "factory_bales"/i.test(sql));
+      expect(baleReads.filter((sql) => / limit \$\d+$/i.test(sql)).length).toBe(baleReads.length);
+      expect(baleReads.length).toBeGreaterThanOrEqual(3);
+      expect(issued.filter((sql) => /from "locations"/i.test(sql))).toHaveLength(1);
+    }));
+
+  it("still answers 404 before any workbook bytes when the date has no bales", () =>
+    withFactoryWorld(async (w) => {
+      const res = await w.agent.get("/api/factory/bales/export-full.xlsx").query({ date: "1999-01-01" }).expect(404);
+      expect(res.body.message).toBe("No bales found for date 1999-01-01");
+    }));
+});

@@ -1,4 +1,3 @@
-import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
  * factoryBalesRoutes: BalesExport endpoints.
  *
@@ -6,6 +5,12 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
+import {
+  applyFactoryOperationalPrintBrand,
+  styleFactoryOperationalHeaderRow,
+  styleFactoryOperationalWorkbook,
+} from "@shared/universal-excel/factoryOperationalStyle";
+import { resolveUniversalExcelAppearance } from "@shared/universal-excel/design";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
@@ -13,7 +18,7 @@ import { requireAuth } from "../../../auth";
 
 import { getUserHideAllCosts } from "../_helpers";
 import { factoryBales, locations, factorySettings } from "@shared/schema";
-import { eq, and, sql, inArray, not } from "drizzle-orm";
+import { eq, and, gt, sql, inArray, not, type SQL } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../../lib/money";
 
 export function registerBalesExportRoutes(app: Express) {
@@ -31,19 +36,14 @@ export function registerBalesExportRoutes(app: Express) {
 
       const conditions = [eq(factoryBales.companyId, companyId), sql`${factoryBales.finalizedAt}::date = ${date}`];
 
-      const bales = await db
-        .select()
+      const [anyBale] = await db
+        .select({ id: factoryBales.id })
         .from(factoryBales)
         .where(and(...conditions))
-        .orderBy(factoryBales.id);
-
-      if (bales.length === 0) {
+        .limit(1);
+      if (!anyBale) {
         return res.status(404).json({ message: `No bales found for date ${date}` });
       }
-
-      const locIds = [...new Set(bales.map((b) => b.erpLocationId).filter((id): id is number => id !== null))];
-      const locs = locIds.length > 0 ? await db.select().from(locations).where(inArray(locations.id, locIds)) : [];
-      const locMap = new Map(locs.map((l) => [l.id, l] as const));
 
       const [fCfgBale] = await db
         .select({ hideAvgCost: factorySettings.hideAvgCost })
@@ -53,70 +53,13 @@ export function registerBalesExportRoutes(app: Express) {
       const userHideAllCosts = await getUserHideAllCosts(req);
       const showCostBale = !fCfgBale?.hideAvgCost && !userHideAllCosts;
 
-      const ExcelJS = (await import("exceljs")).default;
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet("Bales");
-
-      const baleCols = [
-        { header: "Reference Number", key: "referenceNumber", width: 22 },
-        { header: "Article Code", key: "articleCode", width: 20 },
-        { header: "Product Name", key: "productName", width: 30 },
-        { header: "Category", key: "category", width: 18 },
-        { header: "Weight (kg)", key: "weightKg", width: 14 },
-      ];
-      if (showCostBale) {
-        baleCols.push({ header: "Cost Per Kg", key: "costPerKg", width: 14 });
-        baleCols.push({ header: "Total Cost", key: "totalCost", width: 14 });
-      }
-      baleCols.push(
-        { header: "Location Code", key: "locationCode", width: 16 },
-        { header: "Location ID", key: "locationId", width: 12 },
-        { header: "Status", key: "status", width: 14 },
-        { header: "Mix Batch ID", key: "mixBatchId", width: 14 },
-        { header: "Bale Code", key: "baleCode", width: 18 },
-        { header: "Grade", key: "grade", width: 12 },
-        { header: "Finalized At", key: "finalizedAt", width: 22 }
-      );
-      sheet.columns = baleCols;
-
-      const headerRow = sheet.getRow(1);
-      headerRow.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
-      });
-
-      for (const bale of bales) {
-        const loc = bale.erpLocationId === null ? undefined : locMap.get(bale.erpLocationId);
-        const baleRowData: Record<string, string | number> = {
-          referenceNumber: bale.referenceNumber,
-          articleCode: bale.articleCode ?? "",
-          productName: bale.productName ?? "",
-          category: bale.category ?? "",
-          weightKg: toMoney(bale.weightKg).toNumber(),
-        };
-        if (showCostBale) {
-          baleRowData.costPerKg = toMoney(bale.costPerKg).toNumber();
-          baleRowData.totalCost = toMoney(bale.totalCost).toNumber();
-        }
-        baleRowData.locationCode = loc ? `${loc.code} - ${loc.name}` : "";
-        baleRowData.locationId = bale.erpLocationId ?? "";
-        baleRowData.status = bale.status ?? "IN_STOCK";
-        baleRowData.mixBatchId = bale.mixBatchId ?? "";
-        baleRowData.baleCode = bale.baleCode ?? "";
-        baleRowData.grade = bale.grade ?? "";
-        baleRowData.finalizedAt = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString() : "";
-        sheet.addRow(baleRowData);
-      }
-
-      styleFactoryOperationalWorkbook(workbook, [{ name: "Bales", headerRow: 1 }]);
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", `attachment; filename="bales_export_${date}.xlsx"`);
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await streamBalesFullWorkbook(res, conditions, showCostBale);
     } catch (error: unknown) {
       logger.error("Error exporting full bales:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      else res.destroy(error instanceof Error ? error : undefined);
     }
   });
 
@@ -276,4 +219,99 @@ export function registerBalesExportRoutes(app: Express) {
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+/** Rows read per keyset batch while streaming the full bales export. */
+export const BALES_EXPORT_BATCH_SIZE = 1000;
+
+/**
+ * Stream the "Bales" workbook straight to the response (system audit BP-18):
+ * bales are read in id-keyset batches and each row is committed as soon as it
+ * is written, so memory holds one batch rather than the whole day plus a
+ * finished workbook buffer. Columns, values and header look match the old
+ * in-memory export.
+ */
+async function streamBalesFullWorkbook(res: Response, conditions: SQL[], showCost: boolean): Promise<void> {
+  const ExcelJS = (await import("exceljs")).default;
+  const design = resolveUniversalExcelAppearance();
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: true });
+  workbook.creator = design.brandName;
+  const sheet = workbook.addWorksheet("Bales");
+
+  const baleCols = [
+    { header: "Reference Number", key: "referenceNumber", width: 22 },
+    { header: "Article Code", key: "articleCode", width: 20 },
+    { header: "Product Name", key: "productName", width: 30 },
+    { header: "Category", key: "category", width: 18 },
+    { header: "Weight (kg)", key: "weightKg", width: 14 },
+  ];
+  if (showCost) {
+    baleCols.push({ header: "Cost Per Kg", key: "costPerKg", width: 14 });
+    baleCols.push({ header: "Total Cost", key: "totalCost", width: 14 });
+  }
+  baleCols.push(
+    { header: "Location Code", key: "locationCode", width: 16 },
+    { header: "Location ID", key: "locationId", width: 12 },
+    { header: "Status", key: "status", width: 14 },
+    { header: "Mix Batch ID", key: "mixBatchId", width: 14 },
+    { header: "Bale Code", key: "baleCode", width: 18 },
+    { header: "Grade", key: "grade", width: 12 },
+    { header: "Finalized At", key: "finalizedAt", width: 22 }
+  );
+  sheet.columns = baleCols;
+  styleFactoryOperationalHeaderRow(sheet.getRow(1), design);
+  applyFactoryOperationalPrintBrand(sheet, design);
+  sheet.getRow(1).commit();
+
+  const locationLabels = new Map<number, string>();
+  let lastId = 0;
+  for (;;) {
+    const bales = await db
+      .select()
+      .from(factoryBales)
+      .where(and(...conditions, gt(factoryBales.id, lastId)))
+      .orderBy(factoryBales.id)
+      .limit(BALES_EXPORT_BATCH_SIZE);
+    if (bales.length === 0) break;
+    lastId = bales[bales.length - 1].id;
+
+    const missing = [
+      ...new Set(
+        bales.map((b) => b.erpLocationId).filter((id): id is number => id !== null && !locationLabels.has(id))
+      ),
+    ];
+    if (missing.length > 0) {
+      const locs = await db
+        .select({ id: locations.id, code: locations.code, name: locations.name })
+        .from(locations)
+        .where(inArray(locations.id, missing));
+      for (const loc of locs) locationLabels.set(loc.id, `${loc.code} - ${loc.name}`);
+    }
+
+    for (const bale of bales) {
+      const baleRowData: Record<string, string | number> = {
+        referenceNumber: bale.referenceNumber,
+        articleCode: bale.articleCode ?? "",
+        productName: bale.productName ?? "",
+        category: bale.category ?? "",
+        weightKg: toMoney(bale.weightKg).toNumber(),
+      };
+      if (showCost) {
+        baleRowData.costPerKg = toMoney(bale.costPerKg).toNumber();
+        baleRowData.totalCost = toMoney(bale.totalCost).toNumber();
+      }
+      baleRowData.locationCode = bale.erpLocationId === null ? "" : (locationLabels.get(bale.erpLocationId) ?? "");
+      baleRowData.locationId = bale.erpLocationId ?? "";
+      baleRowData.status = bale.status ?? "IN_STOCK";
+      baleRowData.mixBatchId = bale.mixBatchId ?? "";
+      baleRowData.baleCode = bale.baleCode ?? "";
+      baleRowData.grade = bale.grade ?? "";
+      baleRowData.finalizedAt = bale.finalizedAt ? new Date(bale.finalizedAt).toISOString() : "";
+      sheet.addRow(baleRowData).commit();
+    }
+    if (bales.length < BALES_EXPORT_BATCH_SIZE) break;
+  }
+
+  sheet.commit();
+  await workbook.commit();
 }
