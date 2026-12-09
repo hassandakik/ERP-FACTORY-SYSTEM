@@ -40,6 +40,7 @@ vi.mock("@/hooks/useChristmasMode", () => ({
 vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 7, name: "Shop" } }) }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
+  useOptionalApplicationLanguage: () => null,
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
