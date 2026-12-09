@@ -218,6 +218,26 @@ describe("migration registry", () => {
       })
     );
     assert.equal(ok[0].transactional, false);
+    assert.deepEqual(ok[0].statements, ["CREATE INDEX CONCURRENTLY IF NOT EXISTS i ON t (a)"]);
+  });
+
+  it("splits a no-transaction migration into single statements and refuses dollar quoting", () => {
+    const [migration] = loadMigrations(
+      fixtureRegistry({
+        "0001_a.sql":
+          "-- migrate:no-transaction\n-- a comment; with a semicolon\nCREATE INDEX CONCURRENTLY a ON t (a);\n" +
+          "/* block; comment */ CREATE INDEX CONCURRENTLY b ON t ((regexp_replace(c, ';', '', 'g')));\n",
+      })
+    );
+    assert.deepEqual(migration.statements, [
+      "CREATE INDEX CONCURRENTLY a ON t (a)",
+      "CREATE INDEX CONCURRENTLY b ON t ((regexp_replace(c, ';', '', 'g')))",
+    ]);
+    assert.throws(
+      () =>
+        loadMigrations(fixtureRegistry({ "0001_a.sql": "-- migrate:no-transaction\nDO $$ BEGIN PERFORM 1; END $$;" })),
+      /dollar-quoted/
+    );
   });
 
   it("history reconciliation fails closed on unknown, modified, duplicate or out-of-order history", () => {
@@ -480,7 +500,9 @@ describe("upgrade from the deployed 0037 schema", { skip: pgSkip }, () => {
     assert.equal(before.length, 37);
     assert.equal(before[36].checksum, "c49170410d5633116f52d5c7a731f4ef6afcdfaa00e932319f270506fe9e99bc");
     const oldColumn = await withClient(db, (c) =>
-      c.query("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='intercompany_destination_receipts' AND column_name='accounting_basis'")
+      c.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='intercompany_destination_receipts' AND column_name='accounting_basis'"
+      )
     );
     assert.equal(oldColumn.rowCount, 0);
 
@@ -527,6 +549,29 @@ describe("transactional application, partial failure and concurrency", { skip: p
         history.rows.map((r) => r.id),
         ["0001_one", "0002_two"]
       );
+    });
+  });
+
+  it("applies a multi-statement no-transaction migration one statement at a time", async () => {
+    const db = await createDatabase("notx");
+    const dir = fixtureRegistry({
+      "0001_t.sql": "CREATE TABLE notx_t (a int, b int);",
+      "0002_idx.sql":
+        "-- migrate:no-transaction\nCREATE INDEX CONCURRENTLY notx_a_idx ON notx_t (a);\n" +
+        "CREATE INDEX CONCURRENTLY notx_b_idx ON notx_t (b);\n",
+    });
+    const applied = runner(["apply"], { db, env: { ...APPLY, ERP_MIGRATIONS_DIR: dir } });
+    assert.equal(applied.status, 0, applied.out);
+    await withClient(db, async (c) => {
+      const indexes = await c.query(
+        "SELECT indexrelid::regclass::text AS name, indisvalid AS valid FROM pg_index WHERE indrelid = 'notx_t'::regclass ORDER BY 1"
+      );
+      assert.deepEqual(indexes.rows, [
+        { name: "notx_a_idx", valid: true },
+        { name: "notx_b_idx", valid: true },
+      ]);
+      const history = await c.query("SELECT details FROM schema_migrations WHERE id = '0002_idx'");
+      assert.deepEqual(history.rows[0].details, { transactional: false });
     });
   });
 

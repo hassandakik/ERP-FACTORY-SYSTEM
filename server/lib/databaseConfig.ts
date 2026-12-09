@@ -4,6 +4,12 @@ const DEFAULT_CONNECTION_TIMEOUT_MS = 8_000;
 const DEFAULT_IDLE_TIMEOUT_MS = 120_000;
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
 const DEFAULT_SLOW_QUERY_MS = 1_000;
+// A statement waiting this long for a row or table lock fails instead of
+// holding its pooled connection until statement_timeout. 0 disables it.
+const DEFAULT_LOCK_TIMEOUT_MS = 5_000;
+// A connection left idle inside an open transaction (holding its locks) is
+// closed by the server after this long. 0 disables it.
+const DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 
 function readBoundedInteger(
   value: string | undefined,
@@ -28,6 +34,8 @@ export interface DatabaseRuntimeConfig {
   idleTimeoutMillis: number;
   statementTimeoutMillis: number;
   slowQueryThresholdMillis: number;
+  lockTimeoutMillis: number;
+  idleInTransactionTimeoutMillis: number;
 }
 
 export function readDatabaseRuntimeConfig(
@@ -63,5 +71,30 @@ export function readDatabaseRuntimeConfig(
       100,
       60_000,
     ),
+    lockTimeoutMillis: readBoundedInteger(env.PG_LOCK_TIMEOUT_MS, DEFAULT_LOCK_TIMEOUT_MS, 0, 120_000),
+    idleInTransactionTimeoutMillis: readBoundedInteger(
+      env.PG_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+      DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+      0,
+      3_600_000,
+    ),
   };
+}
+
+/**
+ * Session settings every pooled connection starts with, as the libpq
+ * `options` startup parameter. Code that needs longer waits (maintenance,
+ * migrations) still overrides them with SET LOCAL inside its transaction.
+ */
+export function buildPoolConnectionOptions(
+  config: Pick<
+    DatabaseRuntimeConfig,
+    "statementTimeoutMillis" | "lockTimeoutMillis" | "idleInTransactionTimeoutMillis"
+  >,
+): string {
+  return [
+    `-c statement_timeout=${config.statementTimeoutMillis}`,
+    `-c lock_timeout=${config.lockTimeoutMillis}`,
+    `-c idle_in_transaction_session_timeout=${config.idleInTransactionTimeoutMillis}`,
+  ].join(" ");
 }

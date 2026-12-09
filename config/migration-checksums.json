@@ -232,6 +232,10 @@
     {
       "id": "0058_properties_reporting_supplier_rename",
       "checksum": "bfafe21302085477e6a8d95443049cf2705eeacd2e16ccdae86030029cfc86c2"
+    },
+    {
+      "id": "0059_performance_indexes",
+      "checksum": "864dc9242b0d5df49ed5c6584d4a42d016b9f73e04ab9a2180073386a8d9bfbd"
     }
   ]
 }

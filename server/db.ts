@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import { logger } from "./lib/logger";
-import { readDatabaseRuntimeConfig } from "./lib/databaseConfig";
+import { buildPoolConnectionOptions, readDatabaseRuntimeConfig } from "./lib/databaseConfig";
 import { resolveDatabaseSsl } from "./lib/databaseSsl.mjs";
 import { logDatabasePoolSnapshot, logSlowDatabaseQuery } from "./lib/databaseTelemetry";
 import { isRequestPerformanceContextActive, recordDatabaseQuery } from "./lib/requestPerformanceContext";
@@ -63,6 +63,8 @@ logger.info("Database pool configured", {
   idleTimeoutMillis: databaseRuntimeConfig.idleTimeoutMillis,
   statementTimeoutMillis: databaseRuntimeConfig.statementTimeoutMillis,
   slowQueryThresholdMillis: databaseRuntimeConfig.slowQueryThresholdMillis,
+  lockTimeoutMillis: databaseRuntimeConfig.lockTimeoutMillis,
+  idleInTransactionTimeoutMillis: databaseRuntimeConfig.idleInTransactionTimeoutMillis,
 });
 
 const basePool = new Pool({
@@ -73,7 +75,7 @@ const basePool = new Pool({
   connectionTimeoutMillis: databaseRuntimeConfig.connectionTimeoutMillis,
   idleTimeoutMillis: databaseRuntimeConfig.idleTimeoutMillis,
   allowExitOnIdle: false,
-  options: `-c statement_timeout=${databaseRuntimeConfig.statementTimeoutMillis}`,
+  options: buildPoolConnectionOptions(databaseRuntimeConfig),
 });
 
 /**
