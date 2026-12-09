@@ -7,6 +7,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
@@ -80,30 +81,33 @@ export default function MonetaryFxAccounting() {
             convention.
           </p>
           {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="p-2">Currency</th>
-                  <th className="p-2 text-right">USD per unit</th>
-                  <th className="p-2 text-right">Units per USD</th>
-                  <th className="p-2">Effective date</th>
-                  <th className="p-2">Stored direction</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(rates.data?.rates ?? []).map((row) => (
-                  <tr key={row.currency} className="border-b">
-                    <td className="p-2 font-medium">{row.currency}</td>
-                    <td className="p-2 text-right tabular-nums">{row.rate?.rateBasePerUnit ?? "Missing"}</td>
-                    <td className="p-2 text-right tabular-nums">{row.rate?.rateUnitPerBase ?? "Missing"}</td>
-                    <td className="p-2">{row.rate?.effectiveDate ?? "—"}</td>
-                    <td className="p-2 text-xs text-muted-foreground">{row.rate?.source ?? "No recorded rate"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={[
+              { id: "currency", header: "Currency", className: "font-medium", cell: (row) => row.currency },
+              {
+                id: "perUnit",
+                header: "USD per unit",
+                numeric: true,
+                cell: (row) => row.rate?.rateBasePerUnit ?? "Missing",
+              },
+              {
+                id: "perUsd",
+                header: "Units per USD",
+                numeric: true,
+                cell: (row) => row.rate?.rateUnitPerBase ?? "Missing",
+              },
+              { id: "date", header: "Effective date", value: (row) => row.rate?.effectiveDate },
+              {
+                id: "source",
+                header: "Stored direction",
+                className: "text-xs text-muted-foreground",
+                cell: (row) => row.rate?.source ?? "No recorded rate",
+              },
+            ]}
+            rows={rates.data?.rates ?? []}
+            rowKey={(row) => row.currency}
+            emptyMessage=""
+          />
         </CardContent>
       </Card>
       <Card>
@@ -136,45 +140,50 @@ export default function MonetaryFxAccounting() {
           {accounts.isError && <p className="text-sm text-destructive">{(accounts.error as Error).message}</p>}
           {valuation.data && (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left">
-                      <th className="p-2">Currency</th>
-                      <th className="p-2 text-right">Native balance</th>
-                      <th className="p-2 text-right">Historical USD</th>
-                      <th className="p-2 text-right">Dated USD / unit</th>
-                      <th className="p-2 text-right">Translated USD</th>
-                      <th className="p-2 text-right">Unrealized difference</th>
-                      <th className="p-2">Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {valuation.data.buckets.map((b) => (
-                      <tr key={b.currency} className="border-b align-top">
-                        <td className="p-2 font-medium">{b.currency}</td>
-                        <td className="p-2 text-right tabular-nums">{b.nativeBalance}</td>
-                        <td className="p-2 text-right tabular-nums">{b.historicalUsdBasis}</td>
-                        <td className="p-2 text-right tabular-nums">{b.rate?.rateBasePerUnit ?? "Missing"}</td>
-                        <td className="p-2 text-right tabular-nums">{currency(b.translatedUsd)}</td>
-                        <td className="p-2 text-right tabular-nums">{currency(b.unrealizedDifferenceUsd)}</td>
-                        <td className="p-2 text-xs">
-                          {b.rate && (
-                            <span>
-                              {b.rate.source} · effective {b.rate.effectiveDate}
-                            </span>
-                          )}
-                          {b.issues.map((issue, i) => (
-                            <p className="text-destructive" key={i}>
-                              {issue}
-                            </p>
-                          ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                columns={[
+                  { id: "currency", header: "Currency", className: "font-medium", cell: (b) => b.currency },
+                  { id: "native", header: "Native balance", numeric: true, cell: (b) => b.nativeBalance },
+                  { id: "historical", header: "Historical USD", numeric: true, cell: (b) => b.historicalUsdBasis },
+                  {
+                    id: "rate",
+                    header: "Dated USD / unit",
+                    numeric: true,
+                    cell: (b) => b.rate?.rateBasePerUnit ?? "Missing",
+                  },
+                  { id: "translated", header: "Translated USD", numeric: true, cell: (b) => currency(b.translatedUsd) },
+                  {
+                    id: "difference",
+                    header: "Unrealized difference",
+                    numeric: true,
+                    cell: (b) => currency(b.unrealizedDifferenceUsd),
+                  },
+                  {
+                    id: "evidence",
+                    header: "Evidence",
+                    phone: "wide",
+                    className: "text-xs",
+                    cell: (b) => (
+                      <>
+                        {b.rate && (
+                          <span>
+                            {b.rate.source} · effective {b.rate.effectiveDate}
+                          </span>
+                        )}
+                        {b.issues.map((issue, i) => (
+                          <p className="text-destructive" key={i}>
+                            {issue}
+                          </p>
+                        ))}
+                      </>
+                    ),
+                  },
+                ]}
+                rows={valuation.data.buckets}
+                rowKey={(b) => b.currency}
+                rowProps={() => ({ className: "align-top" })}
+                emptyMessage=""
+              />
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                 <div>
                   <p className="text-muted-foreground">Historical USD</p>

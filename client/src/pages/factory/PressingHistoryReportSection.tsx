@@ -1,6 +1,7 @@
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { LayoutList, List, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { pressingCell, pressingDisplayDateTime } from "./pressing-scanner/pressingReportClient";
 import PressingCorrectionReview from "./PressingCorrectionReview";
 import {
@@ -76,92 +77,79 @@ export function PressingHistoryReportSection({
           {formatError(report.error)}
         </p>
       )}
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[680px] text-left text-sm">
-          {filters.mode === "detailed" ? (
-            <>
-              <thead className="bg-muted/70">
-                <tr>
-                  <th className="p-3">Reference</th>
-                  <th className="p-3">Article</th>
-                  <th className="p-3">Product</th>
-                  <th className="p-3 text-right">KG</th>
-                  <th className="p-3">Scanned by</th>
-                  <th className="p-3">Date &amp; Time (Beirut)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detail.map((row) => (
-                  <tr key={row.id} className="border-t transition-colors hover:bg-muted/25">
-                    <td className="p-3 font-mono text-xs font-semibold">{row.referenceNumber}</td>
-                    <td className="p-3">{row.articleCode || "—"}</td>
-                    <td className="p-3">{row.productName || "—"}</td>
-                    <td className="p-3 text-right font-medium tabular-nums">{kgText(row.weightKg)}</td>
-                    <td className="p-3">{workerName(row.operatorName)}</td>
-                    <td className="p-3 text-xs tabular-nums">{pressingCell(row, "confirmedAt")}</td>
-                  </tr>
-                ))}
-                {!detail.length && !report.isFetching && (
-                  <tr>
-                    <td colSpan={6} className="p-5 text-center text-muted-foreground">
-                      No scanned items for these filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </>
-          ) : (
-            <>
-              <thead className="bg-muted/70">
-                <tr>
-                  <th className="p-3">Day</th>
-                  <th className="p-3">Worker</th>
-                  <th className="p-3">Product name</th>
-                  <th className="p-3 text-right">Items</th>
-                  <th className="p-3 text-right">KG</th>
-                  <th className="p-3">First scan (Beirut)</th>
-                  <th className="p-3">Last scan (Beirut)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {condensed.map((row, index) => (
-                  <tr
-                    key={[
-                      row.productionDate,
-                      row.operatorUserId,
-                      row.articleCode,
-                      row.productName,
-                      row.shiftId,
-                      row.voided,
-                      index,
-                    ].join(":")}
-                    className="border-t transition-colors hover:bg-muted/25"
-                  >
-                    <td className="p-3 text-xs tabular-nums">{pressingCell(row, "productionDate")}</td>
-                    <td className="p-3 font-medium">{workerName(row.operatorName)}</td>
-                    <td className="p-3">{row.productName || "—"}</td>
-                    <td className="p-3 text-right font-semibold tabular-nums">{countText(row.bales)}</td>
-                    <td className="p-3 text-right font-medium tabular-nums">{kgText(row.weightKg)}</td>
-                    <td className="p-3 text-xs tabular-nums">
-                      {pressingDisplayDateTime(row.firstScanAt, row.timezoneName)}
-                    </td>
-                    <td className="p-3 text-xs tabular-nums">
-                      {pressingDisplayDateTime(row.lastScanAt, row.timezoneName)}
-                    </td>
-                  </tr>
-                ))}
-                {!condensed.length && !report.isFetching && (
-                  <tr>
-                    <td colSpan={7} className="p-5 text-center text-muted-foreground">
-                      No scanned items for these filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </>
-          )}
-        </table>
-      </div>
+      {filters.mode === "detailed" ? (
+        <DataTable
+          minimumWidth="680px"
+          emptyMessage={report.isFetching ? "" : "No scanned items for these filters."}
+          columns={[
+            {
+              id: "reference",
+              header: "Reference",
+              className: "font-mono text-xs font-semibold",
+              cell: (row) => row.referenceNumber,
+            },
+            { id: "article", header: "Article", cell: (row) => row.articleCode || "—" },
+            { id: "product", header: "Product", cell: (row) => row.productName || "—" },
+            { id: "kg", header: "KG", numeric: true, className: "font-medium", cell: (row) => kgText(row.weightKg) },
+            { id: "worker", header: "Scanned by", cell: (row) => workerName(row.operatorName) },
+            {
+              id: "time",
+              header: "Date & Time (Beirut)",
+              className: "text-xs tabular-nums",
+              cell: (row) => pressingCell(row, "confirmedAt"),
+            },
+          ]}
+          rows={detail}
+          rowKey={(row) => row.id}
+        />
+      ) : (
+        <DataTable
+          minimumWidth="680px"
+          emptyMessage={report.isFetching ? "" : "No scanned items for these filters."}
+          columns={[
+            {
+              id: "day",
+              header: "Day",
+              className: "text-xs tabular-nums",
+              cell: (row) => pressingCell(row, "productionDate"),
+            },
+            { id: "worker", header: "Worker", className: "font-medium", cell: (row) => workerName(row.operatorName) },
+            { id: "product", header: "Product name", cell: (row) => row.productName || "—" },
+            {
+              id: "items",
+              header: "Items",
+              numeric: true,
+              className: "font-semibold",
+              cell: (row) => countText(row.bales),
+            },
+            { id: "kg", header: "KG", numeric: true, className: "font-medium", cell: (row) => kgText(row.weightKg) },
+            {
+              id: "first",
+              header: "First scan (Beirut)",
+              className: "text-xs tabular-nums",
+              cell: (row) => pressingDisplayDateTime(row.firstScanAt, row.timezoneName),
+            },
+            {
+              id: "last",
+              header: "Last scan (Beirut)",
+              className: "text-xs tabular-nums",
+              cell: (row) => pressingDisplayDateTime(row.lastScanAt, row.timezoneName),
+            },
+          ]}
+          rows={condensed}
+          rowKey={(row, index) =>
+            [
+              row.productionDate,
+              row.operatorUserId,
+              row.articleCode,
+              row.productName,
+              row.shiftId,
+              row.voided,
+              index,
+            ].join(":")
+          }
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {countText(report.data?.total)} {filters.mode === "condensed" ? "groups" : "scans"} · Page {filters.page} /{" "}

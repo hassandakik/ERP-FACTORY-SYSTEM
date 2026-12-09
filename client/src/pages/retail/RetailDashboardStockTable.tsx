@@ -1,5 +1,6 @@
 // Extracted from ./RetailDashboard.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
 import { quantity, type DashboardRow } from "./RetailDashboardRankingTable";
 
 export interface Location {
@@ -22,53 +23,50 @@ export function StockTable({
       <CardHeader className="pb-2">
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
-          <thead>
-            <tr className="border-y bg-muted/30 text-left text-xs text-muted-foreground">
-              <th className="px-4 py-2">Product</th>
-              <th className="px-3 py-2">Color</th>
-              <th className="px-3 py-2">Size</th>
-              {mode === "low" ? <th className="px-3 py-2">Location</th> : null}
-              <th className="px-3 py-2 text-right">Qty</th>
-              {mode === "low" ? <th className="px-4 py-2 text-right">Low at</th> : null}
-              {mode === "slow" ? <th className="px-4 py-2">Last sale</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length ? (
-              rows.map((row, index) => (
-                <tr key={`${row.variant_id ?? index}-${row.location_id ?? "all"}`} className="border-b last:border-0">
-                  <td className="px-4 py-2.5">
-                    <div className="font-medium">{row.name ?? row.product_name ?? "—"}</div>
-                    <div className="text-xs text-muted-foreground">{row.code ?? row.product_code ?? row.barcode}</div>
-                  </td>
-                  <td className="px-3 py-2.5">{row.color ?? "—"}</td>
-                  <td className="px-3 py-2.5">{row.size ?? "—"}</td>
-                  {mode === "low" ? <td className="px-3 py-2.5">{row.location_name ?? "—"}</td> : null}
-                  <td className="px-3 py-2.5 text-right font-medium tabular-nums">{quantity(row.quantity)}</td>
-                  {mode === "low" ? (
-                    <td className="px-4 py-2.5 text-right tabular-nums">{quantity(row.threshold)}</td>
-                  ) : null}
-                  {mode === "slow" ? (
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : "Never"}
-                    </td>
-                  ) : null}
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={mode === "low" ? 6 : mode === "slow" ? 5 : 4}
-                  className="px-4 py-8 text-center text-muted-foreground"
-                >
-                  Nothing to review.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <CardContent className="p-0">
+        <DataTable
+          columns={[
+            {
+              id: "product",
+              header: "Product",
+              cell: (row) => (
+                <>
+                  <div className="font-medium">{row.name ?? row.product_name ?? "—"}</div>
+                  <div className="text-xs text-muted-foreground">{row.code ?? row.product_code ?? row.barcode}</div>
+                </>
+              ),
+            },
+            { id: "color", header: "Color", value: (row) => row.color },
+            { id: "size", header: "Size", value: (row) => row.size },
+            mode === "low" && { id: "location", header: "Location", value: (row) => row.location_name },
+            {
+              id: "quantity",
+              header: "Qty",
+              numeric: true,
+              className: "font-medium",
+              value: (row) => row.quantity,
+              format: (value) => quantity(value as number | undefined),
+            },
+            mode === "low" && {
+              id: "threshold",
+              header: "Low at",
+              numeric: true,
+              value: (row) => row.threshold,
+              format: (value) => quantity(value as number | undefined),
+            },
+            mode === "slow" && {
+              id: "lastSale",
+              header: "Last sale",
+              className: "text-muted-foreground",
+              cell: (row) => (row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : "Never"),
+            },
+          ]}
+          rows={rows}
+          rowKey={(row, index) => `${row.variant_id ?? index}-${row.location_id ?? "all"}`}
+          emptyMessage="Nothing to review."
+          minimumWidth="620px"
+          wrapperClassName="rounded-none border-x-0"
+        />
       </CardContent>
     </Card>
   );

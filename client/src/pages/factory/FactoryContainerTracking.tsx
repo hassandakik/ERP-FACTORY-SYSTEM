@@ -2,7 +2,7 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { ExternalLink, Ship } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -126,80 +126,95 @@ export default function FactoryContainerTracking() {
           }
         />
       ) : (
-        <div className="rounded-md border overflow-x-auto">
-          <Table>
-            <TableHeader className="sticky top-0 z-20 bg-background">
-              <TableRow>
-                <TableHead className="w-10 text-center">#</TableHead>
-                <TableHead className="whitespace-nowrap">Container #</TableHead>
-                <TableHead className="whitespace-nowrap">Customer</TableHead>
-                <TableHead className="whitespace-nowrap">Invoice</TableHead>
-                <TableHead className="whitespace-nowrap text-right">Cost (USD)</TableHead>
-                <TableHead className="whitespace-nowrap">ETA</TableHead>
-                <TableHead className="whitespace-nowrap">Invoice Status</TableHead>
-                <TableHead className="whitespace-nowrap">Manual Tracking Link</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((row, idx) => (
-                <TableRow key={row.id} data-testid={`row-container-tracking-${row.id}`}>
-                  <TableCell className="text-center text-muted-foreground text-sm">{idx + 1}</TableCell>
-                  <TableCell
-                    className="font-mono font-medium text-sm whitespace-nowrap"
-                    data-testid={`text-container-num-${row.id}`}
+        <DataTable
+          rows={filtered}
+          rowKey={(row) => row.id}
+          rowProps={(row) => ({ "data-testid": `row-container-tracking-${row.id}` })}
+          columns={[
+            {
+              id: "index",
+              header: "#",
+              align: "center",
+              phone: "hidden",
+              headerClassName: "w-10",
+              className: "text-muted-foreground text-sm",
+              cell: (_row, idx) => idx + 1,
+            },
+            {
+              id: "container",
+              header: "Container #",
+              phone: "title",
+              className: "font-mono font-medium text-sm whitespace-nowrap",
+              cellProps: (row) => ({ "data-testid": `text-container-num-${row.id}` }),
+              cell: (row) => row.containerNumber,
+            },
+            {
+              id: "customer",
+              header: "Customer",
+              className: "whitespace-nowrap text-sm",
+              cellProps: (row) => ({ "data-testid": `text-customer-${row.id}` }),
+              cell: (row) => row.customerName ?? <span className="text-muted-foreground">—</span>,
+            },
+            {
+              id: "invoice",
+              header: "Invoice",
+              className: "whitespace-nowrap text-sm text-muted-foreground",
+              cellProps: (row) => ({ "data-testid": `text-invoice-${row.id}` }),
+              cell: (row) => row.invoiceNumber ?? "—",
+            },
+            {
+              id: "cost",
+              header: "Cost (USD)",
+              numeric: true,
+              className: "text-sm",
+              cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
+              cell: (row) =>
+                row.grandTotal ? (
+                  formatUsd(parseFloat(row.grandTotal), 0, 2)
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                ),
+            },
+            {
+              id: "eta",
+              header: "ETA",
+              className: "whitespace-nowrap text-sm font-medium",
+              cellProps: (row) => ({ "data-testid": `text-eta-${row.id}` }),
+              cell: (row) =>
+                row.eta ? (
+                  <span className="text-foreground">{fmtDate(row.eta)}</span>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                ),
+            },
+            {
+              id: "status",
+              header: "Invoice Status",
+              cellProps: (row) => ({ "data-testid": `text-invoice-status-${row.id}` }),
+              cell: (row) => <InvoiceStatus status={row.status} />,
+            },
+            {
+              id: "tracking",
+              header: "Manual Tracking Link",
+              cellProps: (row) => ({ "data-testid": `cell-tracking-${row.id}` }),
+              cell: (row) =>
+                row.trackingLink ? (
+                  <a
+                    href={row.trackingLink.startsWith("http") ? row.trackingLink : `https://${row.trackingLink}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-primary hover:underline"
+                    data-testid={`link-tracking-open-${row.id}`}
                   >
-                    {row.containerNumber}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm" data-testid={`text-customer-${row.id}`}>
-                    {row.customerName ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell
-                    className="whitespace-nowrap text-sm text-muted-foreground"
-                    data-testid={`text-invoice-${row.id}`}
-                  >
-                    {row.invoiceNumber ?? "—"}
-                  </TableCell>
-                  <TableCell
-                    className="text-right whitespace-nowrap text-sm tabular-nums"
-                    data-testid={`text-cost-${row.id}`}
-                  >
-                    {row.grandTotal ? (
-                      formatUsd(parseFloat(row.grandTotal), 0, 2)
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm font-medium" data-testid={`text-eta-${row.id}`}>
-                    {row.eta ? (
-                      <span className="text-foreground">{fmtDate(row.eta)}</span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell data-testid={`text-invoice-status-${row.id}`}>
-                    <InvoiceStatus status={row.status} />
-                  </TableCell>
-                  <TableCell data-testid={`cell-tracking-${row.id}`}>
-                    {row.trackingLink ? (
-                      <a
-                        href={row.trackingLink.startsWith("http") ? row.trackingLink : `https://${row.trackingLink}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-xs text-primary hover:underline"
-                        data-testid={`link-tracking-open-${row.id}`}
-                      >
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                        <span className="max-w-[160px] truncate">{row.trackingLink}</span>
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    <span className="max-w-[160px] truncate">{row.trackingLink}</span>
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground text-xs">—</span>
+                ),
+            },
+          ]}
+        />
       )}
     </div>
   );

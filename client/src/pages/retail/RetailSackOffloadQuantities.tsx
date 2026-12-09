@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import type { Sack, Choice, Variant } from "./retailSackOffloadSelection";
 export function SackOffloadSelection({
@@ -152,45 +153,43 @@ function QuantityTable({
   disabled,
 }: Pick<PartialProps, "choice" | "setChoice" | "disabled"> & { rows: Variant[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b">
-            <th className="p-2">Item</th>
-            <th>Receiving</th>
-            <th>Original remaining cost</th>
-            <th>Move quantity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((v) => (
-            <tr className="border-b" key={v.variantId}>
-              <td className="p-2">
-                {v.name}
-                <span className="block text-xs text-muted-foreground">
-                  {v.color} / {v.size} · {v.barcode}
-                </span>
-              </td>
-              <td>{v.quantity}</td>
-              <td>USD {v.value}</td>
-              <td>
-                <Input
-                  aria-label={`Move quantity for ${v.name}`}
-                  className="w-24"
-                  inputMode="numeric"
-                  disabled={disabled}
-                  value={choice.quantities[v.variantId] ?? ""}
-                  placeholder="0"
-                  onChange={(e) =>
-                    setChoice({ ...choice, quantities: { ...choice.quantities, [v.variantId]: e.target.value } })
-                  }
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={[
+        {
+          id: "item",
+          header: "Item",
+          cell: (v) => (
+            <>
+              {v.name}
+              <span className="block text-xs text-muted-foreground">
+                {v.color} / {v.size} · {v.barcode}
+              </span>
+            </>
+          ),
+        },
+        { id: "receiving", header: "Receiving", cell: (v) => v.quantity },
+        { id: "cost", header: "Original remaining cost", cell: (v) => `USD ${v.value}` },
+        {
+          id: "move",
+          header: "Move quantity",
+          cell: (v) => (
+            <Input
+              aria-label={`Move quantity for ${v.name}`}
+              className="w-24"
+              inputMode="numeric"
+              disabled={disabled}
+              value={choice.quantities[v.variantId] ?? ""}
+              placeholder="0"
+              onChange={(e) =>
+                setChoice({ ...choice, quantities: { ...choice.quantities, [v.variantId]: e.target.value } })
+              }
+            />
+          ),
+        },
+      ]}
+      rows={rows}
+      rowKey={(v) => v.variantId}
+    />
   );
 }
 

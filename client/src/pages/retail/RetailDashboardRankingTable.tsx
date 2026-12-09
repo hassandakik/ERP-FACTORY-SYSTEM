@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format/numbers";
+import { DataTable } from "@/components/ui/data-table";
 
 export interface DashboardRow {
   product_id?: number;
@@ -75,8 +76,7 @@ export async function getJson<T>(url: string): Promise<T> {
 export const money = (value: number | undefined) =>
   formatNumber(Number(value ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const quantity = (value: number | undefined) =>
-  formatNumber(Number(value ?? 0), { maximumFractionDigits: 2 });
+export const quantity = (value: number | undefined) => formatNumber(Number(value ?? 0), { maximumFractionDigits: 2 });
 
 export function isoDateInput(date: Date) {
   const year = date.getFullYear();
@@ -128,35 +128,38 @@ export function RankingTable({
       <CardHeader className="pb-2">
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-sm">
-          <thead>
-            <tr className="border-y bg-muted/30 text-left text-xs text-muted-foreground">
-              <th className="px-4 py-2">Name</th>
-              <th className="px-3 py-2 text-right">Qty</th>
-              <th className="px-3 py-2 text-right">Revenue</th>
-              {showProfit ? <th className="px-4 py-2 text-right">Profit</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length ? (
-              rows.map((row, index) => (
-                <tr key={`${label(row)}-${index}`} className="border-b last:border-0">
-                  <td className="px-4 py-2.5 font-medium">{label(row)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{quantity(row.quantity)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{money(row.revenue)}</td>
-                  {showProfit ? <td className="px-4 py-2.5 text-right tabular-nums">{money(row.profit)}</td> : null}
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={showProfit ? 4 : 3} className="px-4 py-8 text-center text-muted-foreground">
-                  No activity in this period.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <CardContent className="p-0">
+        <DataTable
+          columns={[
+            { id: "name", header: "Name", className: "font-medium", cell: (row) => label(row) },
+            {
+              id: "quantity",
+              header: "Qty",
+              numeric: true,
+              value: (row) => row.quantity,
+              format: (value) => quantity(value as number | undefined),
+            },
+            {
+              id: "revenue",
+              header: "Revenue",
+              numeric: true,
+              value: (row) => row.revenue,
+              format: (value) => money(value as number | undefined),
+            },
+            showProfit && {
+              id: "profit",
+              header: "Profit",
+              numeric: true,
+              value: (row) => row.profit,
+              format: (value) => money(value as number | undefined),
+            },
+          ]}
+          rows={rows}
+          rowKey={(row, index) => `${label(row)}-${index}`}
+          emptyMessage="No activity in this period."
+          minimumWidth="420px"
+          wrapperClassName="rounded-none border-x-0"
+        />
       </CardContent>
     </Card>
   );

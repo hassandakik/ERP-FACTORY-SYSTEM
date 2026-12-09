@@ -1,6 +1,7 @@
 // Extracted from ./RetailStockCount.tsx to keep that module under the source-size cap.
 import { Play, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS, statusClass, useRetailStockCountState } from "./useRetailStockCountState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-import { activationProps } from "@/lib/keyboardActivation";
 import { PaginationBar } from "@/components/PaginationBar";
 import {
   RetailStockCountHistoryFilter,
@@ -104,47 +104,39 @@ export function RetailStockCountCardSection({
             </div>
           </div>
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2">Session</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Location</th>
-                <th className="p-2 text-right">Lines</th>
-                <th className="p-2 text-right">Counted</th>
-                <th className="p-2 text-right">Variance</th>
-                <th className="p-2">Finalized</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(report?.sessions ?? []).map((entry) => (
-                <tr
-                  key={entry.id}
-                  className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
-                  {...activationProps(() => setSelectedId(entry.id), { role: null })}
-                  data-no-translate
-                >
-                  <td className="p-2 font-medium">{entry.code}</td>
-                  <td className="p-2">
-                    <span className={cn("rounded-full px-2 py-0.5 text-xs", statusClass(entry.status))}>
-                      {STATUS_LABELS[entry.status] ?? entry.status}
-                    </span>
-                  </td>
-                  <td className="p-2">{entry.locationName ?? `#${entry.locationId}`}</td>
-                  <td className="p-2 text-right">{entry.lineCount}</td>
-                  <td className="p-2 text-right">{entry.countedLineCount}</td>
-                  <td className="p-2 text-right">
-                    {entry.varianceQuantityTotal} · {entry.varianceValueTotal}
-                  </td>
-                  <td className="p-2 text-xs text-muted-foreground">
-                    {entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={[
+            { id: "session", header: "Session", className: "font-medium", cell: (entry) => entry.code },
+            {
+              id: "status",
+              header: "Status",
+              cell: (entry) => (
+                <span className={cn("rounded-full px-2 py-0.5 text-xs", statusClass(entry.status))}>
+                  {STATUS_LABELS[entry.status] ?? entry.status}
+                </span>
+              ),
+            },
+            { id: "location", header: "Location", cell: (entry) => entry.locationName ?? `#${entry.locationId}` },
+            { id: "lines", header: "Lines", align: "end", cell: (entry) => entry.lineCount },
+            { id: "counted", header: "Counted", align: "end", cell: (entry) => entry.countedLineCount },
+            {
+              id: "variance",
+              header: "Variance",
+              align: "end",
+              cell: (entry) => `${entry.varianceQuantityTotal} · ${entry.varianceValueTotal}`,
+            },
+            {
+              id: "finalized",
+              header: "Finalized",
+              className: "text-xs text-muted-foreground",
+              cell: (entry) => (entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"),
+            },
+          ]}
+          rows={report?.sessions ?? []}
+          rowKey={(entry) => entry.id}
+          onRowClick={(entry) => setSelectedId(entry.id)}
+          rowProps={() => ({ "data-no-translate": "" })}
+        />
         {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && (
           <PaginationBar
             page={state.reportPage}

@@ -1,6 +1,7 @@
 import type { SackManagementModel } from "./useSackManagement";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -114,46 +115,32 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
           </Button>
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b">
-                <th className="p-2">Reference</th>
-                <th>Status</th>
-                <th>Supplier</th>
-                <th>Location</th>
-                <th>Cost</th>
-                <th>Voucher</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data?.rows.map((row) => (
-                <tr key={row.operationId} className="border-b">
-                  <td className="p-2">
-                    <Button
-                      variant="ghost"
-                      className="h-auto p-0 underline"
-                      disabled={contentsBusy || offloadSack !== null}
-                      onClick={() => setSelected(row.operationId)}
-                    >
-                      {row.sackReference}
-                    </Button>
-                  </td>
-                  <td className="capitalize">{row.status.replaceAll("_", " ")}</td>
-                  <td>{supplierName(row.supplierId)}</td>
-                  <td>{locationName(row.locationId)}</td>
-                  <td>
-                    {row.currency} {row.totalCost}
-                  </td>
-                  <td>{row.voucherId ?? "Not posted"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {list.isSuccess && !list.data.rows.length && (
-            <p className="p-3 text-muted-foreground">No sack intakes yet.</p>
-          )}
-        </div>
+        <DataTable
+          columns={[
+            {
+              id: "reference",
+              header: "Reference",
+              cell: (row) => (
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 underline"
+                  disabled={contentsBusy || offloadSack !== null}
+                  onClick={() => setSelected(row.operationId)}
+                >
+                  {row.sackReference}
+                </Button>
+              ),
+            },
+            { id: "status", header: "Status", className: "capitalize", cell: (row) => row.status.replaceAll("_", " ") },
+            { id: "supplier", header: "Supplier", cell: (row) => supplierName(row.supplierId) },
+            { id: "location", header: "Location", cell: (row) => locationName(row.locationId) },
+            { id: "cost", header: "Cost", cell: (row) => `${row.currency} ${row.totalCost}` },
+            { id: "voucher", header: "Voucher", cell: (row) => row.voucherId ?? "Not posted" },
+          ]}
+          rows={list.data?.rows ?? []}
+          rowKey={(row) => row.operationId}
+          emptyMessage="No sack intakes yet."
+        />
       )}
       <div className="flex gap-2">
         <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>

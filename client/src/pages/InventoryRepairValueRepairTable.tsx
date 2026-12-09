@@ -1,7 +1,7 @@
 // Extracted from ./InventoryRepair.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle } from "lucide-react";
 import { type ValueRepairRow } from "./InventoryRepairValueRepairControls";
@@ -25,54 +25,72 @@ export function InventoryRepairValueRepairTable({ valueRepairRows }: { valueRepa
             unchanged — only rate and value will be updated.
           </AlertDescription>
         </Alert>
-        <div className="overflow-auto">
-          <Table>
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Location</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Old Rate</TableHead>
-                <TableHead className="text-right">Old Value</TableHead>
-                <TableHead className="text-right">New Rate</TableHead>
-                <TableHead className="text-right">New Value</TableHead>
-                <TableHead>Reason</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {valueRepairRows.map((r, i) => (
-                <TableRow key={r.id} data-testid={`row-value-repair-${i}`}>
-                  <TableCell data-testid={`text-vr-location-${i}`}>{r.locationName}</TableCell>
-                  <TableCell data-testid={`text-vr-item-${i}`}>{r.stockItemName}</TableCell>
-                  <TableCell className="text-right" data-testid={`text-vr-qty-${i}`}>
-                    {r.quantity.toFixed(3)}
-                  </TableCell>
-                  <TableCell className="text-right" data-testid={`text-vr-old-rate-${i}`}>
-                    {r.oldRate.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right" data-testid={`text-vr-old-value-${i}`}>
-                    {r.oldValue.toFixed(2)}
-                  </TableCell>
-                  <TableCell
-                    className="text-right text-green-600 dark:text-green-400"
-                    data-testid={`text-vr-new-rate-${i}`}
-                  >
-                    {r.newRate.toFixed(2)}
-                  </TableCell>
-                  <TableCell
-                    className="text-right text-green-600 dark:text-green-400"
-                    data-testid={`text-vr-new-value-${i}`}
-                  >
-                    {r.newValue.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground" data-testid={`text-vr-reason-${i}`}>
-                    {r.reason}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          emptyMessage=""
+          rows={valueRepairRows}
+          rowKey={(r) => r.id}
+          rowProps={(_r, i) => ({ "data-testid": `row-value-repair-${i}` })}
+          columns={[
+            {
+              id: "location",
+              header: "Location",
+              phone: "title",
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-location-${i}` }),
+              cell: (r) => r.locationName,
+            },
+            {
+              id: "item",
+              header: "Item",
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-item-${i}` }),
+              cell: (r) => r.stockItemName,
+            },
+            {
+              id: "qty",
+              header: "Qty",
+              numeric: true,
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-qty-${i}` }),
+              cell: (r) => r.quantity.toFixed(3),
+            },
+            {
+              id: "oldRate",
+              header: "Old Rate",
+              numeric: true,
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-old-rate-${i}` }),
+              cell: (r) => r.oldRate.toFixed(2),
+            },
+            {
+              id: "oldValue",
+              header: "Old Value",
+              numeric: true,
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-old-value-${i}` }),
+              cell: (r) => r.oldValue.toFixed(2),
+            },
+            {
+              id: "newRate",
+              header: "New Rate",
+              numeric: true,
+              className: "text-green-600 dark:text-green-400",
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-new-rate-${i}` }),
+              cell: (r) => r.newRate.toFixed(2),
+            },
+            {
+              id: "newValue",
+              header: "New Value",
+              numeric: true,
+              className: "text-green-600 dark:text-green-400",
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-new-value-${i}` }),
+              cell: (r) => r.newValue.toFixed(2),
+            },
+            {
+              id: "reason",
+              header: "Reason",
+              phone: "wide",
+              className: "text-sm text-muted-foreground",
+              cellProps: (_d, i) => ({ "data-testid": `text-vr-reason-${i}` }),
+              cell: (r) => r.reason,
+            },
+          ]}
+        />
       </CardContent>
     </Card>
   );

@@ -1,16 +1,13 @@
 // Extracted from ./CashBankReconciliation.tsx
 import { type BookEntry } from "./CashBankReconciliationTypes";
 
-export function CashBankBookEntryStatusCell({ item }: { item: BookEntry }) {
-  return (
-    <td className="p-2">
-      {!item.currencyVerified
-        ? "FX unverified"
-        : item.matched
-          ? "Matched"
-          : item.eligible
-            ? "Uncleared"
-            : "Other currency"}
-    </td>
-  );
+/** Reconciliation status of a posted voucher movement. */
+export function bookEntryStatus(item: BookEntry) {
+  return !item.currencyVerified
+    ? "FX unverified"
+    : item.matched
+      ? "Matched"
+      : item.eligible
+        ? "Uncleared"
+        : "Other currency";
 }

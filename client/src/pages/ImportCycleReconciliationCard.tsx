@@ -1,7 +1,7 @@
 // Extracted from ./ImportCycleDiagnostics.tsx
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, Database } from "lucide-react";
 import type { ImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
 
@@ -27,40 +27,58 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
             <CardDescription>Computed totals vs account-level sums</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead className="pl-4">Bucket</TableHead>
-                  <TableHead className="text-right">Computed</TableHead>
-                  <TableHead className="text-right">From Accounts</TableHead>
-                  <TableHead className="text-right">Variance</TableHead>
-                  <TableHead className="text-right pr-4">Accounts</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {m.diagnosticsData.reconciliation.buckets
-                  .filter((b) => b.computed !== 0 || b.fromAccounts !== 0 || b.variance !== 0)
-                  .map((bucket) => (
-                    <TableRow
-                      key={bucket.bucket}
-                      className={Math.abs(bucket.variance) > 1 ? "bg-amber-50 dark:bg-amber-950/30" : ""}
-                      data-testid={`recon-row-${bucket.bucket}`}
-                    >
-                      <TableCell className="font-medium text-sm pl-4">{bucket.bucket}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">{m.formatAmount(bucket.computed)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">
-                        {m.formatAmount(bucket.fromAccounts)}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right font-mono text-sm ${Math.abs(bucket.variance) > 1 ? "text-destructive font-bold" : ""}`}
-                      >
-                        {m.formatAmount(bucket.variance)}
-                      </TableCell>
-                      <TableCell className="text-right text-sm pr-4">{bucket.accountsInBucket}</TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              wrapperClassName="rounded-none border-0"
+              emptyMessage=""
+              rows={m.diagnosticsData.reconciliation.buckets.filter(
+                (b) => b.computed !== 0 || b.fromAccounts !== 0 || b.variance !== 0
+              )}
+              rowKey={(bucket) => bucket.bucket}
+              rowProps={(bucket) => ({
+                className: Math.abs(bucket.variance) > 1 ? "bg-amber-50 dark:bg-amber-950/30" : "",
+                "data-testid": `recon-row-${bucket.bucket}`,
+              })}
+              columns={[
+                {
+                  id: "bucket",
+                  header: "Bucket",
+                  phone: "title",
+                  headerClassName: "pl-4",
+                  className: "font-medium text-sm pl-4",
+                  cell: (bucket) => bucket.bucket,
+                },
+                {
+                  id: "computed",
+                  header: "Computed",
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: (bucket) => m.formatAmount(bucket.computed),
+                },
+                {
+                  id: "fromAccounts",
+                  header: "From Accounts",
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: (bucket) => m.formatAmount(bucket.fromAccounts),
+                },
+                {
+                  id: "variance",
+                  header: "Variance",
+                  numeric: true,
+                  className: (bucket) =>
+                    `font-mono text-sm ${Math.abs(bucket.variance) > 1 ? "text-destructive font-bold" : ""}`,
+                  cell: (bucket) => m.formatAmount(bucket.variance),
+                },
+                {
+                  id: "accounts",
+                  header: "Accounts",
+                  numeric: true,
+                  headerClassName: "pr-4",
+                  className: "text-sm pr-4",
+                  cell: (bucket) => bucket.accountsInBucket,
+                },
+              ]}
+            />
 
             {m.diagnosticsData.reconciliation.uncategorizedAccounts.length > 0 && (
               <div className="p-4 border-t space-y-2">
@@ -97,44 +115,58 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                       Component Audit ({m.diagnosticsData.reconciliation.componentAudit.length} components)
                     </span>
                   </div>
-                  <Table>
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead className="pl-4">Component</TableHead>
-                        <TableHead className="text-right">Value</TableHead>
-                        <TableHead>Source</TableHead>
-                        <TableHead className="text-right">Ledger Sum</TableHead>
-                        <TableHead className="text-right pr-4">Variance</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {m.diagnosticsData.reconciliation.componentAudit.map((comp) => (
-                        <TableRow
-                          key={comp.key}
-                          className={
-                            comp.variance && Math.abs(comp.variance) > 0.5 ? "bg-red-50 dark:bg-red-950/30" : ""
-                          }
-                          data-testid={`audit-row-${comp.key}`}
-                        >
-                          <TableCell className="font-medium text-sm pl-4">{comp.label}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">{m.formatAmount(comp.value)}</TableCell>
-                          <TableCell>
-                            <Badge variant={comp.ledgerVerified ? "default" : "outline"} className="text-xs">
-                              {comp.source}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-sm">
-                            {comp.ledgerVerified ? m.formatAmount(comp.ledgerSum || 0) : "N/A"}
-                          </TableCell>
-                          <TableCell
-                            className={`text-right font-mono text-sm pr-4 ${comp.variance && Math.abs(comp.variance) > 0.5 ? "text-destructive font-bold" : ""}`}
-                          >
-                            {comp.ledgerVerified ? m.formatAmount(comp.variance || 0) : "—"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    wrapperClassName="rounded-none border-0"
+                    emptyMessage=""
+                    rows={m.diagnosticsData.reconciliation.componentAudit}
+                    rowKey={(comp) => comp.key}
+                    rowProps={(comp) => ({
+                      className: comp.variance && Math.abs(comp.variance) > 0.5 ? "bg-red-50 dark:bg-red-950/30" : "",
+                      "data-testid": `audit-row-${comp.key}`,
+                    })}
+                    columns={[
+                      {
+                        id: "component",
+                        header: "Component",
+                        phone: "title",
+                        headerClassName: "pl-4",
+                        className: "font-medium text-sm pl-4",
+                        cell: (comp) => comp.label,
+                      },
+                      {
+                        id: "value",
+                        header: "Value",
+                        numeric: true,
+                        className: "font-mono text-sm",
+                        cell: (comp) => m.formatAmount(comp.value),
+                      },
+                      {
+                        id: "source",
+                        header: "Source",
+                        cell: (comp) => (
+                          <Badge variant={comp.ledgerVerified ? "default" : "outline"} className="text-xs">
+                            {comp.source}
+                          </Badge>
+                        ),
+                      },
+                      {
+                        id: "ledgerSum",
+                        header: "Ledger Sum",
+                        numeric: true,
+                        className: "font-mono text-sm",
+                        cell: (comp) => (comp.ledgerVerified ? m.formatAmount(comp.ledgerSum || 0) : "N/A"),
+                      },
+                      {
+                        id: "variance",
+                        header: "Variance",
+                        numeric: true,
+                        headerClassName: "pr-4",
+                        className: (comp) =>
+                          `font-mono text-sm pr-4 ${comp.variance && Math.abs(comp.variance) > 0.5 ? "text-destructive font-bold" : ""}`,
+                        cell: (comp) => (comp.ledgerVerified ? m.formatAmount(comp.variance || 0) : "—"),
+                      },
+                    ]}
+                  />
                 </div>
               )}
           </CardContent>

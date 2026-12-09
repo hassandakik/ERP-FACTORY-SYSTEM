@@ -2,7 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardContent } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableHead, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Building2 } from "lucide-react";
 import { summaryForCompany } from "./salesReportComparisonModel";
 import { useSalesReportComparisonModel } from "./useSalesReportComparisonState";
@@ -72,98 +73,104 @@ export default function SalesReportComparison() {
             ) : sc.tableData.length === 0 ? (
               <EmptyState title="No data found for the selected filters" className="py-16" />
             ) : (
-              <div className="rounded-md border overflow-auto">
-                <Table>
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    {/* Row 1: Item | Group | [Company name spanning 3 cols each] | AI Result */}
-                    <TableRow>
-                      <TableHead className="min-w-[200px] sticky left-0 bg-background z-10">Item</TableHead>
-                      <TableHead className="w-36">Group</TableHead>
-                      {sc.displayCompanies.map((c) => (
-                        <TableHead
-                          key={c.code}
-                          colSpan={3}
-                          className="text-center border-l uppercase tracking-wide text-xs"
-                        >
-                          {c.name}
-                        </TableHead>
-                      ))}
-                      <TableHead className="min-w-[220px] border-l text-center text-xs uppercase tracking-wide">
-                        AI Result
+              <DataTable
+                rows={sc.tableData}
+                rowKey={(row) => row.stockItemCode}
+                rowProps={(row) => ({ "data-testid": `row-item-${row.stockItemCode}` })}
+                stickyFirstColumn
+                headerRows={
+                  <TableRow>
+                    <TableHead colSpan={2}>
+                      <span className="sr-only">Item</span>
+                    </TableHead>
+                    {sc.displayCompanies.map((c) => (
+                      <TableHead
+                        key={c.code}
+                        colSpan={3}
+                        className="text-center border-l uppercase tracking-wide text-xs"
+                      >
+                        {c.name}
                       </TableHead>
-                    </TableRow>
-                    {/* Row 2: sub-labels per company */}
-                    <TableRow className="text-xs text-muted-foreground">
-                      <TableHead className="sticky left-0 bg-background z-10" />
-                      <TableHead />
-                      {sc.displayCompanies.map((c) => (
-                        <>
-                          <TableHead key={`${c.code}-qty`} className="border-l font-normal">
-                            Qty Sold
-                          </TableHead>
-                          <TableHead key={`${c.code}-avg`} className="font-normal">
-                            Av Price
-                          </TableHead>
-                          <TableHead key={`${c.code}-prf`} className="font-normal">
-                            Profit
-                          </TableHead>
-                        </>
-                      ))}
-                      <TableHead className="border-l" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sc.tableData.map((row) => (
-                      <TableRow key={row.stockItemCode} data-testid={`row-item-${row.stockItemCode}`}>
-                        <TableCell className="font-medium sticky left-0 bg-background z-10">
-                          {row.stockItemName}
-                        </TableCell>
-                        <TableCell>
-                          {row.stockGroupName ? (
-                            <Badge variant="secondary" className="text-xs">
-                              {row.stockGroupName}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">—</span>
-                          )}
-                        </TableCell>
-                        {sc.displayCompanies.map((c) => {
-                          const entry = row.byCompany[c.code];
-                          if (!entry)
-                            return (
-                              <>
-                                <TableCell
-                                  key={`${c.code}-q`}
-                                  className="border-l text-muted-foreground text-center text-xs"
-                                >
-                                  —
-                                </TableCell>
-                                <TableCell key={`${c.code}-a`} className="text-muted-foreground text-center text-xs">
-                                  —
-                                </TableCell>
-                                <TableCell key={`${c.code}-p`} className="text-muted-foreground text-center text-xs">
-                                  —
-                                </TableCell>
-                              </>
-                            );
-                          return (
-                            <>
-                              <TableCell key={`${c.code}-q`} className="border-l font-mono text-sm">
-                                {sc.fmtQty(entry.totalQty)}
-                              </TableCell>
-                              <TableCell key={`${c.code}-a`} className="font-mono text-sm text-muted-foreground">
-                                {sc.fmtAvgPrice(entry.totalSales, entry.totalQty)}
-                              </TableCell>
-                              <TableCell key={`${c.code}-p`}>{sc.profitCell(entry.costProfit)}</TableCell>
-                            </>
-                          );
-                        })}
-                        <TableCell className="border-l">{sc.aiResultCell(row)}</TableCell>
-                      </TableRow>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    <TableHead className="border-l">
+                      <span className="sr-only">AI Result</span>
+                    </TableHead>
+                  </TableRow>
+                }
+                columns={[
+                  {
+                    id: "item",
+                    header: "Item",
+                    phone: "title",
+                    headerClassName: "min-w-[200px]",
+                    className: "font-medium",
+                    cell: (row) => row.stockItemName,
+                  },
+                  {
+                    id: "group",
+                    header: "Group",
+                    phone: "subtitle",
+                    headerClassName: "w-36",
+                    cell: (row) =>
+                      row.stockGroupName ? (
+                        <Badge variant="secondary" className="text-xs">
+                          {row.stockGroupName}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      ),
+                  },
+                  ...sc.displayCompanies.flatMap((c): DataTableColumn<(typeof sc.tableData)[number]>[] => [
+                    {
+                      id: `${c.code}-qty`,
+                      header: "Qty Sold",
+                      label: `${c.name} · Qty Sold`,
+                      headerClassName: "border-l font-normal",
+                      className: (row) =>
+                        row.byCompany[c.code]
+                          ? "border-l font-mono text-sm"
+                          : "border-l text-muted-foreground text-center text-xs",
+                      cell: (row) => {
+                        const entry = row.byCompany[c.code];
+                        return entry ? sc.fmtQty(entry.totalQty) : "—";
+                      },
+                    },
+                    {
+                      id: `${c.code}-avg`,
+                      header: "Av Price",
+                      label: `${c.name} · Av Price`,
+                      headerClassName: "font-normal",
+                      className: (row) =>
+                        row.byCompany[c.code]
+                          ? "font-mono text-sm text-muted-foreground"
+                          : "text-muted-foreground text-center text-xs",
+                      cell: (row) => {
+                        const entry = row.byCompany[c.code];
+                        return entry ? sc.fmtAvgPrice(entry.totalSales, entry.totalQty) : "—";
+                      },
+                    },
+                    {
+                      id: `${c.code}-profit`,
+                      header: "Profit",
+                      label: `${c.name} · Profit`,
+                      headerClassName: "font-normal",
+                      className: (row) => (row.byCompany[c.code] ? "" : "text-muted-foreground text-center text-xs"),
+                      cell: (row) => {
+                        const entry = row.byCompany[c.code];
+                        return entry ? sc.profitCell(entry.costProfit) : "—";
+                      },
+                    },
+                  ]),
+                  {
+                    id: "ai",
+                    header: "AI Result",
+                    phone: "wide",
+                    headerClassName: "min-w-[220px] border-l",
+                    className: "border-l",
+                    cell: (row) => sc.aiResultCell(row),
+                  },
+                ]}
+              />
             )}
           </>
         )}

@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SackContentsView } from "./useSackContents";
@@ -76,28 +77,17 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
 }
 function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) {
   return (
-    <div className="max-h-48 overflow-auto">
-      <table className="w-full text-sm text-left">
-        <thead>
-          <tr>
-            <th>Excel row</th>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {file.rows.slice(0, 50).map((r) => (
-            <tr key={r.rowNumber} className="border-b">
-              <td>{r.rowNumber}</td>
-              <td>{r.name}</td>
-              <td>{r.quantity}</td>
-              <td>{r.sellingPrice}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      maxHeight="12rem"
+      columns={[
+        { id: "row", header: "Excel row", value: (r) => r.rowNumber },
+        { id: "item", header: "Item", value: (r) => r.name },
+        { id: "qty", header: "Qty", value: (r) => r.quantity },
+        { id: "price", header: "Price", value: (r) => r.sellingPrice },
+      ]}
+      rows={file.rows.slice(0, 50)}
+      rowKey={(r) => r.rowNumber}
+    />
   );
 }
 export function SavedContents({ view }: { view: SackContentsView }) {
@@ -113,26 +103,36 @@ export function SavedContents({ view }: { view: SackContentsView }) {
           setPage(0);
         }}
       />
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="p-2">Item</th>
-              <th>Category</th>
-              <th>Size / color</th>
-              <th>Qty</th>
-              <th>Selling price</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.slice(pageIndex * 50, pageIndex * 50 + 50).map((r) => (
-              <SavedRow key={r.rowNumber} view={view} r={r} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!filtered.length && <p className="text-sm text-muted-foreground">No matching items.</p>}
+      <DataTable
+        columns={[
+          {
+            id: "item",
+            header: "Item",
+            cell: (r) => (
+              <>
+                {r.name}
+                <span className="block text-xs text-muted-foreground">
+                  #{r.rowNumber} · {r.brand}
+                </span>
+              </>
+            ),
+          },
+          { id: "category", header: "Category", value: (r) => r.category },
+          { id: "sizeColor", header: "Size / color", cell: (r) => `${r.size} / ${r.color}` },
+          { id: "qty", header: "Qty", value: (r) => r.quantity },
+          { id: "price", header: "Selling price", value: (r) => r.sellingPrice },
+          {
+            id: "actions",
+            header: "Actions",
+            phone: "actions",
+            className: "whitespace-nowrap",
+            cell: (r) => <SavedRowActions view={view} r={r} />,
+          },
+        ]}
+        rows={filtered.slice(pageIndex * 50, pageIndex * 50 + 50)}
+        rowKey={(r) => r.rowNumber}
+        emptyMessage="No matching items."
+      />
       <div className="flex items-center gap-2 text-sm">
         <Button size="sm" variant="outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
           Previous
@@ -152,67 +152,53 @@ export function SavedContents({ view }: { view: SackContentsView }) {
     </div>
   );
 }
-function SavedRow({ view, r }: { view: SackContentsView; r: SackItem }) {
+function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
   const { busy, setEdit, setEditVersion, record, setForm, reviewIsCurrent, update } = view;
   return (
-    <tr className="border-b">
-      <td className="p-2">
-        {r.name}
-        <span className="block text-xs text-muted-foreground">
-          #{r.rowNumber} · {r.brand}
-        </span>
-      </td>
-      <td>{r.category}</td>
-      <td>
-        {r.size} / {r.color}
-      </td>
-      <td>{r.quantity}</td>
-      <td>{r.sellingPrice}</td>
-      <td className="whitespace-nowrap">
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => {
-            setEdit(r.rowNumber);
-            setEditVersion(record.version);
-            setForm({
-              name: r.name,
-              category: r.category,
-              brand: r.brand,
-              size: r.size,
-              color: r.color,
-              sku: r.sku,
-              barcode: r.barcode,
-              imageUrls: [...r.imageUrls],
-              quantity: String(r.quantity),
-              sellingPrice: String(r.sellingPrice),
-              description: r.description ?? "",
-            });
-          }}
-        >
-          Edit
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={async () => {
-            if (
-              (await confirmAction({
-                title: "Remove this item from the sack?",
-                description: "Only the saved contents change. The sack cost stays the same.",
-                confirmText: "Remove item",
-                tone: "warning",
-              })) &&
-              reviewIsCurrent()
-            )
-              update.mutate({ kind: "remove", rowNumber: r.rowNumber });
-          }}
-        >
-          Remove
-        </Button>
-      </td>
-    </tr>
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        onClick={() => {
+          setEdit(r.rowNumber);
+          setEditVersion(record.version);
+          setForm({
+            name: r.name,
+            category: r.category,
+            brand: r.brand,
+            size: r.size,
+            color: r.color,
+            sku: r.sku,
+            barcode: r.barcode,
+            imageUrls: [...r.imageUrls],
+            quantity: String(r.quantity),
+            sellingPrice: String(r.sellingPrice),
+            description: r.description ?? "",
+          });
+        }}
+      >
+        Edit
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        onClick={async () => {
+          if (
+            (await confirmAction({
+              title: "Remove this item from the sack?",
+              description: "Only the saved contents change. The sack cost stays the same.",
+              confirmText: "Remove item",
+              tone: "warning",
+            })) &&
+            reviewIsCurrent()
+          )
+            update.mutate({ kind: "remove", rowNumber: r.rowNumber });
+        }}
+      >
+        Remove
+      </Button>
+    </>
   );
 }

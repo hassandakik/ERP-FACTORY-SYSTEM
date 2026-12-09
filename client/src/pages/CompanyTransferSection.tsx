@@ -1,7 +1,7 @@
 // Extracted from ./CompanyTransfer.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Undo2, Zap } from "lucide-react";
 import { formatUsdBase, useCompanyTransferState } from "./useCompanyTransferState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -123,44 +123,59 @@ export function CompanyTransferSection({
           ) : transfers.length === 0 ? (
             <EmptyState title="No transfers yet." className="m-4" />
           ) : (
-            <Table>
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead>From Account</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>To Account</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Note</TableHead>
-                  <TableHead className="text-right">Undo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transfers.map((transfer) => (
-                  <TableRow key={transfer.id} data-testid={`row-transfer-${transfer.id}`}>
-                    <TableCell className="text-sm">{transfer.transferDate}</TableCell>
-                    <TableCell className="text-sm font-medium">{transfer.fromCompanyName}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{transfer.fromAccountName}</TableCell>
-                    <TableCell className="text-sm font-medium">{transfer.toCompanyName}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{transfer.toAccountName}</TableCell>
-                    <TableCell className="font-mono text-sm font-semibold">{formatUsdBase(transfer.amount)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{transfer.description ?? "—"}</TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        aria-label="Undo"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setUndoTarget(transfer)}
-                        data-testid={`button-undo-${transfer.id}`}
-                      >
-                        <Undo2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              wrapperClassName="rounded-none border-0"
+              rows={transfers}
+              rowKey={(transfer) => transfer.id}
+              rowProps={(transfer) => ({ "data-testid": `row-transfer-${transfer.id}` })}
+              columns={[
+                { id: "date", header: "Date", className: "text-sm", cell: (t) => t.transferDate },
+                {
+                  id: "from",
+                  header: "From",
+                  phone: "title",
+                  className: "text-sm font-medium",
+                  cell: (t) => t.fromCompanyName,
+                },
+                {
+                  id: "fromAccount",
+                  header: "From Account",
+                  className: "text-sm text-muted-foreground",
+                  cell: (t) => t.fromAccountName,
+                },
+                { id: "to", header: "To", className: "text-sm font-medium", cell: (t) => t.toCompanyName },
+                {
+                  id: "toAccount",
+                  header: "To Account",
+                  className: "text-sm text-muted-foreground",
+                  cell: (t) => t.toAccountName,
+                },
+                {
+                  id: "amount",
+                  header: "Amount",
+                  className: "font-mono text-sm font-semibold",
+                  cell: (t) => formatUsdBase(t.amount),
+                },
+                { id: "note", header: "Note", className: "text-sm text-muted-foreground", value: (t) => t.description },
+                {
+                  id: "undo",
+                  header: "Undo",
+                  phone: "actions",
+                  align: "end",
+                  cell: (t) => (
+                    <Button
+                      aria-label="Undo"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setUndoTarget(t)}
+                      data-testid={`button-undo-${t.id}`}
+                    >
+                      <Undo2 className="h-4 w-4" />
+                    </Button>
+                  ),
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>

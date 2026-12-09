@@ -1,11 +1,11 @@
 // Extracted from ./RetailStockCount.tsx
 import { Lock, Play, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { LINE_STATUS_LABELS, STATUS_LABELS, lineStatusClass, statusClass } from "./useRetailStockCountState";
+import { LINE_STATUS_LABELS, STATUS_LABELS, statusClass } from "./useRetailStockCountState";
 import { RetailStockCountSection } from "./RetailStockCountCardSection";
 import type { RetailStockCountSession } from "@/pages/pos/retailTypes";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -13,12 +13,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { RefObject } from "react";
 import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
+import { countLineColumns, type CountLineDisplay } from "./RetailStockCountLineColumns";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-
-const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
-const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
-
-type CountLineDisplay = RetailStockCountSessionLine & { difference: number | null; statusLabel: string };
 
 const readOnlyLineColumns = defineLoadedTableColumns(
   ["product", "color", "size", "barcode", "expected", "counted", "difference", "status", "notes"] as const,
@@ -221,95 +217,23 @@ export function RetailStockCountSessionCard({
             </div>
           </>
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                {readOnlyLineColumns.fields.map((field) => (
-                  <th
-                    key={field}
-                    className={cn("p-2", ["expected", "counted", "difference"].includes(field) && "text-right")}
-                  >
-                    {readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]}
-                  </th>
-                ))}
-                <th className="p-2">Recount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {displayedLines.map((line) => {
-                const difference = line.difference;
-                return (
-                  <tr key={line.id} className="border-b last:border-0" data-testid="stock-count-line">
-                    <td className="p-2" data-no-translate>
-                      <div className="font-medium">{line.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {line.brand} · {line.code}
-                      </div>
-                    </td>
-                    <td className="p-2" data-no-translate>
-                      {line.color}
-                    </td>
-                    <td className="p-2" data-no-translate>
-                      {line.size}
-                    </td>
-                    <td className="p-2 text-xs" data-no-translate>
-                      {line.barcode}
-                    </td>
-                    <td className="p-2 text-right">{line.expectedQuantity}</td>
-                    <td className="p-2 text-right">
-                      {canCount ? (
-                        <Input
-                          {...COUNT_INPUT}
-                          defaultValue={line.countedQuantity ?? ""}
-                          className="h-8 w-24 text-right"
-                          onBlur={(event) => {
-                            const raw = event.target.value;
-                            if (raw === "") return;
-                            const value = Number(raw);
-                            if (!Number.isFinite(value) || value < 0) return;
-                            if (value === line.countedQuantity) return;
-                            lineMutation.mutate({ line, countedQuantity: value });
-                          }}
-                          data-testid="stock-count-line-quantity"
-                        />
-                      ) : (
-                        (line.countedQuantity ?? "—")
-                      )}
-                    </td>
-                    <td className={cn("p-2 text-right", difference ? "font-medium" : "")}>
-                      {difference === null ? "—" : difference > 0 ? `+${difference}` : difference}
-                    </td>
-                    <td className={cn("p-2", lineStatusClass(line.status))}>
-                      {LINE_STATUS_LABELS[line.status]}
-                      {line.recountRequired && <span className="ml-1 text-xs">· recount</span>}
-                    </td>
-                    <td className="p-2 text-xs text-muted-foreground" data-no-translate>
-                      {line.notes ?? ""}
-                    </td>
-                    <td className="p-2">
-                      <input
-                        {...RECOUNT_CHECKBOX}
-                        checked={line.recountRequired}
-                        disabled={!canChangeCounts || session.status === "finalized" || session.status === "canceled"}
-                        onChange={(event) => lineMutation.mutate({ line, recountRequired: event.target.checked })}
-                        data-testid="stock-count-line-recount"
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-              {readOnly && displayedLines.length === 0 && (
-                <tr>
-                  <td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">
-                    No finalized count lines match these column rules.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {!lines.length && (
+        <DataTable
+          columns={countLineColumns({
+            header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
+            canCount,
+            canChangeRecount: canChangeCounts && session.status !== "finalized" && session.status !== "canceled",
+            lineMutation,
+          })}
+          rows={displayedLines}
+          rowKey={(line) => line.id}
+          rowProps={() => ({ "data-testid": "stock-count-line" })}
+          emptyMessage={
+            readOnly
+              ? "No finalized count lines match these column rules."
+              : "No lines yet — send the draft into counting to snapshot expected quantities."
+          }
+        />
+        {readOnly && !lines.length && (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
             No lines yet — send the draft into counting to snapshot expected quantities.
           </div>

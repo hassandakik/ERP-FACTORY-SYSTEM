@@ -1,5 +1,6 @@
 import { Archive, ArchiveRestore, ChevronRight, Pencil, Package, Printer, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { RetailPhotoGallery } from "./RetailProductImage";
@@ -209,155 +210,162 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
   );
 }
 
+type CatalogRow = ReturnType<typeof catalogRow>;
+
+function catalogRow(product: RetailProduct, state: State) {
+  const variants = visibleVariants(product, state.catalogFilters);
+  const ids = variants.map((variant) => variant.id);
+  const qty = variants.reduce((sum, variant) => sum + variantQuantity(variant, state.locationId), 0);
+  const prices = variants.map((variant) => variant.sellingPrice);
+  const min = prices.length ? Math.min(...prices) : 0;
+  const max = prices.length ? Math.max(...prices) : 0;
+  const locations = [
+    ...new Set(
+      variants.flatMap((variant) =>
+        variant.stocks
+          .filter((stock) => stock.quantity > 0 && (!state.locationId || String(stock.locationId) === state.locationId))
+          .map((stock) => stock.locationName)
+      )
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  return { product, variants, ids, qty, prices, min, max, locations };
+}
+
+function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
+  return [
+    {
+      id: "select",
+      header: "Select",
+      phone: "actions",
+      cell: ({ product, ids }) => (
+        <Checkbox
+          aria-label={`Select variants of ${product.name}`}
+          checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
+          disabled={!ids.length || state.catalogPending}
+          onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
+        />
+      ),
+    },
+    {
+      id: "product",
+      header: <RetailCatalogColumnFilter state={state} field="product" surface="desktop" />,
+      label: "Product",
+      cell: ({ product, variants }) => (
+        <div className="flex items-center gap-3">
+          <RetailPhotoGallery
+            images={catalogPhotos(product, variants)}
+            title={product.name}
+            imageClassName="h-12 w-12 rounded-lg object-contain object-center"
+          />
+          <div className="min-w-0">
+            <ProductIdentity
+              product={product}
+              variants={variants}
+              onOpen={() => state.navigate(`/retail/products/${product.id}`)}
+            />
+            {!product.active && <p className="text-xs text-muted-foreground">Archived</p>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "variants",
+      header: <RetailCatalogColumnFilter state={state} field="variants" surface="desktop" />,
+      label: "Variants",
+      className: "tabular-nums",
+      cell: ({ variants }) => variants.length,
+    },
+    {
+      id: "price",
+      header: "Selling price",
+      className: "tabular-nums",
+      cell: ({ product, variants, prices, min, max }) =>
+        state.recordChanges.allowed ? (
+          <RetailInlineSellingPrices product={product} variants={variants} companyKey={state.companyKey} />
+        ) : prices.length ? (
+          "$" + money(min) + (max !== min ? " – $" + money(max) : "")
+        ) : (
+          "—"
+        ),
+    },
+    {
+      id: "units",
+      header: <RetailCatalogColumnFilter state={state} field="units" surface="desktop" />,
+      label: "Units",
+      className: ({ qty }) =>
+        cn("font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"),
+      cell: ({ qty }) => qty.toLocaleString(),
+    },
+    {
+      id: "location",
+      header: <RetailCatalogColumnFilter state={state} field="location" surface="desktop" />,
+      label: "Location",
+      className: "max-w-40 break-words text-xs text-muted-foreground",
+      cell: ({ locations }) => locations.join(" · ") || "—",
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      align: "end",
+      phone: "actions",
+      cell: ({ product, variants, ids }) => (
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
+            disabled={!ids.length || state.catalogPending}
+            onClick={() => state.reprintProductLabels(product)}
+          >
+            <Printer className="h-4 w-4" /> Reprint label
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>
+            Details
+          </Button>
+          <RetailQuickPhotoButton
+            product={product}
+            variants={variants}
+            disabledReason={photoDisabledReason(state)}
+            placement="inline"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Edit product"
+            title={state.recordChanges.reason ?? "Edit product"}
+            disabled={!state.recordChanges.allowed}
+            onClick={() => state.openEditor(product)}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={product.active ? "Archive product" : "Restore product"}
+            disabled={!state.recordChanges.allowed}
+            onClick={() => void state.setProductActive(product, !product.active)}
+          >
+            {product.active ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}
+          </Button>
+        </div>
+      ),
+    },
+  ];
+}
+
 function CatalogTable({ state }: { state: State }) {
+  // Phones and tablets use the CatalogItem list; this table is the desktop view only.
   return (
-    <div
-      data-retail-price-editor-scope
-      className="min-w-0 overflow-x-auto rounded-xl border bg-card"
-      role="region"
-      aria-label="Product inventory table"
-      tabIndex={0}
-    >
-      <table className="w-full min-w-[800px] text-sm">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="p-3">
-              Select
-            </th>
-            <th scope="col" className="p-3">
-              <RetailCatalogColumnFilter state={state} field="product" surface="desktop" />
-            </th>
-            <th scope="col" className="p-3">
-              <RetailCatalogColumnFilter state={state} field="variants" surface="desktop" />
-            </th>
-            <th scope="col" className="p-3">
-              Selling price
-            </th>
-            <th scope="col" className="p-3">
-              <RetailCatalogColumnFilter state={state} field="units" surface="desktop" />
-            </th>
-            <th scope="col" className="p-3">
-              <RetailCatalogColumnFilter state={state} field="location" surface="desktop" />
-            </th>
-            <th scope="col" className="p-3 text-right">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {state.products.map((product) => {
-            const variants = visibleVariants(product, state.catalogFilters);
-            const ids = variants.map((variant) => variant.id);
-            const qty = variants.reduce((sum, variant) => sum + variantQuantity(variant, state.locationId), 0);
-            const prices = variants.map((variant) => variant.sellingPrice);
-            const min = prices.length ? Math.min(...prices) : 0;
-            const max = prices.length ? Math.max(...prices) : 0;
-            const locations = [
-              ...new Set(
-                variants.flatMap((variant) =>
-                  variant.stocks
-                    .filter(
-                      (stock) =>
-                        stock.quantity > 0 && (!state.locationId || String(stock.locationId) === state.locationId)
-                    )
-                    .map((stock) => stock.locationName)
-                )
-              ),
-            ].sort((a, b) => a.localeCompare(b));
-            return (
-              <tr key={product.id} className="border-t hover:bg-muted/20">
-                <td className="p-3">
-                  <Checkbox
-                    aria-label={`Select variants of ${product.name}`}
-                    checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
-                    disabled={!ids.length || state.catalogPending}
-                    onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
-                  />
-                </td>
-                <td className="p-3">
-                  <div className="flex items-center gap-3">
-                    <RetailPhotoGallery
-                      images={catalogPhotos(product, variants)}
-                      title={product.name}
-                      imageClassName="h-12 w-12 rounded-lg object-contain object-center"
-                    />
-                    <div className="min-w-0">
-                      <ProductIdentity
-                        product={product}
-                        variants={variants}
-                        onOpen={() => state.navigate(`/retail/products/${product.id}`)}
-                      />
-                      {!product.active && <p className="text-xs text-muted-foreground">Archived</p>}
-                    </div>
-                  </div>
-                </td>
-                <td className="p-3 tabular-nums">{variants.length}</td>
-                <td className="p-3 tabular-nums">
-                  {state.recordChanges.allowed ? (
-                    <RetailInlineSellingPrices product={product} variants={variants} companyKey={state.companyKey} />
-                  ) : prices.length ? (
-                    "$" + money(min) + (max !== min ? " – $" + money(max) : "")
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td
-                  className={cn(
-                    "p-3 font-medium tabular-nums",
-                    qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
-                  )}
-                >
-                  {qty.toLocaleString()}
-                </td>
-                <td className="max-w-40 break-words p-3 text-xs text-muted-foreground">
-                  {locations.join(" · ") || "—"}
-                </td>
-                <td className="p-3">
-                  <div className="flex flex-wrap items-center justify-end gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1"
-                      disabled={!ids.length || state.catalogPending}
-                      onClick={() => state.reprintProductLabels(product)}
-                    >
-                      <Printer className="h-4 w-4" /> Reprint label
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>
-                      Details
-                    </Button>
-                    <RetailQuickPhotoButton
-                      product={product}
-                      variants={variants}
-                      disabledReason={photoDisabledReason(state)}
-                      placement="inline"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Edit product"
-                      title={state.recordChanges.reason ?? "Edit product"}
-                      disabled={!state.recordChanges.allowed}
-                      onClick={() => state.openEditor(product)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={product.active ? "Archive product" : "Restore product"}
-                      disabled={!state.recordChanges.allowed}
-                      onClick={() => void state.setProductActive(product, !product.active)}
-                    >
-                      {product.active ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div data-retail-price-editor-scope className="min-w-0">
+      <DataTable
+        scrollLabel="Product inventory table"
+        wrapperClassName="rounded-xl bg-card"
+        minimumWidth="800px"
+        mobileLayout="scroll"
+        columns={catalogColumns(state)}
+        rows={state.products.map((product) => catalogRow(product, state))}
+        rowKey={(row) => row.product.id}
+      />
     </div>
   );
 }

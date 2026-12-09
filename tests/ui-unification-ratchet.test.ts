@@ -16,6 +16,7 @@ const CHECK_IDS = [
   "component-state-tabs",
   "hand-built-usd",
   "icon-button-name",
+  "raw-table",
 ];
 
 // One violation per check, each in its own page file.
@@ -59,6 +60,14 @@ export function IconPage({ onDelete }: { onDelete: () => void }) {
     <Button variant="ghost" size="icon" onClick={() => onDelete()}>
       <Trash2 className="h-4 w-4" />
     </Button>
+  );
+}
+`,
+  "TablePage.tsx": `export function TablePage({ rows }: { rows: string[] }) {
+  return (
+    <table className="w-full text-sm">
+      <tbody>{rows.map((row) => <tr key={row}><td>{row}</td></tr>)}</tbody>
+    </table>
   );
 }
 `,
@@ -141,6 +150,7 @@ describe("UI unification ratchet", () => {
         ["native-confirm", "fixture-src/pages/ConfirmPage.tsx"],
         ["raw-export", "fixture-src/pages/ExportPage.tsx"],
         ["icon-button-name", "fixture-src/pages/IconPage.tsx"],
+        ["raw-table", "fixture-src/pages/TablePage.tsx"],
       ].sort()
     );
   });
@@ -153,6 +163,7 @@ describe("UI unification ratchet", () => {
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -171,6 +182,7 @@ describe("UI unification ratchet", () => {
       "component-state-tabs": { "fixture-src/pages/HubPage.tsx": 1 },
       "hand-built-usd": { "fixture-src/pages/MoneyPage.tsx": 1 },
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
+      "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -244,6 +256,31 @@ export const total = (n: number) => "$" + formatNumber(n);
     );
     const report = auditUiUnificationRatchet({ root, configPath });
     expect(report.measured["hand-built-usd"]).toEqual({ "fixture-src/pages/MoneyPage.tsx": 2 });
+  });
+
+  it("counts JSX tables only, outside the shared table components", () => {
+    const { root, configPath } = makeFixture({});
+    const pages = path.join(root, "fixture-src", "pages");
+    fs.writeFileSync(
+      path.join(pages, "TablePage.tsx"),
+      `export const printHtml = (rows: string[]) => \`<table><tr><td>\${rows.join("")}</td></tr></table>\`;
+export function TablePage() {
+  return (
+    <>
+      <Table><TableBody /></Table>
+      <table />
+      <DataTable columns={[]} rows={[]} rowKey={() => 1} />
+    </>
+  );
+}
+`
+    );
+    fs.writeFileSync(path.join(pages, "SharedTable.tsx"), "export const SharedTable = () => <table />;\n");
+    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    config.tableComponentAllowlist = ["fixture-src/pages/SharedTable.tsx"];
+    fs.writeFileSync(configPath, JSON.stringify(config));
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["raw-table"]).toEqual({ "fixture-src/pages/TablePage.tsx": 2 });
   });
 
   it("passes on the repository at its committed baseline", () => {

@@ -2,6 +2,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { useMemo } from "react";
 import { AlertTriangle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import type { Location } from "./retailInventoryTypes";
 import type { RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { catalogLabels, type CatalogPreview, type SupplierOption } from "./retailSupplierImportTypes";
@@ -156,86 +157,86 @@ export function RetailSupplierImportPreview({
           </Button>
         </div>
       )}
-      <div className="max-h-72 overflow-auto rounded-md border">
-        <table className="w-full min-w-[900px] text-left text-xs">
-          <thead className="sticky top-0 bg-muted">
-            <tr>
+      <DataTable
+        className="text-xs"
+        minimumWidth="900px"
+        maxHeight="18rem"
+        columns={[
+          { id: "row", header: "Row", cell: (row) => row.rowNumber },
+          {
+            id: "item",
+            header: "Item / Brand",
+            cell: (row) => (
+              <>
+                <strong>{row.name || "—"}</strong>
+                <div>{row.brand}</div>
+              </>
+            ),
+          },
+          { id: "category", header: "Category", cell: (row) => row.category || "—" },
+          { id: "variant", header: "Variant", cell: (row) => `${row.color} / ${row.size || "Standard"}` },
+          { id: "qty", header: "Qty", cell: (row) => row.quantity },
+          { id: "cost", header: "Unit cost", cell: (row) => row.costPrice.toFixed(2) },
+          { id: "sell", header: "Sell price", cell: (row) => row.sellingPrice.toFixed(2) },
+          {
+            id: "barcode",
+            header: "Barcode",
+            cell: (row) => (
+              <>
+
+          {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
+          {barcodeByRow.get(row.rowNumber) && (
+            <div className="text-muted-foreground">
+              {barcodeByRow.get(row.rowNumber)?.action === "reuse"
+                ? "Existing · unchanged"
+                : barcodeByRow.get(row.rowNumber)?.action === "supplier"
+                  ? "Supplier code"
+                  : barcodeByRow.get(row.rowNumber)?.action === "conflict"
+                    ? "Barcode conflict"
+                    : "New EAN-13 (not reserved)"}
+            </div>
+          )}
+              </>
+            ),
+          },
+          {
+            id: "validation",
+            header: "Catalog / Validation",
+            phone: "wide",
+            cell: (row) => (
+              <>
+
+          {row.errors.length ||
+          catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
+            <span className="text-destructive">
               {[
-                "Row",
-                "Item / Brand",
-                "Category",
-                "Variant",
-                "Qty",
-                "Unit cost",
-                "Sell price",
-                "Barcode",
-                "Catalog / Validation",
-              ].map((col) => (
-                <th className="whitespace-nowrap px-2 py-2 font-semibold" key={col}>
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {previewRows.slice(0, 100).map((row) => (
-              <tr key={row.rowNumber} className="border-t align-top">
-                <td className="px-2 py-2">{row.rowNumber}</td>
-                <td className="px-2 py-2">
-                  <strong>{row.name || "—"}</strong>
-                  <div>{row.brand}</div>
-                </td>
-                <td className="px-2 py-2">{row.category || "—"}</td>
-                <td className="px-2 py-2">
-                  {row.color} / {row.size || "Standard"}
-                </td>
-                <td className="px-2 py-2">{row.quantity}</td>
-                <td className="px-2 py-2">{row.costPrice.toFixed(2)}</td>
-                <td className="px-2 py-2">{row.sellingPrice.toFixed(2)}</td>
-                <td className="px-2 py-2">
-                  {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
-                  {barcodeByRow.get(row.rowNumber) && (
-                    <div className="text-muted-foreground">
-                      {barcodeByRow.get(row.rowNumber)?.action === "reuse"
-                        ? "Existing · unchanged"
-                        : barcodeByRow.get(row.rowNumber)?.action === "supplier"
-                          ? "Supplier code"
-                          : barcodeByRow.get(row.rowNumber)?.action === "conflict"
-                            ? "Barcode conflict"
-                            : "New EAN-13 (not reserved)"}
-                    </div>
-                  )}
-                </td>
-                <td className="px-2 py-2">
-                  {row.errors.length ||
-                  catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
-                    <span className="text-destructive">
-                      {[
-                        ...row.errors,
-                        ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
-                          ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
-                          : []),
-                      ].join("; ")}
-                    </span>
-                  ) : (
-                    <span className="text-green-700 dark:text-green-400">
-                      {catalogByRow.get(row.rowNumber)
-                        ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
-                        : "Local validation passed"}
-                    </span>
-                  )}
-                  {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
-                    catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
-                      <div key={index} className="text-muted-foreground">
-                        {msg}
-                      </div>
-                    ))}
-                </td>
-              </tr>
+                ...row.errors,
+                ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
+                  ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
+                  : []),
+              ].join("; ")}
+            </span>
+          ) : (
+            <span className="text-green-700 dark:text-green-400">
+              {catalogByRow.get(row.rowNumber)
+                ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
+                : "Local validation passed"}
+            </span>
+          )}
+          {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
+            catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
+              <div key={index} className="text-muted-foreground">
+                {msg}
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+              </>
+            ),
+          },
+        ]}
+        rows={previewRows.slice(0, 100)}
+        rowKey={(row) => row.rowNumber}
+        rowProps={() => ({ className: "align-top" })}
+      />
       {previewRows.length > 100 && (
         <p className="text-xs text-muted-foreground">
           Displaying first 100 of {previewRows.length} {showProblemsOnly ? "problem" : "total"} rows; all rows were

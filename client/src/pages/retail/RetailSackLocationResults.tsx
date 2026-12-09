@@ -1,5 +1,6 @@
 import type { LocationInventoryView, Result, Row } from "./useRetailSackLocationInventory";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 const statusLabel = {
   receiving: "Receiving — not offloaded",
   available: "Available — offloaded",
@@ -36,61 +37,80 @@ function inventoryPagination(view: LocationInventoryView, data: Result) {
   );
 }
 
-function inventoryRow(view: LocationInventoryView, r: Row) {
+function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row>[] {
   const { canOffload, selectedSacks, toggleSack, showSack, supplierName, locationName, setOffloadIds } = view;
 
-  return (
-    <tr key={r.key} className="border-t">
-      {canOffload && (
-        <td className="p-2">
-          {r.status === "receiving" && r.remainingQuantity > 0 && (
-            <input
-              type="checkbox"
-              aria-label={"Select sack " + r.sackReference}
-              checked={selectedSacks.includes(r.sackId)}
-              disabled={!selectedSacks.includes(r.sackId) && selectedSacks.length >= 50}
-              onChange={() => toggleSack(r.sackId)}
-            />
-          )}
-        </td>
-      )}
-      <td className="p-2">
-        <Button variant="ghost" className="h-auto p-0 underline underline-offset-2" onClick={() => showSack(r.sackId)}>
-          {r.sackReference}
-        </Button>
-        <span className="block text-xs text-muted-foreground">
-          {r.sackCode} · {r.receivedDate}
-        </span>
-        <span className="block text-xs">
-          {supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-auto p-0 underline underline-offset-2"
-          onClick={() => setOffloadIds([r.sackId])}
-        >
-          {canOffload && r.status === "receiving" ? "Offload sack" : "Movement history"}
-        </Button>
-      </td>
-      <td className="py-2">
-        {r.name}
-        <span className="block text-xs text-muted-foreground">
-          {r.category} · {r.brand} · {r.size} / {r.color}
-        </span>
-        <span className="block text-xs">
-          {r.barcode}
-          {r.sku ? " · " + r.sku : ""}
-        </span>
-      </td>
-      <td>{locationName(r.locationId)}</td>
-      <td>{statusLabel[r.status]}</td>
-      <td className="text-right tabular-nums">{pieces(r.quantity)}</td>
-      <td className="text-right tabular-nums">{pieces(r.remainingQuantity)}</td>
-      <td className="text-right tabular-nums">{r.averageCost}</td>
-      <td className="p-2 text-right tabular-nums">{r.remainingValue}</td>
-    </tr>
-  );
+  return [
+    canOffload && {
+      id: "select",
+      header: "Select",
+      phone: "actions",
+      cell: (r) =>
+        r.status === "receiving" &&
+        r.remainingQuantity > 0 && (
+          <input
+            type="checkbox"
+            aria-label={"Select sack " + r.sackReference}
+            checked={selectedSacks.includes(r.sackId)}
+            disabled={!selectedSacks.includes(r.sackId) && selectedSacks.length >= 50}
+            onChange={() => toggleSack(r.sackId)}
+          />
+        ),
+    },
+    {
+      id: "sack",
+      header: "Sack / origin",
+      phone: "title",
+      cell: (r) => (
+        <>
+          <Button
+            variant="ghost"
+            className="h-auto p-0 underline underline-offset-2"
+            onClick={() => showSack(r.sackId)}
+          >
+            {r.sackReference}
+          </Button>
+          <span className="block text-xs text-muted-foreground">
+            {r.sackCode} · {r.receivedDate}
+          </span>
+          <span className="block text-xs">
+            {supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-auto p-0 underline underline-offset-2"
+            onClick={() => setOffloadIds([r.sackId])}
+          >
+            {canOffload && r.status === "receiving" ? "Offload sack" : "Movement history"}
+          </Button>
+        </>
+      ),
+    },
+    {
+      id: "item",
+      header: "Item / barcode",
+      phone: "wide",
+      cell: (r) => (
+        <>
+          {r.name}
+          <span className="block text-xs text-muted-foreground">
+            {r.category} · {r.brand} · {r.size} / {r.color}
+          </span>
+          <span className="block text-xs">
+            {r.barcode}
+            {r.sku ? " · " + r.sku : ""}
+          </span>
+        </>
+      ),
+    },
+    { id: "location", header: "Current or last location", cell: (r) => locationName(r.locationId) },
+    { id: "status", header: "Status", cell: (r) => statusLabel[r.status] },
+    { id: "pieces", header: "Pieces", numeric: true, cell: (r) => pieces(r.quantity) },
+    { id: "remaining", header: "Remaining", numeric: true, cell: (r) => pieces(r.remainingQuantity) },
+    { id: "unitCost", header: "Unit cost", numeric: true, value: (r) => r.averageCost },
+    { id: "remainingCost", header: "Remaining cost", numeric: true, value: (r) => r.remainingValue },
+  ];
 }
 
 function offloadSelection(view: LocationInventoryView) {
@@ -180,29 +200,13 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
           Totals include every matching row, not just the current page. History does not count as remaining stock.
         </p>
         {canOffload && offloadSelection(view)}
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/40">
-              <tr>
-                {canOffload && <th className="p-2">Select</th>}
-                <th className="p-2">Sack / origin</th>
-                <th>Item / barcode</th>
-                <th>Current or last location</th>
-                <th>Status</th>
-                <th className="text-right">Pieces</th>
-                <th className="text-right">Remaining</th>
-                <th className="text-right">Unit cost</th>
-                <th className="p-2 text-right">Remaining cost</th>
-              </tr>
-            </thead>
-            <tbody>{data.rows.map((r) => inventoryRow(view, r))}</tbody>
-          </table>
-          {!data.rows.length && (
-            <p className="p-4 text-sm text-muted-foreground">
-              No matching tracked sack stock. Try All statuses / history for exhausted sacks.
-            </p>
-          )}
-        </div>
+        <DataTable
+          wrapperClassName="bg-card"
+          columns={inventoryColumns(view)}
+          rows={data.rows}
+          rowKey={(r) => r.key}
+          emptyMessage="No matching tracked sack stock. Try All statuses / history for exhausted sacks."
+        />
         {inventoryPagination(view, data)}
       </>
     )

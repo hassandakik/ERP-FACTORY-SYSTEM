@@ -5,7 +5,7 @@
  * Guard rails for the UI unification program (docs/ui-unification/plan.md,
  * phase 10). Phases 1–9 moved the client onto shared pieces; this ratchet keeps
  * new code from reintroducing the patterns they replaced. It scans client/src
- * (tests excluded) and counts, per file, six patterns:
+ * (tests excluded) and counts, per file, seven patterns:
  *
  *   native-confirm         window.confirm( / bare confirm( calls.
  *                          Fix: `await confirmAction(...)` from @/lib/confirmAction.
@@ -36,6 +36,11 @@
  *                          and no sr-only text (scripts/lib/iconButtonNames.mjs).
  *                          Fix: aria-label="Delete" (plain English: the interface
  *                          translator translates aria-label at runtime).
+ *   raw-table              A JSX <table> or kit <Table> element outside the shared table
+ *                          components listed in tableComponentAllowlist (found through the
+ *                          TypeScript AST, so HTML strings in print builders are not counted).
+ *                          Fix: DataTable from @/components/ui/data-table (columns as
+ *                          configuration, phone card layout built in).
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -93,6 +98,12 @@ export const CHECKS = {
     fix:
       'Add aria-label="<what it does>" (for example aria-label="Delete") to the button. Use plain English: ' +
       "the interface translator translates aria-label at runtime; add the phrase to a translation file if it is new.",
+  },
+  "raw-table": {
+    title: "Hand-built <table> / <Table>",
+    fix:
+      "Render the rows with <DataTable columns={...} rows={...} rowKey={...} /> from @/components/ui/data-table. " +
+      "It keeps test ids (rowProps / cellProps), sorts, shows empty/loading/error states and turns rows into cards on phones.",
   },
 };
 
@@ -336,6 +347,26 @@ function countHandBuiltUsd(source, relativePath) {
   return hits;
 }
 
+const TABLE_TAGS = new Set(["table", "Table"]);
+
+function countRawTables(source, relativePath) {
+  if (!/\.[jt]sx$/.test(relativePath) || !/<[tT]able[\s>]/.test(source)) return 0;
+  const file = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let hits = 0;
+  const visit = (node) => {
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      ts.isIdentifier(node.tagName) &&
+      TABLE_TAGS.has(node.tagName.text)
+    ) {
+      hits += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return hits;
+}
+
 // --------------------------------------------------------------------------
 // Audit
 // --------------------------------------------------------------------------
@@ -344,6 +375,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
   const scan = config.scan;
   const exportAllowlist = new Set(config.exportHelperAllowlist ?? []);
   const usdAllowlist = new Set(config.moneyHelperAllowlist ?? []);
+  const tableAllowlist = new Set(config.tableComponentAllowlist ?? []);
   const measured = Object.fromEntries(CHECK_IDS.map((id) => [id, {}]));
   const files = collectFiles(root, scan);
 
@@ -356,6 +388,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "component-state-tabs": countComponentStateTabs(source, relativePath, scan),
       "hand-built-usd": usdAllowlist.has(relativePath) ? 0 : countHandBuiltUsd(source, relativePath),
       "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
+      "raw-table": tableAllowlist.has(relativePath) ? 0 : countRawTables(source, relativePath),
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];

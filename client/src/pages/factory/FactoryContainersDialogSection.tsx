@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { ContainerStatusBadge } from "./factory-containers/ContainerBadges";
 import { downloadContainerTemplate } from "./factory-containers/ContainerDialogs";
 import { useFactoryContainersState } from "./useFactoryContainersState";
@@ -94,38 +94,41 @@ export function FactoryContainersDialogSection({
                   {importMutation.isPending ? "Importing..." : `Import ${importPreview.length} Containers`}
                 </Button>
               </div>
-              <div className="border rounded-md overflow-auto max-h-64">
-                <Table>
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>#</TableHead>
-                      <TableHead>Container #</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead>Origin</TableHead>
-                      <TableHead className="text-right">Kg</TableHead>
-                      <TableHead className="text-right">Rate/Kg</TableHead>
-                      <TableHead>Currency</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {importPreview.map((row, i) => (
-                      <TableRow key={i} data-testid={`row-import-preview-${i}`}>
-                        <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-                        <TableCell className="font-mono font-medium">{row.containerNumber}</TableCell>
-                        <TableCell>{row.supplierName || "-"}</TableCell>
-                        <TableCell>{row.origin || "-"}</TableCell>
-                        <TableCell className="text-right font-mono">{row.totalKg || "-"}</TableCell>
-                        <TableCell className="text-right font-mono">{row.ratePerKg || "-"}</TableCell>
-                        <TableCell>{row.currencyCode}</TableCell>
-                        <TableCell>
-                          <ContainerStatusBadge status={row.status} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable
+                maxHeight="16rem"
+                emptyMessage=""
+                rows={importPreview}
+                rowKey={(_row, i) => i}
+                rowProps={(_row, i) => ({ "data-testid": `row-import-preview-${i}` })}
+                columns={[
+                  {
+                    id: "index",
+                    header: "#",
+                    phone: "hidden",
+                    className: "text-muted-foreground",
+                    cell: (_row, i) => i + 1,
+                  },
+                  {
+                    id: "container",
+                    header: "Container #",
+                    phone: "title",
+                    className: "font-mono font-medium",
+                    cell: (row) => row.containerNumber,
+                  },
+                  { id: "supplier", header: "Supplier", cell: (row) => row.supplierName || "-" },
+                  { id: "origin", header: "Origin", cell: (row) => row.origin || "-" },
+                  { id: "kg", header: "Kg", numeric: true, className: "font-mono", cell: (row) => row.totalKg || "-" },
+                  {
+                    id: "rate",
+                    header: "Rate/Kg",
+                    numeric: true,
+                    className: "font-mono",
+                    cell: (row) => row.ratePerKg || "-",
+                  },
+                  { id: "currency", header: "Currency", cell: (row) => row.currencyCode },
+                  { id: "status", header: "Status", cell: (row) => <ContainerStatusBadge status={row.status} /> },
+                ]}
+              />
             </div>
           )}
           {importResult && (

@@ -2,10 +2,14 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
+import { cn } from "@/lib/utils";
 import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { PAGE_SIZE, printNumber, StatusBadge } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState } from "./useFactoryLoadingDispatchCompareState";
 import { SearchField } from "@/components/ui/search-field";
+
+const mono = { align: "end", className: "font-mono" } as const;
 
 export function useFactoryLoadingDispatchCompareState2() {
   const {
@@ -140,75 +144,69 @@ export function FactoryLoadingDispatchCompareCardSection({
             </TabsList>
           </div>
         </div>
-        <div className="overflow-x-auto rounded-xl border dark:border-slate-700">
-          <table className="w-full min-w-[900px] text-left text-xs">
-            <thead className="sticky top-0 bg-slate-100 text-muted-foreground dark:bg-[hsl(var(--factory-hue)_59%_11%)]">
-              <tr>
-                <th className="px-3 py-3 font-semibold">Article</th>
-                <th className="px-3 py-3 text-right font-semibold">Pending Loading</th>
-                <th className="px-3 py-3 text-right font-semibold">Scanned</th>
-                <th className="px-3 py-3 text-right font-semibold">Missing</th>
-                <th className="px-3 py-3 text-right font-semibold">Extra</th>
-                <th className="px-3 py-3 text-right font-semibold">Loading KG</th>
-                <th className="px-3 py-3 text-right font-semibold">Scanned KG</th>
-                <th className="px-3 py-3 text-right font-semibold">KG difference</th>
-                <th className="px-3 py-3 font-semibold">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, visibleCount).map((article) => (
-                <tr
-                  key={article.articleCode}
-                  className="border-t dark:border-slate-700"
-                  data-testid={"compare-article-" + article.articleCode}
-                >
-                  <td className="px-3 py-3">
-                    <p className="font-mono font-semibold">{article.articleCode}</p>
-                    <p className="mt-0.5 max-w-[240px] truncate text-muted-foreground">{article.productName || "—"}</p>
-                    {article.priorityRank !== null && (
-                      <p className="text-[11px] text-blue-600">Priority {article.priorityRank}</p>
-                    )}
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono">{printNumber(article.expectedQty)}</td>
-                  <td className="px-3 py-3 text-right font-mono">{printNumber(article.scannedQty)}</td>
-                  <td
-                    className={
-                      "px-3 py-3 text-right font-mono " +
-                      ((article.missingQty ?? 0) > 0 ? "font-bold text-amber-600" : "")
-                    }
-                  >
-                    {printNumber(article.missingQty)}
-                  </td>
-                  <td
-                    className={
-                      "px-3 py-3 text-right font-mono " + (article.extraQty > 0 ? "font-bold text-red-600" : "")
-                    }
-                  >
-                    {article.expectedQty === null ? "—" : printNumber(article.extraQty)}
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono">{printNumber(article.expectedWeightKg, 3)}</td>
-                  <td className="px-3 py-3 text-right font-mono">{printNumber(article.scannedWeightKg, 3)}</td>
-                  <td className="px-3 py-3 text-right font-mono">
-                    {printNumber(
-                      article.expectedWeightKg === null ? null : article.expectedWeightKg - article.scannedWeightKg,
-                      3
-                    )}
-                  </td>
-                  <td className="px-3 py-3">
-                    <StatusBadge value={article.status} />
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                    No articles match this filter.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          className="text-xs"
+          minimumWidth="900px"
+          wrapperClassName="rounded-xl"
+          emptyMessage="No articles match this filter."
+          columns={[
+            {
+              id: "article",
+              header: "Article",
+              cell: (article) => (
+                <>
+                  <p className="font-mono font-semibold">{article.articleCode}</p>
+                  <p className="mt-0.5 max-w-[240px] truncate text-muted-foreground">{article.productName || "—"}</p>
+                  {article.priorityRank !== null && (
+                    <p className="text-[11px] text-blue-600">Priority {article.priorityRank}</p>
+                  )}
+                </>
+              ),
+            },
+            { id: "pending", header: "Pending Loading", ...mono, cell: (article) => printNumber(article.expectedQty) },
+            { id: "scanned", header: "Scanned", ...mono, cell: (article) => printNumber(article.scannedQty) },
+            {
+              id: "missing",
+              header: "Missing",
+              align: "end",
+              className: (article) => cn("font-mono", (article.missingQty ?? 0) > 0 && "font-bold text-amber-600"),
+              cell: (article) => printNumber(article.missingQty),
+            },
+            {
+              id: "extra",
+              header: "Extra",
+              align: "end",
+              className: (article) => cn("font-mono", article.extraQty > 0 && "font-bold text-red-600"),
+              cell: (article) => (article.expectedQty === null ? "—" : printNumber(article.extraQty)),
+            },
+            {
+              id: "loadingKg",
+              header: "Loading KG",
+              ...mono,
+              cell: (article) => printNumber(article.expectedWeightKg, 3),
+            },
+            {
+              id: "scannedKg",
+              header: "Scanned KG",
+              ...mono,
+              cell: (article) => printNumber(article.scannedWeightKg, 3),
+            },
+            {
+              id: "kgDifference",
+              header: "KG difference",
+              ...mono,
+              cell: (article) =>
+                printNumber(
+                  article.expectedWeightKg === null ? null : article.expectedWeightKg - article.scannedWeightKg,
+                  3
+                ),
+            },
+            { id: "result", header: "Result", cell: (article) => <StatusBadge value={article.status} /> },
+          ]}
+          rows={rows.slice(0, visibleCount)}
+          rowKey={(article) => article.articleCode}
+          rowProps={(article) => ({ "data-testid": "compare-article-" + article.articleCode })}
+        />
         {rows.length > visibleCount && (
           <Button size="sm" variant="outline" onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}>
             Show more ({printNumber(rows.length - visibleCount)} remaining)

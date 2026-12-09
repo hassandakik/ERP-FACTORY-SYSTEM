@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { DollarSign } from "lucide-react";
 import { useFactoryBrokerVisualStatementData } from "./useFactoryBrokerVisualStatementData";
 export type { BrokerContainer, BrokerPayment } from "./useFactoryBrokerVisualStatementData";
@@ -115,6 +116,11 @@ export function FactoryBrokerVisualStatementCardSection({
   ReturnType<typeof useFactoryBrokerVisualStatementState>,
   "allCurrencies" | "containerTotals" | "paymentTotals"
 >) {
+  const balanceOf = (cc: string) => {
+    const t = containerTotals[cc];
+    const credit = t ? t.goods + t.freight + t.commission : 0;
+    return credit - (paymentTotals[cc] || 0);
+  };
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -124,71 +130,63 @@ export function FactoryBrokerVisualStatementCardSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow className="bg-muted/50 text-xs">
-                <TableHead className="h-8">Item</TableHead>
-                {allCurrencies.map((cc) => (
-                  <TableHead key={cc} className="h-8 text-right">
-                    {cc}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {/* Total Credit */}
-              <TableRow className="text-xs">
-                <TableCell className="py-2 font-medium">Total Credit (owed to broker)</TableCell>
-                {allCurrencies.map((cc) => {
-                  const t = containerTotals[cc];
-                  const total = t ? t.goods + t.freight + t.commission : 0;
-                  return (
-                    <TableCell key={cc} className="py-2 text-right tabular-nums font-medium">
-                      {total > 0 ? `${ccySymbol(cc)}${fmt(total)}` : "—"}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-              {/* Total Paid */}
-              <TableRow className="text-xs">
-                <TableCell className="py-2 font-medium text-green-700 dark:text-green-400">
-                  Operations (payments made)
-                </TableCell>
-                {allCurrencies.map((cc) => {
-                  const paid = paymentTotals[cc] || 0;
-                  return (
-                    <TableCell
-                      key={cc}
-                      className="py-2 text-right tabular-nums font-medium text-green-700 dark:text-green-400"
-                    >
-                      {paid !== 0 ? `${paid < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(paid)}` : "—"}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-              {/* Remaining Balance */}
-              <TableRow className="text-xs bg-muted/40 font-semibold">
-                <TableCell className="py-2">Remaining Balance</TableCell>
-                {allCurrencies.map((cc) => {
-                  const t = containerTotals[cc];
-                  const credit = t ? t.goods + t.freight + t.commission : 0;
-                  const paid = paymentTotals[cc] || 0;
-                  const bal = credit - paid;
-                  const isOwe = bal > 0;
-                  return (
-                    <TableCell
-                      key={cc}
-                      className={`py-2 text-right tabular-nums font-bold ${isOwe ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
-                    >
-                      {bal !== 0 ? `${bal < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(Math.abs(bal))}` : "—"}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          className="text-xs"
+          emptyMessage=""
+          rows={[
+            {
+              id: "credit",
+              label: "Total Credit (owed to broker)",
+              labelClassName: "font-medium",
+              cellClassName: () => "font-medium",
+              text: (cc: string) => {
+                const t = containerTotals[cc];
+                const total = t ? t.goods + t.freight + t.commission : 0;
+                return total > 0 ? `${ccySymbol(cc)}${fmt(total)}` : "—";
+              },
+            },
+            {
+              id: "paid",
+              label: "Operations (payments made)",
+              labelClassName: "font-medium text-green-700 dark:text-green-400",
+              cellClassName: () => "font-medium text-green-700 dark:text-green-400",
+              text: (cc: string) => {
+                const paid = paymentTotals[cc] || 0;
+                return paid !== 0 ? `${paid < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(paid)}` : "—";
+              },
+            },
+            {
+              id: "balance",
+              label: "Remaining Balance",
+              labelClassName: "",
+              rowClassName: "bg-muted/40 font-semibold",
+              cellClassName: (cc: string) =>
+                `font-bold ${balanceOf(cc) > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`,
+              text: (cc: string) => {
+                const bal = balanceOf(cc);
+                return bal !== 0 ? `${bal < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(Math.abs(bal))}` : "—";
+              },
+            },
+          ]}
+          rowKey={(row) => row.id}
+          rowProps={(row) => ({ className: row.rowClassName })}
+          columns={[
+            {
+              id: "item",
+              header: "Item",
+              phone: "title",
+              className: (row) => `py-2 ${row.labelClassName}`,
+              cell: (row) => row.label,
+            },
+            ...allCurrencies.map((cc) => ({
+              id: cc,
+              header: cc,
+              numeric: true,
+              className: (row: { cellClassName: (cc: string) => string }) => `py-2 ${row.cellClassName(cc)}`,
+              cell: (row: { text: (cc: string) => string }) => row.text(cc),
+            })),
+          ]}
+        />
 
         <p className="text-xs text-muted-foreground mt-3">
           Balances shown in original currencies. Use the exchange rates in the existing broker ledger for USD

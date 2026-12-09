@@ -2,6 +2,7 @@ import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -165,30 +166,17 @@ function AllocationBreakdown({
           Journal value<strong className="block">{plan.ledgerValue}</strong>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b">
-              <th>Item</th>
-              <th>Qty</th>
-              <th>Base unit cost</th>
-              <th>Extra micro-units</th>
-              <th>Exact line cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {plan.allocation.lines.slice(pageIndex * 50, pageIndex * 50 + 50).map((line) => (
-              <tr key={line.rowNumber} className="border-b">
-                <td className="p-2">{names.get(line.rowNumber) ?? `Row #${line.rowNumber}`}</td>
-                <td>{line.quantity}</td>
-                <td>{line.unitCostFloor}</td>
-                <td>{line.higherCostQuantity}</td>
-                <td>{line.totalCost}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={[
+          { id: "item", header: "Item", cell: (line) => names.get(line.rowNumber) ?? `Row #${line.rowNumber}` },
+          { id: "qty", header: "Qty", cell: (line) => line.quantity },
+          { id: "base", header: "Base unit cost", cell: (line) => line.unitCostFloor },
+          { id: "extra", header: "Extra micro-units", cell: (line) => line.higherCostQuantity },
+          { id: "total", header: "Exact line cost", cell: (line) => line.totalCost },
+        ]}
+        rows={plan.allocation.lines.slice(pageIndex * 50, pageIndex * 50 + 50)}
+        rowKey={(line) => line.rowNumber}
+      />
       <p className="text-xs text-muted-foreground">
         Each extra micro-unit adds USD 0.000001 to one piece, so the exact allocated costs sum to the original sack
         value.
