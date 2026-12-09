@@ -39,19 +39,26 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
     },
     onError:(error:Error)=>toast({title:"Linked offload not changed",description:error.message,variant:"destructive"}),
   });
-  if(!offload.linkedReceiptCorrectionAvailable || (version!==1 && !(version===2&&offload.optional))) return null;
+  const canHold=!!offload.linkedReceiptHoldAvailable && typeof version==="number";
+  // A legacy stock-compensated suspension (version 2, not a hold) still restores through its verified path.
+  const canRestore=!!offload.optional && (offload.linkedReceiptHold ? canHold
+    : !!offload.linkedReceiptCorrectionAvailable && version===2);
+  const canEditDate=!offload.optional && !!offload.linkedReceiptCorrectionAvailable && version===1;
+  if(!canRestore && !(canHold && !offload.optional) && !canEditDate) return null;
   return <>
-    {offload.optional ? <Button variant="outline" onClick={()=>onPick("restore")}>Restore</Button> : <>
-      <Button variant="outline" onClick={()=>onPick("suspend")}>Suspend</Button>
-      <Button variant="outline" onClick={()=>onPick("correct-date")}>Edit Offload Date</Button>
+    {offload.optional ? (canRestore && <Button variant="outline" onClick={()=>onPick("restore")}>Restore</Button>) : <>
+      {canHold && <Button variant="outline" onClick={()=>onPick("suspend")}>Suspend</Button>}
+      {canEditDate && <Button variant="outline" onClick={()=>onPick("correct-date")}>Edit Offload Date</Button>}
     </>}
     <Dialog open={action!==null} onOpenChange={open=>{if(!open&&!mutation.isPending)setAction(null);}}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{action?titles[action]:"Offload correction"}</DialogTitle>
           <DialogDescription>
-            {action==="suspend" ? "Remove the receipt stock and return this container to Tracking."
-              : action==="restore" ? "Restore the verified stock and journals as of today."
+            {action==="suspend" ? "Put this container on hold and return it to Tracking. Stock, vouchers and accounting are not changed."
+              : action==="restore" ? (offload.linkedReceiptHold
+                ? "Return this container to Offloaded on its original offload date. Stock, vouchers and accounting are not changed."
+                : "Restore the verified stock and journals as of today.")
               : "Move the effective offload and related journal postings to the selected date."}
           </DialogDescription>
         </DialogHeader>

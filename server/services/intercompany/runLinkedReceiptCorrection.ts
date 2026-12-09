@@ -4,6 +4,7 @@ import { intercompanyDestinationReceipts } from "@shared/schema";
 import { withDurableFinancialOperation, financialOperationFingerprint } from "../accounting/durableFinancialOperation";
 import { applyInitialLinkedReceiptCorrectionTx } from "./applyInitialLinkedReceiptCorrectionTx";
 import { restoreLinkedReceiptTx } from "./restoreLinkedReceiptTx";
+import { holdLinkedReceiptTx, loadLinkedReceiptHoldStateTx } from "./holdLinkedReceiptTx";
 import { bindLinkedReceiptCorrectionAdapters } from "./linkedReceiptCorrectionAdapters";
 import { assertTradeAccess, rejectEdit, withTradeScope, type EditIdentity } from "./tradeSync";
 import { requireReceivingPairPermission } from "./receivingAccess";
@@ -37,13 +38,23 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
       const dependencies=bindLinkedReceiptCorrectionAdapters(tx);
       const act={ userId:actor.actorUserId,reason:input.reason };
       const execute=async ()=>{
+        // Suspend is a status-only hold: it never touches stock or vouchers,
+        // so it works even when the stock ledger has later sales or gaps.
+        if(input.action==="suspend") {
+          return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
+            expectedVersion:input.expectedVersion,action:"suspend",actor:act});
+        }
         if(input.action==="restore") {
+          const current=await loadLinkedReceiptHoldStateTx(tx,{companyId,receiptId:input.receiptId});
+          if(current.state==="suspended"&&current.hold) {
+            return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
+              expectedVersion:input.expectedVersion,action:"restore",actor:act});
+          }
           return restoreLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
             expectedVersion:input.expectedVersion,expectedPostingDate:input.expectedPostingDate,postingDate,actor:act},dependencies);
         }
-        return applyInitialLinkedReceiptCorrectionTx(tx,{...intent,action:input.action,companyId,
-          correctionDate:input.action==="suspend"?currentDay:intent.expectedPostingDate,
-          replacementDate:input.action==="correct-date"?postingDate:undefined,actor:act},dependencies);
+        return applyInitialLinkedReceiptCorrectionTx(tx,{...intent,action:"correct-date",companyId,
+          correctionDate:intent.expectedPostingDate,replacementDate:postingDate,actor:act},dependencies);
       };
       const historical=await isHistoricalOtwTradeTx(tx,trade.id);
       const result=historical
