@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { sessionKeys } from "@/lib/queryKeys";
 
 const CHRISTMAS_MODE_API = "/api/seasonal/christmas-mode";
-export const christmasModeQueryKey = [CHRISTMAS_MODE_API] as const;
+export const christmasModeQueryKey = sessionKeys.christmasMode();
 const CHRISTMAS_ACTIVE_POLL_MS = 30_000;
 const CHRISTMAS_IDLE_POLL_MS = 15 * 60_000;
 
@@ -36,7 +37,9 @@ export function useChristmasMode() {
       return (await response.json()) as ChristmasModeSetting;
     },
     staleTime: 15_000,
-    refetchOnMount: "always",
+    // Refetch on mount only when older than staleTime: the startup bootstrap
+    // has just seeded this key, so the first shell mount needs no request.
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
     // Only users the Developer has granted the experience need a quick poll;
     // everyone else checks rarely (and on focus) instead of twice a minute all

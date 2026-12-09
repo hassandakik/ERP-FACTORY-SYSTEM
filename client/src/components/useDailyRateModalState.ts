@@ -1,5 +1,6 @@
 // Extracted from ./DailyRateModal.tsx
 import { useState, useEffect } from "react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
@@ -40,7 +41,7 @@ export function useDailyRateModalState(companyId: DailyRateModalProps["companyId
   });
 
   const { data: company } = useQuery<DailyRateCompany>({
-    queryKey: [`/api/companies/${companyId}`],
+    queryKey: sessionKeys.company(companyId),
     enabled: !!companyId,
   });
 

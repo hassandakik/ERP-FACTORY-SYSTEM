@@ -156,6 +156,7 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/my-permissions",
     "/api/settings",
     "/api/erp-user-page-access",
+    "/api/user-feature-overrides",
     "/api/erp-user-hidden-costs",
     "/api/my-erp-pages",
     "/api/user-locations",

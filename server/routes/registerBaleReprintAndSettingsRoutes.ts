@@ -42,6 +42,13 @@ const upsertCompanySettingsInput = {
     .strict(),
 } satisfies RequestSchemas;
 
+/** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */
+export function loadCompanySettings(companyId: number) {
+  return cache(`company_settings:${companyId}`, 30_000, () =>
+    storage.getCompanySettings(companyId).then((s) => s || { companyId })
+  );
+}
+
 export function registerBaleReprintAndSettingsRoutes(app: Express) {
   app.post(
     "/api/bale-label-prints/reprint",
@@ -147,10 +154,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       const companyId = requestedSessionCompanyId(req, req.query.companyId);
       if (!companyId) return res.status(404).json({ message: "Company not found" });
 
-      const settings = await cache(`company_settings:${companyId}`, 30_000, () =>
-        storage.getCompanySettings(companyId).then((s) => s || { companyId })
-      );
-      res.json(settings);
+      res.json(await loadCompanySettings(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching company settings:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

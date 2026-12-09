@@ -159,3 +159,22 @@ export const analyticsKeys = {
   openingStockSummary: (companyId: number | undefined, locationId: string) =>
     ["/api/reports/opening-stock-summary", companyId, locationId] as const,
 };
+
+type CompanyIdentity = number | string | null | undefined;
+
+/**
+ * Keys of the data the app shell reads at startup. GET /api/bootstrap seeds
+ * every one of them in one response (lib/appBootstrap.ts), so each screen
+ * that reads them must use exactly these keys or it fetches again.
+ */
+export const sessionKeys = {
+  bootstrap: () => ["/api/bootstrap"] as const,
+  authenticatedUser: () => ["/api/auth/me"] as const,
+  userCompanies: () => referenceKeys.userCompanies(),
+  languagePreference: () => ["/api/language-preference"] as const,
+  userPreferences: () => ["/api/user-preferences"] as const,
+  christmasMode: () => ["/api/seasonal/christmas-mode"] as const,
+  company: (companyId: CompanyIdentity) => [`/api/companies/${companyId}`] as const,
+  companySettings: (companyId: CompanyIdentity) => companyQueryKey("/api/company-settings", companyId),
+  erpPages: (companyId: CompanyIdentity) => companyQueryKey("/api/my-erp-pages", companyId),
+};

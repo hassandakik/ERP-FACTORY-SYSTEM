@@ -49,6 +49,7 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   { match: "/api/language-preference", silent: "per-user display language; no shared data" },
   { match: "/api/seasonal/christmas-mode/preference", silent: "per-user seasonal display preference" },
   { match: "/api/screen-feed", silent: "remote-support state travels over its own SSE/WebSocket channel" },
+  { match: "/api/client-metrics", silent: "browser performance telemetry; only logged, never displayed" },
 
   // Read-only POSTs (previews, parses, listings, exports).
   {
@@ -159,6 +160,7 @@ export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
   { match: "/api/users", topics: ACCESS },
   { match: "/api/user-company-roles", topics: ACCESS },
   { match: "/api/permissions-v2", topics: ACCESS },
+  { match: "/api/user-feature-overrides", topics: ACCESS },
   { match: "/api/settings", topics: ACCESS },
   { match: "/api/erp-user-page-access", topics: ACCESS },
   { match: "/api/erp-user-hidden-costs", topics: ACCESS },

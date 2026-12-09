@@ -31,6 +31,12 @@ const replaceUserLocationCashAccountsInput = {
   }),
 } satisfies RequestSchemas;
 
+/** GET /api/user-preferences' answer (saved row, or the default date format); GET /api/bootstrap reuses it. */
+export async function loadUserPreferences(userId: string) {
+  const prefs = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+  return prefs.length === 0 ? { dateFormat: "MM/DD/YYYY" } : prefs[0];
+}
+
 export function registerUserLocationPreferenceRoutes(app: Express) {
   app.put(
     "/api/user-location-cash-accounts/:userId/:companyId",
@@ -178,8 +184,7 @@ export function registerUserLocationPreferenceRoutes(app: Express) {
   app.get("/api/user-preferences", requireAuth, async (req, res) => {
     try {
       if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-      const prefs = await db.select().from(userPreferences).where(eq(userPreferences.userId, req.user.id));
-      res.json(prefs.length === 0 ? { dateFormat: "MM/DD/YYYY" } : prefs[0]);
+      res.json(await loadUserPreferences(req.user.id));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

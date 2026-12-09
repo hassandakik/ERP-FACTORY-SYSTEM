@@ -9,11 +9,16 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 type WriteRoute = { method: string; template: string; url: string };
 
+function readConfig<T>(file: string): T {
+  return JSON.parse(readFileSync(path.resolve(__dirname, "../config", file), "utf8")) as T;
+}
+
+/** The route manifest plus the reviewed additions not yet folded into it. */
 function registeredWriteRoutes(): WriteRoute[] {
-  const manifest = JSON.parse(readFileSync(path.resolve(__dirname, "../config/route-manifest.json"), "utf8")) as {
-    routes: string[];
-  };
-  return manifest.routes
+  const manifest = readConfig<{ routes: string[] }>("route-manifest.json");
+  const ratchets = readConfig<{ ratchets: Record<string, { routeManifestAdditions?: string[] }> }>("ratchets.json");
+  const additions = Object.values(ratchets.ratchets).flatMap((ratchet) => ratchet.routeManifestAdditions ?? []);
+  return [...manifest.routes, ...additions]
     .map((entry) => entry.split(" "))
     .filter(([method, template]) => WRITE_METHODS.has(method) && template.startsWith("/api/"))
     .map(([method, template]) => ({ method, template, url: template.replace(/:[A-Za-z_]+/g, "1") }));

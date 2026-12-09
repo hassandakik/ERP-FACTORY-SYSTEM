@@ -30,6 +30,44 @@ const changeOwnPasswordInput = {
   }),
 } satisfies RequestSchemas;
 
+/**
+ * The signed-in user as GET /api/auth/me returns it (no password), with the
+ * session's current company, role and POS context. Null when signed out.
+ * GET /api/bootstrap answers the same shape.
+ */
+export async function authenticatedUserPayload(req: Request) {
+  if (!req.user) return null;
+  let username = req.user.username || req.session.username;
+  if (!username && req.session.userId) {
+    try {
+      const dbUser = await storage.getUser(req.session.userId);
+      if (dbUser?.username) {
+        username = dbUser.username;
+        req.session.username = username;
+      }
+    } catch (error: unknown) {
+      logger.warn("[auth/me] Could not hydrate username from DB:", { error: getErrorMessage(error) });
+    }
+  }
+  const { password: _password, ...userWithoutPassword } = req.user;
+  return {
+    ...userWithoutPassword,
+    username,
+    currentRole: req.session.currentRole ?? null,
+    currentCompanyId: req.session.currentCompanyId ?? null,
+    currentLocationId: req.session.currentLocationId ?? null,
+    currentPOSStation: req.session.currentPOSStation ?? null,
+    assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
+    posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
+    cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
+    canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
+    posViewOnly: Boolean(req.session.posViewOnly ?? false),
+    daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
+    canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
+    canDeleteRecords: req.session.canDeleteRecords ?? false,
+  };
+}
+
 export function registerCoreAuthSessionRoutes(app: Express) {
   app.post("/api/auth/logout", validateRequest(logoutInput), (req, res) => {
     const sessionId = req.sessionID;
@@ -63,36 +101,9 @@ export function registerCoreAuthSessionRoutes(app: Express) {
   });
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
-    if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-    let username = req.user.username || req.session.username;
-    if (!username && req.session.userId) {
-      try {
-        const dbUser = await storage.getUser(req.session.userId);
-        if (dbUser?.username) {
-          username = dbUser.username;
-          req.session.username = username;
-        }
-      } catch (error: unknown) {
-        logger.warn("[auth/me] Could not hydrate username from DB:", { error: getErrorMessage(error) });
-      }
-    }
-    const { password: _password, ...userWithoutPassword } = req.user;
-    res.json({
-      ...userWithoutPassword,
-      username,
-      currentRole: req.session.currentRole ?? null,
-      currentCompanyId: req.session.currentCompanyId ?? null,
-      currentLocationId: req.session.currentLocationId ?? null,
-      currentPOSStation: req.session.currentPOSStation ?? null,
-      assignedLocationId: req.session.currentLocationId ?? req.user.assignedLocationId ?? null,
-      posStation: req.session.currentPOSStation ?? req.user.posStation ?? null,
-      cashAccountId: req.session.cashAccountId ?? req.user.cashAccountId ?? null,
-      canSellNegativeStock: req.session.canSellNegativeStock ?? req.user.canSellNegativeStock ?? false,
-      posViewOnly: Boolean(req.session.posViewOnly ?? false),
-      daybookEditDays: req.session.daybookEditDays ?? req.user.daybookEditDays ?? null,
-      canAccessCustomers: req.session.canAccessCustomers ?? req.user.canAccessCustomers ?? false,
-      canDeleteRecords: req.session.canDeleteRecords ?? false,
-    });
+    const payload = await authenticatedUserPayload(req);
+    if (!payload) return res.status(401).json({ message: "Unauthorized" });
+    res.json(payload);
   });
 
   app.patch(

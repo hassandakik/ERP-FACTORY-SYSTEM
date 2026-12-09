@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { sessionKeys } from "@/lib/queryKeys";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 
@@ -17,14 +18,14 @@ export function useUserPreferences() {
   const isLogin = location === "/login";
 
   const { data, isLoading } = useQuery<UserPrefs>({
-    queryKey: ["/api/user-preferences"],
+    queryKey: sessionKeys.userPreferences(),
     enabled: !isLogin,
     staleTime: 30_000,
   });
 
   const mutation = useMutation({
     mutationFn: (patch: Partial<UserPrefs>) => apiRequest("PUT", "/api/user-preferences", patch),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/user-preferences"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() }),
   });
 
   return {
