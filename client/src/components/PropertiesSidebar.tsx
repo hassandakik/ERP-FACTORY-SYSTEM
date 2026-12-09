@@ -14,6 +14,7 @@ import {
   UserRound,
   Package,
   Users,
+  Calculator,
 } from "lucide-react";
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import { useMemo } from "react";
@@ -48,6 +49,7 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
       { title: "Stock", url: "/properties/stock", icon: Package },
       { title: "Containers", url: "/properties/containers", icon: Boxes },
       { title: "Suppliers", url: "/properties/suppliers", icon: Users },
+      { title: "Profit Check", url: "/properties/supplier-profit-check", icon: Calculator },
     ],
   },
   {
