@@ -2,6 +2,7 @@ import { eq, and, sql, asc } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../db";
 import * as schema from "@shared/schema";
 import type { User, InsertUser, Company, InsertCompany, UserCompanyRole, InsertUserCompanyRole } from "@shared/schema";
+import { invalidatePermissionCache } from "../services/security/permissionMapCache";
 
 // Users
 
@@ -174,6 +175,7 @@ export async function upsertRoleFeaturePermission(
       },
     })
     .returning();
+  invalidatePermissionCache({ companyId: permission.companyId });
   return result;
 }
 

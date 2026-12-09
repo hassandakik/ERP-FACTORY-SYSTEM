@@ -16,6 +16,7 @@ import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
 import { loadMyPermissionRows } from "../../services/security/personalAccessReads";
+import { invalidatePermissionCache } from "../../services/security/permissionMapCache";
 
 export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -207,6 +208,8 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
           }
           return upserted;
         });
+        // After commit: a permission read during the transaction may have cached the old rows.
+        invalidatePermissionCache({ companyId });
 
         // Session invalidation: force affected users to re-login so new permissions take effect
         try {
