@@ -37,6 +37,12 @@ import {
   postSupplierFxTransferJournalTx,
 } from "../../../../services/factory/supplierFxTransferJournal";
 import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
+import { withOptionalDurableFinancialOperation } from "../../../../services/accounting/durableFinancialOperation";
+import {
+  financialOperationErrorStatus,
+  financialOperationRequestPayload,
+  optionalFinancialOperationInput,
+} from "../../../../services/accounting/financialOperationRequest";
 
 // Field types follow insertFactorySupplierFxTransferSchema, which the handler still parses.
 const createFxTransferInput = {
@@ -52,6 +58,7 @@ const createFxTransferInput = {
     notes: z.string().nullable().optional(),
     sourceType: z.string().nullable().optional(),
     effectiveDate: z.string().nullable().optional(),
+    clientRequestId: z.string().max(180).optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -87,7 +94,10 @@ export function registerSupplierFxTransferRoutes(app: Express) {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const parsed = insertFactorySupplierFxTransferSchema.parse({ ...req.body, companyId });
+        const parsed = insertFactorySupplierFxTransferSchema.parse({
+          ...(financialOperationRequestPayload(req.body) as object),
+          companyId,
+        });
 
         // Validate both suppliers exist and belong to this company
         const [fromSupplier] = await db
@@ -112,107 +122,113 @@ export function registerSupplierFxTransferRoutes(app: Express) {
         // The transfer, its container allocations and its daybook row are written
         // together. An allocation failure used to be logged and swallowed, leaving
         // a transfer that statements counted but no container allocation for it.
-        const created = await db.transaction(async (tx) => {
-          const [created] = await tx.insert(factorySupplierFxTransfers).values(parsed).returning();
-          // A source transfer and its financially balanced voucher must be
-          // atomic. Commission allocations are already credited directly to the
-          // broker by FACTORY-COMM vouchers: prove coverage, don't credit twice.
-          if (created.sourceType === "commission") {
-            await assertCommissionAllocationCoveredTx(tx, companyId, created);
-          } else {
-            await postSupplierFxTransferJournalTx(tx, created);
-          }
-
-          // ── Phase 1: Oldest-first allocation persistence ──────────────────────────
-          // Allocate this FX transfer against containers ordered by creation date
-          {
-            const allContainers = await tx
-              .select({
-                id: factoryContainers.id,
-                finalPayableAmount: factoryContainers.finalPayableAmount,
-                actualReceivedKg: factoryContainers.actualReceivedKg,
-                totalKg: factoryContainers.totalKg,
-                ratePerKg: factoryContainers.ratePerKg,
-                freight: factoryContainers.freight,
-              })
-              .from(factoryContainers)
-              .where(
-                and(
-                  eq(factoryContainers.companyId, companyId),
-                  eq(factoryContainers.supplierId, fromSupId),
-                  eq(factoryContainers.currencyCode, currCode)
-                )
-              )
-              .orderBy(factoryContainers.createdAt); // oldest first
-
-            const cIds = allContainers.map((c) => c.id);
-            const prevAllocs =
-              cIds.length > 0
-                ? await tx
-                    .select({
-                      containerId: factoryFxAllocations.containerId,
-                      allocatedAmount: factoryFxAllocations.allocatedAmount,
-                    })
-                    .from(factoryFxAllocations)
-                    .where(
-                      and(
-                        eq(factoryFxAllocations.companyId, companyId),
-                        inArray(factoryFxAllocations.containerId, cIds)
-                      )
-                    )
-                : [];
-
-            const allocatedPerContainer = new Map<number, Decimal>();
-            for (const a of prevAllocs)
-              allocatedPerContainer.set(
-                a.containerId,
-                (allocatedPerContainer.get(a.containerId) ?? new MoneyDecimal(0)).plus(toMoney(a.allocatedAmount))
-              );
-
-            let rem = toMoney(created.fromAmount);
-            const rows = [];
-            for (const c of allContainers) {
-              if (rem.lessThanOrEqualTo(0.001)) break;
-              // Use totalKg (agreed weight) for FX allocation ceiling — same as supplier balance.
-              const val = toMoney(c.totalKg).times(toMoney(c.ratePerKg)).plus(toMoney(c.freight));
-              const used = allocatedPerContainer.get(c.id) ?? new MoneyDecimal(0);
-              const avail = MoneyDecimal.max(0, val.minus(used));
-              if (avail.lessThanOrEqualTo(0.001)) continue;
-              const toAlloc = MoneyDecimal.min(rem, avail);
-              rows.push({
-                companyId,
-                fxTransferId: created.id,
-                containerId: c.id,
-                sourceType: created.sourceType || "supplier",
-                allocatedAmount: toAlloc.toFixed(4),
-                currencyCode: currCode,
-              });
-              rem = rem.minus(toAlloc);
+        // A retried request with the same identity replays the committed
+        // transfer instead of posting a second one (audit S-05).
+        const operation = await withOptionalDurableFinancialOperation<typeof factorySupplierFxTransfers.$inferSelect>(
+          optionalFinancialOperationInput(req, Number(companyId), "factory.supplier-fx-transfer.create"),
+          async (tx) => {
+            const [created] = await tx.insert(factorySupplierFxTransfers).values(parsed).returning();
+            // A source transfer and its financially balanced voucher must be
+            // atomic. Commission allocations are already credited directly to the
+            // broker by FACTORY-COMM vouchers: prove coverage, don't credit twice.
+            if (created.sourceType === "commission") {
+              await assertCommissionAllocationCoveredTx(tx, companyId, created);
+            } else {
+              await postSupplierFxTransferJournalTx(tx, created);
             }
-            if (rows.length > 0) await tx.insert(factoryFxAllocations).values(rows);
+
+            // ── Phase 1: Oldest-first allocation persistence ──────────────────────────
+            // Allocate this FX transfer against containers ordered by creation date
+            {
+              const allContainers = await tx
+                .select({
+                  id: factoryContainers.id,
+                  finalPayableAmount: factoryContainers.finalPayableAmount,
+                  actualReceivedKg: factoryContainers.actualReceivedKg,
+                  totalKg: factoryContainers.totalKg,
+                  ratePerKg: factoryContainers.ratePerKg,
+                  freight: factoryContainers.freight,
+                })
+                .from(factoryContainers)
+                .where(
+                  and(
+                    eq(factoryContainers.companyId, companyId),
+                    eq(factoryContainers.supplierId, fromSupId),
+                    eq(factoryContainers.currencyCode, currCode)
+                  )
+                )
+                .orderBy(factoryContainers.createdAt); // oldest first
+
+              const cIds = allContainers.map((c) => c.id);
+              const prevAllocs =
+                cIds.length > 0
+                  ? await tx
+                      .select({
+                        containerId: factoryFxAllocations.containerId,
+                        allocatedAmount: factoryFxAllocations.allocatedAmount,
+                      })
+                      .from(factoryFxAllocations)
+                      .where(
+                        and(
+                          eq(factoryFxAllocations.companyId, companyId),
+                          inArray(factoryFxAllocations.containerId, cIds)
+                        )
+                      )
+                  : [];
+
+              const allocatedPerContainer = new Map<number, Decimal>();
+              for (const a of prevAllocs)
+                allocatedPerContainer.set(
+                  a.containerId,
+                  (allocatedPerContainer.get(a.containerId) ?? new MoneyDecimal(0)).plus(toMoney(a.allocatedAmount))
+                );
+
+              let rem = toMoney(created.fromAmount);
+              const rows = [];
+              for (const c of allContainers) {
+                if (rem.lessThanOrEqualTo(0.001)) break;
+                // Use totalKg (agreed weight) for FX allocation ceiling — same as supplier balance.
+                const val = toMoney(c.totalKg).times(toMoney(c.ratePerKg)).plus(toMoney(c.freight));
+                const used = allocatedPerContainer.get(c.id) ?? new MoneyDecimal(0);
+                const avail = MoneyDecimal.max(0, val.minus(used));
+                if (avail.lessThanOrEqualTo(0.001)) continue;
+                const toAlloc = MoneyDecimal.min(rem, avail);
+                rows.push({
+                  companyId,
+                  fxTransferId: created.id,
+                  containerId: c.id,
+                  sourceType: created.sourceType || "supplier",
+                  allocatedAmount: toAlloc.toFixed(4),
+                  currencyCode: currCode,
+                });
+                rem = rem.minus(toAlloc);
+              }
+              if (rows.length > 0) await tx.insert(factoryFxAllocations).values(rows);
+            }
+            // ─────────────────────────────────────────────────────────────────────────
+
+            const transferKind = created.sourceType === "commission" ? "Commission Transfer" : "FX Transfer";
+            await writeDaybookEntry(tx, {
+              companyId,
+              txDate: created.date,
+              txType: "SUPPLIER_FX_TRANSFER",
+              referenceId: created.id,
+              referenceTable: "factory_supplier_fx_transfers",
+              description: `${transferKind}: ${fromSupplier.name} ${created.fromCurrencyCode} ${toMoney(created.fromAmount).toFixed(2)} → ${toSupplier.name} USD ${toMoney(created.toAmountUsd).toFixed(2)}`,
+              amountCurrency: toMoney(created.fromAmount).toNumber(),
+              amountUsd: toMoney(created.toAmountUsd).toNumber(),
+              currencyCode: created.fromCurrencyCode,
+              effectiveDate: (req.body.effectiveDate as string) || null,
+            });
+            return { value: created, resultReference: created.id };
           }
-          // ─────────────────────────────────────────────────────────────────────────
+        );
 
-          const transferKind = created.sourceType === "commission" ? "Commission Transfer" : "FX Transfer";
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: created.date,
-            txType: "SUPPLIER_FX_TRANSFER",
-            referenceId: created.id,
-            referenceTable: "factory_supplier_fx_transfers",
-            description: `${transferKind}: ${fromSupplier.name} ${created.fromCurrencyCode} ${toMoney(created.fromAmount).toFixed(2)} → ${toSupplier.name} USD ${toMoney(created.toAmountUsd).toFixed(2)}`,
-            amountCurrency: toMoney(created.fromAmount).toNumber(),
-            amountUsd: toMoney(created.toAmountUsd).toNumber(),
-            currencyCode: created.fromCurrencyCode,
-            effectiveDate: (req.body.effectiveDate as string) || null,
-          });
-          return created;
-        });
-
-        res.json(created);
+        res.json(operation.replayed ? { ...operation.value, replayed: true } : operation.value);
       } catch (error: unknown) {
         logger.error("Error creating FX transfer:", { error: error });
-        res.status(400).json({ message: getErrorMessage(error) });
+        const status = financialOperationErrorStatus(error);
+        res.status(status === 500 ? 400 : status).json({ message: getErrorMessage(error) });
       }
     }
   );

@@ -74,6 +74,7 @@ afterEach(() => {
 });
 
 const load = () => import("../server/services/scheduler/index");
+const REAPER = "*/15 * * * *";
 
 describe("scheduler entrypoint", () => {
   it("is enabled unless explicitly switched off", async () => {
@@ -96,7 +97,7 @@ describe("scheduler entrypoint", () => {
     });
   });
 
-  it("registers the core jobs and five lazy ticks once", async () => {
+  it("registers the core jobs and six lazy ticks once", async () => {
     delete process.env.ENABLE_SCHEDULERS;
     const { startScheduler } = await load();
     startScheduler();
@@ -107,6 +108,7 @@ describe("scheduler entrypoint", () => {
       ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["45 23 * * *", { timezone: "UTC" }],
+      ["*/15 * * * *", undefined],
       ["35 1 * * *", { timezone: "UTC" }],
     ]);
     expect(logger.info).toHaveBeenCalledWith(
@@ -114,8 +116,9 @@ describe("scheduler entrypoint", () => {
       expect.objectContaining({ jobs: expect.arrayContaining(["factoryStockJournal(23:45 UTC daily)"]) })
     );
 
-    // Each tick loads its job module lazily and runs it.
-    for (const schedule of h.schedules) await schedule.tick();
+    // Each tick loads its job module lazily and runs it. The idempotency claim
+    // reaper writes to PostgreSQL; tests/idempotency-claim-reaper.test.ts covers it.
+    for (const schedule of h.schedules.filter((s) => s.expression !== REAPER)) await schedule.tick();
     expect(h.locationStock).toHaveBeenCalledTimes(1);
     expect(h.customMessages).toHaveBeenCalledTimes(1);
     expect(h.propertiesStatements).toHaveBeenCalledTimes(1);
@@ -130,8 +133,14 @@ describe("scheduler entrypoint", () => {
     vi.resetModules();
     const { startScheduler } = await load();
     startScheduler();
-    expect(h.schedules.map((s) => s.expression)).toEqual(["* * * * *", "* * * * *", "* * * * *", "45 23 * * *"]);
-    for (const schedule of h.schedules) await schedule.tick();
+    expect(h.schedules.map((s) => s.expression)).toEqual([
+      "* * * * *",
+      "* * * * *",
+      "* * * * *",
+      "45 23 * * *",
+      REAPER,
+    ]);
+    for (const schedule of h.schedules.filter((s) => s.expression !== REAPER)) await schedule.tick();
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).not.toHaveBeenCalled();
   });

@@ -86,6 +86,22 @@ function isActiveStockTransfer(method: string, pathname: string, data: unknown):
   );
 }
 
+// Money/stock creates whose handlers claim the identity inside their own
+// business transaction (withOptionalDurableFinancialOperation): a retried
+// click or timeout replays the committed document instead of creating another.
+function isDurableOperationCreate(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
+  if (method.toUpperCase() !== "POST" || !isRecord(data)) return false;
+  if (
+    pathname === "/api/factory/supplier-fx-transfers" ||
+    pathname === "/api/bale-transfers" ||
+    pathname === "/api/waste-dispatches"
+  ) {
+    return true;
+  }
+  // A dry run only previews the split and writes nothing.
+  return /^\/api\/factory\/suppliers\/[^/]+\/bulk-fx-settlement$/.test(pathname) && data.dryRun !== true;
+}
+
 function isPhase4OperationalAccountingRequest(
   method: string,
   pathname: string,
@@ -133,6 +149,7 @@ export function isProtectedAccountingRequest(
     isActiveGenericVoucher(method, pathname, data) ||
     isCompanyTransfer(method, pathname, data) ||
     isActiveStockTransfer(method, pathname, data) ||
+    isDurableOperationCreate(method, pathname, data) ||
     isPhase4OperationalAccountingRequest(method, pathname, data)
   );
 }

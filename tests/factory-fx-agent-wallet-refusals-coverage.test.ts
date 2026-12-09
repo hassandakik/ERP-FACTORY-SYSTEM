@@ -208,7 +208,10 @@ describe("FX agent wallet rebaseline", () => {
       await w.q(`UPDATE ledger_accounts SET opening_balance = 175 WHERE id = $1`, [ledgerAccountId]);
       const res = await rebaseline(w, walletId, { expectedOpeningUsd: "100", expectedLedgerBookUsd: "175" });
       expect(res.status, res.text).toBe(200);
-      expect(res.body).toEqual({ walletId, openingUsd: "175.000000", activatedOn: TODAY });
+      // A write's X-Client-Date is trusted only within a day of the server date
+      // (audit S-08), so the pinned TODAY gives way to the server's UTC today.
+      const serverToday = new Date().toISOString().slice(0, 10);
+      expect(res.body).toEqual({ walletId, openingUsd: "175.000000", activatedOn: serverToday });
       const audits = await w.q(
         `SELECT action FROM audit_log WHERE table_name = 'factory_fx_agent_wallets' AND record_id = $1`,
         [walletId]

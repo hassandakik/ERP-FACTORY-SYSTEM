@@ -1,4 +1,3 @@
-import { infrastructurePostingIdentity } from "../services/accounting/infrastructureVoucherIdentity";
 /**
  * Stock-adjustment & waste-dispatch routes.
  *
@@ -8,7 +7,7 @@ import { infrastructurePostingIdentity } from "../services/accounting/infrastruc
 import type { Express } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -18,6 +17,15 @@ import { allStockItemsOwned } from "./helpers/companyOwnership";
 import { parseMoneyInput, sumMoney, toMoney } from "../lib/money";
 import { createStockAdjustmentWithVoucherTx } from "../storage/stock-ops/transfers-create";
 import { registerStockAdjustmentRoutes } from "./registerStockAdjustmentRoutes";
+import {
+  allocateWasteDispatchNumberTx,
+  wasteDispatchPostingIdentity,
+} from "../services/inventory/wasteDispatchNumbering";
+import { withOptionalDurableFinancialOperation } from "../services/accounting/durableFinancialOperation";
+import {
+  financialOperationErrorStatus,
+  optionalFinancialOperationInput,
+} from "../services/accounting/financialOperationRequest";
 import {
   emptyBody,
   emptyQuery,
@@ -36,6 +44,7 @@ const createWasteDispatchInput = {
     dispatchDate: z.string(),
     notes: z.string().nullable().optional(),
     items: z.array(z.strictObject({ stockItemId: numberOrString, quantity: numberOrString })),
+    clientRequestId: z.string().max(180).optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -71,14 +80,8 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
           }
         }
 
-        // Generate dispatch number: WD-{YEAR}-{padded seq}
+        // Dispatch number WD-{YEAR}-{padded seq}, allocated inside the transaction.
         const year = new Date(dispatchDate).getFullYear();
-        const [{ count }] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(wasteDispatches)
-          .where(eq(wasteDispatches.companyId, companyId));
-        const seq = (count || 0) + 1;
-        const dispatchNumber = `WD-${year}-${String(seq).padStart(4, "0")}`;
 
         // Get location name for voucher description
         const [location] = await db
@@ -105,7 +108,12 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
         // Wave 15: the voucher, its adjustment and the dispatch rows commit
         // together (they were separate transactions, so a failure could leave a
         // consumption voucher with no dispatch, or a dispatch with no stock).
-        const dispatch = await db.transaction(async (tx) => {
+        // A retried request with the same identity replays the committed
+        // dispatch instead of consuming the stock a second time (audit S-05).
+        const operation = await withOptionalDurableFinancialOperation<
+          typeof wasteDispatches.$inferSelect & { voucherNumber: string }
+        >(optionalFinancialOperationInput(req, Number(companyId), "waste-dispatch.create"), async (tx) => {
+          const dispatchNumber = await allocateWasteDispatchNumberTx(tx, Number(companyId), year);
           const adjResult = await createStockAdjustmentWithVoucherTx(
             tx,
             {
@@ -120,7 +128,7 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
               optional: false,
               locationId,
             },
-            infrastructurePostingIdentity("waste-dispatch", `${companyId}:${dispatchNumber}`, "consumption"),
+            wasteDispatchPostingIdentity(Number(companyId), dispatchNumber),
             locationId,
             notes || "",
             itemsForAdj
@@ -151,13 +159,13 @@ export function registerStockAdjustmentWasteRoutes(app: Express) {
               totalAmount: adjItem.totalAmount,
             });
           }
-          return created;
+          return { value: { ...created, voucherNumber: dispatchNumber }, resultReference: created.id };
         });
 
-        res.json({ ...dispatch, voucherNumber: dispatchNumber });
+        res.json(operation.replayed ? { ...operation.value, replayed: true } : operation.value);
       } catch (error: unknown) {
         logger.error("[Waste Dispatch POST] Error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(financialOperationErrorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );

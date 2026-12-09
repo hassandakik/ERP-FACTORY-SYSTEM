@@ -112,6 +112,8 @@ async function insertRestoredConfirmation(tx: DbTransaction, original: PressingC
       requestId: "supervisor-restore-" + randomUUID(),
       deviceCapturedAt: original.deviceCapturedAt,
       confirmedAt: original.confirmedAt,
+      confirmedAtSource: original.confirmedAtSource,
+      receivedAt: original.receivedAt ?? original.confirmedAt,
       productionDate: original.productionDate,
       timezoneName: original.timezoneName,
     })

@@ -8,7 +8,12 @@ import {
 } from "@shared/schema";
 import { factoryLocalDate } from "../../services/factory/pressingShiftTime";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
-import { ConfirmationError, safeDeviceTimestamp, type ConfirmInput } from "./factoryPressingConfirmationRoutesReceipt";
+import {
+  ConfirmationError,
+  pressingScanTime,
+  safeDeviceTimestamp,
+  type ConfirmInput,
+} from "./factoryPressingConfirmationRoutesReceipt";
 import type { DbTransaction } from "../../db";
 import type { lockPressingConfirmationTx } from "./lockPressingConfirmationTx";
 
@@ -33,8 +38,10 @@ export async function recordPressingConfirmationTx(
   const now = new Date();
   const shiftId = null;
   const timezoneName = PRESSING_TIME_ZONE;
-  const productionDate = factoryLocalDate(now, timezoneName);
   const deviceCapturedAt = safeDeviceTimestamp(parsed.deviceCapturedAt);
+  // A queued scan is dated when it was captured (within bounds), not on receipt.
+  const scanTime = pressingScanTime(deviceCapturedAt, now);
+  const productionDate = factoryLocalDate(scanTime.confirmedAt, timezoneName);
   let session: typeof factoryPressingSessions.$inferSelect | undefined;
   [session] = await tx
     .select()
@@ -95,7 +102,9 @@ export async function recordPressingConfirmationTx(
       weightKg: bale.weightKg,
       requestId: parsed.requestId,
       deviceCapturedAt,
-      confirmedAt: now,
+      confirmedAt: scanTime.confirmedAt,
+      confirmedAtSource: scanTime.source,
+      receivedAt: now,
       productionDate,
       timezoneName,
     })

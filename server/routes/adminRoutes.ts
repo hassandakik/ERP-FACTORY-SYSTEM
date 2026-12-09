@@ -15,6 +15,7 @@ import { registerSecurityPermissionRoutes } from "./admin/securityPermissionRout
 import { registerGlobalForceRefreshRoutes } from "./admin/globalForceRefreshRoutes";
 import { registerSchemaDiagnosticRoutes } from "./admin/schemaDiagnosticRoutes";
 import { registerConvergenceReconciliationRoutes } from "./admin/convergenceReconciliationRoutes";
+import { registerIdempotencyClaimRoutes } from "./admin/idempotencyClaimRoutes";
 import { requirePrivilegedOperation } from "../services/security/privilegedOperationEnforcementAdapter";
 import {
   inventoryRebuildInputSchema,
@@ -59,4 +60,5 @@ export function registerAdminRoutes(app: Express) {
   registerGlobalForceRefreshRoutes(app);
   registerSchemaDiagnosticRoutes(app);
   registerConvergenceReconciliationRoutes(app);
+  registerIdempotencyClaimRoutes(app);
 }

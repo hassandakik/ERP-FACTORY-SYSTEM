@@ -19,6 +19,7 @@ export const createTransferInput = {
     transferDate: z.string().optional(),
     notes: z.string().nullable().optional(),
     items: z.array(z.strictObject(transferLine)).optional(),
+    clientRequestId: z.string().max(180).optional(),
   }),
 } satisfies RequestSchemas;
 
