@@ -30,10 +30,12 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
       const start = startDate ? new Date(startDate as string) : new Date(new Date().getFullYear(), 0, 1);
       const end = endDate ? new Date(endDate as string) : new Date(new Date().getFullYear(), 11, 31);
 
+      // One aggregate row: the movement before the period, summed exactly in SQL
+      // (numeric NaN counted as zero, as toMoney reads it).
       const openingEntries = await db
         .select({
-          debit: sql<string>`COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount")`,
-          credit: sql<string>`COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount")`,
+          debit: sql<string>`COALESCE(SUM(NULLIF(COALESCE("voucher_entries"."base_debit_amount", "voucher_entries"."debit_amount"), 'NaN')), 0)::text`,
+          credit: sql<string>`COALESCE(SUM(NULLIF(COALESCE("voucher_entries"."base_credit_amount", "voucher_entries"."credit_amount"), 'NaN')), 0)::text`,
         })
         .from(voucherEntries)
         .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))

@@ -1,6 +1,6 @@
 import type { Express } from "express";
 
-import { and, eq, gte, inArray, isNull, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { requireAuth } from "../auth";
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -53,8 +53,13 @@ export function registerReportsLedgerRoutes(app: Express) {
         "December",
       ];
 
+      // One aggregate row: the movement before the period, summed exactly in SQL
+      // (numeric NaN counted as zero, as toMoney reads it).
       const openingEntries = await db
-        .select({ debit: voucherEntries.debitAmount, credit: voucherEntries.creditAmount })
+        .select({
+          debit: sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.debitAmount}, 'NaN')), 0)::text`,
+          credit: sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.creditAmount}, 'NaN')), 0)::text`,
+        })
         .from(voucherEntries)
         .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
         .where(
@@ -111,52 +116,21 @@ export function registerReportsLedgerRoutes(app: Express) {
         runningBalance = runningBalance.plus(toMoney(entry.credit)).minus(toMoney(entry.debit));
         return runningBalance.toNumber();
       });
-      const vouchersWithDetails = await Promise.all(
-        voucherEntriesData.map(async (entry, index) => {
-          let particulars: string;
-          if (entry.supplierId) {
-            const supplier = await db
-              .select({ legalName: suppliers.legalName })
-              .from(suppliers)
-              .where(eq(suppliers.id, entry.supplierId))
-              .execute()
-              .then((rows) => rows[0]);
-            particulars = supplier?.legalName || "Unknown Supplier";
-          } else if (entry.locationId) {
-            const location = await db
-              .select({ name: locations.name })
-              .from(locations)
-              .where(eq(locations.id, entry.locationId))
-              .execute()
-              .then((rows) => rows[0]);
-            particulars = location?.name || "Unknown Location";
-          } else if (entry.narration) {
-            particulars = entry.narration.substring(0, 50);
-          } else {
-            const contraEntries = await db
-              .select({ accountName: ledgerAccounts.name })
-              .from(voucherEntries)
-              .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
-              .where(and(eq(voucherEntries.voucherId, entry.voucherId), ne(voucherEntries.ledgerAccountId, accountId)))
-              .execute();
-            particulars = contraEntries[0]?.accountName || "Multiple Accounts";
-          }
-          return {
-            id: entry.entryId,
-            voucherId: entry.voucherId,
-            date: entry.date,
-            particulars,
-            voucherType: entry.voucherType,
-            voucherNumber: entry.voucherNumber,
-            voucherDescription: entry.voucherDescription,
-            createdAt: entry.createdAt,
-            companyId: entry.companyId,
-            runningBalance: balances[index],
-            debit: toMoney(entry.debit).toNumber(),
-            credit: toMoney(entry.credit).toNumber(),
-          };
-        })
-      );
+      const particularsFor = await loadLedgerLineParticulars(voucherEntriesData, accountId);
+      const vouchersWithDetails = voucherEntriesData.map((entry, index) => ({
+        id: entry.entryId,
+        voucherId: entry.voucherId,
+        date: entry.date,
+        particulars: particularsFor(entry),
+        voucherType: entry.voucherType,
+        voucherNumber: entry.voucherNumber,
+        voucherDescription: entry.voucherDescription,
+        createdAt: entry.createdAt,
+        companyId: entry.companyId,
+        runningBalance: balances[index],
+        debit: toMoney(entry.debit).toNumber(),
+        credit: toMoney(entry.credit).toNumber(),
+      }));
 
       const totalDebit = sumMoney(voucherEntriesData.map((entry) => entry.debit));
       const totalCredit = sumMoney(voucherEntriesData.map((entry) => entry.credit));
@@ -177,4 +151,65 @@ export function registerReportsLedgerRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+interface LedgerLineSource {
+  voucherId: number;
+  supplierId: number | null;
+  locationId: number | null;
+  narration: string | null;
+}
+
+/**
+ * The "particulars" text of each statement line: the supplier, else the
+ * voucher's location, else the narration, else the first other account on the
+ * voucher. Looks every supplier, location and contra voucher up in one query
+ * each instead of one query per line.
+ */
+async function loadLedgerLineParticulars(lines: LedgerLineSource[], accountId: number) {
+  const supplierIds = new Set<number>();
+  const locationIds = new Set<number>();
+  const contraVoucherIds = new Set<number>();
+  for (const line of lines) {
+    if (line.supplierId) supplierIds.add(line.supplierId);
+    else if (line.locationId) locationIds.add(line.locationId);
+    else if (!line.narration) contraVoucherIds.add(line.voucherId);
+  }
+  const supplierNames = new Map<number, string | null>();
+  const locationNames = new Map<number, string>();
+  const contraNames = new Map<number, string>();
+  if (supplierIds.size) {
+    const rows = await db
+      .select({ id: suppliers.id, legalName: suppliers.legalName })
+      .from(suppliers)
+      .where(inArray(suppliers.id, [...supplierIds]))
+      .execute();
+    for (const row of rows) supplierNames.set(row.id, row.legalName);
+  }
+  if (locationIds.size) {
+    const rows = await db
+      .select({ id: locations.id, name: locations.name })
+      .from(locations)
+      .where(inArray(locations.id, [...locationIds]))
+      .execute();
+    for (const row of rows) locationNames.set(row.id, row.name);
+  }
+  if (contraVoucherIds.size) {
+    const rows = await db
+      .select({ voucherId: voucherEntries.voucherId, accountName: ledgerAccounts.name })
+      .from(voucherEntries)
+      .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
+      .where(
+        and(inArray(voucherEntries.voucherId, [...contraVoucherIds]), ne(voucherEntries.ledgerAccountId, accountId))
+      )
+      .orderBy(asc(voucherEntries.voucherId), asc(voucherEntries.id))
+      .execute();
+    for (const row of rows) if (!contraNames.has(row.voucherId)) contraNames.set(row.voucherId, row.accountName);
+  }
+  return (line: LedgerLineSource): string => {
+    if (line.supplierId) return supplierNames.get(line.supplierId) || "Unknown Supplier";
+    if (line.locationId) return locationNames.get(line.locationId) || "Unknown Location";
+    if (line.narration) return line.narration.substring(0, 50);
+    return contraNames.get(line.voucherId) || "Multiple Accounts";
+  };
 }
