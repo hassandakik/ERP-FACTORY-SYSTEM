@@ -35,7 +35,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
 
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showReturnDialog, setShowReturnDialog] = useState(false);
-  const [approveNotes, setApproveNotes] = useState("");
   const [showFinalizePreview, setShowFinalizePreview] = useState(false);
   const [finalizePreview, setFinalizePreview] = useState<FinalizePreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -175,7 +174,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const { verifyMutation, returnToLoadingMutation, assignContainerMutation } =
     useFactoryPendingInvoiceVerifyReviewMutations({ modeApiRequest, navigate, orderId, toast });
   return {
-    approveNotes,
     assignContainerMutation,
     bookingInfo,
     chargeAccountOpen,
@@ -205,7 +203,6 @@ export function useFactoryPendingInvoiceVerifyFormState() {
     returnToLoadingMutation,
     selectedProforma,
     selectedProformaId,
-    setApproveNotes,
     setBookingInfo,
     setChargeAccountOpen,
     setChargeAmount,

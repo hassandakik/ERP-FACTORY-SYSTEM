@@ -5,7 +5,6 @@ import { useFactoryPendingInvoiceVerifyExports } from "./useFactoryPendingInvoic
 export function useFactoryPendingInvoiceVerifyModel() {
   const {
     addChargeMutation,
-    approveNotes,
     assignContainerMutation,
     bookingInfo,
     chargeAccountOpen,
@@ -35,7 +34,6 @@ export function useFactoryPendingInvoiceVerifyModel() {
     returnToLoadingMutation,
     selectedProforma,
     selectedProformaId,
-    setApproveNotes,
     setBookingInfo,
     setChargeAccountOpen,
     setChargeAmount,
@@ -165,8 +163,6 @@ export function useFactoryPendingInvoiceVerifyModel() {
     setShowApproveDialog,
     showReturnDialog,
     setShowReturnDialog,
-    approveNotes,
-    setApproveNotes,
     showFinalizePreview,
     setShowFinalizePreview,
     finalizePreview,
