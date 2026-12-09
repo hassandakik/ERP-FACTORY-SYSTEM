@@ -113,7 +113,15 @@ describe("local ERP supplier vouchers", () => {
       const posted = await agent.post(url).send({ ...localBody, entries: localBody.entries.slice(0,2), localSupplierVoucher: undefined, clientRequestId: "mixed-create-"+ctx.tag });
       expect(posted.status).toBe(200);
       const id = posted.body.voucher.id;
-      const edited = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send(localBody);
+      // A stale browser sends no localSupplierVoucher field, as in the live failure.
+      const legacyBody = { ...localBody, localSupplierVoucher: undefined };
+      const preview = await agent.post("/api/intercompany-container-trading/payments/voucher-preview").send({
+        voucherType: "Payment", paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        entries: localBody.entries.map(({accountType,accountId}) => ({accountType,accountId})),
+      });
+      expect(preview.status, preview.text).toBe(200);
+      expect(preview.body).toEqual({ matched: false });
+      const edited = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send(legacyBody);
       expect(edited.status).toBe(200);
       expect(edited.body.voucher.id).toBe(id);
       expect(Number(edited.body.voucher.totalAmount)).toBe(15010);
@@ -121,12 +129,18 @@ describe("local ERP supplier vouchers", () => {
       expect(Number(totals.debit)).toBe(15010);
       expect(Number(totals.credit)).toBe(15010);
       expect(Number(totals.supplier)).toBe(15000);
-      const receipt = await agent.post(url).send({ ...localBody, voucherType: "Receipt", clientRequestId: "mixed-receipt-"+ctx.tag });
+      const receipt = await agent.post(url).send({ ...legacyBody, voucherType: "Receipt", clientRequestId: "mixed-receipt-"+ctx.tag });
       expect(receipt.status).toBe(200);
       const blocked = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send({
-        ...localBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "1.00" }],
+        ...legacyBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "1.00" }],
       });
       expect(blocked.status).toBe(422);
+      const foreign = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send({
+        ...legacyBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.sourceSalesAccountId, amount: "1.00" }],
+      });
+      expect(foreign.status).toBe(403);
+      const explicitPair = await agent.post(url).send({ ...legacyBody, intercompanyMirror: mirror(ctx), clientRequestId: "mixed-pair-"+ctx.tag });
+      expect(explicitPair.body.code).toBe("IC_VOUCHER_MIXED_ENTRIES");
       expect(await sourceCount()).toBe(before);
     }));
 
