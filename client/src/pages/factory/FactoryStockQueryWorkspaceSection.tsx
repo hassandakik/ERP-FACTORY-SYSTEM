@@ -1,7 +1,6 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { CalendarDays, ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import {
-  cell,
   fmt,
   money,
   useFactoryStockQueryWorkspaceState,
@@ -9,6 +8,7 @@ import {
   type Product,
 } from "./useFactoryStockQueryWorkspaceState";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
+import { DataTable } from "@/components/ui/data-table";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 export { FactoryStockQuerySalesTrendChart } from "./FactoryStockQuerySalesTrendChart";
@@ -113,56 +113,52 @@ export function FactoryStockQueryWorkspaceSection({
           </div>
         </details>
       </div>
-      <div className="max-h-[440px] overflow-auto" data-horizontal-scroll="true">
-        <table className="w-full min-w-[560px] text-left">
-          <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className={cell}>Item / Product</th>
-              {visible.category && <th className={cell}>Category</th>}
-              {visible.bales && <th className={cell + " text-right"}>Bales</th>}
-              {visible.kg && <th className={cell + " text-right"}>In hand (kg)</th>}
-              {visible.soldBales && <th className={cell + " text-right"}>Sold</th>}
-              {visible.salesValue && <th className={cell + " text-right"}>Sales value</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {displayedProducts.map((p) => (
-              <tr
-                key={p.id}
-                onClick={() => setSelectedId(p.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") setSelectedId(p.id);
-                }}
-                tabIndex={0}
-                aria-selected={selectedId === p.id}
-                data-testid={`row-stock-item-${p.id}`}
-                className={`cursor-pointer border-t transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selectedId === p.id ? "bg-primary/10" : ""}`}
-              >
-                <td className={cell}>
-                  <span className="block font-medium">{mhd.nameFor(p.code, p.name)}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{p.code}</span>
-                </td>
-                {visible.category && (
-                  <td className={cell}>
-                    <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>
-                  </td>
-                )}
-                {visible.bales && <td className={cell + " text-right tabular-nums"}>{fmt(p.bales)}</td>}
-                {visible.kg && <td className={cell + " text-right font-semibold tabular-nums"}>{fmt(p.kg)}</td>}
-                {visible.soldBales && <td className={cell + " text-right tabular-nums"}>{fmt(p.soldBales)}</td>}
-                {visible.salesValue && <td className={cell + " text-right tabular-nums"}>{money(p.salesValue)}</td>}
-              </tr>
-            ))}
-            {!products.length && (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-sm text-muted-foreground">
-                  No items match these filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        maxHeight="440px"
+        minimumWidth="560px"
+        wrapperClassName="rounded-none border-x-0 border-b-0"
+        columns={[
+          {
+            id: "item",
+            header: "Item / Product",
+            cell: (p) => (
+              <>
+                <span className="block font-medium">{mhd.nameFor(p.code, p.name)}</span>
+                <span className="font-mono text-xs text-muted-foreground">{p.code}</span>
+              </>
+            ),
+          },
+          visible.category && {
+            id: "category",
+            header: "Category",
+            cell: (p) => <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>,
+          },
+          visible.bales && { id: "bales", header: "Bales", numeric: true, cell: (p) => fmt(p.bales) },
+          visible.kg && {
+            id: "kg",
+            header: "In hand (kg)",
+            numeric: true,
+            className: "font-semibold",
+            cell: (p) => fmt(p.kg),
+          },
+          visible.soldBales && { id: "sold", header: "Sold", numeric: true, cell: (p) => fmt(p.soldBales) },
+          visible.salesValue && {
+            id: "salesValue",
+            header: "Sales value",
+            numeric: true,
+            cell: (p) => money(p.salesValue),
+          },
+        ]}
+        rows={displayedProducts}
+        rowKey={(p) => p.id}
+        onRowClick={(p) => setSelectedId(p.id)}
+        isRowSelected={(p) => selectedId === p.id}
+        rowProps={(p) => ({
+          "data-testid": `row-stock-item-${p.id}`,
+          className: selectedId === p.id ? "bg-primary/10" : undefined,
+        })}
+        emptyMessage="No items match these filters."
+      />
     </section>
   );
 }
@@ -176,39 +172,22 @@ export function FactoryStockQuerySalesTable({
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <CalendarDays className="h-4 w-4" /> Sales details for this item
       </h3>
-      <div className="max-h-72 overflow-auto rounded-xl border">
-        <table className="w-full min-w-[680px] text-sm">
-          <thead className="sticky top-0 bg-muted">
-            <tr>
-              <th className={cell + " text-left"}>Date</th>
-              <th className={cell + " text-left"}>Customer</th>
-              <th className={cell + " text-left"}>Invoice</th>
-              <th className={cell + " text-right"}>Qty</th>
-              <th className={cell + " text-right"}>Price / bale</th>
-              <th className={cell + " text-right"}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itemSales.map((s) => (
-              <tr className="border-t" key={s.orderId}>
-                <td className={cell}>{dateDisplay(s.date)}</td>
-                <td className={cell}>{s.customerName}</td>
-                <td className={cell + " font-mono"}>{s.invoiceNumber}</td>
-                <td className={cell + " text-right"}>{fmt(s.qty)}</td>
-                <td className={cell + " text-right"}>{money(s.pricePerBale)}</td>
-                <td className={cell + " text-right font-semibold"}>{money(s.total)}</td>
-              </tr>
-            ))}
-            {!itemSales.length && (
-              <tr>
-                <td colSpan={6} className="p-5 text-center text-muted-foreground">
-                  No finalized sales
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        maxHeight="18rem"
+        minimumWidth="680px"
+        wrapperClassName="rounded-xl"
+        columns={[
+          { id: "date", header: "Date", cell: (s) => dateDisplay(s.date) },
+          { id: "customer", header: "Customer", cell: (s) => s.customerName },
+          { id: "invoice", header: "Invoice", className: "font-mono", cell: (s) => s.invoiceNumber },
+          { id: "qty", header: "Qty", numeric: true, cell: (s) => fmt(s.qty) },
+          { id: "price", header: "Price / bale", numeric: true, cell: (s) => money(s.pricePerBale) },
+          { id: "total", header: "Total", numeric: true, className: "font-semibold", cell: (s) => money(s.total) },
+        ]}
+        rows={itemSales}
+        rowKey={(s) => s.orderId}
+        emptyMessage="No finalized sales"
+      />
     </div>
   );
 }

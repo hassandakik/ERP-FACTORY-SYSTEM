@@ -31,6 +31,7 @@ const columns: DataTableColumn<Item>[] = [
   {
     id: "actions",
     header: "",
+    label: "Actions",
     phone: "actions",
     cell: (row) => <button type="button">Open {row.name}</button>,
   },
@@ -64,6 +65,8 @@ describe("DataTable on desktop", () => {
     expect(screen.getByTestId("price-1")).not.toHaveClass("text-right");
     expect(screen.getByRole("columnheader", { name: /Qty/ })).toHaveClass("text-end");
     expect(screen.getByRole("columnheader", { name: /Item/ })).toHaveClass("text-start");
+    // An empty visual header still names the column for screen readers.
+    expect(screen.getByRole("columnheader", { name: "Actions" })).toBeInTheDocument();
     // Column footers render a totals row.
     expect(screen.getByText("55").closest("tfoot")).not.toBeNull();
   });

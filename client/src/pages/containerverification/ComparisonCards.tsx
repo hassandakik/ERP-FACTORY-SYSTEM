@@ -15,7 +15,8 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, DollarSign } from "lucide-
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { cn } from "@/lib/utils";
 
 import type { AliasConflict, ComparisonItem } from "./types";
 
@@ -36,28 +37,52 @@ function sum(items: ComparisonItem[], pick: (item: ComparisonItem) => number) {
   return items.reduce((total, item) => total + pick(item), 0);
 }
 
-function ItemCell({ item }: { item: ComparisonItem }) {
-  return (
-    <TableCell>
+const itemColumn = (count: number): Column => ({
+  id: "item",
+  header: "Item",
+  cell: (item) => (
+    <>
       <div className="text-xs font-medium">{item.itemName}</div>
       <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
-    </TableCell>
-  );
+    </>
+  ),
+  footer: `Total (${count} items)`,
+  footerClassName: "text-xs font-bold",
+});
+
+type Column = DataTableColumn<ComparisonItem>;
+
+function figure(
+  id: string,
+  header: string,
+  cell: (item: ComparisonItem) => ReactNode,
+  footer: ReactNode,
+  tone?: (item: ComparisonItem) => string | undefined,
+  footerTone?: string
+): Column {
+  return {
+    id,
+    header,
+    align: "end",
+    className: (item) => cn("font-mono text-xs", tone?.(item)),
+    cell,
+    footer,
+    footerClassName: cn("font-mono text-xs font-bold", footerTone),
+  };
 }
 
 function BreakdownCard({
   icon,
   title,
-  count,
-  headings,
-  children,
+  items,
+  columns,
 }: {
   icon: ReactNode;
   title: string;
-  count: number;
-  headings: ReactNode;
-  children: ReactNode;
+  items: ComparisonItem[];
+  columns: Column[];
 }) {
+  const count = items.length;
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
@@ -73,14 +98,7 @@ function BreakdownCard({
         {count === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">None</p>
         ) : (
-          <div className="max-h-[400px] overflow-y-auto">
-            <Table>
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>{headings}</TableRow>
-              </TableHeader>
-              <TableBody>{children}</TableBody>
-            </Table>
-          </div>
+          <DataTable maxHeight="400px" columns={columns} rows={items} rowKey={(item) => item.barcode} />
         )}
       </CardContent>
     </Card>
@@ -124,35 +142,33 @@ function OverloadedCard({ items }: { items: ComparisonItem[] }) {
     <BreakdownCard
       icon={<ArrowUpRight className="h-4 w-4 text-red-500" />}
       title="Overloaded"
-      count={items.length}
-      headings={
-        <>
-          <TableHead>Item</TableHead>
-          <TableHead className="text-right">Expected</TableHead>
-          <TableHead className="text-right">Loaded</TableHead>
-          <TableHead className="text-right">Excess</TableHead>
-        </>
-      }
-    >
-      {items.map((c) => (
-        <TableRow key={c.barcode}>
-          <ItemCell item={c} />
-          <TableCell className="text-right font-mono text-xs">{c.expectedQty}</TableCell>
-          <TableCell className={`text-right font-mono text-xs ${OVER}`}>{c.loadedQty}</TableCell>
-          <TableCell className={`text-right font-mono text-xs ${OVER}`}>+{c.loadedQty - c.expectedQty}</TableCell>
-        </TableRow>
-      ))}
-      <TableRow className="bg-muted/50 font-bold">
-        <TableCell className="text-xs font-bold">Total ({items.length} items)</TableCell>
-        <TableCell className="text-right font-mono text-xs font-bold">{sum(items, (c) => c.expectedQty)}</TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${OVER}`}>
-          {sum(items, (c) => c.loadedQty)}
-        </TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${OVER}`}>
-          +{sum(items, (c) => c.loadedQty - c.expectedQty)}
-        </TableCell>
-      </TableRow>
-    </BreakdownCard>
+      items={items}
+      columns={[
+        itemColumn(items.length),
+        figure(
+          "expected",
+          "Expected",
+          (c) => c.expectedQty,
+          sum(items, (c) => c.expectedQty)
+        ),
+        figure(
+          "loaded",
+          "Loaded",
+          (c) => c.loadedQty,
+          sum(items, (c) => c.loadedQty),
+          () => OVER,
+          OVER
+        ),
+        figure(
+          "excess",
+          "Excess",
+          (c) => `+${c.loadedQty - c.expectedQty}`,
+          `+${sum(items, (c) => c.loadedQty - c.expectedQty)}`,
+          () => OVER,
+          OVER
+        ),
+      ]}
+    />
   );
 }
 
@@ -161,35 +177,33 @@ function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
     <BreakdownCard
       icon={<ArrowDownRight className="h-4 w-4 text-amber-500" />}
       title="Less Loaded / Missing"
-      count={items.length}
-      headings={
-        <>
-          <TableHead>Item</TableHead>
-          <TableHead className="text-right">Expected</TableHead>
-          <TableHead className="text-right">Loaded</TableHead>
-          <TableHead className="text-right">Short</TableHead>
-        </>
-      }
-    >
-      {items.map((c) => (
-        <TableRow key={c.barcode}>
-          <ItemCell item={c} />
-          <TableCell className="text-right font-mono text-xs">{c.expectedQty}</TableCell>
-          <TableCell className={`text-right font-mono text-xs ${UNDER}`}>{c.loadedQty}</TableCell>
-          <TableCell className={`text-right font-mono text-xs ${UNDER}`}>-{c.expectedQty - c.loadedQty}</TableCell>
-        </TableRow>
-      ))}
-      <TableRow className="bg-muted/50 font-bold">
-        <TableCell className="text-xs font-bold">Total ({items.length} items)</TableCell>
-        <TableCell className="text-right font-mono text-xs font-bold">{sum(items, (c) => c.expectedQty)}</TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${UNDER}`}>
-          {sum(items, (c) => c.loadedQty)}
-        </TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${UNDER}`}>
-          -{sum(items, (c) => c.expectedQty - c.loadedQty)}
-        </TableCell>
-      </TableRow>
-    </BreakdownCard>
+      items={items}
+      columns={[
+        itemColumn(items.length),
+        figure(
+          "expected",
+          "Expected",
+          (c) => c.expectedQty,
+          sum(items, (c) => c.expectedQty)
+        ),
+        figure(
+          "loaded",
+          "Loaded",
+          (c) => c.loadedQty,
+          sum(items, (c) => c.loadedQty),
+          () => UNDER,
+          UNDER
+        ),
+        figure(
+          "short",
+          "Short",
+          (c) => `-${c.expectedQty - c.loadedQty}`,
+          `-${sum(items, (c) => c.expectedQty - c.loadedQty)}`,
+          () => UNDER,
+          UNDER
+        ),
+      ]}
+    />
   );
 }
 
@@ -198,37 +212,31 @@ function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
     <BreakdownCard
       icon={<AlertTriangle className="h-4 w-4 text-orange-500" />}
       title="Not Requested"
-      count={items.length}
-      headings={
-        <>
-          <TableHead>Item</TableHead>
-          <TableHead className="text-right">Loaded Qty</TableHead>
-          <TableHead className="text-right">Total Weight</TableHead>
-          <TableHead className="text-right">Total Value</TableHead>
-        </>
-      }
-    >
-      {items.map((c) => (
-        <TableRow key={c.barcode}>
-          <ItemCell item={c} />
-          <TableCell className={`text-right font-mono text-xs ${EXTRA}`}>{c.loadedQty}</TableCell>
-          <TableCell className="text-right font-mono text-xs">{c.loadedWeightTotal.toFixed(3)}</TableCell>
-          <TableCell className="text-right font-mono text-xs">{c.loadedTotalValue.toFixed(2)}</TableCell>
-        </TableRow>
-      ))}
-      <TableRow className="bg-muted/50 font-bold">
-        <TableCell className="text-xs font-bold">Total ({items.length} items)</TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${EXTRA}`}>
-          {sum(items, (c) => c.loadedQty)}
-        </TableCell>
-        <TableCell className="text-right font-mono text-xs font-bold">
-          {sum(items, (c) => c.loadedWeightTotal).toFixed(3)}
-        </TableCell>
-        <TableCell className="text-right font-mono text-xs font-bold">
-          {sum(items, (c) => c.loadedTotalValue).toFixed(2)}
-        </TableCell>
-      </TableRow>
-    </BreakdownCard>
+      items={items}
+      columns={[
+        itemColumn(items.length),
+        figure(
+          "loaded",
+          "Loaded Qty",
+          (c) => c.loadedQty,
+          sum(items, (c) => c.loadedQty),
+          () => EXTRA,
+          EXTRA
+        ),
+        figure(
+          "weight",
+          "Total Weight",
+          (c) => c.loadedWeightTotal.toFixed(3),
+          sum(items, (c) => c.loadedWeightTotal).toFixed(3)
+        ),
+        figure(
+          "value",
+          "Total Value",
+          (c) => c.loadedTotalValue.toFixed(2),
+          sum(items, (c) => c.loadedTotalValue).toFixed(2)
+        ),
+      ]}
+    />
   );
 }
 
@@ -239,40 +247,28 @@ function PriceDiffCard({ items }: { items: ComparisonItem[] }) {
     <BreakdownCard
       icon={<DollarSign className="h-4 w-4 text-blue-500" />}
       title="Price Differences"
-      count={items.length}
-      headings={
-        <>
-          <TableHead>Item</TableHead>
-          <TableHead className="text-right">Proforma</TableHead>
-          <TableHead className="text-right">Loaded</TableHead>
-          <TableHead className="text-right">Diff/Bale</TableHead>
-          <TableHead className="text-right">Total Diff</TableHead>
-        </>
-      }
-    >
-      {items.map((c) => (
-        <TableRow key={c.barcode}>
-          <ItemCell item={c} />
-          <TableCell className="text-right font-mono text-xs">{c.expectedPricePerBale.toFixed(2)}</TableCell>
-          <TableCell className="text-right font-mono text-xs">{c.loadedPricePerBale.toFixed(2)}</TableCell>
-          <TableCell className={`text-right font-mono text-xs ${signedTone(c.priceDiffPerBale)}`}>
-            {signed(c.priceDiffPerBale, 2)}
-          </TableCell>
-          <TableCell className={`text-right font-mono text-xs ${signedTone(c.totalPriceDiff)}`}>
-            {signed(c.totalPriceDiff, 2)}
-          </TableCell>
-        </TableRow>
-      ))}
-      <TableRow className="bg-muted/50 font-bold">
-        <TableCell className="text-xs font-bold">Total ({items.length} items)</TableCell>
-        <TableCell></TableCell>
-        <TableCell></TableCell>
-        <TableCell></TableCell>
-        <TableCell className={`text-right font-mono text-xs font-bold ${signedTone(totalDiff)}`}>
-          {signed(totalDiff, 2)}
-        </TableCell>
-      </TableRow>
-    </BreakdownCard>
+      items={items}
+      columns={[
+        itemColumn(items.length),
+        figure("proforma", "Proforma", (c) => c.expectedPricePerBale.toFixed(2), null),
+        figure("loaded", "Loaded", (c) => c.loadedPricePerBale.toFixed(2), null),
+        figure(
+          "diffPerBale",
+          "Diff/Bale",
+          (c) => signed(c.priceDiffPerBale, 2),
+          null,
+          (c) => signedTone(c.priceDiffPerBale)
+        ),
+        figure(
+          "totalDiff",
+          "Total Diff",
+          (c) => signed(c.totalPriceDiff, 2),
+          signed(totalDiff, 2),
+          (c) => signedTone(c.totalPriceDiff),
+          signedTone(totalDiff)
+        ),
+      ]}
+    />
   );
 }
 

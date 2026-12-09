@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DataTable } from "@/components/ui/data-table";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -364,27 +365,18 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
   return (
     <details className="rounded-md border p-3">
       <summary className="cursor-pointer font-medium">Inventory by location and ledger account</summary>
-      <div className="overflow-x-auto mt-2">
-        <table className="w-full text-xs text-left">
-          <thead>
-            <tr>
-              <th>Location</th>
-              <th>Ordinary stock</th>
-              <th>Sack stock</th>
-              <th>Total USD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {control.locations.map((l) => (
-              <tr key={l.locationId}>
-                <td>{l.name}</td>
-                <td>{l.ordinary}</td>
-                <td>{l.tracked}</td>
-                <td>{l.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-2">
+        <DataTable
+          className="text-xs"
+          columns={[
+            { id: "name", header: "Location", value: (l) => l.name },
+            { id: "ordinary", header: "Ordinary stock", value: (l) => l.ordinary },
+            { id: "tracked", header: "Sack stock", value: (l) => l.tracked },
+            { id: "value", header: "Total USD", value: (l) => l.value },
+          ]}
+          rows={control.locations}
+          rowKey={(l) => l.locationId}
+        />
       </div>
       <p className="my-2 text-xs">
         For a ledger account shared by several locations, the difference is calculated once across all of them.

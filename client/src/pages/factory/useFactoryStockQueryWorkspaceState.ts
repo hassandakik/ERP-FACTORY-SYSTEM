@@ -84,8 +84,6 @@ export function exportCsv(rows: (string | number)[][]) {
   );
 }
 
-export const cell = "whitespace-nowrap px-3 py-2.5 text-sm";
-
 export const label = "block mb-1.5 text-xs font-semibold text-muted-foreground";
 
 export function useFactoryStockQueryWorkspaceState() {

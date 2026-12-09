@@ -53,6 +53,13 @@ export interface DataTableColumn<Row> {
   footer?: React.ReactNode;
   footerClassName?: string;
   phone?: DataTablePhoneRole;
+  /**
+   * Desktop row span: a value above 1 spans that many rows, 0 omits the cell (a row covered by an
+   * earlier span). Phone cards always show the value.
+   */
+  rowSpan?: (row: Row, index: number) => number;
+  /** Renders the body cell as `<th scope="row">` (the row's name in a matrix). */
+  rowHeader?: boolean;
 }
 
 /** Columns may be written inline with conditions: `mode === "low" && { ... }`. */

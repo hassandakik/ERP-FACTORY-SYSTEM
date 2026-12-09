@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DataTable } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { getJson, money, type Brand, type Location, type RetailCatalogFacets } from "./retailInventoryTypes";
 import {
@@ -201,7 +202,7 @@ function VariantReportRows({
   salesRows: SalesRow[];
 }) {
   return (
-    <CardContent className="overflow-x-auto">
+    <CardContent>
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading report…</p>
       ) : !stockRows.length && !salesRows.length ? (
@@ -209,38 +210,24 @@ function VariantReportRows({
       ) : kind === "stock" ? (
         <StockReportTable stockRows={stockRows} />
       ) : (
-        <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="sales-report">
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2">Brand</th>
-              <th>Style</th>
-              <th>Color</th>
-              <th>Size</th>
-              <th>Barcode</th>
-              <th className="text-right">Sold</th>
-              <th className="text-right">Returned</th>
-              <th className="text-right">Net</th>
-              <th className="text-right">Net revenue</th>
-              <th className="text-right">Profit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {salesRows.map((row) => (
-              <tr key={row.variantId} className="border-b last:border-0">
-                <td className="py-1.5">{row.brand}</td>
-                <td>{row.style}</td>
-                <td>{row.color}</td>
-                <td>{row.size}</td>
-                <td className="font-mono text-xs">{row.barcode}</td>
-                <td className="text-right">{row.soldQuantity}</td>
-                <td className="text-right">{row.returnedQuantity}</td>
-                <td className="text-right font-semibold">{row.netQuantity}</td>
-                <td className="text-right">{money(row.netRevenue)}</td>
-                <td className="text-right">{money(row.profit)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          data-testid="sales-report"
+          minimumWidth="900px"
+          columns={[
+            { id: "brand", header: "Brand", value: (row) => row.brand },
+            { id: "style", header: "Style", value: (row) => row.style },
+            { id: "color", header: "Color", value: (row) => row.color },
+            { id: "size", header: "Size", value: (row) => row.size },
+            { id: "barcode", header: "Barcode", className: "font-mono text-xs", value: (row) => row.barcode },
+            { id: "sold", header: "Sold", numeric: true, value: (row) => row.soldQuantity },
+            { id: "returned", header: "Returned", numeric: true, value: (row) => row.returnedQuantity },
+            { id: "net", header: "Net", numeric: true, className: "font-semibold", value: (row) => row.netQuantity },
+            { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
+            { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
+          ]}
+          rows={salesRows}
+          rowKey={(row) => row.variantId}
+        />
       )}
     </CardContent>
   );
@@ -248,45 +235,44 @@ function VariantReportRows({
 
 function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
   return (
-    <table className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="stock-report">
-      <thead>
-        <tr className="border-b text-left text-xs text-muted-foreground">
-          <th className="py-2">Brand</th>
-          <th>Style</th>
-          <th>Color</th>
-          <th>Size</th>
-          <th>Barcode</th>
-          <th>SKU</th>
-          <th className="text-right">Quantity</th>
-          <th>Locations</th>
-          <th className="text-right">Stock value</th>
-          <th>Last sale</th>
-        </tr>
-      </thead>
-      <tbody>
-        {stockRows.map((row) => (
-          <tr key={row.variantId} className="border-b last:border-0">
-            <td className="py-1.5">{row.brand}</td>
-            <td>{row.style}</td>
-            <td>{row.color}</td>
-            <td>{row.size}</td>
-            <td className="font-mono text-xs">{row.barcode}</td>
-            <td className="text-xs">{row.sku ?? "—"}</td>
-            <td
-              className={cn(
-                "text-right font-semibold",
-                row.quantity <= 0 && "text-destructive",
-                row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
-              )}
-            >
-              {row.quantity}
-            </td>
-            <td className="text-xs text-muted-foreground">{row.locations || "—"}</td>
-            <td className="text-right">{money(row.stockValue)}</td>
-            <td className="text-xs">{row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      data-testid="stock-report"
+      minimumWidth="900px"
+      columns={[
+        { id: "brand", header: "Brand", value: (row) => row.brand },
+        { id: "style", header: "Style", value: (row) => row.style },
+        { id: "color", header: "Color", value: (row) => row.color },
+        { id: "size", header: "Size", value: (row) => row.size },
+        { id: "barcode", header: "Barcode", className: "font-mono text-xs", value: (row) => row.barcode },
+        { id: "sku", header: "SKU", className: "text-xs", value: (row) => row.sku },
+        {
+          id: "quantity",
+          header: "Quantity",
+          numeric: true,
+          className: (row) =>
+            cn(
+              "font-semibold",
+              row.quantity <= 0 && "text-destructive",
+              row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
+            ),
+          value: (row) => row.quantity,
+        },
+        {
+          id: "locations",
+          header: "Locations",
+          className: "text-xs text-muted-foreground",
+          value: (row) => row.locations,
+        },
+        { id: "value", header: "Stock value", numeric: true, cell: (row) => money(row.stockValue) },
+        {
+          id: "lastSale",
+          header: "Last sale",
+          className: "text-xs",
+          cell: (row) => (row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"),
+        },
+      ]}
+      rows={stockRows}
+      rowKey={(row) => row.variantId}
+    />
   );
 }

@@ -7,8 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { readCostCenterApi } from "@/api/costCentersApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 type CostCenterMode = "erp" | "factory" | "properties";
+type Center = BudgetSummary["centers"][number];
+type Month = BudgetSummary["months"][number];
 type BudgetSummary = {
   scope: string;
   companyIds: number[];
@@ -144,50 +147,33 @@ export function UnifiedAccountingBudgetBridge({
                   <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <caption className="text-left text-xs text-muted-foreground pb-2">
-                      Cost-center allocation, not a reconciliation of all company GL expenses
-                    </caption>
-                    <thead>
-                      <tr className="border-b text-left">
-                        <th scope="col" className="p-2">
-                          Cost center
-                        </th>
-                        <th scope="col" className="p-2 text-right">
-                          Expense USD
-                        </th>
-                        <th scope="col" className="p-2 text-right">
-                          Budget USD
-                        </th>
-                        <th scope="col" className="p-2 text-right">
-                          Variance USD
-                        </th>
-                        <th scope="col" className="p-2 text-right">
-                          Utilization
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {centers.slice(0, 12).map((center) => (
-                        <tr key={center.companyId + ":" + center.costCenterId} className="border-b">
-                          <th scope="row" className="p-2 text-left font-normal">
-                            {center.code} · {center.name}
-                          </th>
-                          <td className="p-2 text-right tabular-nums">{displayMoney(center.expense)}</td>
-                          <td className="p-2 text-right tabular-nums">{displayMoney(center.budget)}</td>
-                          <td className="p-2 text-right tabular-nums">{displayMoney(center.variance)}</td>
-                          <td className="p-2 text-right tabular-nums">
-                            {center.utilization === null ? "No budget" : center.utilization + "%"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {centers.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      No cost centers have been configured for this company.
-                    </p>
-                  )}
+                  <p className="text-left text-xs text-muted-foreground pb-2">
+                    Cost-center allocation, not a reconciliation of all company GL expenses
+                  </p>
+                  <DataTable
+                    caption="Cost-center allocation, not a reconciliation of all company GL expenses"
+                    emptyMessage="No cost centers have been configured for this company."
+                    columns={[
+                      {
+                        id: "center",
+                        header: "Cost center",
+                        rowHeader: true,
+                        className: "font-normal",
+                        cell: (center) => `${center.code} · ${center.name}`,
+                      },
+                      money<Center>("expense", "Expense USD", (center) => center.expense),
+                      money<Center>("budget", "Budget USD", (center) => center.budget),
+                      money<Center>("variance", "Variance USD", (center) => center.variance),
+                      {
+                        id: "utilization",
+                        header: "Utilization",
+                        numeric: true,
+                        cell: (center) => (center.utilization === null ? "No budget" : center.utilization + "%"),
+                      },
+                    ]}
+                    rows={centers.slice(0, 12)}
+                    rowKey={(center) => center.companyId + ":" + center.costCenterId}
+                  />
                   {centers.length > 12 && (
                     <p className="text-xs text-muted-foreground">
                       Showing 12 of {centers.length} cost centers. Open Cost Centers for the complete report.
@@ -197,40 +183,23 @@ export function UnifiedAccountingBudgetBridge({
                 {data.months.length > 0 && (
                   <div className="overflow-x-auto">
                     <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b text-left">
-                          <th scope="col" className="p-2">
-                            Month
-                          </th>
-                          <th scope="col" className="p-2 text-right">
-                            Allocated expense USD
-                          </th>
-                          <th scope="col" className="p-2 text-right">
-                            Unallocated expense USD
-                          </th>
-                          <th scope="col" className="p-2 text-right">
-                            Budget USD
-                          </th>
-                          <th scope="col" className="p-2 text-right">
-                            Variance USD
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.months.map((month) => (
-                          <tr key={month.month} className="border-b">
-                            <th scope="row" className="p-2 text-left font-normal">
-                              {month.month}
-                            </th>
-                            <td className="p-2 text-right tabular-nums">{displayMoney(month.expense)}</td>
-                            <td className="p-2 text-right tabular-nums">{displayMoney(month.unallocated)}</td>
-                            <td className="p-2 text-right tabular-nums">{displayMoney(month.budget)}</td>
-                            <td className="p-2 text-right tabular-nums">{displayMoney(month.variance)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <DataTable
+                      columns={[
+                        {
+                          id: "month",
+                          header: "Month",
+                          rowHeader: true,
+                          className: "font-normal",
+                          cell: (month) => month.month,
+                        },
+                        money<Month>("expense", "Allocated expense USD", (month) => month.expense),
+                        money<Month>("unallocated", "Unallocated expense USD", (month) => month.unallocated),
+                        money<Month>("budget", "Budget USD", (month) => month.budget),
+                        money<Month>("variance", "Variance USD", (month) => month.variance),
+                      ]}
+                      rows={data.months}
+                      rowKey={(month) => month.month}
+                    />
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
@@ -245,4 +214,12 @@ export function UnifiedAccountingBudgetBridge({
       </CardContent>
     </Card>
   );
+}
+
+function money<Row>(
+  id: string,
+  header: string,
+  read: (row: Row) => Parameters<typeof displayMoney>[0]
+): DataTableColumn<Row> {
+  return { id, header, numeric: true, cell: (row) => displayMoney(read(row)) };
 }

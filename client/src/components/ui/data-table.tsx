@@ -5,6 +5,8 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import type { TableDensity } from "@/hooks/use-table-prefs";
 import { cn } from "@/lib/utils";
 
+import { DirectoryChunks } from "@/components/DirectoryChunks";
+
 import { DataTableCards } from "./data-table-cards";
 import {
   ALIGN_CLASS,
@@ -20,18 +22,20 @@ import {
   type DataTableSort,
 } from "./data-table-model";
 import { buildRowHandlers } from "./data-table-rows";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "./table";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableRowHeader } from "./table";
 
 export type {
   DataTableAlign,
   DataTableColumn,
+  DataTableColumnInput,
   DataTablePhoneRole,
   DataTableSort,
   DataTableSortDirection,
 } from "./data-table-model";
 
 export interface DataTableProps<Row> {
-  columns: ReadonlyArray<DataTableColumnInput<Row>>;
+  // Row is inferred from `rows`; columns (and column helpers) are checked against it.
+  columns: ReadonlyArray<DataTableColumnInput<NoInfer<Row>>>;
   rows: readonly Row[];
   rowKey: (row: Row, index: number) => React.Key;
   /** Shows the loading state instead of rows. */
@@ -56,6 +60,8 @@ export interface DataTableProps<Row> {
   headerRows?: React.ReactNode;
   /** Custom footer rows on desktop; column `footer`s are the portable way to show totals. */
   footerRows?: React.ReactNode;
+  /** Renders large row sets in viewport-sized chunks on desktop (see DirectoryChunks). */
+  chunked?: boolean;
   /** `"cards"` (default) restacks rows as cards on phones; `"scroll"` keeps a sideways-scrolling table. */
   mobileLayout?: "cards" | "scroll";
   "data-testid"?: string;
@@ -112,6 +118,8 @@ function HeaderCell<Row>({
           <span>{column.header}</span>
           <SortIcon direction={direction} />
         </button>
+      ) : column.header === "" && column.label ? (
+        <span className="sr-only">{column.label}</span>
       ) : (
         column.header
       )}
@@ -198,7 +206,50 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     );
   }
 
-  const hasColumnFooter = columns.some((column) => column.footer !== undefined);
+  const renderRow = (row: Row, index: number) => {
+    const { className: rowClass, ...rowAttributes } = handlers.rowAttributes(row, index);
+    const detail = renderRowDetail?.(row, index);
+    return (
+      <React.Fragment key={rowKey(row, index)}>
+        <TableRow
+          {...rowAttributes}
+          className={cn(
+            handlers.clickable &&
+              "cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            rowClass
+          )}
+        >
+          {columns.map((column) => {
+            const span = column.rowSpan?.(row, index);
+            if (span === 0) return null;
+            const extra = column.cellProps?.(row, index);
+            const Cell = column.rowHeader ? TableRowHeader : TableCell;
+            return (
+              <Cell
+                key={column.id}
+                rowSpan={span && span > 1 ? span : undefined}
+                {...extra}
+                className={cn(
+                  ALIGN_CLASS[columnAlign(column)],
+                  column.numeric && "whitespace-nowrap tabular-nums",
+                  cellClassName(column, row, index),
+                  extra?.className
+                )}
+              >
+                {renderCellContent(column, row, index)}
+              </Cell>
+            );
+          })}
+        </TableRow>
+        {detail ? (
+          <TableRow data-data-table-detail="">
+            <TableCell colSpan={columns.length}>{detail}</TableCell>
+          </TableRow>
+        ) : null}
+      </React.Fragment>
+    );
+  };
+  const hasColumnFooter = columns.some((column) => column.footer != null);
   return (
     <Table
       data-testid={props["data-testid"]}
@@ -222,55 +273,24 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
           ))}
         </TableRow>
       </TableHeader>
-      <TableBody>
-        {state ? (
+      {state ? (
+        <TableBody>
           <TableRow>
             <TableCell colSpan={columns.length} className="py-8 text-center text-sm text-muted-foreground">
               {state}
             </TableCell>
           </TableRow>
-        ) : (
-          orderedRows.map((row, index) => {
-            const { className: rowClass, ...rowAttributes } = handlers.rowAttributes(row, index);
-            const detail = renderRowDetail?.(row, index);
-            return (
-              <React.Fragment key={rowKey(row, index)}>
-                <TableRow
-                  {...rowAttributes}
-                  className={cn(
-                    handlers.clickable &&
-                      "cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    rowClass
-                  )}
-                >
-                  {columns.map((column) => {
-                    const extra = column.cellProps?.(row, index);
-                    return (
-                      <TableCell
-                        key={column.id}
-                        {...extra}
-                        className={cn(
-                          ALIGN_CLASS[columnAlign(column)],
-                          column.numeric && "whitespace-nowrap tabular-nums",
-                          cellClassName(column, row, index),
-                          extra?.className
-                        )}
-                      >
-                        {renderCellContent(column, row, index)}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-                {detail ? (
-                  <TableRow data-data-table-detail="">
-                    <TableCell colSpan={columns.length}>{detail}</TableCell>
-                  </TableRow>
-                ) : null}
-              </React.Fragment>
-            );
-          })
-        )}
-      </TableBody>
+        </TableBody>
+      ) : props.chunked ? (
+        <DirectoryChunks
+          table
+          columns={columns.length}
+          count={orderedRows.length}
+          render={(start, end) => orderedRows.slice(start, end).map((row, offset) => renderRow(row, start + offset))}
+        />
+      ) : (
+        <TableBody>{orderedRows.map(renderRow)}</TableBody>
+      )}
       {hasColumnFooter || footerRows ? (
         <TableFooter>
           {hasColumnFooter && !state ? (

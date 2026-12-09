@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { Event } from "./retailSackOffloadSelection";
 export function OffloadHistory({
@@ -39,9 +40,6 @@ export function OffloadHistory({
       ) : (
         <>
           <MovementTable rows={history.data?.rows ?? []} name={name} />
-          {!history.data?.rows.length && (
-            <p className="text-sm text-muted-foreground">No offload movements recorded.</p>
-          )}
           <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 30))}>
               Previous
@@ -63,33 +61,25 @@ export function OffloadHistory({
 
 function MovementTable({ rows, name }: { rows: Event[]; name: (id: number) => string }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b">
-            <th>Date / event</th>
-            <th>Destination</th>
-            <th>Pieces</th>
-            <th>Exact value</th>
-            <th>Journal</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr className="border-b" key={row.operationId}>
-              <td className="py-2">
-                {row.offloadDate} · #{row.operationId}
-              </td>
-              <td>
-                {name(row.fromLocationId)} → {name(row.toLocationId)}
-              </td>
-              <td>{row.movedQuantity}</td>
-              <td>USD {row.movedValue}</td>
-              <td>{row.voucherId ? `#${row.voucherId} · USD ${row.bookedValue}` : "No separate journal"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={[
+        { id: "event", header: "Date / event", cell: (row) => `${row.offloadDate} · #${row.operationId}` },
+        {
+          id: "destination",
+          header: "Destination",
+          cell: (row) => `${name(row.fromLocationId)} → ${name(row.toLocationId)}`,
+        },
+        { id: "pieces", header: "Pieces", value: (row) => row.movedQuantity },
+        { id: "value", header: "Exact value", cell: (row) => `USD ${row.movedValue}` },
+        {
+          id: "journal",
+          header: "Journal",
+          cell: (row) => (row.voucherId ? `#${row.voucherId} · USD ${row.bookedValue}` : "No separate journal"),
+        },
+      ]}
+      rows={rows}
+      rowKey={(row) => row.operationId}
+      emptyMessage="No offload movements recorded."
+    />
   );
 }

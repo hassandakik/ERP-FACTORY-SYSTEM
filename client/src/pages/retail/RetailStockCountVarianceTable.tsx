@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import {
   readFinalizedVarianceRows,
@@ -30,6 +31,12 @@ export function RetailStockCountVarianceTable({
     columns,
     `${companyId}:${session.id}:${session.locationId}`,
     "retail-variance-column"
+  );
+  const varianceHeader = (field: (typeof varianceFields)[number]) => (
+    <>
+      <span className="md:hidden phone-land:inline">{varianceLabels[field]}</span>
+      <span className="hidden md:inline phone-land:hidden">{menus.render(field, "desktop")}</span>
+    </>
   );
   return (
     <Card>
@@ -61,52 +68,36 @@ export function RetailStockCountVarianceTable({
             Could not verify the complete variance report for this count.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                {varianceFields.map((field) => (
-                  <th
-                    key={field}
-                    aria-label={varianceLabels[field]}
-                    className={`p-2 ${field !== "product" ? "text-right" : ""}`}
-                  >
-                    <span className="md:hidden phone-land:inline">{varianceLabels[field]}</span>
-                    <span className="hidden md:inline phone-land:hidden">{menus.render(field, "desktop")}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {menus.filteredRows.length === 0 ? (
-                <tr>
-                  <td colSpan={varianceFields.length} className="p-3 text-center text-muted-foreground">
-                    No count lines match these filters.
-                  </td>
-                </tr>
-              ) : (
-                menus.filteredRows.map((line) => (
-                  <tr
-                    key={line.id}
-                    data-testid={`retail-variance-row-${line.id}`}
-                    className="border-b last:border-0"
-                    data-no-translate
-                  >
-                    <td className="p-2">
-                      <div className="font-medium">{line.name || "—"}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {line.color} · {line.size} · {line.barcode}
-                      </div>
-                    </td>
-                    {varianceNumericFields.map((field) => (
-                      <td key={field} className="p-2 text-right">
-                        {line[field] ?? "—"}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            columns={[
+              {
+                id: "product",
+                header: varianceHeader("product"),
+                label: varianceLabels.product,
+                headerProps: { "aria-label": varianceLabels.product },
+                cell: (line) => (
+                  <>
+                    <div className="font-medium">{line.name || "—"}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {line.color} · {line.size} · {line.barcode}
+                    </div>
+                  </>
+                ),
+              },
+              ...varianceNumericFields.map((field): DataTableColumn<RetailVarianceDisplayRow> => ({
+                id: field,
+                header: varianceHeader(field),
+                label: varianceLabels[field],
+                headerProps: { "aria-label": varianceLabels[field] },
+                align: "end",
+                cell: (line) => line[field] ?? "—",
+              })),
+            ]}
+            rows={menus.filteredRows}
+            rowKey={(line) => line.id}
+            rowProps={(line) => ({ "data-testid": `retail-variance-row-${line.id}`, "data-no-translate": "" })}
+            emptyMessage="No count lines match these filters."
+          />
         )}
       </CardContent>
     </Card>

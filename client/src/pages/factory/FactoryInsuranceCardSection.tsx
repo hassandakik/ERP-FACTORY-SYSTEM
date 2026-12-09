@@ -5,8 +5,7 @@ import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DirectoryChunks } from "@/components/DirectoryChunks";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -23,7 +22,7 @@ function InsuranceMemberActions({
   "recordChanges" | "setDeleteMember" | "setEditMember" | "toggleMutation"
 > & { member: InsuranceMember }) {
   return (
-    <TableCell className="text-right">
+    <>
       {recordChanges.allowed && (
         <StopRowActivation className="flex items-center justify-end gap-1">
           <Button
@@ -63,7 +62,7 @@ function InsuranceMemberActions({
           </Button>
         </StopRowActivation>
       )}
-    </TableCell>
+    </>
   );
 }
 
@@ -95,7 +94,7 @@ export function FactoryInsuranceCardSection({
 >) {
   return (
     <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
-      <CardContent className="overflow-x-auto p-0">
+      <CardContent className="p-0">
         {isLoading ? (
           <LoadingState className="border-0" />
         ) : isError ? (
@@ -125,101 +124,92 @@ export function FactoryInsuranceCardSection({
             }
           />
         ) : (
-          <Table className="min-w-[1140px]">
-            <TableHeader className="bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_45%_20%)]">
-              <TableRow className="border-slate-200 hover:bg-transparent dark:border-slate-700/70 dark:hover:bg-transparent">
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Name
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Insurance No.
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Nationality
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Position
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Start Date
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Date of Birth
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-right text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Monthly Amount
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Status
-                </TableHead>
-                <TableHead className="h-12 whitespace-nowrap text-right text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
-                  Actions
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <DirectoryChunks
-              table
-              columns={9}
-              count={filteredMembers.length}
-              render={(start, end) =>
-                filteredMembers.slice(start, end).map((m) => (
-                  <TableRow
-                    key={m.id}
-                    className="cursor-pointer border-slate-100 transition-colors even:bg-slate-50/80 hover:bg-blue-50/80 dark:border-slate-700/60 dark:even:bg-[hsl(var(--factory-hue)_45%_16%)]/55 dark:hover:bg-blue-900/25"
-                    onClick={() => setStatementMember(m)}
-                    data-testid={`row-member-${m.id}`}
+          <DataTable
+            minimumWidth="1140px"
+            chunked
+            columns={[
+              {
+                id: "name",
+                header: "Name",
+                className: "whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100",
+                cell: (m) => m.name,
+              },
+              {
+                id: "insurance",
+                header: "Insurance No.",
+                className: "font-mono text-sm text-slate-700 dark:text-slate-200",
+                cell: (m) => m.insuranceNumber || "—",
+              },
+              {
+                id: "nationality",
+                header: "Nationality",
+                cell: (m) => (
+                  <span
+                    className={
+                      m.nationality
+                        ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200" : "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"}`
+                        : "text-muted-foreground"
+                    }
                   >
-                    <TableCell className="whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
-                      {m.name}
-                    </TableCell>
-                    <TableCell className="font-mono text-sm text-slate-700 dark:text-slate-200">
-                      {m.insuranceNumber || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={
-                          m.nationality
-                            ? `inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${m.nationality.toLowerCase() === "lebanese" ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200" : "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"}`
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {m.nationality || "—"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{m.positionWorking || "—"}</TableCell>
-                    <TableCell>{formatDisplayDate(m.startDate)}</TableCell>
-                    <TableCell>{m.dob ? formatDisplayDate(m.dob) : "—"}</TableCell>
-                    <TableCell className="text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
-                      {formatUsd(parseFloat(m.amount), 2)}
-                    </TableCell>
-                    <TableCell>
-                      {m.active ? (
-                        <Badge
-                          variant="secondary"
-                          className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
-                          data-testid={`badge-status-${m.id}`}
-                        >
-                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="rounded-full text-muted-foreground"
-                          data-testid={`badge-status-${m.id}`}
-                        >
-                          Inactive
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <InsuranceMemberActions
-                      member={m}
-                      {...{ recordChanges, setDeleteMember, setEditMember, toggleMutation }}
-                    />
-                  </TableRow>
-                ))
-              }
-            />
-          </Table>
+                    {m.nationality || "—"}
+                  </span>
+                ),
+              },
+              {
+                id: "position",
+                header: "Position",
+                className: "text-muted-foreground",
+                cell: (m) => m.positionWorking || "—",
+              },
+              { id: "start", header: "Start Date", cell: (m) => formatDisplayDate(m.startDate) },
+              { id: "dob", header: "Date of Birth", cell: (m) => (m.dob ? formatDisplayDate(m.dob) : "—") },
+              {
+                id: "amount",
+                header: "Monthly Amount",
+                numeric: true,
+                className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
+                cell: (m) => formatUsd(parseFloat(m.amount), 2),
+              },
+              {
+                id: "status",
+                header: "Status",
+                cell: (m) =>
+                  m.active ? (
+                    <Badge
+                      variant="secondary"
+                      className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      data-testid={`badge-status-${m.id}`}
+                    >
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="rounded-full text-muted-foreground"
+                      data-testid={`badge-status-${m.id}`}
+                    >
+                      Inactive
+                    </Badge>
+                  ),
+              },
+              {
+                id: "actions",
+                header: "Actions",
+                align: "end",
+                phone: "actions",
+                cell: (m) => (
+                  <InsuranceMemberActions
+                    member={m}
+                    {...{ recordChanges, setDeleteMember, setEditMember, toggleMutation }}
+                  />
+                ),
+              },
+            ]}
+            rows={filteredMembers}
+            rowKey={(m) => m.id}
+            onRowClick={(m) => setStatementMember(m)}
+            rowProps={(m) => ({ "data-testid": `row-member-${m.id}` })}
+          />
         )}
       </CardContent>
     </Card>

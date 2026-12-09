@@ -267,19 +267,21 @@ TableHead.displayName = "TableHead";
 // two lines ("$" above "65.66"), which visually shreds the column alignment. Right-aligned
 // and monospaced cells are always numeric here, so they are pinned to a single line and the
 // wrapper's horizontal scroll absorbs the extra width instead.
+const TABLE_CELL_CLASS =
+  "min-w-0 wrap-break-word border-r border-slate-300 px-3 py-2 text-xs align-middle last:border-r-0 dark:border-slate-600 sm:px-2 sm:py-1 [&.font-mono]:whitespace-nowrap [&.text-right]:whitespace-nowrap has-[[role=checkbox]]:pr-0";
+
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => (
-    <td
-      ref={ref}
-      className={cn(
-        "min-w-0 wrap-break-word border-r border-slate-300 px-3 py-2 text-xs align-middle last:border-r-0 dark:border-slate-600 sm:px-2 sm:py-1 [&.font-mono]:whitespace-nowrap [&.text-right]:whitespace-nowrap has-[[role=checkbox]]:pr-0",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, ...props }, ref) => <td ref={ref} className={cn(TABLE_CELL_CLASS, className)} {...props} />
 );
 TableCell.displayName = "TableCell";
+
+/** A body cell that heads its row (`<th scope="row">`), styled like a data cell. */
+const TableRowHeader = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
+  ({ className, ...props }, ref) => (
+    <th ref={ref} scope="row" className={cn(TABLE_CELL_CLASS, "font-medium", className)} {...props} />
+  )
+);
+TableRowHeader.displayName = "TableRowHeader";
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
   ({ className, ...props }, ref) => (
@@ -288,4 +290,4 @@ const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttribu
 );
 TableCaption.displayName = "TableCaption";
 
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableRowHeader, TableCaption };

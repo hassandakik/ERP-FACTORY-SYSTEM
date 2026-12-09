@@ -1,7 +1,8 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { ArrowRight, Boxes, MapPin, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
-import { cell, fmt, money } from "./useFactoryStockQueryWorkspaceState";
+import { fmt, money } from "./useFactoryStockQueryWorkspaceState";
 import {
   FactoryStockQueryWorkspaceSection,
   FactoryStockQuerySalesTrendChart,
@@ -13,7 +14,6 @@ import type { Product } from "@/pages/factory/useFactoryStockQueryWorkspaceState
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DisplayColumn } from "@/pages/factory/useFactoryStockQueryWorkspaceState";
-import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryStockQuerySalesPanel({
   sales,
@@ -108,53 +108,48 @@ export function FactoryStockQuerySalesPanel({
             Customer name, actual scanned-bale selling price, quantity, date and total. Select an item on the left to
             inspect it below.
           </p>
-          <div className="max-h-[482px] overflow-auto" data-horizontal-scroll="true">
-            <table className="w-full min-w-[700px] text-left">
-              <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className={cell}>Date</th>
-                  <th className={cell}>Customer</th>
-                  <th className={cell}>Product</th>
-                  <th className={cell + " text-right"}>Qty</th>
-                  <th className={cell + " text-right"}>Price/bale</th>
-                  <th className={cell + " text-right"}>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map((s) => (
-                  <tr
-                    key={`${s.orderId}-${s.productId}`}
-                    className="cursor-pointer border-t hover:bg-muted/60"
-                    {...activationProps(() => setSelectedId(s.productId), { role: null })}
-                  >
-                    <td className={cell}>{dateDisplay(s.date)}</td>
-                    <td className={cell + " font-medium"}>{s.customerName}</td>
-                    <td className={cell}>{data.products.find((p) => p.id === s.productId)?.name ?? "—"}</td>
-                    <td className={cell + " text-right tabular-nums"}>{fmt(s.qty)}</td>
-                    <td className={cell + " text-right tabular-nums"}>{money(s.pricePerBale)}</td>
-                    <td className={cell + " text-right font-semibold tabular-nums"}>{money(s.total)}</td>
-                  </tr>
-                ))}
-                {!sales.length && (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-sm text-muted-foreground">
-                      No finalized sales in these filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-              <tfoot className="sticky bottom-0 border-t bg-muted font-semibold">
-                <tr>
-                  <td colSpan={3} className={cell}>
-                    Filtered total
-                  </td>
-                  <td className={cell + " text-right"}>{fmt(totalSold)}</td>
-                  <td />
-                  <td className={cell + " text-right"}>{money(totalSalesValue)}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+          <DataTable
+            maxHeight="482px"
+            minimumWidth="700px"
+            wrapperClassName="rounded-none border-0"
+            emptyMessage="No finalized sales in these filters."
+            columns={[
+              {
+                id: "date",
+                header: "Date",
+                cell: (s) => dateDisplay(s.date),
+                footer: "Filtered total",
+                footerClassName: "font-semibold",
+              },
+              { id: "customer", header: "Customer", className: "font-medium", cell: (s) => s.customerName },
+              {
+                id: "product",
+                header: "Product",
+                cell: (s) => data.products.find((p) => p.id === s.productId)?.name ?? "—",
+              },
+              {
+                id: "qty",
+                header: "Qty",
+                numeric: true,
+                cell: (s) => fmt(s.qty),
+                footer: fmt(totalSold),
+                footerClassName: "font-semibold",
+              },
+              { id: "price", header: "Price/bale", numeric: true, cell: (s) => money(s.pricePerBale) },
+              {
+                id: "total",
+                header: "Total",
+                numeric: true,
+                className: "font-semibold",
+                cell: (s) => money(s.total),
+                footer: money(totalSalesValue),
+                footerClassName: "font-semibold",
+              },
+            ]}
+            rows={sales}
+            rowKey={(s) => `${s.orderId}-${s.productId}`}
+            onRowClick={(s) => setSelectedId(s.productId)}
+          />
         </section>
       </div>
 
@@ -207,33 +202,17 @@ export function FactoryStockQuerySalesPanel({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4" /> In-hand by location
               </h3>
-              <div className="overflow-auto rounded-xl border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className={cell + " text-left"}>Location</th>
-                      <th className={cell + " text-right"}>Bales</th>
-                      <th className={cell + " text-right"}>KG</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selected.locations.map((l) => (
-                      <tr key={l.id ?? "unassigned"} className="border-t">
-                        <td className={cell}>{l.name}</td>
-                        <td className={cell + " text-right"}>{fmt(l.bales)}</td>
-                        <td className={cell + " text-right"}>{fmt(l.kg)}</td>
-                      </tr>
-                    ))}
-                    {!selected.locations.length && (
-                      <tr>
-                        <td colSpan={3} className="p-5 text-center text-muted-foreground">
-                          No available inventory
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                wrapperClassName="rounded-xl"
+                emptyMessage="No available inventory"
+                columns={[
+                  { id: "location", header: "Location", cell: (l) => l.name },
+                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales) },
+                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg) },
+                ]}
+                rows={selected.locations}
+                rowKey={(l) => l.id ?? "unassigned"}
+              />
             </div>
             <FactoryStockQuerySalesTrendChart maxTrend={maxTrend} trend={trend} />
           </div>

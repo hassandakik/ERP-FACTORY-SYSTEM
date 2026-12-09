@@ -233,9 +233,10 @@ describe("Retail stock count — review and finalize", () => {
     await waitFor(() =>
       expect(page.api.callsTo("GET", PAGE).at(-1)?.query.get("headerFilters")).toContain('"session"')
     );
-    const table = toolbar.parentElement?.querySelector("table");
-    expect(table).toHaveTextContent("SC-0070");
-    expect(table).not.toHaveTextContent("SC-0077");
+    // At phone width the report renders one card per session instead of a table.
+    const results = toolbar.parentElement?.querySelector('[data-data-table="cards"]');
+    expect(results).toHaveTextContent("SC-0070");
+    expect(results).not.toHaveTextContent("SC-0077");
   });
 
   it("shows nothing for a company that is not a retail company", async () => {

@@ -2,7 +2,14 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import { cellClassName, columnLabel, phoneSlots, renderCellContent, type DataTableColumn } from "./data-table-model";
+import {
+  cellClassName,
+  columnLabel,
+  phoneSlots,
+  renderCellContent,
+  type DataTableCellProps,
+  type DataTableColumn,
+} from "./data-table-model";
 import type { DataTableRowHandlers } from "./data-table-rows";
 
 interface DataTableCardsProps<Row> {
@@ -18,10 +25,13 @@ interface DataTableCardsProps<Row> {
 }
 
 /** Strips table-only attributes (colSpan, rowSpan, scope) from a cell's props so they fit a `dd`. */
-function valueProps(props: Record<string, unknown> | undefined) {
-  if (!props) return {};
+function valueProps(props: DataTableCellProps | undefined): {
+  rest: React.HTMLAttributes<HTMLSpanElement>;
+  className?: string;
+} {
+  if (!props) return { rest: {} };
   const { colSpan: _colSpan, rowSpan: _rowSpan, scope: _scope, headers: _headers, className, ...rest } = props;
-  return { rest, className: className as string | undefined };
+  return { rest: rest as React.HTMLAttributes<HTMLSpanElement>, className };
 }
 
 function CardValue<Row>({ column, row, index }: { column: DataTableColumn<Row>; row: Row; index: number }) {
@@ -49,7 +59,7 @@ export function DataTableCards<Row>({
   renderRowDetail,
 }: DataTableCardsProps<Row>) {
   const { title, subtitles, fields, actions } = phoneSlots(columns);
-  const totals = columns.filter((column) => column.footer !== undefined && column.phone !== "hidden");
+  const totals = columns.filter((column) => column.footer != null && column.phone !== "hidden");
 
   return (
     <div data-data-table="cards" className={cn("min-w-0", className)}>

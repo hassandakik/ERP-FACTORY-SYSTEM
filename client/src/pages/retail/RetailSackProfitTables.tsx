@@ -6,6 +6,7 @@ import type {
   SackProfitRow,
 } from "@shared/retailSackProfitability";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
 export function reportNumber(value: string | number) {
@@ -64,18 +65,10 @@ const measures: [string, keyof SackProfitMetrics][] = [
   ["Loss cost", "lossCost"],
 ];
 
-function measuresFor(row: SackProfitMetrics) {
-  return measures.map(([, key]) => (
-    <td
-      key={key}
-      className={cn(
-        "whitespace-nowrap p-2 text-right tabular-nums",
-        key === "grossProfit" && profitColour(row.grossProfit)
-      )}
-    >
-      {key === "sellThroughPct" || key === "grossMarginPct" ? pct(row[key]) : reportNumber(row[key] as string | number)}
-    </td>
-  ));
+function measureText(metrics: SackProfitMetrics, key: keyof SackProfitMetrics) {
+  return key === "sellThroughPct" || key === "grossMarginPct"
+    ? pct(metrics[key])
+    : reportNumber(metrics[key] as string | number);
 }
 
 type DataRow = { key: string; label: ReactNode; metrics: SackProfitMetrics };
@@ -90,41 +83,35 @@ function ProfitTable({
   rows: DataRow[];
   totals: SackProfitMetrics;
 }) {
+  const columns: DataTableColumn<DataRow>[] = [
+    {
+      id: "label",
+      header: column,
+      rowHeader: true,
+      className: "min-w-48",
+      cell: (row) => row.label,
+      footer: "Filtered total",
+      footerClassName: "whitespace-nowrap font-semibold",
+    },
+    ...measures.map(([label, key]): DataTableColumn<DataRow> => ({
+      id: key,
+      header: label,
+      numeric: true,
+      className: (row) => (key === "grossProfit" ? profitColour(row.metrics.grossProfit) : undefined),
+      cell: (row) => measureText(row.metrics, key),
+      footer: measureText(totals, key),
+      footerClassName: cn("font-semibold", key === "grossProfit" && profitColour(totals.grossProfit)),
+    })),
+  ];
   return (
-    <div className="max-h-[62vh] overflow-auto rounded-lg border">
-      <table aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
-        <thead className="sticky top-0 z-10 bg-muted">
-          <tr>
-            <th scope="col" className="sticky left-0 z-10 min-w-48 bg-muted p-2">
-              {column}
-            </th>
-            {measures.map(([label]) => (
-              <th scope="col" className="whitespace-nowrap p-2 text-right" key={label}>
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="[&>td]:border-t [&>th]:border-t">
-              <th scope="row" className="sticky left-0 bg-card p-2 font-medium">
-                {row.label}
-              </th>
-              {measuresFor(row.metrics)}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="sticky bottom-0 bg-muted font-semibold">
-          <tr>
-            <th scope="row" className="sticky left-0 whitespace-nowrap border-t bg-muted p-2">
-              Filtered total
-            </th>
-            {measuresFor(totals)}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <DataTable
+      aria-label={title}
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.key}
+      maxHeight="62vh"
+      stickyFirstColumn
+    />
   );
 }
 

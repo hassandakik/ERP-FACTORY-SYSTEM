@@ -1,6 +1,7 @@
 // Extracted from ./FactoryProductionAccounting.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -89,114 +90,153 @@ export function FactoryProductionSourceReviewCard({
           </div>
         </div>
         {section === "invoices" ? (
-          <div className="max-h-[650px] overflow-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="p-2">Order / container</th>
-                  <th className="p-2">Status / date</th>
-                  <th className="p-2 text-right">Invoice amount</th>
-                  <th className="p-2 text-right">Bale cost USD</th>
-                  <th className="p-2">Voucher</th>
-                  <th className="p-2">Audit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((row) => (
-                  <tr key={row.orderId} className="border-b align-top">
-                    <td className="p-2">
-                      #{row.orderId}
-                      <div className="text-xs text-muted-foreground">
-                        {row.invoiceNumber || row.containerNumber || "—"}
+          <DataTable
+            maxHeight="650px"
+            emptyMessage="No orders match these filters."
+            columns={[
+              {
+                id: "order",
+                header: "Order / container",
+                cell: (row) => (
+                  <>
+                    #{row.orderId}
+                    <div className="text-xs text-muted-foreground">
+                      {row.invoiceNumber || row.containerNumber || "—"}
+                    </div>
+                  </>
+                ),
+              },
+              {
+                id: "status",
+                header: "Status / date",
+                cell: (row) => (
+                  <>
+                    {row.status}
+                    <div className="text-xs text-muted-foreground">{row.invoiceDate}</div>
+                  </>
+                ),
+              },
+              {
+                id: "amount",
+                header: "Invoice amount",
+                numeric: true,
+                cell: (row) => (
+                  <>
+                    {row.grandTotal}
+                    {row.status === "FINALIZED" && (
+                      <div className="text-xs text-muted-foreground">Invoice net: {row.expectedReceivableNative}</div>
+                    )}
+                  </>
+                ),
+              },
+              {
+                id: "cost",
+                header: "Bale cost USD",
+                numeric: true,
+                cell: (row) => (
+                  <>
+                    {row.costOfBalesUsd}
+                    <div className="text-xs text-muted-foreground">{row.bales} bales</div>
+                  </>
+                ),
+              },
+              {
+                id: "voucher",
+                header: "Voucher",
+                cell: (row) =>
+                  row.postedVoucherId ? (
+                    <a className="underline" href={voucher(row.postedVoucherId)}>
+                      #{row.postedVoucherId}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">No GL invoice</span>
+                  ),
+              },
+              {
+                id: "audit",
+                header: "Audit",
+                cell: (row) => (
+                  <>
+                    <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
+                      {severityLabel(row.severity)}
+                    </span>
+                    {row.issues.map((msg, i) => (
+                      <div key={i} className="text-xs">
+                        {msg}
                       </div>
-                    </td>
-                    <td className="p-2">
-                      {row.status}
-                      <div className="text-xs text-muted-foreground">{row.invoiceDate}</div>
-                    </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {row.grandTotal}
-                      {row.status === "FINALIZED" && (
-                        <div className="text-xs text-muted-foreground">Invoice net: {row.expectedReceivableNative}</div>
-                      )}
-                    </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {row.costOfBalesUsd}
-                      <div className="text-xs text-muted-foreground">{row.bales} bales</div>
-                    </td>
-                    <td className="p-2">
-                      {row.postedVoucherId ? (
-                        <a className="underline" href={voucher(row.postedVoucherId)}>
-                          #{row.postedVoucherId}
-                        </a>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">No GL invoice</span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
-                        {severityLabel(row.severity)}
-                      </span>
-                      {row.issues.map((msg, i) => (
-                        <div key={i} className="text-xs">
-                          {msg}
-                        </div>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!invoices.length && <p className="p-3 text-sm text-muted-foreground">No orders match these filters.</p>}
-          </div>
+                    ))}
+                  </>
+                ),
+              },
+            ]}
+            rows={invoices}
+            rowKey={(row) => row.orderId}
+            rowProps={() => ({ className: "align-top" })}
+          />
         ) : (
-          <div className="max-h-[650px] overflow-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left">
-                  <th className="p-2">Container</th>
-                  <th className="p-2">Native FX</th>
-                  <th className="p-2 text-right">Received KG</th>
-                  <th className="p-2 text-right">Receipt USD</th>
-                  <th className="p-2 text-right">Raw remaining USD</th>
-                  <th className="p-2">Audit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {containers.map((c) => (
-                  <tr key={c.id} className="border-b align-top">
-                    <td className="p-2">
-                      {c.number}
-                      <div className="text-xs text-muted-foreground">{c.status}</div>
-                    </td>
-                    <td className="p-2">
-                      {c.currency}
-                      <div className="text-xs">{c.rateConfirmed ? "Rate confirmed" : "Unconfirmed"}</div>
-                    </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {c.receiptKg}
-                      <div className="text-xs text-muted-foreground">Raw {c.rawReceivedKg}</div>
-                    </td>
-                    <td className="p-2 text-right tabular-nums">{c.receiptsUsd ?? "Unverified"}</td>
-                    <td className="p-2 text-right tabular-nums">{c.rawRemainingUsd ?? "Unverified"}</td>
-                    <td className="p-2">
-                      <span className={c.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
-                        {severityLabel(c.severity)}
-                      </span>
-                      {c.issues.map((issue, i) => (
-                        <div key={i} className="text-xs">
-                          {issue}
-                        </div>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!containers.length && (
-              <p className="p-3 text-sm text-muted-foreground">No containers match these filters.</p>
-            )}
-          </div>
+          <DataTable
+            maxHeight="650px"
+            emptyMessage="No containers match these filters."
+            columns={[
+              {
+                id: "container",
+                header: "Container",
+                cell: (c) => (
+                  <>
+                    {c.number}
+                    <div className="text-xs text-muted-foreground">{c.status}</div>
+                  </>
+                ),
+              },
+              {
+                id: "fx",
+                header: "Native FX",
+                cell: (c) => (
+                  <>
+                    {c.currency}
+                    <div className="text-xs">{c.rateConfirmed ? "Rate confirmed" : "Unconfirmed"}</div>
+                  </>
+                ),
+              },
+              {
+                id: "kg",
+                header: "Received KG",
+                numeric: true,
+                cell: (c) => (
+                  <>
+                    {c.receiptKg}
+                    <div className="text-xs text-muted-foreground">Raw {c.rawReceivedKg}</div>
+                  </>
+                ),
+              },
+              { id: "receipt", header: "Receipt USD", numeric: true, cell: (c) => c.receiptsUsd ?? "Unverified" },
+              {
+                id: "remaining",
+                header: "Raw remaining USD",
+                numeric: true,
+                cell: (c) => c.rawRemainingUsd ?? "Unverified",
+              },
+              {
+                id: "audit",
+                header: "Audit",
+                cell: (row) => (
+                  <>
+                    <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
+                      {severityLabel(row.severity)}
+                    </span>
+                    {row.issues.map((msg, i) => (
+                      <div key={i} className="text-xs">
+                        {msg}
+                      </div>
+                    ))}
+                  </>
+                ),
+              },
+            ]}
+            rows={containers}
+            rowKey={(c) => c.id}
+            rowProps={() => ({ className: "align-top" })}
+          />
         )}
       </CardContent>
     </Card>

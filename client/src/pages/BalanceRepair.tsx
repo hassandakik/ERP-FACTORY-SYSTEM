@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Building2, Link2Off } from "lucide-react";
 import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
@@ -136,38 +136,37 @@ export default function BalanceRepair() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Module</TableHead>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="text-right">Stored Paid</TableHead>
-                  <TableHead className="text-right">Actual Paid</TableHead>
-                  <TableHead className="text-right">Drift</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scan.ledgerDrifts.map((d) => (
-                  <TableRow key={d.id} data-testid={`row-ledger-drift-${d.id}`}>
-                    <TableCell>
-                      <ModuleBadge module={d.module} />
-                    </TableCell>
-                    <TableCell className="font-medium">{d.tenantName}</TableCell>
-                    <TableCell className="text-muted-foreground">{d.unitLabel}</TableCell>
-                    <TableCell>
-                      {MONTHS[d.month - 1]} {d.year}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground font-mono">{fmt(d.storedPaid)}</TableCell>
-                    <TableCell className="text-right font-mono">{fmt(d.computedPaid)}</TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant="destructive">{fmt(d.diff)}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                { id: "module", header: "Module", cell: (d) => <ModuleBadge module={d.module} /> },
+                { id: "tenant", header: "Tenant", className: "font-medium", cell: (d) => d.tenantName },
+                { id: "unit", header: "Unit", className: "text-muted-foreground", cell: (d) => d.unitLabel },
+                { id: "period", header: "Period", cell: (d) => `${MONTHS[d.month - 1]} ${d.year}` },
+                {
+                  id: "stored",
+                  header: "Stored Paid",
+                  align: "end",
+                  className: "text-muted-foreground font-mono",
+                  cell: (d) => fmt(d.storedPaid),
+                },
+                {
+                  id: "actual",
+                  header: "Actual Paid",
+                  align: "end",
+                  className: "font-mono",
+                  cell: (d) => fmt(d.computedPaid),
+                },
+                {
+                  id: "drift",
+                  header: "Drift",
+                  align: "end",
+                  cell: (d) => <Badge variant="destructive">{fmt(d.diff)}</Badge>,
+                },
+              ]}
+              rows={scan.ledgerDrifts}
+              rowKey={(d) => d.id}
+              rowProps={(d) => ({ "data-testid": `row-ledger-drift-${d.id}` })}
+            />
           </CardContent>
         </Card>
       )}
@@ -194,38 +193,31 @@ export default function BalanceRepair() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Broken Side</TableHead>
-                  <TableHead>Issue</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scan.orphanedTransfers.map((d) => (
-                  <TableRow key={d.transferId} data-testid={`row-orphan-${d.transferId}`}>
-                    <TableCell className="font-medium">{d.fromCompanyName}</TableCell>
-                    <TableCell className="font-medium">{d.toCompanyName}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm max-w-xs truncate">
-                      {d.description || "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{d.transferDate}</TableCell>
-                    <TableCell className="text-right font-mono">{fmt(d.amount)}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{d.orphanedSide === "FROM" ? "Source side" : "Destination side"}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <IssueBadge issue={d.issue} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                { id: "from", header: "From", className: "font-medium", cell: (d) => d.fromCompanyName },
+                { id: "to", header: "To", className: "font-medium", cell: (d) => d.toCompanyName },
+                {
+                  id: "description",
+                  header: "Description",
+                  className: "text-muted-foreground text-sm max-w-xs truncate",
+                  cell: (d) => d.description || "—",
+                },
+                { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.transferDate },
+                { id: "amount", header: "Amount", align: "end", className: "font-mono", cell: (d) => fmt(d.amount) },
+                {
+                  id: "side",
+                  header: "Broken Side",
+                  cell: (d) => (
+                    <Badge variant="outline">{d.orphanedSide === "FROM" ? "Source side" : "Destination side"}</Badge>
+                  ),
+                },
+                { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
+              ]}
+              rows={scan.orphanedTransfers}
+              rowKey={(d) => d.transferId}
+              rowProps={(d) => ({ "data-testid": `row-orphan-${d.transferId}` })}
+            />
           </CardContent>
         </Card>
       )}

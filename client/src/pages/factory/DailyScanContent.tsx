@@ -1,14 +1,68 @@
 // Extracted from ./DailyScan.tsx. Memoized: the scan input re-renders the page on
 // every keystroke, and this content can hold thousands of bale rows.
 import { memo } from "react";
-import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/formatNumber";
+import { cn } from "@/lib/utils";
 import { formatDisplay } from "./DailyScanTypes";
 import { StatusBadge } from "./getDailyScanPriority";
-import { ActionsTableHead } from "./ActionsTableHead";
 import { useDailyScanState } from "./useDailyScanState";
-import { DailyScanScannedRow } from "./DailyScanScannedRow";
+
+type DailyScanState = ReturnType<typeof useDailyScanState>;
+type UnscannedBale = DailyScanState["unscanned"][number];
+type ScannedBale = DailyScanState["scanned"][number];
+type Bale = UnscannedBale | ScannedBale;
+
+const dash = <span className="text-muted-foreground">—</span>;
+
+function producedOn(date: string | null | undefined) {
+  if (!date) return dash;
+  const [y, m, d] = date.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** Columns shared by the unverified and scanned lists; scanned rows are muted. */
+function baleColumns<Row extends Bale>(muted: boolean): DataTableColumn<Row>[] {
+  const tone = muted ? "text-muted-foreground" : undefined;
+  return [
+    {
+      id: "index",
+      header: "#",
+      phone: "hidden",
+      className: "w-10 text-muted-foreground text-sm",
+      cell: (_b, i) => i + 1,
+    },
+    {
+      id: "ref",
+      header: "Ref Code",
+      className: muted ? "font-mono font-medium text-muted-foreground" : "font-mono font-medium",
+      cell: (b) => b.reference_number,
+    },
+    { id: "article", header: "Article Code", className: cn("text-sm", tone), cell: (b) => b.article_code ?? dash },
+    { id: "product", header: "Product Name", className: cn("text-sm", tone), cell: (b) => b.product_name ?? dash },
+    {
+      id: "weight",
+      header: "Weight (kg)",
+      align: "end",
+      className: cn("font-mono text-sm", tone),
+      cell: (b) => (b.weight_kg ? formatNumber(parseFloat(b.weight_kg)) : dash),
+    },
+    {
+      id: "produced",
+      header: "Date Produced",
+      className: "text-sm text-muted-foreground",
+      cell: (b) => producedOn(b.date_bale_produced),
+    },
+    { id: "worker", header: "Worker", className: "text-sm text-muted-foreground", cell: (b) => b.worker_name ?? dash },
+    {
+      id: "status",
+      header: "Status",
+      cell: (b) => <StatusBadge status={b.status} isInLoadingOrder={b.is_in_loading_order} isDeleted={b.is_deleted} />,
+    },
+  ];
+}
 
 export const DailyScanContent = memo(function DailyScanContent({
   allDone,
@@ -54,63 +108,13 @@ export const DailyScanContent = memo(function DailyScanContent({
               Unverified — {unscanned.length} bale{unscanned.length !== 1 ? "s" : ""} remaining
             </span>
           </div>
-          <div className="daily-scan-table rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">#</TableHead>
-                  <TableHead>Ref Code</TableHead>
-                  <TableHead>Article Code</TableHead>
-                  <TableHead>Product Name</TableHead>
-                  <TableHead className="text-right">Weight (kg)</TableHead>
-                  <TableHead>Date Produced</TableHead>
-                  <TableHead>Worker</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {unscanned.map((b, i) => (
-                  <TableRow key={b.id} data-testid={`row-unscanned-bale-${b.id}`}>
-                    <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
-                    <TableCell className="font-mono font-medium">{b.reference_number}</TableCell>
-                    <TableCell className="text-sm">
-                      {b.article_code ?? <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {b.product_name ?? <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {b.weight_kg ? (
-                        formatNumber(parseFloat(b.weight_kg))
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {b.date_bale_produced ? (
-                        (() => {
-                          const [y, m, d] = b.date_bale_produced.split("-");
-                          return `${d}/${m}/${y}`;
-                        })()
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {b.worker_name ?? <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={b.status}
-                        isInLoadingOrder={b.is_in_loading_order}
-                        isDeleted={b.is_deleted}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            wrapperClassName="daily-scan-table"
+            columns={baleColumns<UnscannedBale>(false)}
+            rows={unscanned}
+            rowKey={(b) => b.id}
+            rowProps={(b) => ({ "data-testid": `row-unscanned-bale-${b.id}` })}
+          />
         </div>
       )}
 
@@ -129,36 +133,44 @@ export const DailyScanContent = memo(function DailyScanContent({
           </button>
 
           {showScanned && (
-            <div className="daily-scan-table daily-scan-table-completed rounded-md border opacity-80 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">#</TableHead>
-                    <TableHead>Ref Code</TableHead>
-                    <TableHead>Article Code</TableHead>
-                    <TableHead>Product Name</TableHead>
-                    <TableHead className="text-right">Weight (kg)</TableHead>
-                    <TableHead>Date Produced</TableHead>
-                    <TableHead>Worker</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Scanned At</TableHead>
-                    <ActionsTableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {scanned.map((b, i) => (
-                    <DailyScanScannedRow
-                      key={b.id}
-                      bale={b}
-                      index={i}
-                      scanRow={scannedRefMap.get(b.reference_number)!}
-                      removeScan={removeScan}
-                      removePending={removePending}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              wrapperClassName="daily-scan-table daily-scan-table-completed opacity-80"
+              columns={[
+                ...baleColumns<ScannedBale>(true),
+                {
+                  id: "scannedAt",
+                  header: "Scanned At",
+                  align: "end",
+                  className: "text-sm text-muted-foreground",
+                  cell: (b) => new Date(scannedRefMap.get(b.reference_number)!.scanned_at).toLocaleTimeString("en-GB"),
+                },
+                {
+                  id: "actions",
+                  header: <span className="sr-only">Actions</span>,
+                  label: "Actions",
+                  phone: "actions",
+                  className: "w-10",
+                  cell: (b) => {
+                    const scanRow = scannedRefMap.get(b.reference_number)!;
+                    return (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove scan ${b.reference_number}`}
+                        onClick={() => removeScan(scanRow.id)}
+                        disabled={removePending}
+                        data-testid={`button-remove-scan-${scanRow.id}`}
+                      >
+                        <X className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    );
+                  },
+                },
+              ]}
+              rows={scanned}
+              rowKey={(b) => b.id}
+              rowProps={(b) => ({ "data-testid": `row-scanned-bale-${b.id}` })}
+            />
           )}
         </div>
       )}

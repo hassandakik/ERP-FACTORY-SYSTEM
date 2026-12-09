@@ -2,13 +2,13 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { isCancelledError } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/StatusBadge";
+import { DataTable } from "@/components/ui/data-table";
 import { HistoryWorkerPicker } from "./stockentryhistory/HistoryWorkerPicker";
 import { StockEntryHistoryEditableDateCell } from "./stockentryhistory/EditableDateCell";
 import { groupKey } from "./stockentryhistory/groupBaleHelpers";
 import { formatDailyNum, formatHistoryTime } from "./stockentryhistory/utils";
 import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
-import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function StockEntryHistoryWorkerEntries({
@@ -39,124 +39,137 @@ export function StockEntryHistoryWorkerEntries({
   return (
     <tr className="bg-muted/10">
       <td colSpan={7} className="px-0 py-0">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-muted-foreground border-b bg-muted/20">
-              <td className="px-8 py-1.5 text-left w-6" />
-              <th className="px-3 py-1.5 text-left">Date</th>
-              <th className="px-3 py-1.5 text-left">Location</th>
-              <th className="px-3 py-1.5 text-left">Product</th>
-              <th className="px-3 py-1.5 text-right">Bales</th>
-              <th className="px-3 py-1.5 text-right">Total kg</th>
-              <th className="px-3 py-1.5 text-right">Avg kg</th>
-              <th className="px-3 py-1.5">Reassign</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workerGroup.groups.map((group) => {
-              const key = groupKey(group);
-              const groupExpanded = seh.expandedKeys.has(key + "-bales");
-              return [
-                <tr
-                  key={key}
-                  className="border-t border-border/40 hover-elevate cursor-pointer"
-                  {...activationProps(() => seh.toggleExpand(key + "-bales"), { role: null })}
-                  data-testid={`row-group-${key}`}
-                >
-                  <td className="px-8 py-1.5 text-muted-foreground">
-                    {groupExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                  </td>
-                  <StopRowActivation className="px-3 py-1.5" as="td">
-                    <StockEntryHistoryEditableDateCell
-                      dateStr={group.stockEntryDate}
-                      editKey={`group-${key}`}
-                      editingDateKey={seh.editingDateKey}
-                      setEditingDateKey={seh.setEditingDateKey}
-                      formatDisplayDate={seh.formatDisplayDate}
-                      onSave={(newDate) =>
-                        applyToGroup(group, "No bales found", (ids) =>
-                          seh.updateDateMutation.mutate({ ids, stockEntryDate: newDate })
-                        )
-                      }
-                    />
-                  </StopRowActivation>
-                  <td className="px-3 py-1.5">{group.locationName}</td>
-                  <td className="px-3 py-1.5">
-                    {group.productName || "—"}
-                    {group.articleCode && <span className="ml-1 text-muted-foreground">({group.articleCode})</span>}
-                  </td>
-                  <td className="px-3 py-1.5 text-right font-medium">{group.baleCount}</td>
-                  <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.totalWeight || "0"))}</td>
-                  <td className="px-3 py-1.5 text-right">{formatDailyNum(parseFloat(group.avgWeight || "0"))}</td>
-                  <StopRowActivation className="px-3 py-1.5" as="td">
-                    <HistoryWorkerPicker
-                      workers={seh.workers}
-                      workerId={group.workerId}
-                      workerName={group.workerName}
-                      placeholder="Reassign…"
-                      label="Reassign"
-                      testId={`select-assign-worker-${key}`}
-                      className="h-6 w-36 text-xs"
-                      onAssign={(workerId) =>
-                        applyToGroup(group, "Could not find any bales for this group.", (baleIds) =>
-                          seh.bulkAssignMutation.mutate({ baleIds, workerId })
-                        )
-                      }
-                    />
-                  </StopRowActivation>
-                </tr>,
-                groupExpanded && (
-                  <tr key={key + "-bales-detail"} className="bg-muted/20">
-                    <td colSpan={8} className="px-12 py-2">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="text-muted-foreground">
-                            <th className="text-left pb-1 pr-4">Reference</th>
-                            <th className="text-right pb-1 pr-4">Weight (kg)</th>
-                            <th className="text-left pb-1 pr-4">Status</th>
-                            <th className="text-left pb-1">Finalized At</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {seh.isGroupBalesLoading(group) ? (
-                            <tr>
-                              <td colSpan={4} className="py-2 text-xs text-muted-foreground">
-                                Loading bale details…
-                              </td>
-                            </tr>
-                          ) : (
-                            seh.getGroupBales(group).map((bale) => (
-                              <tr
-                                key={bale.id}
-                                className="border-t border-border/30"
-                                data-testid={`row-bale-${bale.id}`}
-                              >
-                                <td className="py-1 pr-4 font-mono">{bale.referenceNumber}</td>
-                                <td className="py-1 pr-4 text-right">
-                                  {formatDailyNum(parseFloat(bale.weightKg || "0"))}
-                                </td>
-                                <td className="py-1 pr-4">
-                                  <StatusBadge
-                                    status={bale.status}
-                                    label={bale.status}
-                                    showIcon={false}
-                                    className="px-1.5 py-0.5 text-[11px]"
-                                  />
-                                </td>
-                                <td className="py-1">{formatHistoryTime(bale.finalizedAt)}</td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
+        <DataTable
+          className="text-xs"
+          wrapperClassName="rounded-none border-0"
+          columns={[
+            {
+              id: "toggle",
+              header: "",
+              label: "Expand",
+              phone: "hidden",
+              className: "w-6 text-muted-foreground",
+              cell: (group) =>
+                seh.expandedKeys.has(groupKey(group) + "-bales") ? (
+                  <ChevronDown className="w-3 h-3" />
+                ) : (
+                  <ChevronRight className="w-3 h-3" />
                 ),
-              ];
-            })}
-          </tbody>
-        </table>
+            },
+            {
+              id: "date",
+              header: "Date",
+              cell: (group) => (
+                <StopRowActivation>
+                  <StockEntryHistoryEditableDateCell
+                    dateStr={group.stockEntryDate}
+                    editKey={`group-${groupKey(group)}`}
+                    editingDateKey={seh.editingDateKey}
+                    setEditingDateKey={seh.setEditingDateKey}
+                    formatDisplayDate={seh.formatDisplayDate}
+                    onSave={(newDate) =>
+                      applyToGroup(group, "No bales found", (ids) =>
+                        seh.updateDateMutation.mutate({ ids, stockEntryDate: newDate })
+                      )
+                    }
+                  />
+                </StopRowActivation>
+              ),
+            },
+            { id: "location", header: "Location", cell: (group) => group.locationName },
+            {
+              id: "product",
+              header: "Product",
+              cell: (group) => (
+                <>
+                  {group.productName || "—"}
+                  {group.articleCode && <span className="ml-1 text-muted-foreground">({group.articleCode})</span>}
+                </>
+              ),
+            },
+            { id: "bales", header: "Bales", numeric: true, className: "font-medium", cell: (group) => group.baleCount },
+            {
+              id: "total",
+              header: "Total kg",
+              numeric: true,
+              cell: (group) => formatDailyNum(parseFloat(group.totalWeight || "0")),
+            },
+            {
+              id: "avg",
+              header: "Avg kg",
+              numeric: true,
+              cell: (group) => formatDailyNum(parseFloat(group.avgWeight || "0")),
+            },
+            {
+              id: "reassign",
+              header: "Reassign",
+              phone: "actions",
+              cell: (group) => (
+                <StopRowActivation>
+                  <HistoryWorkerPicker
+                    workers={seh.workers}
+                    workerId={group.workerId}
+                    workerName={group.workerName}
+                    placeholder="Reassign…"
+                    label="Reassign"
+                    testId={`select-assign-worker-${groupKey(group)}`}
+                    className="h-6 w-36 text-xs"
+                    onAssign={(workerId) =>
+                      applyToGroup(group, "Could not find any bales for this group.", (baleIds) =>
+                        seh.bulkAssignMutation.mutate({ baleIds, workerId })
+                      )
+                    }
+                  />
+                </StopRowActivation>
+              ),
+            },
+          ]}
+          rows={workerGroup.groups}
+          rowKey={(group) => groupKey(group)}
+          onRowClick={(group) => seh.toggleExpand(groupKey(group) + "-bales")}
+          rowProps={(group) => ({ "data-testid": `row-group-${groupKey(group)}`, className: "hover-elevate" })}
+          renderRowDetail={(group) =>
+            seh.expandedKeys.has(groupKey(group) + "-bales") ? <GroupBales group={group} seh={seh} /> : null
+          }
+        />
       </td>
     </tr>
+  );
+}
+
+function GroupBales({ group, seh }: { group: GroupRow; seh: ReturnType<typeof useStockEntryHistoryModel> }) {
+  return (
+    <div className="px-10 py-1">
+      <DataTable
+        className="text-xs"
+        loading={seh.isGroupBalesLoading(group)}
+        loadingMessage="Loading bale details…"
+        columns={[
+          { id: "reference", header: "Reference", className: "font-mono", cell: (bale) => bale.referenceNumber },
+          {
+            id: "weight",
+            header: "Weight (kg)",
+            numeric: true,
+            cell: (bale) => formatDailyNum(parseFloat(bale.weightKg || "0")),
+          },
+          {
+            id: "status",
+            header: "Status",
+            cell: (bale) => (
+              <StatusBadge
+                status={bale.status}
+                label={bale.status}
+                showIcon={false}
+                className="px-1.5 py-0.5 text-[11px]"
+              />
+            ),
+          },
+          { id: "finalized", header: "Finalized At", cell: (bale) => formatHistoryTime(bale.finalizedAt) },
+        ]}
+        rows={seh.isGroupBalesLoading(group) ? [] : seh.getGroupBales(group)}
+        rowKey={(bale) => bale.id}
+        rowProps={(bale) => ({ "data-testid": `row-bale-${bale.id}` })}
+      />
+    </div>
   );
 }

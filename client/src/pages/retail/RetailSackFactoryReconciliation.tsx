@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 
@@ -142,31 +143,20 @@ function ReconciliationDetails({ data }: { data: Reconciliation }) {
 }
 function ReceiptLines({ data }: { data: Reconciliation }) {
   return (
-    <div className="overflow-x-auto max-h-72">
-      <table className="w-full text-xs text-left">
-        <thead className="sticky top-0 bg-background">
-          <tr className="border-b">
-            {["Bale", "Goods", "Charges", "Discount", "Payable", "Status", "Voucher"].map((h) => (
-              <th className="p-2" key={h}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.lines.map((l) => (
-            <tr key={l.baleId} className="border-b">
-              <td className="p-2">{l.baleId}</td>
-              <td>{l.goodsCost}</td>
-              <td>{l.billableChargeCost}</td>
-              <td>{l.discountCost}</td>
-              <td>{l.payableCost}</td>
-              <td className="capitalize">{l.status}</td>
-              <td>{l.voucherId ?? "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      className="text-xs"
+      maxHeight="18rem"
+      columns={[
+        { id: "bale", header: "Bale", value: (l) => l.baleId },
+        { id: "goods", header: "Goods", value: (l) => l.goodsCost },
+        { id: "charges", header: "Charges", value: (l) => l.billableChargeCost },
+        { id: "discount", header: "Discount", value: (l) => l.discountCost },
+        { id: "payable", header: "Payable", value: (l) => l.payableCost },
+        { id: "status", header: "Status", className: "capitalize", value: (l) => l.status },
+        { id: "voucher", header: "Voucher", value: (l) => l.voucherId },
+      ]}
+      rows={data.lines}
+      rowKey={(l) => l.baleId}
+    />
   );
 }

@@ -1,7 +1,7 @@
 // Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
+import type * as React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   ITEM_PAGE_SIZE,
   METRICS,
@@ -49,45 +49,24 @@ export function StockInSalesReportComparisonSection({
           <h2 className="text-lg font-semibold">Overall comparison</h2>
           <p className="text-xs text-muted-foreground">All metrics use the same date range and active search filter.</p>
         </div>
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40">
-                <TableHead>Metric</TableHead>
-                <TableHead className="text-right">{sideALabel}</TableHead>
-                <TableHead className="text-right">{sideBLabel}</TableHead>
-                <TableHead className="text-right">Difference (A − B)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading
-                ? METRICS.map((metric) => (
-                    <TableRow key={metric.key}>
-                      <TableCell>{metric.label}</TableCell>
-                      {[0, 1, 2].map((cell) => (
-                        <TableCell key={cell}>
-                          <Skeleton className="ml-auto h-4 w-24" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                : METRICS.map((metric) => (
-                    <TableRow key={metric.key}>
-                      <TableCell className="font-medium">{metric.label}</TableCell>
-                      <TableCell className="text-right">
-                        {renderValue(metric.key, metric.kind, summary.sideA[metric.key])}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {renderValue(metric.key, metric.kind, summary.sideB[metric.key])}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {renderValue(metric.key, metric.kind, summary.difference[metric.key], true)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          wrapperClassName="rounded-xl"
+          loading={isLoading}
+          columns={[
+            { id: "metric", header: "Metric", className: "font-medium", cell: (metric) => metric.label },
+            sideColumn<(typeof METRICS)[number]>("a", sideALabel, (metric) =>
+              renderValue(metric.key, metric.kind, summary.sideA[metric.key])
+            ),
+            sideColumn<(typeof METRICS)[number]>("b", sideBLabel, (metric) =>
+              renderValue(metric.key, metric.kind, summary.sideB[metric.key])
+            ),
+            differenceColumn<(typeof METRICS)[number]>((metric) =>
+              renderValue(metric.key, metric.kind, summary.difference[metric.key], true)
+            ),
+          ]}
+          rows={METRICS}
+          rowKey={(metric) => metric.key}
+        />
       </section>
 
       <section className="space-y-3">
@@ -104,62 +83,40 @@ export function StockInSalesReportComparisonSection({
             </p>
           )}
         </div>
-        <div className="overflow-hidden rounded-xl border">
-          <div className="overflow-x-auto">
-            <Table className="min-w-[850px]">
-              <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead>Period</TableHead>
-                  <TableHead>Metric</TableHead>
-                  <TableHead className="text-right">{sideALabel}</TableHead>
-                  <TableHead className="text-right">{sideBLabel}</TableHead>
-                  <TableHead className="text-right">Difference (A − B)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  Array.from({ length: 8 }).map((_, index) => (
-                    <TableRow key={index}>
-                      {Array.from({ length: 5 }).map((__, cell) => (
-                        <TableCell key={cell}>
-                          <Skeleton className="h-4 w-full max-w-28" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : !data || data.rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-12 text-center text-sm text-muted-foreground">
-                      No activity was found for either side with the selected filters.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  data.rows.flatMap((row) =>
-                    METRICS.map((metric, metricIndex) => (
-                      <TableRow key={`${row.periodKey}-${metric.key}`}>
-                        {metricIndex === 0 && (
-                          <TableCell rowSpan={METRICS.length} className="align-top font-semibold">
-                            {formatPeriod(row)}
-                          </TableCell>
-                        )}
-                        <TableCell className="font-medium text-muted-foreground">{metric.label}</TableCell>
-                        <TableCell className="text-right">
-                          {renderValue(metric.key, metric.kind, row.sideA[metric.key])}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {renderValue(metric.key, metric.kind, row.sideB[metric.key])}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {renderValue(metric.key, metric.kind, row.difference[metric.key], true)}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
+        <DataTable
+          wrapperClassName="rounded-xl"
+          minimumWidth="850px"
+          loading={isLoading}
+          emptyMessage="No activity was found for either side with the selected filters."
+          columns={[
+            {
+              id: "period",
+              header: "Period",
+              className: "align-top font-semibold",
+              rowSpan: (line) => (line.metricIndex === 0 ? METRICS.length : 0),
+              cell: (line) => formatPeriod(line.row),
+            },
+            {
+              id: "metric",
+              header: "Metric",
+              className: "font-medium text-muted-foreground",
+              cell: (line) => line.metric.label,
+            },
+            sideColumn<PeriodLine>("a", sideALabel, ({ row, metric }) =>
+              renderValue(metric.key, metric.kind, row.sideA[metric.key])
+            ),
+            sideColumn<PeriodLine>("b", sideBLabel, ({ row, metric }) =>
+              renderValue(metric.key, metric.kind, row.sideB[metric.key])
+            ),
+            differenceColumn<PeriodLine>(({ row, metric }) =>
+              renderValue(metric.key, metric.kind, row.difference[metric.key], true)
+            ),
+          ]}
+          rows={(data?.rows ?? []).flatMap((row) =>
+            METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
+          )}
+          rowKey={(line) => `${line.row.periodKey}-${line.metric.key}`}
+        />
       </section>
 
       <section className="space-y-3">
@@ -191,57 +148,41 @@ export function StockInSalesReportComparisonSection({
           </div>
         </div>
         <div className="overflow-hidden rounded-xl border">
-          <div className="overflow-x-auto">
-            <Table className="min-w-[820px]">
-              <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead>Item</TableHead>
-                  <TableHead>Stock Group</TableHead>
-                  <TableHead className="text-right">{sideALabel}</TableHead>
-                  <TableHead className="text-right">{sideBLabel}</TableHead>
-                  <TableHead className="text-right">Difference (A − B)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  Array.from({ length: 8 }).map((_, index) => (
-                    <TableRow key={index}>
-                      {Array.from({ length: 5 }).map((__, cell) => (
-                        <TableCell key={cell}>
-                          <Skeleton className="h-4 w-full max-w-28" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : pagedItemRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                      No matching stock items found.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  pagedItemRows.map((row) => (
-                    <TableRow key={row.stockItemId}>
-                      <TableCell>
-                        <div className="font-medium">{row.stockItemName}</div>
-                        <div className="text-xs text-muted-foreground">{row.stockItemCode}</div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{row.stockGroupName}</TableCell>
-                      <TableCell className="text-right">
-                        {renderValue(itemMetric, selectedItemMetric.kind, row.sideA[itemMetric])}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {renderValue(itemMetric, selectedItemMetric.kind, row.sideB[itemMetric])}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {renderValue(itemMetric, selectedItemMetric.kind, row.difference[itemMetric], true)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            wrapperClassName="rounded-none border-0"
+            minimumWidth="820px"
+            loading={isLoading}
+            emptyMessage="No matching stock items found."
+            columns={[
+              {
+                id: "item",
+                header: "Item",
+                cell: (row) => (
+                  <>
+                    <div className="font-medium">{row.stockItemName}</div>
+                    <div className="text-xs text-muted-foreground">{row.stockItemCode}</div>
+                  </>
+                ),
+              },
+              {
+                id: "group",
+                header: "Stock Group",
+                className: "text-muted-foreground",
+                cell: (row) => row.stockGroupName,
+              },
+              sideColumn<(typeof pagedItemRows)[number]>("a", sideALabel, (row) =>
+                renderValue(itemMetric, selectedItemMetric.kind, row.sideA[itemMetric])
+              ),
+              sideColumn<(typeof pagedItemRows)[number]>("b", sideBLabel, (row) =>
+                renderValue(itemMetric, selectedItemMetric.kind, row.sideB[itemMetric])
+              ),
+              differenceColumn<(typeof pagedItemRows)[number]>((row) =>
+                renderValue(itemMetric, selectedItemMetric.kind, row.difference[itemMetric], true)
+              ),
+            ]}
+            rows={pagedItemRows}
+            rowKey={(row) => row.stockItemId}
+          />
           <PaginationBar
             page={itemPage}
             totalPages={itemTotalPages}
@@ -254,4 +195,22 @@ export function StockInSalesReportComparisonSection({
       </section>
     </>
   );
+}
+
+type PeriodLine = {
+  row: NonNullable<ReturnType<typeof useStockInSalesReportComparisonState>["data"]>["rows"][number];
+  metric: (typeof METRICS)[number];
+  metricIndex: number;
+};
+
+function sideColumn<Row>(
+  id: string,
+  header: React.ReactNode,
+  cell: (row: Row) => React.ReactNode
+): DataTableColumn<Row> {
+  return { id, header, align: "end", cell };
+}
+
+function differenceColumn<Row>(cell: (row: Row) => React.ReactNode): DataTableColumn<Row> {
+  return { id: "difference", header: "Difference (A − B)", align: "end", className: "font-semibold", cell };
 }

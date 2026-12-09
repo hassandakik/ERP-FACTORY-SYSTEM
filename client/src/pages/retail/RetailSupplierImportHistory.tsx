@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -104,52 +105,61 @@ export function RetailSupplierImportHistory({
         )}
         {data && (
           <div className="space-y-2">
-            <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="sticky top-0 bg-muted">
-                  <tr>
-                    {["Received", "Sack", "Supplier", "Location", "Units", "Payable", "Details"].map(
-                      (name) => (
-                        <th key={name} className="whitespace-nowrap p-2">
-                          {name}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((entry) => (
-                    <tr key={entry.operationId} className="border-t">
-                      <td className="whitespace-nowrap p-2">{formatDisplayDate(entry.invoiceDate)}</td>
-                      <td className="p-2"><div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>{entry.sackReference && <div>{entry.sackReference}</div>}</td>
-                      <td className="p-2 font-medium">{entry.supplierName}</td>
-                      <td className="p-2">{entry.locationName}</td>
-                      <td className="p-2 tabular-nums">{entry.unitsReceived.toLocaleString()}</td>
-                      <td className="whitespace-nowrap p-2 tabular-nums">
-                        {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}
-                      </td>
-                      <td className="p-2">
-                        <Button
-                          type="button"
-                          variant={selectedId === entry.operationId ? "secondary" : "outline"}
-                          size="sm"
-                          onClick={() => setSelectedId(entry.operationId)}
-                        >
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                  {!data.rows.length && (
-                    <tr>
-                      <td colSpan={7} className="p-5 text-center text-muted-foreground">
-                        No supplier imports match this search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              className="text-xs"
+              minimumWidth="640px"
+              maxHeight="16rem"
+              columns={[
+                {
+                  id: "received",
+                  header: "Received",
+                  className: "whitespace-nowrap",
+                  cell: (entry) => formatDisplayDate(entry.invoiceDate),
+                },
+                {
+                  id: "sack",
+                  header: "Sack",
+                  cell: (entry) => (
+                    <>
+                      <div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>
+                      {entry.sackReference && <div>{entry.sackReference}</div>}
+                    </>
+                  ),
+                },
+                { id: "supplier", header: "Supplier", className: "font-medium", cell: (entry) => entry.supplierName },
+                { id: "location", header: "Location", cell: (entry) => entry.locationName },
+                {
+                  id: "units",
+                  header: "Units",
+                  className: "tabular-nums",
+                  cell: (entry) => entry.unitsReceived.toLocaleString(),
+                },
+                {
+                  id: "payable",
+                  header: "Payable",
+                  className: "whitespace-nowrap tabular-nums",
+                  cell: (entry) => formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency }),
+                },
+                {
+                  id: "details",
+                  header: "Details",
+                  phone: "actions",
+                  cell: (entry) => (
+                    <Button
+                      type="button"
+                      variant={selectedId === entry.operationId ? "secondary" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedId(entry.operationId)}
+                    >
+                      View
+                    </Button>
+                  ),
+                },
+              ]}
+              rows={data.rows}
+              rowKey={(entry) => entry.operationId}
+              emptyMessage="No supplier imports match this search."
+            />
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">
                 Showing {data.rows.length ? offset + 1 : 0}–{offset + data.rows.length} of matching records
@@ -237,43 +247,50 @@ export function RetailSupplierImportHistory({
                 a different item identity.
               </div>
             )}
-            <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[790px] text-left text-xs">
-                <thead className="bg-muted">
-                  <tr>
-                    {["Excel row", "Product / Variant", "Barcode", "Received", "Current variant stock", "Unit cost", "Selling price"].map(
-                      (title) => (
-                        <th key={title} className="p-2">
-                          {title}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {receipt.items.map((item) => (
-                    <tr key={item.rowNumber} className="border-t">
-                      <td className="p-2">{item.rowNumber}</td>
-                      <td className="p-2">
-                        <strong>
-                          {item.brand} · {item.name || `Variant #${item.variantId}`}
-                        </strong>
-                        <div>
-                          {item.color} / {item.size}
-                        </div>
-                      </td>
-                      <td className="p-2 font-mono">{item.barcode}</td>
-                      <td className="p-2 tabular-nums">{item.quantity}</td>
-                      <td className="p-2 tabular-nums">{item.currentStockUnits ?? "—"}</td>
-                      <td className="p-2 tabular-nums">
-                        {receipt.currency} {item.unitCost ?? "—"}
-                      </td>
-                      <td className="p-2 tabular-nums">{item.sellingPrice ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              className="text-xs"
+              minimumWidth="790px"
+              maxHeight="16rem"
+              columns={[
+                { id: "row", header: "Excel row", cell: (item) => item.rowNumber },
+                {
+                  id: "product",
+                  header: "Product / Variant",
+                  cell: (item) => (
+                    <>
+                      <strong>
+                        {item.brand} · {item.name || `Variant #${item.variantId}`}
+                      </strong>
+                      <div>
+                        {item.color} / {item.size}
+                      </div>
+                    </>
+                  ),
+                },
+                { id: "barcode", header: "Barcode", className: "font-mono", cell: (item) => item.barcode },
+                { id: "received", header: "Received", className: "tabular-nums", cell: (item) => item.quantity },
+                {
+                  id: "stock",
+                  header: "Current variant stock",
+                  className: "tabular-nums",
+                  cell: (item) => item.currentStockUnits ?? "—",
+                },
+                {
+                  id: "unitCost",
+                  header: "Unit cost",
+                  className: "tabular-nums",
+                  cell: (item) => `${receipt.currency} ${item.unitCost ?? "—"}`,
+                },
+                {
+                  id: "sellingPrice",
+                  header: "Selling price",
+                  className: "tabular-nums",
+                  cell: (item) => item.sellingPrice ?? "—",
+                },
+              ]}
+              rows={receipt.items}
+              rowKey={(item) => item.rowNumber}
+            />
             <p className="text-xs text-muted-foreground">
               Received quantities are original sack quantities. Current variant stock includes all locations and other receipts of the same variant; it is not the number remaining from this sack. Reprints use the original received quantities and require matching barcodes.
             </p>
