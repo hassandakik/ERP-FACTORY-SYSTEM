@@ -83,6 +83,24 @@ function mountHarness() {
   return () => current;
 }
 
+describe("local ERP supplier settlement", () => {
+  it("does not require a paired preview for the default supplier payment or receipt", () => {
+    const wrapper = ({children}: {children: React.ReactNode}) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
+    const { result, rerender } = renderHook(({ voucherType }: { voucherType: "Payment" | "Receipt" }) =>
+      useNormalIntercompanyVoucher({
+        companyId: 20, enabled: true, allowLocalSupplierVouchers: true, voucherType,
+        paymentAccountType: "bank", paymentAccountId: 8,
+        entries: [{ accountType: "supplier", accountId: 303, amount: "100" }] as never,
+      }), { wrapper, initialProps: { voucherType: "Payment" as "Payment" | "Receipt" } });
+    expect(result.current.localSupplierVoucher).toBe(true);
+    expect(result.current.buildMirror()).toBeUndefined();
+    rerender({ voucherType: "Receipt" });
+    expect(result.current.localSupplierVoucher).toBe(true);
+    expect(result.current.buildMirror()).toBeUndefined();
+    expect(mocks.privileged).not.toHaveBeenCalled();
+  });
+});
+
 describe("linked-account check on a normal voucher", () => {
   it("asks once with a bounded, non-queued request and shows nothing for an unrelated voucher", async () => {
     mocks.privileged.mockResolvedValue(json({ matched: false }));

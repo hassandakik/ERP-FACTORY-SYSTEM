@@ -22,6 +22,7 @@ export function useVouchersEntryState(posUser: { posUser: VouchersProps["posUser
   // Any paired posting uses the existing atomic, two-company service.
   const normalIntercompany = useNormalIntercompanyVoucher({
     companyId: f.selectedCompany?.id ?? 0,
+    allowLocalSupplierVouchers: !f.isPOS && !!f.selectedCompany && (!f.selectedCompany.companyType || f.selectedCompany.companyType === "erp"),
     enabled:
       f.canUseIntercompanyVouchers &&
       !f.isPOS &&

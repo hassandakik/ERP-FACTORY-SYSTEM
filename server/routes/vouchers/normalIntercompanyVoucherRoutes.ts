@@ -154,6 +154,8 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
             409
           );
         }
+        // Intent is consumed here, before the ordinary strict voucher schema.
+        if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
       if (isPhase9LanPrimary()) {
@@ -254,6 +256,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
           409
         );
       }
+      if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
       return next();
     } catch (error) {
       return fail(res, error);
