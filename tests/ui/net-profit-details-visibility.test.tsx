@@ -26,8 +26,8 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
         forUsTotal: 100,
         onUsTotal: 40,
         netPosition: 60,
-        forUs: { accounts: [] },
-        onUs: { accounts: [] },
+        forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
+        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }] },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
@@ -166,7 +166,7 @@ describe("Net Position details visibility", () => {
   });
 
   it.each([
-    ["-9.28", "liability", "-$9.28", "text-destructive"],
+    ["-9.28", "liability", "-$9.28", "text-rose-600"],
     ["9.28", "asset", "+$9.28", "text-emerald-600"],
     ["0.00", "neutral", "$0.00", null],
     [null, "neutral", null, null],
@@ -214,13 +214,19 @@ describe("Net Position details visibility", () => {
     expect(screen.getAllByTestId("erp-inventory-shortage-ledger")).toHaveLength(1);
     const assets = screen.getByTestId("card-assets");
     const liabilities = screen.getByTestId("card-liabilities");
-    for (const panel of [assets, liabilities]) expect(panel).not.toContainElement(view);
     expect(assets).toHaveTextContent("100");
     expect(liabilities).toHaveTextContent("40");
-    if (side !== "neutral") {
-      const parent = (side === "asset" ? assets : liabilities).parentElement;
-      expect(parent).toContainElement(view);
-      expect(parent?.lastElementChild).toBe(view);
+    if (side === "neutral") {
+      expect(assets).not.toContainElement(view);
+      expect(liabilities).not.toContainElement(view);
+    } else {
+      const panel = side === "asset" ? assets : liabilities;
+      const other = side === "asset" ? liabilities : assets;
+      expect(panel).toContainElement(view);
+      expect(other).not.toContainElement(view);
+      const total = screen.getByText(side === "asset" ? "Total Assets" : "Total Liabilities");
+      expect(view.nextElementSibling).toBe(total.parentElement);
+      expect(view.previousElementSibling).toHaveTextContent("Customers");
     }
     expect(view).not.toHaveAttribute("open");
     if (amount) {
