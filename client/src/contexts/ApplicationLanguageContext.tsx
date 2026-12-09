@@ -27,8 +27,9 @@ import {
   isApplicationTranslationCatalogLoaded,
   loadApplicationTranslationCatalog,
   translateApplicationText,
-  type ApplicationTranslationKey,
+  type ApplicationMessageKey,
 } from "@/i18n/applicationTranslations";
+import type { MessageParams } from "@shared/i18n/messageFormat";
 import {
   applyApplicationLanguageToDocument,
   getApplicationDirection,
@@ -53,7 +54,7 @@ interface ApplicationLanguageContextValue {
   direction: ApplicationDirection;
   isSaving: boolean;
   setLanguage: (language: ApplicationLanguage) => void;
-  t: (key: ApplicationTranslationKey) => string;
+  t: (key: ApplicationMessageKey, params?: MessageParams) => string;
 }
 
 const ApplicationLanguageContext = createContext<ApplicationLanguageContextValue | null>(null);
@@ -181,10 +182,10 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
       direction: getApplicationDirection(language),
       isSaving: preferenceMutation.isPending,
       setLanguage,
-      t: (key) =>
+      t: (key, params) =>
         language !== "en" && !translationReady
-          ? translateApplicationText(key, "en")
-          : translateApplicationText(key, language),
+          ? translateApplicationText(key, "en", params)
+          : translateApplicationText(key, language, params),
     }),
     [language, preferenceMutation.isPending, setLanguage, translationReady]
   );
