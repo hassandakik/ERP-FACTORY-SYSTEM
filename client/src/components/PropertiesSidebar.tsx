@@ -13,7 +13,6 @@ import {
   BarChart2,
   UserRound,
   Package,
-  FileSpreadsheet,
   Users,
 } from "lucide-react";
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
@@ -48,7 +47,6 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "Stock", url: "/properties/stock", icon: Package },
       { title: "Containers", url: "/properties/containers", icon: Boxes },
-      { title: "Import PO", url: "/properties/po-import", icon: FileSpreadsheet },
       { title: "Suppliers", url: "/properties/suppliers", icon: Users },
     ],
   },

@@ -6,6 +6,7 @@ import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import Daybook from "@/pages/Daybook";
+import { createDaybookFilters } from "@/pages/daybook/filterState";
 import { ADMIN, DAY, daybookApi, page, voucher } from "./daybookFixtures";
 
 const ROWS = [voucher(1, "Payment", "120.50"), voucher(3, "Journal", "300.00", { optional: true })];
@@ -58,6 +59,22 @@ describe("Daybook filters", () => {
     await view.user.click(toggle);
     // Returning to the default can reuse the already-fetched filtered page.
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    expect(view.writes()).toEqual([]);
+  });
+
+  it("hides the Properties historical-transfer control and ignores a saved enabled filter", async () => {
+    const saved = createDaybookFilters();
+    saved.filters.showHistoricalOtw = true;
+    sessionStorage.setItem("erp-daybook-filters-v1:13", JSON.stringify({ version: 1, filters: saved }));
+    const view = renderPage(<Daybook user={ADMIN} />, {
+      route: "/properties/daybook",
+      company: { id: 13, companyType: "properties" },
+      api: daybookApi(page(ROWS)),
+    });
+    await screen.findAllByText("Payment desc 1");
+    expect(screen.queryByTestId("daybook-show-historical-otw")).toBeNull();
+    expect(screen.queryByText("Historical transfers shown")).toBeNull();
+    expect(lastQuery(view).hideHistoricalOtw).toBe("1");
     expect(view.writes()).toEqual([]);
   });
 

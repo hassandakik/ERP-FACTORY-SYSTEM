@@ -39,7 +39,7 @@ export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
     label: "Import PO",
     parent: "/properties/containers",
     capability: "inventory",
-    navigation: "tool",
+    navigation: "hidden",
   },
   { path: "/properties/suppliers", label: "Suppliers", parent: null, capability: "workspace", navigation: "tool" },
   {

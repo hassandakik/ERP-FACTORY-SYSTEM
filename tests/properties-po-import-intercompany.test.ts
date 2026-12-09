@@ -91,6 +91,7 @@ describe("Properties normal PO Import intercompany destinations", () => {
   it("keeps the import reachable for authorized Properties Admin/Owner/Developer roles", () => {
     const route = "/properties/po-import";
     expect(findPropertiesNavigationEntry(route)?.capability).toBe("inventory");
+    expect(findPropertiesNavigationEntry(route)?.navigation).toBe("hidden");
     expect(getPropertiesParentRoute(route)).toBe("/properties/containers");
     expect(getPropertiesParentRoute("/properties/container-trading")).toBe("/properties/po-import");
     expect(canNavigateProperties(route, null, { companyType: "properties", role: "Owner" })).toBe(true);
