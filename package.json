@@ -62,6 +62,7 @@
     "audit:i18n-terminology": "node scripts/audit-i18n-terminology.mjs",
     "audit:local-formatters": "node scripts/audit-local-formatters.mjs",
     "audit:balance-recompute": "node scripts/audit-balance-recompute.mjs",
+    "audit:inline-role-checks": "node scripts/audit-inline-role-checks.mjs",
     "audit:layering-debt": "node scripts/audit-layering-debt-ratchet.mjs",
     "audit:code-shape": "node scripts/audit-code-shape-ratchet.mjs",
     "audit:access-control-v2-routes": "node scripts/audit-access-control-v2-routes.mjs",

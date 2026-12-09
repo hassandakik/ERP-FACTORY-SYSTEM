@@ -59,6 +59,9 @@ export const RATCHET_CHECKS = {
   "local-formatter-ratchet": {
     commands: [[node, "scripts/audit-local-formatters.mjs"], vitest("tests/local-formatter-ratchet.test.ts")],
   },
+  "inline-role-check-ratchet": {
+    commands: [[node, "scripts/audit-inline-role-checks.mjs"], vitest("tests/inline-role-check-ratchet.test.ts")],
+  },
   "balance-recompute-ratchet": {
     commands: [[node, "scripts/audit-balance-recompute.mjs"], vitest("tests/balance-recompute-ratchet.test.ts")],
   },
