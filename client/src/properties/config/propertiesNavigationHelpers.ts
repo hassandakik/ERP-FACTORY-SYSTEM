@@ -43,6 +43,13 @@ export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
   },
   { path: "/properties/suppliers", label: "Suppliers", parent: null, capability: "workspace", navigation: "tool" },
   {
+    path: "/properties/supplier-profit-check",
+    label: "Profit Check",
+    parent: "/properties/suppliers",
+    capability: "inventory",
+    navigation: "tool",
+  },
+  {
     path: "/properties/containers/:id",
     label: INTERCOMPANY_TRADING_EN.containerDetails,
     parent: "/properties/containers",
