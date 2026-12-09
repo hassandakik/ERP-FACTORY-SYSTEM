@@ -1,5 +1,6 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { factoryDaybookEntriesRelation } from "../../services/factory/ledgerDerivedDaybook";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { daybookRowFilters, factoryDaybookResultSql } from "./factoryDaybookResultSql";
@@ -125,6 +126,8 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       const limitParam = optionsOnly ? null : bind(paginated ? limit : LIST_PAGE_DEFAULT_LIMIT);
       const offsetParam = optionsOnly ? null : bind(paginated ? offset : 0);
 
+      // Ledger-derived families come from their vouchers (audit 4.6); see ledgerDerivedDaybook.ts.
+      const daybookEntries = factoryDaybookEntriesRelation();
       const query = `
           WITH ${productionCtes ? `${productionCtes},` : ""}
           real_rows AS (
@@ -186,7 +189,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
                 CASE WHEN f.reference_table = 'vouchers' AND live_voucher.id IS NOT NULL THEN live_voucher.effective_date ELSE f.effective_date END,
                 f.tx_date
               ) AS sort_date
-            FROM factory_daybook_entries f
+            FROM ${daybookEntries} f
             -- Limit the lookup to its unique voucher key. With the many source
             -- integrity predicates, a plain outer join can rescan all vouchers
             -- for each entry when the planner underestimates the surviving rows.
