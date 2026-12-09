@@ -43,7 +43,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
       // through employees and omit anything that is not employeeType=Worker.
       const groupsWithMembers = await Promise.all(
         workerGroups.map(async (group) => {
-          const memberRecords = await storage.getEmployeeGroupMembers(group.id);
+          const memberRecords = await storage.getEmployeeGroupMembers(group.id, companyId);
           const members = await Promise.all(
             memberRecords.map(async (member) => {
               if (member.employeeId === null) return undefined;
@@ -85,7 +85,10 @@ export function registerEmployeeGroupRoutes(app: Express) {
 
   app.delete("/api/worker-groups/:id", requireAuth, validateRequest(deleteGroupInput), async (req, res) => {
     try {
-      await storage.deleteEmployeeGroup(parseInt(req.params.id));
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const deleted = await storage.deleteEmployeeGroup(parseInt(req.params.id), companyId);
+      if (!deleted) return res.status(404).json({ message: "Worker group not found" });
       res.status(204).send();
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -103,7 +106,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
         return res.status(404).json({ message: "Worker group not found" });
       }
 
-      const memberRecords = await storage.getEmployeeGroupMembers(groupId);
+      const memberRecords = await storage.getEmployeeGroupMembers(groupId, companyId);
       const members = await Promise.all(
         memberRecords.map(async (member) => {
           if (member.employeeId === null) return undefined;

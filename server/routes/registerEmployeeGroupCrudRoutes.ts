@@ -34,7 +34,7 @@ const updateEmployeeGroupInput = {
     description: z.string().nullable().optional(),
     groupType: z.string().optional(),
     active: z.boolean().optional(),
-    companyId: z.number().optional(),
+    companyId: z.number().optional(), // ignored: a group stays in the session company
   }),
 } satisfies RequestSchemas;
 
@@ -97,7 +97,11 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
 
   app.patch("/api/employee-groups/:id", requireAuth, validateRequest(updateEmployeeGroupInput), async (req, res) => {
     try {
-      const group = await storage.updateEmployeeGroup(parseInt(req.params.id), req.body);
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const { companyId: _ignoredCompanyId, ...updates } = req.body;
+      const group = await storage.updateEmployeeGroup(parseInt(req.params.id), companyId, updates);
+      if (!group) return res.status(404).json({ message: "Employee group not found" });
       res.json(group);
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -106,7 +110,10 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
 
   app.delete("/api/employee-groups/:id", requireAuth, validateRequest(deleteGroupInput), async (req, res) => {
     try {
-      await storage.deleteEmployeeGroup(parseInt(req.params.id));
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const deleted = await storage.deleteEmployeeGroup(parseInt(req.params.id), companyId);
+      if (!deleted) return res.status(404).json({ message: "Employee group not found" });
       res.status(204).send();
     } catch (error: unknown) {
       res.status(400).json({ message: getErrorMessage(error) });
@@ -115,7 +122,15 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
 
   app.get("/api/employee-groups/:id/members", requireAuth, async (req, res) => {
     try {
-      const members = await storage.getEmployeeGroupMembers(parseInt(req.params.id));
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const groupId = parseInt(req.params.id);
+      if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
+      const group = await storage.getEmployeeGroupById(groupId);
+      if (!group || group.companyId !== companyId) {
+        return res.status(404).json({ message: "Employee group not found" });
+      }
+      const members = await storage.getEmployeeGroupMembers(groupId, companyId);
       res.json(members);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -137,6 +152,10 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
         const group = await storage.getEmployeeGroupById(groupId);
         if (!group || group.companyId !== companyId) {
           return res.status(403).json({ message: "Group not found or access denied" });
+        }
+        const employee = await storage.getEmployeeInCompany(employeeId, companyId);
+        if (!employee) {
+          return res.status(404).json({ message: "Employee not found" });
         }
         await storage.addEmployeeToGroup(groupId, employeeId);
         res.status(201).send();

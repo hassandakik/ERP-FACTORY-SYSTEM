@@ -53,7 +53,24 @@
         "PUT /api/user-feature-overrides/:userId [requireAuth > <anonymous> > validateRequest > putUserAccess]"
       ],
       "routeManifestMountAdditions": [],
-      "routeManifestReplacements": [],
+      "routeManifestReplacements": [
+        {
+          "actual": "POST /api/chatbot/apply-patch [requireAuth > requireCodeAgentEnabled > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
+          "expected": "POST /api/chatbot/apply-patch [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "actual": "POST /api/chatbot/revert-patch/:id [requireAuth > requireCodeAgentEnabled > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
+          "expected": "POST /api/chatbot/revert-patch/:id [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "actual": "POST /api/chatbot/git-push [requireAuth > requireCodeAgentEnabled > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
+          "expected": "POST /api/chatbot/git-push [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "actual": "PATCH /api/chatbot/github-settings [requireAuth > requireCodeAgentEnabled > requireNonPOS > validateRequest > <anonymous>]",
+          "expected": "PATCH /api/chatbot/github-settings [requireAuth > requireNonPOS > validateRequest > <anonymous>]"
+        }
+      ],
       "sourceTextAssertionDelta": {
         "additionalSourceCoupledTests": [],
         "maxAdditionalTextAssertions": 0,

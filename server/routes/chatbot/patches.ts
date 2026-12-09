@@ -19,6 +19,7 @@ import { registerChatbotPoImportRoutes } from "../chatbotPoImportRoutes";
 import { decryptToken } from "./_helpers";
 import { registerChatbotPatchApplyRoutes } from "./registerChatbotPatchApplyRoutes";
 import { z } from "zod";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Both stay optional: the handler answers its own 400 without them.
@@ -69,6 +70,7 @@ export function registerChatbotPatchRoutes(app: Express) {
   app.post(
     "/api/chatbot/git-push",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(gitPushInput),

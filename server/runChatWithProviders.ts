@@ -28,6 +28,7 @@ import {
 import { buildVerifyContainerDraft } from "./chat/verifyContainerDraft";
 import { runPhase1DataQuery } from "./chat/dataQuery";
 import type { AIProvider } from "./chat/aiProviders";
+import { isCodeAgentEnabled } from "./security/codeAgentPolicy";
 
 export async function runChatWithProviders(
   userMessage: string,
@@ -58,7 +59,12 @@ export async function runChatWithProviders(
     const chatStart = Date.now();
 
     // ── Step 1: Classify intent (pure regex, no AI call) ─────────────────
-    const intent = classifyChatIntent(userMessage, pageContext);
+    const classifiedIntent = classifyChatIntent(userMessage, pageContext);
+    // With the code agent off, code questions get a general answer: no source is read or sent.
+    const intent =
+      (classifiedIntent === "code_read" || classifiedIntent === "code_edit") && !isCodeAgentEnabled()
+        ? "general_knowledge"
+        : classifiedIntent;
     const isActionIntent = ACTION_INTENTS.has(intent);
     logger.info(`[ChatService] Intent: ${intent} (action=${isActionIntent})`);
 

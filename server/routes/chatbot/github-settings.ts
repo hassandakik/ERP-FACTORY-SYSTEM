@@ -11,6 +11,7 @@ import { systemSettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { encryptToken } from "./_helpers";
 import { z } from "zod";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // The handler answers its own 400 when neither field is given.
@@ -59,6 +60,7 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
   app.patch(
     "/api/chatbot/github-settings",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     validateRequest(updateGithubSettingsInput),
     async (req, res) => {
