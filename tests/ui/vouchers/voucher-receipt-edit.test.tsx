@@ -15,6 +15,7 @@ const savedPayment = {
   currency: "USD",
   exchangeRate: null,
   effectiveDate: null,
+  editVersion: "version-88-loaded",
   entries: [
     { ledgerAccountId: CASH.id, debitAmount: "0", creditAmount: "120.50", narration: "" },
     { ledgerAccountId: RENT.id, debitAmount: "120.50", creditAmount: "0", narration: "November" },
@@ -89,6 +90,26 @@ describe("Editing a saved voucher", () => {
       notes: "Rent November",
     });
     expect(page.sent("POST", "/api/vouchers/payment-receipt")).toEqual([]);
+  });
+
+  it("sends the version it loaded and explains a save refused as stale", async () => {
+    const stale = {
+      code: "STALE_DOCUMENT",
+      message: "Someone else saved this document after you opened it.",
+    };
+    const page = openEdit({ api: (api) => api.patch("/api/vouchers/:id/payment-receipt", respond(409, stale)) });
+    await waitFor(() => expect(screen.getByTestId("input-amount-0")).toHaveValue("120.50"));
+    await saveVoucher(page);
+
+    await waitFor(() => expect(page.sent("PATCH", "/api/vouchers/88/payment-receipt")).toHaveLength(1));
+    expect(page.sent("PATCH", "/api/vouchers/88/payment-receipt")[0]).toMatchObject({
+      expectedVersion: "version-88-loaded",
+    });
+    expect(
+      await screen.findByText(
+        "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again."
+      )
+    ).toBeInTheDocument();
   });
 
   it("does not let a Create Only user change a saved voucher", async () => {

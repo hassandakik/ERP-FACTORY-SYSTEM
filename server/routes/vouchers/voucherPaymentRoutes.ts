@@ -22,11 +22,12 @@ import { registerVoucherPaymentCreateRoutes } from "./registerVoucherPaymentCrea
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
+import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
 
 const updatePaymentReceiptInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: z.strictObject(paymentReceiptBodyFields),
+  body: z.strictObject({ ...paymentReceiptBodyFields, expectedVersion: z.string().optional() }),
 } satisfies RequestSchemas;
 
 /**
@@ -118,6 +119,10 @@ export function registerVoucherPaymentRoutes(app: Express) {
             body: editBody,
             plan: editPlan,
             actor: { userId: req.session.userId, username: req.session.username },
+            versionCheck: {
+              expectedVersion: expectedVoucherVersion(req.body),
+              route: "PATCH /api/vouchers/:id/payment-receipt",
+            },
           });
           // On a PC, a voucher that was not a Payment / Receipt cannot be recorded: refuse (rolls back).
           assertPcLocalCaptured(Boolean(before));

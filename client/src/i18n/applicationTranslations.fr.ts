@@ -340,6 +340,10 @@ export const applicationFrenchTranslations = {
     "Vérifiez votre compte et votre société actuels avant de consulter ou de livrer les pièces enregistrées.",
   "offlineDelivery.noRequests": "Aucune demande de pièce enregistrée pour ce compte.",
   "offlineDelivery.panelLabel": "Livraison des écritures hors ligne",
+  "realtime.disconnected":
+    "Mises à jour en direct interrompues. Reconnexion… Les écrans peuvent ne pas montrer les dernières modifications des autres.",
+  "document.staleEdit":
+    "Quelqu’un d’autre a enregistré ce document après son ouverture. Rechargez-le pour voir ses modifications, puis refaites la vôtre.",
   "offlineMode.title": "Mode hors ligne sur cet ordinateur",
   "offlineMode.intro":
     "Les saisies possibles hors ligne sont enregistrées ici, chiffrées, et envoyées au cloud au retour de la connexion. Chacune n'est appliquée qu'une fois ; ce que le cloud conteste attend votre décision.",

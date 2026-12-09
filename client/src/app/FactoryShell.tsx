@@ -14,6 +14,7 @@ import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguag
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
 import { AppTopBar } from "@/components/AppTopBar";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -115,6 +116,7 @@ export function FactoryShell({
             <FactorySidebar user={user} onLogout={handleLogout} />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
+              <RealtimeStatusIndicator />
               <AppTopBar
                 accentColor={MODULE_ACCENT.factory}
                 user={{ username: user.username, role: user.role ?? "" }}

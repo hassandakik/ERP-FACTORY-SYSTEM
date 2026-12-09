@@ -17,6 +17,7 @@ import {
 } from "../../services/pos/posDaybookTransferAccess";
 import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
 import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
+import { readVoucherEditVersionForClient } from "../../services/accounting/voucherEditVersion";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -36,6 +37,9 @@ export function registerVoucherQueryRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid voucher ID" });
       }
 
+      // Read before the voucher and its lines: a write in between then makes
+      // the edit refused as stale rather than silently overwritten.
+      const editVersion = await readVoucherEditVersionForClient(id, access.activeCompanyId);
       const voucher = await storage.getVoucherById(id);
       if (!voucher) {
         return res.status(404).json({ message: "Voucher not found" });
@@ -164,6 +168,7 @@ export function registerVoucherQueryRoutes(app: Express) {
         adjustmentData,
         transferData,
         customerName,
+        editVersion,
       });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);

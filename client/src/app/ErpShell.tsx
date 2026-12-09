@@ -14,6 +14,7 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
@@ -80,6 +81,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
               <AppSidebar user={user} onLogout={handleLogout} />
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <OfflineBanner />
+                <RealtimeStatusIndicator />
                 {user.role === "View Only" && (
                   <div
                     role="status"

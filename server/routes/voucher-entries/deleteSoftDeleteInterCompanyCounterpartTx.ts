@@ -2,6 +2,7 @@
 import { type VoucherRetirementActor } from "../../services/accounting/voucherRetirement";
 import { type DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
+import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import { storage } from "../../storage";
 import { buildVoucherChangesForDelete } from "../_helpers";
 import { vouchers, voucherEntries, interCompanyTransfers } from "@shared/schema";
@@ -35,6 +36,7 @@ export async function softDeleteInterCompanyCounterpartTx(
 
   const deletedAt = new Date();
   await tx.update(vouchers).set({ deletedAt }).where(eq(vouchers.id, otherVoucherId));
+  noteRealtimeCompanyWrite(counterpart.companyId);
 
   const entries = await tx
     .select({

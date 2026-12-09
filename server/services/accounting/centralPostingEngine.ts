@@ -14,6 +14,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { resultRows } from "../../lib/queryResult";
 import { PostingValidationError } from "./postingValidationError";
 import { allocateVoucherNumberTx } from "./voucherNumbering";
+import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import {
   assertRoundingRemainder,
   buildRoundingEntry,
@@ -158,6 +159,9 @@ export async function postBalancedVoucherTx(
     requestFingerprint,
   });
   if (existing) return { ...existing, replayed: true };
+  // Tell that company's open screens, also when it is not the acting company
+  // (an intercompany counterpart).
+  noteRealtimeCompanyWrite(companyId);
 
   await assertPostingPeriodOpen(tx, companyId, request);
 

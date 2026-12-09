@@ -6,6 +6,9 @@ import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import type { JournalFormData } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
+import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
+import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import {
   emptyJournal,
   errorMessage,
@@ -50,6 +53,8 @@ export function useJournalFormSubmit({
   | "totalDebit"
   | "voucherIdToEdit"
 >) {
+  const language = useOptionalApplicationLanguage();
+  const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   const journalMutation = useMutation({
     mutationFn: async (formData: JournalFormData) => {
       const payload = {
@@ -62,7 +67,8 @@ export function useJournalFormSubmit({
         effectiveDate: journalEffectiveDate || null,
       };
       if (voucherIdToEdit) {
-        return (await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/journal`, payload)).json();
+        const edit = { ...payload, ...expectedVersionField(voucherIdToEdit) };
+        return (await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/journal`, edit)).json();
       }
       try {
         return (await modeApiRequest("POST", "/api/vouchers/journal", payload)).json();
@@ -126,7 +132,9 @@ export function useJournalFormSubmit({
       if (isGloballyHandled(error)) return;
       toast({
         title: "Save failed",
-        description: errorMessage(error, `Failed to ${voucherIdToEdit ? "update" : "create"} journal voucher`),
+        description: isStaleDocumentError(error)
+          ? staleEditText
+          : errorMessage(error, `Failed to ${voucherIdToEdit ? "update" : "create"} journal voucher`),
         variant: "destructive",
       });
     },

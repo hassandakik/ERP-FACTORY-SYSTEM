@@ -6,6 +6,7 @@ import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import { formatNumber } from "@/lib/formatNumber";
 import type { JournalFormData, JournalVoucherEntry } from "./types";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
+import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
 export function useJournalAccountSidebar({
   activeJournalRow,
@@ -236,6 +237,7 @@ export function useJournalAccountSidebar({
     });
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
     hydratedVoucherIdRef.current = voucherToEdit.id;
+    rememberHydratedVoucherVersion(voucherToEdit);
   }, [
     voucherToEdit,
     allAccounts,
