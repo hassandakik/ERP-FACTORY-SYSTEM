@@ -71,4 +71,19 @@
     top: 0;
     left: 0;
   }
+
+  /*
+ * Phones: a workspace table never scrolls vertically inside its own box. A height-capped table
+ * on a page that also scrolls gave two nested vertical scrollers, and a finger on the table
+ * moved neither the table nor the page reliably. The page is the one vertical scroller; the
+ * table keeps its sideways scroll. Dialogs and sheets portal outside #main-content, so their
+ * capped tables are untouched. `!important` beats the inline `maxHeight` some callers pass.
+ */
+  @media (max-width: 639px) {
+    #main-content [data-table-scroll-region]:is([data-scroll-mode="capped"], [data-scroll-mode="parent"]):not(
+        [data-mobile-cards="true"]
+      ):not(:is([role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]) *) {
+      max-height: none !important;
+    }
+  }
 }
