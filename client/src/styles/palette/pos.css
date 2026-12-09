@@ -1,11 +1,15 @@
 /*
  * Colour palette for the Retail POS stylesheets (pos-*.css).
  *
+ * POS shares the ERP blue design: brand, surface, border and focus colours come from the theme
+ * tokens (erp-unified-theme.css scopes the POS shell), never from here. What is left are the
+ * fixed colours with a business or seasonal meaning: status tones (green applied/received, amber
+ * pending/in transit, teal stock transfer), neutral shadows and the Christmas Mode art.
+ *
  * Those stylesheets take every fixed colour from here instead of writing hex or rgb() literals
  * inline (client/src/styles/palette/palette.test.ts enforces it). Names are
  * --pos-<rrggbb>, plus -a<alpha in thousandths> for translucent shades (-a080 is 0.08), so a
- * shade used in several places is one token. The values are fixed on purpose: they do not follow
- * the light/dark theme tokens.
+ * shade used in several places is one token.
  * Literals inside color-mix() stay inline, because build/cssColorMixRewrite.ts needs them to
  * compute the mix at build time.
  */
