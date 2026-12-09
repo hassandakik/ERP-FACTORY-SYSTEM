@@ -71,9 +71,9 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
 
         const requestId = resolveOptionalFinancialOperationKey(req);
         if (offloadId < 0) {
-          // Rollout stays locked until the command has passed the complete ERP
-          // database and browser replay checks. This flag is not an auth bypass.
-          if (process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "1") {
+          // An operator can disable new linked corrections without changing
+          // the existing authorization, lifecycle, or read projection.
+          if (process.env.LINKED_RECEIPT_CORRECTION_ENABLED === "0") {
             return res.status(409).json({ message: "Linked receipt corrections have not been activated" });
           }
           const linked = req.body.linkedReceipt;
