@@ -30,7 +30,7 @@ export default function ItemMarketAnalysis() {
   // The main KPI must match Sales Report's posted Cost Profit, not a revalued purchase-cost scenario.
   const reportedProfit = m.data?.salesReportTotals?.profit ?? 0;
   const reportedRevenue = m.data?.salesReportTotals?.revenue ?? 0;
-  const profitClass = reportedProfit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400";
+  const profitClass = reportedProfit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 
   return (
     <div className="container mx-auto space-y-5 p-0 sm:p-6">
@@ -221,7 +221,7 @@ export default function ItemMarketAnalysis() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {m.companySummaries.map((company) => {
             const companyProfitClass =
-              company.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400";
+              company.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
             return (
               <div key={company.companyId} className="rounded-xl border bg-card p-4">
                 <div className="truncate text-sm font-semibold">{company.companyName}</div>

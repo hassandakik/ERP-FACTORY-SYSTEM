@@ -71,7 +71,7 @@ export function ContainerExtraExcelPanel({ endpoint, products, prices, onImporte
     <section className="space-y-3 rounded-xl border bg-muted/20 p-4" data-testid="panel-container-extra-excel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
+          <FileSpreadsheet className="h-5 w-5 text-success-soft-foreground" />
           <div>
             <p className="text-sm font-semibold">Import by Excel</p>
             <p className="text-xs text-muted-foreground">Article Code · Quantity · Optional Price Per Bale</p>

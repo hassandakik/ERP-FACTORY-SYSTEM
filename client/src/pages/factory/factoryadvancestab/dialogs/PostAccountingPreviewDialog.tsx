@@ -107,11 +107,11 @@ export function PostAccountingPreviewDialog({
                       <p className="text-xs text-muted-foreground mb-1">DR Factory Advances</p>
                       <p className="font-bold font-mono text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</p>
                     </div>
-                    <div className="rounded-md bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-center">
+                    <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
                       <p className="text-xs text-muted-foreground mb-1">
                         CR {selectedAcct ? selectedAcct.name : "Cash Account"}
                       </p>
-                      <p className="font-bold font-mono text-amber-700 dark:text-amber-400">{fmt(grandTotal)}</p>
+                      <p className="font-bold font-mono text-warning-soft-foreground">{fmt(grandTotal)}</p>
                     </div>
                   </div>
 
@@ -120,7 +120,7 @@ export function PostAccountingPreviewDialog({
                       <span>Worker / Date</span>
                       <span className="text-right">Type</span>
                       <span className="text-right text-blue-600 dark:text-blue-400">DR Advances</span>
-                      <span className="text-right text-amber-600 dark:text-amber-400">
+                      <span className="text-right text-warning-soft-foreground">
                         CR {selectedAcct?.name ?? "Cash"}
                       </span>
                     </div>
@@ -146,7 +146,7 @@ export function PostAccountingPreviewDialog({
                               <span className="font-mono text-right text-blue-700 dark:text-blue-400">
                                 {fmt(adv.amount)}
                               </span>
-                              <span className="font-mono text-right text-amber-700 dark:text-amber-400">
+                              <span className="font-mono text-right text-warning-soft-foreground">
                                 {fmt(adv.amount)}
                               </span>
                             </div>
@@ -158,7 +158,7 @@ export function PostAccountingPreviewDialog({
                       <span>Total</span>
                       <span></span>
                       <span className="font-mono text-right text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</span>
-                      <span className="font-mono text-right text-amber-700 dark:text-amber-400">{fmt(grandTotal)}</span>
+                      <span className="font-mono text-right text-warning-soft-foreground">{fmt(grandTotal)}</span>
                     </div>
                   </div>
 

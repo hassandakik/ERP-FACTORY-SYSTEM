@@ -173,9 +173,9 @@ export default function LedgerMonthlySummary() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   {data.grandTotal.closingBalance >= 0 ? (
-                    <TrendingUp className="h-4 w-4 text-green-600" />
+                    <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
                   ) : (
-                    <TrendingDown className="h-4 w-4 text-red-600" />
+                    <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
                   )}
                   Monthly Transactions
                 </CardTitle>

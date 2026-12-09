@@ -43,7 +43,7 @@ export function FactoryContactsSectionContent({
   "openEdit" | "prefs" | "recordChanges" | "setDeleteTarget" | "setPage" | "setPrefs" | "show" | "visibleContacts"
 >) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/90 p-1 shadow-lg shadow-slate-200/30 dark:border-indigo-400/25 dark:bg-card/95 dark:shadow-black/20 sm:p-1.5">
+    <div className="rounded-2xl border border-border bg-white/90 p-1 shadow-lg shadow-slate-200/30 dark:border-indigo-400/25 dark:bg-card/95 dark:shadow-black/20 sm:p-1.5">
       <Table
         mobileLayout="cards"
         density={prefs.density}
@@ -78,7 +78,7 @@ export function FactoryContactsSectionContent({
               key={c.id}
               className="group border-slate-200/80 odd:bg-white even:bg-slate-50/80 hover:bg-indigo-50/70 dark:border-indigo-400/15 dark:odd:bg-card dark:even:bg-muted/30 dark:hover:bg-indigo-500/15"
             >
-              <TableCell className="align-top font-semibold text-slate-900 dark:text-slate-100">{c.name}</TableCell>
+              <TableCell className="align-top font-semibold text-foreground">{c.name}</TableCell>
               {show("role") && (
                 <TableCell className="align-top">
                   {c.role ? (
@@ -98,10 +98,10 @@ export function FactoryContactsSectionContent({
                     {c.numbers.map((n, i) => (
                       <div key={i} className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
                         <Phone
-                          className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                          className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground"
                           aria-hidden="true"
                         />
-                        <span className="font-mono font-medium text-slate-800 dark:text-slate-100">{n.number}</span>
+                        <span className="font-mono font-medium text-foreground">{n.number}</span>
                         {n.label && <span className="text-xs text-muted-foreground">({n.label})</span>}
                         <CopyButton text={n.number} />
                       </div>
@@ -114,7 +114,7 @@ export function FactoryContactsSectionContent({
               {show("notes") && (
                 <TableCell className="align-top sm:max-w-[260px]">
                   {c.notes ? (
-                    <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
                       {c.notes}
                     </p>
                   ) : (
@@ -138,7 +138,7 @@ export function FactoryContactsSectionContent({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 rounded-lg text-rose-600 hover:bg-rose-100 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/15"
+                      className="h-8 w-8 rounded-lg text-destructive-soft-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground"
                       aria-label={`Delete ${c.name}`}
                       data-testid={`button-delete-contact-${c.id}`}
                       onClick={() => setDeleteTarget(c)}

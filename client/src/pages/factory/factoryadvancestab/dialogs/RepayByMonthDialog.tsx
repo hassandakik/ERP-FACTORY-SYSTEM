@@ -160,7 +160,7 @@ export function RepayByMonthDialog({
                         </Badge>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-amber-700 dark:text-amber-400">{fmt(total)}</span>
+                        <span className="font-mono font-bold text-warning-soft-foreground">{fmt(total)}</span>
                         <Button
                           size="sm"
                           disabled={
@@ -238,7 +238,7 @@ function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; tot
         >
           <span className="font-medium">{adv.workerName}</span>
           <span className="font-mono text-right text-muted-foreground">{fmt(adv.amount)}</span>
-          <span className="font-mono text-right font-semibold text-amber-700 dark:text-amber-400">
+          <span className="font-mono text-right font-semibold text-warning-soft-foreground">
             {fmt(adv.remainingBalance)}
           </span>
         </div>

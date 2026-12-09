@@ -27,7 +27,7 @@ export function FactoryInsuranceToolbar({
       {recordChanges.allowed && canClearInsurance && (
         <Button
           variant="destructive"
-          className="rounded-xl border border-red-400/30 bg-red-600 text-white shadow-sm shadow-red-700/15 hover:bg-red-700"
+          className="rounded-xl border border-destructive-soft-border bg-destructive text-white shadow-sm shadow-red-700/15 hover:bg-destructive/90"
           onClick={() => setShowClearDialog(true)}
           data-testid="button-clear-all-insurance"
         >
@@ -39,7 +39,7 @@ export function FactoryInsuranceToolbar({
         <>
           <Button
             variant="outline"
-            className="rounded-xl border-slate-300/80 bg-white/75 text-slate-800 shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-blue-950/80"
+            className="rounded-xl border-slate-300/80 bg-white/75 text-foreground shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:hover:bg-blue-950/80"
             onClick={() => setShowImportDialog(true)}
             data-testid="button-import-insurance"
           >
@@ -48,7 +48,7 @@ export function FactoryInsuranceToolbar({
           </Button>
           <Button
             variant="outline"
-            className="rounded-xl border-slate-300/80 bg-white/75 text-slate-800 shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-blue-950/80"
+            className="rounded-xl border-slate-300/80 bg-white/75 text-foreground shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:hover:bg-blue-950/80"
             onClick={() => setShowExtraCharges(true)}
             data-testid="button-extra-charges"
           >

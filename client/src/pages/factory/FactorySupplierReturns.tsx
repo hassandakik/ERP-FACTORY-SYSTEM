@@ -150,7 +150,7 @@ export default function FactorySupplierReturns() {
         </div>
       )}
       {receipt && (
-        <div className="border rounded-lg p-4 text-green-700 dark:text-green-400">
+        <div className="border rounded-lg p-4 text-success-soft-foreground">
           <CheckCircle2 className="h-4 w-4 inline mr-2" />
           {copy.batch} #{receipt.id}: {copy.successBody}
         </div>

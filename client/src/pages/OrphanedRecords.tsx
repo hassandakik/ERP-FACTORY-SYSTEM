@@ -18,13 +18,13 @@ export default function OrphanedRecordsPage() {
       <PageHeader
         title="Orphaned Records"
         subtitle="Records with deleted locations or accounting imbalances"
-        icon={<AlertCircle className="h-5 w-5 text-orange-500" />}
+        icon={<AlertCircle className="h-5 w-5 text-warning-soft-foreground" />}
       />
 
       {/* Unbalanced Vouchers Section */}
       <Card className="p-4 md:p-6">
         <div className="flex items-center gap-3 mb-4">
-          <AlertTriangle className="h-6 w-6 text-red-500" />
+          <AlertTriangle className="h-6 w-6 text-destructive-soft-foreground" />
           <div>
             <h2 className="text-lg md:text-xl font-semibold" data-testid="heading-unbalanced-vouchers">
               Unbalanced Vouchers
@@ -39,8 +39,8 @@ export default function OrphanedRecordsPage() {
           <ErrorState onAction={() => void orp.refetch()} actionLabel="Try again" className="py-8" />
         ) : orp.unbalancedRecords.length === 0 ? (
           <div className="text-center py-8">
-            <AlertCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-            <p className="text-lg font-medium text-green-600">All vouchers are balanced</p>
+            <AlertCircle className="h-12 w-12 text-success-soft-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-success-soft-foreground">All vouchers are balanced</p>
             <p className="text-muted-foreground">No accounting imbalances detected</p>
           </div>
         ) : (
@@ -73,7 +73,7 @@ export default function OrphanedRecordsPage() {
                         {orp.formatAmount(voucher.totalCredits)}
                       </TableCell>
                       <TableCell
-                        className="text-right font-mono text-red-600 font-bold"
+                        className="text-right font-mono text-destructive-soft-foreground font-bold"
                         data-testid={`text-imbalance-${voucher.id}`}
                       >
                         {orp.formatAmount(voucher.imbalance)}
@@ -105,7 +105,7 @@ export default function OrphanedRecordsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Imbalance</p>
-                      <p className="font-mono text-red-600 font-bold">{orp.formatAmount(voucher.imbalance)}</p>
+                      <p className="font-mono text-destructive-soft-foreground font-bold">{orp.formatAmount(voucher.imbalance)}</p>
                     </div>
                   </div>
                   {voucher.description && (

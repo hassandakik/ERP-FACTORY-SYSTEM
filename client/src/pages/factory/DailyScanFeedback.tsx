@@ -6,22 +6,22 @@ type LastScan = NonNullable<ReturnType<typeof useDailyScanState>["lastScan"]>;
 
 const TONES = {
   success: {
-    panel: "bg-green-50 border-green-200 dark:bg-green-950/60 dark:border-green-800",
-    icon: "text-green-600 dark:text-green-400",
-    title: "text-green-900 dark:text-green-200",
-    message: "text-green-700 dark:text-green-300",
+    panel: "bg-success-soft border-success-soft-border",
+    icon: "text-success-soft-foreground",
+    title: "text-success-soft-foreground",
+    message: "text-success-soft-foreground",
   },
   warn: {
-    panel: "bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:border-amber-800",
-    icon: "text-amber-600 dark:text-amber-400",
-    title: "text-amber-900 dark:text-amber-200",
-    message: "text-amber-700 dark:text-amber-300",
+    panel: "bg-warning-soft border-warning-soft-border",
+    icon: "text-warning-soft-foreground",
+    title: "text-warning-soft-foreground",
+    message: "text-warning-soft-foreground",
   },
   error: {
-    panel: "bg-red-50 border-red-200 dark:bg-red-950/60 dark:border-red-800",
-    icon: "text-red-600 dark:text-red-400",
-    title: "text-red-900 dark:text-red-200",
-    message: "text-red-700 dark:text-red-300",
+    panel: "bg-destructive-soft border-destructive-soft-border",
+    icon: "text-destructive-soft-foreground",
+    title: "text-destructive-soft-foreground",
+    message: "text-destructive-soft-foreground",
   },
 };
 

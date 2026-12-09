@@ -50,7 +50,7 @@ export const STATUS_CONFIG = {
   },
   SOLD: {
     label: "Sold",
-    color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+    color: "bg-success-soft text-success-soft-foreground",
     icon: CheckCircle,
   },
 };

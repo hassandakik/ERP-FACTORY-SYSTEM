@@ -51,7 +51,7 @@ export function StockEntryProductionPositions({
   return (
     <div className="rounded-xl border bg-card/50 p-3" data-testid="stock-entry-production-positions">
       <div className="mb-3 flex items-start gap-2">
-        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-soft-foreground">
           <Target className="h-3.5 w-3.5" />
         </div>
         <div>
@@ -104,7 +104,7 @@ export function StockEntryProductionPositions({
                   onValueChange={(value) => onSelect(item.productId, Number(value))}
                 >
                   <SelectTrigger
-                    className={!selected ? "border-amber-500/70" : ""}
+                    className={!selected ? "border-warning-soft-border" : ""}
                     data-testid={`select-production-position-${item.productId}`}
                   >
                     <SelectValue placeholder="Choose production position..." />
@@ -118,7 +118,7 @@ export function StockEntryProductionPositions({
                   </SelectContent>
                 </Select>
               ) : eligible.length === 1 ? (
-                <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{eligible[0].name}</div>
+                <div className="text-xs font-medium text-success-soft-foreground">{eligible[0].name}</div>
               ) : (
                 <div className="text-xs text-muted-foreground">No bonus attribution</div>
               )}

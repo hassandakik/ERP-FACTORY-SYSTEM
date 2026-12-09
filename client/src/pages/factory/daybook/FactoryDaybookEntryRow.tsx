@@ -77,7 +77,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       }}
       data-testid={`button-pencil-${entry.id}`}
     >
-      <Pencil className="h-3 w-3 text-amber-500" />
+      <Pencil className="h-3 w-3 text-warning-soft-foreground" />
     </Button>
   );
 

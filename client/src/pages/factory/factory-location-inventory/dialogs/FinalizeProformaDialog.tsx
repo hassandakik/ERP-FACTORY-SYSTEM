@@ -236,8 +236,8 @@ export function FinalizeProformaDialog({
         ) : (
           <div className="space-y-4">
             <div className="text-center py-4">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 mb-3">
-                <Check className="h-6 w-6 text-green-600 dark:text-green-300" />
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-success-soft mb-3">
+                <Check className="h-6 w-6 text-success-soft-foreground" />
               </div>
               <p className="text-sm text-muted-foreground">
                 Proforma "{proformaName}" saved with {selectedItems.length} items, {totalSelectedBales} bales.

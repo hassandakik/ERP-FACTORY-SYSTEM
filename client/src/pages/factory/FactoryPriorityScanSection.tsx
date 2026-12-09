@@ -44,7 +44,7 @@ export function FactoryPriorityScanSection({
             </span>
             <div>
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{tr("priorityScan")}</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-blue-100/75">{tr("scanDescription")}</p>
+              <p className="mt-1 text-sm text-muted-foreground dark:text-blue-100/75">{tr("scanDescription")}</p>
             </div>
           </div>
           <Badge className="rounded-full border border-blue-300 bg-blue-100 px-3 py-1 text-blue-800 shadow-none dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-200">
@@ -67,7 +67,7 @@ export function FactoryPriorityScanSection({
               }}
               {...placeholderLabel(tr("scanPlaceholder"))}
               autoComplete="off"
-              className="h-12 rounded-xl border-blue-300 bg-white pl-11 font-mono text-base text-slate-900 shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
+              className="h-12 rounded-xl border-blue-300 bg-white pl-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
               disabled={scanning || !recordChanges.allowed}
               title={recordChanges.reason ?? undefined}
               data-testid="input-priority-scan"
@@ -92,7 +92,7 @@ export function FactoryPriorityScanSection({
           </Button>
         </div>
 
-        <div className="relative mt-4 flex gap-2 rounded-xl border border-blue-200/70 bg-blue-100/50 p-3 text-xs leading-relaxed text-slate-600 dark:border-blue-400/20 dark:bg-blue-950/35 dark:text-blue-100/75">
+        <div className="relative mt-4 flex gap-2 rounded-xl border border-blue-200/70 bg-blue-100/50 p-3 text-xs leading-relaxed text-muted-foreground dark:border-blue-400/20 dark:bg-blue-950/35 dark:text-blue-100/75">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-300" />
           <div className="space-y-1">
             <p>{tr("routeHint")}</p>
@@ -106,10 +106,10 @@ export function FactoryPriorityScanSection({
             className={[
               "relative mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 shadow-sm",
               feedback.type === "success"
-                ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-400/45 dark:bg-emerald-950/45 dark:text-emerald-100"
+                ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
                 : feedback.type === "warn"
-                  ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-400/45 dark:bg-amber-950/45 dark:text-amber-100"
-                  : "border-red-300 bg-red-50 text-red-900 dark:border-red-400/45 dark:bg-red-950/45 dark:text-red-100",
+                  ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+                  : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground",
             ].join(" ")}
             data-testid="priority-scan-feedback"
           >
@@ -132,7 +132,7 @@ export function FactoryPriorityScanSection({
           "relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border shadow-md transition-colors duration-150",
           currentPriorityBale
             ? "border-slate-400/40 shadow-slate-950/15 dark:border-white/20 dark:shadow-black/25"
-            : "border-slate-200 bg-white dark:border-slate-700 dark:bg-gradient-to-br dark:from-[hsl(var(--factory-hue)_54%_18%)] dark:to-[hsl(var(--factory-hue)_64%_12%)]",
+            : "border-border bg-white dark:bg-gradient-to-br dark:from-[hsl(var(--factory-hue)_54%_18%)] dark:to-[hsl(var(--factory-hue)_64%_12%)]",
         ].join(" ")}
         style={
           currentPriorityBale
@@ -177,8 +177,8 @@ export function FactoryPriorityScanSection({
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-400/30 dark:bg-blue-500/10 dark:text-blue-300">
               <ScanLine className="h-8 w-8" />
             </span>
-            <h3 className="font-bold text-slate-800 dark:text-slate-100">{tr("currentPriority")}</h3>
-            <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">{tr("scanToBegin")}</p>
+            <h3 className="font-bold text-foreground">{tr("currentPriority")}</h3>
+            <p className="max-w-xs text-sm text-muted-foreground">{tr("scanToBegin")}</p>
           </div>
         )}
       </section>

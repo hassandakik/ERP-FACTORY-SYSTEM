@@ -165,7 +165,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-green-600" /> Disposal Complete —{" "}
+                <Package className="w-5 h-5 text-success-soft-foreground" /> Disposal Complete —{" "}
                 {props.printData.dispatch.dispatchNumber}
               </DialogTitle>
             </DialogHeader>

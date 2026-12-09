@@ -217,7 +217,7 @@ export function PaymentForm({
       )}
 
       {!form.cashAccountId && (
-        <p className="text-xs text-amber-600 dark:text-amber-400">
+        <p className="text-xs text-warning-soft-foreground">
           {apiBase === "/api/properties/rental"
             ? "Select a Properties cash/bank account. This receipt stays in Properties."
             : "Select a cash/bank account so this payment is posted to the Daybook."}

@@ -107,7 +107,7 @@ export default function SpPOImport() {
                   {validation.errors.length ? (
                     <XCircle className="h-4 w-4 text-destructive" />
                   ) : (
-                    <CheckCircle className="h-4 w-4 text-green-600" />
+                    <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                   )}
                   {validation.errors.length ? copy.validationErrors : copy.validationPassed}
                 </div>
@@ -117,7 +117,7 @@ export default function SpPOImport() {
                   </p>
                 ))}
                 {validation.warnings.map((w, i) => (
-                  <p key={i} className="text-sm text-amber-600">
+                  <p key={i} className="text-sm text-warning-soft-foreground">
                     {w}
                   </p>
                 ))}
@@ -147,7 +147,7 @@ export default function SpPOImport() {
                 </TableHeader>
                 <TableBody>
                   {selected.lines.map((line, index) => (
-                    <TableRow key={index} className={isDiscountOrNegativeLine(line) ? "text-red-500" : undefined}>
+                    <TableRow key={index} className={isDiscountOrNegativeLine(line) ? "text-destructive-soft-foreground" : undefined}>
                       <TableCell>{line.poNumber}</TableCell>
                       <TableCell>{line.description}</TableCell>
                       <TableCell className="text-right">{line.qty}</TableCell>
@@ -164,31 +164,31 @@ export default function SpPOImport() {
                 <p className="font-semibold">{money(selected.itemsTotal)}</p>
               </div>
               {selected.charges.freight !== 0 && (
-                <div className={selected.charges.freight < 0 ? "text-red-500" : undefined}>
+                <div className={selected.charges.freight < 0 ? "text-destructive-soft-foreground" : undefined}>
                   <p className="text-xs">{copy.freight}</p>
                   <p>{money(selected.charges.freight)}</p>
                 </div>
               )}
               {selected.charges.surcharge !== 0 && (
-                <div className={selected.charges.surcharge < 0 ? "text-red-500" : undefined}>
+                <div className={selected.charges.surcharge < 0 ? "text-destructive-soft-foreground" : undefined}>
                   <p className="text-xs">{copy.surcharge}</p>
                   <p>{money(selected.charges.surcharge)}</p>
                 </div>
               )}
               {selected.charges.fumigation !== 0 && (
-                <div className={selected.charges.fumigation < 0 ? "text-red-500" : undefined}>
+                <div className={selected.charges.fumigation < 0 ? "text-destructive-soft-foreground" : undefined}>
                   <p className="text-xs">{copy.fumigation}</p>
                   <p>{money(selected.charges.fumigation)}</p>
                 </div>
               )}
               {selected.charges.documentCharges !== 0 && (
-                <div className={selected.charges.documentCharges < 0 ? "text-red-500" : undefined}>
+                <div className={selected.charges.documentCharges < 0 ? "text-destructive-soft-foreground" : undefined}>
                   <p className="text-xs">{copy.documents}</p>
                   <p>{money(selected.charges.documentCharges)}</p>
                 </div>
               )}
               {selected.charges.discount !== 0 && (
-                <div className="text-red-500">
+                <div className="text-destructive-soft-foreground">
                   <p className="text-xs">{copy.discount}</p>
                   <p>{money(-Math.abs(selected.charges.discount))}</p>
                 </div>

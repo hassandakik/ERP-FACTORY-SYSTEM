@@ -84,7 +84,7 @@ export function DoneContainersSection({
                       <TableCell className="whitespace-nowrap">{fmtDate(r.doneAt)}</TableCell>
                       <TableCell className="whitespace-nowrap">
                         {r.whatsappSentAt ? (
-                          <span className="text-green-700 dark:text-green-400">{fmtDate(r.whatsappSentAt)}</span>
+                          <span className="text-success-soft-foreground">{fmtDate(r.whatsappSentAt)}</span>
                         ) : (
                           <span className="text-muted-foreground italic">—</span>
                         )}

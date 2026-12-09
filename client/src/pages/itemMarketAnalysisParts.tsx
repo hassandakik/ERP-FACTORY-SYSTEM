@@ -197,7 +197,7 @@ export function SalePriceBreakdown({
                   <TableCell className="text-right tabular-nums">{formatAmount(priceRow.revenue)}</TableCell>
                   <TableCell
                     className={`text-right font-medium tabular-nums ${
-                      priceRow.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"
+                      priceRow.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
                     }`}
                   >
                     {formatAmount(priceRow.profit)}

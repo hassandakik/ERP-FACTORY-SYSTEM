@@ -14,7 +14,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[860px] border-collapse text-xs">
           <thead>
-            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-[#20223c] dark:text-slate-200">
+            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-[#20223c]">
               <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>

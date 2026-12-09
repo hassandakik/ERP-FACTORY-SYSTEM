@@ -86,9 +86,9 @@ export function FactoryInvoiceLoadingActiveSession({
       </CardHeader>
       <CardContent className="space-y-4">
         {show50Warning && (
-          <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
-            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <p className="text-sm text-amber-800 dark:text-amber-200">
+          <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+            <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+            <p className="text-sm text-warning-soft-foreground">
               This load has reached {currentBales.length} bales. You can continue scanning if this truck is taking more.
             </p>
           </div>
@@ -98,8 +98,8 @@ export function FactoryInvoiceLoadingActiveSession({
           <div
             className={`flex items-center gap-2 p-3 rounded-md font-medium text-sm transition-all ${
               scanFlash === "success"
-                ? "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border border-green-300 dark:border-green-700"
-                : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700"
+                ? "bg-success-soft text-success-soft-foreground border border-success-soft-border"
+                : "bg-destructive-soft text-destructive-soft-foreground border border-destructive-soft-border"
             }`}
             data-testid="text-scan-feedback"
           >
@@ -144,8 +144,8 @@ export function FactoryInvoiceLoadingActiveSession({
             <strong
               className={
                 summary.totals.remaining === 0
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-amber-600 dark:text-amber-400"
+                  ? "text-success-soft-foreground"
+                  : "text-warning-soft-foreground"
               }
             >
               {summary.totals.remaining}

@@ -225,7 +225,7 @@ export function EmployeeStatementDialog({
                                     {formatAmount(Number(txn.amount || 0))}
                                   </p>
                                 ) : (
-                                  <p className="font-mono text-sm font-medium text-green-600 dark:text-green-400">
+                                  <p className="font-mono text-sm font-medium text-success-soft-foreground">
                                     {formatAmount(Number(txn.amount || 0))}
                                   </p>
                                 )}

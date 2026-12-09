@@ -27,15 +27,15 @@ export function FactoryCustomersContent({
           </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3 shadow-sm sm:p-4 dark:border-emerald-400/30 dark:bg-emerald-500/10">
+      <div className="rounded-2xl border border-success-soft-border bg-success-soft p-3 shadow-sm sm:p-4">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-600 dark:text-emerald-400">
+          <span className="rounded-xl bg-success-soft p-2.5 text-success-soft-foreground">
             <Wallet className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Total Debit</p>
             <p
-              className="mt-1 break-all text-base font-bold tabular-nums text-emerald-600 sm:text-xl dark:text-emerald-400"
+              className="mt-1 break-all text-base font-bold tabular-nums text-success-soft-foreground sm:text-xl"
               data-testid="metric-customers-debit"
             >
               {formatCashAmount(totalDebit)}
@@ -43,15 +43,15 @@ export function FactoryCustomersContent({
           </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-rose-500/25 bg-rose-500/5 p-3 shadow-sm sm:p-4 dark:border-rose-400/30 dark:bg-rose-500/10">
+      <div className="rounded-2xl border border-destructive-soft-border bg-destructive-soft p-3 shadow-sm sm:p-4">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-rose-500/15 p-2.5 text-rose-600 dark:text-rose-400">
+          <span className="rounded-xl bg-destructive-soft p-2.5 text-destructive-soft-foreground">
             <Wallet className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Total Credit</p>
             <p
-              className="mt-1 break-all text-base font-bold tabular-nums text-rose-600 sm:text-xl dark:text-rose-400"
+              className="mt-1 break-all text-base font-bold tabular-nums text-destructive-soft-foreground sm:text-xl"
               data-testid="metric-customers-credit"
             >
               {formatCashAmount(totalCredit)}
@@ -67,7 +67,7 @@ export function FactoryCustomersContent({
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Net Balance</p>
             <p
-              className={`mt-1 break-all text-base font-bold tabular-nums sm:text-xl ${netBalance < -0.001 ? "text-rose-600 dark:text-rose-400" : netBalance > 0.001 ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}
+              className={`mt-1 break-all text-base font-bold tabular-nums sm:text-xl ${netBalance < -0.001 ? "text-destructive-soft-foreground" : netBalance > 0.001 ? "text-success-soft-foreground" : "text-foreground"}`}
               data-testid="metric-customers-net"
             >
               {netBalance < -0.001 ? "−" : ""}

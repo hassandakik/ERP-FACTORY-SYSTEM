@@ -59,10 +59,10 @@ export default function ChatbotSettings() {
       />
 
       {!chatStatus?.hasApiKey && (
-        <Card className="border-orange-500/50 bg-orange-500/10">
+        <Card className="border-warning-soft-border bg-warning-soft">
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
-              <Bot className="h-5 w-5 text-orange-500" />
+              <Bot className="h-5 w-5 text-warning-soft-foreground" />
               <p className="text-sm">
                 <span className="font-medium">API Key Missing:</span> The {chatStatus?.providerName || "AI"} API key is
                 not configured. Please add the{" "}
@@ -105,7 +105,7 @@ export default function ChatbotSettings() {
               </Select>
               {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {chatStatus?.hasApiKey && (
-                <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+                <Badge variant="outline" className="bg-success-soft text-success-soft-foreground border-success-soft-border">
                   <Check className="h-3 w-3 mr-1" />
                   API Key Configured
                 </Badge>

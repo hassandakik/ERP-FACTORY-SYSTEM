@@ -140,7 +140,7 @@ export function LinkedSupplierExposure({
                                     </Button>
                                   )}
                                   <span
-                                    className={`text-sm tabular-nums font-bold ${isOverpaid ? "text-green-600 dark:text-green-400" : ""}`}
+                                    className={`text-sm tabular-nums font-bold ${isOverpaid ? "text-success-soft-foreground" : ""}`}
                                   >
                                     {isOverpaid
                                       ? `${ccPrefix}${formatNum(String(Math.abs(netPay)))} CR`

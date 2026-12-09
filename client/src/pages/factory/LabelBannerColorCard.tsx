@@ -106,7 +106,7 @@ function BannerCardHeader({ c, isEditing, state }: { c: BannerColor; isEditing: 
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {c.hasCustom && !isEditing && (
-            <span className="text-xs px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 font-medium flex items-center gap-1">
+            <span className="text-xs px-1.5 py-0.5 rounded-full bg-success-soft text-success-soft-foreground font-medium flex items-center gap-1">
               <CheckCircle className="h-3 w-3" />
               Custom
             </span>

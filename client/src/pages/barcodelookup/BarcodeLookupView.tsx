@@ -25,8 +25,8 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
             <ScanLine className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 id="bale-lookup-heading" className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">Bale Lookup</h2>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-blue-100/70 sm:text-sm">
+            <h2 id="bale-lookup-heading" className="text-lg font-bold tracking-tight text-foreground dark:text-white sm:text-xl">Bale Lookup</h2>
+            <p className="text-xs leading-relaxed text-muted-foreground dark:text-blue-100/70 sm:text-sm">
               Search by reference number, article code or item name
             </p>
           </div>
@@ -39,7 +39,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
           <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
             <button
               type="button"
-              className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 text-left text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-blue-300/25 dark:bg-slate-950/50 dark:text-slate-100 dark:hover:border-blue-400/70 dark:hover:bg-blue-950/50 md:w-36"
+              className="flex h-12 w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-border bg-white/90 px-4 text-left text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-blue-300/25 dark:bg-slate-950/50 dark:hover:border-blue-400/70 dark:hover:bg-blue-950/50 md:w-36"
               onClick={() => model.setSearchMode(model.searchMode === "reference" ? "article" : "reference")}
               data-testid="button-toggle-search-mode"
               title="Click to switch between Ref # and Article / Item mode"
@@ -74,7 +74,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               {model.isLoading ? "Searching…" : "Search"}
             </Button>
           </div>
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-blue-100/65">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground dark:text-blue-100/65">
             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-bold" aria-hidden="true">i</span>
             <span>
               Mode auto-detects: inputs starting with <span className="font-mono font-semibold">REF</span> search by

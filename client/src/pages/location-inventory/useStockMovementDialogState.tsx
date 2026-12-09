@@ -172,8 +172,8 @@ export function useStockMovementDialogState({
 
   const numberCell = "px-4 py-3.5 text-right tabular-nums whitespace-nowrap text-[13px]";
   const mutedNumberCell = cn(numberCell, "text-muted-foreground");
-  const inNumberCell = cn(numberCell, "text-emerald-600 dark:text-emerald-400");
-  const outNumberCell = cn(numberCell, "text-rose-600 dark:text-rose-400");
+  const inNumberCell = cn(numberCell, "text-success-soft-foreground");
+  const outNumberCell = cn(numberCell, "text-destructive-soft-foreground");
   const closingNumberCell = cn(numberCell, "font-semibold text-blue-600 dark:text-blue-400");
   return {
     stockMovementError,
@@ -237,13 +237,13 @@ export function StockMovementDialogSection() {
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-emerald-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400"
+          className="border-r border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
           Inward
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
+          className="border-r border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
           Outward
         </th>
@@ -261,9 +261,9 @@ export function StockMovementDialogSection() {
             className={cn(
               "min-w-[92px] whitespace-nowrap px-4 py-2.5 text-right font-medium",
               i < 3
-                ? "bg-emerald-500/[0.035] text-emerald-600 dark:text-emerald-400"
+                ? "bg-emerald-500/[0.035] text-success-soft-foreground"
                 : i < 6
-                  ? "bg-rose-500/[0.035] text-rose-600 dark:text-rose-400"
+                  ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
                   : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
               i === 2 || i === 5 ? "border-r border-border/50" : ""
             )}

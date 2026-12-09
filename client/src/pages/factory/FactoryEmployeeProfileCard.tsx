@@ -115,7 +115,7 @@ export function FactoryEmployeeProfileCard({
               <div className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">Current Balance</div>
                 <div
-                  className={`text-xl font-bold font-mono ${balance < 0 ? "text-red-600 dark:text-red-400" : balance > 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                  className={`text-xl font-bold font-mono ${balance < 0 ? "text-destructive-soft-foreground" : balance > 0 ? "text-success-soft-foreground" : ""}`}
                   data-testid="text-employee-balance"
                 >
                   {fmt(employee.currentBalance)}
@@ -124,13 +124,13 @@ export function FactoryEmployeeProfileCard({
               <div className="grid grid-cols-2 gap-2 text-xs text-center">
                 <div>
                   <div className="text-muted-foreground">Deposits</div>
-                  <div className="font-mono font-medium text-green-600 dark:text-green-400">
+                  <div className="font-mono font-medium text-success-soft-foreground">
                     {fmt(employee.totalDeposits)}
                   </div>
                 </div>
                 <div>
                   <div className="text-muted-foreground">Withdrawn</div>
-                  <div className="font-mono font-medium text-red-600 dark:text-red-400">
+                  <div className="font-mono font-medium text-destructive-soft-foreground">
                     {fmt(employee.totalWithdrawals)}
                   </div>
                 </div>

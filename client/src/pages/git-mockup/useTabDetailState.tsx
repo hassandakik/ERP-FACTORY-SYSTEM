@@ -87,16 +87,16 @@ export function useTabDetailState() {
       value: statusSummary.inTransit,
       icon: Truck,
       style:
-        "border-emerald-300/60 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-500/35 dark:from-emerald-500/20 dark:to-teal-950/20",
-      iconStyle: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
+        "border-success-soft-border bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-500/20 dark:to-teal-950/20",
+      iconStyle: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "At Port / Docs Missing",
       value: statusSummary.portDocsPending,
       icon: Anchor,
       style:
-        "border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:border-amber-500/35 dark:from-amber-500/20 dark:to-orange-950/20",
-      iconStyle: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
+        "border-warning-soft-border bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-500/20 dark:to-orange-950/20",
+      iconStyle: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Docs Received",

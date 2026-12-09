@@ -229,7 +229,7 @@ export default function DisplayAccountGroups() {
             {nodes.length === 0 && <EmptyState title="No ledger accounts yet." className="rounded-none border-0" />}
           </div>
           {dirty && (
-            <p className="text-sm text-amber-600">
+            <p className="text-sm text-warning-soft-foreground">
               You have unsaved changes. Click Save for all users to publish the order.
             </p>
           )}

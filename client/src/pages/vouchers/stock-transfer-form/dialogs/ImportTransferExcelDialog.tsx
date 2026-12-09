@@ -165,7 +165,7 @@ export function ImportTransferExcelDialog({
                 importHasErrors ? (
                   <XCircle className="h-4 w-4 mr-2 text-destructive" />
                 ) : (
-                  <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                  <CheckCircle className="h-4 w-4 mr-2 text-success-soft-foreground" />
                 )
               ) : null}
               {importValidateMutation.isPending ? "Validating..." : "Validate"}

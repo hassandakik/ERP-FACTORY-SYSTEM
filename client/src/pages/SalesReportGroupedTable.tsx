@@ -112,7 +112,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                           ) : group.isCreditSale ? (
                             <Badge
                               variant="secondary"
-                              className="text-xs no-default-active-elevate bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              className="text-xs no-default-active-elevate bg-warning-soft text-warning-soft-foreground"
                             >
                               Credit
                             </Badge>
@@ -132,7 +132,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                         {sr.formatAmount(group.totalCost)}
                       </TableCell>
                       <TableCell
-                        className={`py-3 text-right font-mono text-sm font-semibold hidden sm:table-cell ${group.costProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                        className={`py-3 text-right font-mono text-sm font-semibold hidden sm:table-cell ${group.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       >
                         {group.costProfit < 0 ? "-" : ""}
                         {sr.formatAmount(Math.abs(group.costProfit))}
@@ -141,7 +141,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                         {sr.formatAmount(group.totalConfiguredCost)}
                       </TableCell>
                       <TableCell
-                        className={`py-3 text-right font-mono text-sm font-semibold hidden sm:table-cell ${group.configuredProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                        className={`py-3 text-right font-mono text-sm font-semibold hidden sm:table-cell ${group.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       >
                         {group.configuredProfit < 0 ? "-" : ""}
                         {sr.formatAmount(Math.abs(group.configuredProfit))}
@@ -167,7 +167,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                       {sr.formatAmount(sr.totals.totalCost)}
                     </TableCell>
                     <TableCell
-                      className={`py-3 text-right font-mono text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                      className={`py-3 text-right font-mono text-sm hidden sm:table-cell ${sr.totals.costProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                     >
                       {sr.totals.costProfit < 0 ? "-" : ""}
                       {sr.formatAmount(Math.abs(sr.totals.costProfit))}
@@ -176,7 +176,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                       {sr.formatAmount(sr.totals.totalConfiguredCost)}
                     </TableCell>
                     <TableCell
-                      className={`py-3 text-right font-mono text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                      className={`py-3 text-right font-mono text-sm hidden sm:table-cell ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                     >
                       {sr.totals.configuredProfit < 0 ? "-" : ""}
                       {sr.formatAmount(Math.abs(sr.totals.configuredProfit))}

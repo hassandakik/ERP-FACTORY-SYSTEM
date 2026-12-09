@@ -201,9 +201,9 @@ export function useAgentCardState({
   }, [allOpenPartial, customOrder, pendingGraduationIds, saveOrder, setPendingGraduationIds]);
 
   const confidenceBadge = {
-    exact: { label: "Exact match", cls: "bg-emerald-500/15 text-emerald-200 border-emerald-400/35" },
-    fuzzy: { label: "Fuzzy match", cls: "bg-amber-500/15 text-amber-200 border-amber-400/35" },
-    unmapped: { label: "No mapping", cls: "bg-slate-500/20 text-slate-200 border-slate-400/30" },
+    exact: { label: "Exact match", cls: "bg-success-soft text-emerald-200 border-success-soft-border" },
+    fuzzy: { label: "Fuzzy match", cls: "bg-warning-soft text-amber-200 border-warning-soft-border" },
+    unmapped: { label: "No mapping", cls: "bg-muted text-slate-200 border-slate-400/30" },
   }[matchConfidence];
 
   // These cards are projections of the existing duty allocation state, not new calculations.

@@ -138,7 +138,7 @@ export function LocationWhatsappScheduleDialog({
                     (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
                 </p>
                 {!whatsappReady && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-warning-soft-foreground">
                     Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
                     sending on.
                   </p>

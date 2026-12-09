@@ -28,13 +28,13 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Parties hub "Suppliers" tab: the hub PageHeader titles the page, so no second page title here. */}
-        <p className="text-sm text-slate-500 dark:text-slate-300">
+        <p className="text-sm text-muted-foreground">
           {model.brokerCount} brokers · {model.standaloneCount} standalone
         </p>
         <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
           <div className="relative min-w-0 flex-1 lg:w-72">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
@@ -43,7 +43,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               placeholder="Search suppliers..."
               aria-label="Search suppliers"
               data-testid="input-search-suppliers"
-              className="h-10 w-full rounded-xl border-slate-200 bg-white pl-10 text-slate-900 placeholder:text-slate-400 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white dark:placeholder:text-slate-400"
+              className="h-10 w-full rounded-xl border-border bg-white pl-10 text-foreground placeholder:text-muted-foreground dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white"
             />
           </div>
           {model.canCreateSupplier && (
@@ -75,35 +75,35 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           icon={<Package className="h-5 w-5" />}
           tone="violet"
         />
-        <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm dark:border-amber-500/35 dark:from-[#382c1c] dark:to-[#211d1b]">
+        <div className="rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm dark:from-[#382c1c] dark:to-[#211d1b]">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
               <Wallet className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-200">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Supplier balances (USD equivalent)
               </p>
               <div className="mt-1 text-sm">
-                <span className="text-slate-600 dark:text-slate-300">You owe </span>
+                <span className="text-muted-foreground">You owe </span>
                 <span
-                  className="font-bold tabular-nums text-red-600 dark:text-red-400"
+                  className="font-bold tabular-nums text-destructive-soft-foreground"
                   data-testid="text-total-usd-owed"
                 >
                   {"-" + formatUsd(model.totalUsdOwed, 2)}
                 </span>
               </div>
               <div className="text-sm">
-                <span className="text-slate-600 dark:text-slate-300">Owed to you </span>
+                <span className="text-muted-foreground">Owed to you </span>
                 <span
-                  className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+                  className="font-bold tabular-nums text-success-soft-foreground"
                   data-testid="text-total-usd-overpaid"
                 >
                   {formatUsd(model.totalUsdOverpaid, 2)}
                 </span>
               </div>
               {model.unpricedSupplierCount > 0 && (
-                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300" role="alert">
+                <p className="mt-1 text-[11px] text-warning-soft-foreground" role="alert">
                   {model.unpricedSupplierCount} supplier(s) excluded: missing FX rates or broker statement
                 </p>
               )}
@@ -115,7 +115,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={model.activeFilter} onValueChange={(value) => model.setActiveFilter(value as SupplierFilter)}>
           <SelectTrigger
-            className="h-10 w-44 rounded-xl border-slate-200 bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
+            className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
             data-testid="select-supplier-filter"
           >
             <SelectValue />
@@ -129,7 +129,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
             <SelectItem value="has-foreign">Has Foreign Currency</SelectItem>
           </SelectContent>
         </Select>
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]">
           <Switch
             checked={model.listIncludeOtw}
             onCheckedChange={model.setListIncludeOtw}
@@ -140,7 +140,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
             Include OTW
           </label>
         </div>
-        <span className="ml-auto text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+        <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">
           Showing {visibleSuppliers.length} of {model.filteredTopLevel.length} suppliers
         </span>
         <SuppliersDirectoryExport model={model} suppliers={visibleSuppliers} />
@@ -192,7 +192,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           return (
             <div
               key={supplier.id}
-              className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/50 lg:flex-row lg:items-center lg:gap-4 dark:border-[hsl(var(--factory-hue)_41%_26%)] dark:bg-[hsl(var(--factory-hue)_52%_13%)]/90 dark:hover:border-blue-500/50 dark:hover:bg-[hsl(var(--factory-hue)_56%_18%)]"
+              className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-white/90 p-4 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/50 lg:flex-row lg:items-center lg:gap-4 dark:border-[hsl(var(--factory-hue)_41%_26%)] dark:bg-[hsl(var(--factory-hue)_52%_13%)]/90 dark:hover:border-blue-500/50 dark:hover:bg-[hsl(var(--factory-hue)_56%_18%)]"
             >
               <div
                 className={
@@ -214,7 +214,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                 className="min-w-0 space-y-1 text-left lg:max-w-[300px] lg:flex-[0_1_280px] lg:text-right"
                 data-testid={`supplier-directory-balance-${supplier.id}`}
               >
-                <div className="text-xs text-slate-500 dark:text-slate-300">
+                <div className="text-xs text-muted-foreground">
                   {usdEquivalent === null || Math.abs(usdEquivalent) <= 0.005
                     ? "Balance (USD equivalent)"
                     : usdEquivalent > 0
@@ -222,16 +222,16 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                       : "This supplier owes you (USD equivalent)"}
                 </div>
                 {usdEquivalent === null ? (
-                  <div className="text-xs text-amber-600" role="alert">
+                  <div className="text-xs text-warning-soft-foreground" role="alert">
                     Set FX rate for {missingRates.join(", ") || "the outstanding currency"} in Factory Settings
                   </div>
                 ) : (
                   <div
                     className={`text-base font-bold tabular-nums ${
                       usdEquivalent > 0.005
-                        ? "text-red-600 dark:text-red-400"
+                        ? "text-destructive-soft-foreground"
                         : usdEquivalent < -0.005
-                          ? "text-green-600 dark:text-green-400"
+                          ? "text-success-soft-foreground"
                           : "text-muted-foreground"
                     }`}
                     data-testid={`text-directory-usd-equivalent-${supplier.id}`}

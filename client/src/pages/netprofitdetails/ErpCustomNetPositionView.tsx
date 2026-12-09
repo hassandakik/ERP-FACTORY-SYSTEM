@@ -56,9 +56,9 @@ function CustomSide({
   const Icon = side === "assets" ? Plus : side === "liabilities" ? Minus : Scale;
   const color =
     side === "assets"
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-success-soft-foreground"
       : side === "liabilities"
-        ? "text-rose-600 dark:text-rose-400"
+        ? "text-destructive-soft-foreground"
         : "text-violet-600 dark:text-violet-400";
   return (
     <section className="space-y-1" aria-label={title}>
@@ -189,7 +189,7 @@ export function ErpCustomNetPositionView({
             </Button>
             <div
               aria-live="polite"
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold font-mono tabular-nums ${customNet >= 0 ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" : "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300"}`}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold font-mono tabular-nums ${customNet >= 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground"}`}
             >
               <Equal className="h-3.5 w-3.5" aria-hidden="true" />
               <span data-testid="custom-net-position-total">{formatAmount(customNet)}</span>
@@ -197,7 +197,7 @@ export function ErpCustomNetPositionView({
           </div>
         </div>
         {unreconciled && (
-          <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
+          <p role="status" className="text-xs text-warning-soft-foreground">
             The listed account balances do not fully reconcile to the official totals. This custom view uses only the
             listed accounts.
           </p>

@@ -43,7 +43,7 @@ export function FactoryBaleRelabelingSection({
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-4">
         {[
           { label: "Total Rows", value: validationResults.length, color: "" },
-          { label: "Valid", value: validRows.length, color: "text-green-600" },
+          { label: "Valid", value: validRows.length, color: "text-success-soft-foreground" },
           {
             label: "Invalid",
             value: invalidRows.length,
@@ -98,7 +98,7 @@ export function FactoryBaleRelabelingSection({
                     </TableCell>
                     <TableCell>
                       {r.valid ? (
-                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                       ) : (
                         <div className="flex items-center gap-1 text-destructive text-xs">
                           <AlertCircle className="h-3.5 w-3.5" />

@@ -208,7 +208,7 @@ export function ContainerListViewTableBody({
                                   aria-label={recordChanges.reason ?? "Reverse Offload"}
                                   data-testid={`button-reverse-offload-${c.id}`}
                                 >
-                                  <RotateCcw className="h-4 w-4 text-amber-500" />
+                                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Reverse Offload</TooltipContent>

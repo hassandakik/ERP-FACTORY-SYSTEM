@@ -196,7 +196,7 @@ export function appendDaybookOffloadRow(
         {formatDisplayDate(parseISO(o.offloadedAt.slice(0, 10)))}
       </TableCell>
       <TableCell>
-        <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30">
+        <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border">
           <Package className="w-3 h-3 mr-1" />
           Offload
         </Badge>

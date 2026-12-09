@@ -98,7 +98,7 @@ export function ContinuousPressingScanner(props: {
       </CardHeader>
       <CardContent className="space-y-3">
         {!usable && (
-          <p className="rounded-md border border-amber-400/50 bg-amber-500/10 p-3 text-sm" role="status">
+          <p className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm" role="status">
             {assignment?.machineActive === false
               ? "Pressing access is inactive."
               : "Open Pressing Scan with an authorized Factory account."}
@@ -118,9 +118,9 @@ export function ContinuousPressingScanner(props: {
               className={
                 "pointer-events-none absolute inset-[16%] rounded-md border-2 " +
                 (last?.outcome === "confirmed"
-                  ? "border-emerald-400"
+                  ? "border-success"
                   : last?.outcome === "duplicate" || last?.outcome === "rejected"
-                    ? "border-red-500"
+                    ? "border-destructive"
                     : "border-white/70")
               }
               aria-hidden="true"
@@ -135,7 +135,7 @@ export function ContinuousPressingScanner(props: {
           </div>
         )}
         {error && running && (
-          <p role="alert" className="rounded-md bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+          <p role="alert" className="rounded-md bg-warning-soft p-3 text-sm text-warning-soft-foreground">
             {simpleControls && activeStatus === "manual"
               ? "Camera scanning is unavailable on this device. Close and reopen the camera, or allow camera access in your browser."
               : error}

@@ -74,9 +74,9 @@ export function CompanyBadge({ company }: { company?: Company }) {
   if (!company) return null;
   const typeColors: Record<string, string> = {
     erp: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-    factory: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-    factory_v2: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-    properties: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+    factory: "bg-warning-soft text-warning-soft-foreground",
+    factory_v2: "bg-warning-soft text-warning-soft-foreground",
+    properties: "bg-success-soft text-success-soft-foreground",
   };
   const label =
     company.companyType === "erp"

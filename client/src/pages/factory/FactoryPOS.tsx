@@ -39,13 +39,13 @@ function FactoryPOSScreen() {
   return (
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
       <FactorySalesDispatchSwitcher />
-      <section className="relative overflow-hidden rounded-2xl border border-orange-500/20 bg-gradient-to-br from-card via-card to-orange-500/10 px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
-        <div className="pointer-events-none absolute -right-12 -top-32 h-60 w-80 rounded-full bg-orange-500/10 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-gradient-to-br from-card via-card to-orange-500/10 px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
+        <div className="pointer-events-none absolute -right-12 -top-32 h-60 w-80 rounded-full bg-warning-soft blur-3xl" aria-hidden="true" />
         <div className="relative">
           <PageHeader
             title={editSaleId ? `Editing ${model.editSaleData?.saleNumber || "Sale"}` : "Factory POS"}
             subtitle="Quick sales for factory operations"
-            icon={<ShoppingCart className="h-5 w-5 text-orange-500" />}
+            icon={<ShoppingCart className="h-5 w-5 text-warning-soft-foreground" />}
           >
             <div className="flex flex-wrap gap-1 sm:gap-2">
               {editSaleId ? (
@@ -112,12 +112,12 @@ function FactoryPOSScreen() {
           </div>
           <span className="rounded-xl bg-violet-500/15 p-3 text-violet-600 dark:text-violet-400"><Layers3 className="h-6 w-6" /></span>
         </div>
-        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-emerald-500/25 sm:col-span-1 bg-gradient-to-r from-emerald-600/15 to-emerald-500/5 p-4 shadow-sm" data-testid="pos-kpi-total">
+        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-gradient-to-r from-emerald-600/15 to-emerald-500/5 p-4 shadow-sm" data-testid="pos-kpi-total">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Total</p>
             <p className="mt-1 truncate text-2xl font-bold tabular-nums">{model.ccPrefix}{formatNum(model.total)}</p>
           </div>
-          <span className="rounded-xl bg-emerald-500/15 p-3 text-emerald-600 dark:text-emerald-400"><Wallet className="h-6 w-6" /></span>
+          <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground"><Wallet className="h-6 w-6" /></span>
         </div>
       </div>
 

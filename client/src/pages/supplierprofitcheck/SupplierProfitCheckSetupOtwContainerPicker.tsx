@@ -84,7 +84,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
         </div>
       )}
       {model.otwContainerIds.length === 0 && model.otwContainers.length > 0 && (
-        <p className="text-xs text-amber-600 dark:text-amber-400">
+        <p className="text-xs text-warning-soft-foreground">
           <AlertTriangle className="w-3 h-3 inline mr-1" />
           Select at least one container to load items.
         </p>
@@ -104,8 +104,8 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
     <div className="rounded-xl border bg-muted/40 p-4">
       <div className="flex flex-wrap items-center gap-5">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="p-1.5 rounded-lg bg-amber-500/15">
-            <Truck className="w-3.5 h-3.5 text-amber-500" />
+          <div className="p-1.5 rounded-lg bg-warning-soft">
+            <Truck className="w-3.5 h-3.5 text-warning-soft-foreground" />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Landing Charges</span>
         </div>
@@ -145,18 +145,18 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
           ].map((metric) => (
             <div
               key={metric.label}
-              className={`rounded-lg px-3 py-1.5 text-center ${metric.highlight ? "bg-amber-500/15 border border-amber-500/30" : "bg-background border"}`}
+              className={`rounded-lg px-3 py-1.5 text-center ${metric.highlight ? "bg-warning-soft border border-warning-soft-border" : "bg-background border"}`}
             >
               <div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">
                 {metric.label}
               </div>
-              <div className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-amber-500" : ""}`}>
+              <div className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-warning-soft-foreground" : ""}`}>
                 {metric.value}
               </div>
             </div>
           ))}
           {model.totalBales === 0 && (
-            <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 gap-1">
+            <Badge className="bg-warning-soft text-warning-soft-foreground border border-warning-soft-border gap-1">
               <AlertTriangle className="w-3 h-3" /> Enter qty to see Extra/Bale
             </Badge>
           )}
@@ -185,22 +185,22 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
       />
       <StatCard
         icon={CircleDollarSign}
-        iconBg="bg-amber-500/10 text-amber-500"
+        iconBg="bg-warning-soft text-warning-soft-foreground"
         label="Total Landing Cost"
         value={formatUsd(summary.totalLandingCost, 2)}
       />
       <StatCard
         icon={TrendingUp}
-        iconBg={summary.totalCostProfit >= 0 ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500"}
+        iconBg={summary.totalCostProfit >= 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground"}
         label="Cost Profit"
         value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatUsd(Math.abs(summary.totalCostProfit), 2)}`}
         sub={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
-        valueColor={summary.totalCostProfit >= 0 ? "text-emerald-500" : "text-red-500"}
+        valueColor={summary.totalCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}
       />
       <div className="rounded-xl border bg-card px-4 py-3">
         <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Issues</div>
         <div className="space-y-1">
-          {summary.losingCount > 0 && <Issue dot="bg-red-500" count={summary.losingCount} label="cost losing" />}
+          {summary.losingCount > 0 && <Issue dot="bg-destructive" count={summary.losingCount} label="cost losing" />}
           {summary.noDataCount > 0 && <Issue dot="bg-amber-500" count={summary.noDataCount} label="no data" />}
           {summary.missingPoCount > 0 && (
             <Issue dot="bg-orange-500" count={summary.missingPoCount} label="no PO price" />
@@ -213,8 +213,8 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
             summary.missingPoCount === 0 &&
             summary.noGroupPriceCount === 0 && (
               <div className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-xs text-emerald-500 font-medium">All good</span>
+                <CheckCircle className="w-3.5 h-3.5 text-success-soft-foreground" />
+                <span className="text-xs text-success-soft-foreground font-medium">All good</span>
               </div>
             )}
         </div>

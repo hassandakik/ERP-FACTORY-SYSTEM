@@ -45,13 +45,13 @@ export function SummaryTableHead({ posUser }: { posUser: SummaryState["posUser"]
         </th>
         <th
           colSpan={posUser ? 1 : 3}
-          className="text-center px-2 py-1.5 border-r font-semibold text-green-700 dark:text-green-400"
+          className="text-center px-2 py-1.5 border-r font-semibold text-success-soft-foreground"
         >
           Stock In
         </th>
         <th
           colSpan={posUser ? 1 : 3}
-          className="text-center px-2 py-1.5 border-r font-semibold text-red-700 dark:text-red-400"
+          className="text-center px-2 py-1.5 border-r font-semibold text-destructive-soft-foreground"
         >
           Stock Out
         </th>
@@ -67,20 +67,20 @@ export function SummaryTableHead({ posUser }: { posUser: SummaryState["posUser"]
             <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Value</th>
           </>
         )}
-        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Qty</th>
         {!posUser && (
           <>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Rate</th>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Value</th>
+            <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Rate</th>
+            <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Value</th>
           </>
         )}
-        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Sold Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">Sold Qty</th>
         {!posUser && (
           <>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">
+            <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">
               Selling Price
             </th>
-            <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Sales Value</th>
+            <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">Sales Value</th>
           </>
         )}
         <th className="text-right px-3 py-1.5 font-medium text-primary">Qty</th>
@@ -171,24 +171,24 @@ export function SummaryMonthRow({
       />
 
       {/* Stock In */}
-      <td className="text-right px-3 py-2.5 tabular-nums border-r text-green-700 dark:text-green-400 font-medium">
+      <td className="text-right px-3 py-2.5 tabular-nums border-r text-success-soft-foreground font-medium">
         <MovementQty {...movement} qty={month.inwardQty} direction="in" />
       </td>
       <RateValueCells
         posUser={posUser}
-        className="text-right px-3 py-2.5 tabular-nums border-r text-green-700 dark:text-green-400"
+        className="text-right px-3 py-2.5 tabular-nums border-r text-success-soft-foreground"
         rate={month.inwardRate}
         value={month.inwardValue}
         fmt={state}
       />
 
       {/* Stock Out */}
-      <td className="text-right px-3 py-2.5 tabular-nums border-r text-red-700 dark:text-red-400 font-medium">
+      <td className="text-right px-3 py-2.5 tabular-nums border-r text-destructive-soft-foreground font-medium">
         <MovementQty {...movement} qty={month.outwardQty} direction="out" />
       </td>
       <RateValueCells
         posUser={posUser}
-        className="text-right px-3 py-2.5 tabular-nums border-r text-red-700 dark:text-red-400"
+        className="text-right px-3 py-2.5 tabular-nums border-r text-destructive-soft-foreground"
         rate={month.outwardRate}
         value={month.outwardValue}
         fmt={state}
@@ -235,24 +235,24 @@ export function SummaryGrandTotal({
         />
 
         {/* In total */}
-        <td className="text-right px-3 py-2.5 tabular-nums border-r text-green-700 dark:text-green-400">
+        <td className="text-right px-3 py-2.5 tabular-nums border-r text-success-soft-foreground">
           {fmt.fmtQty(grandTotal.inwardQty)}
         </td>
         <RateValueCells
           posUser={posUser}
-          className="text-right px-3 py-2.5 tabular-nums border-r text-green-700 dark:text-green-400"
+          className="text-right px-3 py-2.5 tabular-nums border-r text-success-soft-foreground"
           rate={grandTotal.inwardRate}
           value={grandTotal.inwardValue}
           fmt={fmt}
         />
 
         {/* Out total */}
-        <td className="text-right px-3 py-2.5 tabular-nums border-r text-red-700 dark:text-red-400">
+        <td className="text-right px-3 py-2.5 tabular-nums border-r text-destructive-soft-foreground">
           {fmt.fmtQty(grandTotal.outwardQty)}
         </td>
         <RateValueCells
           posUser={posUser}
-          className="text-right px-3 py-2.5 tabular-nums border-r text-red-700 dark:text-red-400"
+          className="text-right px-3 py-2.5 tabular-nums border-r text-destructive-soft-foreground"
           rate={grandTotal.outwardRate}
           value={grandTotal.outwardValue}
           fmt={fmt}

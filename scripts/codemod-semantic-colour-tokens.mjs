@@ -88,7 +88,9 @@ export function mapUtility(kind, family, shade, alpha) {
   }
   if (kind === "bg") {
     if ((step <= 200 && alpha === undefined) || (tinted && step >= 300 && step <= 700)) return `bg-${group}-soft`;
-    if (step >= 500 && step <= 700 && alpha === undefined) return `bg-${group}`;
+    // Solid fills only for destructive: its dark value stays deep enough for white
+    // text, while the dark success and warning fills are too light for text-white.
+    if (step >= 500 && step <= 700 && alpha === undefined && group === "destructive") return `bg-${group}`;
     return null;
   }
   if (kind.startsWith("border")) {
@@ -116,8 +118,10 @@ export function transformClassText(text) {
   // Status groups painted as a solid fill in this string: their text sits on the fill.
   const solidGroups = new Set();
   for (const [, prefix, , kind, family, shade, alpha] of text.matchAll(TOKEN)) {
-    if (prefix === "" && kind === "bg" && alpha === undefined && mapUtility(kind, family, shade) === `bg-${GROUPS[family]}`) {
-      solidGroups.add(GROUPS[family]);
+    const step = Number(shade);
+    const group = GROUPS[family];
+    if (prefix === "" && kind === "bg" && alpha === undefined && step >= 500 && step <= 700 && group !== "neutral") {
+      if (group) solidGroups.add(group);
     }
   }
   let changed = 0;
@@ -127,7 +131,11 @@ export function transformClassText(text) {
     const replacement = mapUtility(kind, family, shade, alpha);
     if (!replacement) return match;
     let finalReplacement = replacement;
-    if (kind === "text" && solidGroups.has(GROUPS[family])) finalReplacement = `text-${GROUPS[family]}-foreground`;
+    if (kind === "text" && solidGroups.has(GROUPS[family])) {
+      // Text on a raw success/warning fill stays raw until the fill itself has a token.
+      if (GROUPS[family] !== "destructive") return match;
+      finalReplacement = "text-destructive-foreground";
+    }
     // A hover/active shade of a solid fill keeps a visible change on the token.
     if (variants.length > 0 && /^bg-(success|warning|destructive)$/.test(replacement)) {
       finalReplacement = `${replacement}/90`;

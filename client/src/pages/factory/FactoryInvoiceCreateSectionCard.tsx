@@ -165,7 +165,7 @@ export function FactoryInvoiceCreateSectionCard({
           testId={"select-charge-ledger-account"}
         />
         {chargeType !== "FREIGHT" && !chargeLedgerAccountId && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
+          <p className="text-xs text-warning-soft-foreground">
             A ledger account is required so the charge posts to accounting.
           </p>
         )}

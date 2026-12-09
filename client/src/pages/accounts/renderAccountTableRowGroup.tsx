@@ -81,7 +81,7 @@ export function renderAccountTableParent(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
               isGroup
                 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
-                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "bg-success-soft text-success-soft-foreground"
             )}
           >
             {isGroup ? <FolderClosed className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
@@ -122,7 +122,7 @@ export function renderAccountTableParent(
             <span
               className={cn(
                 "font-mono tabular-nums text-sm font-medium",
-                balanceSide === "Dr" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
               )}
             >
               {fmtBalance(Math.abs(account.balance), account.type)}

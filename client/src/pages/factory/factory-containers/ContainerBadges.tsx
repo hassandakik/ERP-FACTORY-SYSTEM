@@ -64,12 +64,12 @@ export function ContainerStatusBadge({ status }: { status: string }) {
   const label = getContainerStatusLabel(status);
   if (status === "OFFLOADED") {
     return (
-      <Badge className="text-xs bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20">{label}</Badge>
+      <Badge className="text-xs bg-success-soft text-success-soft-foreground border-success-soft-border">{label}</Badge>
     );
   }
   if (status === "PARTIALLY_RECEIVED") {
     return (
-      <Badge className="text-xs bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20">{label}</Badge>
+      <Badge className="text-xs bg-warning-soft text-warning-soft-foreground border-warning-soft-border">{label}</Badge>
     );
   }
   if (status === "IN_TRANSIT") {

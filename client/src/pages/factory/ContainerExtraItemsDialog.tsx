@@ -221,7 +221,7 @@ export function ContainerExtraItemsDialog({
               <p className="text-xs text-destructive">Enter a valid non-negative price with up to 4 decimals.</p>
             )}
             {!suggestedPrice && !priceInput.trim() && (
-              <p className="text-xs text-amber-600">No price set. You can still save now, then edit the price later.</p>
+              <p className="text-xs text-warning-soft-foreground">No price set. You can still save now, then edit the price later.</p>
             )}
             <p className="text-xs text-muted-foreground">
               Saving an existing row replaces its extra quantity; it does not change the master's requested quantity.

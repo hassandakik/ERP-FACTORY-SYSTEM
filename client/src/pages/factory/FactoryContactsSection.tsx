@@ -118,8 +118,8 @@ export function FactoryContactsSection({
                 <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 sm:text-sm">{label}</p>
-                <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight text-slate-950 dark:text-white">
+                <p className="text-xs font-semibold text-muted-foreground sm:text-sm">{label}</p>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight text-foreground dark:text-white">
                   {isLoading ? "—" : value.toLocaleString()}
                 </p>
               </div>
@@ -193,12 +193,12 @@ export function FactoryContactsSection({
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-12 animate-pulse rounded-xl border border-slate-200 bg-white/70 dark:border-indigo-400/15 dark:bg-muted"
+                className="h-12 animate-pulse rounded-xl border border-border bg-white/70 dark:border-indigo-400/15 dark:bg-muted"
               />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
             <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
             <p className="text-sm text-muted-foreground">
               {search || contactFilter !== "all"

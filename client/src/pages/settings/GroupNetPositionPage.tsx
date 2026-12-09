@@ -120,43 +120,43 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="border-emerald-500/20">
+            <Card className="border-success-soft-border">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Total What We Have</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-success-soft-foreground mt-2">
                       {formatAmount(data.totals.forUsTotal)}
                     </p>
                   </div>
-                  <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-xl bg-success-soft text-success-soft-foreground flex items-center justify-center">
                     <ArrowUpRight className="h-5 w-5" />
                   </div>
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-rose-500/20">
+            <Card className="border-destructive-soft-border">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Total What We Owe</p>
-                    <p className="text-2xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400 mt-2">
+                    <p className="text-2xl font-bold font-mono tabular-nums text-destructive-soft-foreground mt-2">
                       {formatAmount(data.totals.onUsTotal)}
                     </p>
                   </div>
-                  <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-xl bg-destructive-soft text-destructive-soft-foreground flex items-center justify-center">
                     <ArrowDownRight className="h-5 w-5" />
                   </div>
                 </div>
               </CardContent>
             </Card>
-            <Card className={data.totals.netPosition >= 0 ? "border-emerald-500/20" : "border-rose-500/20"}>
+            <Card className={data.totals.netPosition >= 0 ? "border-success-soft-border" : "border-destructive-soft-border"}>
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">Group Net Position</p>
                     <p
-                      className={`text-2xl font-bold font-mono tabular-nums mt-2 ${data.totals.netPosition >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                      className={`text-2xl font-bold font-mono tabular-nums mt-2 ${data.totals.netPosition >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                     >
                       {formatAmount(data.totals.netPosition)}
                     </p>
@@ -198,14 +198,14 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                         <div className="font-medium">{company.companyName}</div>
                         <div className="text-xs text-muted-foreground">{company.companyCode}</div>
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-success-soft-foreground">
                         {formatAmount(company.forUsTotal)}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-destructive-soft-foreground">
                         {formatAmount(company.onUsTotal)}
                       </td>
                       <td
-                        className={`py-3 pl-3 text-right font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                        className={`py-3 pl-3 text-right font-mono tabular-nums font-semibold ${company.netPosition >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       >
                         {formatAmount(company.netPosition)}
                       </td>

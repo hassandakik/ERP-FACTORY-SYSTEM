@@ -23,12 +23,12 @@ export function AgentCardTableContent({
             <td className="py-0.5 px-2 text-muted-foreground">{r.transporter ?? "—"}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.location ?? "—"}</td>
             <td className="py-0.5 px-2 text-right text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
-            <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">{formatUsd(r.dutyFee, 0)}</td>
+            <td className="py-0.5 px-2 text-right text-success-soft-foreground">{formatUsd(r.dutyFee, 0)}</td>
             <td className="py-0.5 px-2 text-right text-muted-foreground">—</td>
             <td className="py-0.5 px-2 text-center">
               <Badge
                 variant="outline"
-                className="text-[11px] text-slate-500 border-slate-300 dark:border-slate-600 no-default-active-elevate"
+                className="text-[11px] text-muted-foreground border-border no-default-active-elevate"
               >
                 Cleared
               </Badge>
@@ -48,7 +48,7 @@ export function AgentCardTableContent({
             <td className="py-0.5 px-2 text-muted-foreground">{r.transporter ?? "—"}</td>
             <td className="py-0.5 px-2 text-muted-foreground">{r.location ?? "—"}</td>
             <td className="py-0.5 px-2 text-right text-muted-foreground">{formatUsd(r.dutyFee, 0)}</td>
-            <td className="py-0.5 px-2 text-right text-green-600 dark:text-green-500">
+            <td className="py-0.5 px-2 text-right text-success-soft-foreground">
               {r.clearedAmount > 0 ? formatUsd(r.clearedAmount, 0) : "—"}
             </td>
             <td className="py-0.5 px-2 text-right text-muted-foreground">—</td>

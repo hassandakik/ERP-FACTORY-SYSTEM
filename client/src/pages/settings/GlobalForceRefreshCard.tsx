@@ -39,7 +39,7 @@ export function GlobalForceRefreshCard() {
   });
 
   return (
-    <Card className="border-amber-300/50" data-testid="card-global-force-refresh">
+    <Card className="border-warning-soft-border" data-testid="card-global-force-refresh">
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 flex-1">

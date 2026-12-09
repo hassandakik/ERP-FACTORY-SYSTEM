@@ -80,10 +80,10 @@ export default function FactoryEmployeeAdvancesTab() {
           </SelectContent>
         </Select>
         {!isLoading && advances.some((a) => !a.fullyPaid) && (
-          <div className="flex items-center gap-2 rounded-lg border bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 px-3 py-1.5 text-sm">
-            <Banknote className="h-4 w-4 text-amber-500 shrink-0" />
+          <div className="flex items-center gap-2 rounded-lg border bg-warning-soft border-warning-soft-border px-3 py-1.5 text-sm">
+            <Banknote className="h-4 w-4 text-warning-soft-foreground shrink-0" />
             <span className="text-muted-foreground">Outstanding</span>
-            <span className="font-semibold font-mono text-amber-700 dark:text-amber-300">
+            <span className="font-semibold font-mono text-warning-soft-foreground">
               {fmtUsd(totalOutstanding)}
             </span>
           </div>

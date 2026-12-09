@@ -54,7 +54,7 @@ function money(value: number) {
 
 function decisionBadge(status: Allocation["decisionStatus"]) {
   if (status === "APPROVED") {
-    return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200">Approved</Badge>;
+    return <Badge className="bg-success-soft text-success-soft-foreground">Approved</Badge>;
   }
   if (status === "REJECTED") return <Badge variant="destructive">Rejected</Badge>;
   return <Badge variant="outline">Pending</Badge>;
@@ -192,7 +192,7 @@ export function ProductionBonusDecisionPanel({
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">Approved</div>
-          <div className="font-mono text-sm font-bold text-green-600">${money(details.totals.approved)}</div>
+          <div className="font-mono text-sm font-bold text-success-soft-foreground">${money(details.totals.approved)}</div>
         </div>
         <div className="rounded-md border bg-background p-2">
           <div className="text-[11px] uppercase text-muted-foreground">Pending</div>

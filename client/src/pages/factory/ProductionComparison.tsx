@@ -149,9 +149,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               icon={<Package className="h-5 w-5" />}
               valueClass={
                 m.baleDiff > 0
-                  ? "text-emerald-600 dark:text-emerald-300"
+                  ? "text-success-soft-foreground"
                   : m.baleDiff < 0
-                    ? "text-red-600 dark:text-red-300"
+                    ? "text-destructive-soft-foreground"
                     : ""
               }
             />
@@ -169,9 +169,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               icon={<Scale className="h-5 w-5" />}
               valueClass={
                 m.kgDiff > 0
-                  ? "text-emerald-600 dark:text-emerald-300"
+                  ? "text-success-soft-foreground"
                   : m.kgDiff < 0
-                    ? "text-red-600 dark:text-red-300"
+                    ? "text-destructive-soft-foreground"
                     : ""
               }
             />
@@ -186,9 +186,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
                   valueClass={
                     m.profitA != null
                       ? m.profitA > 0
-                        ? "text-emerald-600 dark:text-emerald-300"
+                        ? "text-success-soft-foreground"
                         : m.profitA < 0
-                          ? "text-red-600 dark:text-red-300"
+                          ? "text-destructive-soft-foreground"
                           : ""
                       : ""
                   }
@@ -203,9 +203,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
                   valueClass={
                     m.profitB != null
                       ? m.profitB > 0
-                        ? "text-emerald-600 dark:text-emerald-300"
+                        ? "text-success-soft-foreground"
                         : m.profitB < 0
-                          ? "text-red-600 dark:text-red-300"
+                          ? "text-destructive-soft-foreground"
                           : ""
                       : ""
                   }
@@ -235,9 +235,9 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
                   valueClass={
                     m.profitDiff != null
                       ? m.profitDiff > 0
-                        ? "text-emerald-600 dark:text-emerald-300"
+                        ? "text-success-soft-foreground"
                         : m.profitDiff < 0
-                          ? "text-red-600 dark:text-red-300"
+                          ? "text-destructive-soft-foreground"
                           : ""
                       : ""
                   }

@@ -214,7 +214,7 @@ export function FactorySettingsAdminTools(props: Props) {
           </div>
           {excelResult && (
             <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-excel-result">
-              <CheckCircle className="h-4 w-4 text-green-600" />
+              <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
               <span>
                 {excelResult.updated} product(s) updated, {excelResult.created} new product(s) created
                 {excelResult.categoriesCreated > 0 ? `, ${excelResult.categoriesCreated} new category(ies)` : ""}

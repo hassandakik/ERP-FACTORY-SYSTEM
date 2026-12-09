@@ -138,7 +138,7 @@ export function CurrencyPools({
                               const remainingFreight = Math.max(0, netPay - remComm);
                               const freightSettled = remainingFreight < totalFreight - 0.005;
                               return (
-                                <span className="text-orange-600 dark:text-orange-400">
+                                <span className="text-warning-soft-foreground">
                                   {freightSettled ? (
                                     <>
                                       {ccPrefix}
@@ -178,7 +178,7 @@ export function CurrencyPools({
                         {isAutoSettled ? (
                           <span className="text-muted-foreground text-sm font-normal">In broker pool</span>
                         ) : isOverpaid ? (
-                          <span className="text-green-600 dark:text-green-400">
+                          <span className="text-success-soft-foreground">
                             {ccPrefix}
                             {formatNum(String(Math.abs(netPay)))} CR
                           </span>

@@ -107,7 +107,7 @@ export function V5ProformaMobileLines({
             <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
               <div>
                 <span className="block text-muted-foreground">{tx("availableBalance")}</span>
-                <strong className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>
+                <strong className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}>
                   {row.freeToPromise > 0 ? "+" : ""}{row.freeToPromise.toLocaleString()}
                 </strong>
               </div>
@@ -133,7 +133,7 @@ export function V5ProformaMobileLines({
                   onFocus={(event) => event.target.select()}
                   aria-label={`${tx("quantityPerContainer")}: ${row.productName}`}
                   aria-invalid={Boolean(error)}
-                  className={cn("mt-1 h-11 w-full text-base tabular-nums", (error || short > 0) && "border-amber-500")}
+                  className={cn("mt-1 h-11 w-full text-base tabular-nums", (error || short > 0) && "border-warning")}
                   data-testid={`v5-${variant}-mobile-qty-${row.articleCode}`}
                 />
               </label>
@@ -172,7 +172,7 @@ export function V5ProformaMobileLines({
             </div>
             {error ? <p className="mt-2 text-xs text-destructive" role="alert">{error}</p> : null}
             {short > 0 ? (
-              <p className="mt-2 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-2 flex items-center gap-1 text-xs text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 {variant === "create" ? `${tx("shortBales")} ${short.toLocaleString()} ${tx("bales")}` : tx("lowStock")}
               </p>

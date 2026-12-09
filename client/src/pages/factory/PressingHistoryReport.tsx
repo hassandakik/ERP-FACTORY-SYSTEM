@@ -88,7 +88,7 @@ export default function PressingHistoryReport(props: {
     <section className="min-w-0 space-y-4" data-testid="pressing-history-report">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-500">
+          <div className="rounded-xl border border-success-soft-border bg-success-soft p-2.5 text-success-soft-foreground">
             <PackageCheck className="h-5 w-5" />
           </div>
           <div>

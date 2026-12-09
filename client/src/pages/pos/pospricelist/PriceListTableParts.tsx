@@ -56,7 +56,7 @@ function PriceEditor({
         aria-label="Save price"
         data-testid={`button-save-price-${testIdSuffix}`}
       >
-        <Check className="w-3.5 h-3.5 text-green-600" aria-hidden="true" />
+        <Check className="w-3.5 h-3.5 text-success-soft-foreground" aria-hidden="true" />
       </Button>
       <Button
         size="icon"
@@ -165,11 +165,11 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
         </div>
       </div>
       {unpricedCount > 0 && (
-        <div className="rounded-lg border bg-amber-500/10 border-amber-500/30 px-4 py-2 flex items-center gap-3">
-          <EyeOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        <div className="rounded-lg border bg-warning-soft border-warning-soft-border px-4 py-2 flex items-center gap-3">
+          <EyeOff className="w-4 h-4 text-warning-soft-foreground shrink-0" />
           <div>
-            <p className="text-xs text-amber-700 dark:text-amber-400 leading-none mb-0.5">Unpriced</p>
-            <p className="text-base font-semibold leading-none text-amber-700 dark:text-amber-400">{unpricedCount}</p>
+            <p className="text-xs text-warning-soft-foreground leading-none mb-0.5">Unpriced</p>
+            <p className="text-base font-semibold leading-none text-warning-soft-foreground">{unpricedCount}</p>
           </div>
         </div>
       )}

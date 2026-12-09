@@ -22,7 +22,7 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
       {/* Tap to add item */}
       <button
         type="button"
-        className="w-full rounded-xl border border-dashed border-orange-500/35 px-3 py-3 flex items-center gap-2 text-left text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
+        className="w-full rounded-xl border border-dashed border-warning-soft-border px-3 py-3 flex items-center gap-2 text-left text-muted-foreground cursor-pointer hover-elevate active-elevate-2"
         onClick={model.openMobileBrowse}
         data-testid="mobile-add-item-card"
       >
@@ -31,7 +31,7 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
       </button>
 
       {/* Mobile summary */}
-      <div className="rounded-xl border border-orange-500/25 bg-orange-500/5 px-3 py-2 flex items-center justify-between gap-2 mt-2">
+      <div className="rounded-xl border border-warning-soft-border bg-warning-soft px-3 py-2 flex items-center justify-between gap-2 mt-2">
         <span className="text-xs text-muted-foreground">
           {validRows.length} items · Qty {totalQty}
           {totalWeight > 0 && ` · ${formatNum(totalWeight)} kg`}

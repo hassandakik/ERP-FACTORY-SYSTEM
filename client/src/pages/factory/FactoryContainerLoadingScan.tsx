@@ -38,7 +38,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
     isResuming ? (
       <Badge
         variant="secondary"
-        className="max-w-full truncate bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+        className="max-w-full truncate bg-warning-soft text-warning-soft-foreground"
         data-testid="badge-resuming"
       >
         <Clock className="mr-1 h-3 w-3 shrink-0" />

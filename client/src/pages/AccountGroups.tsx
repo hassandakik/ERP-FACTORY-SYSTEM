@@ -264,7 +264,7 @@ export default function AccountGroups() {
         <DisplayAccountGroups />
       ) : (
         <div>
-          <p className="mx-4 mt-3 text-sm text-amber-600">
+          <p className="mx-4 mt-3 text-sm text-warning-soft-foreground">
             Legacy ledger parent groups are real accounting accounts. Use Display Groups for new visual groupings.
           </p>
           <LegacyAccountGroups />

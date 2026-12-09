@@ -42,7 +42,7 @@ export function TabDetail() {
     return (
       <div className="space-y-3">
         {modeSelector}
-        <div className="rounded-md border border-red-200 bg-red-50 dark:bg-red-950/20 px-4 py-3 flex gap-3 items-start text-sm text-red-800 dark:text-red-300">
+        <div className="rounded-md border border-destructive-soft-border bg-destructive-soft px-4 py-3 flex gap-3 items-start text-sm text-destructive-soft-foreground">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <div className="font-semibold">Failed to load container data</div>

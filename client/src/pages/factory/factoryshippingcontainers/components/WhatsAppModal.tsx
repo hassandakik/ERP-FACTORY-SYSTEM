@@ -154,7 +154,7 @@ export function WhatsAppModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-green-600" />
+            <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
             WhatsApp Package Preview
           </DialogTitle>
         </DialogHeader>

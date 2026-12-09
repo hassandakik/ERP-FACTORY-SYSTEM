@@ -74,7 +74,7 @@ export function ContainersWhatsAppSection() {
         data-testid="button-toggle-containers-wa"
       >
         <div className="flex items-center gap-3">
-          <MessageCircle className="h-4 w-4 text-green-500" />
+          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
           <div className="text-left">
             <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
             <p className="text-xs text-muted-foreground">
@@ -113,19 +113,19 @@ export function ContainersWhatsAppSection() {
               <div className="flex items-center gap-2 text-sm">
                 {settings?.hasCredentials && settings?.waEnabled ? (
                   <>
-                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                     <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
                   </>
                 ) : settings?.hasCredentials ? (
                   <>
-                    <XCircle className="h-4 w-4 text-amber-500" />
+                    <XCircle className="h-4 w-4 text-warning-soft-foreground" />
                     <span className="text-muted-foreground">
                       Credentials set but WhatsApp sending is disabled. Enable it in WhatsApp settings.
                     </span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-4 w-4 text-red-500" />
+                    <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
                     <span className="text-muted-foreground">
                       WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
                     </span>

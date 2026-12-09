@@ -12,8 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { VoucherRevision, VoucherRevisionItem } from "./types";
 
 function deltaClass(delta: number): string {
-  if (delta > 0) return "text-green-600 dark:text-green-400";
-  if (delta < 0) return "text-red-600 dark:text-red-400";
+  if (delta > 0) return "text-success-soft-foreground";
+  if (delta < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }
 

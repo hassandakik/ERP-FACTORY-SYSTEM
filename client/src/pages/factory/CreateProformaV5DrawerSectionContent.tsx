@@ -85,7 +85,7 @@ export function CreateProformaV5DrawerSectionContent({
           >
             <td className="sticky left-0 z-10 border-r bg-inherit px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-500" />}
+                {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
                 <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
                   {row.productName}
                 </span>
@@ -102,7 +102,7 @@ export function CreateProformaV5DrawerSectionContent({
                   ? "text-destructive"
                   : row.freeToPromise === 0
                     ? "text-muted-foreground"
-                    : "text-green-700 dark:text-green-400"
+                    : "text-success-soft-foreground"
               )}
             >
               {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 mr-0.5 mb-0.5" />}
@@ -124,14 +124,14 @@ export function CreateProformaV5DrawerSectionContent({
                   className={cn(
                     "h-7 text-center text-xs font-mono w-20 px-1 tabular-nums",
                     hasError && "border-destructive",
-                    shortage && !hasError && "border-amber-400 dark:border-amber-500",
+                    shortage && !hasError && "border-warning",
                     qty > 0 && !shortage && !hasError && "border-blue-400 dark:border-blue-500"
                   )}
                   data-testid={`input-v5-qty-${row.articleCode}`}
                 />
                 {hasError && <span className="text-[11px] text-destructive">{errors[`qty_${row.articleCode}`]}</span>}
                 {shortage && !hasError && (
-                  <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-0.5 whitespace-nowrap">
+                  <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
                     <AlertTriangle className="h-2.5 w-2.5" />
                     short {shortBy}
                   </span>
@@ -164,7 +164,7 @@ export function CreateProformaV5DrawerSectionContent({
                   shortage
                     ? "text-destructive"
                     : request > 0
-                      ? "text-amber-600 dark:text-amber-400"
+                      ? "text-warning-soft-foreground"
                       : "text-muted-foreground/40"
                 )}
               >

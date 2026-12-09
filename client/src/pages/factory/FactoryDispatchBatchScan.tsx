@@ -90,9 +90,9 @@ export default function FactoryDispatchBatchScan() {
   });
 
   const flashColors = {
-    success: "bg-green-100 border-green-400 text-green-800 dark:bg-green-900 dark:border-green-700 dark:text-green-200",
-    error: "bg-red-100 border-red-400 text-red-800 dark:bg-red-900 dark:border-red-700 dark:text-red-200",
-    warn: "bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900 dark:border-amber-700 dark:text-amber-200",
+    success: "bg-success-soft border-success text-success-soft-foreground",
+    error: "bg-destructive-soft border-destructive text-destructive-soft-foreground",
+    warn: "bg-warning-soft border-warning text-warning-soft-foreground",
   };
 
   return (
@@ -114,7 +114,7 @@ export default function FactoryDispatchBatchScan() {
                 thisRide.status === "LOADING"
                   ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
                   : thisRide.status === "DISPATCHED"
-                    ? "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+                    ? "bg-warning-soft text-warning-soft-foreground"
                     : "bg-muted text-muted-foreground"
               }
             >

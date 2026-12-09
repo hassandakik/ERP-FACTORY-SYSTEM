@@ -179,7 +179,7 @@ export function FactoryEmployeePayrollTabDialog({
                   />
                   <div className="text-right text-xs text-muted-foreground">
                     {p && parseFloat(p.outstandingAdvance) > 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400">{fmt(p.outstandingAdvance)}</span>
+                      <span className="text-warning-soft-foreground">{fmt(p.outstandingAdvance)}</span>
                     ) : (
                       <span>-</span>
                     )}
@@ -194,7 +194,7 @@ export function FactoryEmployeePayrollTabDialog({
                     data-testid={`input-payroll-deduction-${emp.id}`}
                   />
                   <div
-                    className={`text-right font-mono text-sm font-semibold ${ded > 0 ? "text-amber-600 dark:text-amber-400" : ""}`}
+                    className={`text-right font-mono text-sm font-semibold ${ded > 0 ? "text-warning-soft-foreground" : ""}`}
                   >
                     {fmt(net)}
                   </div>

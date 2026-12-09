@@ -141,13 +141,13 @@ export function StockMovementDialog({
       />
       <div
         className={`rounded-md px-3 py-2 flex items-center justify-between text-sm ${
-          mode === "restock" ? "bg-green-50 dark:bg-green-950/30" : emptied ? "bg-destructive/10" : "bg-muted/50"
+          mode === "restock" ? "bg-success-soft" : emptied ? "bg-destructive/10" : "bg-muted/50"
         }`}
       >
         <span className="text-muted-foreground">{text.totalLabel}</span>
         <span
           className={`font-mono font-semibold ${
-            mode === "restock" ? "text-green-700 dark:text-green-400" : emptied ? "text-destructive" : ""
+            mode === "restock" ? "text-success-soft-foreground" : emptied ? "text-destructive" : ""
           }`}
         >
           {formatCount(after)} pcs

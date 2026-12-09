@@ -47,8 +47,8 @@ export function FactoryEmployeesDialogSection({
                   . They will be marked inactive but can be reactivated later.
                 </p>
                 {balance > 0 ? (
-                  <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 space-y-1.5">
-                    <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium text-sm">
+                  <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-1.5">
+                    <div className="flex items-center gap-2 text-warning-soft-foreground font-medium text-sm">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
                       Outstanding balance: {fmtBal(balance)}
                     </div>
@@ -59,8 +59,8 @@ export function FactoryEmployeesDialogSection({
                     </p>
                   </div>
                 ) : balance < 0 ? (
-                  <div className="rounded-md border border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-700 p-3 space-y-1.5">
-                    <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-medium text-sm">
+                  <div className="rounded-md border border-destructive-soft-border bg-destructive-soft p-3 space-y-1.5">
+                    <div className="flex items-center gap-2 text-destructive-soft-foreground font-medium text-sm">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
                       Employee owes: {fmtBal(Math.abs(balance))}
                     </div>
@@ -70,7 +70,7 @@ export function FactoryEmployeesDialogSection({
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-md border border-green-300 bg-green-50 dark:bg-green-900/20 dark:border-green-700 p-3 flex items-center gap-2 text-green-700 dark:text-green-400 text-sm font-medium">
+                  <div className="rounded-md border border-success-soft-border bg-success-soft p-3 flex items-center gap-2 text-success-soft-foreground text-sm font-medium">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                     Balance is clear — safe to end contract
                   </div>
@@ -110,7 +110,7 @@ export function FactoryEmployeesRecalculateResultDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
             Balances Recalculated
           </DialogTitle>
           <DialogDescription>
@@ -132,7 +132,7 @@ export function FactoryEmployeesRecalculateResultDialog({
                   <span className="truncate">{e.name}</span>
                   <span className="text-right font-mono text-muted-foreground">{formatUsd(e.oldBalance, 2)}</span>
                   <span
-                    className={`text-right font-mono font-medium ${e.newBalance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                    className={`text-right font-mono font-medium ${e.newBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                   >
                     {formatUsd(e.newBalance, 2)}
                   </span>
@@ -169,7 +169,7 @@ export function FactoryEmployeesRecalculateConfirmDialog({
             accounting records. Use this to fix balances that were corrupted by deletions that didn't reverse properly.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-300">
+        <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 flex items-start gap-2 text-sm text-warning-soft-foreground">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>
             This will overwrite the stored balances for <strong>all employees</strong> based on surviving voucher

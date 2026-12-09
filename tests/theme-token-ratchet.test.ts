@@ -48,13 +48,16 @@ describe("semantic colour codemod", () => {
     expect(transformSource('"text-slate-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-gray-800"').text).toBe(
       '"text-muted-foreground hover:bg-muted"'
     );
-    expect(transformSource('"bg-amber-600 hover:bg-amber-700 text-white"').text).toBe(
-      '"bg-warning hover:bg-warning/90 text-white"'
+    expect(transformSource('"bg-red-600 hover:bg-red-700 text-white"').text).toBe(
+      '"bg-destructive hover:bg-destructive/90 text-white"'
     );
   });
 
   it("puts text on a solid status fill on its -foreground token and trims removed dark utilities", () => {
-    expect(transformSource('"bg-amber-500 text-amber-950"').text).toBe('"bg-warning text-warning-foreground"');
+    expect(transformSource('"bg-red-500 text-red-950"').text).toBe('"bg-destructive text-destructive-foreground"');
+    // Dark success/warning fills are too light for white text, so those fills and their text stay raw.
+    const solidSuccess = '"bg-emerald-700 text-emerald-50 dark:bg-emerald-700"';
+    expect(transformSource(solidSuccess)).toEqual({ text: solidSuccess, changed: 0 });
     expect(transformSource('"dark:text-green-400 text-green-700 p-2"').text).toBe('"text-success-soft-foreground p-2"');
   });
 

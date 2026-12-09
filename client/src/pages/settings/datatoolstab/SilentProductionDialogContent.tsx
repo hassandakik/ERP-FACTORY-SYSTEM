@@ -30,7 +30,7 @@ export function SilentProductionDialogContent({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex gap-3 text-xs font-medium">
-          <span className="text-emerald-600 dark:text-emerald-400">
+          <span className="text-success-soft-foreground">
             {silentImportPreview.filter((row) => row.change > 0 && row.status !== "not_found").length} production
           </span>
           <span className="text-destructive">
@@ -83,13 +83,13 @@ export function SilentProductionDialogContent({
                     <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
                     {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
                     {row.status === "to_zero" && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400">Will reach 0</p>
+                      <p className="text-xs text-warning-soft-foreground">Will reach 0</p>
                     )}
                   </td>
                   <td className="p-2 text-right font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
                   <td
                     className={`p-2 text-right font-mono font-semibold ${
-                      row.change > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                      row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                     }`}
                   >
                     <span className="inline-flex items-center gap-0.5 justify-end">

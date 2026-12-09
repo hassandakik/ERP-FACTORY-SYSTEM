@@ -45,13 +45,13 @@ export default function FactoryEmployeeAttendanceTab() {
 
   return (
     <div className="space-y-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50/80 to-white p-3 shadow-sm sm:p-5 dark:border-blue-400/10 dark:from-[hsl(var(--factory-hue)_62%_12%)] dark:via-[hsl(var(--factory-hue)_60%_12%)] dark:to-[hsl(var(--factory-hue)_59%_10%)]">
-      <div className="inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
+      <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
           className={
             mode === "daily"
               ? "rounded-lg border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
-              : "rounded-lg border-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              : "rounded-lg border-transparent text-muted-foreground hover:bg-muted"
           }
           onClick={() => setMode("daily")}
           data-testid="button-mode-daily"
@@ -64,7 +64,7 @@ export default function FactoryEmployeeAttendanceTab() {
           className={
             mode === "perEmployee"
               ? "rounded-lg border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
-              : "rounded-lg border-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              : "rounded-lg border-transparent text-muted-foreground hover:bg-muted"
           }
           onClick={() => setMode("perEmployee")}
           data-testid="button-mode-per-employee"
@@ -88,7 +88,7 @@ export default function FactoryEmployeeAttendanceTab() {
                     max={attendanceToday()}
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="h-10 w-44 rounded-xl border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950/40"
+                    className="h-10 w-44 rounded-xl border-border bg-white dark:bg-slate-950/40"
                     data-testid="input-attendance-date"
                   />
                 </div>
@@ -129,21 +129,21 @@ export default function FactoryEmployeeAttendanceTab() {
                 icon={<CheckCircle className="h-5 w-5" />}
                 label="Present"
                 value={counts.present}
-                color="text-green-600 dark:text-green-400"
+                color="text-success-soft-foreground"
                 testId="stat-present"
               />
               <SummaryCard
                 icon={<XCircle className="h-5 w-5" />}
                 label="Absent"
                 value={counts.absent}
-                color="text-red-600 dark:text-red-400"
+                color="text-destructive-soft-foreground"
                 testId="stat-absent"
               />
               <SummaryCard
                 icon={<Clock className="h-5 w-5" />}
                 label="Other"
                 value={counts.other}
-                color="text-amber-600 dark:text-amber-400"
+                color="text-warning-soft-foreground"
                 testId="stat-other"
               />
             </div>

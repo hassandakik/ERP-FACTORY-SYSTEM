@@ -21,8 +21,8 @@ function progressRowClass(status: ProformaLineStatus) {
 }
 
 function remainingTextClass(status: ProformaLineStatus) {
-  if (status === "none") return "font-semibold text-red-600 dark:text-red-400";
-  if (status === "short") return "font-semibold text-yellow-700 dark:text-yellow-300";
+  if (status === "none") return "font-semibold text-destructive-soft-foreground";
+  if (status === "short") return "font-semibold text-warning-soft-foreground";
   return "text-muted-foreground";
 }
 
@@ -43,7 +43,7 @@ function StockCell({ model, line }: { model: FactoryContainerLoadingScanModel; l
   return (
     <button
       className={`cursor-pointer rounded px-0.5 underline underline-offset-2 hover-elevate ${
-        shortage ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+        shortage ? "font-semibold text-warning-soft-foreground" : "text-muted-foreground"
       }`}
       onClick={() => model.navigate(`/factory/stock-bale-list?${listParams}`)}
       data-testid={`button-stock-detail-${line.articleCode}`}

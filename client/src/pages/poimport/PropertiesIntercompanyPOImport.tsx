@@ -178,7 +178,7 @@ export default function PropertiesIntercompanyPOImport() {
                       .map(([label, amount, negative]) => (
                         <div key={label}>
                           <p className="text-sm text-muted-foreground">{label}</p>
-                          <p className={`text-lg font-semibold ${negative ? "text-red-500" : ""}`}>
+                          <p className={`text-lg font-semibold ${negative ? "text-destructive-soft-foreground" : ""}`}>
                             {negative ? "-" : ""}
                             {currency(amount)}
                           </p>

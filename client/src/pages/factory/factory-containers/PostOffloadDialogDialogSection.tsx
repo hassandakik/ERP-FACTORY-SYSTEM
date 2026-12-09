@@ -111,9 +111,9 @@ export function PostOffloadDialogDialogSection({
                                     : ""}
                                   {" · "}
                                   {charge.fxRateConfirmed ? (
-                                    <span className="text-green-600 dark:text-green-400">FX ✓</span>
+                                    <span className="text-success-soft-foreground">FX ✓</span>
                                   ) : (
-                                    <span className="text-amber-600 dark:text-amber-400">FX unconfirmed</span>
+                                    <span className="text-warning-soft-foreground">FX unconfirmed</span>
                                   )}
                                   {charge.fxRateDate ? ` · ${charge.fxRateDate}` : ""}
                                 </p>
@@ -123,7 +123,7 @@ export function PostOffloadDialogDialogSection({
                                   </p>
                                 )}
                                 {isLegacy && (
-                                  <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                                  <p className="text-xs text-warning-soft-foreground flex items-center gap-1">
                                     <AlertTriangle className="h-3 w-3" /> Legacy — rate input required for edit/undo
                                   </p>
                                 )}
@@ -141,7 +141,7 @@ export function PostOffloadDialogDialogSection({
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-7 w-7 text-red-500 hover:text-red-700"
+                                  className="h-7 w-7 text-destructive-soft-foreground hover:text-destructive-soft-foreground"
                                   onClick={() => {
                                     setUndoCharge(charge);
                                     setUndoLegacyRate("");
@@ -161,7 +161,7 @@ export function PostOffloadDialogDialogSection({
                       {undoneCharges.map((charge) => (
                         <div key={charge.id} className="px-3 py-2 opacity-50">
                           <div className="flex items-center gap-2">
-                            <Trash2 className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                            <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
                             <span className="text-muted-foreground text-xs line-through">{charge.description}</span>
                             <span className="text-muted-foreground text-xs ml-auto shrink-0">
                               {charge.currencyCode} {parseFloat(charge.amount).toFixed(2)} · Undone{" "}

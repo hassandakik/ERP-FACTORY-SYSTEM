@@ -20,11 +20,11 @@ export function roleAccent(role: string): string {
   if (/strapping|rolls/.test(value))
     return "border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200";
   if (/forklift|electric|maintenance/.test(value))
-    return "border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200";
+    return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
   if (/bank|account/.test(value))
-    return "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200";
+    return "border-success-soft-border bg-success-soft text-success-soft-foreground";
   if (/fire|extinguish/.test(value))
-    return "border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200";
+    return "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground";
   if (/attorney|legal/.test(value))
     return "border-teal-300 bg-teal-100 text-teal-800 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200";
   return "border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200";
@@ -43,10 +43,10 @@ export function CopyButton({ text }: { text: string }) {
       onClick={handleCopy}
       type="button"
       aria-label={copied ? "Phone number copied" : "Copy phone number"}
-      className="ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-indigo-100 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:bg-indigo-400/20 dark:hover:text-indigo-200"
+      className="ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-indigo-100 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-indigo-400/20 dark:hover:text-indigo-200"
       title="Copy"
     >
-      {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+      {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
     </button>
   );
 }
@@ -116,15 +116,15 @@ export function useFactoryContactsState() {
       label: "With Phone Number",
       value: contacts.filter((c) => c.numbers.some((n) => n.number.trim())).length,
       icon: PhoneCall,
-      tone: "border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:border-emerald-400/30 dark:from-emerald-900/50 dark:via-emerald-950/65 dark:to-slate-950",
-      iconTone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+      tone: "border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:from-emerald-900/50 dark:via-emerald-950/65 dark:to-slate-950",
+      iconTone: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "With Notes",
       value: contacts.filter((c) => Boolean(c.notes?.trim())).length,
       icon: NotebookText,
-      tone: "border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:border-amber-400/30 dark:from-amber-900/50 dark:via-amber-950/65 dark:to-slate-950",
-      iconTone: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+      tone: "border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-amber-900/50 dark:via-amber-950/65 dark:to-slate-950",
+      iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Unique Roles",

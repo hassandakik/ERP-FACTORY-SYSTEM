@@ -66,15 +66,15 @@ export function FactoryStockAllocationV5Table({
                   <col style={{ width: "6%" }} />
                 </colgroup>
                 <thead>
-                  <tr className="sticky top-0 z-30 bg-slate-100 text-slate-700 dark:bg-slate-800/95 dark:text-slate-200">
-                    <th className="sticky left-0 z-20 border-b border-r bg-slate-100 px-4 py-3 text-left text-xs font-semibold dark:bg-slate-800/95">
+                  <tr className="sticky top-0 z-30 bg-muted text-foreground">
+                    <th className="sticky left-0 z-20 border-b border-r bg-muted px-4 py-3 text-left text-xs font-semibold">
                       Product
                     </th>
                     <th className="border-b border-r px-3 py-3 text-left text-xs font-semibold">Code</th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-green-700 dark:text-green-400">
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-success-soft-foreground">
                       Stock Available
                     </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-amber-600 dark:text-amber-400">
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-warning-soft-foreground">
                       Expected to Load
                     </th>
                     <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-blue-600 dark:text-blue-400">

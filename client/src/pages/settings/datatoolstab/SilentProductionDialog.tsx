@@ -65,7 +65,7 @@ export function SilentProductionDialog(props: Props) {
 
         {silentProdDone > 0 ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+            <div className="flex items-center gap-2 text-success-soft-foreground">
               <Check className="h-5 w-5" />
               <p className="font-semibold">Applied {silentProdDone} item(s) silently</p>
             </div>

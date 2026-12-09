@@ -26,7 +26,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={`rounded-lg gap-1.5 ${model.activeStatuses.length > 0 ? "border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400" : ""}`}
+            className={`rounded-lg gap-1.5 ${model.activeStatuses.length > 0 ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground" : ""}`}
             data-testid="button-status-filter"
           >
             <Filter className="w-3.5 h-3.5" />

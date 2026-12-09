@@ -180,7 +180,7 @@ export function DocumentsModalDialog({
                                 }}
                                 {...removeDocButton(doc.id)}
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground" />
                               </Button>
                             )}
                           </div>

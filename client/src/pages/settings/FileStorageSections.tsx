@@ -50,7 +50,7 @@ function getPreviewType(file: StoredFile): PreviewType {
 function FileIcon({ fileType, fileName, className }: { fileType: string; fileName: string; className?: string }) {
   const mt = fileType.toLowerCase();
   const name = fileName.toLowerCase();
-  if (mt === "application/pdf") return <FileText className={`text-red-500 ${className}`} />;
+  if (mt === "application/pdf") return <FileText className={`text-destructive-soft-foreground ${className}`} />;
   if (mt.startsWith("image/")) return <FileImage className={`text-blue-400 ${className}`} />;
   if (
     mt.includes("spreadsheet") ||
@@ -59,7 +59,7 @@ function FileIcon({ fileType, fileName, className }: { fileType: string; fileNam
     name.endsWith(".xls") ||
     name.endsWith(".csv")
   )
-    return <FileSpreadsheet className={`text-green-500 ${className}`} />;
+    return <FileSpreadsheet className={`text-success-soft-foreground ${className}`} />;
   if (mt.includes("word") || name.endsWith(".doc") || name.endsWith(".docx"))
     return <FileText className={`text-blue-500 ${className}`} />;
   return <File className={`text-muted-foreground ${className}`} />;

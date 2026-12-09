@@ -224,9 +224,9 @@ function BulkPaymentDialog({
                     <td
                       className={`px-3 py-2 text-right tabular-nums font-semibold ${
                         outstanding > 0
-                          ? "text-red-600 dark:text-red-400"
+                          ? "text-destructive-soft-foreground"
                           : outstanding < 0
-                            ? "text-green-600 dark:text-green-400"
+                            ? "text-success-soft-foreground"
                             : "text-muted-foreground"
                       }`}
                     >

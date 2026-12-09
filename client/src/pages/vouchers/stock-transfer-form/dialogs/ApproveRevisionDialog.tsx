@@ -103,7 +103,7 @@ export function ApproveRevisionDialog({
                             {formatNumber(parseFloat(item.originalQuantity as string), 0)}
                           </td>
                           <td
-                            className={`p-2 text-right font-mono font-semibold ${delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                            className={`p-2 text-right font-mono font-semibold ${delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                           >
                             {delta > 0 ? "+" : ""}
                             {formatNumber(delta, 0)}

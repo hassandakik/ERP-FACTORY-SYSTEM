@@ -180,7 +180,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
             </DialogDescription>
           </DialogHeader>
           {frozen.isPending && <LoadingState title="Loading saved comparison…" />}
-          {frozen.isError && <p className="text-sm text-red-600">{errorMessage(frozen.error)}</p>}
+          {frozen.isError && <p className="text-sm text-destructive-soft-foreground">{errorMessage(frozen.error)}</p>}
           {frozenClosureId && frozen.data && (
             <div className="space-y-3">
               <p className="text-sm font-semibold">
@@ -194,13 +194,13 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                 <Badge variant="secondary">Scanned KG {fmt(frozen.data.summary?.verifiedWeightKg, 3)}</Badge>
               </div>
               {frozen.data.approvedWithDiscrepancies && (
-                <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
+                <p className="rounded-lg bg-warning-soft p-2 text-sm text-warning-soft-foreground">
                   Supervisor approval: {frozen.data.discrepancyReason}
                 </p>
               )}
               <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
                 <table className="w-full min-w-[500px] text-left text-xs">
-                  <thead className="bg-slate-100 dark:bg-slate-800">
+                  <thead className="bg-muted">
                     <tr>
                       <th className="px-3 py-2">Article</th>
                       <th className="px-3 py-2 text-right">Expected</th>
@@ -234,7 +234,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                     <h4 className="text-xs font-semibold">
                       {title} ({rows.length})
                     </h4>
-                    <p className="max-h-32 overflow-y-auto rounded-md bg-slate-50 p-2 font-mono text-xs dark:bg-slate-800">
+                    <p className="max-h-32 overflow-y-auto rounded-md bg-muted p-2 font-mono text-xs">
                       {rows.map((row) => row.baleReference + " (" + row.articleCode + ")").join(" · ")}
                     </p>
                   </div>

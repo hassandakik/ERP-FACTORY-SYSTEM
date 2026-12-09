@@ -49,15 +49,15 @@ export function BackupStatusCard({
 
   const headerIcon =
     stuckRuns.length > 0 ? (
-      <AlertTriangle className="h-4 w-4 text-amber-500" />
+      <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
     ) : hasRunning ? (
       <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
     ) : !hasAnyRun ? (
       <ShieldAlert className="h-4 w-4 text-muted-foreground" />
     ) : status.recentRuns[0]?.status === "success" ? (
-      <ShieldCheck className="h-4 w-4 text-green-600" />
+      <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
     ) : status.recentRuns[0]?.status === "partial_failed" ? (
-      <AlertTriangle className="h-4 w-4 text-amber-500" />
+      <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
     ) : status.recentRuns[0]?.status === "failed" ? (
       <ShieldAlert className="h-4 w-4 text-destructive" />
     ) : (
@@ -111,14 +111,14 @@ export function BackupStatusCard({
       <CardContent className="space-y-4">
         {/* Configuration issues */}
         {status.issues.length > 0 && (
-          <div className="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-1">
-            <p className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-1">
+            <p className="text-xs font-medium text-warning-soft-foreground flex items-center gap-1">
               <AlertTriangle className="h-3.5 w-3.5" />
               {status.issues.length === 1 ? "1 issue" : `${status.issues.length} issues`} blocking automatic send
             </p>
             <ul className="space-y-0.5">
               {status.issues.map((issue, i) => (
-                <li key={i} className="text-xs text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
+                <li key={i} className="text-xs text-warning-soft-foreground flex items-start gap-1.5">
                   <span className="shrink-0 mt-0.5">•</span>
                   {issue}
                 </li>

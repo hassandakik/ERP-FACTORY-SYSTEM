@@ -51,13 +51,13 @@ export function FactoryEmployeeBonusesTabSectionContent({
             <TableRow>
               <TableHead className="min-w-40 py-3 text-xs font-semibold uppercase tracking-wide">
                 <span className="flex items-center gap-2">
-                  <UserRound className="h-4 w-4 text-emerald-600" />
+                  <UserRound className="h-4 w-4 text-success-soft-foreground" />
                   Employee Name
                 </span>
               </TableHead>
               <TableHead className="min-w-36 py-3 text-xs font-semibold uppercase tracking-wide">
                 <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-emerald-600" />
+                  <CalendarDays className="h-4 w-4 text-success-soft-foreground" />
                   Date
                 </span>
               </TableHead>
@@ -84,7 +84,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                   {dateLabel(bonusDate(b))}
                 </TableCell>
                 {visibleColumns.amount && (
-                  <TableCell className="py-3.5 text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <TableCell className="py-3.5 text-right font-mono font-semibold tabular-nums text-success-soft-foreground">
                     {fmt(b.amount)}
                   </TableCell>
                 )}
@@ -133,7 +133,7 @@ export function FactoryEmployeeBonusesTabSectionContent({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {visibleColumns.amount && (
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400 text-sm font-semibold tabular-nums">
+                    <span className="font-mono text-success-soft-foreground text-sm font-semibold tabular-nums">
                       {fmt(b.amount)}
                     </span>
                   )}

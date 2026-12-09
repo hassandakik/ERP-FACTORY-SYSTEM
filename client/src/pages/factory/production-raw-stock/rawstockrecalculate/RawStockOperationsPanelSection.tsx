@@ -76,7 +76,7 @@ export function RawStockOperationsPanelSection({
       />
 
       {isPreviewError ? (
-        <div className="border border-red-500/30 bg-red-500/10 rounded-md p-3 text-sm text-red-700 dark:text-red-400 space-y-2">
+        <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
           <div className="font-medium">Failed to load recalculation preview.</div>
           <div className="text-xs">
             {getRawStockErrorMessage(previewErrorMsg, "An unexpected error occurred. Check server logs.")}
@@ -90,7 +90,7 @@ export function RawStockOperationsPanelSection({
       ) : (
         <>
           {fxUnresolvedRows.length > 0 && (
-            <div className="border border-amber-500/30 bg-amber-500/10 rounded-md p-3 text-xs text-amber-700 dark:text-amber-400 space-y-1">
+            <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground space-y-1">
               <div className="font-medium">
                 {fxUnresolvedRows.length} container(s) have an unresolved/unconfirmed exchange rate and were skipped.
               </div>
@@ -144,7 +144,7 @@ export function RawStockOperationsPanelSection({
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs text-muted-foreground">
                           {row.fullyUsed ? (
-                            <span className="text-amber-600">fully used</span>
+                            <span className="text-warning-soft-foreground">fully used</span>
                           ) : (
                             formatNumber(row.remainingKg)
                           )}
@@ -214,7 +214,7 @@ export function RawStockOperationsPanelSection({
                                 variant="outline"
                                 className={
                                   b.wasCompleted
-                                    ? "text-amber-600 border-amber-500/30 bg-amber-500/10"
+                                    ? "text-warning-soft-foreground border-warning-soft-border bg-warning-soft"
                                     : "text-muted-foreground"
                                 }
                               >

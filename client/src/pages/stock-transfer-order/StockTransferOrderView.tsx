@@ -85,10 +85,10 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
     <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
       {hasDraft && !editVoucherId && (
         <div
-          className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 px-4 py-2 text-sm"
+          className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
           data-testid="banner-draft-restore"
         >
-          <span className="text-amber-800 dark:text-amber-300">
+          <span className="text-warning-soft-foreground">
             You have an unsaved draft. Restore it to continue where you left off.
           </span>
           <div className="flex gap-2 shrink-0">

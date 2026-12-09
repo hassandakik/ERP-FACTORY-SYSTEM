@@ -109,8 +109,8 @@ export function FactoryMonthlyProductionWorkers() {
               wrapperClassName="max-w-sm"
             />
             <p className="text-xs text-muted-foreground">
-              Highest month per worker <strong className="text-emerald-600 dark:text-emerald-300">green</strong>
-              {" · "}lowest <strong className="text-red-600 dark:text-red-300">red</strong>. Click a monthly count to
+              Highest month per worker <strong className="text-success-soft-foreground">green</strong>
+              {" · "}lowest <strong className="text-destructive-soft-foreground">red</strong>. Click a monthly count to
               see only that month's bales.
             </p>
             <section
@@ -152,9 +152,9 @@ export function FactoryMonthlyProductionWorkers() {
                           const value = values[index];
                           const accent =
                             hasRange && value === max
-                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              ? "bg-success-soft text-success-soft-foreground"
                               : hasRange && value === min
-                                ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                                ? "bg-destructive-soft text-destructive-soft-foreground"
                                 : "bg-background";
                           return (
                             <button
@@ -220,9 +220,9 @@ export function FactoryMonthlyProductionWorkers() {
                           const month = data.months[index];
                           const accent =
                             hasRange && value === max
-                              ? "bg-emerald-100 text-emerald-800 font-bold dark:bg-emerald-950/50 dark:text-emerald-300"
+                              ? "bg-success-soft text-success-soft-foreground font-bold"
                               : hasRange && value === min
-                                ? "bg-red-100 text-red-800 font-bold dark:bg-red-950/50 dark:text-red-300"
+                                ? "bg-destructive-soft text-destructive-soft-foreground font-bold"
                                 : "";
                           return (
                             <td

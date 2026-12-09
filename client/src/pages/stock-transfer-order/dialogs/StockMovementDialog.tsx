@@ -122,7 +122,7 @@ export function StockMovementDialog({
                         {formatValue(month.openingValue)}
                       </td>
                       <td
-                        className={`text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400 font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-green-900 dark:hover:text-green-200" : ""}`}
+                        className={`text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-success-soft-foreground" : ""}`}
                         {...activationProps(
                           () => {
                             if (month.inwardQty <= 0) return;
@@ -138,14 +138,14 @@ export function StockMovementDialog({
                       >
                         {formatQty(month.inwardQty)}
                       </td>
-                      <td className="text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400">
+                      <td className="text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground">
                         {formatRate(month.inwardRate)}
                       </td>
-                      <td className="text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400">
+                      <td className="text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground">
                         {formatValue(month.inwardValue)}
                       </td>
                       <td
-                        className={`text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400 font-medium ${month.outwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-red-900 dark:hover:text-red-200" : ""}`}
+                        className={`text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground font-medium ${month.outwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-destructive-soft-foreground" : ""}`}
                         {...activationProps(
                           () => {
                             if (month.outwardQty <= 0) return;
@@ -161,10 +161,10 @@ export function StockMovementDialog({
                       >
                         {formatQty(month.outwardQty)}
                       </td>
-                      <td className="text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400">
+                      <td className="text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground">
                         {formatRate(month.outwardRate)}
                       </td>
-                      <td className="text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400">
+                      <td className="text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground">
                         {formatValue(month.outwardValue)}
                       </td>
                       <td className="text-right px-3 py-2 tabular-nums font-semibold text-foreground">
@@ -191,22 +191,22 @@ export function StockMovementDialog({
                     <td className="text-right px-3 py-2 tabular-nums border-r text-muted-foreground">
                       {formatValue(typedHistoryData.grandTotal.openingValue)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground">
                       {formatQty(typedHistoryData.grandTotal.inwardQty)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground">
                       {formatRate(typedHistoryData.grandTotal.inwardRate)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-green-700 dark:text-green-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-success-soft-foreground">
                       {formatValue(typedHistoryData.grandTotal.inwardValue)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground">
                       {formatQty(typedHistoryData.grandTotal.outwardQty)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground">
                       {formatRate(typedHistoryData.grandTotal.outwardRate)}
                     </td>
-                    <td className="text-right px-3 py-2 tabular-nums border-r text-red-700 dark:text-red-400">
+                    <td className="text-right px-3 py-2 tabular-nums border-r text-destructive-soft-foreground">
                       {formatValue(typedHistoryData.grandTotal.outwardValue)}
                     </td>
                     <td className="text-right px-3 py-2 tabular-nums text-foreground">
@@ -257,10 +257,10 @@ function StockMovementTableHead() {
         <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-muted-foreground">
           Opening
         </th>
-        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-green-700 dark:text-green-400">
+        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-success-soft-foreground">
           Stock In
         </th>
-        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-red-700 dark:text-red-400">
+        <th colSpan={3} className="text-center px-2 py-1.5 border-r font-semibold text-destructive-soft-foreground">
           Stock Out
         </th>
         <th colSpan={3} className="text-center px-2 py-1.5 font-semibold text-primary">
@@ -271,12 +271,12 @@ function StockMovementTableHead() {
         <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Qty</th>
         <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Rate</th>
         <th className="text-right px-3 py-1.5 font-medium text-muted-foreground border-r">Value</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Qty</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Rate</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-green-700 dark:text-green-400">Value</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Qty</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Rate</th>
-        <th className="text-right px-3 py-1.5 font-medium border-r text-red-700 dark:text-red-400">Value</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-success-soft-foreground">Value</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">Qty</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">Rate</th>
+        <th className="text-right px-3 py-1.5 font-medium border-r text-destructive-soft-foreground">Value</th>
         <th className="text-right px-3 py-1.5 font-medium text-primary">Qty</th>
         <th className="text-right px-3 py-1.5 font-medium text-primary">Rate</th>
         <th className="text-right px-3 py-1.5 font-medium text-primary">Value</th>

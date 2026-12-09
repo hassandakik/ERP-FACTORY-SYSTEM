@@ -7,7 +7,7 @@ import { useCustomerLoadingState } from "./useCustomerLoadingState";
 
 const CUSTOMER_LABEL = {
   id: "customer-loading-customer-label",
-  className: "text-sm font-semibold text-slate-800 dark:text-blue-100",
+  className: "text-sm font-semibold text-foreground dark:text-blue-100",
 } as const;
 const CUSTOMER_TRIGGER = {
   className:
@@ -78,7 +78,7 @@ export function CustomerLoadingCardSection({
             <History className="h-4 w-4 shrink-0 text-indigo-600 dark:text-violet-200" />
             <div className="min-w-0">
               <div className="text-xs text-muted-foreground dark:text-blue-100/65">Viewing product history for</div>
-              <div className="truncate font-semibold text-slate-800 dark:text-white">
+              <div className="truncate font-semibold text-foreground dark:text-white">
                 {loadingQuery.data?.customer?.legalName || "Select a customer to begin"}
               </div>
             </div>

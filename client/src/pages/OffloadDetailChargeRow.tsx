@@ -99,7 +99,7 @@ function LiveBadge({ original, live }: { original: number; live: number }) {
       <TooltipTrigger asChild>
         <Badge
           variant="outline"
-          className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1 ml-2 text-[11px] px-1 py-0"
+          className="text-warning-soft-foreground border-warning bg-warning-soft gap-1 ml-2 text-[11px] px-1 py-0"
         >
           <Zap className="w-2.5 h-2.5" />
           updated
@@ -136,7 +136,7 @@ export function ChargeRow({
         {label}
         {live !== undefined && <LiveBadge original={original} live={live} />}
       </td>
-      <td className={`p-3 text-right font-mono ${isNegative ? "text-red-600 dark:text-red-400" : ""}`}>
+      <td className={`p-3 text-right font-mono ${isNegative ? "text-destructive-soft-foreground" : ""}`}>
         {isNegative ? `-${formatAmount(displayValue)}` : formatAmount(displayValue)}
       </td>
     </tr>

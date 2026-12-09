@@ -154,7 +154,7 @@ export function ContainerFormPricing({
         </div>
       </div>
       {currency !== "USD" && fxRateSource === "auto" && fxIsSuggestion && (
-        <p className="text-xs text-amber-600 dark:text-amber-400" data-testid="container-auto-fx-suggestion">
+        <p className="text-xs text-warning-soft-foreground" data-testid="container-auto-fx-suggestion">
           This is a suggested dated FX quote, not yet a recorded rate. Create/Update will confirm and audit the rate
           before saving. Admin or Owner permission is required.
         </p>

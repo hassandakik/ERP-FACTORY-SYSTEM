@@ -96,7 +96,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
 
         {profitData?.currency?.totalsProvisional && (
           <div
-            className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+            className="mb-4 rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
             role="status"
             data-testid="net-position-currency-warning"
           >

@@ -247,7 +247,7 @@ export function RetailExchangeDialogContent({
               </div>
             )}
             {receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId && (
-              <div className="text-xs text-amber-700 dark:text-amber-300">
+              <div className="text-xs text-warning-soft-foreground">
                 The return reduced the customer's unpaid balance. Use Customer credit below if the customer is not
                 paying for the replacement now.
               </div>

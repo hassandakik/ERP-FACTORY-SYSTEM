@@ -18,9 +18,9 @@ const dollars = (value: string) =>
 const pct = (value: string | null) => (value === null ? "—" : reportNumber(value) + "%");
 const profitColour = (value: string) =>
   Number(value) > 0
-    ? "text-emerald-700 dark:text-emerald-400"
+    ? "text-success-soft-foreground"
     : Number(value) < 0
-      ? "text-red-700 dark:text-red-400"
+      ? "text-destructive-soft-foreground"
       : undefined;
 
 export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {

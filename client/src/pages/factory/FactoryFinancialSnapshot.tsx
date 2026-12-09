@@ -114,13 +114,13 @@ export default function FactoryFinancialSnapshot() {
                       data-testid="button-expand-customer"
                     >
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-emerald-500">
+                        <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-success-soft-foreground">
                           <TrendingUp className="h-4 w-4" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs text-muted-foreground font-medium">Customer Credit</p>
                           <p
-                            className="text-lg font-semibold font-mono mt-0.5 text-emerald-600 dark:text-emerald-400"
+                            className="text-lg font-semibold font-mono mt-0.5 text-success-soft-foreground"
                             data-testid="value-customer"
                           >
                             {usd(computed.customerNet)}
@@ -141,7 +141,7 @@ export default function FactoryFinancialSnapshot() {
                         {computed.customerList.map((c, i) => (
                           <div key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md">
                             <span className="text-sm text-foreground truncate">{c.name}</span>
-                            <span className="text-sm font-mono font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
+                            <span className="text-sm font-mono font-medium text-success-soft-foreground shrink-0">
                               {usd(c.value)}
                             </span>
                           </div>
@@ -240,7 +240,7 @@ export default function FactoryFinancialSnapshot() {
                     )}
                   </div>
                   <span
-                    className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                    className={`text-sm font-mono shrink-0 ${signedBal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                   >
                     {usd(signedBal)}
                   </span>

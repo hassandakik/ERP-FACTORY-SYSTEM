@@ -107,7 +107,7 @@ export function FactoryEmployeeAdvancesTabSection({
                   {adv.fullyPaid ? (
                     <span className="text-muted-foreground/40">—</span>
                   ) : (
-                    <span className="text-amber-600 dark:text-amber-400">{fmtUsd(adv.remainingBalance)}</span>
+                    <span className="text-warning-soft-foreground">{fmtUsd(adv.remainingBalance)}</span>
                   )}
                 </TableCell>
                 <TableCell className="py-3">
@@ -115,8 +115,8 @@ export function FactoryEmployeeAdvancesTabSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.fullyPaid
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        ? "bg-success-soft text-success-soft-foreground"
+                        : "bg-warning-soft text-warning-soft-foreground"
                     }`}
                   >
                     {adv.fullyPaid ? "Paid" : "Open"}

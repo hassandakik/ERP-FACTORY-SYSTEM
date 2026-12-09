@@ -22,19 +22,19 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
 
   return (
     <Card
-      className="border-green-200 bg-green-50/50 dark:bg-green-900/10 dark:border-green-800/50 animate-in fade-in slide-in-from-top-1 duration-300"
+      className="border-success-soft-border bg-green-50/50 dark:bg-green-900/10 animate-in fade-in slide-in-from-top-1 duration-300"
       data-testid="banner-import-result"
     >
       <CardContent className="p-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+          <CheckCircle2 className="h-5 w-5 text-success-soft-foreground shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-green-800 dark:text-green-300">
+            <p className="text-sm font-semibold text-success-soft-foreground">
               Import Result: {importResult.updated} updated, {importResult.skipped} skipped, {importResult.notFound} not
               found.
             </p>
             {importResult.errors.length > 0 && (
-              <p className="text-xs text-green-700 dark:text-green-400 mt-0.5 truncate">
+              <p className="text-xs text-success-soft-foreground mt-0.5 truncate">
                 Errors: {importResult.errors.join(", ")}
               </p>
             )}
@@ -45,7 +45,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
             <Button
               variant="outline"
               size="sm"
-              className="h-8 text-xs bg-white dark:bg-slate-900 border-green-200"
+              className="h-8 text-xs bg-white dark:bg-slate-900 border-success-soft-border"
               onClick={() => undoImportMutation.mutate(importResult.importId!)}
               disabled={undoImportMutation.isPending}
               data-testid="button-undo-import"
@@ -58,7 +58,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
             aria-label="Close"
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-green-700 hover:bg-green-100"
+            className="h-8 w-8 text-success-soft-foreground hover:bg-success-soft"
             onClick={() => setImportResult(null)}
           >
             <X className="h-4 w-4" />

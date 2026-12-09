@@ -86,8 +86,8 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             <strong className="text-sm">{otwContainers.length}</strong>
             <span className="text-xs text-muted-foreground">OTW</span>
           </div>
-          <div className="rounded-lg bg-green-500/10 px-3 py-2 flex items-center gap-2">
-            <Check className="h-4 w-4 text-green-600" />
+          <div className="rounded-lg bg-success-soft px-3 py-2 flex items-center gap-2">
+            <Check className="h-4 w-4 text-success-soft-foreground" />
             <strong className="text-sm">{offloadedContainers.length}</strong>
             <span className="text-xs text-muted-foreground">Offloaded</span>
           </div>
@@ -268,7 +268,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
               container.statusCancelled
                 ? "text-muted-foreground border-muted-foreground/40"
                 : container.statusOffloaded
-                  ? "text-green-600 border-green-600/40"
+                  ? "text-success-soft-foreground border-success-soft-border"
                   : "text-blue-600 border-blue-600/40"
             }
           >

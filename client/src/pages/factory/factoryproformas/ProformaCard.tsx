@@ -147,7 +147,7 @@ export function ProformaCard(props: ProformaCardProps) {
           </Badge>
           {proforma.isActive && (
             <Badge
-              className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-600 px-2.5 text-white no-default-hover-elevate no-default-active-elevate dark:bg-emerald-600/80"
+              className="shrink-0 rounded-full border border-success-soft-border bg-emerald-600 px-2.5 text-white no-default-hover-elevate no-default-active-elevate dark:bg-emerald-600/80"
               data-testid={`badge-active-${proforma.id}`}
             >
               Active
@@ -190,7 +190,7 @@ export function ProformaCard(props: ProformaCardProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 rounded-lg hover:bg-amber-500/10"
+            className="h-8 w-8 rounded-lg hover:bg-warning-soft"
             onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
             disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
             data-testid={`button-toggle-active-proforma-${proforma.id}`}
@@ -198,7 +198,7 @@ export function ProformaCard(props: ProformaCardProps) {
           >
             <Star
               className={
-                proforma.isActive ? "h-4 w-4 fill-yellow-400 text-yellow-500" : "h-4 w-4 text-muted-foreground"
+                proforma.isActive ? "h-4 w-4 fill-yellow-400 text-warning-soft-foreground" : "h-4 w-4 text-muted-foreground"
               }
             />
           </Button>

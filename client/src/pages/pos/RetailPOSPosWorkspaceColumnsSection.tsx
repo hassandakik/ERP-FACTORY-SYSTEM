@@ -125,7 +125,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
             </div>
             {requiresApproval && (
               <div
-                className="rounded-md border border-amber-400 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                className="rounded-md border border-warning bg-warning-soft p-2 text-xs text-warning-soft-foreground"
                 data-testid="retail-approval-hint"
               >
                 Manager approval will be requested when the sale is completed.

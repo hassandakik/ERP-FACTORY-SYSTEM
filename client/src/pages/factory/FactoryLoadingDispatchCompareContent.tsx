@@ -96,7 +96,7 @@ export function FactoryLoadingDispatchCompareContent({
       />
 
       {comparison.isError && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/20">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
           <span>{comparison.error instanceof Error ? comparison.error.message : "Unable to load comparison"}</span>
           <Button size="sm" variant="outline" onClick={() => void comparison.refetch()}>
             Retry
@@ -146,7 +146,7 @@ export function FactoryLoadingDispatchCompareContent({
               </p>
             </div>
           ) : !result.hasTripPlan ? (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-600/30 dark:bg-amber-950/20 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-xl border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 No targets are set per truck. This trip shows its physical scans only. Choose <strong>All trips</strong>{" "}
@@ -250,7 +250,7 @@ export function FactoryLoadingDispatchCompareContent({
             )}
           </div>
 
-          <Card className="border-slate-200 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+          <Card className="border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
             <CardContent className="space-y-3 p-4">
               <h3 className="text-sm font-bold">All truck trips</h3>
               {result.trips.length === 0 ? (

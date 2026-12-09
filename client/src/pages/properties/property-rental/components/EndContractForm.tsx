@@ -87,14 +87,14 @@ function EndContractForm({
 
   return (
     <div className="space-y-3 pt-3">
-      <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-md p-3 text-sm">
-        <p className="font-semibold text-red-700 dark:text-red-400">Warning — Ending the contract will:</p>
-        <ul className="list-disc pl-5 mt-1 text-red-600 dark:text-red-400 text-xs">
+      <div className="bg-destructive-soft border border-destructive-soft-border rounded-md p-3 text-sm">
+        <p className="font-semibold text-destructive-soft-foreground">Warning — Ending the contract will:</p>
+        <ul className="list-disc pl-5 mt-1 text-destructive-soft-foreground text-xs">
           <li>Mark the unit as vacant</li>
           <li>Stop monthly auto-generation</li>
           <li>Remove future unpaid ledger rows beyond the end date</li>
           {refundGuarantee && refundAccountId && (
-            <li className="text-orange-600 dark:text-orange-400">
+            <li className="text-warning-soft-foreground">
               Post guarantee refund of {fmtMoneyCurrency(refundAmount, contract.currency)}
             </li>
           )}
@@ -128,7 +128,7 @@ function EndContractForm({
               <p className="text-sm font-semibold">Refund Guarantee on Departure</p>
               <p className="text-xs text-muted-foreground">
                 Remaining:{" "}
-                <span className="font-semibold text-green-600 dark:text-green-400">
+                <span className="font-semibold text-success-soft-foreground">
                   {fmtMoneyCurrency(remainingGuarantee, contract.currency)}
                 </span>
                 {usedAmount > 0 && (
@@ -173,7 +173,7 @@ function EndContractForm({
                   testId={`select-${testIdPrefix}-refund-account`}
                 />
                 {refundGuarantee && !refundAccountId && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                  <p className="text-xs text-warning-soft-foreground mt-1">
                     No account selected — refund will be recorded without an accounting entry.
                   </p>
                 )}

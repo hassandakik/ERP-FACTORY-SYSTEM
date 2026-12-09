@@ -14,7 +14,7 @@ function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
         <span className="text-xs text-muted-foreground font-mono">#{voucherId}</span>
       ) : (
         <span
-          className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"
+          className="inline-flex items-center gap-1 text-xs text-warning-soft-foreground"
           title="No accounting entry — payment was recorded without a cash account"
         >
           <AlertTriangle className="h-3 w-3" />
@@ -85,7 +85,7 @@ export function RentalPaymentsLogRow({
           </Badge>
         )}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums font-semibold text-green-700 dark:text-green-400">
+      <td className="px-3 py-2 text-right tabular-nums font-semibold text-success-soft-foreground">
         {p.currency?.trim() ? (
           <MoneyAmount amount={p.amount} currency={p.currency} />
         ) : (

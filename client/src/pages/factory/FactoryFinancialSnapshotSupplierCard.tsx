@@ -20,13 +20,13 @@ export function FactoryFinancialSnapshotSupplierCard({
           data-testid="button-expand-supplier"
         >
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-red-500">
+            <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-destructive-soft-foreground">
               <TrendingDown className="h-4 w-4" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted-foreground font-medium">Supplier Balances</p>
               <p
-                className="text-lg font-semibold font-mono mt-0.5 text-red-600 dark:text-red-400"
+                className="text-lg font-semibold font-mono mt-0.5 text-destructive-soft-foreground"
                 data-testid="value-supplier"
               >
                 {usd(computed.supplierNet)}
@@ -34,7 +34,7 @@ export function FactoryFinancialSnapshotSupplierCard({
               <p className="text-xs text-muted-foreground mt-0.5">
                 {computed.supplierCount} supplier{computed.supplierCount !== 1 ? "s" : ""} · Owed to suppliers
                 {(m.netPosition?.supplierOverpayments ?? 0) > 0 && (
-                  <span className="text-green-600 dark:text-green-400">
+                  <span className="text-success-soft-foreground">
                     {" "}
                     · {usd(m.netPosition?.supplierOverpayments ?? 0)} overpaid (recoverable)
                   </span>
@@ -53,10 +53,10 @@ export function FactoryFinancialSnapshotSupplierCard({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm text-foreground truncate">
                     {s.name}
-                    {s.overpaid && <span className="ml-1 text-xs text-green-600 dark:text-green-400">(overpaid)</span>}
+                    {s.overpaid && <span className="ml-1 text-xs text-success-soft-foreground">(overpaid)</span>}
                   </span>
                   <span
-                    className={`text-sm font-mono font-medium shrink-0 ${s.overpaid ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+                    className={`text-sm font-mono font-medium shrink-0 ${s.overpaid ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                   >
                     {usd(Math.abs(s.value))}
                   </span>

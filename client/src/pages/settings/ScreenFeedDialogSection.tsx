@@ -48,7 +48,7 @@ export function ScreenFeedDialogSection({
               {frame ? t("Streaming") : connected ? t("Preparing frame…") : t("Connecting…")}
             </span>
             {frame?.capturedAt ? (
-              <span className="hidden items-center gap-1 text-[11px] font-normal text-slate-400 md:inline-flex">
+              <span className="hidden items-center gap-1 text-[11px] font-normal text-muted-foreground md:inline-flex">
                 <Clock3 className="h-3 w-3" /> {fmtTime(frame.capturedAt)}
               </span>
             ) : null}
@@ -129,7 +129,7 @@ export function ScreenFeedDialogSection({
               <p className="text-sm font-semibold text-slate-200">
                 {selectedTabId ? t("Preparing live screen…") : t("Waiting for an active ERP tab…")}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {selectedTabId ? t("Waiting for the first binary frame from this ERP tab…") : t("No active tabs")}
               </p>
               <RefreshCw className="h-4 w-4 animate-spin text-blue-400" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function ScreenFeedDialogSection({
           </div>
           {selectedTab ? (
             <div className="shrink-0 border-b border-slate-700/60 bg-blue-700/15 px-4 py-2.5">
-              <p className="text-[11px] text-slate-400">{t("Selected tab")}</p>
+              <p className="text-[11px] text-muted-foreground">{t("Selected tab")}</p>
               <p className="truncate text-sm font-semibold text-blue-100">{getPageLabel(selectedTab.route)}</p>
             </div>
           ) : null}
@@ -170,7 +170,7 @@ export function ScreenFeedDialogSection({
             data-testid="screen-feed-activity-list"
           >
             {groupedActivity.length === 0 ? (
-              <p className="px-2 py-3 text-xs text-slate-400">{t("No history yet.")}</p>
+              <p className="px-2 py-3 text-xs text-muted-foreground">{t("No history yet.")}</p>
             ) : (
               groupedActivity.map((event, index) => (
                 <div
@@ -184,7 +184,7 @@ export function ScreenFeedDialogSection({
                   {event.count > 1 ? (
                     <span className="shrink-0 rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px]">×{event.count}</span>
                   ) : null}
-                  <time className="shrink-0 text-[11px] text-slate-400" dateTime={event.occurredAt}>
+                  <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={event.occurredAt}>
                     {fmtTime(event.occurredAt)}
                   </time>
                 </div>

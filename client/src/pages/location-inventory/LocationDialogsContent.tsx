@@ -99,7 +99,7 @@ export function LocationDialogsContent({
               </div>
             ) : waConnectionError ? (
               <div className="p-4 text-center space-y-3" data-testid="location-wa-groups-error">
-                <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto" />
+                <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mx-auto" />
                 <div>
                   <p className="text-sm font-medium">{releaseDebtEnglish("WhatsApp groups could not be loaded")}</p>
                   <p className="text-xs text-muted-foreground mt-1 wrap-break-word">{waConnectionError}</p>

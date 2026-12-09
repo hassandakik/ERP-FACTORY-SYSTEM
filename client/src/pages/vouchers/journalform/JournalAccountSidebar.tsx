@@ -118,11 +118,11 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
                       "text-xs font-mono",
                       account.type === "employee" || account.type === "supplier"
                         ? balance >= 0
-                          ? "text-red-600 dark:text-red-400"
-                          : "text-emerald-600 dark:text-emerald-400"
+                          ? "text-destructive-soft-foreground"
+                          : "text-success-soft-foreground"
                         : balance >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
+                          ? "text-success-soft-foreground"
+                          : "text-destructive-soft-foreground"
                     )}
                   >
                     {formatAmount(Math.abs(balance))}

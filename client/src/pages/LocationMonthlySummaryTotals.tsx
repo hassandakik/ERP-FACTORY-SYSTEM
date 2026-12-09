@@ -22,10 +22,10 @@ export function LocationMonthlySummaryTotals({
     <div className="flex flex-wrap gap-3 items-stretch">
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
-          <ArrowDownToLine className="h-3.5 w-3.5 text-emerald-500" />
+          <ArrowDownToLine className="h-3.5 w-3.5 text-success-soft-foreground" />
           Total Stock In
         </div>
-        <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+        <div className="text-xl font-bold font-mono text-success-soft-foreground">
           {fmtQty(data.grandTotal.inwardQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
         </div>
         {!posUser && (
@@ -39,10 +39,10 @@ export function LocationMonthlySummaryTotals({
 
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">
-          <ArrowUpFromLine className="h-3.5 w-3.5 text-rose-500" />
+          <ArrowUpFromLine className="h-3.5 w-3.5 text-destructive-soft-foreground" />
           Total Stock Out
         </div>
-        <div className="text-xl font-bold font-mono text-rose-600 dark:text-rose-400">
+        <div className="text-xl font-bold font-mono text-destructive-soft-foreground">
           {fmtQty(data.grandTotal.outwardQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
         </div>
         {!posUser && (
@@ -60,7 +60,7 @@ export function LocationMonthlySummaryTotals({
           Closing Stock
         </div>
         <div
-          className={`text-xl font-bold font-mono ${data.grandTotal.closingQty < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}
+          className={`text-xl font-bold font-mono ${data.grandTotal.closingQty < 0 ? "text-destructive-soft-foreground" : "text-foreground"}`}
         >
           {fmtQty(data.grandTotal.closingQty)} <span className="text-sm font-normal text-muted-foreground">{uom}</span>
         </div>

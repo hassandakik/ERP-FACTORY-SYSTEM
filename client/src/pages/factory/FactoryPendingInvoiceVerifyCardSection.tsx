@@ -125,7 +125,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
             optionTestId={(id) => `option-account-${id}`}
           />
           {chargeType !== "FREIGHT" && !chargeLedgerAccountId && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-xs text-warning-soft-foreground">
               A ledger account is required so the charge posts to accounting.
             </p>
           )}
@@ -194,11 +194,11 @@ export function FactoryPendingInvoiceVerifySection({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total Not Loaded</CardTitle>
-          <Package className="h-4 w-4 text-amber-500" />
+          <Package className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
           <div
-            className="text-2xl font-bold text-amber-600 dark:text-amber-400"
+            className="text-2xl font-bold text-warning-soft-foreground"
             data-testid="text-total-not-loaded-bales"
           >
             {totalNotLoadedBales} bales
@@ -208,11 +208,11 @@ export function FactoryPendingInvoiceVerifySection({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Not Loaded Weight</CardTitle>
-          <Truck className="h-4 w-4 text-amber-500" />
+          <Truck className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
           <div
-            className="text-2xl font-bold text-amber-600 dark:text-amber-400"
+            className="text-2xl font-bold text-warning-soft-foreground"
             data-testid="text-total-not-loaded-weight"
           >
             {fmtNum(totalNotLoadedWeight)} kg

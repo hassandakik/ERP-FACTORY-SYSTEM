@@ -38,16 +38,16 @@ export function BrokerOverviewSummaryCards({
       <div className="rounded-xl border p-4">
         <div className="text-xs text-muted-foreground">Net broker pools (USD equivalent)</div>
         {parentSup.usdEquivalentBalance === null ? (
-          <div className="text-sm text-amber-600 mt-1" role="alert">
+          <div className="text-sm text-warning-soft-foreground mt-1" role="alert">
             FX rate missing: {parentSup.usdEquivalentMissingRates?.join(", ") || "broker statement unavailable"}
           </div>
         ) : (
           <div
             className={`text-2xl font-bold mt-1 tabular-nums ${
               Number(parentSup.usdEquivalentBalance ?? 0) > 0.005
-                ? "text-red-600 dark:text-red-400"
+                ? "text-destructive-soft-foreground"
                 : Number(parentSup.usdEquivalentBalance ?? 0) < -0.005
-                  ? "text-green-600 dark:text-green-400"
+                  ? "text-success-soft-foreground"
                   : "text-muted-foreground"
             }`}
             data-testid="text-broker-usd-equivalent"
@@ -59,9 +59,9 @@ export function BrokerOverviewSummaryCards({
       </div>
       {/* Direct containers KPI (broker-owned, not yet assigned to a child) */}
       {!directContainersLoading && directContainers.length > 0 && (
-        <div className="rounded-xl border border-amber-200 dark:border-amber-800 p-4">
+        <div className="rounded-xl border border-warning-soft-border p-4">
           <div className="text-xs text-muted-foreground">Direct (Unassigned)</div>
-          <div className="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">{directContainers.length}</div>
+          <div className="text-2xl font-bold mt-1 text-warning-soft-foreground">{directContainers.length}</div>
         </div>
       )}
       {/* OTW card — only shown when there are pending containers */}
@@ -85,7 +85,7 @@ export function BrokerOverviewSummaryCards({
                 OTW Containers
               </div>
               <div
-                className="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400 tabular-nums"
+                className="text-2xl font-bold mt-1 text-warning-soft-foreground tabular-nums"
                 data-testid="text-otw-total"
               >
                 {parentSup.pendingContainers}
@@ -95,7 +95,7 @@ export function BrokerOverviewSummaryCards({
                   {pills.map((p) => (
                     <span
                       key={p.label}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-warning-soft text-warning-soft-foreground"
                       data-testid={`text-otw-${p.label.toLowerCase()}`}
                     >
                       {p.label} {p.count}
@@ -121,11 +121,11 @@ export function BrokerOverviewSummaryCards({
               className={`text-2xl font-bold mt-1 tabular-nums ${
                 b.isBrokerPool
                   ? b.balance > 0
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400"
+                    ? "text-success-soft-foreground"
+                    : "text-destructive-soft-foreground"
                   : b.balance > 0
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-green-600 dark:text-green-400"
+                    ? "text-destructive-soft-foreground"
+                    : "text-success-soft-foreground"
               }`}
               data-testid={`text-pool-balance-${b.currencyCode}`}
             >

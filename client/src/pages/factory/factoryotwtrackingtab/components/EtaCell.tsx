@@ -61,7 +61,7 @@ export function EtaCell({
       className={cn(
         "inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 py-1 text-xs font-semibold transition-colors hover:border-blue-500/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50",
         overdue
-          ? "bg-red-500/10 text-red-700 dark:bg-red-400/15 dark:text-red-300"
+          ? "bg-destructive-soft text-destructive-soft-foreground"
           : arrivalDate
             ? "bg-blue-500/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300"
             : "bg-muted/70 text-muted-foreground"

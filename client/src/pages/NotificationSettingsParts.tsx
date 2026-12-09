@@ -19,15 +19,15 @@ export interface UserItem {
 
 export const GROUP_COLORS: Record<string, string> = {
   Loading: "text-blue-500",
-  Invoice: "text-amber-500",
+  Invoice: "text-warning-soft-foreground",
   Intercompany: "text-purple-500",
-  Accounting: "text-emerald-500",
-  Inventory: "text-amber-500",
+  Accounting: "text-success-soft-foreground",
+  Inventory: "text-warning-soft-foreground",
   Purchasing: "text-blue-500",
-  Production: "text-emerald-500",
+  Production: "text-success-soft-foreground",
   Dispatch: "text-blue-500",
-  Attendance: "text-amber-500",
-  Payroll: "text-emerald-500",
+  Attendance: "text-warning-soft-foreground",
+  Payroll: "text-success-soft-foreground",
 };
 
 export function initials(name: string) {

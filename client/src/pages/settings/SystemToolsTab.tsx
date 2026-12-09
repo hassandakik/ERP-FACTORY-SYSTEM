@@ -66,9 +66,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const cards: ToolCard[] = [
     {
       category: "Recovery",
-      categoryColor: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-      icon: <Trash2 className="h-6 w-6 text-rose-500" />,
-      iconBg: "bg-rose-500/10",
+      categoryColor: "bg-destructive-soft text-destructive-soft-foreground",
+      icon: <Trash2 className="h-6 w-6 text-destructive-soft-foreground" />,
+      iconBg: "bg-destructive-soft",
       title: "Deleted Items",
       description: "Restore deleted records or permanently remove archived data.",
       actionLabel: "Open",
@@ -78,9 +78,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
     },
     {
       category: "Diagnostics",
-      categoryColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-      icon: <ScanSearch className="h-6 w-6 text-amber-500" />,
-      iconBg: "bg-amber-500/10",
+      categoryColor: "bg-warning-soft text-warning-soft-foreground",
+      icon: <ScanSearch className="h-6 w-6 text-warning-soft-foreground" />,
+      iconBg: "bg-warning-soft",
       title: "Import Cycle Diagnostics",
       description: "Detect imbalance issues and troubleshoot import cycle problems.",
       actionLabel: "Run Check",
@@ -138,7 +138,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
               Access and actions are filtered by your role.
             </div>
           </div>
@@ -160,8 +160,8 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         </div>
       </header>
 
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/4 px-4 py-3 text-sm text-muted-foreground">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-3 rounded-xl border border-warning-soft-border bg-warning-soft px-4 py-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
         <span>
           These tools can affect company records or financial views. Review the impact before confirming changes.
         </span>

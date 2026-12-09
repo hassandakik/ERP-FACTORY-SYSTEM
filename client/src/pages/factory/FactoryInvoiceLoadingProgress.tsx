@@ -9,7 +9,7 @@ export function FactoryInvoiceLoadingProgress({ summary }: { summary: LoadingSum
         <CardContent className="pt-5 pb-4 text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Scanned</p>
           <p
-            className="text-5xl font-bold text-green-600 dark:text-green-400 leading-none"
+            className="text-5xl font-bold text-success-soft-foreground leading-none"
             data-testid="text-loaded-bales"
           >
             {summary.totals.alreadyLoaded}
@@ -23,8 +23,8 @@ export function FactoryInvoiceLoadingProgress({ summary }: { summary: LoadingSum
           <p
             className={`text-5xl font-bold leading-none ${
               summary.totals.remaining === 0
-                ? "text-green-600 dark:text-green-400"
-                : "text-amber-600 dark:text-amber-400"
+                ? "text-success-soft-foreground"
+                : "text-warning-soft-foreground"
             }`}
             data-testid="text-remaining-bales"
           >

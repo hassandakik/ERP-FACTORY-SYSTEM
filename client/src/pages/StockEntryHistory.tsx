@@ -74,15 +74,15 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
       )}
 
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-slate-500/10 border-slate-500/20">
-          <span className="text-xs font-semibold text-slate-500">Groups</span>
-          <span className="text-sm font-bold tabular-nums text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted border-slate-500/20">
+          <span className="text-xs font-semibold text-muted-foreground">Groups</span>
+          <span className="text-sm font-bold tabular-nums text-muted-foreground">
             {(seh.firstPage?.total ?? seh.groups.length).toLocaleString()}
           </span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-emerald-500/10 border-emerald-500/20">
-          <span className="text-xs font-semibold text-emerald-500">Bales</span>
-          <span className="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-success-soft border-success-soft-border">
+          <span className="text-xs font-semibold text-success-soft-foreground">Bales</span>
+          <span className="text-sm font-bold tabular-nums text-success-soft-foreground">
             {(seh.firstPage?.totalBales ?? seh.totalBales).toLocaleString()}
           </span>
         </div>
@@ -180,7 +180,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                       {targetInfo ? (
                         <span
                           className={
-                            diff >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                            diff >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                           }
                         >
                           {diff >= 0 ? `+${diff}` : diff}

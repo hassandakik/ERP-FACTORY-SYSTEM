@@ -19,7 +19,7 @@ function ledgerAmount(value: number | null) {
 
 function balanceColor(value: number | null) {
   if (value === null || value === 0) return "text-muted-foreground";
-  return value > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+  return value > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
 export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegacyState }) {

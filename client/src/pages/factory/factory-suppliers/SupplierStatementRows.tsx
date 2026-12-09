@@ -74,7 +74,7 @@ export function SupplierStatementRows({
         </div>
         <div className="rounded-lg border bg-muted/30 px-3 py-2">
           <p className="text-xs text-muted-foreground mb-1">Total Payments</p>
-          <p className="font-mono font-semibold text-sm text-green-600 dark:text-green-400">
+          <p className="font-mono font-semibold text-sm text-success-soft-foreground">
             {fmtCcAmt(primaryCc, sfTotalPayments)}
           </p>
         </div>
@@ -204,7 +204,7 @@ export function SupplierStatementRows({
                       </div>
                     </TableCell>
                     <TableCell
-                      className={`text-right text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-green-600 dark:text-green-400" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-red-600 dark:text-red-400" : row.amountIsNeg ? "text-destructive" : ""}`}
+                      className={`text-right text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-success-soft-foreground" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-destructive-soft-foreground" : row.amountIsNeg ? "text-destructive" : ""}`}
                     >
                       {row.type !== "payment" &&
                       row.type !== "purchase" &&
@@ -224,7 +224,7 @@ export function SupplierStatementRows({
                       {row.optional && <span className="ml-1 text-xs font-normal opacity-70">(Optional)</span>}
                     </TableCell>
                     <TableCell
-                      className={`text-right text-sm tabular-nums font-medium ${bal > 0 ? "text-red-600 dark:text-red-400" : bal < 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                      className={`text-right text-sm tabular-nums font-medium ${bal > 0 ? "text-destructive-soft-foreground" : bal < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                     >
                       {fmtCcAmt(balCc, bal)}
                       {bal > 0 ? " CR" : bal < 0 ? " DR" : ""}
@@ -263,7 +263,7 @@ export function SupplierStatementRows({
                   </TableCell>
                   <TableCell />
                   <TableCell
-                    className={`text-right text-sm tabular-nums font-bold ${total > 0 ? "text-red-600 dark:text-red-400" : total < 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                    className={`text-right text-sm tabular-nums font-bold ${total > 0 ? "text-destructive-soft-foreground" : total < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                   >
                     {fmtCcAmt(cc, total)}
                     {total > 0 ? " CR" : total < 0 ? " DR" : ""}
@@ -275,12 +275,12 @@ export function SupplierStatementRows({
         </Table>
       </div>
       {Object.entries(currencyTotals).some(([, v]) => v < -0.005) && (
-        <div className="mt-3 rounded-md border border-amber-400 dark:border-amber-500 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 flex flex-col gap-1">
-          <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">Overpayment detected</p>
+        <div className="mt-3 rounded-md border border-warning bg-warning-soft px-4 py-3 flex flex-col gap-1">
+          <p className="text-sm font-semibold text-warning-soft-foreground">Overpayment detected</p>
           {Object.entries(currencyTotals)
             .filter(([, v]) => v < -0.005)
             .map(([cc, total]) => (
-              <p key={cc} className="text-sm text-amber-700 dark:text-amber-300 tabular-nums">
+              <p key={cc} className="text-sm text-warning-soft-foreground tabular-nums">
                 {fmtCcAmt(cc, Math.abs(total))} {cc} overpaid (excess credit on account)
               </p>
             ))}

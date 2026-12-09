@@ -78,7 +78,7 @@ export function RemoveBalesDialog({
           </DialogDescription>
         </DialogHeader>
         {!navigator.onLine && (
-          <div className="rounded-md bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <div className="rounded-md bg-warning-soft border border-warning-soft-border px-3 py-2 text-sm text-warning-soft-foreground">
             You are offline. This removal will be queued and processed when back online.
           </div>
         )}

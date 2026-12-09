@@ -197,7 +197,7 @@ export default function FactoryBaleRelabeling() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-sm">{s.totalRows}</TableCell>
-                          <TableCell className="text-sm text-green-600">{s.validRows}</TableCell>
+                          <TableCell className="text-sm text-success-soft-foreground">{s.validRows}</TableCell>
                           <TableCell className="text-sm text-destructive">{s.invalidRows}</TableCell>
                         </TableRow>
                       ))}

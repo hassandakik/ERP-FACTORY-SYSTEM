@@ -150,18 +150,18 @@ export function RecipientsTab({
       {/* WhatsApp Recipients Summary */}
       <div className="space-y-4">
         <p className="text-sm font-semibold flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-green-600" /> WhatsApp Recipients
+          <MessageSquare className="h-4 w-4 text-success-soft-foreground" /> WhatsApp Recipients
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-md border p-3 space-y-1">
             <p className="font-medium text-muted-foreground">Daily Export Group</p>
             {dailyWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                 {dailyWaGroup.name}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-amber-600">
+              <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Not configured
               </p>
@@ -171,11 +171,11 @@ export function RecipientsTab({
             <p className="font-medium text-muted-foreground">Net Position Export Group</p>
             {npWaGroup ? (
               <p className="flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                 {npWaGroup.name}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-amber-600">
+              <p className="flex items-center gap-1.5 text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Not configured
               </p>
@@ -189,7 +189,7 @@ export function RecipientsTab({
                 {r.isGroup ? (
                   <Users className="h-3.5 w-3.5 shrink-0 text-blue-500" />
                 ) : (
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-green-500" />
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" />
                 )}
                 <span className="text-sm font-medium truncate">{r.name}</span>
                 {r.isGroup && (
@@ -198,7 +198,7 @@ export function RecipientsTab({
                   </Badge>
                 )}
                 {r.active ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500 ml-auto shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground ml-auto shrink-0" />
                 ) : (
                   <XCircle className="h-3.5 w-3.5 text-muted-foreground ml-auto shrink-0" />
                 )}

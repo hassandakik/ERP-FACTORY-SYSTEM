@@ -274,7 +274,7 @@ export function BonusDialogTabsContent({
           </div>
           <div className="flex justify-between text-base font-semibold">
             <span>Bonus Amount</span>
-            <span className="text-green-600 dark:text-green-400 font-mono">
+            <span className="text-success-soft-foreground font-mono">
               {formatAmount(
                 (parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
               )}

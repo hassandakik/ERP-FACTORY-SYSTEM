@@ -21,8 +21,8 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
           <col style={{ width: "4%" }} />
         </colgroup>
         <thead>
-          <tr className="sticky top-0 z-30 bg-slate-100 text-slate-700 dark:bg-slate-800/95 dark:text-slate-200">
-            <th className="sticky left-0 z-20 border-b border-r bg-slate-100 px-4 py-3 text-left text-xs font-semibold dark:bg-slate-800/95">
+          <tr className="sticky top-0 z-30 bg-muted text-foreground">
+            <th className="sticky left-0 z-20 border-b border-r bg-muted px-4 py-3 text-left text-xs font-semibold">
               Product
             </th>
             <th className="border-b border-r px-3 py-3 text-left text-xs font-semibold">Code</th>
@@ -81,7 +81,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                       ? "text-destructive"
                       : row.freeToPromise === 0
                         ? "text-muted-foreground"
-                        : "text-green-700 dark:text-green-400"
+                        : "text-success-soft-foreground"
                   )}
                 >
                   {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 mr-0.5 mb-0.5" />}
@@ -103,12 +103,12 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                       placeholder="0"
                       className={cn(
                         "h-7 text-center text-xs tabular-nums w-full",
-                        shortage && "border-amber-400 bg-amber-50/30 dark:bg-amber-950/20"
+                        shortage && "border-warning bg-amber-50/30 dark:bg-amber-950/20"
                       )}
                       data-testid={`input-edit-v5-qty-${row.articleCode}`}
                     />
                     {shortage && (
-                      <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-0.5 whitespace-nowrap">
+                      <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
                         <AlertTriangle className="h-2.5 w-2.5" />
                         Low stock
                       </span>
@@ -203,8 +203,8 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
           })}
         </tbody>
         <tfoot>
-          <tr className="sticky bottom-0 z-20 border-t-2 bg-slate-100 text-xs font-semibold dark:bg-slate-800">
-            <td className="sticky left-0 z-10 border-r bg-slate-100 px-4 py-3 dark:bg-slate-800">
+          <tr className="sticky bottom-0 z-20 border-t-2 bg-muted text-xs font-semibold">
+            <td className="sticky left-0 z-10 border-r bg-muted px-4 py-3">
               <span className="text-foreground">Totals</span>
               <span className="ml-1.5 font-normal text-muted-foreground">
                 ({m.visibleRows.length} visible products)
@@ -217,7 +217,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                 m.visibleTotalBalance < 0
                   ? "text-destructive"
                   : m.visibleTotalBalance > 0
-                    ? "text-green-700 dark:text-green-400"
+                    ? "text-success-soft-foreground"
                     : "text-muted-foreground"
               )}
             >

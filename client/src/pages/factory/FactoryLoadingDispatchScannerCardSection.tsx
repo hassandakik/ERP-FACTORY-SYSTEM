@@ -82,7 +82,7 @@ export function FactoryLoadingDispatchScannerCardSection({
       className={
         embedded
           ? "border-0 bg-transparent shadow-none"
-          : "border-slate-200 bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
+          : "border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
       }
     >
       <CardContent className={embedded ? "space-y-3 p-0" : "space-y-3 p-4 sm:p-5"}>
@@ -148,7 +148,7 @@ export function FactoryLoadingDispatchScannerCardSection({
             <Button
               size="sm"
               variant="outline"
-              className="border-red-300 text-red-700 hover:bg-red-50 dark:text-red-300"
+              className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
               disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
               onClick={() => {
                 setBulkReason("");
@@ -166,7 +166,7 @@ export function FactoryLoadingDispatchScannerCardSection({
           </div>
         )}
         {isError && (
-          <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
             {error instanceof Error ? error.message : "Unable to fetch scans"}
           </div>
         )}
@@ -219,7 +219,7 @@ export function FactoryLoadingDispatchScannerCardSection({
                 {corrected.map((scan) => (
                   <div
                     key={String(scan.id)}
-                    className="flex flex-wrap justify-between gap-2 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-[hsl(var(--factory-hue)_58%_10%)]"
+                    className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted p-2.5 text-xs dark:bg-[hsl(var(--factory-hue)_58%_10%)]"
                   >
                     <div>
                       <p className="font-mono font-semibold">{scan.baleReference}</p>
@@ -228,7 +228,7 @@ export function FactoryLoadingDispatchScannerCardSection({
                       </p>
                     </div>
                     <div>
-                      <p className="font-medium text-red-600">
+                      <p className="font-medium text-destructive-soft-foreground">
                         Corrected {scan.removedAt && formatDisplayDateTime(scan.removedAt)}
                       </p>
                       <p className="text-muted-foreground">{scan.removalReason || "No reason"}</p>

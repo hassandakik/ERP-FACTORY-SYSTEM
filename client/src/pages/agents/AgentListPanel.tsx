@@ -111,18 +111,18 @@ export function AgentListPanel({
                     ${
                       isSelected
                         ? "bg-blue-600 text-white dark:bg-blue-500 dark:text-white"
-                        : "bg-slate-100 text-slate-600 dark:bg-slate-600/40 dark:text-slate-200"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {initials || "—"}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold leading-tight text-slate-900 dark:text-slate-50">
+                    <p className="truncate text-sm font-semibold leading-tight text-foreground">
                       {account.name}
                     </p>
                     {account.balance !== 0 ? (
                       <p
-                        className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-red-500 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+                        className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                       >
                         {formatAmount(Math.abs(account.balance))}{" "}
                         <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>

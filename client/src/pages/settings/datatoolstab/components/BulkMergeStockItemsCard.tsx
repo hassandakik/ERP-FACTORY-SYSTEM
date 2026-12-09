@@ -178,13 +178,13 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
         <div className="space-y-3">
           <div className="flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-green-600" />
+              <Check className="h-4 w-4 text-success-soft-foreground" />
               <span>
                 <strong>{succeeded}</strong> merged
               </span>
             </span>
             <span className="flex items-center gap-1.5">
-              <X className="h-4 w-4 text-yellow-600" />
+              <X className="h-4 w-4 text-warning-soft-foreground" />
               <span>
                 <strong>{skipped}</strong> skipped
               </span>

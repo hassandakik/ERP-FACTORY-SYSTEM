@@ -45,7 +45,7 @@ export function RawStockDesktopRowActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
+            className="h-8 w-8 text-success-soft-foreground hover:bg-success-soft"
             onClick={() => onAddToBatch(row)}
             title="Add to mix batch"
             data-testid={`button-batch-${row.supplierId}`}

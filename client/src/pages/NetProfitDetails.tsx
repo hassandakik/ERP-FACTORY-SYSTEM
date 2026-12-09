@@ -154,7 +154,7 @@ export default function NetProfitDetails() {
 
       {/* Only provisional totals need the warning; resolved historical rates are not news. */}
       {data?.currency?.totalsProvisional && (
-        <Card className="border-amber-500/40 bg-amber-500/5" data-testid="net-position-currency-context">
+        <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <p className="text-sm font-semibold">Currency context</p>
@@ -175,7 +175,7 @@ export default function NetProfitDetails() {
               </div>
             )}
             {data.currency.totalsProvisional && (
-              <p className="text-xs text-amber-800 dark:text-amber-200" role="status">
+              <p className="text-xs text-warning-soft-foreground" role="status">
                 {data.currency.unresolvedLegacyEntryCount} legacy foreign-currency entries remain unresolved and are
                 excluded from reliable base totals.
               </p>

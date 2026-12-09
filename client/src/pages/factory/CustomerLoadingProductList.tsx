@@ -140,7 +140,7 @@ export function CustomerLoadingProductList({
               return (
                 <tr
                   key={product.id}
-                  className={`border-b border-slate-100 transition-colors last:border-b-0 hover:bg-blue-50/80 dark:border-slate-700/50 dark:hover:bg-blue-400/10 ${selected ? "bg-indigo-50 dark:bg-indigo-500/10" : "even:bg-slate-50/70 dark:even:bg-white/[0.025]"}`}
+                  className={`border-b border-border transition-colors last:border-b-0 hover:bg-blue-50/80 dark:hover:bg-blue-400/10 ${selected ? "bg-indigo-50 dark:bg-indigo-500/10" : "even:bg-slate-50/70 dark:even:bg-white/[0.025]"}`}
                   data-testid={`customer-loading-product-${product.id}`}
                 >
                   <td className="sticky left-0 z-20 bg-inherit px-3 py-3">
@@ -156,7 +156,7 @@ export function CustomerLoadingProductList({
                     </td>
                   )}
                   {isColumnVisible("product") && (
-                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+                    <td className="px-4 py-3 font-semibold text-foreground">
                       {mhd.nameFor(product.articleCode || product.code, product.name)}
                     </td>
                   )}
@@ -214,14 +214,14 @@ export function CustomerLoadingProductList({
                         {product.loadingStatus === "LOADED" ? (
                           <Badge
                             variant="secondary"
-                            className="cursor-pointer border border-emerald-200 bg-emerald-100 font-semibold text-emerald-800 hover:bg-emerald-200 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200 dark:hover:bg-emerald-400/25"
+                            className="cursor-pointer border border-success-soft-border bg-success-soft font-semibold text-success-soft-foreground hover:bg-success-soft"
                           >
                             Loaded · {product.loadingCount}
                           </Badge>
                         ) : (
                           <Badge
                             variant="outline"
-                            className="border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-300"
+                            className="border-border bg-muted text-muted-foreground"
                           >
                             Never loaded
                           </Badge>

@@ -162,7 +162,7 @@ export function FactoryCustomerPriceListTab({
           </p>
         )}
         {priceDestination === LEGACY_PRICE_DESTINATION ? (
-          <p className="w-full text-xs text-amber-600 dark:text-amber-400">
+          <p className="w-full text-xs text-warning-soft-foreground">
             Older customer-wide prices are separate and are not applied to new destination-linked proformas.
           </p>
         ) : priceDestination ? (

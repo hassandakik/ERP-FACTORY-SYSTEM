@@ -35,7 +35,7 @@ export function NetPositionCalculationEvidence({ data, formatAmount }: Props) {
         ))}
       </dl>
       {evidence.provisionalCurrency && (
-        <p role="status" className="mt-2 text-sm text-amber-600">
+        <p role="status" className="mt-2 text-sm text-warning-soft-foreground">
           {copy.provisional}
         </p>
       )}

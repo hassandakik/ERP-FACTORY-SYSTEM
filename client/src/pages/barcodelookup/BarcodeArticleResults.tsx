@@ -92,7 +92,7 @@ export function BarcodeArticleResults({
 
       {articleResult.labelPrints.length > 0 ? (
         <Table>
-          <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-slate-50 dark:border-blue-500/20 dark:bg-slate-900">
+          <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-muted dark:border-blue-500/20">
             <TableRow>
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Reference No.

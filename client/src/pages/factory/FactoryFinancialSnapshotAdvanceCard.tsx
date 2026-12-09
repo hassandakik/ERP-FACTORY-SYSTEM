@@ -21,13 +21,13 @@ export function FactoryFinancialSnapshotAdvanceCard({
             onClick={() => m.setAdvanceExpanded((v) => !v)}
             data-testid="button-expand-advance"
           >
-            <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-amber-500">
+            <div className="mt-0.5 p-2 rounded-md bg-muted shrink-0 text-warning-soft-foreground">
               <HardHat className="h-4 w-4" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted-foreground font-medium">Worker Advances Outstanding</p>
               <p
-                className="text-lg font-semibold font-mono mt-0.5 text-amber-600 dark:text-amber-400"
+                className="text-lg font-semibold font-mono mt-0.5 text-warning-soft-foreground"
                 data-testid="value-advance"
               >
                 {computed.advanceCount === 0 ? (
@@ -80,7 +80,7 @@ export function FactoryFinancialSnapshotAdvanceCard({
                   {acct.code && <span className="text-xs text-muted-foreground shrink-0">{acct.code}</span>}
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-sm font-mono font-medium text-amber-600 dark:text-amber-400">
+                  <span className="text-sm font-mono font-medium text-warning-soft-foreground">
                     {usd(acct.signedBalance)}
                   </span>
                   {m.canChangeExistingRecords && (

@@ -23,7 +23,7 @@ const TYPE_CHIPS = [
 
 const COMPANY_STYLES = [
   "border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-purple-50 text-violet-700 dark:border-violet-400/25 dark:from-violet-950/70 dark:via-[#26183c] dark:to-[#1d1a39] dark:text-violet-200",
-  "border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-emerald-700 dark:border-emerald-400/25 dark:from-emerald-950/70 dark:via-[#133b36] dark:to-[#142e40] dark:text-emerald-200",
+  "border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-success-soft-foreground dark:border-emerald-400/25 dark:from-emerald-950/70 dark:via-[#133b36] dark:to-[#142e40]",
   "border-fuchsia-200/80 bg-gradient-to-br from-fuchsia-50 via-white to-purple-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:from-fuchsia-950/65 dark:via-[#411e42] dark:to-[#23193b] dark:text-fuchsia-200",
 ] as const;
 
@@ -39,7 +39,7 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
             className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2
               ${active
                 ? "border-violet-600 bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/25 dark:border-violet-400/60"
-                : "border-slate-200 bg-white/85 text-slate-600 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"}`}
+                : "border-border bg-white/85 text-muted-foreground hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"}`}
           >{chip.label}</button>
         );
       })}
@@ -67,7 +67,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
                 <span className={`max-w-full truncate text-xs font-bold tracking-wide ${companyColor(Number(id))} rounded-md px-1.5 py-0.5`}>{row.name}</span>
                 {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                 {row.usdDr > 0 && <span>USD Dr: <strong className="font-semibold tabular-nums">{formatNumber(row.usdDr, { maximumFractionDigits: 0 })}</strong></span>}
                 {row.cfaDr > 0 && <span>CFA Dr: <strong className="font-semibold tabular-nums">{formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}</strong></span>}
                 {row.usdDr <= 0 && row.cfaDr <= 0 && <span>Company activity</span>}
@@ -75,7 +75,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
             </div>
             <div className="relative shrink-0 border-l border-current/20 pl-3 text-center">
               <div className="text-xl font-extrabold leading-none tabular-nums">{row.count.toLocaleString()}</div>
-              <div className="mt-1 text-[10px] font-medium text-slate-600 dark:text-slate-300">Transactions</div>
+              <div className="mt-1 text-[10px] font-medium text-muted-foreground">Transactions</div>
             </div>
           </button>
         );

@@ -31,7 +31,7 @@ export function BatchPayrollAmounts({
         {pendingBonus > 0 && (
           <button
             type="button"
-            className="mt-1 text-[11px] font-medium text-amber-600 underline-offset-2 hover:underline dark:text-amber-400"
+            className="mt-1 text-[11px] font-medium text-warning-soft-foreground underline-offset-2 hover:underline"
             onClick={() => setBonusPayrollId(payroll.id)}
             data-testid={`button-pending-production-bonus-${payroll.id}`}
           >
@@ -49,7 +49,7 @@ export function BatchPayrollAmounts({
       </TableCell>
       <TableCell className="text-right font-mono text-sm" data-testid={`text-advances-${payroll.id}`}>
         {parseFloat(payroll.advances || "0") > 0 ? (
-          <span className="text-amber-600 dark:text-amber-400">-${fmt(payroll.advances)}</span>
+          <span className="text-warning-soft-foreground">-${fmt(payroll.advances)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}

@@ -11,9 +11,9 @@ import { FactoryHubAccessState } from "./FactoryHubAccessState";
 import { useFactoryKpisState } from "./useFactoryKpisState";
 
 function getWasteColor(percent: number): string {
-  if (percent > 10) return "text-red-600 dark:text-red-400";
-  if (percent >= 5) return "text-yellow-600 dark:text-yellow-400";
-  return "text-green-600 dark:text-green-400";
+  if (percent > 10) return "text-destructive-soft-foreground";
+  if (percent >= 5) return "text-warning-soft-foreground";
+  return "text-success-soft-foreground";
 }
 
 export default function FactoryKpis() {

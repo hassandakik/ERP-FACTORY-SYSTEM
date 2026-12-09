@@ -54,7 +54,7 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
       <TableCell className="text-right tabular-nums">{m.formatAmount(f.revenue)}</TableCell>
       <TableCell
         className={`text-right font-medium tabular-nums ${
-          f.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"
+          f.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
         }`}
       >
         {m.formatAmount(f.profit)}
@@ -66,7 +66,7 @@ function MarketFigureCells({ f, m }: { f: Figures; m: ItemMarketAnalysisModel })
 
 function TopProfitCompany({ group, m }: { group: MarketGroup; m: ItemMarketAnalysisModel }) {
   const topCompany = m.topProfitCompanyByItem.get(group.itemKey);
-  const topProfitClass = "text-emerald-600 dark:text-emerald-400";
+  const topProfitClass = "text-success-soft-foreground";
   if (topCompany?.kind === "equal") return <span className="font-medium">Equal</span>;
   if (topCompany?.kind === "winner") {
     return (

@@ -76,7 +76,7 @@ export function FactoryBaleRelabelingCardSection({
         {parsedRows.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-start gap-2 text-sm text-muted-foreground sm:items-center">
-              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600 sm:mt-0" />
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-soft-foreground sm:mt-0" />
               <span>{parsedRows.length} reference code(s) found in file</span>
             </div>
             <div className="max-h-48 overflow-auto rounded-md border">

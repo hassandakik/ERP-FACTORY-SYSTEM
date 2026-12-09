@@ -115,13 +115,13 @@ export default function FactoryDispatchCombinedInvoicePanel({
           {preview.isPending&&<p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin"/> Loading approved invoice totals…
           </p>}
-          {preview.isError&&<p className="rounded-lg border border-amber-300 p-3 text-xs text-amber-700">
+          {preview.isError&&<p className="rounded-lg border border-warning-soft-border p-3 text-xs text-warning-soft-foreground">
             <AlertTriangle className="mr-1 inline h-4 w-4"/>{errorText(preview.error)}
           </p>}
           {value?.finalized&&(
-            <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-xs dark:bg-emerald-950/20">
+            <div className="space-y-2 rounded-lg bg-success-soft p-3 text-xs">
               <p className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600"/>
+                <CheckCircle2 className="h-4 w-4 text-success-soft-foreground"/>
                 Invoice {value.invoiceNumber} finalized
               </p>
               <p className="font-mono text-base font-bold">
@@ -177,7 +177,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
                 </div>
               )}
               {Boolean(value.blockingReasons?.length)&&(
-                <div className="rounded-lg border border-amber-300 p-3 text-xs text-amber-700">
+                <div className="rounded-lg border border-warning-soft-border p-3 text-xs text-warning-soft-foreground">
                   <p className="font-semibold">Cannot finalize yet</p>
                   {value.blockingReasons.map(r=><p key={r}>• {r}</p>)}
                 </div>

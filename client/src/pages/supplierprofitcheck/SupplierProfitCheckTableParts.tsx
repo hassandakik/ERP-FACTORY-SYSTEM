@@ -74,7 +74,7 @@ function CommittedPriceInput({
 /** Selling price: the location-group price, or the average sell price with a manual override input. */
 export function AverageSellValue({ row, model }: { row: ComputedRow; model: ProfitModel }) {
   if (row.unresolved) {
-    return <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">Link item first</span>;
+    return <span className="text-[11px] text-warning-soft-foreground font-medium">Link item first</span>;
   }
   if (model.sellPriceSource === "location_group") {
     return (
@@ -82,7 +82,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
         {row.groupSellingPrice != null ? (
           <span className="font-mono text-sm">{formatUsd(row.groupSellingPrice, 2)}</span>
         ) : (
-          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">No Price</span>
+          <span className="text-[11px] text-warning-soft-foreground font-medium">No Price</span>
         )}
       </div>
     );
@@ -112,7 +112,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
   if (row.unresolved) {
     return row.poPrice != null ? (
       <div className="flex flex-col items-end gap-0.5">
-        <span className="font-mono text-sm text-amber-600 dark:text-amber-400">{formatUsd(row.poPrice, 2)}</span>
+        <span className="font-mono text-sm text-warning-soft-foreground">{formatUsd(row.poPrice, 2)}</span>
         <span className="text-[11px] text-muted-foreground leading-tight">proforma price</span>
       </div>
     ) : (
@@ -129,7 +129,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
           model={model}
           navigationAttr="data-po-input"
           placeholder={row.poPrice != null ? fmt(row.poPrice) : "—"}
-          className="h-7 w-20 text-right text-xs px-1.5 font-mono border-amber-300 dark:border-amber-700 focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-7 w-20 text-right text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           testId={`input-manual-po-price-${row.stockItemId}`}
         />
       </div>
@@ -224,19 +224,19 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
     <ErpMobileRecordCard
       data-testid={`row-item-${row.stockItemId}`}
       className={
-        row.unresolved ? "border-s-4 border-s-amber-500" : isLosing ? "border-s-4 border-s-red-500" : undefined
+        row.unresolved ? "border-s-4 border-s-warning" : isLosing ? "border-s-4 border-s-destructive" : undefined
       }
       title={visibility.name ? row.name : row.code}
       subtitle={
         <>
           {visibility.code && <span className="font-mono">{row.code}</span>}
-          {row.unresolved && <span className="ms-1 text-amber-600">Unresolved stock code</span>}
+          {row.unresolved && <span className="ms-1 text-warning-soft-foreground">Unresolved stock code</span>}
         </>
       }
       badges={
         visibility.status &&
         (row.unresolved ? (
-          <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+          <span className="inline-flex items-center rounded-md border border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
             Unresolved
           </span>
         ) : (

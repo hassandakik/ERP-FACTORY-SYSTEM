@@ -125,7 +125,7 @@ export function WorkersTable({
                 <p
                   className={cn(
                     "font-mono text-sm",
-                    deductionInfo.total > 0 ? "text-amber-500" : "text-muted-foreground"
+                    deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
                   )}
                 >
                   {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}
@@ -217,7 +217,7 @@ export function WorkersTable({
                   <p
                     className={cn(
                       "mt-1 font-mono text-sm",
-                      deductionInfo.total > 0 ? "text-amber-500" : "text-muted-foreground"
+                      deductionInfo.total > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"
                     )}
                   >
                     {deductionInfo.total > 0 ? formatAmount(deductionInfo.total) : "—"}

@@ -66,7 +66,7 @@ function CombinedStockLocationCell({
       )}
     >
       {cellQty !== 0 ? (
-        <span className={cellQty < 0 ? "text-red-600 dark:text-red-400" : undefined}>
+        <span className={cellQty < 0 ? "text-destructive-soft-foreground" : undefined}>
           {formatNumber(cellQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </span>
       ) : (
@@ -134,7 +134,7 @@ export function CombinedStockItemRow({
       </td>
       <td className="px-4 py-2 text-right font-mono whitespace-nowrap">
         {row.totalValue !== 0 ? (
-          <span className={cn("font-medium", row.totalValue < 0 && "text-red-600 dark:text-red-400")}>
+          <span className={cn("font-medium", row.totalValue < 0 && "text-destructive-soft-foreground")}>
             {formatAmount(row.totalValue)}
           </span>
         ) : (

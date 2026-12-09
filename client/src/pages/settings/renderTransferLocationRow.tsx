@@ -50,7 +50,7 @@ export function renderTransferLocationRow(
           onClick={() => openLocDialog(loc)}
           data-testid={`button-set-loc-transfer-wa-${loc.id}`}
         >
-          <MapPin className={`h-3.5 w-3.5 mr-1.5 ${chatId ? "text-green-600 dark:text-green-400" : ""}`} />
+          <MapPin className={`h-3.5 w-3.5 mr-1.5 ${chatId ? "text-success-soft-foreground" : ""}`} />
           {chatId ? "Change" : "Set Group"}
         </Button>
       </div>

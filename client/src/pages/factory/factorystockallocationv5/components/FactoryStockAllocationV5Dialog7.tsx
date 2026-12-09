@@ -34,7 +34,7 @@ export function FactoryStockAllocationV5Dialog7({ model }: { model: Model }) {
                 <span className="font-semibold text-foreground">{cancelDialog?.containerName}</span>, which is actively
                 loading.
               </p>
-              <p className="text-xs bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
+              <p className="text-xs bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
                 All scanned bale links will be removed and bales returned to stock. You can restore this container
                 within 30 days using the "Restore Cancelled" button.
               </p>

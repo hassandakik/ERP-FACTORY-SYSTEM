@@ -100,8 +100,8 @@ export function CustomNetPositionView({
           {/* What We Have */}
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 mb-2">
-              <Plus className="h-3.5 w-3.5 text-green-600 shrink-0" />
-              <span className="text-xs font-semibold text-green-600 uppercase tracking-wide">What We Have</span>
+              <Plus className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
+              <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">What We Have</span>
             </div>
             {forUsAccounts.map((a) => {
               const key = a.key;
@@ -123,7 +123,7 @@ export function CustomNetPositionView({
                       {hidden ? (
                         <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       ) : (
-                        <Eye className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                        <Eye className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
                       )}
                       <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>
                         {a.name}
@@ -154,14 +154,14 @@ export function CustomNetPositionView({
                     rows={[a]}
                     book={a.value}
                     formatAmount={formatAmount}
-                    className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-green-600"}`}
+                    className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-success-soft-foreground"}`}
                   />
                 </div>
               );
             })}
-            <div className="flex justify-between items-center px-3 py-2 rounded-md bg-green-50 dark:bg-green-950/30 mt-1">
-              <span className="text-xs font-semibold text-green-700 dark:text-green-300">Visible subtotal</span>
-              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-green-600">
+            <div className="flex justify-between items-center px-3 py-2 rounded-md bg-success-soft mt-1">
+              <span className="text-xs font-semibold text-success-soft-foreground">Visible subtotal</span>
+              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-success-soft-foreground">
                 {formatAmount(visibleForUsTotal)}
               </span>
             </div>
@@ -170,12 +170,12 @@ export function CustomNetPositionView({
           {/* What We Owe */}
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 mb-2">
-              <Minus className="h-3.5 w-3.5 text-red-600 shrink-0" />
-              <span className="text-xs font-semibold text-red-600 uppercase tracking-wide">What We Owe</span>
+              <Minus className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
+              <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">What We Owe</span>
             </div>
 
             {payrollRow && !payrollMatchesReport && (isPayrollError || !!payrollData) && (
-              <p role="status" className="text-xs text-amber-700 dark:text-amber-300 px-3 py-1">
+              <p role="status" className="text-xs text-warning-soft-foreground px-3 py-1">
                 Employee breakdown unavailable or inconsistent for this date; Payroll Payable is shown as one reconciled
                 account.
               </p>
@@ -201,7 +201,7 @@ export function CustomNetPositionView({
                       {hidden ? (
                         <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       ) : (
-                        <Eye className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                        <Eye className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
                       )}
                       <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>
                         {a.name}
@@ -232,7 +232,7 @@ export function CustomNetPositionView({
                     rows={[a]}
                     book={a.value}
                     formatAmount={formatAmount}
-                    className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-red-600"}`}
+                    className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-destructive-soft-foreground"}`}
                   />
                 </div>
               );
@@ -248,9 +248,9 @@ export function CustomNetPositionView({
               />
             )}
 
-            <div className="flex justify-between items-center px-3 py-2 rounded-md bg-red-50 dark:bg-red-950/30 mt-1">
-              <span className="text-xs font-semibold text-red-700 dark:text-red-300">Visible subtotal</span>
-              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-red-600">
+            <div className="flex justify-between items-center px-3 py-2 rounded-md bg-destructive-soft mt-1">
+              <span className="text-xs font-semibold text-destructive-soft-foreground">Visible subtotal</span>
+              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-destructive-soft-foreground">
                 {formatAmount(visibleOnUsTotal)}
               </span>
             </div>

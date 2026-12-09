@@ -40,7 +40,7 @@ export function ProductionBonusWeeklySheetDayCell({
           className={
             "relative flex min-h-[76px] flex-col justify-center rounded-xl border px-3 py-3 transition-colors " +
             (achieved
-              ? "border-emerald-500/30 bg-emerald-500/15 dark:bg-emerald-800/35"
+              ? "border-success-soft-border bg-success-soft"
               : day.linkedMemberIds.length > 1
                 ? "border-violet-500/30 bg-violet-500/[0.07] dark:bg-violet-500/[0.12]"
                 : "border-border/60 bg-muted/30 hover:bg-muted/60")
@@ -79,7 +79,7 @@ export function ProductionBonusWeeklySheetDayCell({
             </div>
           )}
           {issue && (
-            <div className="mt-1 max-w-[132px] truncate text-[10px] text-amber-600 dark:text-amber-400" title={issue}>
+            <div className="mt-1 max-w-[132px] truncate text-[10px] text-warning-soft-foreground" title={issue}>
               {issue}
             </div>
           )}

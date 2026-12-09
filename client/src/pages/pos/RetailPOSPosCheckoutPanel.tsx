@@ -88,7 +88,7 @@ export function RetailPOSPosCheckoutPanel({
       </div>
       {hasCreditTender && (
         <span
-          className="self-center text-xs font-medium text-amber-700 dark:text-amber-300"
+          className="self-center text-xs font-medium text-warning-soft-foreground"
           data-testid="retail-credit-amount"
         >
           {customer ? `On account: ${money(creditAmount)}` : "Choose a customer to post credit"}

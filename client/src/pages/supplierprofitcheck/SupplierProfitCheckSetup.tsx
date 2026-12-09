@@ -26,7 +26,7 @@ import {
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
   const saveStatus = model.autosaveStatus !== "idle" && (
     <span
-      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-emerald-500" : "text-destructive"}`}
+      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
     >
       {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
       {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
@@ -121,7 +121,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         <PageHeader
           title="Supplier Profit Check"
           subtitle="Analyze item profitability before ordering"
-          icon={<BarChart2 className="h-5 w-5 text-amber-500" />}
+          icon={<BarChart2 className="h-5 w-5 text-warning-soft-foreground" />}
           meta={saveStatus}
         >
           {headerActions}
@@ -288,11 +288,11 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 function SavedProformaBanner({ model }: { model: ProfitModel }) {
   if (!model.savedProforma) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 justify-between rounded-xl border border-success-soft-border bg-success-soft px-4 py-2.5">
       <div className="flex items-center gap-2">
-        <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+        <CheckCircle className="w-4 h-4 text-success-soft-foreground shrink-0" />
         <span className="text-sm font-medium">Proforma saved:</span>
-        <span className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
+        <span className="font-mono text-sm text-success-soft-foreground">
           {model.savedProforma.reference}
         </span>
       </div>

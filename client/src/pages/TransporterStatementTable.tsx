@@ -157,16 +157,16 @@ function StatementEntries({
                   )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-green-700 dark:text-green-400">
+                <TableCell className="text-right tabular-nums text-sm text-success-soft-foreground">
                   {fmtAmt(row.credit)}
                 </TableCell>
                 <TableCell
                   className={cn(
                     "text-right tabular-nums text-sm font-medium",
                     bal > 0
-                      ? "text-amber-700 dark:text-amber-400"
+                      ? "text-warning-soft-foreground"
                       : bal < 0
-                        ? "text-green-700 dark:text-green-400"
+                        ? "text-success-soft-foreground"
                         : "text-muted-foreground"
                   )}
                 >
@@ -201,16 +201,16 @@ function StatementEntries({
             <TableCell className="text-right tabular-nums text-destructive">
               {fmtNum(String(m.stats?.totalDebit ?? 0))}
             </TableCell>
-            <TableCell className="text-right tabular-nums text-green-700 dark:text-green-400">
+            <TableCell className="text-right tabular-nums text-success-soft-foreground">
               {fmtNum(String(m.stats?.totalCredit ?? 0))}
             </TableCell>
             <TableCell
               className={cn(
                 "text-right tabular-nums",
                 m.closingBal > 0
-                  ? "text-amber-700 dark:text-amber-400"
+                  ? "text-warning-soft-foreground"
                   : m.closingBal < 0
-                    ? "text-green-700 dark:text-green-400"
+                    ? "text-success-soft-foreground"
                     : ""
               )}
             >

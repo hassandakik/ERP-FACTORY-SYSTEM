@@ -39,15 +39,15 @@ export const LINE_STATUS_LABELS: Record<RetailStockCountLineStatus, string> = {
 };
 
 export function statusClass(status: string): string {
-  if (status === "finalized") return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+  if (status === "finalized") return "bg-success-soft text-success-soft-foreground";
   if (status === "canceled") return "bg-muted text-muted-foreground";
   if (status === "counting") return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
-  if (status === "review") return "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300";
+  if (status === "review") return "bg-warning-soft text-warning-soft-foreground";
   return "bg-muted text-foreground";
 }
 
 export function lineStatusClass(status: RetailStockCountLineStatus): string {
-  if (status === "variance") return "text-amber-700 dark:text-amber-400 font-medium";
+  if (status === "variance") return "text-warning-soft-foreground font-medium";
   if (status === "unexpected") return "text-destructive font-medium";
   if (status === "uncounted") return "text-muted-foreground";
   return "";

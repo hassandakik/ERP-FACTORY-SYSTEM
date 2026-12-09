@@ -164,7 +164,7 @@ function ComparisonBody(props: {
     <>
       <ComparisonSummaryCards documentName={documentName} shown={shown} />
       {shown.rows.length > 0 && !shown.complete && (
-        <p className="rounded-md border border-amber-500/40 p-3 text-sm">
+        <p className="rounded-md border border-warning-soft-border p-3 text-sm">
           Incomplete comparison: {shown.unmatched} unresolved line(s). Totals cover matched lines only; no overall
           winning/losing verdict.
         </p>

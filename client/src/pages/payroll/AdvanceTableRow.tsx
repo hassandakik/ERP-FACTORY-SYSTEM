@@ -41,7 +41,7 @@ export function AdvanceTableRow({
       </TableCell>
       <TableCell>{formatDisplayDate(advance.advanceDate)}</TableCell>
       <TableCell className="text-right font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
-      <TableCell className="text-right font-mono font-bold text-amber-600 dark:text-amber-400">
+      <TableCell className="text-right font-mono font-bold text-warning-soft-foreground">
         {formatAmount(parseFloat(advance.remainingBalance))}
       </TableCell>
       <TableCell>
@@ -55,7 +55,7 @@ export function AdvanceTableRow({
             Fully Paid
           </Badge>
         ) : (
-          <Badge variant="outline" className="border-amber-500 text-amber-500">
+          <Badge variant="outline" className="border-warning text-warning-soft-foreground">
             Outstanding
           </Badge>
         )}
@@ -89,7 +89,7 @@ export function AdvanceTableRow({
               title="Record Repayment"
               data-testid={`button-repay-advance-${advance.id}`}
             >
-              <ArrowDownCircle className="h-4 w-4 text-green-600" />
+              <ArrowDownCircle className="h-4 w-4 text-success-soft-foreground" />
             </Button>
           )}
           {recordChanges.allowed && (

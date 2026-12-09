@@ -44,9 +44,9 @@ export function LocationMonthlySummaryTransactionsDialog({
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             {detailDirection === "in" ? (
-              <span className="text-green-700 dark:text-green-400">Stock In</span>
+              <span className="text-success-soft-foreground">Stock In</span>
             ) : (
-              <span className="text-red-700 dark:text-red-400">Stock Out</span>
+              <span className="text-destructive-soft-foreground">Stock Out</span>
             )}
             <span className="text-muted-foreground font-normal">—</span>
             <span>
@@ -71,11 +71,11 @@ export function LocationMonthlySummaryTransactionsDialog({
                 detailDirection === "in" ? (detailData?.inTransactions ?? []) : (detailData?.outTransactions ?? []);
 
               const typeBadgeClass = (type: string) => {
-                if (type === "Sale") return "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300";
+                if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
                 if (type.startsWith("Transfer In"))
-                  return "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300";
+                  return "bg-success-soft text-success-soft-foreground";
                 if (type.startsWith("Transfer Out"))
-                  return "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300";
+                  return "bg-warning-soft text-warning-soft-foreground";
                 if (type.startsWith("Adjustment"))
                   return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
                 if (type === "Credit Note")

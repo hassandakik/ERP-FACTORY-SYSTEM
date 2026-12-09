@@ -77,7 +77,7 @@ export function SaveAsRevisionDialog({
                           {formatNumber(item.originalQuantity, 0)}
                         </td>
                         <td
-                          className={`p-2 text-right font-mono font-semibold ${item.delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                          className={`p-2 text-right font-mono font-semibold ${item.delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                         >
                           {item.delta > 0 ? "+" : ""}
                           {formatNumber(item.delta, 0)}

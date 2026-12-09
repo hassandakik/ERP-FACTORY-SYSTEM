@@ -74,7 +74,7 @@ export function FactoryEmployeeWithdrawalsTabDialog({
             {selectedEmp && (
               <p className="text-xs text-muted-foreground mt-1">
                 Current balance:{" "}
-                <span className={parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-red-500" : ""}>
+                <span className={parseFloat(selectedEmp.currentBalance || "0") < 0 ? "text-destructive-soft-foreground" : ""}>
                   {fmt(selectedEmp.currentBalance)}
                 </span>
               </p>

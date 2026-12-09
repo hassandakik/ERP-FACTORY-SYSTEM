@@ -146,12 +146,12 @@ export function FxCorrectionPreviewPanel({
         </p>
       )}
       {hasManualAmounts && reason.trim() === DEFAULT_AUDIT_REASON && (
-        <p className="text-amber-500" role="alert">
+        <p className="text-warning-soft-foreground" role="alert">
           Update Audit reason to explain why your manually entered USD amounts are correct.
         </p>
       )}
       {amountsChanged && (
-        <p role="status" className="text-amber-500">
+        <p role="status" className="text-warning-soft-foreground">
           Amounts changed. Click Recalculate edited amounts before confirming.
         </p>
       )}

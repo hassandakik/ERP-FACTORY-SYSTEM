@@ -58,7 +58,7 @@ export function FactoryStockAllocationV5ProformaRow({
             </Badge>
             <span className="text-muted-foreground">
               {openQuantities.expected} planned ·
-              <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1">
+              <span className="font-semibold text-warning-soft-foreground ml-1">
                 {openQuantities.remaining} remaining
               </span>
             </span>
@@ -134,8 +134,8 @@ export function FactoryStockAllocationV5ProformaRow({
                   </Badge>
                   <span className="text-muted-foreground tabular-nums">
                     {c.loadedQty}/{c.expectedQty}
-                    {c.remainingQty > 0 && <span className="text-amber-500 ml-1">-{c.remainingQty}</span>}
-                    {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-green-500 ml-1">✓</span>}
+                    {c.remainingQty > 0 && <span className="text-warning-soft-foreground ml-1">-{c.remainingQty}</span>}
+                    {c.remainingQty === 0 && c.expectedQty > 0 && <span className="text-success-soft-foreground ml-1">✓</span>}
                   </span>
                   {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
                     <button

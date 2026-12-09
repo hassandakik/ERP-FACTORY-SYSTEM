@@ -205,7 +205,7 @@ export default function StockInSalesReportDetail() {
       )}
 
       {(m.data?.stockIn.truncated || m.data?.stockOut.truncated || m.data?.adjustments?.truncated) && (
-        <p className="text-xs text-amber-600">
+        <p className="text-xs text-warning-soft-foreground">
           Detail data reached the 20,000-line safety limit; totals above remain based on the report summary.
         </p>
       )}

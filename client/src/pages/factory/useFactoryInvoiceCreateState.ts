@@ -211,9 +211,9 @@ export function useFactoryInvoiceCreateState() {
 
   const scanInputClass =
     scanFlash === "success"
-      ? "ring-2 ring-green-500 bg-green-50 dark:bg-green-950 transition-all"
+      ? "ring-2 ring-green-500 bg-success-soft transition-all"
       : scanFlash === "error"
-        ? "ring-2 ring-red-500 bg-red-50 dark:bg-red-950 transition-all"
+        ? "ring-2 ring-red-500 bg-destructive-soft transition-all"
         : "";
   return {
     activeProforma,

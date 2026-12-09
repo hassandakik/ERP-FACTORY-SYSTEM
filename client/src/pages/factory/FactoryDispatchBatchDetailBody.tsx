@@ -111,7 +111,7 @@ export function FactoryDispatchBatchDetailBody({
                       header: "Scanned",
                       numeric: true,
                       cell: (p) => (
-                        <span className={p.scannedQty > p.proformaQty ? "text-amber-600 font-medium" : ""}>
+                        <span className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}>
                           {p.scannedQty}
                         </span>
                       ),
@@ -122,7 +122,7 @@ export function FactoryDispatchBatchDetailBody({
                       numeric: true,
                       cell: (p) => (
                         <span
-                          className={p.remaining < 0 ? "text-amber-600" : p.remaining === 0 ? "text-green-600" : ""}
+                          className={p.remaining < 0 ? "text-warning-soft-foreground" : p.remaining === 0 ? "text-success-soft-foreground" : ""}
                         >
                           {p.remaining}
                         </span>

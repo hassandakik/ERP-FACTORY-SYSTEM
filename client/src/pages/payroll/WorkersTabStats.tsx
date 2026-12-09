@@ -45,7 +45,7 @@ export function WorkersTabStats({
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Active workers</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{activeWorkers}</p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
             <CheckCheck className="h-5 w-5" />
           </div>
         </div>
@@ -70,7 +70,7 @@ export function WorkersTabStats({
             <p className="mt-1 text-2xl font-semibold tracking-tight">{selectedPayments.length}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{formatAmount(totalAmount)}</p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
             <Banknote className="h-5 w-5" />
           </div>
         </div>

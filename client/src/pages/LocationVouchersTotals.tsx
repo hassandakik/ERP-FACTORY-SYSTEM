@@ -16,7 +16,7 @@ export function LocationVouchersSection({
       <td colSpan={3} className="px-4 py-2.5 border-r text-sm">
         Totals
       </td>
-      <td className="text-right px-2 py-2.5 tabular-nums border-r text-emerald-700 dark:text-emerald-400">
+      <td className="text-right px-2 py-2.5 tabular-nums border-r text-success-soft-foreground">
         {formatNumber(calculatedTotals.inwardQty, 0)}
       </td>
       {!posUser && (
@@ -29,7 +29,7 @@ export function LocationVouchersSection({
           {formatAmount(calculatedTotals.inwardValue)}
         </td>
       )}
-      <td className="text-right px-2 py-2.5 tabular-nums border-r text-rose-700 dark:text-rose-400">
+      <td className="text-right px-2 py-2.5 tabular-nums border-r text-destructive-soft-foreground">
         {formatNumber(calculatedTotals.outwardQty, 0)}
       </td>
       {!posUser && (
@@ -74,7 +74,7 @@ export function LocationVouchersTotalsRow({ posUser }: Pick<ReturnType<typeof us
         </th>
         <th
           colSpan={posUser ? 1 : 3}
-          className="text-center px-3 py-1.5 border-r font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border-t-2 border-t-emerald-500"
+          className="text-center px-3 py-1.5 border-r font-semibold text-success-soft-foreground bg-success-soft border-t-2 border-t-success"
         >
           <span className="flex items-center justify-center gap-1">
             <ArrowDownToLine className="h-3.5 w-3.5" />
@@ -83,7 +83,7 @@ export function LocationVouchersTotalsRow({ posUser }: Pick<ReturnType<typeof us
         </th>
         <th
           colSpan={posUser ? 1 : 3}
-          className="text-center px-3 py-1.5 border-r font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border-t-2 border-t-rose-500"
+          className="text-center px-3 py-1.5 border-r font-semibold text-destructive-soft-foreground bg-destructive-soft border-t-2 border-t-destructive"
         >
           <span className="flex items-center justify-center gap-1">
             <ArrowUpFromLine className="h-3.5 w-3.5" />
@@ -101,29 +101,29 @@ export function LocationVouchersTotalsRow({ posUser }: Pick<ReturnType<typeof us
         </th>
       </tr>
       <tr className="border-b text-xs">
-        <th className="text-right px-2 py-1.5 font-medium border-r bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 w-[55px]">
+        <th className="text-right px-2 py-1.5 font-medium border-r bg-success-soft text-success-soft-foreground w-[55px]">
           Qty
         </th>
         {!posUser && (
-          <th className="text-right px-2 py-1.5 font-medium bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 w-[60px]">
+          <th className="text-right px-2 py-1.5 font-medium bg-success-soft text-success-soft-foreground w-[60px]">
             Rate
           </th>
         )}
         {!posUser && (
-          <th className="text-right px-2 py-1.5 border-r font-medium bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 w-[75px]">
+          <th className="text-right px-2 py-1.5 border-r font-medium bg-success-soft text-success-soft-foreground w-[75px]">
             Value
           </th>
         )}
-        <th className="text-right px-2 py-1.5 font-medium border-r bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400 w-[55px]">
+        <th className="text-right px-2 py-1.5 font-medium border-r bg-destructive-soft text-destructive-soft-foreground w-[55px]">
           Qty
         </th>
         {!posUser && (
-          <th className="text-right px-2 py-1.5 font-medium bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400 w-[60px]">
+          <th className="text-right px-2 py-1.5 font-medium bg-destructive-soft text-destructive-soft-foreground w-[60px]">
             Rate
           </th>
         )}
         {!posUser && (
-          <th className="text-right px-2 py-1.5 border-r font-medium bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400 w-[75px]">
+          <th className="text-right px-2 py-1.5 border-r font-medium bg-destructive-soft text-destructive-soft-foreground w-[75px]">
             Value
           </th>
         )}

@@ -174,7 +174,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
               onValueChange={(value) => setTranslationFilter(value as TranslationFilter)}
             >
               <SelectTrigger
-                className="h-10 w-56 rounded-xl border-slate-300 bg-white/90 dark:border-blue-300/20 dark:bg-[#0d192c]"
+                className="h-10 w-56 rounded-xl border-border bg-white/90 dark:border-blue-300/20 dark:bg-[#0d192c]"
                 data-testid="select-translation-status"
               >
                 <SelectValue />
@@ -199,7 +199,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                     : "Search English, Arabic, or article code..."
               }
               wrapperClassName="min-w-[220px] flex-1 sm:w-80 sm:flex-none"
-              className="h-10 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-10 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
               dir="auto"
             />
             {isAdmin && recordChanges.canCreate("POST", "/api/factory/categories") && (
@@ -207,7 +207,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-10 rounded-xl border-slate-300 bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+                className="h-10 rounded-xl border-border bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
                 onClick={() => setCategoryDialogOpen(true)}
               >
                 <Plus className="h-3.5 w-3.5 mr-1.5" />

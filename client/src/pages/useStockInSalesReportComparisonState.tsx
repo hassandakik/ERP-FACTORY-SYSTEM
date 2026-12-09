@@ -197,9 +197,9 @@ export function useStockInSalesReportComparisonState() {
 
   const differenceClass = (value: number) =>
     value > 0
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-success-soft-foreground"
       : value < 0
-        ? "text-red-600 dark:text-red-400"
+        ? "text-destructive-soft-foreground"
         : "text-muted-foreground";
 
   const formatPeriod = (row: ComparisonRow) => {

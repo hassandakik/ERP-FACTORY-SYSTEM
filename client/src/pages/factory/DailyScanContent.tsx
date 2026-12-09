@@ -94,7 +94,7 @@ export const DailyScanContent = memo(function DailyScanContent({
     <div className="space-y-4">
       {/* ── All-done banner ── */}
       {allDone && (
-        <div className="daily-scan-success flex items-center gap-2 rounded-md border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40 px-4 py-3 text-sm text-green-800 dark:text-green-300">
+        <div className="daily-scan-success flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           All {totalBales} bales verified for {formatDisplay(selectedDate)}
         </div>
@@ -104,7 +104,7 @@ export const DailyScanContent = memo(function DailyScanContent({
       {unscanned.length > 0 && (
         <div className="space-y-2">
           <div className="daily-scan-alert flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
+            <AlertCircle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
             <span className="text-sm font-medium">
               Unverified — {unscanned.length} bale{unscanned.length !== 1 ? "s" : ""} remaining
             </span>
@@ -129,7 +129,7 @@ export const DailyScanContent = memo(function DailyScanContent({
             data-testid="button-toggle-scanned-section"
           >
             {showScanned ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
             Scanned — {scanned.length} bale{scanned.length !== 1 ? "s" : ""} · {formatNumber(scannedKg)} kg
           </button>
 

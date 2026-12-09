@@ -141,20 +141,20 @@ export function FactoryEmployeeDetailSection({
                         </TableCell>
                         <TableCell className="text-right font-mono text-sm tabular-nums">
                           {row.credit > 0 ? (
-                            <span className="text-green-600 dark:text-green-400">{fmt(row.credit)}</span>
+                            <span className="text-success-soft-foreground">{fmt(row.credit)}</span>
                           ) : (
                             "—"
                           )}
                         </TableCell>
                         <TableCell className="text-right font-mono text-sm tabular-nums">
                           {row.debit > 0 ? (
-                            <span className="text-red-600 dark:text-red-400">{fmt(row.debit)}</span>
+                            <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span>
                           ) : (
                             "—"
                           )}
                         </TableCell>
                         <TableCell
-                          className={`text-right font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-red-600 dark:text-red-400" : ""}`}
+                          className={`text-right font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`}
                         >
                           {fmt(row.balance)}
                         </TableCell>

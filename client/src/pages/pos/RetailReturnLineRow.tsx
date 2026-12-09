@@ -74,7 +74,7 @@ export function RetailReturnLineRow({
         Restock
       </label>
       {chosen.quantity > 0 && !chosen.restock && (
-        <span className="text-xs text-amber-700 dark:text-amber-300">Damaged / not sellable</span>
+        <span className="text-xs text-warning-soft-foreground">Damaged / not sellable</span>
       )}
     </div>
   );

@@ -97,7 +97,7 @@ export function CombinedStockViewContent({
             return (
               <td key={loc.name} className="px-4 py-2.5 text-right font-mono whitespace-nowrap text-muted-foreground">
                 {locTotal !== 0 ? (
-                  <span className={locTotal < 0 ? "text-red-600 dark:text-red-400" : undefined}>
+                  <span className={locTotal < 0 ? "text-destructive-soft-foreground" : undefined}>
                     {formatNumber(locTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                   </span>
                 ) : (

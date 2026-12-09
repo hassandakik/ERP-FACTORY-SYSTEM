@@ -88,7 +88,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             {isCreditSaleParam === "true" && (
               <Badge
                 variant="outline"
-                className="text-amber-600 border-amber-400 dark:text-amber-400 dark:border-amber-600"
+                className="text-warning-soft-foreground border-warning"
               >
                 Credit Sales{creditCustomerLabel ? ` · ${creditCustomerLabel}` : ""}
               </Badge>
@@ -117,7 +117,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             <Button
               variant="ghost"
               size="sm"
-              className={plFilter === "gain" ? "toggle-elevate toggle-elevated text-green-600" : "toggle-elevate"}
+              className={plFilter === "gain" ? "toggle-elevate toggle-elevated text-success-soft-foreground" : "toggle-elevate"}
               onClick={() => setPlFilter("gain")}
               data-testid="button-filter-gaining"
             >
@@ -127,7 +127,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             <Button
               variant="ghost"
               size="sm"
-              className={plFilter === "loss" ? "toggle-elevate toggle-elevated text-red-600" : "toggle-elevate"}
+              className={plFilter === "loss" ? "toggle-elevate toggle-elevated text-destructive-soft-foreground" : "toggle-elevate"}
               onClick={() => setPlFilter("loss")}
               data-testid="button-filter-losing"
             >

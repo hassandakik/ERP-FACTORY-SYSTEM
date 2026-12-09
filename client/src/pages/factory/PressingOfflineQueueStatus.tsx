@@ -43,7 +43,7 @@ export default function PressingOfflineQueueStatus({
       <CardContent className="space-y-3">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Pressing scan sync totals">
           <div className="rounded-md border p-2 text-center">
-            <p className="font-semibold text-amber-700 dark:text-amber-300">{snapshot.pending}</p>
+            <p className="font-semibold text-warning-soft-foreground">{snapshot.pending}</p>
             <p className="text-xs text-muted-foreground">Pending</p>
           </div>
           <div className="rounded-md border p-2 text-center">
@@ -51,11 +51,11 @@ export default function PressingOfflineQueueStatus({
             <p className="text-xs text-muted-foreground">Sending</p>
           </div>
           <div className="rounded-md border p-2 text-center">
-            <p className="font-semibold text-emerald-700 dark:text-emerald-300">{snapshot.confirmed}</p>
+            <p className="font-semibold text-success-soft-foreground">{snapshot.confirmed}</p>
             <p className="text-xs text-muted-foreground">Receipts saved</p>
           </div>
           <div className="rounded-md border p-2 text-center">
-            <p className="font-semibold text-red-700 dark:text-red-300">{snapshot.rejected}</p>
+            <p className="font-semibold text-destructive-soft-foreground">{snapshot.rejected}</p>
             <p className="text-xs text-muted-foreground">Rejected</p>
           </div>
         </div>
@@ -70,12 +70,12 @@ export default function PressingOfflineQueueStatus({
           </Button>
         </div>
         {snapshot.error && (
-          <p role="alert" className="rounded-md border border-amber-400/60 bg-amber-500/10 p-2 text-sm">
+          <p role="alert" className="rounded-md border border-warning-soft-border bg-warning-soft p-2 text-sm">
             <AlertTriangle className="mr-1 inline h-4 w-4" />{snapshot.error}
           </p>
         )}
         {outstanding > 0 && (
-          <p role="status" className="rounded-md bg-amber-500/10 p-2 text-sm">
+          <p role="status" className="rounded-md bg-warning-soft p-2 text-sm">
             {outstanding} scan{outstanding === 1 ? "" : "s"} saved on this device and awaiting server verification.
             Keep this device's browser data until synchronization finishes.
           </p>
@@ -89,9 +89,9 @@ export default function PressingOfflineQueueStatus({
                   <div className="flex flex-wrap justify-between gap-2">
                     <strong className="break-all">{row.barcode}</strong>
                     <span className={
-                      row.state === "confirmed" ? "text-emerald-700 dark:text-emerald-300" :
-                      row.state === "rejected" ? "text-red-700 dark:text-red-300" :
-                      "text-amber-700 dark:text-amber-300"
+                      row.state === "confirmed" ? "text-success-soft-foreground" :
+                      row.state === "rejected" ? "text-destructive-soft-foreground" :
+                      "text-warning-soft-foreground"
                     }>
                       {row.state === "confirmed" ? <CheckCircle2 className="mr-1 inline h-4 w-4" /> :
                         row.state === "rejected" ? <AlertTriangle className="mr-1 inline h-4 w-4" /> :

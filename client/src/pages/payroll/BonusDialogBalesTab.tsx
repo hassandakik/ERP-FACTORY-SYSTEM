@@ -260,7 +260,7 @@ export function BonusDialogBalesTab({
             <Separator />
             <div className="flex justify-between text-base font-semibold">
               <span>{validRows.length === 1 ? "Bonus Amount" : "Total Bonus"}</span>
-              <span className="text-green-600 dark:text-green-400 font-mono">{formatAmount(grandTotal)}</span>
+              <span className="text-success-soft-foreground font-mono">{formatAmount(grandTotal)}</span>
             </div>
           </div>
         );

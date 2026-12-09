@@ -141,8 +141,8 @@ export function AdvancesPanelSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.fullyPaid
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        ? "bg-success-soft text-success-soft-foreground"
+                        : "bg-warning-soft text-warning-soft-foreground"
                     }`}
                     data-testid={`badge-advance-status-${adv.id}`}
                   >
@@ -173,7 +173,7 @@ export function AdvancesPanelSection({
                           title="Reverse this advance"
                           data-testid={`button-reverse-advance-${adv.id}`}
                         >
-                          <RotateCcw className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                         </Button>
                       ) : (
                         <Button

@@ -87,11 +87,11 @@ export function MobileBarcodeScanner({
                 <div
                   className={`rounded-xl border-2 p-3 text-white shadow-2xl ${
                     visibleFeedback.type === "success"
-                      ? "border-success-soft-border bg-success"
+                      ? "border-success-soft-border bg-emerald-700"
                       : visibleFeedback.type === "duplicate"
                         ? "border-destructive-soft-border bg-destructive"
                         : visibleFeedback.type === "warn"
-                          ? "border-warning-soft-border bg-warning text-warning-foreground"
+                          ? "border-warning-soft-border bg-amber-500 text-amber-950"
                           : "border-destructive-soft-border bg-destructive"
                   }`}
                 >

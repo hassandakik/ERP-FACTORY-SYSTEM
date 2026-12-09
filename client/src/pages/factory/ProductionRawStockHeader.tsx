@@ -60,7 +60,7 @@ export function ProductionRawStockHeader({
           <Button
             variant="outline"
             onClick={() => setCategoriesDialogOpen(true)}
-            className="h-11 gap-2 rounded-xl border-amber-500/40 bg-amber-500/5 px-3 text-xs font-bold text-amber-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-500/70 hover:bg-amber-500/10 hover:shadow-md dark:text-amber-300 min-[360px]:col-span-2 sm:h-10 sm:w-auto"
+            className="h-11 gap-2 rounded-xl border-warning-soft-border bg-warning-soft px-3 text-xs font-bold text-warning-soft-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-warning-soft-border hover:bg-warning-soft hover:shadow-md min-[360px]:col-span-2 sm:h-10 sm:w-auto"
             data-testid="button-manage-categories"
           >
             <Tag className="h-4 w-4" /> Categories

@@ -35,7 +35,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
           </div>
 
           {m.isReplayError && (
-            <div className="border border-red-500/30 bg-red-500/10 rounded-md p-3 text-sm text-red-700 dark:text-red-400 space-y-2">
+            <div className="border border-destructive-soft-border bg-destructive-soft rounded-md p-3 text-sm text-destructive-soft-foreground space-y-2">
               <div className="font-medium">Failed to load historical replay preview.</div>
               <div className="text-xs">
                 {getRawStockErrorMessage(m.replayErrorMsg, "An unexpected error occurred. Check server logs.")}
@@ -59,23 +59,23 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                 {[
                   { label: "Containers scanned", value: replayPreview.summary.containersScanned },
                   { label: "Suppliers scanned", value: replayPreview.summary.suppliersScanned },
-                  { label: "Safe to repair", value: replayPreview.summary.safeSuppliers, cls: "text-emerald-600" },
+                  { label: "Safe to repair", value: replayPreview.summary.safeSuppliers, cls: "text-success-soft-foreground" },
                   {
                     label: "Manual review",
                     value: replayPreview.summary.manualReviewSuppliers,
-                    cls: "text-amber-600",
+                    cls: "text-warning-soft-foreground",
                   },
                   {
                     label: "Source mismatches",
                     value: replayPreview.summary.sourceMismatches,
-                    cls: replayPreview.summary.sourceMismatches > 0 ? "text-red-500" : undefined,
+                    cls: replayPreview.summary.sourceMismatches > 0 ? "text-destructive-soft-foreground" : undefined,
                   },
                   { label: "Batches to update", value: replayPreview.summary.batchesToUpdate },
                   { label: "Bales to update", value: replayPreview.summary.balesToUpdate },
                   {
                     label: "Unresolved FX",
                     value: replayPreview.summary.unresolvedFx,
-                    cls: replayPreview.summary.unresolvedFx > 0 ? "text-amber-600" : undefined,
+                    cls: replayPreview.summary.unresolvedFx > 0 ? "text-warning-soft-foreground" : undefined,
                   },
                 ].map(({ label, value, cls }) => (
                   <div key={label} className="border rounded-md px-3 py-2 bg-card">
@@ -86,7 +86,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               </div>
 
               {replayPreview.summary.scanCoverageError && (
-                <div className="border border-amber-500/30 bg-amber-500/10 rounded-md p-3 text-xs text-amber-700 dark:text-amber-400">
+                <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
                   <strong>Scan coverage mismatch:</strong> Some containers could not be included in the replay.
                   Containers scanned ({replayPreview.summary.containersScanned}) differs from universe (
                   {replayPreview.summary.totalReceivedContainers}). Check server logs for details.
@@ -94,7 +94,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               )}
 
               {replayPreview.summary.missingDates > 0 && (
-                <div className="border border-amber-500/30 bg-amber-500/10 rounded-md p-3 text-xs text-amber-700 dark:text-amber-400">
+                <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
                   <strong>{replayPreview.summary.missingDates} event(s)</strong> have no effective date and were placed
                   at the end of the timeline. These suppliers are marked as requiring manual review and will be skipped
                   by the automated repair.
@@ -102,7 +102,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               )}
 
               {replayPreview.summary.quantityTimelineMismatches > 0 && (
-                <div className="border border-amber-500/30 bg-amber-500/10 rounded-md p-3 text-xs text-amber-700 dark:text-amber-400">
+                <div className="border border-warning-soft-border bg-warning-soft rounded-md p-3 text-xs text-warning-soft-foreground">
                   <strong>{replayPreview.summary.quantityTimelineMismatches} supplier(s)</strong> have a quantity
                   reconciliation mismatch — the event timeline's total kg doesn't match the raw stock remaining kg. This
                   usually means a batch consumed slightly more or fewer kg than what's recorded in the raw stock row.{" "}
@@ -164,7 +164,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                         return (
                           <TableRow
                             key={s.supplierId}
-                            className={`text-xs ${isForceAppliable && isChecked ? "bg-amber-500/5" : ""}`}
+                            className={`text-xs ${isForceAppliable && isChecked ? "bg-warning-soft" : ""}`}
                           >
                             {/* Checkbox: enabled for safe rows; also enabled (amber) for force-appliable rows */}
                             <TableCell className="pl-3">
@@ -173,7 +173,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                                 disabled={!s.safeToRepair && !isForceAppliable}
                                 className={
                                   isForceAppliable
-                                    ? "border-amber-500 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                                    ? "border-warning data-[state=checked]:bg-amber-500 data-[state=checked]:border-warning"
                                     : ""
                                 }
                                 onCheckedChange={(v) => {
@@ -191,7 +191,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             <TableCell className="text-right font-mono">${s.currentStoredRate.toFixed(6)}</TableCell>
                             <TableCell className="text-right font-mono">${s.endingExpectedRate.toFixed(6)}</TableCell>
                             <TableCell
-                              className={`text-right font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-red-500" : "text-emerald-500") : "text-muted-foreground"}`}
+                              className={`text-right font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
                             >
                               {delta > 0 ? "+" : ""}
                               {delta.toFixed(6)}
@@ -203,7 +203,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                               {s.safeToRepair ? (
                                 <Badge
                                   variant="outline"
-                                  className="text-emerald-600 border-emerald-500/30 bg-emerald-500/10 text-[11px]"
+                                  className="text-success-soft-foreground border-success-soft-border bg-success-soft text-[11px]"
                                 >
                                   Safe
                                 </Badge>
@@ -211,7 +211,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                                 <div className="flex flex-col gap-0.5">
                                   <Badge
                                     variant="outline"
-                                    className="text-amber-600 border-amber-500/30 bg-amber-500/10 text-[11px]"
+                                    className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft text-[11px]"
                                   >
                                     {s.reasons[0]}
                                   </Badge>
@@ -220,7 +220,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                               ) : (
                                 <Badge
                                   variant="outline"
-                                  className="text-red-600 border-red-500/30 bg-red-500/10 text-[11px]"
+                                  className="text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft text-[11px]"
                                 >
                                   {s.reasons[0] || "Manual review"}
                                 </Badge>

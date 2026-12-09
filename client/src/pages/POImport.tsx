@@ -135,12 +135,12 @@ function ErpPOImport() {
             )}
 
             {validationResult && !hasValidationErrors && (
-              <div className="mb-4 p-4 bg-green-500/10 border border-green-500 rounded-md">
+              <div className="mb-4 p-4 bg-success-soft border border-success rounded-md">
                 <div className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-success-soft-foreground mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-green-600">Validation Passed</h3>
-                    <p className="mt-1 text-sm text-green-600">All items validated successfully. Ready to import.</p>
+                    <h3 className="font-semibold text-success-soft-foreground">Validation Passed</h3>
+                    <p className="mt-1 text-sm text-success-soft-foreground">All items validated successfully. Ready to import.</p>
                   </div>
                 </div>
               </div>
@@ -229,7 +229,7 @@ function ErpPOImport() {
                   {Number(container.charges.discount) > 0 && (
                     <div>
                       <p className="text-sm text-muted-foreground">Discount</p>
-                      <p className="text-lg font-semibold text-red-500">
+                      <p className="text-lg font-semibold text-destructive-soft-foreground">
                         -{priceSymbol}
                         {formatCurrency(Number(container.charges.discount))}
                       </p>

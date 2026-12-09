@@ -227,7 +227,7 @@ export function SilentTransferDialog({ model }: Props) {
 
         {silentStep === "done" && (
           <div className="flex flex-col items-center gap-4 py-6">
-            <CheckCircle2 className="h-12 w-12 text-green-500" />
+            <CheckCircle2 className="h-12 w-12 text-success-soft-foreground" />
             <div className="text-center">
               <p className="font-semibold text-lg">Transfer Complete</p>
               <p className="text-sm text-muted-foreground">

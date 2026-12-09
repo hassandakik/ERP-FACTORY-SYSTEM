@@ -82,13 +82,13 @@ export default function FactoryStockBaleList() {
         <PageActions>
           <Badge variant="secondary">{available.length} available</Badge>
           {locked.length > 0 && (
-            <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/40">
+            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
               <AlertTriangle className="h-3 w-3 mr-1" />
               {locked.length} locked in loading
             </Badge>
           )}
           {reserved.length > 0 && (
-            <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/40">
+            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
               {reserved.length} reserved for order
             </Badge>
           )}
@@ -175,21 +175,21 @@ export default function FactoryStockBaleList() {
                     {bale.lockedInLoading ? (
                       <Badge
                         variant="outline"
-                        className="text-[11px] px-1.5 h-5 text-amber-600 dark:text-amber-400 border-amber-500/40"
+                        className="text-[11px] px-1.5 h-5 text-warning-soft-foreground border-warning-soft-border"
                       >
                         Loading
                       </Badge>
                     ) : bale.blockedByOrder ? (
                       <Badge
                         variant="outline"
-                        className="text-[11px] px-1.5 h-5 text-amber-600 dark:text-amber-400 border-amber-500/40"
+                        className="text-[11px] px-1.5 h-5 text-warning-soft-foreground border-warning-soft-border"
                       >
                         Reserved
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="text-[11px] px-1.5 h-5 text-green-700 dark:text-green-400 border-green-600/40"
+                        className="text-[11px] px-1.5 h-5 text-success-soft-foreground border-success-soft-border"
                       >
                         Available
                       </Badge>

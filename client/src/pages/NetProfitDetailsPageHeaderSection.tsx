@@ -77,7 +77,7 @@ export function NetProfitDetailsPageHeaderSection({
         disabled={sendWhatsApp.isPending}
         onClick={() => sendWhatsApp.mutate()}
       >
-        <MessageSquare className="h-4 w-4 text-green-600" aria-hidden="true" />
+        <MessageSquare className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
         {sendWhatsApp.isPending ? "Sending…" : "Send to WhatsApp"}
       </Button>
       <Button variant="outline" data-testid="button-refresh" onClick={() => void refetch()}>

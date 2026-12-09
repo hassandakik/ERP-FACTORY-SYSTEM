@@ -107,7 +107,7 @@ export function FactoryProductionTargetsSection({
                       <TableRow
                         key={row.linkGroupId != null ? `link-${row.linkGroupId}` : `worker-${row.personId}`}
                         className={`pt-worker-row border-b ${
-                          isAbsent ? "bg-red-500/5 hover:bg-red-500/10" : ""
+                          isAbsent ? "bg-destructive-soft hover:bg-destructive-soft" : ""
                         } ${!row.active ? "opacity-60" : ""}`}
                       >
                         <TableCell className="border-r border-border/70 py-3">

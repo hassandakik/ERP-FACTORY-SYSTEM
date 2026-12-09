@@ -164,7 +164,7 @@ export function PeopleRowActions({
           aria-label="Reactivate"
           data-testid={testIdSuffix.reactivate}
         >
-          <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+          <UserCheck className="h-3.5 w-3.5 text-success-soft-foreground" />
         </Button>
       )}
     </StopRowActivation>

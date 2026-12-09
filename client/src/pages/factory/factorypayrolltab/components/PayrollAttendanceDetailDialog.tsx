@@ -42,7 +42,7 @@ export function PayrollAttendanceDetailDialog({
               <>
                 {attendanceDetail.presentDates.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-1">
+                    <p className="text-xs font-semibold text-success-soft-foreground mb-1">
                       Present ({attendanceDetail.presentDates.length})
                     </p>
                     <div className="space-y-0.5">
@@ -51,7 +51,7 @@ export function PayrollAttendanceDetailDialog({
                           <span className="font-mono text-muted-foreground">{e.date}</span>
                           <Badge
                             variant="outline"
-                            className="text-xs border-green-400 text-green-700 dark:text-green-400"
+                            className="text-xs border-success text-success-soft-foreground"
                           >
                             {e.status}
                           </Badge>
@@ -62,7 +62,7 @@ export function PayrollAttendanceDetailDialog({
                 )}
                 {attendanceDetail.halfDayDates.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+                    <p className="text-xs font-semibold text-warning-soft-foreground mb-1">
                       Half Day ({attendanceDetail.halfDayDates.length})
                     </p>
                     <div className="space-y-0.5">
@@ -71,7 +71,7 @@ export function PayrollAttendanceDetailDialog({
                           <span className="font-mono text-muted-foreground">{e.date}</span>
                           <Badge
                             variant="outline"
-                            className="text-xs border-amber-400 text-amber-700 dark:text-amber-400"
+                            className="text-xs border-warning text-warning-soft-foreground"
                           >
                             {e.status}
                           </Badge>
@@ -82,14 +82,14 @@ export function PayrollAttendanceDetailDialog({
                 )}
                 {attendanceDetail.absentDates.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1">
+                    <p className="text-xs font-semibold text-destructive-soft-foreground mb-1">
                       Absent ({attendanceDetail.absentDates.length})
                     </p>
                     <div className="space-y-0.5">
                       {attendanceDetail.absentDates.map((e) => (
                         <div key={e.date} className="flex items-center justify-between text-sm py-0.5">
                           <span className="font-mono text-muted-foreground">{e.date}</span>
-                          <Badge variant="outline" className="text-xs border-red-400 text-red-700 dark:text-red-400">
+                          <Badge variant="outline" className="text-xs border-destructive text-destructive-soft-foreground">
                             {e.status}
                           </Badge>
                         </div>

@@ -156,7 +156,7 @@ export function WhatsAppExportSectionContent({
                 {r.isGroup ? (
                   <Users className="h-4 w-4 shrink-0 text-blue-500" />
                 ) : (
-                  <MessageSquare className="h-4 w-4 shrink-0 text-green-500" />
+                  <MessageSquare className="h-4 w-4 shrink-0 text-success-soft-foreground" />
                 )}
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">{r.name}</p>
@@ -170,7 +170,7 @@ export function WhatsAppExportSectionContent({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {r.active ? (
-                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                 ) : (
                   <XCircle className="h-4 w-4 text-muted-foreground" />
                 )}

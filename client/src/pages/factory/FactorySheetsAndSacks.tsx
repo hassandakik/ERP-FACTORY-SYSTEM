@@ -151,15 +151,15 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
                   >
                     <metric.icon className="h-4 w-4" />
                   </span>
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                  <span className="text-xs font-semibold text-foreground sm:text-sm">
                     {metric.label}
                   </span>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">
+                  <div className="text-2xl font-extrabold tracking-tight text-foreground dark:text-white sm:text-[28px]">
                     {metric.value}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{metric.detail}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{metric.detail}</div>
                 </div>
               </CardContent>
             </Card>

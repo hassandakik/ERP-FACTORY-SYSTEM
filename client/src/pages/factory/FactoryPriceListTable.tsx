@@ -119,7 +119,7 @@ export function FactoryPriceListTable({
                       {updatePriceMutation.isPending ? (
                         <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Check className="h-3.5 w-3.5 text-green-600" />
+                        <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                       )}
                     </Button>
                     <Button
@@ -174,7 +174,7 @@ export function FactoryPriceListTable({
                       {updatePriceMutation.isPending ? (
                         <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Check className="h-3.5 w-3.5 text-green-600" />
+                        <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                       )}
                     </Button>
                     <Button

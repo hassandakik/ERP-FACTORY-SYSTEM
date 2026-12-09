@@ -143,7 +143,7 @@ export default function FinalizedSaleReturnImport() {
                 {preview.rows.map((row, index) => (
                   <tr key={row.reference + "-" + index}>
                     <td className="p-2 font-medium">{row.reference}</td>
-                    <td className={"p-2 " + (row.status === "matched" ? "text-emerald-600" : "text-destructive")}>
+                    <td className={"p-2 " + (row.status === "matched" ? "text-success-soft-foreground" : "text-destructive")}>
                       {row.status}
                     </td>
                     <td className="p-2 font-mono">{row.status === "matched" ? 1 : 0}</td>
@@ -183,7 +183,7 @@ export default function FinalizedSaleReturnImport() {
                     {group.rows.length} {copy.bales}
                   </span>
                   {outcomes[group.orderId] && (
-                    <span className={outcomes[group.orderId].success ? "text-emerald-600" : "text-destructive"}>
+                    <span className={outcomes[group.orderId].success ? "text-success-soft-foreground" : "text-destructive"}>
                       {outcomes[group.orderId].quantity} {copy.importPosted} · {outcomes[group.orderId].message}
                     </span>
                   )}

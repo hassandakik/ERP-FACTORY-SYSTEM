@@ -80,7 +80,7 @@ export function TabTruckLocation() {
           </span>
         </button>
         <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 shadow-sm">
-          <span className="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-300">
+          <span className="rounded-lg bg-success-soft p-2 text-success-soft-foreground">
             <Warehouse className="h-5 w-5" />
           </span>
           <span className="min-w-0">

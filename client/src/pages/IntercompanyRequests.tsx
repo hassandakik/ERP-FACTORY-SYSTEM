@@ -75,7 +75,7 @@ export default function IntercompanyRequests() {
           <CardContent className="py-12 text-center text-muted-foreground">
             {statusFilter === "pending" ? (
               <div className="flex flex-col items-center gap-2">
-                <CheckCircle className="h-8 w-8 text-emerald-500" />
+                <CheckCircle className="h-8 w-8 text-success-soft-foreground" />
                 <p className="font-medium">All caught up — no pending requests</p>
               </div>
             ) : (

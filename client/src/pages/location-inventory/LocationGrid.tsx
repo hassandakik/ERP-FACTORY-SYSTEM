@@ -193,9 +193,9 @@ export function LocationGrid({
                       className={cn(
                         "rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-violet-500 hover:bg-violet-200/70 dark:hover:bg-violet-500/20",
                         loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
-                          ? "text-emerald-600 dark:text-emerald-400"
+                          ? "text-success-soft-foreground"
                           : loc.whatsappGroupChatId
-                            ? "text-amber-600 dark:text-amber-400"
+                            ? "text-warning-soft-foreground"
                             : "text-muted-foreground"
                       )}
                       onClick={(e) => {

@@ -42,10 +42,10 @@ const INVOICE_STATUS_LABELS: Record<string, string> = {
 function InvoiceStatus({ status }: { status: string }) {
   const colors: Record<string, string> = {
     VERIFIED: "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300",
-    FINALIZED: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
+    FINALIZED: "bg-success-soft text-success-soft-foreground",
   };
   const labels = INVOICE_STATUS_LABELS;
-  const cls = colors[status] ?? "bg-gray-100 text-gray-600 dark:bg-gray-800/50 dark:text-gray-400";
+  const cls = colors[status] ?? "bg-muted text-muted-foreground";
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium ${cls}`}>
       {labels[status] ?? status}

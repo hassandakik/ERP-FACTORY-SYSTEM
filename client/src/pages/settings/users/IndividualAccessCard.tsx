@@ -97,7 +97,7 @@ function IndividualAccessActions({ state }: { state: IndividualAccessState }) {
           {tr("clearAll")}
         </Button>
         {state.changeCount > 0 && (
-          <span className="text-xs text-amber-700 dark:text-amber-300" role="status">
+          <span className="text-xs text-warning-soft-foreground" role="status">
             {state.changeCount} {tr("unsaved")}
           </span>
         )}
@@ -143,7 +143,7 @@ function IndividualAccessBody({ state }: { state: IndividualAccessState }) {
         {tr("role")}: <strong>{data.role}</strong>
       </p>
       {data.self && (
-        <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="individual-access-self">
+        <p className="text-sm text-warning-soft-foreground" data-testid="individual-access-self">
           {tr("selfNote")}
         </p>
       )}

@@ -12,10 +12,10 @@ export function LocationVouchersContent({
     <div className="flex flex-wrap gap-3 items-stretch">
       <div className="flex-1 min-w-[130px] rounded-xl border bg-card p-3 flex flex-col gap-0.5">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wide">
-          <ArrowDownToLine className="h-3.5 w-3.5 text-emerald-500" />
+          <ArrowDownToLine className="h-3.5 w-3.5 text-success-soft-foreground" />
           Total In
         </div>
-        <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
+        <div className="text-lg font-bold font-mono text-success-soft-foreground">
           {calculatedTotals.inwardQty > 0
             ? formatNumber(calculatedTotals.inwardQty, { maximumFractionDigits: 0 })
             : "—"}
@@ -26,10 +26,10 @@ export function LocationVouchersContent({
       </div>
       <div className="flex-1 min-w-[130px] rounded-xl border bg-card p-3 flex flex-col gap-0.5">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wide">
-          <ArrowUpFromLine className="h-3.5 w-3.5 text-rose-500" />
+          <ArrowUpFromLine className="h-3.5 w-3.5 text-destructive-soft-foreground" />
           Total Out
         </div>
-        <div className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400">
+        <div className="text-lg font-bold font-mono text-destructive-soft-foreground">
           {calculatedTotals.outwardQty > 0
             ? formatNumber(calculatedTotals.outwardQty, { maximumFractionDigits: 0 })
             : "—"}
@@ -44,7 +44,7 @@ export function LocationVouchersContent({
           Closing
         </div>
         <div
-          className={`text-lg font-bold font-mono ${calculatedTotals.closingQty < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}
+          className={`text-lg font-bold font-mono ${calculatedTotals.closingQty < 0 ? "text-destructive-soft-foreground" : "text-foreground"}`}
         >
           {formatNumber(calculatedTotals.closingQty, { maximumFractionDigits: 0 })}
         </div>

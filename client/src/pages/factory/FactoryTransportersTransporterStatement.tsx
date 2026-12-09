@@ -109,7 +109,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
             <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAID</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${data.totalPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}>
+            <div className={`text-2xl font-bold ${data.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}>
               {fmtUsd(data.totalPaid)}
             </div>
           </CardContent>
@@ -120,7 +120,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
           </CardHeader>
           <CardContent>
             <div
-              className={`text-2xl font-bold ${data.outstanding > 0 ? "text-red-600 dark:text-red-400" : data.outstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+              className={`text-2xl font-bold ${data.outstanding > 0 ? "text-destructive-soft-foreground" : data.outstanding < 0 ? "text-success-soft-foreground" : ""}`}
             >
               {fmtUsd(data.outstanding)}
             </div>
@@ -167,13 +167,13 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         {tx.txType === "payment" ? (
-                          <span className="text-green-600 dark:text-green-400">{fmtUsd(Number(tx.amount))}</span>
+                          <span className="text-success-soft-foreground">{fmtUsd(Number(tx.amount))}</span>
                         ) : (
                           "—"
                         )}
                       </td>
                       <td
-                        className={`px-3 py-2 text-right tabular-nums font-medium ${tx.runningBalance > 0 ? "text-red-600 dark:text-red-400" : tx.runningBalance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                        className={`px-3 py-2 text-right tabular-nums font-medium ${tx.runningBalance > 0 ? "text-destructive-soft-foreground" : tx.runningBalance < 0 ? "text-success-soft-foreground" : ""}`}
                       >
                         {fmtUsd(tx.runningBalance)}
                       </td>
@@ -205,11 +205,11 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                       TOTALS
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtUsd(data.totalCharged)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-green-600 dark:text-green-400">
+                    <td className="px-3 py-2 text-right tabular-nums text-success-soft-foreground">
                       {fmtUsd(data.totalPaid)}
                     </td>
                     <td
-                      className={`px-3 py-2 text-right tabular-nums ${data.outstanding > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+                      className={`px-3 py-2 text-right tabular-nums ${data.outstanding > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                     >
                       {fmtUsd(data.outstanding)}
                     </td>

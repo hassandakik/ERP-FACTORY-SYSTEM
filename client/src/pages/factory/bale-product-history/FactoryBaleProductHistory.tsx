@@ -132,13 +132,13 @@ export function FactoryBaleProductHistory() {
           <Card>
             <CardContent className="pt-4 pb-4">
               <div className="text-sm text-muted-foreground">In Stock</div>
-              <div className="text-2xl font-bold text-emerald-600">{grandTotal.balesIn}</div>
+              <div className="text-2xl font-bold text-success-soft-foreground">{grandTotal.balesIn}</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4 pb-4">
               <div className="text-sm text-muted-foreground">Out</div>
-              <div className="text-2xl font-bold text-amber-600">{grandTotal.balesOut}</div>
+              <div className="text-2xl font-bold text-warning-soft-foreground">{grandTotal.balesOut}</div>
             </CardContent>
           </Card>
         </div>

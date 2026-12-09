@@ -184,8 +184,8 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
             {t("monthlyProduction.countsHint")}
           </span>
           <span>
-            {t("monthlyProduction.highest")} <b className="text-emerald-600">{t("monthlyProduction.green")}</b> ·{" "}
-            {t("monthlyProduction.lowest")} <b className="text-red-600">{t("monthlyProduction.red")}</b> ·{" "}
+            {t("monthlyProduction.highest")} <b className="text-success-soft-foreground">{t("monthlyProduction.green")}</b> ·{" "}
+            {t("monthlyProduction.lowest")} <b className="text-destructive-soft-foreground">{t("monthlyProduction.red")}</b> ·{" "}
             {t("monthlyProduction.dragHint")}
           </span>
         </div>

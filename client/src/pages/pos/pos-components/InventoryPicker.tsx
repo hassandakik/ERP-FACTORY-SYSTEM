@@ -165,7 +165,7 @@ export function InventoryPicker({
                 mobile ? "px-4 py-3 active:bg-primary/10" : "px-3 py-3"
               } ${
                 index === selectedIndex
-                  ? "border-l-blue-600 bg-blue-100 text-slate-950 ring-1 ring-inset ring-blue-500/60 dark:border-l-blue-400 dark:bg-blue-900/60 dark:text-white dark:ring-blue-400/60"
+                  ? "border-l-blue-600 bg-blue-100 text-foreground ring-1 ring-inset ring-blue-500/60 dark:border-l-blue-400 dark:bg-blue-900/60 dark:text-white dark:ring-blue-400/60"
                   : "border-l-transparent hover:bg-muted/40"
               } ${isOut && index !== selectedIndex ? "opacity-50" : ""}`}
               onMouseMove={(event) => {
@@ -197,10 +197,10 @@ export function InventoryPicker({
               <span
                 className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
                   isOut
-                    ? "bg-red-500/15 text-red-500"
+                    ? "bg-destructive-soft text-destructive-soft-foreground"
                     : isLow
-                      ? "bg-amber-500/15 text-amber-500"
-                      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      ? "bg-warning-soft text-warning-soft-foreground"
+                      : "bg-success-soft text-success-soft-foreground"
                 }`}
               >
                 {isOut ? "Out" : isLow ? `${Math.round(item.stock)} Low` : Math.round(item.stock).toLocaleString()}

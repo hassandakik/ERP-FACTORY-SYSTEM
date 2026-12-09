@@ -71,7 +71,7 @@ export function RetailErpPosSaleGrid({
                 </div>
                 <div className="truncate font-mono text-[10px] text-muted-foreground">{line.barcode}</div>
                 {adjusted && (
-                  <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <div className="text-[11px] font-medium text-success-soft-foreground">
                     Discount / override applied
                   </div>
                 )}
@@ -307,7 +307,7 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
                 <span className="font-semibold" data-no-translate>
                   {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
                 </span>
-                <span className={remaining > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}>
+                <span className={remaining > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}>
                   {remaining > 0 ? `Available ${remaining}` : "All in cart"}
                 </span>
               </div>

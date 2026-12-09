@@ -278,7 +278,7 @@ export function POImportDraftCard({
             )}
             <Button
               size="sm"
-              className="w-full h-7 text-xs bg-warning hover:bg-warning/90 text-white"
+              className="w-full h-7 text-xs bg-orange-600 hover:bg-orange-600 text-white"
               onClick={handleImport}
               disabled={!canImport || isSubmitting}
               data-testid="button-confirm-po-import"

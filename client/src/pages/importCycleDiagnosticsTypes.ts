@@ -155,20 +155,20 @@ export const componentConfig: ComponentInfo[] = [
 export const CATEGORY_META = {
   asset: {
     label: "Assets",
-    colorClass: "text-green-600 dark:text-green-400",
-    bgClass: "bg-green-50 dark:bg-green-950/40",
-    borderClass: "border-green-200 dark:border-green-800",
+    colorClass: "text-success-soft-foreground",
+    bgClass: "bg-success-soft",
+    borderClass: "border-success-soft-border",
   },
   expense: {
     label: "Expenses",
-    colorClass: "text-amber-600 dark:text-amber-400",
-    bgClass: "bg-amber-50 dark:bg-amber-950/40",
-    borderClass: "border-amber-200 dark:border-amber-800",
+    colorClass: "text-warning-soft-foreground",
+    bgClass: "bg-warning-soft",
+    borderClass: "border-warning-soft-border",
   },
   liability: {
     label: "Liabilities",
-    colorClass: "text-red-600 dark:text-red-400",
-    bgClass: "bg-red-50 dark:bg-red-950/40",
-    borderClass: "border-red-200 dark:border-red-800",
+    colorClass: "text-destructive-soft-foreground",
+    bgClass: "bg-destructive-soft",
+    borderClass: "border-destructive-soft-border",
   },
 };

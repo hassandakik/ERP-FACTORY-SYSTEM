@@ -44,7 +44,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
 
   return (
     <Card
-      className="border-slate-200 bg-white dark:border-slate-700 dark:bg-card"
+      className="border-border bg-white dark:bg-card"
       data-testid="dispatch-trip-financial-preview"
     >
       <CardContent className="space-y-3 p-4">
@@ -69,7 +69,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
           </p>
         )}
         {enabled && preview.isError && (
-          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
             <p className="flex items-start gap-2">
               <FileWarning className="h-4 w-4 shrink-0" />
               {errorMessage(preview.error)}
@@ -82,7 +82,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
         {enabled && data && (
           <>
             {data.sourceError && (
-              <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
                 {data.sourceError.message}. Financial changes are blocked until the signed trip is reconciled.
               </p>
             )}

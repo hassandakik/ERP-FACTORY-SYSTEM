@@ -97,7 +97,7 @@ export function FactoryLoadingDispatchCompareCardSection({
   "filter" | "rows" | "search" | "setFilter" | "setSearch" | "setVisibleCount" | "visibleCount"
 >) {
   return (
-    <Card className="min-w-0 border-slate-200 bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+    <Card className="min-w-0 border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -169,14 +169,14 @@ export function FactoryLoadingDispatchCompareCardSection({
               id: "missing",
               header: "Missing",
               align: "end",
-              className: (article) => cn("font-mono", (article.missingQty ?? 0) > 0 && "font-bold text-amber-600"),
+              className: (article) => cn("font-mono", (article.missingQty ?? 0) > 0 && "font-bold text-warning-soft-foreground"),
               cell: (article) => printNumber(article.missingQty),
             },
             {
               id: "extra",
               header: "Extra",
               align: "end",
-              className: (article) => cn("font-mono", article.extraQty > 0 && "font-bold text-red-600"),
+              className: (article) => cn("font-mono", article.extraQty > 0 && "font-bold text-destructive-soft-foreground"),
               cell: (article) => (article.expectedQty === null ? "—" : printNumber(article.extraQty)),
             },
             {

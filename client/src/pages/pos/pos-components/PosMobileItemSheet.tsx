@@ -116,7 +116,7 @@ function PosItemForm({
               In stock
             </dt>
             <dd
-              className={`mt-0.5 font-semibold tabular-nums ${item.stock <= 0 ? "text-red-600" : ""}`}
+              className={`mt-0.5 font-semibold tabular-nums ${item.stock <= 0 ? "text-destructive-soft-foreground" : ""}`}
               data-testid="text-pos-sheet-stock"
             >
               {Math.round(item.stock).toLocaleString()}

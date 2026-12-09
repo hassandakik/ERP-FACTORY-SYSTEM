@@ -88,7 +88,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
             </div>
             <Badge
               variant="outline"
-              className={writable ? "border-emerald-400 text-emerald-700 dark:text-emerald-300" : ""}
+              className={writable ? "border-success text-success-soft-foreground" : ""}
             >
               {status === "OPEN" ? "Trip open" : "Trip read-only"}
             </Badge>
@@ -146,10 +146,10 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               className={
                 "flex items-start gap-2 rounded-xl border p-3 text-sm " +
                 (feedback.type === "success"
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200"
+                  ? "border-success-soft-border bg-success-soft text-success-soft-foreground"
                   : feedback.type === "warn"
-                    ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200"
-                    : "border-red-300 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200")
+                    ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+                    : "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground")
               }
             >
               {feedback.type === "success" ? (

@@ -65,7 +65,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Eraser className="h-5 w-5 text-rose-500" />
+            <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
             Clean Empty Accounts
           </DialogTitle>
           <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>

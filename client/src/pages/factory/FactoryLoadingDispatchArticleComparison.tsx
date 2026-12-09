@@ -37,7 +37,7 @@ export function FactoryLoadingDispatchArticleComparison({
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
         <table className="w-full min-w-[750px] text-left text-xs">
-          <thead className="bg-slate-100 dark:bg-slate-800">
+          <thead className="bg-muted">
             <tr>
               <th className="px-2 py-2">
                 <FactoryDispatchReportColumnLabel

@@ -102,7 +102,7 @@ export function PosWhatsAppGroupDialog({
               >
                 <X className="h-3.5 w-3.5 text-muted-foreground" />
                 No group (disabled)
-                {!selectedChatId && <Check className="h-4 w-4 ml-auto text-green-600 dark:text-green-400" />}
+                {!selectedChatId && <Check className="h-4 w-4 ml-auto text-success-soft-foreground" />}
               </button>
               {chatsError && (
                 <p className="text-center text-destructive text-sm py-3 px-3">
@@ -127,7 +127,7 @@ export function PosWhatsAppGroupDialog({
                   <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span className="truncate">{chat.name}</span>
                   {selectedChatId === chat.id && (
-                    <Check className="h-4 w-4 ml-auto shrink-0 text-green-600 dark:text-green-400" />
+                    <Check className="h-4 w-4 ml-auto shrink-0 text-success-soft-foreground" />
                   )}
                 </button>
               ))}

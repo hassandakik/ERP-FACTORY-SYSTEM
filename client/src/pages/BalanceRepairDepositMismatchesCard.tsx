@@ -23,7 +23,7 @@ export function BalanceRepairDepositMismatchesCard({
         </CardTitle>
         <CardDescription className="space-y-1">
           <span className="block">Three types of issues are detected:</span>
-          <span className="block text-amber-600 dark:text-amber-400 font-medium">
+          <span className="block text-warning-soft-foreground font-medium">
             No ledger entry — guarantee shows green in the UI but no accounting voucher exists (posted without a cash
             account). Fix resets the flag so you can re-post it properly with a cash account.
           </span>
@@ -74,12 +74,12 @@ export function BalanceRepairDepositMismatchesCard({
                 </TableCell>
                 <TableCell className="text-right text-sm text-muted-foreground">
                   {d.issue === "STALE_FLAG" && (
-                    <span className="text-amber-600 dark:text-amber-400 font-medium">
+                    <span className="text-warning-soft-foreground font-medium">
                       Reset to Unposted — re-post required
                     </span>
                   )}
                   {d.issue === "MISSING_FLAG" && (
-                    <span className="text-green-600 dark:text-green-400">Set flag to Posted</span>
+                    <span className="text-success-soft-foreground">Set flag to Posted</span>
                   )}
                   {d.issue === "AMOUNT_MISMATCH" && (
                     <span>

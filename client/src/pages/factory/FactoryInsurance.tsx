@@ -101,13 +101,13 @@ export default function FactoryInsurance() {
       />
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/80 p-3 shadow-sm dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_56%_12%)]/85">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-white/80 p-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_56%_12%)]/85">
         <SearchField
           placeholder="Search by name, nationality, position..."
           value={search}
           onValueChange={setSearch}
           wrapperClassName="min-w-[220px] flex-1"
-          className="h-11 rounded-xl border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-900/80"
+          className="h-11 rounded-xl border-border bg-muted"
           data-testid="input-search"
         />
         <div className="flex items-center gap-2 rounded-xl px-2 py-1">

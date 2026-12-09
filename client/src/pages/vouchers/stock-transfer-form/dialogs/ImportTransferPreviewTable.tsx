@@ -60,7 +60,7 @@ export function ImportTransferPreviewTable({
                           <span className="text-sm">{validation.error}</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-green-600">
+                        <div className="flex items-center gap-1 text-success-soft-foreground">
                           <CheckCircle className="h-4 w-4" />
                           <span className="text-sm">OK</span>
                         </div>
@@ -96,7 +96,7 @@ export function ImportTransferPreviewTable({
                   hasError ? (
                     <XCircle className="h-4 w-4 text-destructive shrink-0" />
                   ) : (
-                    <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-success-soft-foreground shrink-0" />
                   )
                 ) : null}
               </div>

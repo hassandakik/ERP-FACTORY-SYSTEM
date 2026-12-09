@@ -70,7 +70,7 @@ function LedgerView(props: {
           <div className="bg-muted/40 rounded-sm p-2">
             <div className="text-xs text-muted-foreground">Balance</div>
             <div
-              className={`font-bold ${balance > 0 ? "text-red-600 dark:text-red-400" : balance < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+              className={`font-bold ${balance > 0 ? "text-destructive-soft-foreground" : balance < 0 ? "text-success-soft-foreground" : ""}`}
             >
               {balance < 0
                 ? `${fmtMoneyCurrency(Math.abs(balance), contract.currency)} CR`
@@ -148,11 +148,11 @@ function LedgerView(props: {
       )}
       {scheduledPayments.length > 0 && (
         <details
-          className="rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 p-2"
+          className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2"
           open
         >
           <summary
-            className="text-sm font-semibold cursor-pointer text-amber-800 dark:text-amber-300"
+            className="text-sm font-semibold cursor-pointer text-warning-soft-foreground"
             data-testid="summary-scheduled-payments"
           >
             Scheduled Payments ({scheduledPayments.length})
@@ -174,7 +174,7 @@ function LedgerView(props: {
               {scheduledPayments.map((p) => (
                 <tr
                   key={p.id}
-                  className="border-t border-amber-100 dark:border-amber-900"
+                  className="border-t border-warning-soft-border"
                   data-testid={`row-scheduled-payment-${p.id}`}
                 >
                   <td className="px-2 py-1">{format(new Date(p.paymentDate), "dd MMM yyyy")}</td>

@@ -186,7 +186,7 @@ export function ContainerTable({
                         {colVis.maxOffload && (
                           <TableCell className="h-10 font-medium">
                             {maxOffDate ? (
-                              <span className={cn(c.isOverdue && "text-red-600")}>{fmtDate(maxOffDate)}</span>
+                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>{fmtDate(maxOffDate)}</span>
                             ) : (
                               "—"
                             )}
@@ -195,7 +195,7 @@ export function ContainerTable({
                         {colVis.delayed && (
                           <TableCell className="text-center h-10">
                             {c.daysDelayed && c.daysDelayed > 0 ? (
-                              <span className="px-1.5 py-0.5 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 rounded-md font-bold">
+                              <span className="px-1.5 py-0.5 bg-destructive-soft text-destructive-soft-foreground rounded-md font-bold">
                                 {c.daysDelayed}d
                               </span>
                             ) : (

@@ -47,7 +47,7 @@ export function FactoryInvoicesFilterTabs({
                 (f.key === "LOADING"
                   ? "border-blue-500 bg-blue-600 text-white hover:bg-blue-500"
                   : f.key === "VERIFIED"
-                    ? "border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-500"
+                    ? "border-success bg-emerald-600 text-white hover:bg-emerald-500"
                     : "border-violet-500 bg-violet-600 text-white hover:bg-violet-500")
             )}
           >

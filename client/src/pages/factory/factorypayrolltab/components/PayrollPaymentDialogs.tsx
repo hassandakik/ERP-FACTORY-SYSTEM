@@ -148,7 +148,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
         <DialogContent data-testid="dialog-print-summary">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
+              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
               Payment Recorded
             </DialogTitle>
             <DialogDescription>

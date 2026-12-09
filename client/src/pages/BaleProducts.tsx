@@ -74,7 +74,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="border-slate-300 bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-[#172a4e]/80"
+              className="border-border bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-[#172a4e]/80"
               data-testid="button-actions-menu"
             >
               Actions
@@ -192,14 +192,14 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
             value: (products ?? []).filter((product) => product.active !== false).length,
             icon: Layers3,
             style:
-              "border-emerald-200 bg-emerald-50/80 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-200",
+              "border-success-soft-border bg-emerald-50/80 text-success-soft-foreground dark:bg-emerald-500/15",
           },
           {
             label: "Hidden Products",
             value: (products ?? []).filter((product) => product.active === false).length,
             icon: Archive,
             style:
-              "border-amber-200 bg-amber-50/80 text-amber-700 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-200",
+              "border-warning-soft-border bg-amber-50/80 text-warning-soft-foreground dark:bg-amber-500/15",
           },
         ].map(({ label, value, icon: Icon, style }) => (
           <div key={label} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-3 shadow-sm ${style}`}>

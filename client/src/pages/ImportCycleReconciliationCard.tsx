@@ -35,7 +35,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
               )}
               rowKey={(bucket) => bucket.bucket}
               rowProps={(bucket) => ({
-                className: Math.abs(bucket.variance) > 1 ? "bg-amber-50 dark:bg-amber-950/30" : "",
+                className: Math.abs(bucket.variance) > 1 ? "bg-warning-soft" : "",
                 "data-testid": `recon-row-${bucket.bucket}`,
               })}
               columns={[
@@ -83,7 +83,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
             {m.diagnosticsData.reconciliation.uncategorizedAccounts.length > 0 && (
               <div className="p-4 border-t space-y-2">
                 <h4 className="text-sm font-semibold flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
                   Uncategorised Accounts
                 </h4>
                 {m.diagnosticsData.reconciliation.uncategorizedAccounts.map((account) => (
@@ -98,7 +98,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                         {account.parentType}
                       </Badge>
                     </span>
-                    <span className={`font-mono ${account.balance < 0 ? "text-red-600" : "text-green-600"}`}>
+                    <span className={`font-mono ${account.balance < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
                       {m.formatAmount(account.balance)}
                     </span>
                   </div>
@@ -121,7 +121,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                     rows={m.diagnosticsData.reconciliation.componentAudit}
                     rowKey={(comp) => comp.key}
                     rowProps={(comp) => ({
-                      className: comp.variance && Math.abs(comp.variance) > 0.5 ? "bg-red-50 dark:bg-red-950/30" : "",
+                      className: comp.variance && Math.abs(comp.variance) > 0.5 ? "bg-destructive-soft" : "",
                       "data-testid": `audit-row-${comp.key}`,
                     })}
                     columns={[

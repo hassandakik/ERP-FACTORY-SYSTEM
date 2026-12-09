@@ -89,7 +89,7 @@ export function useFactoryPendingInvoiceVerifyExports({
         return (
           <Badge
             variant="outline"
-            className="bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800"
+            className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border"
             data-testid="badge-under-loaded"
           >
             Under Loaded
@@ -99,7 +99,7 @@ export function useFactoryPendingInvoiceVerifyExports({
         return (
           <Badge
             variant="outline"
-            className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+            className="bg-success-soft text-success-soft-foreground border-success-soft-border"
             data-testid="badge-over-loaded"
           >
             Over Loaded
@@ -109,7 +109,7 @@ export function useFactoryPendingInvoiceVerifyExports({
         return (
           <Badge
             variant="outline"
-            className="text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+            className="text-success-soft-foreground border-success-soft-border"
             data-testid="badge-match"
           >
             <CheckCircle className="h-3 w-3 mr-1" />

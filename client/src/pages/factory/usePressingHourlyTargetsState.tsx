@@ -59,18 +59,18 @@ export function resultStatus(kg: number, target: number, bales: number, started:
 }
 
 export const verdictStyle: Record<Verdict, { label: string; pill: string; bar: string }> = {
-  off: { label: "Day off", pill: "bg-slate-500/15 text-muted-foreground", bar: "bg-slate-500" },
-  zero: { label: "No target", pill: "bg-slate-500/15 text-muted-foreground", bar: "bg-slate-500" },
-  upcoming: { label: "upcoming", pill: "bg-slate-500/10 text-slate-500", bar: "bg-slate-500" },
+  off: { label: "Day off", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
+  zero: { label: "No target", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
+  upcoming: { label: "upcoming", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
   progress: { label: "In progress", pill: "bg-sky-500/15 text-sky-600 dark:text-sky-300", bar: "bg-sky-500" },
-  none: { label: "No scans", pill: "bg-slate-500/15 text-muted-foreground", bar: "bg-slate-500" },
-  met: { label: "Target met", pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", bar: "bg-emerald-500" },
+  none: { label: "No scans", pill: "bg-muted text-muted-foreground", bar: "bg-slate-500" },
+  met: { label: "Target met", pill: "bg-success-soft text-success-soft-foreground", bar: "bg-emerald-500" },
   above: {
     label: "aboveTarget",
-    pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    pill: "bg-success-soft text-success-soft-foreground",
     bar: "bg-emerald-500",
   },
-  below: { label: "belowTarget", pill: "bg-rose-500/15 text-rose-700 dark:text-rose-300", bar: "bg-rose-500" },
+  below: { label: "belowTarget", pill: "bg-destructive-soft text-destructive-soft-foreground", bar: "bg-destructive" },
 };
 
 export function usePressingHourlyTargetsState({

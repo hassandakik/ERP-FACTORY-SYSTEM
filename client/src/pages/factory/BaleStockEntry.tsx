@@ -146,8 +146,8 @@ export default function BaleStockEntry() {
     <FactoryMobilePage className="bale-entry-refresh bale-stock-entry-modern">
       <FactoryMobileHeader className="bale-entry-header bale-stock-entry-hero">
         <div className="bale-stock-entry-hero-title flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-linear-to-br from-emerald-500/30 to-emerald-600/10">
-            <ScanLine className="h-5 w-5 text-emerald-500" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-linear-to-br from-emerald-500/30 to-emerald-600/10">
+            <ScanLine className="h-5 w-5 text-success-soft-foreground" />
           </div>
           <div className="min-w-0">
             <h1 className="wrap-break-word text-lg font-bold leading-tight sm:text-xl">
@@ -163,7 +163,7 @@ export default function BaleStockEntry() {
         <FactoryMobileHeaderActions>
           <LabelPrintSettings />
           <span
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/15 px-3 py-2 text-xs font-bold tracking-widest text-emerald-600 dark:text-emerald-400"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-xs font-bold tracking-widest text-success-soft-foreground"
             data-testid="badge-stock-entry"
           >
             <Factory className="h-3.5 w-3.5" />

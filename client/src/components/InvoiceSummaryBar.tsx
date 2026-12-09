@@ -25,7 +25,7 @@ export function InvoiceSummaryBar({
     {
       label: "Verified",
       color: "text-success-soft-foreground",
-      dotColor: "bg-success",
+      dotColor: "bg-green-500",
       orders: orders.filter((o) => o.status === "VERIFIED"),
     },
     {
@@ -207,7 +207,7 @@ export function InvoiceSummaryBar({
 
             {loadingStats.overloadedBales > 0 && (
               <div className="flex items-start gap-2" data-testid="summary-overloaded">
-                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-warning" />
+                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-amber-500" />
                 <div className="text-xs">
                   <div className="font-semibold leading-tight text-warning-soft-foreground">Overloaded</div>
                   <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">

@@ -102,17 +102,17 @@ export function TransferWhatsAppSection() {
               <div className="flex items-center gap-2 text-sm">
                 {settings?.hasCredentials && settings?.waEnabled ? (
                   <>
-                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                     <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
                   </>
                 ) : settings?.hasCredentials ? (
                   <>
-                    <XCircle className="h-4 w-4 text-amber-500" />
+                    <XCircle className="h-4 w-4 text-warning-soft-foreground" />
                     <span className="text-muted-foreground">Credentials set but WhatsApp sending is disabled.</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-4 w-4 text-red-500" />
+                    <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
                     <span className="text-muted-foreground">
                       WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
                     </span>
@@ -241,7 +241,7 @@ export function TransferWhatsAppSection() {
                 >
                   <X className="h-3.5 w-3.5 text-muted-foreground" />
                   Use company fallback
-                  {!selectedChatId && <Check className="h-4 w-4 ml-auto text-green-600 dark:text-green-400" />}
+                  {!selectedChatId && <Check className="h-4 w-4 ml-auto text-success-soft-foreground" />}
                 </button>
                 {filteredChats.length === 0 && (
                   <p className="text-center text-muted-foreground text-sm py-4 px-3">
@@ -260,7 +260,7 @@ export function TransferWhatsAppSection() {
                     <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="truncate">{chat.name}</span>
                     {selectedChatId === chat.id && (
-                      <Check className="h-4 w-4 ml-auto shrink-0 text-green-600 dark:text-green-400" />
+                      <Check className="h-4 w-4 ml-auto shrink-0 text-success-soft-foreground" />
                     )}
                   </button>
                 ))}

@@ -20,13 +20,13 @@ import { cn } from "@/lib/utils";
 
 import type { AliasConflict, ComparisonItem } from "./types";
 
-const OVER = "text-red-600 dark:text-red-400";
-const UNDER = "text-amber-600 dark:text-amber-400";
-const EXTRA = "text-orange-600 dark:text-orange-400";
+const OVER = "text-destructive-soft-foreground";
+const UNDER = "text-warning-soft-foreground";
+const EXTRA = "text-warning-soft-foreground";
 
 /** Red when the difference costs money, green when it saves it. */
 function signedTone(value: number) {
-  return value > 0 ? OVER : "text-green-600 dark:text-green-400";
+  return value > 0 ? OVER : "text-success-soft-foreground";
 }
 
 function signed(value: number, digits: number) {
@@ -110,12 +110,12 @@ export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }
 
   return (
     <div
-      className="mb-4 rounded-md border border-orange-500/50 bg-orange-500/10 p-3"
+      className="mb-4 rounded-md border border-warning-soft-border bg-warning-soft p-3"
       data-testid="alert-alias-conflicts"
     >
       <div className="flex items-center gap-2 mb-2">
-        <AlertTriangle className="h-4 w-4 text-orange-500 shrink-0" />
-        <span className="text-sm font-medium text-orange-700 dark:text-orange-400">
+        <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+        <span className="text-sm font-medium text-warning-soft-foreground">
           {conflicts.length} barcode alias conflict{conflicts.length > 1 ? "s" : ""} detected — comparison below skipped
           these and may be incomplete
         </span>
@@ -140,7 +140,7 @@ export function AliasConflictAlert({ conflicts }: { conflicts: AliasConflict[] }
 function OverloadedCard({ items }: { items: ComparisonItem[] }) {
   return (
     <BreakdownCard
-      icon={<ArrowUpRight className="h-4 w-4 text-red-500" />}
+      icon={<ArrowUpRight className="h-4 w-4 text-destructive-soft-foreground" />}
       title="Overloaded"
       items={items}
       columns={[
@@ -175,7 +175,7 @@ function OverloadedCard({ items }: { items: ComparisonItem[] }) {
 function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
   return (
     <BreakdownCard
-      icon={<ArrowDownRight className="h-4 w-4 text-amber-500" />}
+      icon={<ArrowDownRight className="h-4 w-4 text-warning-soft-foreground" />}
       title="Less Loaded / Missing"
       items={items}
       columns={[
@@ -210,7 +210,7 @@ function LessLoadedCard({ items }: { items: ComparisonItem[] }) {
 function NotRequestedCard({ items }: { items: ComparisonItem[] }) {
   return (
     <BreakdownCard
-      icon={<AlertTriangle className="h-4 w-4 text-orange-500" />}
+      icon={<AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
       title="Not Requested"
       items={items}
       columns={[

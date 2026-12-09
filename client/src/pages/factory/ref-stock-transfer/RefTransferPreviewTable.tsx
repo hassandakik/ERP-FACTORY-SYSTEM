@@ -62,7 +62,7 @@ export function RefTransferPreviewTable({
                     <td className="p-2">{row.status}</td>
                   </>
                 )}
-                <td className={"p-2 " + (row.error ? "text-destructive" : "text-green-600")}>{row.error || "Ready"}</td>
+                <td className={"p-2 " + (row.error ? "text-destructive" : "text-success-soft-foreground")}>{row.error || "Ready"}</td>
               </tr>
             ))}
           </tbody>

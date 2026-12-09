@@ -44,18 +44,18 @@ export function SilentTransferValidationIssues({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1 rounded-md bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-medium px-2 py-1">
+        <span className="inline-flex items-center gap-1 rounded-md bg-success-soft text-success-soft-foreground text-xs font-medium px-2 py-1">
           <CheckCircle2 className="h-3 w-3" />
           {silentValidItems.length} valid
         </span>
         {silentWarnItems.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-xs font-medium px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft text-warning-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
             {silentWarnItems.length} insufficient stock
           </span>
         )}
         {silentErrorLines.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs font-medium px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft text-destructive-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
             {silentErrorLines.length} error{silentErrorLines.length !== 1 ? "s" : ""} (excluded)
           </span>
@@ -105,7 +105,7 @@ export function SilentTransferValidationIssues({
         {silentWarnItems.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-1">
-              <p className="text-xs font-semibold text-yellow-700 dark:text-yellow-400">
+              <p className="text-xs font-semibold text-warning-soft-foreground">
                 Insufficient Stock — will go negative
               </p>
               <label className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -122,7 +122,7 @@ export function SilentTransferValidationIssues({
             <div
               className={`rounded-md border overflow-hidden transition-opacity ${
                 silentIncludeWarnings
-                  ? "border-yellow-300 dark:border-yellow-700/50 opacity-100"
+                  ? "border-warning-soft-border opacity-100"
                   : "border-muted opacity-60"
               }`}
             >
@@ -166,7 +166,7 @@ export function SilentTransferValidationIssues({
                     id: "issue",
                     header: "Issue",
                     headerClassName: "text-xs py-2",
-                    className: "text-xs py-1.5 text-yellow-700 dark:text-yellow-400",
+                    className: "text-xs py-1.5 text-warning-soft-foreground",
                     cell: (item) => item.warnReason,
                   },
                 ]}
@@ -177,8 +177,8 @@ export function SilentTransferValidationIssues({
 
         {silentValidItems.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-1">Valid — ready to transfer</p>
-            <div className="rounded-md border border-green-200 dark:border-green-800/40 overflow-hidden">
+            <p className="text-xs font-semibold text-success-soft-foreground mb-1">Valid — ready to transfer</p>
+            <div className="rounded-md border border-success-soft-border overflow-hidden">
               <DataTable
                 wrapperClassName="rounded-none border-0"
                 emptyMessage=""
@@ -220,7 +220,7 @@ export function SilentTransferValidationIssues({
                     header: "After",
                     numeric: true,
                     headerClassName: "text-xs py-2",
-                    className: "text-xs py-1.5 text-green-700 dark:text-green-400 font-medium",
+                    className: "text-xs py-1.5 text-success-soft-foreground font-medium",
                     cell: (item) => formatNumber(item.afterTransfer),
                   },
                   {

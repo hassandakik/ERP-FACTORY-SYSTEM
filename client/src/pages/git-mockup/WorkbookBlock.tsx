@@ -11,22 +11,22 @@ export function WorkbookLegend() {
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-3 py-2 text-[11px] text-muted-foreground shadow-sm">
       <span className="mr-1 font-semibold text-foreground/80">Row status</span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-yellow-400 bg-yellow-300" /> Upcoming ETA,
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-yellow-300" /> Upcoming ETA,
         docs pending
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-rose-400 bg-rose-400" /> At port, docs
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-rose-400" /> At port, docs
         missing
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-amber-400 bg-amber-300" /> Docs ready, not
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-amber-300" /> Docs ready, not
         sent to truck
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-red-500 bg-red-400" /> Offload overdue
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-destructive bg-red-400" /> Offload overdue
       </span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
-        <span className="inline-block h-2.5 w-2.5 rounded-full border border-orange-500 bg-orange-400" /> Delayed
+        <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-orange-400" /> Delayed
       </span>
     </div>
   );
@@ -49,15 +49,15 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
       <td className="py-0.5 px-2 font-mono">{r.numberPlate ?? "—"}</td>
       <td className="py-0.5 px-2">{r.trackingLocation ?? "—"}</td>
       <td className="py-0.5 px-2">{fmtD(r.borderDate)}</td>
-      <td className={cn("py-0.5 px-2", r.isOverdue ? "text-red-600 font-bold" : "")}>
+      <td className={cn("py-0.5 px-2", r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
         {fmtD(r.maxOffloadDate)}
         {r.daysDelayed ? <span className="ml-1 text-[11px]">+{r.daysDelayed}d</span> : null}
       </td>
       <td className="py-0.5 px-2 text-center">
         {r.docReceived ? (
-          <CheckCircle2 className="h-3.5 w-3.5 text-green-600 mx-auto" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" />
         ) : (
-          <XCircle className="h-3.5 w-3.5 text-red-500 mx-auto" />
+          <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" />
         )}
       </td>
       <td className="py-0.5 px-2">{r.transporter ?? "—"}</td>

@@ -125,13 +125,13 @@ export default function RawStockRecalculate() {
       </TabsList>
 
       {includeCompletedBatches && (
-        <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+        <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           This will rewrite the cost of completed/closed mix batches (and any bales pressed from them) sourced from the
           selected containers — normally protected as locked historical record.
         </div>
       )}
       {includeHistoricalContainers && (
-        <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+        <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           CLOSED/COMPLETED containers will be included. Their supplier locked rate will NOT be changed (they have no
           remaining kg), but their raw-stock row and mix-batch sources will be corrected.
         </div>

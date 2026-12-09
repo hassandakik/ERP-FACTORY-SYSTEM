@@ -149,7 +149,7 @@ export function useSalesReportComparisonModel() {
     const sign = profit > 0 ? "+" : "";
     return (
       <span
-        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-green-600 dark:text-green-400" : "text-destructive"}`}
+        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
       >
         {sign}
         {fmt(profit)}

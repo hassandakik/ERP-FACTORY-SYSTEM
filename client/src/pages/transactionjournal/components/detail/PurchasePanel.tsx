@@ -146,7 +146,7 @@ export function PurchasePanel({
                     <TableCell colSpan={3} className="text-right text-muted-foreground">
                       Discount
                     </TableCell>
-                    <TableCell className="text-right font-mono text-red-600 dark:text-red-400">
+                    <TableCell className="text-right font-mono text-destructive-soft-foreground">
                       - {fmt(discount)}
                     </TableCell>
                   </TableRow>

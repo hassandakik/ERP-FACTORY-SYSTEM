@@ -76,7 +76,7 @@ export function ConfirmRepaymentDialog({
               <div key={adv.id} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-2 text-sm">
                 <span className="font-medium">{adv.workerName}</span>
                 <span className="font-mono text-right text-muted-foreground">{fmt(adv.amount)}</span>
-                <span className="font-mono text-right font-semibold text-amber-700 dark:text-amber-400">
+                <span className="font-mono text-right font-semibold text-warning-soft-foreground">
                   {fmt(adv.remainingBalance)}
                 </span>
               </div>

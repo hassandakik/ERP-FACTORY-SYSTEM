@@ -98,7 +98,7 @@ export function EmployeesTabContent({
                   Balance
                 </p>
                 <p
-                  className={`font-mono text-sm font-semibold ${balance >= 0 ? "text-emerald-500" : "text-destructive"}`}
+                  className={`font-mono text-sm font-semibold ${balance >= 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                 >
                   {formatAmount(balance)}
                 </p>

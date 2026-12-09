@@ -203,14 +203,14 @@ export function ProductionBonusWeeklySheet(props: Props) {
                             className={
                               "flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-2.5 " +
                               (achievedWeek
-                                ? "border-emerald-500/30 bg-emerald-500/10"
+                                ? "border-success-soft-border bg-success-soft"
                                 : "border-border/60 bg-muted/35")
                             }
                           >
                             <span
                               className={
                                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg " +
-                                (achievedWeek ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground")
+                                (achievedWeek ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-muted-foreground")
                               }
                             >
                               <BarChart3 className="h-5 w-5" aria-hidden="true" />
@@ -229,13 +229,13 @@ export function ProductionBonusWeeklySheet(props: Props) {
                       <strong
                         className={
                           "block whitespace-nowrap text-base font-bold " +
-                          (ready ? "text-emerald-600 dark:text-emerald-400" : "")
+                          (ready ? "text-success-soft-foreground" : "")
                         }
                       >
                         {dollars(worker.amount + worker.weeklyAmount)}
                       </strong>
                       {worker.weeklyAmount > 0 && (
-                        <span className="mt-1 block text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                        <span className="mt-1 block text-[10px] font-medium text-warning-soft-foreground">
                           {worker.weeklyProjected
                             ? "Projected · finish week and approve before payment"
                             : "Weekly approved · pay in the section below"}

@@ -190,10 +190,10 @@ export function AICommandCenterSection({
 
           {/* Completed — show result summary */}
           {activeTask?.status === "completed" && (
-            <div className="flex items-center justify-between rounded-md bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/40 px-4 py-3">
+            <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
               <div className="flex items-center gap-2">
-                <CheckCheck className="h-4 w-4 text-green-600" />
-                <span className="text-sm font-medium text-green-800 dark:text-green-300">
+                <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
+                <span className="text-sm font-medium text-success-soft-foreground">
                   Task completed successfully
                 </span>
               </div>

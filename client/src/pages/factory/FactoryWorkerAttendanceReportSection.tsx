@@ -48,7 +48,7 @@ export function FactoryWorkerAttendanceReportSection({
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <span className="text-sm font-semibold text-muted-foreground">Show:</span>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
         <Button
           variant="ghost"
           size="sm"
@@ -58,7 +58,7 @@ export function FactoryWorkerAttendanceReportSection({
             "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
             filter === "all"
               ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
-              : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-blue-950/70"
+              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
           )}
         >
           All
@@ -76,8 +76,8 @@ export function FactoryWorkerAttendanceReportSection({
           className={cn(
             "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
             filter === "present"
-              ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300"
-              : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-blue-950/70"
+              ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
+              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
           )}
         >
           No Absences
@@ -95,8 +95,8 @@ export function FactoryWorkerAttendanceReportSection({
           className={cn(
             "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
             filter === "absent"
-              ? "bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-300"
-              : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-blue-950/70"
+              ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
+              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
           )}
         >
           Has Absences
@@ -115,7 +115,7 @@ export function FactoryWorkerAttendanceReportSection({
         aria-pressed={showInactive}
         data-testid="toggle-show-inactive"
         className={cn(
-          "h-9 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
+          "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
           showInactive &&
             "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
         )}
@@ -137,7 +137,7 @@ export function FactoryWorkerAttendanceReportSection({
           onClick={() => setHideFullAbsent((v) => !v)}
           data-testid="toggle-hide-full-absent"
           className={cn(
-            "h-9 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
+            "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
             hideFullAbsent &&
               "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
           )}
@@ -146,7 +146,7 @@ export function FactoryWorkerAttendanceReportSection({
           {hideFullAbsent ? "Show" : "Hide"} fully absent
           <Badge
             variant="secondary"
-            className="text-[11px] px-1.5 py-0 h-4 bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400"
+            className="text-[11px] px-1.5 py-0 h-4 bg-destructive-soft text-destructive-soft-foreground"
           >
             {fullyAbsentCount}
           </Badge>
@@ -161,7 +161,7 @@ export function FactoryWorkerAttendanceReportSection({
         data-testid="toggle-edit-mode"
         hidden={!recordChanges.allowed}
         className={cn(
-          "h-9 gap-1.5 rounded-lg border-slate-200 px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
+          "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
           editMode &&
             "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
         )}
@@ -190,7 +190,7 @@ export function FactoryWorkerAttendancePeriodNav({
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <span className="text-sm font-semibold text-muted-foreground">Period:</span>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
         {(["today", "yesterday", "thisMonth", "custom"] as DateMode[]).map((m) => (
           <Button
             key={m}
@@ -208,7 +208,7 @@ export function FactoryWorkerAttendancePeriodNav({
               "h-8 rounded-lg px-4 text-xs font-semibold transition-colors",
               mode === m
                 ? "bg-blue-600 text-white shadow-[0_2px_10px_hsl(var(--factory-hue)_83%_53%_/_0.35)] hover:bg-blue-700 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-500"
-                : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-blue-950/70"
+                : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
             )}
           >
             {m === "today" ? "Today" : m === "yesterday" ? "Yesterday" : m === "thisMonth" ? "This Month" : "Custom"}
@@ -218,7 +218,7 @@ export function FactoryWorkerAttendancePeriodNav({
 
       {/* Month navigator for thisMonth */}
       {mode === "thisMonth" && (
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
           <Button
             aria-label="Previous"
             variant="ghost"

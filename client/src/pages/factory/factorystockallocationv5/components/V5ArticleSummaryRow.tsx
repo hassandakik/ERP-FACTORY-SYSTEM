@@ -36,7 +36,7 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
       <td className="sticky left-0 z-10 border-r bg-inherit px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-            {isShortage && <AlertTriangle className="h-4 w-4 text-rose-500" />}
+            {isShortage && <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
           </span>
           <span
             className="block truncate text-xs font-semibold sm:text-sm"
@@ -75,7 +75,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
     <>
       <td className="border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums">
         {row.stockAvailable > 0 ? (
-          <span className="text-green-700 dark:text-green-400 font-medium">{row.stockAvailable}</span>
+          <span className="text-success-soft-foreground font-medium">{row.stockAvailable}</span>
         ) : (
           <span className="text-muted-foreground/40">0</span>
         )}
@@ -84,7 +84,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
       <td
         className={cn(
           "border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums",
-          row.expectedToLoad > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/40"
+          row.expectedToLoad > 0 ? "text-warning-soft-foreground" : "text-muted-foreground/40"
         )}
       >
         {row.expectedToLoad > 0 ? row.expectedToLoad : "0"}
@@ -113,7 +113,7 @@ function V5FreeToPromiseCell({ freeToPromise }: { freeToPromise: number }) {
               ? "bg-destructive/10 text-destructive ring-destructive/30"
               : freeToPromise === 0
                 ? "bg-muted text-muted-foreground ring-border"
-                : "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/30"
+                : "bg-success-soft text-success-soft-foreground ring-green-500/30"
           )}
         >
           {freeToPromise > 0 ? `+${freeToPromise}` : freeToPromise}

@@ -231,7 +231,7 @@ export function CreateProformaV5StockToolbar({
 
       {draftStatus === "saved" && (
         <span className="flex items-center gap-1 text-xs text-muted-foreground ml-1">
-          <CheckCircle className="h-3 w-3 text-green-500" />
+          <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
           Draft autosaved
         </span>
       )}

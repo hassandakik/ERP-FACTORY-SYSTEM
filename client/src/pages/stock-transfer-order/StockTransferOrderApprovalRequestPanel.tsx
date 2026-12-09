@@ -42,7 +42,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
     <div className="space-y-4" data-testid="sto-wa-approval-request">
       <div className="rounded-lg border p-3 text-sm space-y-1">
         <p className="font-medium flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-green-600" />
+          <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
           One DONE records the full-batch decision for every pending revision in the selected orders
         </p>
         <p className="text-xs text-muted-foreground">
@@ -52,26 +52,26 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
       </div>
       {config.isError && <p className="text-sm text-destructive">Could not load WhatsApp approval settings.</p>}
       {config.data && !config.data.executionEnabled && (
-        <p className="text-sm text-amber-600">Automatic full-batch approvals are paused on the server.</p>
+        <p className="text-sm text-warning-soft-foreground">Automatic full-batch approvals are paused on the server.</p>
       )}
       {config.data && !config.data.deliveryEnabled && (
-        <p className="text-sm text-amber-600">
+        <p className="text-sm text-warning-soft-foreground">
           Final Excel delivery is paused. New approval requests are disabled until it is enabled.
         </p>
       )}
       {config.data && !config.data.webhookConfigured && (
-        <p className="text-sm text-amber-600">
+        <p className="text-sm text-warning-soft-foreground">
           Approval webhook token is not configured yet; requests are disabled until the provider and ERP have the same
           Bearer token.
         </p>
       )}
       {config.data && (!config.data.settings.enabled || !config.data.connected) && (
-        <p className="text-sm text-amber-600">
+        <p className="text-sm text-warning-soft-foreground">
           Enable approval settings and connect the main WhatsApp account in Export Center.
         </p>
       )}
       {config.data?.connected && mainConnection.data?.state !== "authorized" && (
-        <p className="text-sm text-amber-600" data-testid="sto-wa-main-authorization-warning">
+        <p className="text-sm text-warning-soft-foreground" data-testid="sto-wa-main-authorization-warning">
           {mainConnection.isFetching
             ? "Checking main WhatsApp authorization…"
             : mainConnection.data?.state === "invalidCredentials"
@@ -206,7 +206,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
       </Button>
       {result && (
         <div className="rounded-md border p-3 space-y-2">
-          {result.uncertain && <AlertTriangle className="h-4 w-4 text-amber-600" />}
+          {result.uncertain && <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
           <p className="text-sm font-medium">{result.message}</p>
           {result.batchKey && <p className="font-mono text-xs break-all">Batch: {result.batchKey}</p>}
           <Button

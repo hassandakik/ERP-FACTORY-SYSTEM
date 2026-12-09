@@ -43,12 +43,12 @@ export function FactorySheetsAndSacksSection({
           value={search}
           onValueChange={setSearch}
           wrapperClassName="w-56 sm:w-64"
-          className="h-9 rounded-xl border-slate-200 bg-background dark:border-slate-600"
+          className="h-9 rounded-xl border-border bg-background"
         />
         <Select value={typeFilter} onValueChange={setTypeFilter}>
           <SelectTrigger
             aria-label="Filter item type"
-            className="h-9 w-36 rounded-xl border-slate-200 bg-background dark:border-slate-600"
+            className="h-9 w-36 rounded-xl border-border bg-background"
           >
             <SelectValue />
           </SelectTrigger>
@@ -87,7 +87,7 @@ export function FactorySheetsAndSacksSection({
           <PopoverContent align="end" className="w-56 space-y-2 p-3">
             <p className="text-xs font-semibold text-muted-foreground">Visible columns (saved)</p>
             <div className="flex items-center gap-2 rounded-md p-1.5 text-sm">
-              <Check className="h-4 w-4 text-emerald-500" /> Name{" "}
+              <Check className="h-4 w-4 text-success-soft-foreground" /> Name{" "}
               <span className="ml-auto text-[10px] text-muted-foreground">Always shown</span>
             </div>
             {OPTIONAL_COLUMNS.map((column) => (

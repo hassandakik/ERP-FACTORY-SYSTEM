@@ -44,7 +44,7 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
                 {m.diagnosticsData.containerAudit.map((container) => (
                   <TableRow
                     key={container.containerId}
-                    className={container.hasDiscrepancy ? "bg-red-50 dark:bg-red-950/30" : ""}
+                    className={container.hasDiscrepancy ? "bg-destructive-soft" : ""}
                     data-testid={`container-row-${container.containerId}`}
                   >
                     <TableCell className="font-medium text-sm pl-4">{container.containerNumber}</TableCell>
@@ -72,7 +72,7 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
             <div className="p-4 border-t flex items-center justify-between">
               <span className="text-sm font-semibold text-muted-foreground">Total Discrepancy</span>
               <span
-                className={`font-mono text-sm font-bold ${m.diagnosticsData.containerAudit.reduce((s, c) => s + c.difference, 0) !== 0 ? "text-destructive" : "text-green-600 dark:text-green-400"}`}
+                className={`font-mono text-sm font-bold ${m.diagnosticsData.containerAudit.reduce((s, c) => s + c.difference, 0) !== 0 ? "text-destructive" : "text-success-soft-foreground"}`}
               >
                 {m.formatAmount(m.diagnosticsData.containerAudit.reduce((s, c) => s + c.difference, 0))}
               </span>

@@ -104,8 +104,8 @@ export function GITContainersSection({
         <SummaryCard
           label="At Port"
           value={atPort}
-          icon={<Package className="h-4 w-4 text-amber-600" />}
-          accent="bg-amber-100 dark:bg-amber-900/30"
+          icon={<Package className="h-4 w-4 text-warning-soft-foreground" />}
+          accent="bg-warning-soft"
         />
       )}
       {leftDar > 0 && (
@@ -128,31 +128,31 @@ export function GITContainersSection({
         <SummaryCard
           label="Arrived"
           value={arrived}
-          icon={<CheckCircle2 className="h-4 w-4 text-green-600" />}
-          accent="bg-green-100 dark:bg-green-900/30"
+          icon={<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
+          accent="bg-success-soft"
         />
       )}
       {delayed > 0 && (
         <SummaryCard
           label="Delayed"
           value={delayed}
-          icon={<Clock className="h-4 w-4 text-red-600" />}
-          accent="bg-red-100 dark:bg-red-900/30"
+          icon={<Clock className="h-4 w-4 text-destructive-soft-foreground" />}
+          accent="bg-destructive-soft"
         />
       )}
       {offloadOverdue > 0 && (
         <SummaryCard
           label="Offload Overdue"
           value={offloadOverdue}
-          icon={<AlertTriangle className="h-4 w-4 text-red-600" />}
-          accent="bg-red-100 dark:bg-red-900/30"
+          icon={<AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
+          accent="bg-destructive-soft"
         />
       )}
       <SummaryCard
         label="Container Cost"
         value={totalCost}
-        icon={<DollarSign className="h-4 w-4 text-green-600" />}
-        accent="bg-green-100 dark:bg-green-900/30"
+        icon={<DollarSign className="h-4 w-4 text-success-soft-foreground" />}
+        accent="bg-success-soft"
       />
       <SummaryCard
         label="Transport + Duty"
