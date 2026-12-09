@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -40,7 +41,7 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
   const [localFormat, setLocalFormat] = useState<DateFormatType>("MM/DD/YYYY");
 
   const { data: preferences, isLoading } = useQuery<{ dateFormat: DateFormatType }>({
-    queryKey: ["/api/user-preferences"],
+    queryKey: sessionKeys.userPreferences(),
   });
 
   const updateMutation = useMutation({
@@ -48,7 +49,7 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
       return apiRequest("PUT", "/api/user-preferences", { dateFormat: newFormat });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user-preferences"] });
+      queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { sessionKeys } from "@/lib/queryKeys";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { setAppTimezone, setFactoryAccountingModuleAccess } from "@/lib/queryClient";
 import { accessQueryPolicy, liveCountQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicies";
@@ -62,7 +63,7 @@ export function useAuthenticatedAppData({
   }, [chatUnread?.count, isPOS, toast]);
 
   const { data: companySettings } = useQuery<CompanySettings>({
-    queryKey: companyQueryKey("/api/company-settings", selectedCompanyId),
+    queryKey: sessionKeys.companySettings(selectedCompanyId),
     ...stableSettingsQueryPolicy,
     enabled: userPresent && !!selectedCompanyId && userRole !== "ERP Tester",
   });

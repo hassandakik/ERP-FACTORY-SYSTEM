@@ -3,7 +3,7 @@ const DEFAULT_POOL_MIN = 2;
 const DEFAULT_CONNECTION_TIMEOUT_MS = 8_000;
 const DEFAULT_IDLE_TIMEOUT_MS = 120_000;
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
-const DEFAULT_SLOW_QUERY_MS = 1_000;
+const DEFAULT_SLOW_QUERY_MS = 500;
 // A statement waiting this long for a row or table lock fails instead of
 // holding its pooled connection until statement_timeout. 0 disables it.
 const DEFAULT_LOCK_TIMEOUT_MS = 15_000;
@@ -65,8 +65,9 @@ export function readDatabaseRuntimeConfig(
       1_000,
       120_000,
     ),
+    // SLOW_QUERY_MS names the threshold; PG_SLOW_QUERY_MS is the older spelling.
     slowQueryThresholdMillis: readBoundedInteger(
-      env.PG_SLOW_QUERY_MS,
+      env.SLOW_QUERY_MS ?? env.PG_SLOW_QUERY_MS,
       DEFAULT_SLOW_QUERY_MS,
       100,
       60_000,

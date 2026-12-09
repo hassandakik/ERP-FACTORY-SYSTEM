@@ -31,33 +31,56 @@ export function registerCompanyCrudRoutes(app: Express) {
     disableSessionResponseCaching(res);
     try {
       if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-      if (req.user.role === "Developer") {
-        const allCompanies = await storage.getAllCompanies();
-        return res.json(
-          allCompanies
-            .filter((company) => company.active)
-            .map((company) => ({
-              id: -1,
-              userId: req.user!.id,
-              companyId: company.id,
-              role: "Developer",
-              assignedLocationId: null,
-              cashAccountId: null,
-              posStation: null,
-              canSellNegativeStock: true,
-              daybookEditDays: 9999,
-              canAccessCustomers: true,
-              createdAt: new Date(),
-              companyCode: company.code,
-              companyName: company.name,
-              companyActive: company.active,
-              companyType: company.companyType || "erp",
-            }))
-        );
-      }
+      res.json(await loadUserCompanyAssignments(req.user));
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
 
-      const { rows } = await pool.query(
-        `SELECT
+  registerErpTestCompanyRoutes(app);
+
+  registerCompanyRecordRoutes(app);
+
+  app.get("/api/auth/session-company", requireAuth, (req, res) => {
+    disableSessionResponseCaching(res);
+    res.json({
+      companyId: req.session.currentCompanyId ?? null,
+      companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
+    });
+  });
+}
+
+/**
+ * The companies the user may open, as GET /api/user/companies returns them
+ * (GET /api/bootstrap answers the same list). A Developer sees every active
+ * company; everyone else sees their active company assignments.
+ */
+export async function loadUserCompanyAssignments(user: { id: string; role?: string | null }) {
+  if (user.role === "Developer") {
+    const allCompanies = await storage.getAllCompanies();
+    return allCompanies
+      .filter((company) => company.active)
+      .map((company) => ({
+        id: -1,
+        userId: user.id,
+        companyId: company.id,
+        role: "Developer",
+        assignedLocationId: null,
+        cashAccountId: null,
+        posStation: null,
+        canSellNegativeStock: true,
+        daybookEditDays: 9999,
+        canAccessCustomers: true,
+        createdAt: new Date(),
+        companyCode: company.code,
+        companyName: company.name,
+        companyActive: company.active,
+        companyType: company.companyType || "erp",
+      }));
+  }
+
+  const { rows } = await pool.query(
+    `SELECT
            ucr.id,
            ucr.user_id                  AS "userId",
            ucr.company_id               AS "companyId",
@@ -79,23 +102,7 @@ export function registerCompanyCrudRoutes(app: Express) {
          INNER JOIN companies c ON c.id = ucr.company_id
          WHERE ucr.user_id = $1 AND c.active = true
          ORDER BY c.name`,
-        [req.user.id]
-      );
-      res.json(rows);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  registerErpTestCompanyRoutes(app);
-
-  registerCompanyRecordRoutes(app);
-
-  app.get("/api/auth/session-company", requireAuth, (req, res) => {
-    disableSessionResponseCaching(res);
-    res.json({
-      companyId: req.session.currentCompanyId ?? null,
-      companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
-    });
-  });
+    [user.id]
+  );
+  return rows;
 }

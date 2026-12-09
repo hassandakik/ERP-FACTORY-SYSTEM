@@ -1,5 +1,6 @@
 // Extracted from ./CurrencyContext.tsx
 import { useCallback, useEffect, useState } from "react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import {
@@ -28,7 +29,7 @@ export function useCurrencyProviderState() {
   const { selectedCompany } = useCompany();
   const { data: authenticatedUser } = useQuery(authenticatedUserQueryOptions());
   const { data: userPrefs } = useQuery<UserPreferencesResponse>({
-    queryKey: ["/api/user-preferences"],
+    queryKey: sessionKeys.userPreferences(),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -41,13 +42,13 @@ export function useCurrencyProviderState() {
       await apiRequest("PUT", "/api/user-preferences", { preferredCurrency: currency });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user-preferences"] });
+      queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
 
   const companyId = selectedCompany?.id ?? null;
   const { data: company, isLoading: isLoadingCompanyQuery } = useQuery<Serialized<Company>>({
-    queryKey: ["/api/companies/" + companyId],
+    queryKey: sessionKeys.company(companyId),
     enabled: !!companyId,
   });
   const isLoadingCompany = !companyId || isLoadingCompanyQuery || !company;

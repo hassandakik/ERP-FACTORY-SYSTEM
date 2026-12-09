@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   APPLICATION_LANGUAGE_COOKIE,
@@ -81,7 +82,7 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
     (window.location.pathname === "/login" || window.location.pathname.startsWith("/login/"));
 
   const preferenceQuery = useQuery<LanguagePreferenceResponse>({
-    queryKey: ["/api/language-preference"],
+    queryKey: sessionKeys.languagePreference(),
     retry: false,
     // Language preferences are account data; the public login screen should
     // use its local/default language without probing a protected endpoint.
@@ -124,7 +125,7 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
       return next;
     },
     onSuccess: (next) => {
-      queryClient.setQueryData(["/api/language-preference"], { preferredLanguage: next });
+      queryClient.setQueryData(sessionKeys.languagePreference(), { preferredLanguage: next });
     },
   });
 

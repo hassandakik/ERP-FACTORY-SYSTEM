@@ -1,4 +1,5 @@
 import { Package, Settings, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
 
@@ -70,7 +71,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
   });
 
   const { data: companySettings } = useQuery<SidebarCompanySettings>({
-    queryKey: companyQueryKey("/api/company-settings", selectedCompany?.id),
+    queryKey: sessionKeys.companySettings(selectedCompany?.id),
     ...stableSettingsQueryPolicy,
     enabled: !!selectedCompany?.id && (user?.currentRole ?? user?.role) !== "ERP Tester",
   });

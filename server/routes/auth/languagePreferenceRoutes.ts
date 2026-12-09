@@ -14,16 +14,21 @@ const updateLanguagePreferenceInput = {
   body: z.strictObject({ preferredLanguage: z.string().optional() }),
 } satisfies RequestSchemas;
 
+/** GET /api/language-preference's answer; GET /api/bootstrap reuses it. */
+export async function loadLanguagePreference(userId: string) {
+  const [row] = await db
+    .select({ preferredLanguage: userLanguagePreferences.preferredLanguage })
+    .from(userLanguagePreferences)
+    .where(eq(userLanguagePreferences.userId, userId))
+    .limit(1);
+  return { preferredLanguage: parseApplicationLanguage(row?.preferredLanguage) };
+}
+
 export function registerLanguagePreferenceRoutes(app: Express) {
   app.get("/api/language-preference", requireAuth, async (req, res) => {
     try {
       if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-      const [row] = await db
-        .select({ preferredLanguage: userLanguagePreferences.preferredLanguage })
-        .from(userLanguagePreferences)
-        .where(eq(userLanguagePreferences.userId, req.user.id))
-        .limit(1);
-      return res.json({ preferredLanguage: parseApplicationLanguage(row?.preferredLanguage) });
+      return res.json(await loadLanguagePreference(req.user.id));
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
