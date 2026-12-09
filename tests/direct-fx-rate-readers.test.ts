@@ -12,12 +12,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error - plain ESM audit script shared with the command line.
 import { directRateReaderCounts, findDirectRateReaders } from "../scripts/audit-direct-fx-rate-readers.mjs";
 import remaining from "./direct-fx-rate-readers.remaining.json";
 
-const sites = findDirectRateReaders() as Array<{ table: string; file: string; line: number }>;
-const measured = directRateReaderCounts(sites) as Record<string, number>;
+const sites = findDirectRateReaders();
+const measured = directRateReaderCounts(sites);
 const allowed = remaining as Record<string, number>;
 
 describe("direct exchange-rate readers", () => {
