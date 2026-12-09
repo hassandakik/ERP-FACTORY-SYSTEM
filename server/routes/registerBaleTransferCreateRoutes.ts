@@ -9,6 +9,11 @@ import { validateRequest } from "../lib/validateRequest";
 import { createTransferInput } from "./baleTransferRoutesSchemas";
 import { sumMoney } from "../lib/money";
 import { ownLocationIds, positiveIds } from "./helpers/companyOwnership";
+import { withOptionalDurableFinancialOperation } from "../services/accounting/durableFinancialOperation";
+import {
+  financialOperationErrorStatus,
+  optionalFinancialOperationInput,
+} from "../services/accounting/financialOperationRequest";
 import {
   baleTransfers,
   baleTransferItems,
@@ -66,42 +71,51 @@ export function registerBaleTransferCreateRoutes(app: Express) {
       }
       const createdBy = req.session.username || "system";
 
-      const result = await db.transaction(async (tx) => {
-        const [transfer] = await tx
-          .insert(baleTransfers)
-          .values({
-            companyId,
-            sourceLocationId,
-            destinationLocationId,
-            transferDate,
-            notes: notes || null,
-            createdBy,
-            status: "PENDING",
-          })
-          .returning();
-
-        for (const item of items) {
-          await tx.insert(baleTransferItems).values({
-            transferId: transfer.id,
-            productionBaleId: item.productionBaleId,
-            quantity: item.quantity || 1,
-            weightKg: item.weightKg.toString(),
-            costPerKg: item.costPerKg.toString(),
-            totalCost: item.totalCost.toString(),
-          });
-
-          await tx
-            .update(productionBales)
-            .set({
-              locationId: destinationLocationId,
-              status: "IN_STOCK",
-              updatedAt: sql`now()`,
+      // A retried request with the same identity replays the committed transfer
+      // instead of writing a second transfer document (audit S-05).
+      const operation = await withOptionalDurableFinancialOperation<typeof baleTransfers.$inferSelect>(
+        optionalFinancialOperationInput(req, Number(companyId), "bale-transfer.create"),
+        async (tx) => {
+          const [transfer] = await tx
+            .insert(baleTransfers)
+            .values({
+              companyId,
+              sourceLocationId,
+              destinationLocationId,
+              transferDate,
+              notes: notes || null,
+              createdBy,
+              status: "PENDING",
             })
-            .where(and(eq(productionBales.id, item.productionBaleId), eq(productionBales.companyId, companyId)));
-        }
+            .returning();
 
-        return transfer;
-      });
+          for (const item of items) {
+            await tx.insert(baleTransferItems).values({
+              transferId: transfer.id,
+              productionBaleId: item.productionBaleId,
+              quantity: item.quantity || 1,
+              weightKg: item.weightKg.toString(),
+              costPerKg: item.costPerKg.toString(),
+              totalCost: item.totalCost.toString(),
+            });
+
+            await tx
+              .update(productionBales)
+              .set({
+                locationId: destinationLocationId,
+                status: "IN_STOCK",
+                updatedAt: sql`now()`,
+              })
+              .where(and(eq(productionBales.id, item.productionBaleId), eq(productionBales.companyId, companyId)));
+          }
+
+          return { value: transfer, resultReference: transfer.id };
+        }
+      );
+      const result = operation.value;
+      if (operation.replayed) {
+        return res.json({ success: true, transferId: result.id, transfer: result, replayed: true });
+      }
 
       // Write to factory daybook if this company has factory settings
       try {
@@ -131,7 +145,7 @@ export function registerBaleTransferCreateRoutes(app: Express) {
       res.json({ success: true, transferId: result.id, transfer: result });
     } catch (error: unknown) {
       logger.error("Error creating bale transfer:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      res.status(financialOperationErrorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 

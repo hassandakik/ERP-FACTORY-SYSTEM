@@ -65,6 +65,10 @@ describe("supplier FX transfer allocation", () => {
     await handlers.get("POST /api/factory/supplier-fx-transfers")!(
       {
         session: { currentCompanyId: 7 },
+        // No request identity: the create runs in a plain transaction.
+        method: "POST",
+        path: "/api/factory/supplier-fx-transfers",
+        get: () => undefined,
         body: {
           fromSupplierId: 1,
           toSupplierId: 2,
