@@ -92,7 +92,8 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   // snapshot is translated; historical/as-of views retain locked posted USD.
   // Group Net Position captures this wrapper too, keeping one projection.
   app.use(async (req, res, next) => {
-    if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate) return next();
+    if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate || req.query.inventoryReconciliation === "1")
+      return next();
     const companyId = req.session.currentCompanyId;
     if (!companyId) return next();
 

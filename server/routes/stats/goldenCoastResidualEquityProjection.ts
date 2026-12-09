@@ -120,7 +120,7 @@ export function projectGoldenCoastResidualEquity(input: {
  */
 export function registerGoldenCoastResidualEquityProjection(app: Express): void {
   app.use("/api/stats/net-profit", async (req, res, next) => {
-    if (req.method !== "GET") return next();
+    if (req.method !== "GET" || req.query.inventoryReconciliation === "1") return next();
     const companyId = req.session.currentCompanyId;
     if (!companyId) return next();
 

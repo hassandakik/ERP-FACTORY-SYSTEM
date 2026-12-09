@@ -165,6 +165,32 @@ describe("Net Position details visibility", () => {
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });
 
+  it("puts the read-only shortage view below both totals, collapsed, and shows the signed effect", async () => {
+    const fetch = vi.fn((url: string) => Promise.resolve(
+      url.includes("inventoryReconciliation=1") ? Response.json({
+        companyId: 1, day: "2026-12-09", status: "available", netEffectUsd: "-9.28",
+        rows: [
+          { id: "s1", kind: "sale", effectUsd: "96.76", code: "GR1472", name: "Skirt", location: "Hadi 3", reference: "SV-308" },
+          { id: "r1", kind: "receipt", effectUsd: "-106.04", code: "HMD12086", name: "Pant", location: "Hadi 2", reference: "BMOU6971448" },
+        ],
+      }) : Response.json({})
+    ));
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const assets = screen.getByTestId("card-assets");
+    const view = screen.getByTestId("erp-inventory-shortage-ledger");
+    const liabilities = screen.getByTestId("card-liabilities");
+    for (const panel of [assets, liabilities]) {
+      expect(panel).not.toContainElement(view);
+      expect(panel.compareDocumentPosition(view) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(view).not.toHaveAttribute("open");
+    await waitFor(() => expect(view.querySelector("summary")).toHaveTextContent("-$9.28"));
+    expect(screen.getByText("+$96.76")).not.toHaveClass("text-destructive");
+    expect(screen.getByText("-$106.04")).toHaveClass("text-destructive");
+    expect(view).toHaveTextContent("not a new loss posting");
+  });
+
   it("shows Partner Capital / Equity only for a supplier-partner company", () => {
     show({ id: 1, role: "Admin", companyType: "supplier_partner" }, { role: "Admin" });
     expect(equity()).not.toBeNull();
