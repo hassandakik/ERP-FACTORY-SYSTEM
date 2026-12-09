@@ -8,6 +8,7 @@ import { OpenItemsExportMenu } from "./AccountingOpenItemsExportMenu";
 import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
 import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
 import { AccountingOpenItemsMatchingPanel } from "./AccountingOpenItemsMatchingPanel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
@@ -152,7 +153,7 @@ export default function AccountingOpenItems() {
               ))}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left">
                     <th className="p-2">Due month</th>
@@ -177,7 +178,7 @@ export default function AccountingOpenItems() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           </CardContent>
         </Card>

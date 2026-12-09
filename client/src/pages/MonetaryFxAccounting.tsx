@@ -14,6 +14,7 @@ import { MonetaryFxExportMenu } from "./MonetaryFxExportMenu";
 import { currency } from "./MonetaryFxAccountingHelpers";
 import { useMonetaryFxAccountingState } from "./useMonetaryFxAccountingState";
 import { MonetaryFxAccountingCard } from "./MonetaryFxAccountingCard";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function MonetaryFxAccounting() {
   const {
@@ -81,7 +82,7 @@ export default function MonetaryFxAccounting() {
           </p>
           {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Currency</th>
@@ -102,7 +103,7 @@ export default function MonetaryFxAccounting() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         </CardContent>
       </Card>
@@ -137,7 +138,7 @@ export default function MonetaryFxAccounting() {
           {valuation.data && (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <MobileCardsTable className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left">
                       <th className="p-2">Currency</th>
@@ -173,7 +174,7 @@ export default function MonetaryFxAccounting() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                 <div>
