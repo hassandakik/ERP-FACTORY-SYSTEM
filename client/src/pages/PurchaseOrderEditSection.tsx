@@ -10,6 +10,7 @@ import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 
 export function PurchaseOrderEditSection({
   preserveLinkedIdentity=false,
+  allowLinkedProductReplacement=false,
   activeRow,
   containerRef,
   filteredStockItems,
@@ -56,7 +57,7 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
->&{preserveLinkedIdentity?:boolean}) {
+>&{preserveLinkedIdentity?:boolean;allowLinkedProductReplacement?:boolean}) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -84,7 +85,7 @@ export function PurchaseOrderEditSection({
                 <TableCell>
                   <input
                     type="text"
-                    disabled={preserveLinkedIdentity}
+                    disabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
                     value={activeRow === index ? searchTerm : itemDisplayName(item)}
                     onChange={(event) => {
                       setSearchTerm(event.target.value);

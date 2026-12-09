@@ -155,8 +155,11 @@ export function usePurchaseOrderEditData() {
         throw new Error("Every original linked line must be retained exactly once");
       const lines=data.items.map(item=>{
         const old=original.get(item.id),link=item.id===undefined?undefined:links.get(item.id);
-        if(!old||!link||item.stockItemId!==old.stockItemId||item.itemName!==old.itemName)throw new Error("Original linked article identities must stay unchanged");
-        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:old.itemName};
+        if(!old||!link)throw new Error("Every original linked line must be retained exactly once");
+        const changed = item.stockItemId !== old.stockItemId;
+        if(changed && (historical || !item.stockItemId))throw new Error("Select a verified replacement product on an open imported PO");
+        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:old.itemName,
+          ...(changed ? {replacementStockItemId:item.stockItemId} : {})};
       });
       if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
         throw new Error("Confirm the real supplier adjustment document and evidence before saving");

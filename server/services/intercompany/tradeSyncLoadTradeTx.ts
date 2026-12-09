@@ -51,7 +51,7 @@ const REQUEST_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export type EditIdentity = { initiatingCompanyId: number; actorUserId: string; actorRole: string };
 
-export type LinkedLineEdit = { lineLinkId: number; quantity: string; rate: string; itemName: string };
+export type LinkedLineEdit = { lineLinkId: number; quantity: string; rate: string; itemName: string; replacementStockItemId?: number };
 
 export type LinkedTradeEditInput = {
   tradeId: number;
