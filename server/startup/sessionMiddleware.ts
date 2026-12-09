@@ -10,6 +10,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { randomBytes } from "crypto";
 import type { RequestHandler } from "express";
+import { buildPoolConnectionOptions, readDatabaseRuntimeConfig } from "../lib/databaseConfig";
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
 import { logger } from "../lib/logger";
 import { SESSION_COOKIE_NAME } from "../services/security/sessionCookiePolicy";
@@ -70,6 +71,8 @@ export function buildSessionMiddleware(): RequestHandler {
         max: Number(process.env.PG_SESSION_POOL_MAX || 3),
         connectionTimeoutMillis: 8000,
         idleTimeoutMillis: 30000,
+        // Same statement, lock and idle-in-transaction limits as the main pool.
+        options: buildPoolConnectionOptions(readDatabaseRuntimeConfig()),
       },
       // The session table is part of migrations/0001_baseline_schema.sql; the
       // store must never run DDL at runtime.
