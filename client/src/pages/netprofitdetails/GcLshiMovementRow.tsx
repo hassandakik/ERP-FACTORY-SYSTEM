@@ -26,14 +26,19 @@ export function GcLshiMovementRow({ companyId, asOf }: { companyId: number; asOf
   const result = !isError && data?.companyId === companyId ? data : undefined;
 
   return (
-    <details className="group rounded-md border" data-testid="gc-lshi-movement">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <span className="flex flex-wrap items-center gap-2">
-          <ChevronRight className="size-4 group-open:rotate-90" aria-hidden="true" />
+    <details className="group overflow-hidden rounded-md border border-border/60" data-testid="gc-lshi-movement">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-rose-50/60 px-3 py-2 text-sm font-semibold hover-elevate dark:bg-rose-950/30 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <ChevronRight
+            className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-open:rotate-90"
+            aria-hidden="true"
+          />
           GC–LSHI: Movement Since Dec 9, 2026
           <span className="text-xs font-normal text-muted-foreground">Not included in Net Position totals</span>
         </span>
-        <span className="tabular-nums">{isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}</span>
+        <span className="ml-auto font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
+          {isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}
+        </span>
       </summary>
       <div className="space-y-2 border-t px-3 py-2 text-sm">
         <p className="text-muted-foreground">

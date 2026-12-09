@@ -226,7 +226,14 @@ describe("Net Position details visibility", () => {
       expect(other).not.toContainElement(view);
       const total = screen.getByText(side === "asset" ? "Total Assets" : "Total Liabilities");
       expect(view.nextElementSibling).toBe(total.parentElement);
-      expect(view.previousElementSibling).toHaveTextContent("Customers");
+      if (side === "liability") {
+        const gc = screen.getByTestId("gc-lshi-movement");
+        expect(panel).toContainElement(gc);
+        expect(view.previousElementSibling).toBe(gc);
+        expect(gc.previousElementSibling).toHaveTextContent("Customers");
+      } else {
+        expect(view.previousElementSibling).toHaveTextContent("Customers");
+      }
     }
     expect(view).not.toHaveAttribute("open");
     if (amount) {
@@ -275,6 +282,8 @@ describe("GC–LSHI movement in Net Position", () => {
     const row = await screen.findByTestId("gc-lshi-movement");
     await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
     expect(row).toHaveTextContent("Not included in Net Position totals");
+    expect(screen.getByTestId("card-liabilities")).toContainElement(row);
+    expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
     expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
   });
 
