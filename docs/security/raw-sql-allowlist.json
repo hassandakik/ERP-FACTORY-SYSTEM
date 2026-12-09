@@ -2989,8 +2989,8 @@
       "userControlled": "no"
     },
     {
-      "id": "37b31618f437ec6c3b2c",
-      "path": "migrations/0053_properties_merge_historical_stock_placeholders.sql",
+      "id": "9802433ac33b346ff4d3",
+      "path": "migrations/0054_properties_merge_historical_stock_placeholders.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
       "classification": "catalog-identifier",
