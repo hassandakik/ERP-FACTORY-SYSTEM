@@ -13,6 +13,8 @@
  */
 import type { Response } from "express";
 
+import { logger } from "./logger";
+
 function readPositiveInt(value: unknown, fallback: number): number {
   const parsed = Number.parseInt(String(value ?? ""), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -107,4 +109,46 @@ export function sendStructuredListPage<T>(
     hasPreviousPage: page > 1 && totalPages > 0,
     hasMore,
   });
+}
+
+/**
+ * Ceiling for a legacy caller (no pagination parameter) of a list that used to
+ * return every row. Lists under it answer exactly as before; a longer list is
+ * cut at the ceiling in SQL, with `X-Has-More: true` and a warning in the log,
+ * so memory and payload stay bounded. Read per call (API_LEGACY_LIST_CEILING).
+ */
+export function legacyListCeiling(): number {
+  return readPositiveInt(process.env.API_LEGACY_LIST_CEILING, 5000);
+}
+
+export interface BoundedListQuery<T> {
+  /** The list query with LIMIT/OFFSET applied, in the list's stable order. */
+  rows: (limit: number, offset: number) => Promise<T[]>;
+  /** Total row count for the structured page (same filter, no LIMIT). */
+  count: () => Promise<number>;
+}
+
+/**
+ * The one way to answer a formerly unbounded list endpoint with SQL bounds:
+ * - `page`/`limit`/`pageSize`/`offset`/`pagination=1` -> the bridge's
+ *   structured page (`items`, `total`, `hasMore` ...), LIMIT/OFFSET in SQL;
+ * - no parameter -> the old plain array, at most legacyListCeiling() rows.
+ */
+export async function sendBoundedList<T>(
+  req: { query: Query; path?: string },
+  res: Response,
+  query: BoundedListQuery<T>
+) {
+  if (wantsListPagination(req.query)) {
+    const page = parseListPagination(req.query);
+    const items = await query.rows(page.limit, page.offset);
+    const total = await query.count();
+    return sendStructuredListPage(res, items, { total, ...page });
+  }
+  const ceiling = legacyListCeiling();
+  const rows = await query.rows(ceiling + 1, 0);
+  if (rows.length > ceiling) {
+    logger.warn("Legacy list response cut at the ceiling; the caller should page", { path: req.path, ceiling });
+  }
+  return sendLegacyListPage(res, rows, { limit: ceiling });
 }

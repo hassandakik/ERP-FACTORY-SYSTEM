@@ -7,10 +7,11 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customers, insertCustomerSchema, ledgerAccounts } from "@shared/schema";
-import { eq, and, asc, desc, sql } from "drizzle-orm";
+import { eq, and, asc, count, desc, sql } from "drizzle-orm";
 import { getCustomerLedgerAndMemo, splitBalanceFields } from "./customerLedgerSplit";
 import { customerService } from "../../customers/customerService";
 import { getCustomerAuditActor } from "../../customers/customerRequestContext";
@@ -55,42 +56,53 @@ export function registerFactoryCustomerCrudRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const allCustomers = await db
-        .select()
-        .from(customers)
-        .where(and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NULL`))
-        .orderBy(asc(customers.legalName));
+      const scope = and(eq(customers.companyId, companyId), sql`${customers.deletedAt} IS NULL`);
+      // Balances are worked out for the rows being sent only.
+      const withBalances = async (page: (typeof customers.$inferSelect)[]) => {
+        if (page.length === 0) return [];
+        // Ledger balance from the one balance engine, plus the amounts that are
+        // not yet in the ledger (unposted factory invoices, factory POS credit
+        // sales, cache-only rows) as a separate memo total. `balance` keeps its
+        // meaning on this page — what the customer owes including those amounts
+        // — and is now explicitly ledger + not-in-ledger (`balanceBasis`).
+        const figures = await getCustomerLedgerAndMemo(
+          companyId,
+          page.map((c) => c.id)
+        );
+        const customersWithBalances = page.map((customer) => ({
+          ...customer,
+          ...splitBalanceFields(figures.get(customer.id)),
+        }));
 
-      if (allCustomers.length === 0) {
-        return res.json([]);
-      }
-
-      // Ledger balance from the one balance engine, plus the amounts that are
-      // not yet in the ledger (unposted factory invoices, factory POS credit
-      // sales, cache-only rows) as a separate memo total. `balance` keeps its
-      // meaning on this page — what the customer owes including those amounts
-      // — and is now explicitly ledger + not-in-ledger (`balanceBasis`).
-      const figures = await getCustomerLedgerAndMemo(
-        companyId,
-        allCustomers.map((c) => c.id)
-      );
-      const customersWithBalances = allCustomers.map((customer) => ({
-        ...customer,
-        ...splitBalanceFields(figures.get(customer.id)),
-      }));
-
-      // Only the active company's verified posted customer balance may be
-      // translated. Factory operational memo/held charges have no single
-      // proven original currency and remain at their current USD book basis.
-      if (Number(req.session?.currentCompanyId) === companyId) {
-        try {
-          const valuation = await getMonetaryFxValuation(companyId);
-          return res.json(applyCurrentCustomerFxOverlay(customersWithBalances, valuation));
-        } catch (error) {
-          logger.error("[factory/customers] USD valuation unavailable; preserving book balances", { companyId, error });
+        // Only the active company's verified posted customer balance may be
+        // translated. Factory operational memo/held charges have no single
+        // proven original currency and remain at their current USD book basis.
+        if (Number(req.session?.currentCompanyId) === companyId) {
+          try {
+            const valuation = await getMonetaryFxValuation(companyId);
+            return applyCurrentCustomerFxOverlay(customersWithBalances, valuation);
+          } catch (error) {
+            logger.error("[factory/customers] USD valuation unavailable; preserving book balances", {
+              companyId,
+              error,
+            });
+          }
         }
-      }
-      return res.json(customersWithBalances);
+        return customersWithBalances;
+      };
+      return await sendBoundedList(req, res, {
+        rows: async (limit, offset) =>
+          withBalances(
+            await db
+              .select()
+              .from(customers)
+              .where(scope)
+              .orderBy(asc(customers.legalName), asc(customers.id))
+              .limit(limit)
+              .offset(offset)
+          ),
+        count: async () => (await db.select({ n: count() }).from(customers).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching factory customers:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
