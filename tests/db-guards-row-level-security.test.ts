@@ -188,9 +188,11 @@ describe("the set of company-isolated tables", () => {
           ORDER BY c.relname`
       );
 
-      expect(rows.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);
+      // 0063 added ENABLE-only policies (binding the non-owner runtime role,
+      // not the owner); tests/tenant-rls-runtime-role.test.ts covers that set.
+      const forced = rows.filter((row) => row.forced);
+      expect(forced.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);
       for (const row of rows) {
-        expect(row.forced, `${row.table_name} must force its policy on the owner`).toBe(true);
         // Policies combine with OR: a second one could quietly widen access, so the count is pinned.
         expect(row.policies, row.table_name).toBe(READ_AND_APPEND_ONLY.has(row.table_name) ? 2 : 1);
       }

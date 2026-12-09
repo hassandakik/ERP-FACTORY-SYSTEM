@@ -248,6 +248,14 @@
     {
       "id": "0062_validate_historical_constraints",
       "checksum": "728fc205403a5fecff82945544ad5e1a0c45c1fa2c9d98fc6ea4fb0d86e92f86"
+    },
+    {
+      "id": "0063_tenant_row_security_extension",
+      "checksum": "1c52a4ce5045826b524a6dcd98cc54dabf5e2ea458d687ff98f807fb25e5a39d"
+    },
+    {
+      "id": "0064_runtime_app_role",
+      "checksum": "afac9e6c6d647bbf2a2ea2f0caf7405dfa11769b6fe6fe605f7dc519e3ddedcb"
     }
   ]
 }

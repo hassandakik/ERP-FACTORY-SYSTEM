@@ -67,8 +67,21 @@ const log = (message, detail) =>
 
 class UsageError extends Error {}
 
+/**
+ * The runner connects as the schema owner. Once the application runs as the
+ * restricted runtime role (docs/engineering/database-runtime-role.md),
+ * DATABASE_URL names that role and MIGRATION_DATABASE_URL names the owner;
+ * without MIGRATION_DATABASE_URL both are the same connection, as before.
+ */
+function migrationConnectionString(env = process.env) {
+  if (env.MIGRATION_DATABASE_URL) return env.MIGRATION_DATABASE_URL;
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  return "";
+}
+
 function connectionString() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const configured = migrationConnectionString();
+  if (configured) return configured;
   // Factory-edge LAN servers configure PostgreSQL with PG* variables only.
   const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
   if (PGHOST && PGUSER && PGPASSWORD && PGDATABASE) {
