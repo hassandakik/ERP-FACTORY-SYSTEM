@@ -44,7 +44,6 @@ export function ContainerTable({
     () => containers.slice(virtualRows.startIndex, virtualRows.endIndex),
     [containers, virtualRows.endIndex, virtualRows.startIndex]
   );
-
   return (
     <div className="rounded-xl border border-border/80 bg-card h-full flex flex-col shadow-sm overflow-clip dark:border-violet-500/20">
       <div
@@ -87,7 +86,6 @@ export function ContainerTable({
                     const idx = virtualRows.startIndex + visibleIndex;
                     const freight = parseFloat(c.poFreight ?? "0");
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
-
                     const transUpper = (c.transporter ?? "").toUpperCase();
                     const transDays = transUpper.includes("FARHAT") || transUpper.includes("CONTINENTAL") ? 11 : 14;
                     const maxOffDate = c.borderDate
@@ -97,7 +95,6 @@ export function ContainerTable({
                           return d.toISOString().slice(0, 10);
                         })()
                       : null;
-
                     return (
                       <TableRow
                         key={c.id}
@@ -116,7 +113,10 @@ export function ContainerTable({
                             <button
                               type="button"
                               className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
-                              onClick={(event) => { event.stopPropagation(); onOpenDrawer(c); }}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpenDrawer(c);
+                              }}
                               data-testid={`link-container-${c.id}`}
                               title={`View tracking details for ${c.containerNumber}`}
                             >
