@@ -240,10 +240,6 @@
     {
       "id": "0060_pressing_capture_time",
       "checksum": "979bc00ada091b379c6e3102e8f17142337f5f182657e2a95716ad2e1d334f03"
-    },
-    {
-      "id": "0062_validate_historical_constraints",
-      "checksum": "728fc205403a5fecff82945544ad5e1a0c45c1fa2c9d98fc6ea4fb0d86e92f86"
     }
   ]
 }
