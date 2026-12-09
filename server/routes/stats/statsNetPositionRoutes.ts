@@ -1,14 +1,29 @@
+import { sendGcLshiMovement } from "./gcLshiMovement";
 import type { Request, Response } from "express";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { requireAuth, requireNonPOS } from "../../auth";
+import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { logAudit } from "../_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { buildNetPositionExcel } from "./buildNetPositionExcel";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 
 export function registerStatsNetPositionRoutes(app: Express) {
+  app.get(
+    "/api/stats/net-position/gc-lshi-movement",
+    requireAuth,
+    requireNonPOS,
+    requireRole("Admin"),
+    async (req, res) => {
+      try {
+        return await sendGcLshiMovement(req, res);
+      } catch (error: unknown) {
+        logger.warn("GC–LSHI movement unavailable", { error });
+        return res.status(503).json({ message: "GC–LSHI movement unavailable" });
+      }
+    }
+  );
   app.get("/api/stats/net-position-excel", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const netPositionExcelResult = await buildNetPositionExcel(req, res);
@@ -25,10 +40,10 @@ export function registerStatsNetPositionRoutes(app: Express) {
 }
 
 async function sendNetPositionExcel(
-  { companyId, wb }: Pick<
-    Extract<Awaited<ReturnType<typeof buildNetPositionExcel>>, { done: false }>,
-    "companyId" | "wb"
-  >,
+  {
+    companyId,
+    wb,
+  }: Pick<Extract<Awaited<ReturnType<typeof buildNetPositionExcel>>, { done: false }>, "companyId" | "wb">,
   req: Request,
   res: Response
 ) {

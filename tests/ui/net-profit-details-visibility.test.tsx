@@ -250,3 +250,40 @@ describe("Net Position details visibility", () => {
     }
   });
 });
+
+describe("GC–LSHI movement in Net Position", () => {
+  it("shows the signed movement and voucher separately from the totals, through the selected end date", async () => {
+    state.toDate = "2026-12-09";
+    const fetch = vi.fn(async (request: string) => {
+      const url = new URL(request, "https://erp.test");
+      if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
+      expect(url.searchParams.get("asOf")).toBe("2026-12-09");
+      expect(url.searchParams.get("expectedCompany")).toBe("1");
+      return Response.json({
+        companyId: 1,
+        startDate: "2026-12-09",
+        asOf: "2026-12-09",
+        netPayableUsd: 300,
+        count: 1,
+        vouchers: [
+          { id: 123, number: "GC-CASH-123", date: "2026-12-09", description: "Cash received", movementUsd: 300 },
+        ],
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const row = await screen.findByTestId("gc-lshi-movement");
+    await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
+    expect(row).toHaveTextContent("Not included in Net Position totals");
+    expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
+  });
+
+  it("does not request the Lubumbashi movement in another company", async () => {
+    const fetch = vi.fn(async (_request: string) => Response.json({}));
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+  });
+});
