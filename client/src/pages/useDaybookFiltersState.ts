@@ -26,6 +26,7 @@ import type {
 } from "./daybook/types";
 import { loadDaybookState } from "./daybook/state";
 import { useDaybookFilterState } from "./daybook/useDaybookFilterState";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("daybook");
 
@@ -118,22 +119,22 @@ export function useDaybookFiltersState(
   const [headerFilterQuery, setHeaderFilterQuery] = useView("headerFilterQuery", "");
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey("/api/ledger-accounts", selectedCompany?.id),
+    queryKey: companyDataKey(API.ledgerAccounts.list.path, selectedCompany?.id),
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
   const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey("/api/bank-accounts", selectedCompany?.id),
+    queryKey: companyDataKey(API.bankAccounts.list.path, selectedCompany?.id),
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
   const { data: suppliers = [] } = useQuery<Supplier[]>({
-    queryKey: companyDataKey("/api/suppliers", selectedCompany?.id),
+    queryKey: companyDataKey(API.suppliers.list.path, selectedCompany?.id),
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey("/api/employees", selectedCompany?.id),
+    queryKey: companyDataKey(API.employees.list.path, selectedCompany?.id),
     enabled: !!selectedCompany,
     ...frontendQueryPolicies.reference,
   });

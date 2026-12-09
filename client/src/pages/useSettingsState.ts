@@ -30,6 +30,7 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getExcelAppearanceCopy } from "@/i18n/excelAppearanceTranslations";
 import type { Company } from "@shared/schema";
 import type { LucideIcon } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 interface SettingsSidebarItem {
   key: string;
@@ -49,11 +50,11 @@ export function useSettingsState() {
   const appMode = useAppMode();
 
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
 
   const showSupplierTrackingDefaults = appMode === "erp" && selectedCompany?.companyType !== "supplier_partner";

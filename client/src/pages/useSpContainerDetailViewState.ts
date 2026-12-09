@@ -12,6 +12,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { SpContainerDetailResponse } from "./containers/types";
 
 import { formatUsd } from "@/lib/moneyDisplay";
+import { API } from "@/lib/api/endpoints";
 export function fmt2(v: number | string | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
   return isNaN(n) ? "$0.00" : formatUsd(n, 2);
@@ -51,7 +52,7 @@ export function useSpContainerDetailViewState() {
   });
 
   const { data: suppliers = [] } = useQuery<{ id: number; legalName: string; code: string }[]>({
-    queryKey: ["/api/suppliers"],
+    queryKey: [API.suppliers.list.path],
   });
 
   const editForm = useForm<EditForm>({

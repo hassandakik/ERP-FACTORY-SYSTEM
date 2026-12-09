@@ -9,6 +9,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { API } from "@/lib/api/endpoints";
 
 const REPORT_TABS = ["profit", "sales-form"] as const;
 
@@ -88,7 +89,7 @@ export function useSpReportsState() {
   const recordChanges = useExistingRecordChangeAccess();
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
-  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = currentUser?.role === "Developer";
   const [tab, setTab] = useHubQueryState<ReportTab>({
     key: "tab",
@@ -182,9 +183,9 @@ export function useSpReportsState() {
 
   const { data: profit, isLoading: profitLoading } = useQuery<SpProfitReport>({ queryKey: [profitUrl] });
   const { data: splits = [], isLoading: splitsLoading } = useQuery<SpProfitSplit[]>({ queryKey: [splitsUrl] });
-  const { data: locations = [] } = useQuery<LocationOption[]>({ queryKey: ["/api/locations"] });
+  const { data: locations = [] } = useQuery<LocationOption[]>({ queryKey: [API.locations.list.path] });
   const { data: accountsResponse } = useQuery<AccountsResponse | CashAccount[]>({
-    queryKey: ["/api/accounts/all", selectedCompany?.id],
+    queryKey: [API.accounts.all.path, selectedCompany?.id],
   });
   const accounts = extractAccounts(accountsResponse);
 

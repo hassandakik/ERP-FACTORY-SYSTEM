@@ -10,6 +10,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
+import { API } from "@/lib/api/endpoints";
 export type { DatePreset, Sale, InventoryLocation } from "./useStockItemDetailStateTypes";
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
@@ -91,7 +92,7 @@ export function useStockItemDetailState() {
   };
 
   const stockItemsQuery = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -106,7 +107,7 @@ export function useStockItemDetailState() {
     error: detailsError,
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
-    queryKey: ["/api/stock-items", itemId, "details", fromDate, toDate],
+    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate],
     queryFn: async () => {
       const query = new URLSearchParams();
       if (fromDate) query.set("from", fromDate);

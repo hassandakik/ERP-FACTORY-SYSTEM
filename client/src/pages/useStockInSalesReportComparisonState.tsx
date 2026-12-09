@@ -8,6 +8,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { formatNumber } from "@/lib/formatNumber";
+import { API } from "@/lib/api/endpoints";
 
 export interface LocationOption {
   id: number;
@@ -130,12 +131,12 @@ export function useStockInSalesReportComparisonState() {
   const [itemPage, setItemPage] = useState(1);
 
   const { data: locations = [] } = useQuery<LocationOption[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
     enabled: !!selectedCompany?.id,
     staleTime: 5 * 60 * 1000,
   });
   const { data: stockGroups = [] } = useQuery<StockGroupOption[]>({
-    queryKey: ["/api/stock-groups", selectedCompany?.id],
+    queryKey: [API.stockGroups.list.path, selectedCompany?.id],
     enabled: !!selectedCompany?.id,
     staleTime: 5 * 60 * 1000,
   });

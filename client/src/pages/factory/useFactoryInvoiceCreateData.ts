@@ -11,6 +11,7 @@ import { useLocation, useSearch } from "wouter";
 import type { Customer, Location, OrderDetail, Proforma } from "./FactoryInvoiceCreateTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 // The draft's own record (bales and charges): the list URL in the cache key would load every order.
 async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
@@ -19,7 +20,7 @@ async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
 }
 
 function useDraftOrderDetail(companyId: number | undefined, orderId: number | null) {
-  const orderQueryKey = companyQueryKey("/api/factory/customer-orders", companyId, orderId);
+  const orderQueryKey = companyQueryKey(API.factory.customerOrders.path, companyId, orderId);
   const { data: orderDetail } = useQuery<OrderDetail>({
     queryKey: orderQueryKey,
     queryFn: () => fetchOrderDetail(orderId),
@@ -91,17 +92,17 @@ export function useFactoryInvoiceCreateData() {
   }, [orderDetail, selectedCustomerId]);
 
   const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: ledgerAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: companyQueryKey("/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id),
+    queryKey: companyQueryKey(API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
@@ -130,7 +131,7 @@ export function useFactoryInvoiceCreateData() {
 
   const createOrderMutation = useMutation({
     mutationFn: async (data: { companyId: number; customerId: number; orderDate: string; proformaIdUsed: number }) => {
-      const res = await modeApiRequest("POST", "/api/factory/customer-orders", data);
+      const res = await modeApiRequest("POST", API.factory.customerOrders.path, data);
       return await res.json();
     },
     onSuccess: (data) => {

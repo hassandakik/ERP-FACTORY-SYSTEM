@@ -47,6 +47,7 @@ import {
   type FactoryNavSection,
   type FactorySidebarUser,
 } from "./useFactoryVisibleSectionsHelpers";
+import { API } from "@/lib/api/endpoints";
 export { collapseFactorySalesDispatchNav, type FactorySidebarUser } from "./useFactoryVisibleSectionsHelpers";
 
 export const FACTORY_NAV_ICONS: Record<string, typeof Package> = {
@@ -166,9 +167,9 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
   const isAdmin = user?.role === "Admin" || isDeveloper;
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     ...stableSettingsQueryPolicy,
@@ -176,7 +177,7 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     ...accessQueryPolicy,
     enabled: !!user && !!selectedCompany?.id,
   });

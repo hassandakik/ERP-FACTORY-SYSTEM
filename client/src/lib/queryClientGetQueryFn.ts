@@ -18,6 +18,7 @@ import {
   resetCsrfToken,
   type UnauthorizedBehavior,
 } from "./queryClientGetAppDate";
+import { API } from "@/lib/api/endpoints";
 
 /* ── Session-expiry redirect ─────────────────────────────────────────────── */
 // Single-fire: only after /api/auth/me confirms the session is truly gone do
@@ -63,7 +64,7 @@ export async function verifySessionExpired(originalFetch: typeof window.fetch): 
   if (_sessionVerificationPromise) return _sessionVerificationPromise;
   _sessionVerificationPromise = (async () => {
     try {
-      const res = await originalFetch("/api/auth/me", {
+      const res = await originalFetch(API.auth.me.path, {
         method: "GET",
         credentials: "include",
         cache: "no-store",
@@ -148,7 +149,7 @@ export async function throwIfResNotOk(res: Response) {
 
 /** Active company role from the cached session, for the Create Only request guard. */
 function cachedActiveRole(): string | null {
-  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>(["/api/auth/me"]);
+  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>([API.auth.me.path]);
   return me?.currentRole ?? me?.role ?? null;
 }
 

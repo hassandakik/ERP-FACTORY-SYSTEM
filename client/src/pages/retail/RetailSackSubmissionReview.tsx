@@ -8,6 +8,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 import type { SackContentsRecord } from "./RetailSackContents";
+import { API } from "@/lib/api/endpoints";
 
 type AllocationLine = {
   rowNumber: number;
@@ -118,8 +119,8 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
         queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-        invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId),
-        invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId),
+        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
+        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
       ]);
     },
     onError: (e) => setError(e.message),

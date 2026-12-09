@@ -9,6 +9,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 interface Employee {
   id: number;
   code: string;
@@ -74,10 +75,10 @@ export function useFactoryEmployeePayrollTabState() {
     isError,
     refetch,
   } = useQuery<Employee[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/employees", { credentials: "include" });
+      const res = await fetch(API.factory.employees.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
       const all = await res.json();
       return all.filter((e: Employee) => e.active);
@@ -173,7 +174,7 @@ export function useFactoryEmployeePayrollTabState() {
       setDeductions({});
       setPayNotes("");
       setPayEffectiveDate("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/employees"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),

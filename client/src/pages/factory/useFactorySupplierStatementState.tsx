@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import type { CurrencyGroup } from "./factory-suppliers/factorySupplierTypes";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ApiListRow, AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 // ─── Row-total helpers ───────────────────────────────────────────────────────
 
@@ -86,11 +87,11 @@ export function useFactorySupplierStatementState() {
     queryKey: ["/api/user/companies"],
   });
 
-  const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = me?.role === "Admin" || me?.role === "Owner" || me?.role === "Developer";
 
   const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/factory/suppliers", companyId],
+    queryKey: [API.factory.suppliers.path, companyId],
     queryFn: async () => {
       const res = await fetch(`/api/factory/suppliers?companyId=${companyId}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch suppliers");
@@ -104,7 +105,7 @@ export function useFactorySupplierStatementState() {
     isError: statementError,
     refetch: refetchStatement,
   } = useQuery({
-    queryKey: ["/api/factory/suppliers", supplierId, "statement"],
+    queryKey: [API.factory.suppliers.path, supplierId, "statement"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/suppliers/${supplierId}/statement`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch statement");

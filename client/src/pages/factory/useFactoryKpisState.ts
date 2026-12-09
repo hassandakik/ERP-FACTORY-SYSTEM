@@ -11,6 +11,7 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 const KPI_TABS = ["daily", "workers", "mixes"] as const;
 type KpiTab = (typeof KPI_TABS)[number];
 
@@ -59,10 +60,10 @@ export function useFactoryKpisState() {
   const { fromDate: from, toDate: to } = period;
 
   const settingsQuery = useQuery<KpiSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const response = await fetch("/api/factory/settings");
+      const response = await fetch(API.factory.settings.path);
       if (!response.ok) throw new Error("Failed to load Factory settings");
       return response.json();
     },
@@ -72,7 +73,7 @@ export function useFactoryKpisState() {
   });
 
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

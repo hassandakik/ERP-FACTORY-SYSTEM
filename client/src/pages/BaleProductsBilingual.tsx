@@ -18,6 +18,7 @@ import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
 import { readFactoryCatalogLanguagePreference } from "@/lib/factoryCatalogPreference";
 import { BaleProductsContent } from "./BaleProducts";
 import { filterCatalog, type TranslationFilter, type BilingualProduct } from "./BaleProductsBilingualHelpers";
+import { API } from "@/lib/api/endpoints";
 
 function CatalogFetchBoundary({
   language,
@@ -49,7 +50,7 @@ function CatalogFetchBoundary({
       const parsed = new URL(rawUrl, window.location.origin);
       const isRelative = rawUrl.startsWith("/");
 
-      if (parsed.pathname === "/api/factory/bale-products") {
+      if (parsed.pathname === API.factory.baleProducts.path) {
         parsed.searchParams.delete("q");
         parsed.searchParams.set("lang", language);
         const response = await originalFetch(
@@ -73,7 +74,7 @@ function CatalogFetchBoundary({
         });
       }
 
-      if (parsed.pathname === "/api/factory/categories") {
+      if (parsed.pathname === API.factory.categories.path) {
         parsed.searchParams.set("lang", language);
         return originalFetch(isRelative ? `${parsed.pathname}${parsed.search}` : parsed.toString(), init);
       }
@@ -81,13 +82,13 @@ function CatalogFetchBoundary({
     };
 
     window.fetch = patchedFetch;
-    queryClient.removeQueries({ queryKey: ["/api/factory/bale-products"] });
-    queryClient.removeQueries({ queryKey: ["/api/factory/categories"] });
+    queryClient.removeQueries({ queryKey: [API.factory.baleProducts.path] });
+    queryClient.removeQueries({ queryKey: [API.factory.categories.path] });
     setReady(true);
     return () => {
       if (window.fetch === patchedFetch) window.fetch = originalFetch;
-      queryClient.removeQueries({ queryKey: ["/api/factory/bale-products"] });
-      queryClient.removeQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.removeQueries({ queryKey: [API.factory.baleProducts.path] });
+      queryClient.removeQueries({ queryKey: [API.factory.categories.path] });
     };
   }, [language]);
 
@@ -97,7 +98,7 @@ function CatalogFetchBoundary({
   useEffect(() => {
     const products = fullCatalogRef.current;
     if (!products) return;
-    queryClient.setQueryData(["/api/factory/bale-products"], filterCatalog(products, search, translationFilter));
+    queryClient.setQueryData([API.factory.baleProducts.path], filterCatalog(products, search, translationFilter));
   }, [search, translationFilter]);
 
   return ready ? <BaleProductsContent embedded={embedded} /> : null;
@@ -117,7 +118,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   const modeApiRequest = getApiRequest(appMode);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
 
   useEffect(() => {
@@ -139,7 +140,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
 
   const createCategoryMutation = useMutation({
     mutationFn: async () => {
-      const response = await modeApiRequest("POST", "/api/factory/categories", {
+      const response = await modeApiRequest("POST", API.factory.categories.path, {
         name: categoryNameEn.trim(),
         nameAr: categoryNameAr.trim() || null,
       });
@@ -151,7 +152,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       setCategoryNameEn("");
       setCategoryNameAr("");
       setCategoryDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: language === "ar" ? "تم إنشاء الفئة" : "Category created" });
     },
     onError: (error: Error) => {
@@ -202,7 +203,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
               className="h-10 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
               dir="auto"
             />
-            {isAdmin && recordChanges.canCreate("POST", "/api/factory/categories") && (
+            {isAdmin && recordChanges.canCreate("POST", API.factory.categories.path) && (
               <Button
                 type="button"
                 size="sm"

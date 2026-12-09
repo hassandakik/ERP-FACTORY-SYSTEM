@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { InventoryLocation as Location } from "./locationInventoryTypes";
+import { API } from "@/lib/api/endpoints";
 
 interface UseLocationInventoryMutationsParams {
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
@@ -42,7 +43,7 @@ export function useLocationInventoryMutations({
     },
     onSuccess: (updated) => {
       toast({ title: "Location renamed", description: `Renamed to "${updated.name}".` });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       if (selectedLocationLocal?.id === updated.id) setSelectedLocationLocal(updated);
       setRenameDialogOpen(false);
     },
@@ -51,12 +52,12 @@ export function useLocationInventoryMutations({
 
   const createLocationMutation = useMutation({
     mutationFn: async (name: string) => {
-      const res = await apiRequest("POST", "/api/locations", { name });
+      const res = await apiRequest("POST", API.locations.list.path, { name });
       return res.json();
     },
     onSuccess: () => {
       toast({ title: "Location created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       setCreateLocationOpen(false);
       setCreateLocationName("");
     },
@@ -89,7 +90,7 @@ export function useLocationInventoryMutations({
           ? `${updated.whatsappGroupName || "WhatsApp group"} is ${reportEnabled ? "enabled" : "linked but disabled"} for location stock reports.`
           : "This location no longer has a WhatsApp stock-report group.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       if (selectedLocationLocal?.id === updated.id) setSelectedLocationLocal(updated);
       setWaGroupDialogOpen(false);
     },

@@ -24,6 +24,7 @@ import {
 } from "./FactoryEmployeesDialogSection";
 import { FactoryEmployeesToolbar } from "./FactoryEmployeesToolbar";
 import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
+import { API } from "@/lib/api/endpoints";
 
 export default function FactoryEmployees() {
   const {
@@ -158,7 +159,7 @@ export default function FactoryEmployees() {
     }
   };
 
-  const canCreateEmployee = recordChanges.canCreate("POST", "/api/factory/employees");
+  const canCreateEmployee = recordChanges.canCreate("POST", API.factory.employees.path);
   const closeForm = () => {
     setCreateOpen(false);
     setEditingEmployee(null);

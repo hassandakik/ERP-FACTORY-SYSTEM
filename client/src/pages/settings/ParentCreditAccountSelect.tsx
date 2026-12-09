@@ -12,6 +12,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { type Company, type LedgerAccount } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 export function ParentCreditAccountSelect({ company }: { company: Pick<Company, "id"> }) {
   const { toast } = useToast();
@@ -35,7 +36,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", company.id],
+    queryKey: [API.ledgerAccounts.picker.path, company.id],
     queryFn: async () => {
       try {
         const res = await fetch(`/api/ledger-accounts?profile=picker&companyId=${company.id}`, {
@@ -63,7 +64,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       toast({ title: "Saved", description: "Parent credit account updated" });
     },
     onError: (error: ClientErrorLike) => {
@@ -74,7 +75,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
 
   const createAccountMutation = useMutation({
     mutationFn: async (name: string) => {
-      const res = await modeApiRequest("POST", "/api/ledger-accounts", {
+      const res = await modeApiRequest("POST", API.ledgerAccounts.list.path, {
         companyId: company.id,
         name,
         accountType: "Liability",
@@ -83,7 +84,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       return res.json();
     },
     onSuccess: (newAccount) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       updateSettingsMutation.mutate(newAccount.id);
       setIsCreating(false);
       setNewAccountName("");

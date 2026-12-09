@@ -11,6 +11,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { getApiRequest } from "@/lib/factoryApi";
 import type { Employee } from "@shared/schema";
 import type { SalaryAdvance } from "./payrollSchemas";
+import { API } from "@/lib/api/endpoints";
 
 interface AdvanceReassignDialogProps {
   target: SalaryAdvance | null;
@@ -42,7 +43,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", companyId] });
       queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", companyId] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       onClose();
     },
     onError: (error: Error) => {

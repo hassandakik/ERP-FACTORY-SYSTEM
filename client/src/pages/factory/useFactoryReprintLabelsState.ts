@@ -15,6 +15,7 @@ import {
   type ReprintBaleRow,
   type ReprintLocation,
 } from "./factoryReprintLabelsPrinting";
+import { API } from "@/lib/api/endpoints";
 
 function useReprintFilterState() {
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
@@ -41,7 +42,7 @@ function useReprintFilterState() {
 
 function useReprintBales(selectedLocationId: string) {
   const { data: locations = [], isLoading: locationsLoading } = useQuery<ReprintLocation[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
   const {
     data: balesData = [],
@@ -49,7 +50,7 @@ function useReprintBales(selectedLocationId: string) {
     isError: balesError,
     refetch: refetchBales,
   } = useQuery<ReprintBaleRow[]>({
-    queryKey: ["/api/factory/bales", selectedLocationId],
+    queryKey: [API.factory.bales.path, selectedLocationId],
     queryFn: async () => {
       if (!selectedLocationId) return [];
       const res = await fetch(`/api/factory/bales?locationId=${selectedLocationId}&status=IN_STOCK`, {

@@ -12,6 +12,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 
 const FactoryPayrollTab = lazyRetry(() => import("@/pages/factory/FactoryPayrollTab"));
 const FactoryAttendance = lazyRetry(() => import("@/pages/factory/FactoryAttendance"));
@@ -86,13 +87,13 @@ function visibleWorkerTabs(
 export default function FactoryWorkersHub() {
   const { selectedCompany } = useCompany();
   const { data: settings, isPending: settingsPending } = useQuery<Record<string, unknown>>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 60000,
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

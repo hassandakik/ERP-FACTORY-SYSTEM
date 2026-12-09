@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Location, MasterPriceListResponse, POSPriceListProps, PriceListItem } from "./types";
 import { ALL_LOCATIONS_ID, PRIVILEGED_ROLES } from "./utils";
 import type { usePosPriceListFilters } from "./usePosPriceListFilters";
+import { API } from "@/lib/api/endpoints";
 
 export function usePosPriceListQueries(
   {
@@ -25,7 +26,7 @@ export function usePosPriceListQueries(
     skipBlurSaveRef.current = false;
   }, [editingItem?.stockItemId, editingItem?.locationId]);
 
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isPrivileged = PRIVILEGED_ROLES.includes(currentUser?.role || "");
   const posViewOnly = Boolean((posUser as { posViewOnly?: boolean } | undefined)?.posViewOnly);
   const canEdit = !posViewOnly;
@@ -37,7 +38,7 @@ export function usePosPriceListQueries(
   });
 
   const { data: allLocations = [], isLoading: allLocationsLoading } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: !posUser,
   });
 

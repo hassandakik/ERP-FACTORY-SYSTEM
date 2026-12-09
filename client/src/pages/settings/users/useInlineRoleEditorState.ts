@@ -13,6 +13,7 @@ import {
   type RolePreset,
 } from "./InlineRoleEditorROLE_PRESETS";
 import { applyEditingRole, resetRoleForm, saveRoleAssignment, type RoleSaveInput } from "./inlineRoleEditorForm";
+import { API } from "@/lib/api/endpoints";
 
 function useRoleFormState(activeCompanyId: number, companies: Company[]) {
   const [companyId, setCompanyId] = useState<number>(activeCompanyId || companies[0]?.id || 0);
@@ -69,7 +70,7 @@ function useRoleOptions(activeCompanyId: number, editingRole: InlineRoleEditorPr
 
 function useRolePosLookups(companyId: number, isPOS: boolean) {
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations", { companyId }],
+    queryKey: [API.locations.list.path, { companyId }],
     queryFn: async () => {
       if (!companyId) return [];
       const res = await fetch(`/api/locations?companyId=${companyId}`, { credentials: "include" });
@@ -80,7 +81,7 @@ function useRolePosLookups(companyId: number, isPOS: boolean) {
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts", { companyId }],
+    queryKey: [API.ledgerAccounts.list.path, { companyId }],
     queryFn: async () => {
       if (!companyId) return [];
       const res = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
@@ -181,7 +182,7 @@ export function useInlineRoleEditorState({
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const isEditing = !!editingRole;
   const activeCompanyId = Number(selectedCompany?.id ?? 0);

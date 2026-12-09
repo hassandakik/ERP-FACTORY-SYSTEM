@@ -27,6 +27,7 @@ import { ContainerExtraExcelPanel } from "./ContainerExtraExcelPanel";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -48,7 +49,7 @@ export function ContainerExtraItemsDialog({
   const [selectedCode, setSelectedCode] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [priceInput, setPriceInput] = useState("");
-  const { data: user } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"], retry: false });
+  const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path], retry: false });
   const authorized = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
   const editable = ["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(status || "");
   const enabled = open && authorized && !!orderId && !!customerId;
@@ -64,7 +65,7 @@ export function ContainerExtraItemsDialog({
     enabled,
   });
   const { data: products = [] } = useQuery<Product[]>({
-    queryKey: ["/api/factory/bale-products", "picker"],
+    queryKey: [API.factory.baleProducts.path, "picker"],
     queryFn: async () => {
       const response = await fetch("/api/factory/bale-products?profile=picker", { credentials: "include" });
       if (!response.ok) throw new Error("Could not load article catalog");
@@ -101,7 +102,7 @@ export function ContainerExtraItemsDialog({
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: [endpoint] });
-    queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+    queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
   };
   const save = useMutation({

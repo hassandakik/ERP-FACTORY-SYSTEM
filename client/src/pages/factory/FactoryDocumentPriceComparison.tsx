@@ -19,6 +19,7 @@ import {
   comparisonReportColumns,
   fmt,
 } from "./FactoryDocumentPriceComparisonParts";
+import { API } from "@/lib/api/endpoints";
 
 const restrictedFields = [
   "hide_proforma_price",
@@ -30,7 +31,7 @@ const restrictedFields = [
 function useComparisonAccess(kind: ComparisonKind): ComparisonAccess {
   const companyId = useOptionalCompany()?.selectedCompany?.id;
   const access = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", companyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, companyId),
     enabled: Boolean(companyId),
     staleTime: 300000,
   });

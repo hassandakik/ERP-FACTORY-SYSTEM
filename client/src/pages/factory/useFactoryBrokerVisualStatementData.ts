@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { API } from "@/lib/api/endpoints";
 
 interface BrokerSupplier {
   id: number;
@@ -52,7 +53,7 @@ export function useFactoryBrokerVisualStatementData() {
 
   // Suppliers for the current factory company (server reads company from session)
   const { data: suppliers = [] } = useQuery<BrokerSupplier[]>({
-    queryKey: ["/api/factory/suppliers"],
+    queryKey: [API.factory.suppliers.path],
   });
 
   // Brokers = suppliers that have children OR have parentId = null and are linked
@@ -78,7 +79,7 @@ export function useFactoryBrokerVisualStatementData() {
     isLoading,
     error,
   } = useQuery<BrokerStatement>({
-    queryKey: ["/api/factory/suppliers", brokerId, "broker-visual-statement", from, to],
+    queryKey: [API.factory.suppliers.path, brokerId, "broker-visual-statement", from, to],
     queryFn: async () => {
       const qs = queryParams ? `?${queryParams}` : "";
       const res = await factoryApiRequest("GET", `/api/factory/suppliers/${brokerId}/broker-visual-statement${qs}`);

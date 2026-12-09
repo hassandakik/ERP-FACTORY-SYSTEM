@@ -11,6 +11,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, keyStartsWith } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from "./FactoryPendingLoadingsTypes";
+import { API } from "@/lib/api/endpoints";
 
 const NO_LOADS: PendingLoad[] = [];
 
@@ -109,7 +110,7 @@ export function useFactoryPendingLoadingsData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setEditingNoteId(null);
       toast({ title: "Note saved" });
     },
@@ -160,7 +161,7 @@ export function useFactoryPendingLoadingsData() {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/cancel`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
     onError: (err: ClientErrorLike) => {
@@ -173,7 +174,7 @@ export function useFactoryPendingLoadingsData() {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/restore-loading`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
     onError: (err: ClientErrorLike) => {
@@ -217,7 +218,7 @@ export function useFactoryPendingLoadingsData() {
       return await apiRequest("PATCH", `/api/factory/customer-orders/${orderId}/link-proforma`, { proformaId });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
       toast({ title: "Proforma updated", description: "The loading's proforma has been saved successfully." });
       closeLinkDialog();

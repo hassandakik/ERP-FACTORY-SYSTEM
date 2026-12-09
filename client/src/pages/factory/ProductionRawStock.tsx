@@ -17,6 +17,7 @@ import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { ProductionRawStockHeader } from "./ProductionRawStockHeader";
 import { ProductionRawStockTableSection } from "./ProductionRawStockTableSection";
 import { useProductionRawStockData } from "./useProductionRawStockData";
+import { API } from "@/lib/api/endpoints";
 
 export default function ProductionRawStock() {
   const productionRawStockData = useProductionRawStockData();
@@ -188,8 +189,8 @@ export default function ProductionRawStock() {
         open={createMixBatchOpen}
         onOpenChange={setCreateMixBatchOpen}
         onCreated={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+          queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+          queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
         }}
       />
 

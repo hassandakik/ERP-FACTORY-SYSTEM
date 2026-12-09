@@ -24,6 +24,7 @@ import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDial
 import { RetailSupplierReceiptDialog } from "./daybook/RetailSupplierReceiptDetails";
 import { DaybookColumnFilter } from "./daybook/DaybookColumnFilter";
 import { daybookColumnFields } from "@shared/daybookColumnHeaders";
+import { API } from "@/lib/api/endpoints";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
@@ -62,7 +63,7 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
           },
         ]}
       >
-        {m.recordChanges.canCreate("POST", "/api/vouchers") && (
+        {m.recordChanges.canCreate("POST", API.vouchers.root.path) && (
           <Button onClick={() => m.navigate(m.vouchersBase)} className="daybook-new-voucher gap-2">
             <Plus className="w-4 h-4" />
             Add Voucher

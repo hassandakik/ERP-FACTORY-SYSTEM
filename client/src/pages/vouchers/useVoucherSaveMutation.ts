@@ -22,6 +22,7 @@ import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
+import { API } from "@/lib/api/endpoints";
 
 type FxWalletPayment = ReturnType<typeof useVoucherFxWalletPayment>;
 type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
@@ -153,12 +154,12 @@ export function useVoucherSaveMutation({
       });
       if (mirrored) {
         for (const family of [
-          "/api/vouchers",
+          API.vouchers.root.path,
           "/api/accounts",
-          "/api/bank-accounts",
-          "/api/ledger-accounts",
-          "/api/suppliers",
-          "/api/daybook",
+          API.bankAccounts.list.path,
+          API.ledgerAccounts.list.path,
+          API.suppliers.list.path,
+          API.daybook.root.path,
           "/api/net-position",
           "/api/intercompany-container-trading/payments",
         ]) {
@@ -170,21 +171,21 @@ export function useVoucherSaveMutation({
       discardPaymentDraft();
       resetWalletPayment();
       queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       if (isEditMode) {
         invalidateContainerLandedCostQueries();
@@ -218,7 +219,7 @@ export function useVoucherSaveMutation({
           optional: formData.optional || false,
           createdAt: new Date().toISOString(),
         };
-        queryClient.setQueriesData({ queryKey: ["/api/vouchers"] }, (old) =>
+        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old) =>
           Array.isArray(old) ? [syntheticVoucher, ...old] : old
         );
         discardPaymentDraft();

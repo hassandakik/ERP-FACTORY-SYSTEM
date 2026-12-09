@@ -16,6 +16,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import type { Customer } from "./factorycustomers/types";
 import { exportFileName } from "@/lib/exportFile";
 import { useCustomerDirectoryProjection } from "./factorycustomers/useCustomerDirectoryProjection";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryCustomersState() {
   const { toast } = useToast();
@@ -54,7 +55,7 @@ export function useFactoryCustomersState() {
     error,
     refetch: refetchCustomers,
   } = useQuery<Customer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -66,12 +67,12 @@ export function useFactoryCustomersState() {
       openingBalanceSide?: string;
       paymentTermsDays?: number;
     }) => {
-      return await factoryApiRequest("POST", "/api/factory/customers", data);
+      return await factoryApiRequest("POST", API.factory.customers.path, data);
     },
     onSuccess: () => {
       toast({ title: "Created", description: "Customer created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setIsCreateOpen(false);
       resetForm();
     },
@@ -93,7 +94,7 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Updated", description: "Customer updated" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       setEditingCustomer(null);
       resetForm();
     },
@@ -109,9 +110,9 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Customer deleted", description: "You can restore them from the deleted customers list." });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setDeletingCustomer(null);
     },
     onError: (error: Error) => {
@@ -131,9 +132,9 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Customer restored", description: "The customer is now active again." });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;

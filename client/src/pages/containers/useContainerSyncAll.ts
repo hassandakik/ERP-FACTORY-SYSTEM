@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ContainerSyncAllResponse } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export function useContainerSyncAll() {
   const { toast } = useToast();
@@ -18,14 +19,14 @@ export function useContainerSyncAll() {
       return res.json() as Promise<ContainerSyncAllResponse>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       const parts: string[] = [data?.message ?? "All POs and parent JVs have been checked."];
       if ((data?.updatedFreightVouchers ?? 0) > 0)

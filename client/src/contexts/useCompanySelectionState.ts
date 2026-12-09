@@ -21,14 +21,15 @@ import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
+import { API } from "@/lib/api/endpoints";
 
 const PREFETCH_KEYS = [
-  "/api/suppliers",
-  "/api/customers",
-  "/api/locations",
-  "/api/employees",
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.locations.list.path,
+  API.employees.list.path,
   "/api/fixed-assets",
-  "/api/stock-groups",
+  API.stockGroups.list.path,
   "/api/stock-categories",
   "/api/stock-grades",
 ] as const;
@@ -224,7 +225,7 @@ export function useCompanySelectionState() {
 
         if (isInitialActivation) {
           void queryClient.invalidateQueries({
-            queryKey: ["/api/auth/me"],
+            queryKey: [API.auth.me.path],
             exact: true,
             refetchType: "active",
           });

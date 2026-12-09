@@ -8,6 +8,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
+import { API } from "@/lib/api/endpoints";
 
 interface OBRecord {
   id: number;
@@ -63,7 +64,7 @@ export function useFactoryOpeningBalanceEditState() {
   });
 
   const { data: suppliers } = useQuery<FactorySupplier[]>({
-    queryKey: companyQueryKey("/api/factory/suppliers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -103,7 +104,7 @@ export function useFactoryOpeningBalanceEditState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/opening-balance", id] });
       toast({ title: "Saved", description: "Opening balance updated successfully." });
@@ -124,7 +125,7 @@ export function useFactoryOpeningBalanceEditState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/by-container"] });
       toast({ title: "Deleted", description: "Opening balance removed. Bales remain intact." });
       navigate("/factory/raw-materials");

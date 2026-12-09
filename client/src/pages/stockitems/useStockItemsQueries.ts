@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Location, StockCategory, StockGrade, StockGroup, StockItem } from "./types";
 import type { useStockItemsUiState } from "./useStockItemsUiState";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockItemsQueries({
   pagedData,
@@ -39,15 +40,15 @@ export function useStockItemsQueries({
   const totalPages = pagedData?.totalPages ?? 1;
 
   const { data: allStockItems = [], refetch: refetchAllItems } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items"],
+    queryKey: [API.stockItems.list.path],
     enabled: false,
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: stockGroups = [] } = useQuery<StockGroup[]>({ queryKey: ["/api/stock-groups"] });
+  const { data: stockGroups = [] } = useQuery<StockGroup[]>({ queryKey: [API.stockGroups.list.path] });
   const { data: stockGrades = [] } = useQuery<StockGrade[]>({ queryKey: ["/api/stock-grades"] });
   const { data: stockCategories = [] } = useQuery<StockCategory[]>({ queryKey: ["/api/stock-categories"] });
-  const { data: locations = [] } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
+  const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
   const { data: allAliasesRaw = [] } = useQuery<{ stockItemId: number; aliasCode: string }[]>({
     queryKey: ["/api/stock-items/all-code-aliases"],
     queryFn: async () => {
@@ -70,8 +71,8 @@ export function useStockItemsQueries({
   const deleteMutation = useMutation({
     mutationFn: async (ids: number[]) => apiRequest("POST", "/api/stock-items/bulk-delete", { ids }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setSelectedIds([]);
       toast({ title: "Deleted", description: "Stock items deleted successfully" });
     },
@@ -89,9 +90,9 @@ export function useStockItemsQueries({
     mutationFn: async (data: { stockItemId: number; locationId: number; quantity: number; type: "add" | "subtract" }) =>
       apiRequest("POST", "/api/inventory/quick-adjust", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setAdjustDialogOpen(false);
       setAdjustStockItemId("");
       setAdjustLocationId("");
@@ -109,8 +110,8 @@ export function useStockItemsQueries({
     mutationFn: async ({ ids, categoryId }: { ids: number[]; categoryId: number | null }) =>
       apiRequest("POST", "/api/stock-items/bulk-assign-category", { ids, categoryId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setSelectedIds([]);
       setAssignCategoryDialogOpen(false);
       setPendingCategoryId("");
@@ -158,8 +159,8 @@ export function useStockItemsQueries({
     mutationFn: async (id: number) => apiRequest("DELETE", `/api/stock-grades/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/stock-grades"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({ title: "Grade deleted" });
     },
     onError: (error: Error) => {

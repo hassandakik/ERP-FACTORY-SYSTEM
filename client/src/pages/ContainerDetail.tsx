@@ -8,12 +8,13 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { Supplier } from "@shared/schema";
 import { useContainerDetailModel } from "./containerdetail/useContainerDetailModel";
 import { ContainerDetailErpView } from "./containerdetail/components/ContainerDetailErpView";
+import { API } from "@/lib/api/endpoints";
 
 export default function ContainerDetail({ id: idProp, forceErp }: { id?: string; forceErp?: boolean }) {
   const model = useContainerDetailModel({ id: idProp, forceErp });
   const { selectedCompany } = useCompany();
   const { data: containerSuppliers = [] } = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/suppliers", selectedCompany?.id, "allow-parent-fallback"),
+    queryKey: companyQueryKey(API.suppliers.list.path, selectedCompany?.id, "allow-parent-fallback"),
     queryFn: async () => {
       const res = await fetch("/api/suppliers?allowParentFallback=true", { credentials: "include" });
       if (!res.ok) throw res;

@@ -7,6 +7,7 @@ import { getFinalizedSaleReturnCopy, finalizedSaleReturnCopy } from "@/i18n/fact
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 type Invoice = {
   id: number;
@@ -145,8 +146,8 @@ export function useFactoryFinalizedSaleReturnsState() {
       queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
       queryClient.invalidateQueries({ queryKey: [api + "/history"] });
       queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       toast({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail });
     },
     onError: (e: Error) => toast({ title: copy.blockedToast, description: e.message, variant: "destructive" }),

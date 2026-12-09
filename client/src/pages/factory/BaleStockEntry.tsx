@@ -28,6 +28,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export default function BaleStockEntry() {
   const { selectedCompany } = useCompany();
   const todayStr = toIsoLocalDate(new Date());
@@ -45,21 +46,21 @@ export default function BaleStockEntry() {
   const handleTabChange = (tab: string) => setMountedTabs((prev) => (prev.has(tab) ? prev : new Set([...prev, tab])));
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const { data: session } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 60000 });
+  const { data: session } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 60000 });
   const scopedAccess =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true ? myAccess : undefined;
   const hiddenTabs = scopedAccess?.hiddenCostFields ?? [

@@ -9,6 +9,7 @@ import type { FactoryWorker } from "@shared/schema";
 import type { DeductionRecord } from "../types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -35,9 +36,9 @@ export function useDeductionsViewState() {
   });
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers"],
+    queryKey: [API.factory.workers.path],
     queryFn: async () => {
-      const res = await fetch("/api/factory/workers", { credentials: "include" });
+      const res = await fetch(API.factory.workers.path, { credentials: "include" });
       return res.json();
     },
     staleTime: 60_000,

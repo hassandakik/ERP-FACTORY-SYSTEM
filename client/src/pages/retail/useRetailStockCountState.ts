@@ -22,6 +22,7 @@ import type {
   RetailStockCountSession,
   RetailStockCountSessionLine,
 } from "@/pages/pos/retailTypes";
+import { API } from "@/lib/api/endpoints";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -115,7 +116,7 @@ export function useRetailStockCountState() {
 
   const locationsQuery = useQuery({
     queryKey: ["retail-stock-count-locations", companyId],
-    queryFn: () => getJson<Location[]>("/api/locations"),
+    queryFn: () => getJson<Location[]>(API.locations.list.path),
     enabled: retailEnabled,
   });
   const locations = (locationsQuery.data ?? []).filter((location) => location.id > 0);

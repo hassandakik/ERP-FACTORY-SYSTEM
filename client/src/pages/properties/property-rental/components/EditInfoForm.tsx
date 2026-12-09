@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Contract, Unit } from "../types";
 import { billingDayLabel } from "../utils";
 import { useApiBase } from "../shared";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB: EDIT CONTRACT INFO
@@ -50,9 +51,9 @@ function EditInfoForm({
   const [linkedCompanyId, setLinkedCompanyId] = useState<number | null>(contract.linkedCompanyId ?? null);
 
   const { data: allCompanies = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
     queryFn: async () => {
-      const res = await fetch("/api/companies", { credentials: "include" });
+      const res = await fetch(API.companies.list.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load companies");
       return res.json();
     },

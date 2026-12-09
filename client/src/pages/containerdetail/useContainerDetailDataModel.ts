@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useContainerDetailDataState } from "./useContainerDetailDataState";
+import { API } from "@/lib/api/endpoints";
 
 export type PaymentFormValues = { paymentDate: string; amount: string; method: string; reference: string };
 
@@ -89,7 +90,7 @@ export function useContainerDetailDataModel({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", containerId, "freight"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "freight"] });
       setShowFreightDialog(false);
       freightForm.reset();
       toast({ title: "Freight charge added" });

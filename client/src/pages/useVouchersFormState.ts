@@ -20,6 +20,7 @@ import { isRetailManualVoucherTabHidden, isRetailManualVoucherTypeHidden } from 
 import { shouldShowFactoryVoucherTab } from "@/pages/vouchers/factoryVoucherPolicy";
 import type { ErpFeatureAccess } from "@/app/erpAccess";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
+import { API } from "@/lib/api/endpoints";
 
 export function useVouchersFormState(
   posUser: { posUser: { posUser: VouchersProps["posUser"] }["posUser"] }["posUser"]
@@ -70,7 +71,7 @@ export function useVouchersFormState(
 
   const isFactoryMode = appMode === "factory";
   const { data: factoryAccess } = useQuery<FactoryMyAccess>({
-    queryKey: ["/api/factory/my-access"],
+    queryKey: [API.factory.myAccess.path],
     staleTime: 5 * 60000,
     enabled: isFactoryMode && !isPOS,
   });

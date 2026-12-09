@@ -6,6 +6,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useOffloadDialogModel({
   open,
@@ -240,13 +241,13 @@ export function useOffloadDialogModel({
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
       queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/lifecycle"] });
       queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];

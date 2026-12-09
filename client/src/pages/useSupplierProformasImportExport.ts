@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useSupplierProformasData, type ProformaLine } from "./useSupplierProformasData";
+import { API } from "@/lib/api/endpoints";
 
 export function useSupplierProformasImportExport({
   importTarget,
@@ -25,7 +26,9 @@ export function useSupplierProformasImportExport({
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas", selectedProformaId] });
+      queryClient.invalidateQueries({
+        queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
+      });
       toast({ title: "Import complete", description: `${data.imported} lines imported` });
     },
     onError: (e: ClientErrorLike) => {

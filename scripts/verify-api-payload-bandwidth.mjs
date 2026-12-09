@@ -159,7 +159,14 @@ for (const file of [
   "client/src/pages/AccountTransfer.tsx",
   "client/src/pages/factory/FactoryInvoiceCreate.tsx",
 ]) {
-  requireText(read(file), "profile=picker", `${file} must use a compact ledger picker contract.`);
+  // Either the literal query or the registry endpoints that carry it
+  // (API.ledgerAccounts.picker / pickerWithHidden in client/src/lib/api/endpoints.ts).
+  const source = read(file);
+  requireText(
+    source.includes("API.ledgerAccounts.picker") ? "profile=picker" : source,
+    "profile=picker",
+    `${file} must use a compact ledger picker contract.`
+  );
 }
 
 requireText(read("client/src/pages/factory/ProductionSummary.tsx"), "/api/factory/mix-batches?profile=summary", "Production Summary must use compact mix batches.");

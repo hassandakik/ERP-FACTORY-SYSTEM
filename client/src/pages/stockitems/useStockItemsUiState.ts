@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { PagedStockItemsResponse } from "./types";
 import { PAGE_SIZE } from "./utils";
 import { useStockItemsFilters } from "./useStockItemsFilters";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockItemsUiState() {
   const { selectedCompany } = useCompany();
@@ -65,7 +66,7 @@ export function useStockItemsUiState() {
   const { formatAmount } = useCurrencyContext();
 
   const pagedQueryKey = [
-    "/api/stock-items",
+    API.stockItems.list.path,
     {
       page: currentPage,
       pageSize: PAGE_SIZE,

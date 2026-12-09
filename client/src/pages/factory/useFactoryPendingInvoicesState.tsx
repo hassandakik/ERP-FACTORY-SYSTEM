@@ -13,6 +13,7 @@ import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 
 interface CustomerOrder {
   id: number;
@@ -54,7 +55,7 @@ export function useFactoryPendingInvoicesState() {
   };
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -111,7 +112,7 @@ export function useFactoryPendingInvoicesState() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Invoice deleted successfully." });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

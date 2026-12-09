@@ -11,6 +11,7 @@ import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 interface UsePayrollWorkerMutationsArgs {
   modeApiRequest: ReturnType<typeof getApiRequest>;
   selectedCompanyId: number | undefined;
@@ -67,7 +68,7 @@ export function usePayrollWorkerMutations({
       modeApiRequest("DELETE", `/api/employees/${worker.id}`, undefined)
         .then(() => {
           toast({ title: "Deleted", description: "Worker deleted" });
-          queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
+          queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompanyId] });
         })
         .catch(showError("Delete failed"));
     }
@@ -75,7 +76,7 @@ export function usePayrollWorkerMutations({
 
   const createWorkerMutation = useMutation({
     mutationFn: async (data: WorkerFormData & { joinDate?: string }) =>
-      modeApiRequest("POST", "/api/employees", {
+      modeApiRequest("POST", API.employees.list.path, {
         ...data,
         ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
         companyId: selectedCompanyId,
@@ -84,7 +85,7 @@ export function usePayrollWorkerMutations({
       }),
     onSuccess: () => {
       toast({ title: "Worker created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompanyId] });
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
     },
@@ -104,7 +105,7 @@ export function usePayrollWorkerMutations({
       toast({ title: "Worker updated" });
       queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", selectedCompanyId] });
       queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompanyId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompanyId] });
       setEditWorkerDialogOpen(false);
     },
     onError: showError("Update failed"),
@@ -115,7 +116,7 @@ export function usePayrollWorkerMutations({
     modeApiRequest("DELETE", employeeForceDeleteUrl(deleteWorkerConflict.employee.id), undefined)
       .then(() => {
         toast({ title: "Deleted", description: "Worker force-deleted" });
-        queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompanyId] });
+        queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompanyId] });
         setDeleteWorkerConflict(null);
       })
       .catch(showError("Delete failed"));

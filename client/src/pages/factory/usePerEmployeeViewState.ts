@@ -18,6 +18,7 @@ import {
   type EmpRow,
   type EmployeeAttendanceBulkRecord,
 } from "./useFactoryEmployeeAttendanceTabState";
+import { API } from "@/lib/api/endpoints";
 
 export function usePerEmployeeViewState() {
   const { toast } = useToast();
@@ -34,10 +35,10 @@ export function usePerEmployeeViewState() {
   const [pendingApprovalRecords, setPendingApprovalRecords] = useState<EmployeeAttendanceBulkRecord[] | null>(null);
 
   const { data: empList } = useQuery<EmpRow[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/employees", { credentials: "include" });
+      const res = await fetch(API.factory.employees.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },

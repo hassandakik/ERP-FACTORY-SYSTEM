@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { PayrollGroup, PreviewWorkerRow } from "./types";
 import { useFactoryPayrollState } from "./useFactoryPayrollState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPayrollDataModel() {
   const factoryPayrollState = useFactoryPayrollState();
@@ -180,7 +181,7 @@ export function useFactoryPayrollDataModel() {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/workers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       toast({ title: "Payroll generated", description: `${data.created} records created` });
       setRunOpen(false);
       setPreviewOpen(false);

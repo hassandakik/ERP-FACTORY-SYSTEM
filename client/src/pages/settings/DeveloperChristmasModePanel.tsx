@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChristmasModeSettingsCard } from "@/pages/settings/ChristmasModeSettingsCard";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Factory Intelligence has a separate Settings screen from ERP / Properties.
@@ -8,7 +9,7 @@ import { ChristmasModeSettingsCard } from "@/pages/settings/ChristmasModeSetting
  */
 export function DeveloperChristmasModePanel() {
   const { data: user } = useQuery<{ role?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   if (user?.role !== "Developer") return null;
   return <ChristmasModeSettingsCard />;

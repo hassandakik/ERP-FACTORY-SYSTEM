@@ -6,6 +6,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { queryClient } from "@/lib/queryClient";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useFactoryPriceListData } from "./useFactoryPriceListData";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPriceListState() {
   const {
@@ -169,7 +170,7 @@ export function useFactoryPriceListState() {
         throw new Error(err.message || "Upload failed");
       }
       const result = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Prices Updated",
         description: `${result.updated} product(s) updated${result.skipped > 0 ? `, ${result.skipped} skipped` : ""}.`,

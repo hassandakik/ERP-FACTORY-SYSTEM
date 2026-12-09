@@ -17,6 +17,7 @@ import {
   type SalesRow,
   type ReportKind,
 } from "./RetailVariantReportsParts";
+import { API } from "@/lib/api/endpoints";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
@@ -51,7 +52,7 @@ export function RetailVariantReports({
   });
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson("/api/locations"),
+    queryFn: () => getJson(API.locations.list.path),
   });
   const { data: facets } = useQuery<RetailCatalogFacets>({
     queryKey: ["retail-catalog-facets", companyKey],

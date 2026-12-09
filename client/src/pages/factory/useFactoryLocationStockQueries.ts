@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct, Location } from "./factorylocationinventory/types";
+import { API } from "@/lib/api/endpoints";
 
 type CatalogBaleProduct = {
   id: number;
@@ -68,9 +69,9 @@ export function useFactoryLocationStockQueries({
   });
 
   const { data: catalogBaleProducts = [] } = useQuery<CatalogBaleProduct[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
     queryFn: async () => {
-      const res = await fetch("/api/factory/bale-products", { credentials: "include" });
+      const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch bale products catalog");
       return res.json();
     },

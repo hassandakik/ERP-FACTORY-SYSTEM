@@ -17,6 +17,7 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
+import { API } from "@/lib/api/endpoints";
 
 type InvoicingTab = "proformas" | "invoices" | "loadings" | "pending" | "priority";
 type TabDef = { key: InvoicingTab; label: string };
@@ -31,7 +32,7 @@ export default function FactoryInvoicing() {
   const priorityScanLabel = translatePriorityScanText("priorityScan", language);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -50,9 +51,9 @@ export default function FactoryInvoicing() {
   const showLoadings = !hidden.includes("hide_invoicing_loadings_tab");
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,

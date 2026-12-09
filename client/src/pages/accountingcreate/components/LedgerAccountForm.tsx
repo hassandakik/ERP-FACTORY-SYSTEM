@@ -20,6 +20,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { cn } from "@/lib/utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
+import { API } from "@/lib/api/endpoints";
 
 export // Ledger Account Form Component
 function LedgerAccountForm({
@@ -56,9 +57,9 @@ function LedgerAccountForm({
 
   // Fetch Group accounts for the Parent Group combobox
   const { data: allLedgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
     queryFn: async () => {
-      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : "/api/ledger-accounts";
+      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : API.ledgerAccounts.list.path;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch accounts");
       return res.json();

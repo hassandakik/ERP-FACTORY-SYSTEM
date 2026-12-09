@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import AnalyticsLegacy from "./AnalyticsLegacy";
+import { API } from "@/lib/api/endpoints";
 
 const PATCH_KEY = "__analyticsAccountsResponsePatch";
 
@@ -16,9 +17,9 @@ function isAccountsAllUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;
 
   try {
-    return new URL(value, window.location.origin).pathname === "/api/accounts/all";
+    return new URL(value, window.location.origin).pathname === API.accounts.all.path;
   } catch {
-    return value.split("?")[0] === "/api/accounts/all";
+    return value.split("?")[0] === API.accounts.all.path;
   }
 }
 

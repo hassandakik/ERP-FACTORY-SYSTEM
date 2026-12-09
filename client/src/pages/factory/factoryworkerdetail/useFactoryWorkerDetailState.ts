@@ -9,6 +9,7 @@ import { useFactoryWorkerEndContractState } from "./useFactoryWorkerEndContractS
 import { useFactoryWorkerDetailRecords } from "./useFactoryWorkerDetailRecords";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryWorkerDetailState() {
   const factoryWorkerDetailContext = useFactoryWorkerDetailContext();
   const {
@@ -106,7 +107,7 @@ export function useFactoryWorkerDetailState() {
     isLoading: workerLoading,
     error: workerError,
   } = useQuery<WorkerWithStats>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch worker");
@@ -116,7 +117,7 @@ export function useFactoryWorkerDetailState() {
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery<WorkerStats>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "stats"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "stats"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/stats`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch stats");
@@ -126,7 +127,7 @@ export function useFactoryWorkerDetailState() {
   });
 
   const { data: payrolls, isLoading: payrollsLoading } = useQuery<PayrollRecord[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "payrolls"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "payrolls"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/payrolls`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch payrolls");

@@ -12,6 +12,7 @@ import { WaRule, WaChat } from "../accounts/accountTypes";
 import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
 import { DEFAULT_WA_RULE } from "./useAccountsLegacyModelConstants";
+import { API } from "@/lib/api/endpoints";
 
 function bankAccountActions(d: ReturnType<typeof useAccountsLegacyDialogsModel>) {
   const onBankSubmit: SubmitHandler<Omit<InsertBankAccount, "companyId">> = (data) => {
@@ -35,7 +36,7 @@ export function useAccountsLegacyStatementSharing() {
   const { onBankSubmit, handleDeleteBankAccount } = bankAccountActions(d);
 
   const [filterCurrency, setFilterCurrency] = useState<"all" | "CFA">("all");
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const [exportLang, setExportLang] = useState<"en" | "fr" | "ar">("en");
 
   // ─── WhatsApp rule state ─────────────────────────────────────────────────

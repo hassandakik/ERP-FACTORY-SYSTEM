@@ -15,6 +15,7 @@ import {
 import { useLoadingOrderMutations } from "./useLoadingOrderMutations";
 import { useFactoryContainerLoadingScanData } from "./useFactoryContainerLoadingScanData";
 import { useFactoryContainerLoadingScanCreateOrder } from "./useFactoryContainerLoadingScanCreateOrder";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryContainerLoadingScanMutations({
   capacityProformaId,
@@ -144,7 +145,7 @@ export function useFactoryContainerLoadingScanMutations({
           return next;
         });
       }
-      queryClient.setQueryData<OrderDetail>(["/api/factory/customer-orders", orderId], data);
+      queryClient.setQueryData<OrderDetail>([API.factory.customerOrders.path, orderId], data);
       refreshSharedLoadingQueues();
       void queryClient.invalidateQueries({
         queryKey: ["/api/factory/bale-stock-count"],

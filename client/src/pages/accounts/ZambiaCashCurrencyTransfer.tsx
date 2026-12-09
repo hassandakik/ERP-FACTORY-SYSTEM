@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { API } from "@/lib/api/endpoints";
 
 type Currency = "USD" | "ZMW";
 type CashAccount = {
@@ -148,10 +149,10 @@ export function ZambiaCashCurrencyTransfer() {
       requestId.current = null;
       setAmount("");
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
     onError: (error: Error) => {

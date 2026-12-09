@@ -21,6 +21,7 @@ import {
 } from "./poimport/poImportShared";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useErpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -137,7 +138,7 @@ export function useErpPOImportData() {
   // the app. StockItemCreateDialog invalidates this shared query key, which
   // gives the import screen a signal to re-check missing item references.
   const { dataUpdatedAt: stockItemsUpdatedAt } = useQuery({
-    queryKey: ["/api/stock-items"],
+    queryKey: [API.stockItems.list.path],
     enabled: Boolean(selectedCompany?.id),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -234,7 +235,7 @@ export function useErpPOImportData() {
           ? `Factory dispatch ${data.factoryDispatchReceipt.origin.factoryDispatchId} linked to ERP container ${data.containerNumber}. Supplier purchase recorded through the existing ERP workflow.`
           : `Container ${data.containerNumber} imported with ${data.itemsCount} items`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },
     onError: (error: ClientErrorLike) => {

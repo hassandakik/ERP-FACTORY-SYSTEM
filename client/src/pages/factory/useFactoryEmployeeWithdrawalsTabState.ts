@@ -9,6 +9,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { fmt, today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryEmployeeWithdrawalsTabState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
@@ -38,10 +39,10 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     isError,
     refetch,
   } = useQuery<Employee[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/employees", { credentials: "include" });
+      const res = await fetch(API.factory.employees.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },
@@ -84,7 +85,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
       toast({ title: "Withdrawal recorded" });
       setSingleOpen(false);
       setSingleForm({ employeeId: "", amount: "", date: today(), cashAccountId: "", notes: "" });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -121,7 +122,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
       setBulkOpen(false);
       setBulkAmounts({});
       setBulkForm({ date: today(), cashAccountId: "", notes: "" });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });

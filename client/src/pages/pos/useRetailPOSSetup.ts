@@ -5,6 +5,7 @@ import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { useRetailReceiptPrinter } from "./retailReceipt";
 import { type Location, readJson } from "./retailPosTypes";
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
+import { API } from "@/lib/api/endpoints";
 
 export function useRetailPOSSetup({
   selectedCompany,
@@ -130,7 +131,7 @@ export function useRetailPOSSetup({
 function useRetailPOSAccountQueries(selectedCompany: ReturnType<typeof useRetailPOSLocalState>["selectedCompany"]) {
   const locationsQuery = useQuery({
     queryKey: ["retail-pos-locations", selectedCompany?.id],
-    queryFn: () => readJson<Location[]>("/api/locations"),
+    queryFn: () => readJson<Location[]>(API.locations.list.path),
     enabled: selectedCompany?.companyType === "retail",
   });
   const paymentAccountsQuery = useQuery<RetailPaymentAccounts>({

@@ -7,6 +7,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { ENTRY_PAGE_SIZE, type Account, type EntryPage } from "./AccountCombobox";
+import { API } from "@/lib/api/endpoints";
 
 export function useAccountTransferState() {
   const { selectedCompany } = useCompany();
@@ -21,7 +22,7 @@ export function useAccountTransferState() {
   const deferredEntrySearch = useDeferredValue(searchEntries.trim());
 
   const { data: accounts = [] } = useQuery<Account[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
     enabled: !!selectedCompany,
   });
 
@@ -103,7 +104,7 @@ export function useAccountTransferState() {
       setDone({ moved: data.moved, toAccount: data.toAccount });
       setSelectedIds(new Set());
       queryClient.invalidateQueries({ queryKey: ["/api/voucher-entries/by-account", fromAccountId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts?profile=picker"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.picker.path] });
     },
     onError: (e: ClientErrorLike) =>
       toast({ title: "Transfer failed", description: e.message, variant: "destructive" }),

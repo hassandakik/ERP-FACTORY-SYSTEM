@@ -23,6 +23,7 @@ import {
 } from "./factorycustomerstatement/statementHelpers";
 import { confirmAction } from "@/components/ConfirmHost";
 import { fetchFactoryCustomerStatement } from "@/lib/factoryCustomerStatementClient";
+import { API } from "@/lib/api/endpoints";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
 type CustomerTab = (typeof CUSTOMER_TABS)[number];
@@ -37,7 +38,7 @@ export function useFactoryCustomerStatementData() {
   const customerId = params.id;
   const recordChanges = useExistingRecordChangeAccess();
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -81,7 +82,7 @@ export function useFactoryCustomerStatementData() {
 
   const statementQuery = useQuery<StatementData | null>({
     queryKey: companyQueryKey(
-      "/api/factory/customers",
+      API.factory.customers.path,
       selectedCompany?.id,
       customerId,
       "statement",
@@ -182,7 +183,7 @@ export function useFactoryCustomerStatementData() {
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/statement-note`, { statementNote: note });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       toast({ title: "Note saved" });
     },
     onError: () => {

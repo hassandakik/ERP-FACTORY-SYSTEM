@@ -15,6 +15,7 @@ import type {
   PosViewEntry,
 } from "../pos-components/posTypes";
 import { buildPosInventory, type SpMovement } from "./posInventory";
+import { API } from "@/lib/api/endpoints";
 
 interface PosQueriesParams {
   posUser?: AuthMe | null;
@@ -77,7 +78,7 @@ export function usePosQueries({
   });
 
   const { data: allLocations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: !posUser,
   });
 
@@ -127,12 +128,12 @@ export function usePosQueries({
   );
 
   const { data: bankAccounts = [] } = useQuery<BankAccountRow[]>({
-    queryKey: ["/api/bank-accounts"],
+    queryKey: [API.bankAccounts.list.path],
     enabled: !!activeLocation,
   });
 
   const { data: allLedgerAccounts = [] } = useQuery<LedgerPickerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
     enabled: !!activeLocation,
   });
 
@@ -162,7 +163,7 @@ export function usePosQueries({
     refetchInterval: visibleTabInterval(60_000),
   });
 
-  const { data: authUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: authUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
 
   const { data: lastSoldPrices = {} } = useQuery<Record<number, string>>({
     queryKey: activeLocation ? ["/api/pos/last-sold-prices", { locationId: activeLocation.id }] : [],

@@ -14,6 +14,7 @@ import {
   type Employee,
   type RepaymentRecord,
 } from "./FactoryEmployeeAdvancesTabTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryEmployeeAdvancesTabState() {
   const { toast } = useToast();
@@ -35,10 +36,10 @@ export function useFactoryEmployeeAdvancesTabState() {
   const [repayForm, setRepayForm] = useState({ repaymentDate: today(), amount: "", cashAccountId: "", notes: "" });
 
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await fetch("/api/factory/employees", { credentials: "include" });
+      const res = await fetch(API.factory.employees.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },

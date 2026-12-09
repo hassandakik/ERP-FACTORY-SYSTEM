@@ -12,6 +12,7 @@ import type { GroupingType, ProfitFilter } from "./salesreportlegacy/types";
 import { fetchSalesReportSummary, type SalesReportSummaryResponse } from "@/lib/salesReportBandwidthClient";
 import { useSalesReportDateKeyboard } from "./salesreportlegacy/useSalesReportDateKeyboard";
 import type { ApiListRow } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useSalesReportLegacyData() {
   const { selectedCompany } = useCompany();
@@ -41,12 +42,12 @@ export function useSalesReportLegacyData() {
 
   // Fetch locations
   const { data: locations = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   // Fetch stock groups
   const { data: stockGroups = [] } = useQuery<ApiListRow[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
   });
 
   // Resolve selected group names (for multi-company query)

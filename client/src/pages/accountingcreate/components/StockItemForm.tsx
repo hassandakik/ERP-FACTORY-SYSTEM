@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery } from "@tanstack/react-query";
 
 import { FormButtons } from "./FormButtons";
+import { API } from "@/lib/api/endpoints";
 
 export // Stock Item Form Component
 function StockItemForm({
@@ -28,7 +29,7 @@ function StockItemForm({
   isPending: boolean;
 }) {
   const { data: stockGroups = [] } = useQuery<StockGroupOption[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
   });
 
 

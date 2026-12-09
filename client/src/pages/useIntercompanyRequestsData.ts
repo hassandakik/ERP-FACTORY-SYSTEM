@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type ICRequest } from "./IntercompanyRequestActions";
+import { API } from "@/lib/api/endpoints";
 
 interface LedgerAccount {
   id: number;
@@ -39,7 +40,7 @@ export function useIntercompanyRequestsData() {
 
   // Load accounts for the destination company when the approve dialog opens
   const { data: destAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", approveDialogRequest?.destCompanyId],
+    queryKey: [API.ledgerAccounts.picker.path, approveDialogRequest?.destCompanyId],
     queryFn: async () => {
       if (!approveDialogRequest?.destCompanyId) return [];
       const r = await fetch(`/api/ledger-accounts?profile=picker&companyId=${approveDialogRequest.destCompanyId}`, {

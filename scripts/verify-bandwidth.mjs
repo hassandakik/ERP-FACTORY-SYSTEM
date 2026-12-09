@@ -193,7 +193,7 @@ requireText(
 );
 requireText(
   payloadGuard,
-  'pathname === "/api/containers"',
+  "pathname === API.containers.list.path",
   "Full container list query keys must be cleared outside OTW."
 );
 requireText(

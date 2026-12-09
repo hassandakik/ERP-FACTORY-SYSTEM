@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Layers, Plus, Trash2, Save } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { API } from "@/lib/api/endpoints";
 
 interface Location {
   id: number;
@@ -28,7 +29,7 @@ export function PriceGroupsTab() {
   const [dirty, setDirty] = useState(false);
 
   const { data: locations = [], isLoading: locLoading } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: savedGroups = NO_SAVED_GROUPS, isLoading: groupsLoading } = useQuery<PriceGroup[]>({

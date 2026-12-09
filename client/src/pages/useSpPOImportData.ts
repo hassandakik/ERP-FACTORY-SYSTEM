@@ -13,6 +13,7 @@ import type { Supplier } from "@shared/schema";
 import { requestId, spImportWords, spPost, type ParsedFile, type Validation } from "./SpPOImportSpPost";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useSpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -32,7 +33,7 @@ export function useSpPOImportData() {
   const [validation, setValidation] = useState<Validation | null>(null);
 
   const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/suppliers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.suppliers.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const selected = parsed?.containers[selectedIndex] ?? null;
@@ -138,7 +139,7 @@ export function useSpPOImportData() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       toast({ title: copy.containerImported, description: copy.posted });
       navigate("/containers");
     },

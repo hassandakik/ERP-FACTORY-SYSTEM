@@ -25,16 +25,17 @@ import { useLocation } from "wouter";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryProductionTargetsData() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { selectedCompany } = useCompany();
   const { data: access } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
-  const { data: session } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 60000 });
+  const { data: session } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 60000 });
   const bonusRole = session?.currentRole ?? session?.role;
   const canManageBonuses = factoryActionCapabilities({
     role: bonusRole,

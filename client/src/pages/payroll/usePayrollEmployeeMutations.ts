@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { EmployeeFormData } from "./payrollSchemas";
 import type { usePayrollStateAndForms } from "./usePayrollStateAndForms";
+import { API } from "@/lib/api/endpoints";
 
 export function usePayrollEmployeeMutations({
   assertCanChangeRecords,
@@ -88,7 +89,7 @@ export function usePayrollEmployeeMutations({
     },
     onSuccess: () => {
       toast({ title: "Employee updated", description: "All employee details were saved successfully." });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
@@ -97,7 +98,7 @@ export function usePayrollEmployeeMutations({
 
   const createEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) =>
-      modeApiRequest("POST", "/api/employees", {
+      modeApiRequest("POST", API.employees.list.path, {
         ...data,
         ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
         companyId: selectedCompany?.id,
@@ -105,7 +106,7 @@ export function usePayrollEmployeeMutations({
       }),
     onSuccess: () => {
       toast({ title: "Employee created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       setCreateEmployeeDialogOpen(false);
       createEmployeeForm.reset();
     },

@@ -19,6 +19,7 @@ import {
 import { useStockEntryHistoryMutations } from "./stockentryhistory/useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useStockEntryHistoryModel({
   onActiveDateChange,
 }: {
@@ -29,7 +30,7 @@ export function useStockEntryHistoryModel({
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });

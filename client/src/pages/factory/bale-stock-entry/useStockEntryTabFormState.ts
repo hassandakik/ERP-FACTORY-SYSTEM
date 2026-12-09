@@ -14,6 +14,7 @@ import type { WorkerCategoryRow, WorkerOption } from "./types";
 import { eligibleProductionPositions, type StockEntryProductionPosition } from "./StockEntryProductionPositions";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export interface CartItem {
   productId: number;
   product: FactoryBaleProduct;
@@ -97,9 +98,9 @@ export function useStockEntryTabFormState() {
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
     queryKey: ["/api/factory/bale-products?profile=picker"],
   });
-  useQuery({ queryKey: ["/api/auth/me"] });
-  const { data: locations } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
-  const { data: categories } = useQuery<FactoryCategory[]>({ queryKey: ["/api/factory/categories"] });
+  useQuery({ queryKey: [API.auth.me.path] });
+  const { data: locations } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
+  const { data: categories } = useQuery<FactoryCategory[]>({ queryKey: [API.factory.categories.path] });
 
   const { data: workers = [] } = useQuery<WorkerOption[]>({
     queryKey: ["/api/factory/workers?profile=picker"],
@@ -126,8 +127,8 @@ export function useStockEntryTabFormState() {
     staleTime: 30000,
   });
   const { data: allCustomers = [] } = useQuery({
-    queryKey: ["/api/factory/customers"],
-    queryFn: () => fetch("/api/factory/customers", { credentials: "include" }).then((r) => r.json()),
+    queryKey: [API.factory.customers.path],
+    queryFn: () => fetch(API.factory.customers.path, { credentials: "include" }).then((r) => r.json()),
   });
 
   const [workerCategoryFilter, setWorkerCategoryFilter] = useState("all");

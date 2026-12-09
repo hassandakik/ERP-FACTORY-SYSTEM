@@ -14,6 +14,7 @@ import {
   resetCsrfToken,
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
+import { API } from "@/lib/api/endpoints";
 
 export async function apiRequest(
   method: string,
@@ -27,7 +28,7 @@ export async function apiRequest(
     // The existing authenticated query cache holds the user identity. The
     // selected company is only a proposed scope: the sync transport always
     // revalidates it against the active server session before delivery.
-    const user = queryClient.getQueryData<{ id?: string | number }>(["/api/auth/me"]);
+    const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
     const companyId = Number(localStorage.getItem("selectedCompanyId"));
     if (!user?.id || !Number.isSafeInteger(companyId) || companyId <= 0) {
       throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
@@ -44,7 +45,7 @@ export async function apiRequest(
     // writes are saved on this device for later delivery to the cloud; every
     // other write is refused with its reason. Never after a send was cut off.
     const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
-    return captureOfflineWriteForSignedInUser(queryClient.getQueryData(["/api/auth/me"]), method, url, data);
+    return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);

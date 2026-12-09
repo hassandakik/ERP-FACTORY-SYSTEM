@@ -13,6 +13,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { exportFileName } from "@/lib/exportFile";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 const excelMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -49,7 +50,7 @@ export function useFactoryLoadingDispatchReportState() {
   const { toast } = useToast();
   const { formatDisplayDateTime } = useDateFormat();
   const [downloading, setDownloading] = useState(false);
-  const { data: user } = useQuery<{ currentCompanyId?: number | null }>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<{ currentCompanyId?: number | null }>({ queryKey: [API.auth.me.path] });
   const companyId = user?.currentCompanyId;
   const prefix = "/api/factory/customer-orders/" + orderId + "/loading-dispatches";
   const reportPath =

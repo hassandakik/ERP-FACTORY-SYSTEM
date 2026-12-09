@@ -8,6 +8,7 @@ import { LoadingState } from "@/components/ui/page-state";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
+import { API } from "@/lib/api/endpoints";
 
 const POSDaybook = lazy(() => import("@/pages/pos/POSDaybook"));
 const StockTransfers = lazy(() => import("@/pages/StockTransfers"));
@@ -31,7 +32,7 @@ const POS_TAB_KEYS = POS_TABS.map((t) => t.key) as unknown as readonly ("daybook
 const ERP_TAB_KEYS = ERP_TABS.map((t) => t.key) as unknown as readonly ("transfers" | "pricelist" | "replacement")[];
 
 export default function SalesToolsHub({ access }: { access?: ErpFeatureAccess }) {
-  const { data: user } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { selectedCompany } = useCompany();
 
   const isPOS = (user?.currentRole ?? user?.role) === "POS";

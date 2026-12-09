@@ -11,6 +11,7 @@ import {
   type ScheduleConfig,
   type ScheduleFrequency,
 } from "./scheduleStatus";
+import { API } from "@/lib/api/endpoints";
 
 export function useLocationWhatsappScheduleState(
   location: LocationWhatsappScheduleDialogProps["location"],
@@ -33,7 +34,7 @@ export function useLocationWhatsappScheduleState(
   const whatsappReady = Boolean(location.whatsappGroupChatId && location.whatsappStockReportsEnabled);
 
   const scheduleQuery = useQuery<ScheduleConfig>({
-    queryKey: ["/api/locations", location.id, "whatsapp-schedule", companyId],
+    queryKey: [API.locations.list.path, location.id, "whatsapp-schedule", companyId],
     queryFn: async () => {
       const response = await fetch(`/api/locations/${location.id}/whatsapp-schedule`, { credentials: "include" });
       if (!response.ok) {
@@ -48,9 +49,9 @@ export function useLocationWhatsappScheduleState(
   });
 
   const stockGroupsQuery = useQuery<LookupRow[]>({
-    queryKey: companyId ? ["/api/stock-groups", companyId, "location-stock-schedule"] : [],
+    queryKey: companyId ? [API.stockGroups.list.path, companyId, "location-stock-schedule"] : [],
     queryFn: async () => {
-      const response = await fetch("/api/stock-groups", { credentials: "include" });
+      const response = await fetch(API.stockGroups.list.path, { credentials: "include" });
       if (!response.ok) throw new Error(releaseDebtEnglish("Failed to load stock groups"));
       const data = await response.json();
       return Array.isArray(data) ? data : [];
@@ -106,7 +107,7 @@ export function useLocationWhatsappScheduleState(
       return response.json();
     },
     onSuccess: (saved: ScheduleConfig) => {
-      queryClient.setQueryData(["/api/locations", location.id, "whatsapp-schedule", companyId], saved);
+      queryClient.setQueryData([API.locations.list.path, location.id, "whatsapp-schedule", companyId], saved);
       toast({
         title: saved.enabled ? "Automatic stock report scheduled" : "Automatic stock report disabled",
         description: saved.enabled

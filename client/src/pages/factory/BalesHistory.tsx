@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
 import type { BaleRow } from "./baleshistory/useBalesHistoryModelTypes";
+import { API } from "@/lib/api/endpoints";
 
 function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
   return useMemo(() => {
@@ -310,7 +311,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+          queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
           setWeightEditBale(null);
         }}
       />

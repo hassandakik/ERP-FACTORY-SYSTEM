@@ -13,6 +13,7 @@ import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./Factor
 import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection";
 import { labelled } from "./factoryA11yProps";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 /** Posting accounts for linking charges; Escape also closes an open charge-amount editor instead of only blurring it. */
 function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
@@ -23,10 +24,10 @@ function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
   useEscapeBack(m.editingChargeAmount !== null ? cancel : null, { priority: "layer" });
   const { selectedCompany } = useCompany();
   return useQuery<Array<{ id: number; name: string }>>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id],
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const response = await fetch("/api/ledger-accounts?includeHidden=true&profile=picker", {
+      const response = await fetch(API.ledgerAccounts.pickerWithHidden.path, {
         credentials: "include",
       });
       if (!response.ok) throw new Error("Unable to load posting accounts");

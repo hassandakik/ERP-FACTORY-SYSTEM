@@ -7,6 +7,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Company, LedgerAccount } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 export function useCompanyDataResetState() {
   const { toast } = useToast();
@@ -19,11 +20,11 @@ export function useCompanyDataResetState() {
   const [undoDialogOpen, setUndoDialogOpen] = useState(false);
 
   const { data: companies = [], isLoading: loadingCompanies } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const { data: accounts = [], isLoading: loadingAccounts } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompanyId],
+    queryKey: [API.ledgerAccounts.list.path, selectedCompanyId],
     enabled: !!selectedCompanyId,
   });
 
@@ -42,9 +43,9 @@ export function useCompanyDataResetState() {
       toast({ title: "Reset Complete", description: "Selected data has been cleared successfully" });
       setSelectedAccountIds([]);
       setClearStockOpeningBalances(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -64,9 +65,9 @@ export function useCompanyDataResetState() {
         title: "Undo Complete",
         description: `Restored ${data.vouchersRestored || 0} vouchers successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;

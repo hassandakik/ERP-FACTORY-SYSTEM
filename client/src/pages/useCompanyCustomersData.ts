@@ -15,6 +15,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
+import { API } from "@/lib/api/endpoints";
 
 export const formSchema = insertCustomerSchema.extend({
   legalName: z.string().min(1, "Legal name is required"),
@@ -103,7 +104,11 @@ export function useCompanyCustomersData() {
     },
     onSuccess: () => {
       toast({ title: "Created", description: "Customer created successfully" });
-      void invalidateErpDataFamilies(queryClient, ["/api/customers", "/api/accounts/all", "/api/ledger-accounts"]);
+      void invalidateErpDataFamilies(queryClient, [
+        API.customers.list.path,
+        API.accounts.all.path,
+        API.ledgerAccounts.list.path,
+      ]);
       setIsCreateOpen(false);
       form.reset({
         companyId: selectedCompany?.id || 0,
@@ -125,7 +130,11 @@ export function useCompanyCustomersData() {
     },
     onSuccess: () => {
       toast({ title: "Updated", description: "Customer updated successfully" });
-      void invalidateErpDataFamilies(queryClient, ["/api/customers", "/api/accounts/all", "/api/ledger-accounts"]);
+      void invalidateErpDataFamilies(queryClient, [
+        API.customers.list.path,
+        API.accounts.all.path,
+        API.ledgerAccounts.list.path,
+      ]);
       setIsEditOpen(false);
       setEditingCustomer(null);
       form.reset({

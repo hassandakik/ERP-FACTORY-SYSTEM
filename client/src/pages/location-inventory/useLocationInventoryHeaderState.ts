@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 export interface LocationInventoryHeaderProps {
   posUser?: AuthMe;
@@ -113,7 +114,9 @@ export function useLocationInventoryHeaderState({
     } finally {
       sendLockRef.current = false;
       setSendMode(null);
-      await queryClient.invalidateQueries({ queryKey: ["/api/locations", selectedLocation.id, "whatsapp-deliveries"] });
+      await queryClient.invalidateQueries({
+        queryKey: [API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"],
+      });
     }
   };
 

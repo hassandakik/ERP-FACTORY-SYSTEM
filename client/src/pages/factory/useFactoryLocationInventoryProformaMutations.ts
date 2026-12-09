@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } from "./factorylocationinventory/types";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryLocationInventoryProformaMutations({
   isSilentAutoSaveRef,
@@ -106,8 +107,8 @@ export function useFactoryLocationInventoryProformaMutations({
     onSuccess: (result: RemoveBalesResult) => {
       toast({ title: "Removed", description: `${result.removed} bale(s) removed from stock.` });
       queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${selectedLocation?.id}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       setDeleteDialogOpen(false);
@@ -132,7 +133,7 @@ export function useFactoryLocationInventoryProformaMutations({
     onSuccess: (updated) => {
       toast({ title: "Location renamed", description: `Renamed to "${updated.name}".` });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       if (selectedLocation?.id === updated.id) {
         setSelectedLocation(updated);
       }

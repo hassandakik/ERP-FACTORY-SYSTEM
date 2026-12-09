@@ -8,6 +8,7 @@ import { type DepositFormData, type WithdrawalFormData } from "./payrollSchemas"
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function usePayrollDepositWithdrawal({
   assertCanChangeRecords,
   depositForm,
@@ -185,7 +186,7 @@ export function usePayrollDepositWithdrawal({
     },
     onSuccess: () => {
       toast({ title: "Saved", description: "Deposit recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee?.id] });
       setDepositDialogOpen(false);
       depositForm.reset();
@@ -209,7 +210,7 @@ export function usePayrollDepositWithdrawal({
     },
     onSuccess: () => {
       toast({ title: "Saved", description: "Withdrawal recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee?.id] });
       setWithdrawalDialogOpen(false);
       withdrawalForm.reset();

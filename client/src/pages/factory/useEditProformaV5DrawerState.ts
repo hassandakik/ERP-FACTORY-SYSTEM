@@ -12,6 +12,7 @@ import type {
   BaleProduct,
   Props,
 } from "./useEditProformaV5DrawerStateTypes";
+import { API } from "@/lib/api/endpoints";
 export type { ArticleRow, Props } from "./useEditProformaV5DrawerStateTypes";
 
 export function useEditProformaV5DrawerState({ open, onClose, proformaId, articleRows, onSuccess }: Props) {
@@ -71,9 +72,9 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
   });
 
   const productsQuery = useQuery<BaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
     queryFn: async () => {
-      const res = await fetch("/api/factory/bale-products", { credentials: "include" });
+      const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load products");
       return res.json();
     },

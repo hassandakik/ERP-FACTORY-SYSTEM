@@ -12,6 +12,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { formatUsd } from "@/lib/moneyDisplay";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export interface Employee {
   id: number;
   code: string;
@@ -71,10 +72,10 @@ export function useFactoryEmployeesState() {
     isError,
     refetch,
   } = useQuery<Employee[]>({
-    queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
-      const res = await factoryApiRequest("GET", "/api/factory/employees");
+      const res = await factoryApiRequest("GET", API.factory.employees.path);
       if (!res.ok) throw new Error("Failed to fetch employees");
       return res.json();
     },
@@ -82,7 +83,7 @@ export function useFactoryEmployeesState() {
   const employees = employeesData ?? [];
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const res = await factoryApiRequest("POST", "/api/factory/employees", data);
+      const res = await factoryApiRequest("POST", API.factory.employees.path, data);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.message || "Failed to create employee");
@@ -90,7 +91,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Employee created" });
       setCreateOpen(false);
       setFormData({ ...emptyForm });
@@ -112,9 +113,9 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (emp: Employee) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id, emp.id),
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
       });
       toast({ title: "Employee updated" });
       setEditingEmployee(null);
@@ -136,7 +137,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Contract ended", description: "Employee has been deactivated" });
       setEndingContractEmployee(null);
     },
@@ -157,7 +158,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       toast({ title: "Employee reactivated" });
     },
     onError: (e: ClientErrorLike) => {
@@ -177,7 +178,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/employees", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
       setRecalcConfirmOpen(false);
       setRecalcResult(data);
       setRecalcResultOpen(true);

@@ -12,7 +12,7 @@ const [client, source] = await Promise.all([
   readModuleFamily(path.join(ROOT, "client/src/lib/daybookPaginationClient.ts")),
   read("client/src/pages/factory/FactoryDaybook.tsx"),
 ]);
-assert.match(client, /const ENDPOINT = "\/api\/factory\/daybook";/, "Daybook endpoint must be targeted");
+assert.match(client, /const ENDPOINT = API\.factory\.daybook\.path;/, "Daybook endpoint must be targeted");
 assert.match(client, /const DEFAULT_LIMIT = 100;/, "Daybook initial page size must remain 100");
 assert.match(client, /fetchAllDaybookEntries/, "complete export loader is required");
 assert.match(client, /for \(let page = 2; page <= totalPages; page \+= 1\)/, "complete loader must fetch every page");

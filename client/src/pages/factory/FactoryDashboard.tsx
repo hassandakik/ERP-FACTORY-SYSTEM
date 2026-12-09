@@ -29,6 +29,7 @@ import type { DashboardData, KpiData, Container } from "./FactoryDashboardTypes"
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
@@ -83,7 +84,7 @@ export default function FactoryDashboard() {
   });
 
   const { data: containers } = useQuery<Container[]>({
-    queryKey: companyQueryKey("/api/factory/containers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 

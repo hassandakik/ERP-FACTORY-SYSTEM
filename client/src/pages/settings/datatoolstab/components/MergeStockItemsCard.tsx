@@ -20,6 +20,7 @@ import { Loader2, AlertTriangle, Eye, ArrowLeftRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 
 import type { MergePreviewResult } from "../types";
+import { API } from "@/lib/api/endpoints";
 
 export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolean } = {}) {
   const { toast } = useToast();
@@ -33,7 +34,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
   const [isMerging, setIsMerging] = useState(false);
 
   const { data: allStockItems = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     enabled: !!selectedCompany?.id,
     staleTime: 10 * 60 * 1000,
     refetchOnMount: false,
@@ -74,8 +75,8 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
         throw new Error(data.message || "Merge failed");
       }
       toast({ title: "Merge complete", description: `"${dupItem.name}" has been merged into "${keptItem.name}".` });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setKeptItem(null);

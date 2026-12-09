@@ -10,6 +10,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { API } from "@/lib/api/endpoints";
 
 interface FactoryBaleProduct {
   id: number;
@@ -69,12 +70,12 @@ export function useFactoryPriceListData() {
     isError: productsError,
     refetch: refetchProducts,
   } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey("/api/factory/bale-products", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories = [] } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey("/api/factory/categories", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -98,7 +99,7 @@ export function useFactoryPriceListData() {
       return res.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       // Do not interrupt a different cell selected while the request was in flight.
       setEditingCell((current) => {
         if (!current || current.productId !== variables.id || current.field !== variables.field) return current;

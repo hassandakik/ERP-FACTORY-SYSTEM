@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Location } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 interface OpeningBalanceImportResult {
   message?: string;
@@ -28,7 +29,7 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     selectedCompany?.companyType === "properties" ? "/properties/import-stock-items" : "/import-stock-items";
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const importMutation = useMutation({
@@ -43,8 +44,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         description: result.message,
         variant: noneUpdated ? "destructive" : "default",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-item-location-prices"] });
       setPricesFile(null);
       setIsProcessing(false);
@@ -72,8 +73,8 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
         title: "Imported",
         description: result.message || "Opening balances imported successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
       setOpeningFile(null);
       setIsProcessingOpening(false);

@@ -23,6 +23,7 @@ import {
   type RawStockRow,
   type ProductionBaleRow,
 } from "./ProductionSummaryHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export default function ProductionSummary() {
   const { selectedCompany } = useCompany();
@@ -32,7 +33,7 @@ export default function ProductionSummary() {
     isError: balesError,
     refetch: refetchBales,
   } = useQuery<ProductionBaleRow[]>({
-    queryKey: companyQueryKey("/api/factory/bales", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.bales.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -52,7 +53,7 @@ export default function ProductionSummary() {
     isError: rawStockError,
     refetch: refetchRawStock,
   } = useQuery<RawStockRow[]>({
-    queryKey: companyQueryKey("/api/factory/raw-stock", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.rawStock.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 

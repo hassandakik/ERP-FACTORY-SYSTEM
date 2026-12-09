@@ -13,6 +13,7 @@ import type { FactoryWorker } from "@shared/schema";
 import type { AttendanceEntry, CashAccount, PayrollGroup, PayrollRecord, PreviewWorkerRow } from "./types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryPayrollState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -81,7 +82,7 @@ export function useFactoryPayrollState() {
     halfDayDates: AttendanceEntry[];
   } | null>(null);
 
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = currentUser?.role === "Developer";
 
   const { data: payrolls, isLoading } = useQuery<PayrollRecord[]>({
@@ -90,7 +91,7 @@ export function useFactoryPayrollState() {
   });
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: companyQueryKey("/api/factory/workers", companyId, "picker"),
+    queryKey: companyQueryKey(API.factory.workers.path, companyId, "picker"),
     queryFn: (context) =>
       getQueryFn<FactoryWorker[]>({ on401: "throw" })({
         ...context,

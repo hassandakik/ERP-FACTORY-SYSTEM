@@ -23,6 +23,7 @@ import { parseExcelFile } from "./factorybalerelabeling/utils";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryBaleRelabelingState() {
   const { selectedCompany } = useCompany();
@@ -40,7 +41,7 @@ export function useFactoryBaleRelabelingState() {
   const [designColor, setDesignColor] = useState<A4DesignColor>("purple");
   const { colors } = useLabelDesignColors();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -119,7 +120,7 @@ export function useFactoryBaleRelabelingState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" });
       setApplyResult(data);
       setStep("done");

@@ -25,6 +25,7 @@ import {
   posDaybookValues,
   readCompletePosDaybook,
 } from "./posdaybook/daybookHeaders";
+import { API } from "@/lib/api/endpoints";
 
 const POS_DAYBOOK_PAGE_SIZE = 100;
 const headerColumns = defineLoadedTableColumns(posDaybookFields, posDaybookLabels, posDaybookKinds, posDaybookValues);
@@ -71,7 +72,7 @@ export function usePOSDaybookViewState() {
   });
 
   const { data: currentUser, isLoading: isLoadingUser } = useQuery<AuthMe>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
 
   const companyId = selectedCompany?.id;
@@ -95,7 +96,7 @@ export function usePOSDaybookViewState() {
     error,
     refetch,
   } = useQuery<Voucher[]>({
-    queryKey: ["/api/vouchers", companyId, periodFilter.fromDate, periodFilter.toDate, readScope],
+    queryKey: [API.vouchers.root.path, companyId, periodFilter.fromDate, periodFilter.toDate, readScope],
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
       if (snapshot.companyId !== companyId) throw companyReadAbortError();

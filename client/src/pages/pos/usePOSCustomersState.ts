@@ -12,6 +12,7 @@ import { useReactToPrint } from "react-to-print";
 import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { canCreatePosCustomers } from "@shared/posCustomerAccess";
+import { API } from "@/lib/api/endpoints";
 
 export interface POSCustomer {
   id: number;
@@ -50,7 +51,7 @@ export function usePOSCustomersState() {
     currentRole?: string;
     canAccessCustomers?: boolean;
     posViewOnly?: boolean;
-  }>({ queryKey: ["/api/auth/me"] });
+  }>({ queryKey: [API.auth.me.path] });
   const isPosCashier = (authUser?.currentRole ?? authUser?.role) === "POS";
   const canCreateCustomer =
     authUser != null &&

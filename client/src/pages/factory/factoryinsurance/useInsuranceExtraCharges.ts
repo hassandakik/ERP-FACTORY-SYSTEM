@@ -19,6 +19,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import type { useToast } from "@/hooks/use-toast";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export interface LedgerAccountOption {
   id: number;
   name: string;
@@ -99,7 +100,7 @@ function useExtraChargeForm() {
 function useInsuranceLedgerAccounts() {
   const { selectedCompany } = useCompany();
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
-    queryKey: ["/api/ledger-accounts?includeHidden=true&profile=picker", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id],
     enabled: !!selectedCompany,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
@@ -172,8 +173,8 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     onSuccess: () => {
       extraChargeRequestRef.current = null;
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       setShowExtraCharges(false);
       dispatch({ type: "reset" });
       toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });

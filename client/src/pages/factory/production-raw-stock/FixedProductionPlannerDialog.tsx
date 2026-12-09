@@ -11,6 +11,7 @@ import { FixedProductionPlannerImage } from "./FixedProductionPlannerImage";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
+import { API } from "@/lib/api/endpoints";
 
 function displayKg(value: number): string {
   return formatNumber(value, 3);
@@ -123,15 +124,15 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                   void (async () => {
                     try {
                       await Promise.all([
-                        queryClient.refetchQueries({ queryKey: ["/api/factory/raw-stock"], exact: true }),
-                        queryClient.refetchQueries({ queryKey: ["/api/factory/suppliers"], exact: true }),
+                        queryClient.refetchQueries({ queryKey: [API.factory.rawStock.path], exact: true }),
+                        queryClient.refetchQueries({ queryKey: [API.factory.suppliers.path], exact: true }),
                         planQuery.refetch(),
                         otwQuery.refetch(),
                         categoryQuery.refetch(),
                       ]);
-                      const latestStock = queryClient.getQueryData<RawStockRow[]>(["/api/factory/raw-stock"]);
+                      const latestStock = queryClient.getQueryData<RawStockRow[]>([API.factory.rawStock.path]);
                       const latestSuppliers = queryClient.getQueryData<OffloadSupplierOption[]>([
-                        "/api/factory/suppliers",
+                        API.factory.suppliers.path,
                       ]);
                       if (latestStock) setStockSnapshot(latestStock);
                       if (latestSuppliers) setSupplierSnapshot(latestSuppliers);

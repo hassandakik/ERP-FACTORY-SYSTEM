@@ -12,6 +12,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch } from "@shared/schema";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { API } from "@/lib/api/endpoints";
 
 export const BatchDetail = lazy(() => import("./BatchDetail"));
 
@@ -26,7 +27,7 @@ interface UnlinkedBale {
 export function useMixBatchesState() {
   const { formatDisplayDate } = useDateFormat();
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateBatch = recordChanges.canCreate("POST", "/api/factory/mix-batches");
+  const canCreateBatch = recordChanges.canCreate("POST", API.factory.mixBatches.path);
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState<string>("ACTIVE");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -51,7 +52,7 @@ export function useMixBatchesState() {
     isError,
     refetch,
   } = useQuery<FactoryMixBatch[]>({
-    queryKey: ["/api/factory/mix-batches"],
+    queryKey: [API.factory.mixBatches.path],
   });
 
   const deleteBatch = deleteId ? (batches?.find((b) => b.id === deleteId) ?? null) : null;
@@ -86,7 +87,7 @@ export function useMixBatchesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       setAssignDialogOpen(false);
       setSourceBatchId("");
@@ -109,7 +110,7 @@ export function useMixBatchesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       setDeleteId(null);
       toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });

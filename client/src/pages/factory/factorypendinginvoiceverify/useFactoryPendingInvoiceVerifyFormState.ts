@@ -11,6 +11,7 @@ import type { FinalizePreview, OrderDetail, VerificationSummary } from "./types"
 import { useFactoryPendingInvoiceVerifyReviewMutations } from "./useFactoryPendingInvoiceVerifyReviewMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryPendingInvoiceVerifyFormState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -55,7 +56,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   const [recoverTab, setRecoverTab] = useState<"auto" | "manual">("auto");
 
   const { data: verification, isLoading: verificationLoading } = useQuery<VerificationSummary>({
-    queryKey: ["/api/factory/customer-orders", orderId, "verification"],
+    queryKey: [API.factory.customerOrders.path, orderId, "verification"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}/verification-summary`, {
         credentials: "include",
@@ -72,7 +73,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   });
 
   const { data: orderDetail, isLoading: orderLoading } = useQuery<OrderDetail>({
-    queryKey: ["/api/factory/customer-orders", orderId],
+    queryKey: [API.factory.customerOrders.path, orderId],
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
       if (!res.ok) {
@@ -85,7 +86,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   });
 
   const { data: currentUser } = useQuery<{ role?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
     retry: false,
   });
   const isAdminOrOwner =
@@ -269,7 +270,7 @@ export function useFactoryPendingInvoiceVerifyAddCharge({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders", orderId] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path, orderId] });
       setChargeName("");
       setChargeLedgerAccountId("");
       setChargeAmount("");

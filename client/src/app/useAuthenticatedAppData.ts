@@ -6,6 +6,7 @@ import { setAppTimezone, setFactoryAccountingModuleAccess } from "@/lib/queryCli
 import { accessQueryPolicy, liveCountQueryPolicy, stableSettingsQueryPolicy } from "@/lib/queryPolicies";
 import { useToast } from "@/hooks/use-toast";
 import { isFactoryAccessDenied, shouldRetryFactoryAccess } from "./factoryAccessBootstrap";
+import { API } from "@/lib/api/endpoints";
 
 export interface FactoryAccess {
   fullAccess: boolean;
@@ -79,7 +80,7 @@ export function useAuthenticatedAppData({
     error: myAccessFailure,
     refetch: refetchMyAccess,
   } = useQuery<FactoryAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompanyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompanyId),
     ...accessQueryPolicy,
     enabled: factoryBootstrapEnabled,
     retry: shouldRetryFactoryAccess,
@@ -119,9 +120,9 @@ export function useAuthenticatedAppData({
   }, [accountingPermission, accountingPermissionReady, factoryBootstrapEnabled]);
 
   const { data: factorySettings } = useQuery<Record<string, unknown>>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompanyId),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompanyId),
     queryFn: async () => {
-      const response = await fetch("/api/factory/settings");
+      const response = await fetch(API.factory.settings.path);
       return response.ok ? response.json() : {};
     },
     ...stableSettingsQueryPolicy,

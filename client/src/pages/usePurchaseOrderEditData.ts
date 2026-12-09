@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { LineItem, PurchaseOrder, StockItem } from "./purchaseorderedit/types";
+import { API } from "@/lib/api/endpoints";
 
 export function usePurchaseOrderEditData() {
   const [, erpParams] = useRoute("/purchase-orders/:id/edit");
@@ -51,7 +52,7 @@ export function usePurchaseOrderEditData() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { data: stockItems } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -68,7 +69,7 @@ export function usePurchaseOrderEditData() {
   });
 
   const { data: ledgerAccounts } = useQuery<Array<{ id: number; name: string }>>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
     enabled: isFactory,
   });
 
@@ -176,8 +177,8 @@ export function usePurchaseOrderEditData() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       if (po?.containerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
       toast({ title: "Purchase Order Updated", description: "The purchase order has been updated successfully." });
       if(po?.linkedEdit){
@@ -204,8 +205,8 @@ export function usePurchaseOrderEditData() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [`/api/purchase-orders/${poId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       if (po?.containerId) {
         queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}`] });
         queryClient.invalidateQueries({ queryKey: [`/api/containers/${po.containerId}/sync-voucher`] });

@@ -10,6 +10,7 @@ import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
 import { usePayrollEmployeeMutations } from "./usePayrollEmployeeMutations";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
+import { API } from "@/lib/api/endpoints";
 
 export function usePayrollEmployeeEditing({
   assertCanChangeRecords,
@@ -183,7 +184,7 @@ export function usePayrollEmployeeEditing({
       modeApiRequest("DELETE", `/api/employees/${emp.id}`, undefined)
         .then(() => {
           toast({ title: "Deleted", description: "Employee deleted" });
-          queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+          queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
         })
         .catch(showError("Delete failed"));
     }
@@ -194,7 +195,7 @@ export function usePayrollEmployeeEditing({
     modeApiRequest("DELETE", employeeForceDeleteUrl(deleteConflict.employee.id), undefined)
       .then(() => {
         toast({ title: "Deleted", description: "Employee force-deleted" });
-        queryClient.invalidateQueries({ queryKey: ["/api/employees", selectedCompany?.id] });
+        queryClient.invalidateQueries({ queryKey: [API.employees.list.path, selectedCompany?.id] });
         setDeleteConflict(null);
       })
       .catch(showError("Delete failed"));

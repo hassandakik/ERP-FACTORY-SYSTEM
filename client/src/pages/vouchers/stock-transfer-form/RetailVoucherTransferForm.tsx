@@ -16,6 +16,7 @@ import { lookupRetailBarcode, makeKey, readJson, scanBeep, type RetailPosItem } 
 import { useRetailBarcodeScanner } from "@/pages/pos/useRetailBarcodeScanner";
 import { RetailTransferLocationSelects, type TransferLine, type Location } from "./RetailTransferLocationSelects";
 import { RetailTransferLinesCard, availableQty } from "./RetailTransferLinesCard";
+import { API } from "@/lib/api/endpoints";
 
 export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }) {
   const { selectedCompany } = useCompany();
@@ -33,8 +34,8 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
   const pendingBarcodes = useRef<string[]>([]);
 
   const { data: locations = [], isLoading: locationsLoading } = useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
-    queryFn: () => readJson<Location[]>("/api/locations"),
+    queryKey: [API.locations.list.path, selectedCompany?.id],
+    queryFn: () => readJson<Location[]>(API.locations.list.path),
   });
 
   useEffect(() => {
@@ -191,8 +192,8 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
       });
     } finally {
       await Promise.all([
-        invalidateCompanyApiFamily(queryClient, "/api/daybook", selectedCompany?.id),
-        invalidateCompanyApiFamily(queryClient, "/api/vouchers", selectedCompany?.id),
+        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, selectedCompany?.id),
+        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, selectedCompany?.id),
         queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
         queryClient.invalidateQueries({ queryKey: ["retail-products"] }),

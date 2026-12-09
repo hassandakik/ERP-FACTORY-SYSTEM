@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { API } from "@/lib/api/endpoints";
 
 interface VoucherItem {
   id: number;
@@ -59,7 +60,7 @@ interface ICStatus {
 
 export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
   const { data: statuses = [] } = useQuery<ICStatus[]>({
-    queryKey: ["/api/vouchers", voucherId, "intercompany-status"],
+    queryKey: [API.vouchers.root.path, voucherId, "intercompany-status"],
     queryFn: async () => {
       const r = await fetch(`/api/vouchers/${voucherId}/intercompany-status`, { credentials: "include" });
       if (!r.ok) return [];

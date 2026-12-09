@@ -12,6 +12,7 @@ import { exportContainerWithoutCost } from "./containerDetailExports";
 import { useContainerDetailDataModel, type PaymentFormValues } from "./useContainerDetailDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export const saleFormSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   commission: z
@@ -38,7 +39,7 @@ export function useContainerDetailMutations(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", d.containerId, "freight"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, d.containerId, "freight"] });
       d.setShowPaymentDialog(null);
       paymentForm.reset({ paymentDate: toIsoLocalDate(new Date()), amount: "", method: "", reference: "" });
       d.toast({ title: "Payment recorded" });

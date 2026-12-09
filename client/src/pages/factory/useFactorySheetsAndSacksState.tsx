@@ -20,6 +20,7 @@ import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
 const SHEETS_TABS = ["stock", "movements"] as const;
 type SheetsTab = (typeof SHEETS_TABS)[number];
 import type { RouteComponentProps } from "wouter";
+import { API } from "@/lib/api/endpoints";
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 export type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
 
@@ -89,7 +90,7 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
   const items = itemsQuery.data ?? emptyItems;
 
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 30000,
   });

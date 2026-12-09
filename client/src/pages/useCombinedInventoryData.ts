@@ -12,6 +12,7 @@ import type {
   StockItem,
   ViewMode,
 } from "./CombinedInventoryTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useCombinedInventoryData() {
   const [search, setSearch] = useState("");
@@ -23,7 +24,7 @@ export function useCombinedInventoryData() {
   const { toast } = useToast();
 
   const { data: containers = [], isLoading: loadingContainers } = useQuery<Container[]>({
-    queryKey: ["/api/containers"],
+    queryKey: [API.containers.list.path],
   });
 
   const otwContainers = useMemo(() => containers.filter((c) => c.status === "OTW"), [containers]);
@@ -66,7 +67,7 @@ export function useCombinedInventoryData() {
   const inventoryTotalPages = inventoryPage?.totalPages ?? 1;
 
   const { data: allStockItems = [], isLoading: loadingStockItems } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     enabled: includeZero,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,

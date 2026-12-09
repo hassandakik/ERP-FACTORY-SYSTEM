@@ -8,6 +8,7 @@ import { TrendingDown, DollarSign, FileText } from "lucide-react";
 
 import { formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
+import { API } from "@/lib/api/endpoints";
 
 export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const {
@@ -23,7 +24,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   } = analytics;
 
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string; id: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const isDeveloperMode = (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
 

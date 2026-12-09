@@ -14,6 +14,7 @@ import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import type { BulkDeleteDialogProps, ReverseOffloadDialogProps } from "./SingleDeleteDialog";
+import { API } from "@/lib/api/endpoints";
 export { SingleDeleteDialog } from "./SingleDeleteDialog";
 
 // ── Import Dialog ─────────────────────────────────────────────────────────────
@@ -34,11 +35,11 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       onDeleted();
       onClose();
       toast({
@@ -125,10 +126,10 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       onClose();
       toast({
         title: "Offload Reversed",

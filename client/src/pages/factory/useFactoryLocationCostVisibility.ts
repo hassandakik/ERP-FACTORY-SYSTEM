@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 type FactoryCostSettings = { hideSellingPrice?: boolean; hideAvgCost?: boolean };
 
@@ -39,15 +40,15 @@ export function resolveLocationCostVisibility(
 /** Company-scoped access and settings queries that drive cost-field visibility. */
 export function useFactoryLocationCostVisibility(companyId: number | undefined) {
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", companyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, companyId),
     enabled: Boolean(companyId),
   });
 
   const { data: factorySettingsData } = useQuery<FactoryCostSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", companyId),
+    queryKey: companyQueryKey(API.factory.settings.path, companyId),
     enabled: Boolean(companyId),
     queryFn: async () => {
-      const res = await fetch("/api/factory/settings", { credentials: "include" });
+      const res = await fetch(API.factory.settings.path, { credentials: "include" });
       return res.ok ? res.json() : {};
     },
   });

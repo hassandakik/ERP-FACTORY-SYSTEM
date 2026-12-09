@@ -28,6 +28,7 @@ import {
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import type { EurStatement } from "./fxEurStatementUrlTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export const eur = (amount: string) =>
   formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 6 });
@@ -102,11 +103,11 @@ export function useFxAgentEurStatementState({
     queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
     queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
     queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/accounts/all"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+    queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+    queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
     queryClient.invalidateQueries({ queryKey: ["account-statement"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+    queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
     setSelectedIds(new Set());
   };
   const deleteMutation = useMutation({

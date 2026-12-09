@@ -1,6 +1,7 @@
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { API } from "@/lib/api/endpoints";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -31,12 +32,12 @@ export function accountKey(line: Preview["lines"][number]) {
 }
 
 const FX_CORRECTION_AFFECTED_PATHS = [
-  "/api/vouchers",
-  "/api/daybook",
+  API.vouchers.root.path,
+  API.daybook.root.path,
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/customers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.customers.list.path,
   "/api/stats",
   "/api/accounting/monetary-fx",
   "/api/factory/net-position",

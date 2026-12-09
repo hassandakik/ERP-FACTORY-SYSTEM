@@ -15,6 +15,7 @@ import {
   type ReplacementResult,
   type StockItem,
 } from "./POSItemReplacementTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function usePOSItemReplacementState() {
   const { toast } = useToast();
@@ -30,11 +31,11 @@ export function usePOSItemReplacementState() {
   const [replaceQuantities, setReplaceQuantities] = useState<Record<number, string>>({});
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: stockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

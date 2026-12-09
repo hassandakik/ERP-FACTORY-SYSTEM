@@ -14,6 +14,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export function useLedgerViewState({
   ledger,
@@ -44,7 +45,7 @@ export function useLedgerViewState({
   const [draftNote, setDraftNote] = useState(contract.statementNote ?? "");
   const noteChanged = draftNote !== (contract.statementNote ?? "");
 
-  const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 30 * 60 * 1000 });
+  const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 30 * 60 * 1000 });
   const isAdmin = me?.role === "Admin" || me?.role === "Developer";
 
   const saveNote = useMutation({

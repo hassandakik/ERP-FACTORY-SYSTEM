@@ -14,11 +14,12 @@ import type {
   StockMovementMonth,
   StockMovementPeriod,
 } from "./locationInventoryTypes";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("erp-location-inventory");
 
 function invalidateLocationCatalog(): void {
-  queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+  queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
   // The full inventory query key already includes companyId — React Query
   // uses a different cache entry automatically when the company changes,
   // so no manual invalidation is needed here (it would only cause a
@@ -122,7 +123,7 @@ export function useLocationInventoryState({ companyId, toast }: UseLocationInven
     setIsDeleting(true);
     try {
       await apiRequest("DELETE", `/api/locations/${selectedLocationLocal.id}`);
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({ title: "Location Deleted", description: `${selectedLocationLocal.name} deleted` });
       setSelectedLocationLocal(null);
       setDeleteDialogOpen(false);

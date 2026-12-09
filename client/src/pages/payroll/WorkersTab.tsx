@@ -13,6 +13,7 @@ import { WorkersTable } from "./WorkersTable";
 import { WorkersTabStats } from "./WorkersTabStats";
 import { WorkersTabToolbar } from "./WorkersTabToolbar";
 import { WorkersTabGroupSection } from "./WorkersTabGroupSection";
+import { API } from "@/lib/api/endpoints";
 
 interface WorkersTabProps {
   setNewWorkerDialogOpen: (val: boolean) => void;
@@ -71,7 +72,7 @@ export function WorkersTab({
   canChangeExistingRecords,
   canCreate,
 }: WorkersTabProps) {
-  const canCreateWorker = canCreate("POST", "/api/employees");
+  const canCreateWorker = canCreate("POST", API.employees.list.path);
   const canCreateWorkerGroup = canCreate("POST", "/api/worker-groups");
   const { formatAmount } = useCurrencyContext();
   const [search, setSearch] = useState("");

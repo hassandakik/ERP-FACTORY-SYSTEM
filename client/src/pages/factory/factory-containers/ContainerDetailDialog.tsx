@@ -17,6 +17,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { getContainerStatusLabel } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";
 import type { ApiListRow } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 interface ContainerOtherChargeRow {
   id: number;
@@ -65,7 +66,7 @@ export function ContainerDetailDialog({
 }: ContainerDetailDialogProps) {
   const recordChanges = useExistingRecordChangeAccess();
   const { data: viewContainerCharges = [] } = useQuery<ContainerOtherChargeRow[]>({
-    queryKey: ["/api/factory/containers", container?.id, "other-charges"],
+    queryKey: [API.factory.containers.path, container?.id, "other-charges"],
     queryFn: async () => {
       if (!container) return [];
       const res = await factoryApiRequest("GET", `/api/factory/containers/${container.id}/other-charges`);

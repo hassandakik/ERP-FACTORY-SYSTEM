@@ -10,6 +10,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Proforma } from "./supplierProformaLineModel";
+import { API } from "@/lib/api/endpoints";
 export { parseFiniteNumber, calculateLineTotal, type ProformaLine } from "./supplierProformaLineModel";
 
 export function useSupplierProformasData() {
@@ -32,7 +33,7 @@ export function useSupplierProformasData() {
   const [createDestinationId, setCreateDestinationId] = useState("");
   const [filterDestinationId, setFilterDestinationId] = useState("all");
   const { data: companies = [] } = useQuery<{ id: number; name: string; parentCompanyId?: number | null }[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
   const ownerCompanyId = selectedCompany?.id;
   const destinations = companies.filter(
@@ -66,7 +67,7 @@ export function useSupplierProformasData() {
     isError,
     refetch,
   } = useQuery<Proforma[]>({
-    queryKey: ["/api/suppliers", supplierId, "proformas"],
+    queryKey: [API.suppliers.list.path, supplierId, "proformas"],
     queryFn: async () => {
       const res = await fetch(`/api/suppliers/${supplierId}/proformas`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch proformas");
@@ -85,7 +86,7 @@ export function useSupplierProformasData() {
   }, [requestedProformaId, proformas, selectedProformaId]);
 
   const { data: selectedProforma } = useQuery<Proforma>({
-    queryKey: ["/api/suppliers", supplierId, "proformas", selectedProformaId],
+    queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
     queryFn: async () => {
       const res = await fetch(`/api/suppliers/${supplierId}/proformas/${selectedProformaId}`, {
         credentials: "include",
@@ -102,7 +103,7 @@ export function useSupplierProformasData() {
       return res.json();
     },
     onSuccess: (p: Proforma) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
       setShowCreateDialog(false);
       setCreateRef("");
       setCreateNotes("");
@@ -121,7 +122,7 @@ export function useSupplierProformasData() {
       await apiRequest("DELETE", `/api/suppliers/${supplierId}/proformas/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
       if (selectedProformaId) setSelectedProformaId(null);
       toast({ title: "Proforma deleted" });
     },
@@ -143,7 +144,9 @@ export function useSupplierProformasData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas", selectedProformaId] });
+      queryClient.invalidateQueries({
+        queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
+      });
       setAddingLine(false);
       setNewLine({ barcode: "", itemName: "", qty: "0", weightPerBale: "0", pricePerBale: "0" });
     },
@@ -159,7 +162,9 @@ export function useSupplierProformasData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas", selectedProformaId] });
+      queryClient.invalidateQueries({
+        queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
+      });
       setEditingLineId(null);
     },
     onError: (e: ClientErrorLike) => {
@@ -173,7 +178,9 @@ export function useSupplierProformasData() {
       await apiRequest("DELETE", `/api/supplier-proforma-lines/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas", selectedProformaId] });
+      queryClient.invalidateQueries({
+        queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
+      });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -187,8 +194,8 @@ export function useSupplierProformasData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas", renamingId] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas", renamingId] });
       setRenamingId(null);
       toast({ title: "Proforma renamed" });
     },
@@ -223,7 +230,7 @@ export function useSupplierProformasData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", supplierId, "proformas"] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, supplierId, "proformas"] });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;

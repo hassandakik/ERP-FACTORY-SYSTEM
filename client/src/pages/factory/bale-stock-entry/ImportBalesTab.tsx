@@ -14,6 +14,7 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
+import { API } from "@/lib/api/endpoints";
 
 interface ImportBaleRow {
   itemName: string;
@@ -33,7 +34,7 @@ export function ImportBalesTab() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
 
-  const { data: locations } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
+  const { data: locations } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
   const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
 
   const downloadTemplate = async () => {
@@ -162,9 +163,9 @@ export function ImportBalesTab() {
       return await response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Import Complete",
         description: `${result.imported || importRows.length} bale(s) imported successfully`,

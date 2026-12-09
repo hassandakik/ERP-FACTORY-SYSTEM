@@ -13,6 +13,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { SearchField } from "@/components/ui/search-field";
 import type { EmployeesTabProps } from "./EmployeesTabTypes";
 import { EmployeesTabContent } from "./EmployeesTabContent";
+import { API } from "@/lib/api/endpoints";
 
 export function EmployeesTab({
   empSearch,
@@ -46,7 +47,7 @@ export function EmployeesTab({
   canChangeExistingRecords,
   canCreate,
 }: EmployeesTabProps) {
-  const canCreateEmployee = canCreate("POST", "/api/employees");
+  const canCreateEmployee = canCreate("POST", API.employees.list.path);
   const canCreateGroup = canCreate("POST", "/api/employee-groups");
   const { formatAmount } = useCurrencyContext();
   const activeCount = employeeStaff.filter((employee) => employee.active).length;

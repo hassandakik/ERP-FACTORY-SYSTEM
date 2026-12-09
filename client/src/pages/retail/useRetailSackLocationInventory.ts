@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
+import { API } from "@/lib/api/endpoints";
 export type Status = "remaining" | "receiving" | "available" | "in_transit" | "sold" | "discarded" | "all";
 type Filters = {
   sackId: string;
@@ -190,7 +191,7 @@ function useInventoryQueries(
   });
   const suppliers = useQuery<SupplierOption[]>({
     queryKey: ["retail-supplier-import-suppliers", companyId],
-    queryFn: ({ signal }) => getJson("/api/suppliers", signal),
+    queryFn: ({ signal }) => getJson(API.suppliers.list.path, signal),
     enabled: active,
   });
 

@@ -22,6 +22,7 @@ import {
 import { buildCreateMixBatchDialogSourceHandlers } from "./useCreateMixBatchDialogStateSourceHandlers";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: CreateMixBatchDialogProps) {
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
@@ -29,7 +30,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     mixBatchTargetTranslation(key, language, values);
   const [mode, setMode] = useState<DialogMode>("new");
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateBatch = recordChanges.canCreate("POST", "/api/factory/mix-batches");
+  const canCreateBatch = recordChanges.canCreate("POST", API.factory.mixBatches.path);
   // Topping up and undoing change an existing batch, which read-only roles never do.
   const canSubmitMode = mode === "topup" ? recordChanges.allowed : canCreateBatch;
   const [targetBatchId, setTargetBatchId] = useState<string>("");
@@ -42,12 +43,12 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
   const [batchDate, setBatchDate] = useState<string>(toIsoLocalDate(new Date()));
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
-    queryKey: ["/api/factory/raw-stock"],
+    queryKey: [API.factory.rawStock.path],
     enabled: open,
   });
 
   const { data: existingBatches } = useQuery<FactoryMixBatch[]>({
-    queryKey: ["/api/factory/mix-batches"],
+    queryKey: [API.factory.mixBatches.path],
     enabled: open,
   });
 
@@ -93,7 +94,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
           weightKg: s.weightKg.toString(),
         }));
 
-      const response = await fetch("/api/factory/mix-batches", {
+      const response = await fetch(API.factory.mixBatches.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -114,8 +115,8 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSuccess: (result: FactoryMixBatch) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       onCreated?.(result);
       handleClose();
       const batchId = result.id;
@@ -130,8 +131,8 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
               try {
                 const res = await fetch(`/api/factory/mix-batches/${batchId}`, { method: "DELETE" });
                 if (!res.ok) throw new Error((await res.json()).message);
-                queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-                queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+                queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+                queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
                 toast({ title: "Undone", description: `${batchCode} has been reversed` });
               } catch (e) {
                 toast({ title: "Undo failed", description: getErrorDetails(e).message, variant: "destructive" });
@@ -189,8 +190,8 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSuccess: (result: FactoryMixBatch) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       handleClose();
       const batchCode = result.batchCode || `#${result.id}`;
       toast({

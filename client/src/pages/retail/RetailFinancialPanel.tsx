@@ -11,6 +11,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { readJson, type Location } from "@/pages/pos/retailPosTypes";
 import { RetailLedgerPanel } from "./RetailLedgerPanel";
+import { API } from "@/lib/api/endpoints";
 
 interface AccountOption {
   id: number;
@@ -85,7 +86,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
 
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-financial-locations", companyKey],
-    queryFn: () => readJson("/api/locations"),
+    queryFn: () => readJson(API.locations.list.path),
   });
   const { data: accounts } = useQuery<FinancialAccounts>({
     queryKey: ["retail-financial-accounts", companyKey],

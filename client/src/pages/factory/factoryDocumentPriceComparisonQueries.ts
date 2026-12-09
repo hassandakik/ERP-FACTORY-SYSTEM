@@ -10,6 +10,7 @@ import {
   type CatalogPrice,
   type ComparisonKind,
 } from "./factoryDocumentPriceComparison";
+import { API } from "@/lib/api/endpoints";
 
 export async function readComparisonJson<T>(url: string, signal: AbortSignal): Promise<T> {
   // Bound each request and distinguish a timeout from a React Query cancellation.
@@ -116,14 +117,14 @@ export function useComparisonQueries(kind: ComparisonKind, id: number, access: C
   const { allowed, companyId } = access;
   const settings = useQuery({
     queryKey: companyQueryKey("factory-document-comparison-settings", companyId),
-    queryFn: ({ signal }) => readComparisonJson<{ hideSellingPrice?: boolean }>("/api/factory/settings", signal),
+    queryFn: ({ signal }) => readComparisonJson<{ hideSellingPrice?: boolean }>(API.factory.settings.path, signal),
     enabled: allowed,
     ...SNAPSHOT_QUERY,
   });
   const priceVisible = allowed && settings.isSuccess && settings.data.hideSellingPrice !== true;
   const categories = useQuery({
     queryKey: companyQueryKey("factory-document-comparison-categories", companyId),
-    queryFn: ({ signal }) => readComparisonJson<{ id: number; name: string }[]>("/api/factory/categories", signal),
+    queryFn: ({ signal }) => readComparisonJson<{ id: number; name: string }[]>(API.factory.categories.path, signal),
     enabled: priceVisible,
     staleTime: 60_000,
     retry: false,

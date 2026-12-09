@@ -16,6 +16,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroups, ScanControls, type BaleScanAudit } from "./ScannedBalesPanelBaleGroups";
+import { API } from "@/lib/api/endpoints";
 
 function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { orderId, baleRemovals, showRemovalLog } = model;
@@ -91,9 +92,9 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
     role?: string | null;
     currentRole?: string | null;
     currentCompanyId?: number | null;
-  }>({ queryKey: ["/api/auth/me"] });
+  }>({ queryKey: [API.auth.me.path] });
   const { data: factoryAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", currentUser?.currentCompanyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, currentUser?.currentCompanyId),
     enabled: Boolean(currentUser?.id && currentUser?.currentCompanyId),
   });
   const canEmptyContainer = canEmptyFactoryLoadingContainer({

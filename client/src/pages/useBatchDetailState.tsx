@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch, FactoryMixBatchSource } from "@shared/schema";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { API } from "@/lib/api/endpoints";
 
 interface BatchBaleRow {
   bale: {
@@ -49,11 +50,11 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { data: batch, isLoading: batchLoading } = useQuery<FactoryMixBatch>({
-    queryKey: ["/api/factory/mix-batches", batchId],
+    queryKey: [API.factory.mixBatches.path, batchId],
   });
 
   const { data: balesData, isLoading: balesLoading } = useQuery<BatchBaleRow[]>({
-    queryKey: ["/api/factory/bales", { mixBatchId: batchId }],
+    queryKey: [API.factory.bales.path, { mixBatchId: batchId }],
     queryFn: async () => {
       const res = await fetch(`/api/factory/bales?mixBatchId=${batchId}`, {
         credentials: "include",
@@ -64,7 +65,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
   });
 
   const { data: sources, isLoading: sourcesLoading } = useQuery<FactoryMixBatchSource[]>({
-    queryKey: ["/api/factory/mix-batches", batchId, "sources"],
+    queryKey: [API.factory.mixBatches.path, batchId, "sources"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/mix-batches/${batchId}/sources`, {
         credentials: "include",
@@ -87,8 +88,8 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches", batchId] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batchId] });
       setEditOpen(false);
       toast({ title: "Saved", description: "Batch updated successfully" });
     },
@@ -107,7 +108,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
       setDeleteOpen(false);

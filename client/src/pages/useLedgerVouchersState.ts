@@ -13,6 +13,7 @@ import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, companyReadAbort
 import type { AuthMe } from "@shared/apiTypes";
 import { readLedgerVoucherPeriod } from "./ledgerVoucherHeaders";
 import { getInitialPeriodValue, type LedgerVouchersData } from "./LedgerVouchersHelpers";
+import { API } from "@/lib/api/endpoints";
 
 export function useLedgerVouchersState() {
   const [, navigate] = useLocation();
@@ -24,7 +25,7 @@ export function useLedgerVouchersState() {
   const { formatShortDate } = useDateFormat();
 
   const { selectedCompany } = useCompany();
-  const identity = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const identity = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const actor = identity.data;
   const companyId = selectedCompany?.id;
   const readScope = JSON.stringify([actor?.id, actor?.role, actor?.currentRole, companyId]);

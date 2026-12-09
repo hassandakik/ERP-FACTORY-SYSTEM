@@ -22,6 +22,7 @@ import {
 import type { ApiListRow } from "@shared/apiTypes";
 import type { ContainerImportRow } from "./FactoryContainersTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-containers");
 
@@ -64,10 +65,10 @@ export function useFactoryContainersState() {
     isPending,
     refetch,
   } = useQuery<ContainerWithSupplier[]>({
-    queryKey: companyQueryKey("/api/factory/containers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id),
   });
   const { data: suppliers } = useQuery<FactorySupplier[]>({
-    queryKey: companyQueryKey("/api/factory/suppliers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
   });
   const { data: ledgerAccounts = [] } = useQuery<ApiListRow[]>({
     queryKey: companyQueryKey("/api/factory/containers/account-options", selectedCompany?.id),
@@ -141,8 +142,8 @@ export function useFactoryContainersState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/containers", selectedCompany?.id) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/suppliers", selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id) });
+      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id) });
       setImportResult(data);
       toast({
         title: "Import Complete",

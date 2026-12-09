@@ -8,6 +8,7 @@ import { UserManagementDrawer } from "./UserManagementDrawer";
 import { AddUserDialog } from "./AddUserDialog";
 import type { SettingsUserRow } from "../settingsTypes";
 import type { Company } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 interface UsersSectionProps {
   appMode?: string;
@@ -32,7 +33,7 @@ export function UsersSection({ appMode }: UsersSectionProps) {
   );
 
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const openDrawer = (user: SettingsUserRow) => {

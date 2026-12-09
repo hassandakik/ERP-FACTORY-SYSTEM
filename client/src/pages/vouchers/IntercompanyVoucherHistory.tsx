@@ -13,6 +13,7 @@ import { intercompanyVoucherDetailPath } from "./intercompanyTransferPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 type PaymentHistory = {
   id: number;
   status: string;
@@ -101,12 +102,12 @@ export default function IntercompanyVoucherHistory({
           queryKey: companyQueryKey(`${BASE}/pairs/${relationshipId}/history`, companyId),
         }),
         ...[
-          "/api/vouchers",
+          API.vouchers.root.path,
           "/api/accounts",
-          "/api/ledger-accounts",
-          "/api/suppliers",
-          "/api/daybook",
-          "/api/bank-accounts",
+          API.ledgerAccounts.list.path,
+          API.suppliers.list.path,
+          API.daybook.root.path,
+          API.bankAccounts.list.path,
           "/api/net-position",
         ].map((key) => invalidateApiFamily(queryClient, key)),
       ]);

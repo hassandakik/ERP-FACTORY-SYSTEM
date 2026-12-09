@@ -20,6 +20,7 @@ import type {
 } from "./types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
@@ -69,11 +70,11 @@ export function usePosImportState() {
   const printCurrPrefix = importedSale?.voucher?.currency === "ZMW" ? "K" : "$";
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
   });
 
   const { data: customers = [] } = useQuery<Customer[]>({
@@ -82,7 +83,7 @@ export function usePosImportState() {
   });
 
   const { data: authUser } = useQuery<{ fullName?: string; name?: string; username?: string; email?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const printUserName = authUser?.fullName || authUser?.name || authUser?.username || authUser?.email || "Import";
 
@@ -214,7 +215,7 @@ export function usePosImportState() {
         title: "Import successful",
         description: `${data.itemsCount} items imported. Total sales: ${data.totalSales}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =

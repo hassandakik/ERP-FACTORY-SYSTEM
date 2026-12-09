@@ -1,4 +1,5 @@
 import { offlineError } from "./offlineError";
+import { API } from "@/lib/api/endpoints";
 /**
  * Phase 2 read policy. No auth/session endpoint is ever returned from this
  * snapshot store. The one exception is a read-only cold start (plan batch 5,
@@ -10,22 +11,22 @@ const SUPPORTED_READS = new Set([
   "/api/company-settings",
   "/api/my-erp-pages",
   "/api/exchange-rates",
-  "/api/locations",
-  "/api/ledger-accounts",
-  "/api/suppliers",
-  "/api/customers",
-  "/api/stock-items/light",
+  API.locations.list.path,
+  API.ledgerAccounts.list.path,
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.stockItems.light.path,
   "/api/inventory",
   "/api/pos/drafts",
   "/api/bale-products",
-  "/api/employees",
-  "/api/factory/suppliers",
-  "/api/factory/categories",
-  "/api/factory/bale-products",
-  "/api/factory/containers",
-  "/api/factory/raw-stock",
+  API.employees.list.path,
+  API.factory.suppliers.path,
+  API.factory.categories.path,
+  API.factory.baleProducts.path,
+  API.factory.containers.path,
+  API.factory.rawStock.path,
   "/api/factory/suppliers/with-balances",
-  "/api/factory/daybook",
+  API.factory.daybook.path,
   "/api/factory/fx-rates",
 ]);
 

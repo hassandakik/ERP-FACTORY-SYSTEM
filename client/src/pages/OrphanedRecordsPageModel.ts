@@ -8,6 +8,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { OrphanedRecordsResponse, StockGroupArchive } from "./orphanedRecordsTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useOrphanedRecordsPageModel() {
   const appMode = useAppMode();
@@ -32,7 +33,7 @@ export function useOrphanedRecordsPageModel() {
   const unbalancedRecords = recordsData?.unbalancedVouchers || [];
 
   const { data: locations = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const {
@@ -51,8 +52,8 @@ export function useOrphanedRecordsPageModel() {
     onSuccess: () => {
       toast({ title: "Restored", description: "Stock group inventory restored successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-group-archives"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;

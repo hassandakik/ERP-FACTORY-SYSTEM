@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CheckCircle2, Download, Upload } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 type StockItemLite = {
   code: string;
@@ -54,7 +55,7 @@ export function StockNameUpdateImport() {
   // Every code must be matched, so read the complete light list: the legacy
   // /api/stock-items array holds only the first page.
   const { data: stockItems = [], isLoading: itemsLoading } = useQuery<StockItemLite[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 60_000,
   });
 
@@ -85,8 +86,8 @@ export function StockNameUpdateImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({ title: "Names updated", description: data.message });
     },
     onError: (error: Error) => {

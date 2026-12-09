@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import type { LedgerAccount } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 export function useLegacyAccountGroupsState() {
   const isErp = useAppMode() === "erp";
@@ -28,9 +29,11 @@ export function useLegacyAccountGroupsState() {
   const [renameName, setRenameName] = useState("");
 
   const { data: allAccounts = [], isLoading } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
     queryFn: async () => {
-      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : "/api/ledger-accounts";
+      const url = selectedCompany?.id
+        ? `/api/ledger-accounts?companyId=${selectedCompany.id}`
+        : API.ledgerAccounts.list.path;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch accounts");
       return res.json();
@@ -101,7 +104,7 @@ export function useLegacyAccountGroupsState() {
       return (await res.json()) as LedgerAccount;
     },
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setCreateOpen(false);
       setNewGroupName("");
       setNewGroupType("");
@@ -125,7 +128,7 @@ export function useLegacyAccountGroupsState() {
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setRenameOpen(false);
       toast({ title: "Group renamed" });
     },
@@ -138,7 +141,7 @@ export function useLegacyAccountGroupsState() {
     mutationFn: async ({ accountIds, parentId }: { accountIds: number[]; parentId: number | null }) =>
       accountsApi.bulkAssignParent(accountIds, parentId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setAddAccountsOpen(false);
       setSelectedToAdd(new Set());
       setAccountSearch("");
@@ -152,7 +155,7 @@ export function useLegacyAccountGroupsState() {
   const removeMutation = useMutation({
     mutationFn: async (accountId: number) => accountsApi.bulkAssignParent([accountId], null),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       toast({ title: "Account removed from group" });
     },
     onError: (err: ClientErrorLike) => {
@@ -181,7 +184,7 @@ export function useLegacyAccountGroupsState() {
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       setDissolveConfirmId(null);
       setSelectedGroupId(null);
       toast({ title: "Group dissolved", description: "All accounts have been unlinked." });

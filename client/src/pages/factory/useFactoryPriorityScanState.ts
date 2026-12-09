@@ -9,6 +9,7 @@ import {
   type PriorityScanRequestError,
 } from "./FactoryPriorityScanTypes";
 import { useFactoryPriorityScanSession } from "./useFactoryPriorityScanSession";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPriorityScanState() {
   const {
@@ -94,7 +95,7 @@ export function useFactoryPriorityScanState() {
         queryClient.invalidateQueries({ queryKey: [PENDING_LOADS_URL] }),
         queryClient.invalidateQueries({ queryKey: [PRIORITY_SCAN_CONFIGS_URL] }),
         queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-orders", routed.target.orderId],
+          queryKey: [API.factory.customerOrders.path, routed.target.orderId],
           exact: true,
         }),
         queryClient.invalidateQueries({

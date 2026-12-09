@@ -18,6 +18,7 @@ import {
 import { useOtwCsvTools } from "./factoryotwtrackingtab/hooks/useOtwCsvTools";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-otw");
 
@@ -74,7 +75,7 @@ function useOtwContainerEdits(
    *  value without waiting for the background refetch to complete. */
   function patchCacheContainer(id: number, patch: Partial<ContainerWithSupplier>) {
     tqClient.setQueriesData<ContainerWithSupplier[]>(
-      { queryKey: companyQueryKey("/api/factory/containers", companyId) },
+      { queryKey: companyQueryKey(API.factory.containers.path, companyId) },
       (old) => old?.map((c) => (c.id === id ? { ...c, ...patch } : c))
     );
   }
@@ -83,7 +84,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwNote: val || null });
       patchCacheContainer(id, { otwNote: val || null });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/containers", companyId) });
+      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
         title: "Failed to save note",
@@ -97,7 +98,7 @@ function useOtwContainerEdits(
     try {
       await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, { otwDocsReceived: checked });
       patchCacheContainer(id, { otwDocsReceived: checked });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/containers", companyId) });
+      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     } catch (err) {
       toast({
         title: "Failed to update docs",
@@ -120,7 +121,7 @@ function useOtwContainerEdits(
     },
     onSuccess: (_data, variables) => {
       patchCacheContainer(variables.id, { arrivalDate: variables.arrivalDate });
-      tqClient.invalidateQueries({ queryKey: companyQueryKey("/api/factory/containers", companyId) });
+      tqClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, companyId) });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Failed to update ETA", description: err?.message, variant: "destructive" });
@@ -138,13 +139,13 @@ export function useFactoryOtwTrackingTabModel() {
   const tqClient = useTQClient();
   // ETA, docs and notes edit existing containers; read-only roles see them without editors.
   const recordChanges = useExistingRecordChangeAccess();
-  const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const filterState = useOtwFilterState();
   const { supplierFilter, freightFilter, weightFilter, docsFilter, delayedFilter, sortOrder, search } = filterState;
   // Use activeOnly=true so the backend pre-filters to PENDING/IN_TRANSIT/ARRIVED.
   // Canonical scoped query key retains the URL-first prefix for invalidations.
   const { data: containers, isLoading } = useQuery<ContainerWithSupplier[]>({
-    queryKey: companyQueryKey("/api/factory/containers", selectedCompany?.id, "otw"),
+    queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id, "otw"),
     queryFn: async () => {
       const res = await fetch("/api/factory/containers?activeOnly=true", { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch containers");

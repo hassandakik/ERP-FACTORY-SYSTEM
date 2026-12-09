@@ -7,6 +7,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
+import { API } from "@/lib/api/endpoints";
 
 interface BaleProduct {
   id: number;
@@ -62,7 +63,7 @@ export function useMergeBaleProductsState() {
     onSuccess: (data) => {
       setResult(data);
       setStep("done");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
     },
     onError: (e: ClientErrorLike) => {

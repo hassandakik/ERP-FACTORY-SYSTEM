@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { LiveSheetsSheetList, type LiveSpreadsheet } from "./LiveSheetsSheetList";
+import { API } from "@/lib/api/endpoints";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -179,7 +180,7 @@ export default function LiveSheets() {
   const [editTarget, setEditTarget] = useState<LiveSpreadsheet | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LiveSpreadsheet | null>(null);
 
-  const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = me?.role === "Admin" || me?.role === "Owner" || me?.role === "Developer";
 
   const {
