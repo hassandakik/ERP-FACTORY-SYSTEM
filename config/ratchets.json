@@ -939,7 +939,8 @@
           "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": 2,
           "client/src/pages/sp/SpSetupPanel.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 3
-        }
+        },
+        "icon-button-name": {}
       }
     },
     "voucher-write-evidence-review": {
