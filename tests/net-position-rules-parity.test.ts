@@ -100,7 +100,7 @@ async function seedCompany(type: string, suffix: string) {
   const spStock = await ledger(companyId, `${suffix}SPSTK`, "Asset", { subType: "sp_stock" });
   const spPayable = await ledger(companyId, `${suffix}SPPAY`, "Liability", { subType: "sp_payable" });
   const spHadi = await ledger(companyId, `${suffix}SPHADI`, "Liability", { subType: "sp_hadi_intercompany" });
-  const equity = await ledger(companyId, `${suffix}EQ`, "Equity", { opening: "700.10", side: "Cr" });
+  await ledger(companyId, `${suffix}EQ`, "Equity", { opening: "700.10", side: "Cr" });
   const sales = await ledger(companyId, `${suffix}SALES`, "Income");
   const supplierType = await ledger(companyId, `${suffix}SUPP`, "Supplier");
   const custLedger = await ledger(companyId, `${suffix}CUSTL`, "Asset");

@@ -61,28 +61,21 @@ export function auditRealtimeWave3(root = repoRoot) {
 
   const netPositionPath = "server/helpers/calculateNetPositionAsOf.ts";
   const netPosition = readAtRoot(netPositionPath);
-  const standardNetPositionPath = "server/services/accounting/standardNetPosition.ts";
+  const standardNetPositionPath = "server/services/accounting/erpNetPositionClassifier.ts";
   const standardNetPosition = readAtRoot(standardNetPositionPath);
-  // Wave 10 (one balance engine): customers, suppliers and employees come from
-  // the engine, whose grouped SQL aggregate is checked below; the ledger-account
-  // aggregate stays in the snapshot, on the effective-date basis.
+  const ledgerBalancesPath = "server/services/accounting/balances/netPositionLedgerBalances.ts";
+  const ledgerBalances = readAtRoot(ledgerBalancesPath);
+  // Wave 10 (one balance engine) and audit 3.8: customers, suppliers,
+  // employees and now the ledger accounts come from the engine, whose grouped
+  // SQL aggregate is checked below; the account rules are netPositionRules.ts.
   const requiredSqlContracts = [
-    /db\.execute<RawQueryRow<LedgerBalanceRow>>\(sql`/,
-    /SUM\(CAST\(ve\.debit_amount\s+AS numeric\)\) AS total_debit/,
-    /SUM\(CAST\(ve\.credit_amount\s+AS numeric\)\) AS total_credit/,
-    /la\.company_id\s+=\s+\$\{companyId\}/,
-    /v\.optional\s+=\s+false/,
-    /v\.deleted_at\s+IS NULL/,
-    /COALESCE\(v\.effective_date, v\.voucher_date\)\s+<=\s+\$\{toDate\}/,
-    /GROUP BY ve\.ledger_account_id/,
-    /const accountBalances = new Map<number, \{ debit: number; credit: number \}>\(\)/,
-    /loadNetPositionParties\(\s*companyId,\s*useSharedNetPosition/,
-    /standardNetPositionPartyOptions\(toDate, "historical"\)/,
-    /classifyStandardErpNetPosition\(\{[\s\S]*?report: "historical"/,
-    /classifyLegacyHistoricalNetPosition\(/,
-    /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,
-    /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
+    /loadNetPositionLedgerBalances\(companyId, toDate\)/,
+    /erpNetPositionPartyOptions\("historical", toDate, isSupplierPartner\)/,
+    /classifyErpNetPosition\(\{[\s\S]*?report: "historical"/,
   ];
+  if (!/loadBalanceRows\(executor, \{ companyId, asOf, kind: "ledger" \}\)/.test(ledgerBalances)) {
+    errors.push(`${ledgerBalancesPath}: ledger balances must come from the balance engine`);
+  }
 
   for (const required of requiredSqlContracts) {
     if (!required.test(netPosition)) {
@@ -92,8 +85,8 @@ export function auditRealtimeWave3(root = repoRoot) {
 
   // Verify the actual opted-in service as well as the retained historical fallback.
   for (const required of [
-    /customers: true/,
-    /suppliers: true/,
+    /selectErpNetPositionAccounts\(/,
+    /classifyOptionsFor\(/,
     /ledgerCarriesStock\(companyId, toDate\)/,
     /readRetailNetPositionStock\(/,
     /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,

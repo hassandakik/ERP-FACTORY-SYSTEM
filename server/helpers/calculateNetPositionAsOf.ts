@@ -1,10 +1,3 @@
-import { classifyLegacyHistoricalNetPosition } from "./classifyLegacyHistoricalNetPosition";
-import { erpNetPositionPartyOptions } from "../services/accounting/erpNetPositionPartyOptions";
-import {
-  classifyStandardErpNetPosition,
-  standardNetPositionPartyOptions,
-  usesStandardErpNetPosition,
-} from "../services/accounting/standardNetPosition";
 /**
  * Shared helper: calculate the ERP net position as of a specific date.
  *
@@ -13,38 +6,14 @@ import {
  * per-month sheets.
  */
 
-import { db, type RawQueryRow } from "../db";
 import { storage } from "../storage";
-import { sql } from "drizzle-orm";
 import { round2 } from "../netPositionHelper";
 import { resolveErpNetPositionStock } from "../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../services/accounting/erpNetPositionOtw";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
-import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
-
-/**
- * The two grouped balance projections read below.
- *
- * PostgreSQL returns `SUM(numeric)` as a string and returns NULL for a group
- * with no rows, so the amount columns are declared as they really arrive and
- * are parsed through `toFiniteNumber` rather than coerced blindly — `Number(null)`
- * would post a silent zero into a balance.
- */
-interface GroupedBalanceRow {
-  total_debit: string | number | null;
-  total_credit: string | number | null;
-}
-
-interface LedgerBalanceRow extends GroupedBalanceRow {
-  ledger_account_id: number | string | null;
-}
-
-function groupedAmounts(row: GroupedBalanceRow): { debit: number; credit: number } {
-  return {
-    debit: toFiniteNumber(row.total_debit) ?? 0,
-    credit: toFiniteNumber(row.total_credit) ?? 0,
-  };
-}
+import { loadNetPositionLedgerBalances } from "../services/accounting/balances/netPositionLedgerBalances";
+import { erpNetPositionPartyOptions, isSupplierPartnerCompany } from "../services/accounting/netPositionRules";
+import { classifyErpNetPosition } from "../services/accounting/erpNetPositionClassifier";
 
 export interface NetPositionLineItem {
   label: string;
@@ -70,93 +39,27 @@ export async function calculateNetPositionAsOf(
 ): Promise<NetPositionSnapshot> {
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const companyRow = await storage.getCompanyById(companyId);
-  const isSupplierPartner = companyRow?.companyType === "supplier_partner";
-  const useSharedNetPosition = usesStandardErpNetPosition(companyRow?.companyType);
+  const isSupplierPartner = isSupplierPartnerCompany(companyRow?.companyType);
 
-  // Ledger accounts: this company's vouchers on its own accounts (engine rule
-  // 4, wave 17 A). They were filtered by the ACCOUNT's company_id, so another
-  // company's lines on these accounts counted here but not on this company's
-  // balance sheet; lines of this company's vouchers on another company's or a
-  // missing account are the engine's missingAccount lines. Vouchers count from
-  // COALESCE(effective_date, voucher_date), as in the balance engine.
-  const loadAccountBalances = async () => {
-    try {
-      return await db.execute<RawQueryRow<LedgerBalanceRow>>(sql`
-        SELECT
-          ve.ledger_account_id,
-          SUM(CAST(COALESCE(ve.base_debit_amount, ve.debit_amount) AS numeric)) AS total_debit,
-          SUM(CAST(COALESCE(ve.base_credit_amount, ve.credit_amount) AS numeric)) AS total_credit
-        FROM voucher_entries ve
-        INNER JOIN vouchers v ON ve.voucher_id = v.id
-        INNER JOIN ledger_accounts la ON ve.ledger_account_id = la.id
-        WHERE la.company_id = ${companyId}
-          AND v.company_id = ${companyId}
-          AND v.optional = false
-          AND v.deleted_at IS NULL
-          AND COALESCE(v.effective_date, v.voucher_date) <= ${toDate}
-        GROUP BY ve.ledger_account_id
-      `);
-    } catch {
-      return db.execute<RawQueryRow<LedgerBalanceRow>>(sql`
-        SELECT
-          ve.ledger_account_id,
-          SUM(CAST(ve.debit_amount AS numeric)) AS total_debit,
-          SUM(CAST(ve.credit_amount AS numeric)) AS total_credit
-        FROM voucher_entries ve
-        INNER JOIN vouchers v ON ve.voucher_id = v.id
-        INNER JOIN ledger_accounts la ON ve.ledger_account_id = la.id
-        WHERE la.company_id = ${companyId}
-          AND v.company_id = ${companyId}
-          AND v.optional = false
-          AND v.deleted_at IS NULL
-          AND COALESCE(v.effective_date, v.voucher_date) <= ${toDate}
-        GROUP BY ve.ledger_account_id
-      `);
-    }
-  };
-
-  const [acctGrouped, parties] = await Promise.all([
-    loadAccountBalances(),
-    // Customers, suppliers and employees come from the one balance engine
-    // (services/accounting/balances/netPositionParties.ts); supplier-partner
-    // companies exclude customers by design.
-    loadNetPositionParties(
-      companyId,
-      useSharedNetPosition
-        ? standardNetPositionPartyOptions(toDate, "historical")
-        : erpNetPositionPartyOptions("historical", toDate, isSupplierPartner)
-    ),
+  // Ledger accounts from the balance engine as of toDate; customers, suppliers
+  // and employees from its party balances (supplier-partner companies exclude
+  // customers by design).
+  const [accountBalances, parties] = await Promise.all([
+    loadNetPositionLedgerBalances(companyId, toDate),
+    loadNetPositionParties(companyId, erpNetPositionPartyOptions("historical", toDate, isSupplierPartner)),
   ]);
 
-  const accountBalances = new Map<number, { debit: number; credit: number }>();
-  for (const row of acctGrouped.rows) {
-    const { debit, credit } = groupedAmounts(row);
-    const id = toPositiveInteger(row.ledger_account_id);
-    if (id !== undefined) {
-      const cur = accountBalances.get(id) || { debit: 0, credit: 0 };
-      accountBalances.set(id, { debit: cur.debit + debit, credit: cur.credit + credit });
-    }
-  }
-
-  // Legacy SP keeps cash, loans, payable and the HADI transfer receivable; linked customer ledgers stay excluded.
-  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
-    ? await classifyStandardErpNetPosition({
-        companyId,
-        companyType: companyRow?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        customerLedgerIds: parties.customerLedgerIds,
-        report: "historical",
-      })
-    : await classifyLegacyHistoricalNetPosition({
-        companyId,
-        companyType: companyRow?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        parties,
-      });
+  // netPositionRules.ts, "historical" profile: SP keeps cash, loans, payable
+  // and the HADI transfer receivable; linked customer ledgers stay excluded.
+  const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
+    companyId,
+    companyType: companyRow?.companyType,
+    toDate,
+    companyAccounts,
+    accountBalances,
+    customerLedgerIds: parties.customerLedgerIds,
+    report: "historical",
+  });
 
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
