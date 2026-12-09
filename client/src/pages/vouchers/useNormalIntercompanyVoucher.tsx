@@ -66,9 +66,15 @@ export function useNormalIntercompanyVoucher(options: {
   );
   const signature = JSON.stringify(accountKeys);
   const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
-  const localSupplierEligible = !!options.allowLocalSupplierVouchers && selectedKeys.length > 0 &&
-    selectedKeys.every((row) => row.accountType === "supplier") && ["ledger", "bank"].includes(paymentAccountType);
-  const localSupplierVoucher = localSupplierEligible && !(enabled && voucherType === "Payment" && pairSupplierTransfer);
+  const localSupplierEligible = !!options.allowLocalSupplierVouchers &&
+    selectedKeys.some((row) => row.accountType === "supplier") &&
+    selectedKeys.every((row) => ["supplier", "ledger"].includes(row.accountType)) &&
+    ["ledger", "bank"].includes(paymentAccountType);
+  // Only a single supplier line can represent an actual paired cash transfer.
+  // Mixed supplier/expense vouchers always use the ordinary local posting path.
+  const canChoosePairedTransfer = enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
+  useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
+  const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
   const shouldCheck =
     enabled &&
     !localSupplierVoucher &&
@@ -270,7 +276,7 @@ export function useNormalIntercompanyVoucher(options: {
   const localSupplierChoice = localSupplierEligible ? (
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" data-testid="erp-supplier-voucher-scope">
       <span>{localSupplierVoucher ? "Local supplier voucher — posts only in this ERP company." : "Paired transfer — use only when money actually moves to Properties."}</span>
-      {enabled && voucherType === "Payment" && (
+      {canChoosePairedTransfer && (
         <Button type="button" variant="outline" size="sm" onClick={() => setPairSupplierTransfer((current) => !current)}>
           {localSupplierVoucher ? "Record paired transfer instead" : "Use local supplier voucher"}
         </Button>
