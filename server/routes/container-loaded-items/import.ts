@@ -6,14 +6,14 @@
  */
 import type { Express, Request, Response, RequestHandler } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
-import { poLineItems, purchaseOrders, stockItems, supplierContainerLoadedItems } from "@shared/schema";
+import { supplierContainerLoadedItems } from "@shared/schema";
+import { readContainerPoItems } from "./containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
-import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import {
   emptyBody,
@@ -120,46 +120,17 @@ export function registerContainerLoadedItemImportRoutes(app: Express, requireAut
             .json({ message: "Container already has loaded items. Clear them first to re-populate." });
         }
 
-        const pos = await db.select().from(purchaseOrders).where(eq(purchaseOrders.containerId, containerId));
+        // Same lines the container page shows: this company's own POs on the container.
+        const { rows: values, skipped: skippedCount, totalLines } = await readContainerPoItems(containerId, companyId);
 
-        if (pos.length === 0) {
+        if (totalLines === 0) {
           return res.status(400).json({ message: "No purchase orders found for this container" });
         }
-
-        const poIds = pos.map((po) => po.id);
-        const lineItems = await db
-          .select({
-            stockItemCode: stockItems.code,
-            itemName: poLineItems.itemName,
-            quantity: poLineItems.quantity,
-            rate: poLineItems.rate,
-            stockItemId: poLineItems.stockItemId,
-          })
-          .from(poLineItems)
-          .leftJoin(stockItems, eq(poLineItems.stockItemId, stockItems.id))
-          .where(inArray(poLineItems.poId, poIds));
-
-        if (lineItems.length === 0) {
-          return res.status(400).json({ message: "No line items found in purchase orders" });
-        }
-
-        const itemsWithBarcode = lineItems.filter((item) => item.stockItemCode && item.stockItemCode.trim() !== "");
-        const skippedCount = lineItems.length - itemsWithBarcode.length;
-
-        if (itemsWithBarcode.length === 0) {
+        if (values.length === 0) {
           return res.status(400).json({
-            message: `All ${lineItems.length} PO items are missing barcodes (stock item codes). Cannot auto-populate.`,
+            message: `All ${totalLines} PO items are missing barcodes (stock item codes). Cannot auto-populate.`,
           });
         }
-
-        const values = itemsWithBarcode.map((item) => ({
-          containerId,
-          barcode: item.stockItemCode!.trim(),
-          itemName: item.itemName || null,
-          qty: Math.round(toMoney(item.quantity).toNumber()),
-          weightPerBale: null as string | null,
-          pricePerBale: item.rate || null,
-        }));
 
         const allItems = replaceExisting
           ? await db.transaction(async (tx) => {

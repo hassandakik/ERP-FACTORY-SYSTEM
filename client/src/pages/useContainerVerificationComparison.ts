@@ -149,14 +149,14 @@ export function useContainerVerificationComparison({
     setSelectedProformaId,
   ]);
 
-  // Auto-generate only after the current container details have been refreshed.
+  // Auto-generate once the list refresh has settled (the comparison reads the container directly).
   useEffect(() => {
     if (
       !autoCompare ||
       !selectedSupplierId ||
       !selectedProformaId ||
       autoCompareTriggered ||
-      !autoPopulateMutation.isSuccess
+      !(autoPopulateMutation.isSuccess || autoPopulateMutation.isError)
     )
       return;
     setAutoCompareTriggered(true);
@@ -167,6 +167,7 @@ export function useContainerVerificationComparison({
     selectedProformaId,
     autoCompareTriggered,
     autoPopulateMutation.isSuccess,
+    autoPopulateMutation.isError,
     generateComparison,
     setAutoCompareTriggered,
   ]);

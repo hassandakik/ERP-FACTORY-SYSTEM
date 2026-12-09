@@ -209,8 +209,14 @@ export function useContainerVerificationData() {
       }
       try {
         if (refreshContainerItems) {
-          const syncResult = await syncLoadedItemsFromContainer();
-          queryClient.setQueryData<LoadedItem[]>(["/api/containers", containerId, "loaded-items"], syncResult.items);
+          // Only refreshes the on-screen list: the comparison itself reads the
+          // container's items directly, so a failed refresh must not block it.
+          try {
+            const syncResult = await syncLoadedItemsFromContainer();
+            queryClient.setQueryData<LoadedItem[]>(["/api/containers", containerId, "loaded-items"], syncResult.items);
+          } catch {
+            /* keep comparing against the container's live items */
+          }
         }
 
         const res = await fetch(

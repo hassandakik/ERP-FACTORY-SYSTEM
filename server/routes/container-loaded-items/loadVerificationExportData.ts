@@ -6,12 +6,12 @@ import { parseId, parseOptionalId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
 import {
   containers,
-  supplierContainerLoadedItems,
   supplierProformaLines,
   supplierProformas,
   suppliers,
 } from "@shared/schema";
 import { verifyContainerOwnership } from "./_helpers";
+import { readVerificationLoadedItems } from "./containerItemsSource";
 import { toMoney } from "../../lib/money";
 import { diff, times } from "./reportsTimes";
 
@@ -46,10 +46,7 @@ export async function loadVerificationExportData(req: Request, res: Response) {
     .select()
     .from(supplierProformaLines)
     .where(eq(supplierProformaLines.proformaId, proformaId));
-  const loadedItemsList = await db
-    .select()
-    .from(supplierContainerLoadedItems)
-    .where(eq(supplierContainerLoadedItems.containerId, containerId));
+  const loadedItemsList = await readVerificationLoadedItems(containerId, companyId);
 
   const { map: aliasMap } = await buildAliasMap(companyId);
 
