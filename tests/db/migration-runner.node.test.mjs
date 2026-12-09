@@ -76,6 +76,7 @@ function runner(args, { db, env = {} } = {}) {
       ...process.env,
       PGSSLMODE: "disable",
       DATABASE_URL: db ? dbUrl(db) : "",
+      MIGRATION_DATABASE_URL: "",
       MIGRATION_CONFIRMATION: "",
       ...env,
     },
@@ -580,6 +581,16 @@ describe("deploy release step (npm start)", { skip: pgSkip }, () => {
     assert.equal(second.status, 0, second.out);
     assert.doesNotMatch(second.out, /adopting/);
     assert.match(second.out, /up to date; nothing applied/);
+  });
+
+  it("migrates through MIGRATION_DATABASE_URL when the application's DATABASE_URL is another role", async () => {
+    const db = await createDatabase("deployowner");
+    // DATABASE_URL names a database that does not exist: only the owner URL may be used.
+    const result = runner(["deploy"], {
+      env: { DATABASE_URL: dbUrl(`${db}_runtime_absent`), MIGRATION_DATABASE_URL: dbUrl(db) },
+    });
+    assert.equal(result.status, 0, result.out);
+    assert.equal(runner(["verify"], { db }).status, 0);
   });
 
   it("builds an empty database from the migrations", async () => {
