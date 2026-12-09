@@ -12903,7 +12903,7 @@
         {
           "expression": "statement",
           "source": "migration.statements of a no-transaction migration file: splitNoTransactionStatements (server/schema/migrationRegistry.mjs) over the committed migrations/NNNN_*.sql text read by loadMigrations",
-          "validation": "Checksum-locked in config/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons"
+          "validation": "Checksum-locked in scripts/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons"
         }
       ],
       "reason": "Executes the statements of a committed, checksum-locked migration file one at a time (CONCURRENTLY cannot run in a multi-statement string). Runs only in the operator migration CLI; no request or user input reaches this text."

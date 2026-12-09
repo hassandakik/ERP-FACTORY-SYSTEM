@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8216,
+    "scannedFiles": 8231,
     "perRoot": {
-      "server": 4380,
+      "server": 4381,
       "shared": 293,
-      "scripts": 322,
+      "scripts": 329,
       "migrations": 160,
-      "tests": 3058
+      "tests": 3065
     },
     "totalSites": 1474,
     "byCategory": {
@@ -1566,11 +1566,11 @@
         {
           "expression": "statement",
           "source": "migration.statements of a no-transaction migration file: splitNoTransactionStatements (server/schema/migrationRegistry.mjs) over the committed migrations/NNNN_*.sql text read by loadMigrations",
-          "validation": "Checksum-locked in config/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons"
+          "validation": "Checksum-locked in scripts/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons"
         }
       ],
       "userControlled": "no",
-      "validation": "Checksum-locked in config/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons",
+      "validation": "Checksum-locked in scripts/migration-checksums.json (scripts/verify-migration-registry.mjs) and verified against schema_migrations before any write; the text is the reviewed migration file split at top-level semicolons",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -1582,7 +1582,7 @@
       "findingId": "RSQL-0062",
       "id": "82518876c1e7dd90f155",
       "path": "scripts/db/migrate.mjs",
-      "line": 246,
+      "line": 248,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "cmdApply",
@@ -1606,7 +1606,7 @@
       "findingId": "RSQL-0063",
       "id": "e02ef2540d4f2e5ee544",
       "path": "scripts/db/migrate.mjs",
-      "line": 329,
+      "line": 331,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "cmdAdopt.run",
@@ -1630,7 +1630,7 @@
       "findingId": "RSQL-0064",
       "id": "17318191acc4767a34ba",
       "path": "scripts/db/migrate.mjs",
-      "line": 346,
+      "line": 348,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "cmdAdopt.run",
@@ -1654,7 +1654,7 @@
       "findingId": "RSQL-0065",
       "id": "e11b4c2c69efebc056fe",
       "path": "scripts/db/migrate.mjs",
-      "line": 435,
+      "line": 438,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "cmdManifest",

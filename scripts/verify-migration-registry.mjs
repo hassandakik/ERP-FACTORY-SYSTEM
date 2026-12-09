@@ -10,7 +10,7 @@
  *
  *   - file names, numbering (contiguous from 0001, no duplicates) and SQL rules,
  *     using the runner's own loader;
- *   - every migration is listed in config/migration-checksums.json with its
+ *   - every migration is listed in scripts/migration-checksums.json with its
  *     checksum, so a shipped migration cannot be edited or removed;
  *   - a new migration must be added to that lock in the same PR. Two PRs adding
  *     the same number both append the same line, so the second gets a merge
@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { loadMigrations } from "../server/schema/migrationRegistry.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const lockPath = path.join(root, "config", "migration-checksums.json");
+const lockPath = path.join(root, "scripts", "migration-checksums.json");
 const update = process.argv.includes("--update");
 
 let migrations;
@@ -66,7 +66,7 @@ if (unlocked.length && update) {
   writeFileSync(lockPath, JSON.stringify({ description: lock.description, migrations: lock.migrations }, null, 2) + "\n");
   console.log(`Migration registry: locked ${unlocked.map((migration) => migration.id).join(", ")}.`);
 } else if (unlocked.length) {
-  console.error(`Migration registry: ${unlocked.length} migration(s) not in config/migration-checksums.json:`);
+  console.error(`Migration registry: ${unlocked.length} migration(s) not in scripts/migration-checksums.json:`);
   for (const migration of unlocked) console.error(` - ${migration.id}`);
   console.error("Run: node scripts/verify-migration-registry.mjs --update");
   process.exit(1);
