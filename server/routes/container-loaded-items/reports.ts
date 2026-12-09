@@ -10,7 +10,8 @@ import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
-import { supplierContainerLoadedItems, supplierProformaLines, supplierProformas } from "@shared/schema";
+import { supplierProformaLines, supplierProformas } from "@shared/schema";
+import { readVerificationLoadedItems } from "./containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
 import { compareProformaToLoaded } from "./verificationComparison";
@@ -55,10 +56,8 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
           .from(supplierProformaLines)
           .where(eq(supplierProformaLines.proformaId, proformaId));
 
-        const loadedItems = await db
-          .select()
-          .from(supplierContainerLoadedItems)
-          .where(eq(supplierContainerLoadedItems.containerId, containerId));
+        // Read straight from the container's purchase orders (what the container page shows).
+        const loadedItems = await readVerificationLoadedItems(containerId, companyId);
 
         const { map: aliasMap, conflicts: allAliasConflicts, names: stockItemNames } = await buildAliasMap(companyId);
 

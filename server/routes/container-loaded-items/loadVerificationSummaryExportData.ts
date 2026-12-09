@@ -7,11 +7,11 @@ import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
 import {
   containers,
   suppliers,
-  supplierContainerLoadedItems,
   supplierProformaLines,
   supplierProformas,
 } from "@shared/schema";
 import { verifyContainerOwnership } from "./_helpers";
+import { readVerificationLoadedItems } from "./containerItemsSource";
 import { compareProformaToLoaded } from "./verificationComparison";
 
 const EXPORT_STATUS = {
@@ -53,10 +53,7 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
     .select()
     .from(supplierProformaLines)
     .where(eq(supplierProformaLines.proformaId, proformaId));
-  const loadedItemsList = await db
-    .select()
-    .from(supplierContainerLoadedItems)
-    .where(eq(supplierContainerLoadedItems.containerId, containerId));
+  const loadedItemsList = await readVerificationLoadedItems(containerId, companyId);
 
   const { map: aliasMap, names: stockItemNames } = await buildAliasMap(companyId);
 
