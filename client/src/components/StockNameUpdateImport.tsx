@@ -51,8 +51,10 @@ export function StockNameUpdateImport() {
   const [isReading, setIsReading] = useState(false);
   const [result, setResult] = useState<RenameResult | null>(null);
 
+  // Every code must be matched, so read the complete light list: the legacy
+  // /api/stock-items array holds only the first page.
   const { data: stockItems = [], isLoading: itemsLoading } = useQuery<StockItemLite[]>({
-    queryKey: ["/api/stock-items"],
+    queryKey: ["/api/stock-items/light"],
     staleTime: 60_000,
   });
 

@@ -6,6 +6,7 @@ import { daybookRowFilters, factoryDaybookResultSql } from "./factoryDaybookResu
 import { buildProductionDaybookCtes } from "./factoryProductionDaybookProjection";
 import { BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT } from "./bonusDaybookVoucherExclusion";
 import { buildPaginationIntegrityConditions } from "../../services/factory/daybookSourceIntegrity";
+import { LIST_PAGE_DEFAULT_LIMIT, sendLegacyListPage } from "../../lib/sqlListPage";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import {
   factoryDaybookRequestStep1,
@@ -119,7 +120,9 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
             typesOnly
           )
         : "";
-      const limitParam = optionsOnly ? null : bind(paginated ? limit : null);
+      // A legacy caller (no pagination parameter) gets the first page as a plain
+      // array, cut in SQL rather than after loading every row.
+      const limitParam = optionsOnly ? null : bind(paginated ? limit : LIST_PAGE_DEFAULT_LIMIT);
       const offsetParam = optionsOnly ? null : bind(paginated ? offset : 0);
 
       const query = `
@@ -240,7 +243,12 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       if (optionsOnly) {
         return res.json({ types: result.rows.map((row: { txType: string }) => row.txType) });
       }
-      if (!paginated) return res.json(Array.isArray(result.rows[0]?.items) ? result.rows[0].items : []);
+      if (!paginated) {
+        return sendLegacyListPage(res, Array.isArray(result.rows[0]?.items) ? result.rows[0].items : [], {
+          limit: LIST_PAGE_DEFAULT_LIMIT,
+          total: Number(result.rows[0]?.total || 0),
+        });
+      }
       return await sendFactoryDaybookPage(res, result.rows, { companyId, page, limit });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
