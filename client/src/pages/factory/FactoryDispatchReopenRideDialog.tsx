@@ -1,81 +1,52 @@
-// Extracted from ./useFactoryDispatchBatchDetailState.tsx
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+// Extracted from ./useFactoryDispatchBatchDetailState.tsx; built on FormDialog.
+import type { Dispatch, SetStateAction } from "react";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { FORM_MESSAGES } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
+
+// The reason is sent as typed (the server trims it); only a blank one is refused here.
+const reopenSchema = z.object({ reason: z.string().refine((value) => value.trim() !== "", FORM_MESSAGES.required) });
 
 export function FactoryDispatchReopenRideDialog({
   reopenRideId,
   setReopenRideId,
-  setReopenReason,
-  reopenReason,
   reopenRideMutation,
 }: {
   reopenRideId: number | null;
   setReopenRideId: Dispatch<SetStateAction<number | null>>;
-  setReopenReason: Dispatch<SetStateAction<string>>;
-  reopenReason: string;
-  reopenRideMutation: Pick<
-    ReturnType<typeof useFactoryDispatchBatchDetailState>,
-    "reopenReason" | "reopenRideId" | "reopenRideMutation" | "setReopenReason" | "setReopenRideId"
-  >["reopenRideMutation"];
+  reopenRideMutation: ReturnType<typeof useFactoryDispatchBatchDetailState>["reopenRideMutation"];
 }) {
+  const form = useFormDialogForm(reopenSchema, { reason: "" });
   return (
-    <Dialog
+    <FormDialog
       open={!!reopenRideId}
-      onOpenChange={(o) => {
-        if (!o) {
-          setReopenRideId(null);
-          setReopenReason("");
-        }
+      onOpenChange={(open) => {
+        if (!open) setReopenRideId(null);
       }}
+      form={form}
+      title="Reopen Truck Ride"
+      description="Admin action. Provide a reason to reopen this dispatched ride."
+      onSubmit={async (values) => {
+        if (reopenRideId) await reopenRideMutation.mutateAsync({ rideId: reopenRideId, reason: values.reason });
+      }}
+      pending={reopenRideMutation.isPending}
+      pendingLabel="Reopening..."
+      submitLabel="Reopen Ride"
+      otherErrors="caller"
+      submitTestId="button-confirm-reopen-ride"
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reopen Truck Ride</DialogTitle>
-          <DialogDescription>Admin action. Provide a reason to reopen this dispatched ride.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label>
-            Reason <span className="text-destructive">*</span>
-          </Label>
-          <Textarea
-            rows={3}
-            placeholder="Reason for reopening..."
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-            data-testid="textarea-reopen-reason"
-          />
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setReopenRideId(null);
-              setReopenReason("");
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => reopenRideId && reopenRideMutation.mutate({ rideId: reopenRideId, reason: reopenReason })}
-            disabled={!reopenReason.trim() || reopenRideMutation.isPending}
-            data-testid="button-confirm-reopen-ride"
-          >
-            {reopenRideMutation.isPending ? "Reopening..." : "Reopen Ride"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FormTextareaField
+        control={form.control}
+        name="reason"
+        label="Reason"
+        required
+        testId="textarea-reopen-reason"
+        textareaProps={{ rows: 3, placeholder: "Reason for reopening..." }}
+      />
+    </FormDialog>
   );
 }

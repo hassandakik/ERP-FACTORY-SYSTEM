@@ -72,21 +72,17 @@ export function FactoryDispatchBatchDetailDialogSection({
 }
 
 export function FactoryDispatchBatchDetailReopenDialog({
-  reopenReason,
   reopenRideId,
   reopenRideMutation,
-  setReopenReason,
   setReopenRideId,
 }: Pick<
   ReturnType<typeof useFactoryDispatchBatchDetailState>,
-  "reopenReason" | "reopenRideId" | "reopenRideMutation" | "setReopenReason" | "setReopenRideId"
+  "reopenRideId" | "reopenRideMutation" | "setReopenRideId"
 >) {
   return (
     <FactoryDispatchReopenRideDialog
       reopenRideId={reopenRideId}
       setReopenRideId={setReopenRideId}
-      setReopenReason={setReopenReason}
-      reopenReason={reopenReason}
       reopenRideMutation={reopenRideMutation}
     />
   );

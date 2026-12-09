@@ -215,10 +215,8 @@ export default function BatchDetail(props: BatchDetailProps) {
         editOpen={editOpen}
         setEditOpen={setEditOpen}
         editName={editName}
-        setEditName={setEditName}
         batch={batch}
         editNotes={editNotes}
-        setEditNotes={setEditNotes}
         editMutation={editMutation}
       />
 
