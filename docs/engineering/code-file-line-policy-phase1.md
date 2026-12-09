@@ -74,9 +74,11 @@ branch head after merging main `2079a78`.
 - Any family with a type error or a member over 500 lines was rolled back.
 
 ### Deliberately not split
-- Pages rewritten by the build-time source transforms in `build/vite*Plugin.ts`
-  (sales reports, stock-entry history, orphaned records, V5 allocation, chat
-  widget), so the production bundle stays identical.
+- Pages that were rewritten by build-time source transforms (sales reports,
+  stock-entry history, orphaned records, V5 allocation, chat widget), so the
+  production bundle stayed identical. Those transforms have since been
+  committed to source and their plugins removed (December 2026), so this
+  reason no longer applies.
 - Families whose moved JSX text would change the classified i18n audit.
 - Files whose remaining size is one large function body that cannot be cut
   without changing control flow or sharing mutable state across steps.
