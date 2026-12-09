@@ -56,5 +56,6 @@ export interface OrderDetail {
   lines: OrderLine[];
   bales: OrderBale[];
   charges: OrderCharge[];
+  postedDispatchCharges?: Array<{ id: string; name: string; dispatchNumber: number; amount: string }>;
   dispatchBatchId?: number | null;
 }

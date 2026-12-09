@@ -234,6 +234,42 @@ describe("Wave H populated factory-invoice detail behavior", () => {
     expect(screen.getByTestId("text-total-weight-kg")).toHaveTextContent("235 kg");
   });
 
+  it("shows already posted dispatch charges without changing the finalized grand total", async () => {
+    renderWithProviders(<FactoryInvoiceDetail />, {
+      seedQueries: [
+        [
+          ["/api/factory/customer-orders", 1, 77],
+          {
+            ...finalizedOrder,
+            charges: [],
+            freightAmount: "0",
+            otherChargesTotal: "0",
+            postedDispatchCharges: [
+              { id: "82", name: "Gate pass pickup", dispatchNumber: 2, amount: "55.00" },
+              { id: "83", name: "Freight discount", dispatchNumber: 3, amount: "-5.00" },
+            ],
+          },
+        ],
+        [["/api/ledger-accounts?includeHidden=true", 1], []],
+        [
+          ["/api/factory/my-access", 1],
+          { hiddenCostFields: [], fullAccess: true, hasFactoryAccess: true, hideAllCosts: false, companyId: 1 },
+        ],
+        [["/api/factory/customer-proformas", 1, 3, "summary"], []],
+      ],
+    });
+
+    const rows = await screen.findByTestId("posted-dispatch-charges");
+    expect(rows).toHaveTextContent("Gate pass pickup");
+    expect(rows).toHaveTextContent("55.00");
+    expect(rows).toHaveTextContent("Freight discount");
+    expect(rows).toHaveTextContent("-5.00");
+    expect(within(rows).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("button-relink-charge-vouchers")).not.toBeInTheDocument();
+    expect(screen.getByTestId("text-total-charges")).toHaveTextContent(/^50$/);
+    expect(screen.getByTestId("text-grand-total")).toHaveTextContent(/^300$/);
+  });
+
   it("reverts a finalized invoice with a message that does not assume Draft", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse({ success: true }));
