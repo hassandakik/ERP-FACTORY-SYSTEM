@@ -118,7 +118,6 @@ export function ContainerTable({
                                 onOpenDrawer(c);
                               }}
                               data-testid={`link-container-${c.id}`}
-                              title={`View tracking details for ${c.containerNumber}`}
                             >
                               {c.containerNumber}
                             </button>
@@ -128,7 +127,6 @@ export function ContainerTable({
                               className="text-foreground hover:text-primary hover:underline underline-offset-2 transition-colors"
                               onClick={(event) => event.stopPropagation()}
                               data-testid={`link-container-${c.id}`}
-                              title={`Open container ${c.containerNumber}`}
                             >
                               {c.containerNumber}
                             </Link>
