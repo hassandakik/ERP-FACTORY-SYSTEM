@@ -170,7 +170,22 @@ async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Vouc
   if (await isFxAgentSettlementVoucherTx(tx, voucher.companyId, [voucherId])) {
     throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
   }
+  // The Properties cutover froze this voucher as statement history; the
+  // database guard refuses any change (SQLSTATE P0001), so say why up front.
+  const cutoverHistory = resultRows<{ id: number }>(
+    await tx.execute(sql`
+      SELECT voucher_id AS id FROM public.properties_cutover_voucher_history
+       WHERE voucher_id = ${voucherId} LIMIT 1`)
+  );
+  if (cutoverHistory.length > 0) {
+    throw new VoucherCorrectionError(409, "PROPERTIES_CUTOVER_VOUCHER_LOCKED", PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE, {
+      voucherId,
+    });
+  }
 }
+
+export const PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE =
+  "This voucher was locked as history by the Properties cutover and cannot be edited, deleted or reversed. Post a new correcting voucher instead.";
 
 async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
