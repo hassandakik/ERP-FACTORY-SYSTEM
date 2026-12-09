@@ -197,7 +197,7 @@ async function applyLinkedTradeReceiptTx(
           voucherId: voucher?.voucher.id??null,
           accountingBasis,
           landedCost: value,
-          localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localCharges:charges,inventoryValue,
+          localChargeTotal:local.total,localChargeVoucherId:local.voucherId,localChargeVoucherIds:local.vouchers.map(v=>v.voucherId),localCharges:charges,inventoryValue,
           receivedLines: rows,
           stockEvidenceVersion: settlement ? "linked-receipt-stock-v2" : "linked-receipt-stock-v1",
           ...(settlement ? { stockVarianceOverride: true, stockVarianceSettlement: settlement, netInventoryValue: settlement.netInventoryValue } : {}),

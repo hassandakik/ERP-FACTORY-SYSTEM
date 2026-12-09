@@ -85,9 +85,14 @@ export async function holdLinkedReceiptTx(
   if(input.action==="suspend") {
     if(current.state!=="active") throw new Error("This linked offload is already suspended");
     const held=current.postingDate??current.originalPostingDate;
+    // Every local charge payment of the receipt (or its single legacy journal).
     const ids=current.localChargeVoucherId?rowsOf<{id:number}>(await tx.execute(sql`
-      SELECT id FROM public.vouchers WHERE id=${current.localChargeVoucherId} AND company_id=${input.companyId}
-        AND deleted_at IS NULL AND optional=false FOR UPDATE`)).map(row=>Number(row.id)):[];
+      SELECT v.id FROM public.vouchers v
+      WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=false
+        AND (v.id=${current.localChargeVoucherId} OR v.id IN (
+          SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
+          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId}))
+      ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,true);
     transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held,optionalVoucherIds:ids};
   } else {
@@ -96,9 +101,14 @@ export async function holdLinkedReceiptTx(
     }
     const held=Array.isArray(current.heldOptionalVoucherIds)
       ? current.heldOptionalVoucherIds.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0) : [];
+    // A legacy journal split into payments while on hold restores all its payments.
     const ids=held.length?rowsOf<{id:number}>(await tx.execute(sql`
-      SELECT id FROM public.vouchers WHERE company_id=${input.companyId} AND deleted_at IS NULL AND optional=true
-        AND id IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)}) FOR UPDATE`)).map(row=>Number(row.id)):[];
+      SELECT v.id FROM public.vouchers v WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=true
+        AND (v.id IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
+          OR (${current.localChargeVoucherId ?? 0}::int IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
+            AND v.id IN (SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
+              WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId})))
+      ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,false);
     transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate,restoredVoucherIds:ids};
   }

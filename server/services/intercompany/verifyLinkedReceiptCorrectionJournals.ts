@@ -34,12 +34,14 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
   companyId: number; date: string; basis: "git" | "historical-periodic";
   landedCost: string; inventoryAccountId: number; gitAccountId: number;
   receiptVoucherId: number | null; localVoucherId: number | null; localChargeTotal: string;
-  charges: readonly Charge[]; receipt: CandidateJournal | null; local: CandidateJournal | null;
+  charges: readonly Charge[]; receipt: CandidateJournal | null;
+  /** One Payment per charge (by position), or a single legacy Journal. */
+  local: readonly CandidateJournal[]; localVoucherIds: readonly number[]; localSplit: boolean;
 }) {
   const results: CandidateJournal[] = [];
-  function load(j: CandidateJournal | null, expectedId: number | null, total: bigint, count: number) {
+  function load(j: CandidateJournal | null | undefined, expectedId: number | null, total: bigint, count: number, type = "Journal") {
     if (!j || !id(j.id) || j.id !== expectedId || j.companyId !== input.companyId || j.date !== input.date ||
-      j.available !== true || j.type !== "Journal" || j.currency !== "USD" ||
+      j.available !== true || j.type !== type || j.currency !== "USD" ||
       j.sourceModule !== "INTERCOMPANY_CONTAINER" || cents(j.total) !== total ||
       j.lines.length !== count ||
       j.lines.some(line => !id(line.ledgerAccountId) || line.companyId !== input.companyId ||
@@ -52,7 +54,7 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
 
   if (!id(input.companyId) || !id(input.inventoryAccountId) || !id(input.gitAccountId) ||
     input.inventoryAccountId === input.gitAccountId ||
-    (input.receiptVoucherId != null && input.receiptVoucherId === input.localVoucherId)) {
+    (input.receiptVoucherId != null && input.localVoucherIds.includes(input.receiptVoucherId))) {
     throw new Error("Invalid or duplicated linked receipt ledger identities");
   }
   const landed = cents(input.landedCost);
@@ -66,7 +68,7 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
   }
   const localTotal = cents(input.localChargeTotal);
   if (localTotal === 0n) {
-    if (input.local || input.localVoucherId !== null || input.charges.length) {
+    if (input.local.length || input.localVoucherId !== null || input.charges.length) {
       throw new Error("Unexpected linked local charge journal");
     }
     return results;
@@ -74,13 +76,24 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
   if (input.charges.reduce((sum,charge)=>sum+cents(charge.amount),0n) !== localTotal) {
     throw new Error("Local charge evidence does not reconcile with the journal");
   }
-  const localLines = load(input.local,input.localVoucherId,localTotal,input.charges.length*2);
-  for (const charge of input.charges) {
+  if (input.localSplit) {
+    if (input.local.length !== input.charges.length || input.localVoucherIds.length !== input.charges.length ||
+      input.localVoucherIds[0] !== input.localVoucherId) {
+      throw new Error("Local charge payments do not match the charge evidence");
+    }
+  } else if (input.local.length !== 1 || input.localVoucherIds.length !== 1) {
+    throw new Error("Missing linked local charge journal");
+  }
+  const legacyLines = input.localSplit ? [] : load(input.local[0],input.localVoucherId,localTotal,input.charges.length*2);
+  for (const [position, charge] of input.charges.entries()) {
     const kind = periodicCode.get(charge.kind);
     const amount = cents(charge.amount);
     if (!kind || amount === 0n || [input.inventoryAccountId,input.gitAccountId].includes(charge.creditAccountId)) {
       throw new Error("Unsupported local charge evidence");
     }
+    const localLines = input.localSplit
+      ? load(input.local[position],input.localVoucherIds[position],amount,2,"Payment")
+      : legacyLines;
     requireLine(localLines,line=>line.ledgerAccountId === charge.creditAccountId &&
       reviewedLiabilityTypes.has(line.accountType),amount,"credit");
     requireLine(localLines,line=>input.basis === "git"
