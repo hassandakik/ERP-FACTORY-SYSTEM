@@ -230,6 +230,24 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
               })}
             </div>
 
+            {v.postedDispatchCharges.length > 0 && (
+              <div className="mt-3 space-y-2 border-t pt-3" data-testid="posted-dispatch-charges">
+                <p className="text-sm font-medium">Posted dispatch charges</p>
+                {v.postedDispatchCharges.map((charge) => (
+                  <div key={charge.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span>
+                      {charge.name} <span className="text-muted-foreground">(Trip {charge.dispatchNumber})</span>
+                    </span>
+                    <span className="font-mono">
+                      {Number(charge.amount).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
             {v.isFinalized && m.canChange && <FactoryInvoiceAddChargeSection m={m} postingAccounts={postingAccounts} />}
           </Card>
         )}

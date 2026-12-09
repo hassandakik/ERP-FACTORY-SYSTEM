@@ -27,6 +27,22 @@ describe("exact linked receipt stock evidence", () => {
       linkedReceiptStockEvidence({ ...movement, stockItemId: 56 }).digest,
     ).not.toEqual(row.digest);
   });
+  it("binds signed shortage and actual inventory delta to the gross receipt", () => {
+    const negative = {
+      ...movement,
+      receivedQuantity: "1.000",
+      receivedValue: "20.00",
+      settlement: { grossValue: "30.00", cogsVariance: "10.00" },
+      image: {
+        existedBefore: true,
+        before: { quantity: "-2.000", totalValue: "-40.00", costMemory: "20.0000000" },
+        after: { quantity: "-1.000", totalValue: "-20.00", costMemory: "20.0000000" },
+      },
+    };
+    expect(linkedReceiptStockEvidence(negative).settlement).toEqual(negative.settlement);
+    expect(() => linkedReceiptStockEvidence({ ...negative, settlement: undefined })).toThrow();
+    expect(() => linkedReceiptStockEvidence({ ...negative, settlement: { grossValue: "30.00", cogsVariance: "9.99" } })).toThrow();
+  });
   it("rejects missing images, quantity drift and a one-cent discrepancy", () => {
     expect(() =>
       linkedReceiptStockEvidence({ ...movement, image: undefined }),

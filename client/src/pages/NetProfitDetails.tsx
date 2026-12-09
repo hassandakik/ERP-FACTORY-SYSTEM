@@ -1,5 +1,6 @@
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
+import { ErpNetPositionSalesProfit } from "./netprofitdetails/ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -147,6 +148,10 @@ export default function NetProfitDetails() {
         netPos={netPos}
         assetPct={assetPct}
       />
+
+      {selectedCompany?.companyType === "erp" && roleReady && (
+        <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+      )}
 
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 

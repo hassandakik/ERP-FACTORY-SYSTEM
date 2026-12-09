@@ -59,6 +59,7 @@ import {
   ImportStockItems,
   EditSupplier,
   SupplierProformas,
+  SupplierProfitCheck,
   PurchaseOrderEdit,
   OffloadDetail,
   AccountingCreate,
@@ -119,6 +120,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
       <Route path="/properties/suppliers">{() => <Suppliers />}</Route>
+      {canUseInventory && <Route path="/properties/supplier-profit-check" component={SupplierProfitCheck} />}
       <Route path="/properties/purchase-orders/:id/edit" component={PurchaseOrderEdit} />
       <Route path="/properties/master-data" component={AccountingCreate} />
 

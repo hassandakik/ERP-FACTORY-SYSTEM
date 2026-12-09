@@ -172,6 +172,7 @@ describe("ErpRoutes access guard", () => {
       companyState.current = { selectedCompany: { id: 9, companyType: "properties", role: "Owner" }, isLoading: false };
       for (const [path, page] of [
         ["/properties/stock", "page-StockHub"],
+        ["/properties/supplier-profit-check", "page-SupplierProfitCheck"],
         ["/properties/stock-query/123", "page-StockItemDetail"],
         ["/properties/import-stock-items", "page-ImportStockItems"],
       ] as const) {
@@ -184,6 +185,10 @@ describe("ErpRoutes access guard", () => {
       const user = mountAt("/properties/stock", <PropertiesRoutes user={{ role: "Developer" } as any} />);
       await waitFor(() => expect(user.memory.history.at(-1)).toBe("/properties/daybook"));
       expect(screen.queryByTestId("page-StockHub")).not.toBeInTheDocument();
+      user.unmount();
+      const profit = mountAt("/properties/supplier-profit-check", <PropertiesRoutes user={{ role: "Developer" } as any} />);
+      await waitFor(() => expect(profit.memory.history.at(-1)).toBe("/properties/daybook"));
+      expect(screen.queryByTestId("page-SupplierProfitCheck")).not.toBeInTheDocument();
     } finally {
       companyState.current = previous;
     }
