@@ -30,12 +30,12 @@
 [data-pos-transfer-orders] .pos-orders-hero [data-testid="text-page-title"] {
   font-size: clamp(1.65rem, 2vw, 2.2rem);
   line-height: 1.15;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 [data-pos-transfer-orders] .pos-orders-hero [data-testid="text-page-title"] > span:first-child {
   display: inline-flex;
   padding: 0.65rem;
-  border-radius: 0.95rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   color: hsl(var(--primary-foreground));
   background: hsl(var(--primary));
   box-shadow: none;
@@ -65,14 +65,14 @@
   gap: 0.65rem;
   min-width: 0;
   padding: 0.75rem 0.85rem;
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   border: 1px solid hsl(var(--primary) / 0.22);
   background: hsl(var(--primary) / 0.06);
 }
 [data-pos-transfer-orders] .pos-orders-stat-icon {
   width: 2.45rem;
   height: 2.45rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius);
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -93,8 +93,8 @@
 [data-pos-transfer-orders] .pos-orders-stat-value {
   font-size: 1.35rem;
   line-height: 1.25;
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: hsl(var(--foreground));
 }
 [data-pos-transfer-orders] .pos-orders-stat-applied {
@@ -118,7 +118,7 @@
 }
 [data-pos-transfer-orders] .pos-orders-control {
   border-color: hsl(var(--input));
-  border-radius: 0.7rem;
+  border-radius: var(--radius);
   box-shadow: none;
 }
 [data-pos-transfer-orders] .pos-orders-control:focus-visible {
@@ -126,7 +126,7 @@
   box-shadow: 0 0 0 3px hsl(var(--ring) / 0.12);
 }
 [data-pos-transfer-orders] .pos-orders-clear {
-  border-radius: 0.7rem;
+  border-radius: var(--radius);
 }
 [data-pos-transfer-orders] .pos-orders-list-heading {
   margin-top: 0.45rem;
@@ -172,7 +172,7 @@
 [data-pos-transfer-orders] .pos-orders-view {
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  border-radius: 0.7rem;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 [data-pos-transfer-orders] .pos-orders-view:hover {

@@ -18,7 +18,7 @@
   margin-bottom: 1rem;
   padding: 1.2rem 1.4rem;
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1.35rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   background:
     radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.08), transparent 45%),
     hsl(var(--card));
@@ -33,7 +33,7 @@
 .pos-stock-transfer-page [data-testid="text-page-title"] {
   font-size: clamp(1.45rem, 1.8vw, 2rem);
   line-height: 1.2;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 .pos-stock-transfer-page [data-testid="text-page-title"] > span:first-child {
   display: inline-grid;
@@ -42,19 +42,19 @@
   place-items: center;
   color: hsl(var(--primary-foreground));
   background: hsl(var(--primary));
-  border-radius: 0.9rem;
+  border-radius: calc(var(--radius) + 0.25rem);
 }
 
 .pos-transfer-panel {
   padding: clamp(0.9rem, 1.5vw, 1.45rem);
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1.35rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   background: hsl(var(--card));
   box-shadow: var(--pos-transfer-shadow);
 }
 .pos-transfer-toolbar {
   align-items: center;
-  border-radius: 0.95rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.35rem 0.3rem 0.75rem;
 }
 .pos-transfer-toolbar > div:first-child,
@@ -74,7 +74,7 @@
 .pos-transfer-import {
   min-height: 2.65rem;
   border: 1px solid hsl(var(--input)) !important;
-  border-radius: 0.75rem !important;
+  border-radius: var(--radius) !important;
   background: hsl(var(--background)) !important;
   box-shadow: none;
 }
@@ -99,7 +99,7 @@
 .pos-transfer-table,
 .pos-transfer-form .pos-transfer-sidebar {
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: hsl(var(--card));
   box-shadow: var(--pos-transfer-shadow);
 }
@@ -139,7 +139,7 @@
   width: 4.5rem;
   height: 3.7rem;
   margin: 0 auto 0.55rem;
-  border-radius: 1.2rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   color: hsl(var(--primary));
   background: hsl(var(--primary) / 0.1);
 }
@@ -151,7 +151,7 @@
   min-width: 2rem;
   padding: 0.2rem 0.55rem;
   text-align: center;
-  border-radius: 0.65rem;
+  border-radius: var(--radius);
   background: hsl(var(--primary) / 0.1);
   color: hsl(var(--foreground));
   font-variant-numeric: tabular-nums;
@@ -159,7 +159,7 @@
 }
 .pos-transfer-mobile-row {
   border-color: var(--pos-transfer-outline);
-  border-radius: 0.85rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   box-shadow: var(--pos-transfer-shadow);
 }
 .pos-transfer-mobile-row input { border-color: hsl(var(--input)); }
@@ -174,7 +174,7 @@
   min-height: 4.25rem;
   padding: 0.85rem 1rem;
   border: 1px solid hsl(var(--input));
-  border-radius: 0.8rem;
+  border-radius: var(--radius);
   background: hsl(var(--background));
 }
 .pos-transfer-notes textarea:focus-visible {
@@ -184,15 +184,15 @@
 .pos-transfer-optional {
   border: 1px solid hsl(var(--border));
   padding: 0.65rem 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: hsl(var(--muted) / 0.4);
 }
-.pos-transfer-export { min-height: 2.65rem; border-radius: 0.72rem; font-weight: 600; }
+.pos-transfer-export { min-height: 2.65rem; border-radius: var(--radius); font-weight: 600; }
 .pos-transfer-save {
   min-height: 2.65rem;
   padding-inline: 1.15rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
   box-shadow: none;
