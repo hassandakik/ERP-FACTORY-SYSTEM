@@ -88,6 +88,8 @@ export interface FormDialogProps<T extends FieldValues> {
   /** Actions rendered before Cancel (secondary buttons). */
   extraActions?: React.ReactNode;
   hideCancel?: boolean;
+  /** Leave out the submit button (a view-only user looking at the values). */
+  hideSubmit?: boolean;
   contentClassName?: string;
   bodyClassName?: string;
   contentTestId?: string;
@@ -124,6 +126,7 @@ export function FormDialog<T extends FieldValues>({
   otherErrors = "inline",
   extraActions,
   hideCancel = false,
+  hideSubmit = false,
   contentClassName,
   bodyClassName,
   contentTestId,
@@ -225,7 +228,7 @@ export function FormDialog<T extends FieldValues>({
                 return;
               }
               event.preventDefault();
-              if (!busy && !submitDisabled) void submit();
+              if (!busy && !submitDisabled && !hideSubmit) void submit();
             }}
             className="grid min-w-0 gap-4"
             data-testid={formTestId}
@@ -259,15 +262,17 @@ export function FormDialog<T extends FieldValues>({
                   {cancelLabel}
                 </Button>
               )}
-              <FormSubmitButton
-                pending={busy}
-                pendingLabel={pendingLabel}
-                variant={submitVariant}
-                disabled={submitDisabled || !isValid}
-                data-testid={submitTestId}
-              >
-                {submitLabel}
-              </FormSubmitButton>
+              {hideSubmit ? null : (
+                <FormSubmitButton
+                  pending={busy}
+                  pendingLabel={pendingLabel}
+                  variant={submitVariant}
+                  disabled={submitDisabled || !isValid}
+                  data-testid={submitTestId}
+                >
+                  {submitLabel}
+                </FormSubmitButton>
+              )}
             </DialogFooter>
           </form>
         </Form>

@@ -55,7 +55,12 @@ export function FormTextField<T extends FieldValues>({
   disabled,
   className,
   inputProps,
-}: BaseFieldProps<T> & { inputProps?: TextInputProps }) {
+  transform,
+}: BaseFieldProps<T> & {
+  inputProps?: TextInputProps;
+  /** Rewrites the typed text before it is stored (for example to upper case). */
+  transform?: (value: string) => string;
+}) {
   return (
     <FormField
       control={control}
@@ -67,6 +72,7 @@ export function FormTextField<T extends FieldValues>({
             <Input
               {...inputProps}
               {...field}
+              onChange={(event) => field.onChange(transform ? transform(event.target.value) : event.target.value)}
               value={field.value ?? ""}
               disabled={disabled ?? field.disabled}
               aria-required={required || undefined}
@@ -96,7 +102,12 @@ export function FormNumberField<T extends FieldValues>({
   disabled,
   className,
   inputProps,
-}: BaseFieldProps<T> & { inputProps?: NumberInputProps }) {
+  onValueChange,
+}: BaseFieldProps<T> & {
+  inputProps?: NumberInputProps;
+  /** Runs after the form value changes (to update dependent fields). */
+  onValueChange?: (value: string) => void;
+}) {
   return (
     <FormField
       control={control}
@@ -110,7 +121,10 @@ export function FormNumberField<T extends FieldValues>({
               ref={field.ref}
               name={field.name}
               value={field.value ?? ""}
-              onChange={(event) => field.onChange(event.target.value)}
+              onChange={(event) => {
+                field.onChange(event.target.value);
+                onValueChange?.(event.target.value);
+              }}
               onBlur={field.onBlur}
               disabled={disabled ?? field.disabled}
               aria-required={required || undefined}
