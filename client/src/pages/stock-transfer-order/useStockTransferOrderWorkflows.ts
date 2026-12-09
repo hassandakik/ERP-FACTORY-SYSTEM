@@ -1,5 +1,4 @@
 import { format } from "date-fns";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -91,6 +90,7 @@ export function useStockTransferOrderWorkflows({
   };
 
   const exportPreviewExcel = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const workbook = utils.book_new();
     const worksheet = workbook.addWorksheet("Transfer Order");
     worksheet.addRow(["Item Name", "Qty"]);

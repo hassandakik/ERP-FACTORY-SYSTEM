@@ -3,7 +3,6 @@ import { spreadsheetImportLimitBytes, sizeLimitLabel } from "@shared/fileSizePol
  * XLSX-only import and a blank Excel template for loading-specific extra items.
  * No rows touch the original customer proforma.
  */
-import * as XLSX from "@/lib/excelHelper";
 
 export type ContainerExtraImportRow = {
   articleCode: string;
@@ -21,6 +20,7 @@ function asNumber(value: unknown): number {
 }
 
 export async function parseContainerExtraExcel(file: File, role?: string | null): Promise<ContainerExtraImportRow[]> {
+  const XLSX = await import("@/lib/excelHelper");
   if (!/\.xlsx$/i.test(file.name)) throw new Error("Choose an .xlsx Excel workbook");
   if (file.size > spreadsheetImportLimitBytes(role)) throw new Error(`Workbook is too large (maximum ${sizeLimitLabel(spreadsheetImportLimitBytes(role))})`);
   const book = await XLSX.read(await file.arrayBuffer(), { type: "array" });
@@ -59,6 +59,7 @@ export async function parseContainerExtraExcel(file: File, role?: string | null)
 }
 
 export async function downloadContainerExtraTemplate(): Promise<void> {
+  const XLSX = await import("@/lib/excelHelper");
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([["Article Code", "Quantity", "Price Per Bale (optional)"]]);
   ws["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 30 }];

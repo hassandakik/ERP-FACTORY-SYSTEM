@@ -12,7 +12,6 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import * as XLSX from "@/lib/excelHelper";
 import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 
@@ -38,6 +37,7 @@ export function ImportBalesTab() {
   const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
 
   const downloadTemplate = async () => {
+    const XLSX = await import("@/lib/excelHelper");
     const headers = ["ITEM NAME", "WEIGHT", "ITEM BARCODE", "QUANTITY", "PRODUCTION DATE", "REF NUMBER"];
     const sampleRows = [
       ["Cotton Bale B1", 25, "ART001", 1, "2026-03-14", "MYREF-001"],
@@ -58,6 +58,7 @@ export function ImportBalesTab() {
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
+      const XLSX = await import("@/lib/excelHelper");
       try {
         const data = new Uint8Array(evt.target?.result as ArrayBuffer);
         const workbook = await XLSX.read(data, { type: "array" });

@@ -1,9 +1,8 @@
-import { utils } from "@/lib/excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import type { SpContainerDetail } from "./containers/types";
 
-export function buildSpPricedContainerWorkbook({
+export async function buildSpPricedContainerWorkbook({
   spc,
   discountFactor,
   baseCostAfterDiscount,
@@ -24,6 +23,7 @@ export function buildSpPricedContainerWorkbook({
     Rate: parseFloat(line.unitRateUsd ?? "0") * discountFactor,
     Value: parseFloat(line.qty ?? "0") * parseFloat(line.unitRateUsd ?? "0") * discountFactor,
   }));
+  const { utils } = await import("@/lib/excelHelper");
   const workbook = utils.book_new();
   const itemSheet = utils.book_append_sheet(workbook, utils.json_to_sheet(items), "Container Items");
   itemSheet.getColumn(3).numFmt = excelNumberFormat("decimal");

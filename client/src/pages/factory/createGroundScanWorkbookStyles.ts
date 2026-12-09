@@ -1,10 +1,9 @@
 // Extracted from ./groundScanExport.ts
-import * as XLSX from "@/lib/excelHelper";
 import type { Cell, Row } from "exceljs";
 import type { useGroundScanState } from "./useGroundScanState";
 import type { fetchGroundScanComparison } from "./fetchGroundScanComparison";
 
-export function createGroundScanWorkbookStyles(
+export async function createGroundScanWorkbookStyles(
   {
     systemBales,
     scannedBales,
@@ -37,7 +36,7 @@ export function createGroundScanWorkbookStyles(
   const dateStr = new Date().toISOString().slice(0, 10);
   const timeStr = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-  const { ExcelJS } = XLSX;
+  const { ExcelJS } = await import("@/lib/excelHelper");
   const wb = new ExcelJS.Workbook();
   wb.creator = "Dakzo Systems ERP";
   wb.created = new Date();

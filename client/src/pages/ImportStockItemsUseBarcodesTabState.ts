@@ -3,7 +3,6 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ExcelJS, read, utils } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import type { BarcodeRow } from "./useNewItemsTabState";
 
@@ -21,6 +20,7 @@ export function useBarcodesTabState() {
   } | null>(null);
 
   const downloadTemplate = async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Barcodes");
     ws.columns = [
@@ -38,6 +38,7 @@ export function useBarcodesTabState() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const f = e.target.files?.[0];
     if (!f) return;
     e.currentTarget.value = "";

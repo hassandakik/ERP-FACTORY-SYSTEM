@@ -3,7 +3,6 @@ import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { resolveWhatsAppPrompt } from "@/lib/whatsapp-prompt";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { JournalFormData } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -164,6 +163,7 @@ export function useJournalFormSubmit({
   });
 
   const handleExportJournalVoucher = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = journalForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")

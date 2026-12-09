@@ -1,6 +1,5 @@
 // Extracted from ./GroundScanModel.ts: the ground-verification Excel export (system stock vs scanned bales).
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
-import * as XLSX from "@/lib/excelHelper";
 import type { useGroundScanState } from "./useGroundScanState";
 import { fetchGroundScanComparison } from "./fetchGroundScanComparison";
 import { createGroundScanWorkbookStyles } from "./createGroundScanWorkbookStyles";
@@ -12,6 +11,7 @@ export async function exportGroundScanWorkbook({
   selectedLocationId: ReturnType<typeof useGroundScanState>["selectedLocationId"];
   stockLocations: ReturnType<typeof useGroundScanState>["stockLocations"];
 }) {
+  const XLSX = await import("@/lib/excelHelper");
   const groundScanComparison = await fetchGroundScanComparison(selectedLocationId);
   const {
     systemBales,
@@ -24,7 +24,7 @@ export async function exportGroundScanWorkbook({
     totalWeight,
   } = groundScanComparison;
 
-  const workbookStyles = createGroundScanWorkbookStyles(
+  const workbookStyles = await createGroundScanWorkbookStyles(
     {
       systemBales,
       scannedBales,

@@ -2,7 +2,6 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-import * as XLSX from "@/lib/excelHelper";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { exportFileName } from "@/lib/exportFile";
@@ -133,6 +132,7 @@ export function useMixBatchesState() {
     }) ?? [];
 
   const handleExportReport = async () => {
+    const XLSX = await import("@/lib/excelHelper");
     if (!batches || batches.length === 0) {
       toast({ title: "No data to export" });
       return;

@@ -4,7 +4,6 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import * as XLSX from "@/lib/excelHelper";
 import { useSupplierProformasData, type ProformaLine } from "./useSupplierProformasData";
 
 export function useSupplierProformasImportExport({
@@ -40,6 +39,7 @@ export function useSupplierProformasImportExport({
     if (!file || !importTarget) return;
     const reader = new FileReader();
     reader.onload = async (evt) => {
+      const XLSX = await import("@/lib/excelHelper");
       try {
         const data = new Uint8Array(evt.target?.result as ArrayBuffer);
         const wb = await XLSX.read(data, { type: "array" });
@@ -81,6 +81,7 @@ export function useSupplierProformasImportExport({
   };
 
   const downloadTemplate = async () => {
+    const XLSX = await import("@/lib/excelHelper");
     const ws = XLSX.utils.aoa_to_sheet([
       ["Barcode", "Item Name", "Qty", "Weight per Bale", "Price per Bale"],
       ["SAMPLE001", "Sample Item", 10, 45, 25.5],

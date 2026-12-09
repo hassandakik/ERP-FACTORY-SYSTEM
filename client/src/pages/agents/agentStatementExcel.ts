@@ -7,7 +7,6 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
  * note row, the opening-balance row, and the column widths.
  */
 import { format } from "date-fns";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { Account, GroupedVoucher } from "./agentStatementMath";
@@ -55,7 +54,12 @@ export function buildAgentStatementExcelRows(ctx: AgentStatementExcelContext): A
   return rows;
 }
 
-export function buildAgentStatementWorkbook(account: Account, rows: AgentStatementExcelCell[][], currencyCode: string) {
+export async function buildAgentStatementWorkbook(
+  account: Account,
+  rows: AgentStatementExcelCell[][],
+  currencyCode: string
+) {
+  const { utils } = await import("@/lib/excelHelper");
   const wb = utils.book_new();
   utils.book_append_sheet(
     wb,
@@ -80,7 +84,8 @@ export async function exportAgentStatementExcel(
   rows: AgentStatementExcelCell[][],
   currencyCode: string
 ): Promise<void> {
-  const wb = buildAgentStatementWorkbook(account, rows, currencyCode);
+  const { writeFile } = await import("@/lib/excelHelper");
+  const wb = await buildAgentStatementWorkbook(account, rows, currencyCode);
   await writeFile(wb, `Agent_Statement_${account.name.replace(/[\\/*?[\]:]/g, "_").substring(0, 40)}.xlsx`);
 }
 

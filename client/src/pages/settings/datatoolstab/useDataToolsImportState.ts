@@ -5,7 +5,6 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { getApiRequest } from "@/lib/factoryApi";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import type { SilentImportRow } from "./types";
 
 /** One parsed line from /api/inventory/silent-transfer/parse. */
@@ -120,6 +119,7 @@ export function useDataToolsImportState() {
   });
 
   const downloadCostPriceTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { barcode: "ITEM001", costPrice: "125.50" },
       { barcode: "ITEM002", costPrice: "95.75" },
@@ -132,6 +132,7 @@ export function useDataToolsImportState() {
   };
 
   const handleCostPriceFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 

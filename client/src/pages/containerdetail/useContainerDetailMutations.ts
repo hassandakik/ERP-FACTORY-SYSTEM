@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
@@ -50,6 +49,7 @@ export function useContainerDetailMutations(
   });
 
   const handleExportContainer = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     if (!navigator.onLine) {
       d.toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
       return;

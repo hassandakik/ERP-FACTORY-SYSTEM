@@ -3,7 +3,6 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { read, utils, writeFile } from "@/lib/excelHelper";
 import { useCompany } from "@/contexts/CompanyContext";
 
 // ─── New Items tab types ──────────────────────────────────────────────────────
@@ -39,6 +38,7 @@ export function useNewItemsTabState() {
   const [importComplete, setImportComplete] = useState(false);
 
   const downloadTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { code: "ITEM001", name: "Cotton Bale Grade A", unit: "Bale", stockGroupCode: "GRP001" },
       { code: "ITEM002", name: "Cotton Bale Grade B", unit: "Bale", stockGroupCode: "GRP001" },
@@ -51,6 +51,7 @@ export function useNewItemsTabState() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
     e.currentTarget.value = "";

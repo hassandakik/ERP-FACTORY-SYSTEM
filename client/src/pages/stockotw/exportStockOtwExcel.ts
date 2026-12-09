@@ -1,7 +1,7 @@
 /**
  * Stock On The Way Excel export, extracted from StockOTW.tsx.
  */
-import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import type { ExcelJS } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
@@ -31,6 +31,7 @@ export async function exportStockOtwExcel({
   selectedCategory,
   selectedSupplier,
 }: StockOtwExcelExportInput): Promise<void> {
+  const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Stock OTW");
 

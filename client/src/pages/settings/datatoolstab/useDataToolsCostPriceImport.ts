@@ -1,6 +1,5 @@
 // Extracted from ./useDataToolsModel.ts to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { useDataToolsImportState } from "./useDataToolsImportState";
 export type { SilentTransferItem, SilentTransferWarnItem, SilentTransferErrorLine } from "./useDataToolsImportState";
 
@@ -136,6 +135,7 @@ export function useDataToolsCostPriceImport() {
   };
 
   const downloadStockTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
       { Item_barcode: "ITEM-001", stockGroupCode: "GRP01", quantity: "100", rate: "50.00", value: "5000.00" },
       { Item_barcode: "ITEM-002", stockGroupCode: "GRP02", quantity: "50", rate: "100.00", value: "5000.00" },

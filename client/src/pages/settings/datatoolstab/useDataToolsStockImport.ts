@@ -1,6 +1,5 @@
 // Extracted from ./useDataToolsModel.ts to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
-import { read, readFile, utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { SilentImportRow } from "./types";
 import { useDataToolsCostPriceImport } from "./useDataToolsCostPriceImport";
@@ -42,6 +41,7 @@ export function useDataToolsStockImport({
   | "toast"
 >) {
   const handleStockFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
@@ -157,6 +157,7 @@ export function useDataToolsStockImport({
   };
 
   const downloadSilentTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const workbook = utils.book_new();
     const worksheet = workbook.addWorksheet("Silent Adjustment");
     worksheet.addRow(["Code", "Name", "Qty Change", "Rate"]);
@@ -179,6 +180,7 @@ export function useDataToolsStockImport({
   };
 
   const handleSilentImportFile = async (file: File) => {
+    const { readFile, utils } = await import("@/lib/excelHelper");
     setSilentImportLoading(true);
     try {
       const workbook = await readFile(file);
@@ -253,6 +255,7 @@ export function useDataToolsStockImport({
   };
 
   const exportSilentExcel = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const workbook = utils.book_new();
     const worksheet = workbook.addWorksheet("Adjustment");
     worksheet.addRow(["Item Name", "Qty"]);

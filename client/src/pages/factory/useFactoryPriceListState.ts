@@ -4,7 +4,6 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { getErrorDetails } from "@shared/errorUtils";
 import { queryClient } from "@/lib/queryClient";
-import { ExcelJS, readFile } from "@/lib/excelHelper";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useFactoryPriceListData } from "./useFactoryPriceListData";
 
@@ -81,6 +80,7 @@ export function useFactoryPriceListState() {
   };
 
   const downloadTemplate = async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Price List");
 
@@ -132,6 +132,7 @@ export function useFactoryPriceListState() {
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { readFile } = await import("@/lib/excelHelper");
     const file = e.target.files?.[0];
     if (!file || !recordChanges.allowed) return;
     e.target.value = "";
