@@ -71,7 +71,7 @@ export function VoucherRevisionHistory({
               {rev.note && <p className="text-sm text-muted-foreground">{rev.note}</p>}
               {rev.items && rev.items.length > 0 && (
                 <div className="border rounded-md overflow-hidden">
-                  <Table>
+                  <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="text-xs py-2">Item</TableHead>

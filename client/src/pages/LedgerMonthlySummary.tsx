@@ -139,7 +139,7 @@ export default function LedgerMonthlySummary() {
                 </CardHeader>
                 <CardContent>
                   <div className="overflow-hidden rounded-lg border">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Service month</TableHead>

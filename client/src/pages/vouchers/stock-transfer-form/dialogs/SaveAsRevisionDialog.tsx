@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GitBranch } from "lucide-react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function SaveAsRevisionDialog({
   computeTransferRevisionItems,
@@ -60,7 +61,7 @@ export function SaveAsRevisionDialog({
               </p>
             ) : (
               <div className="border rounded-md overflow-hidden text-sm">
-                <table className="w-full">
+                <MobileCardsTable className="w-full">
                   <thead className="bg-muted/50">
                     <tr>
                       <th className="text-left p-2 font-medium">Item</th>
@@ -86,7 +87,7 @@ export function SaveAsRevisionDialog({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
             );
           })()}

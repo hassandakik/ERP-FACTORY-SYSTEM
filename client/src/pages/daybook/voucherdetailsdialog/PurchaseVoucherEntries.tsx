@@ -129,7 +129,7 @@ export function PurchaseVoucherEntries({
       )}
       {showPosting && <PurchaseAccountingEntries entries={viewVoucherEntries} entryBalances={entryBalances} />}
       {/* Items table */}
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
             <TableHead>Item Name</TableHead>

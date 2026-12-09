@@ -27,7 +27,7 @@ export function BalanceRepairMissingEntriesCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>Module</TableHead>

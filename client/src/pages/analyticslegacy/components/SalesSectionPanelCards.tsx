@@ -35,7 +35,7 @@ export function FactoryPosSalesCard({
         <EmptyState title="No factory POS sales data available" />
       ) : (
         <div className="table-responsive">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Customer</TableHead>
@@ -181,7 +181,7 @@ export function SalesByLocationCard({
       ) : (
         <>
           <div className="hidden md:block">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Location</TableHead>

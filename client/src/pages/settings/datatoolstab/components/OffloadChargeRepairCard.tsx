@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, invalidateContainerLandedCostQueries } from "@/lib/queryClient";
 import { Loader2, Wrench } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface ChargeDrift {
   offloadId: number;
@@ -111,7 +112,7 @@ export function OffloadChargeRepairCard() {
         )}
         {drift && drift.length > 0 && (
           <div className="max-h-80 overflow-auto rounded-md border">
-            <table className="w-full text-xs tabular-nums">
+            <MobileCardsTable className="w-full text-xs tabular-nums">
               <thead className="sticky top-0 bg-muted text-left">
                 <tr>
                   <th className="p-2">Container</th>
@@ -141,7 +142,7 @@ export function OffloadChargeRepairCard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         )}
         <div className="flex gap-2">

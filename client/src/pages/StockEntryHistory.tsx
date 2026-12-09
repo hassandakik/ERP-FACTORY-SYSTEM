@@ -9,6 +9,7 @@ import { formatDailyNum } from "./stockentryhistory/utils";
 import { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StockEntryHistoryWorkerEntries } from "./StockEntryHistoryWorkerEntries";
 import { activationProps } from "@/lib/keyboardActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
@@ -102,7 +103,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
       )}
       {seh.viewMode === "condensed" && (
         <div className="rounded-xl border overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
               <tr className="text-left">
                 <td className="px-3 py-2.5 w-6" />
@@ -202,7 +203,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                 ];
               })}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
 

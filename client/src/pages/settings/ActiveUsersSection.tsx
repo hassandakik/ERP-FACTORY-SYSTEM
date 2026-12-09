@@ -99,7 +99,7 @@ export function ActiveUsersSection() {
               </div>
               {/* Desktop table */}
               <div className="hidden sm:block">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>User</TableHead>

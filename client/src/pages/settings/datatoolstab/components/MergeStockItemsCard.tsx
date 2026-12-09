@@ -172,7 +172,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
             ))}
 
             <div className="rounded-md border">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Location</TableHead>

@@ -129,7 +129,7 @@ export function FxRatesCard() {
         ) : rates.length === 0 ? (
           <EmptyState title="No rates configured yet. Add one below." />
         ) : (
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Currency</TableHead>

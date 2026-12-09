@@ -67,7 +67,7 @@ export function SilentTransferValidationIssues({
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
             <div className="rounded-md border border-destructive/30 overflow-hidden">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs py-2 w-14">Row</TableHead>
@@ -113,7 +113,7 @@ export function SilentTransferValidationIssues({
                   : "border-muted opacity-60"
               }`}
             >
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs py-2">Item</TableHead>
@@ -151,7 +151,7 @@ export function SilentTransferValidationIssues({
           <div>
             <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-1">Valid — ready to transfer</p>
             <div className="rounded-md border border-green-200 dark:border-green-800/40 overflow-hidden">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs py-2">Item</TableHead>

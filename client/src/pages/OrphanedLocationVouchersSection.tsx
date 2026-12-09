@@ -46,7 +46,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
       ) : (
         <>
           <div className="hidden md:block phone-land:hidden">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead className="w-12">

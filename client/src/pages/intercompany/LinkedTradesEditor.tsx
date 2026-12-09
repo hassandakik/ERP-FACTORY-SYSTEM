@@ -185,7 +185,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
             </Button>
             {proposal && (
               <div className="space-y-3">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Container</TableHead>

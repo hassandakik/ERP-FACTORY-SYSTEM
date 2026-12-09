@@ -10,6 +10,7 @@ import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function StockEntryHistoryWorkerEntries({
   workerGroup,
@@ -39,7 +40,7 @@ export function StockEntryHistoryWorkerEntries({
   return (
     <tr className="bg-muted/10">
       <td colSpan={7} className="px-0 py-0">
-        <table className="w-full text-xs">
+        <MobileCardsTable className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b bg-muted/20">
               <td className="px-8 py-1.5 text-left w-6" />
@@ -108,7 +109,7 @@ export function StockEntryHistoryWorkerEntries({
                 groupExpanded && (
                   <tr key={key + "-bales-detail"} className="bg-muted/20">
                     <td colSpan={8} className="px-12 py-2">
-                      <table className="w-full text-xs">
+                      <MobileCardsTable className="w-full text-xs">
                         <thead>
                           <tr className="text-muted-foreground">
                             <th className="text-left pb-1 pr-4">Reference</th>
@@ -148,14 +149,14 @@ export function StockEntryHistoryWorkerEntries({
                             ))
                           )}
                         </tbody>
-                      </table>
+                      </MobileCardsTable>
                     </td>
                   </tr>
                 ),
               ];
             })}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </td>
     </tr>
   );

@@ -170,7 +170,7 @@ export function SalePriceBreakdown({
     <div className="rounded-md border bg-background">
       <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">Sale price breakdown</div>
       <div className="overflow-x-auto">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>

@@ -74,7 +74,7 @@ export default function IntercompanyLinks() {
               className="m-4 py-12"
             />
           ) : (
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Label</TableHead>

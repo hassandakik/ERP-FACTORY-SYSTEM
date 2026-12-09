@@ -21,7 +21,7 @@ export function PurchaseAccountingEntries({
 
   const debit = rows.reduce((total, row) => total.plus(row.debitAmount || "0"), new Decimal(0));
   const credit = rows.reduce((total, row) => total.plus(row.creditAmount || "0"), new Decimal(0));
-  const displaySide = (amount: string) => new Decimal(amount || "0").isZero() ? "—" : formatUsd(amount);
+  const displaySide = (amount: string) => (new Decimal(amount || "0").isZero() ? "—" : formatUsd(amount));
 
   return (
     <section className="border-b" aria-label="Purchase accounting entries" data-testid="purchase-accounting-entries">
@@ -29,7 +29,7 @@ export function PurchaseAccountingEntries({
         <h4 className="text-sm font-semibold">Accounting entries</h4>
         <span className="text-xs text-muted-foreground">Posted amounts · USD</span>
       </div>
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead>Account</TableHead>

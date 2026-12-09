@@ -131,7 +131,7 @@ export function SalesPanel({
         <div>
           <h3 className="font-semibold mb-3">Accounts</h3>
           <div className="border rounded-md">
-            <Table>
+            <Table mobileLayout="cards">
               <TableBody>
                 {ledgerRows.map((e) => {
                   const amount = Math.max(parseFloat(e.debitAmount || "0"), parseFloat(e.creditAmount || "0"));

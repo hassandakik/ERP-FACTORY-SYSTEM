@@ -7,6 +7,7 @@ import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { AlertCircle } from "lucide-react";
 import type { InventoryLocation as Location, NegativeInventoryRow } from "./locationInventoryTypes";
 import { SearchField } from "@/components/ui/search-field";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface LocationInventoryDialogsProps {
   // Create Location dialog
@@ -107,7 +108,7 @@ export function LocationInventoryDialogs({
             ) : allNegativeStock.length === 0 ? (
               <EmptyState title="No negative stock found." className="rounded-none border-0 p-4" />
             ) : (
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead className="sticky top-0 bg-background border-b">
                   <tr>
                     <th className="text-left py-2 px-3 font-semibold">Item</th>
@@ -137,7 +138,7 @@ export function LocationInventoryDialogs({
                       </tr>
                     ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             )}
           </div>
         </DialogContent>

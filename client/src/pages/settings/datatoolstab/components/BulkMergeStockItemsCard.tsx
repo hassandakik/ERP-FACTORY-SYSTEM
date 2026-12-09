@@ -135,7 +135,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
             {parsedRows.length} pair{parsedRows.length !== 1 ? "s" : ""} ready to merge
           </p>
           <div className="border rounded-md overflow-hidden">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-8">#</TableHead>
@@ -200,7 +200,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
 
           {(skipped > 0 || errored > 0) && (
             <div className="border rounded-md overflow-hidden">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Old code</TableHead>

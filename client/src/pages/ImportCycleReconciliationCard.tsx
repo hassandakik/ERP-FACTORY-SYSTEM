@@ -27,7 +27,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
             <CardDescription>Computed totals vs account-level sums</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead className="pl-4">Bucket</TableHead>
@@ -97,7 +97,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                       Component Audit ({m.diagnosticsData.reconciliation.componentAudit.length} components)
                     </span>
                   </div>
-                  <Table>
+                  <Table mobileLayout="cards">
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
                         <TableHead className="pl-4">Component</TableHead>

@@ -8,6 +8,7 @@ import { Search, Package, Container, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface OffloadResult {
   itemName: string;
@@ -165,7 +166,7 @@ export default function OffloadItemSearch() {
         <>
           {/* Desktop table */}
           <div className="hidden md:block phone-land:hidden border rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="h-11 bg-muted/40 border-b">
                   <th className="text-left px-4 font-medium">Item Name</th>
@@ -202,7 +203,7 @@ export default function OffloadItemSearch() {
                   <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmtMoney(totalValue)}</td>
                 </tr>
               </tfoot>
-            </table>
+            </MobileCardsTable>
           </div>
 
           {/* Mobile cards */}
