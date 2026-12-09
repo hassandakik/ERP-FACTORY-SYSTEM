@@ -79,6 +79,9 @@ export const RATCHET_CHECKS = {
   "test-typecheck-ratchet": {
     commands: [[node, "scripts/audit-test-typecheck-ratchet.mjs"], vitest("tests/test-typecheck-ratchet.test.ts")],
   },
+  "unbounded-list-endpoints": {
+    commands: [[node, "scripts/audit-unbounded-list-endpoints.mjs"], vitest("tests/unbounded-list-endpoints-ratchet.test.ts")],
+  },
   "ui-unification-ratchet": { commands: [[node, "scripts/audit-ui-unification-ratchet.mjs"]] },
   "voucher-write-evidence-review": {
     commands: [[node, "scripts/audit-write-evidence.mjs"], vitest("tests/write-evidence-ratchet.test.ts")],
