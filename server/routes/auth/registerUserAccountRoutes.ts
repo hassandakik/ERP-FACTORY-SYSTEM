@@ -9,6 +9,7 @@ import {
 } from "../../services/security/userPasswordChangeService";
 import { storage } from "../../storage";
 import { erpUserPageAccess, userCompanyRoles } from "@shared/schema";
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 import { refuseInactiveCreateOnlyAssignment } from "../../services/security/createOnlyActivation";
 import { CompanyAdministratorGuardError } from "../../services/security/companyAdministratorGuard";
 import { ERP_TESTER_PAGE_KEYS, ERP_TESTER_ROLE } from "@shared/erpTestCompanyAccess";
@@ -29,6 +30,9 @@ export function registerUserAccountRoutes(app: Express) {
         const updates = req.body;
         const requestedPassword = typeof updates.password === "string" ? updates.password : null;
         delete updates.password;
+        if (requestedPassword && isPasswordTooShort(requestedPassword)) {
+          return res.status(400).json({ message: PASSWORD_TOO_SHORT_MESSAGE });
+        }
 
         let rotatedCredentialVersion: number | null = null;
         if (requestedPassword) {
@@ -115,8 +119,8 @@ export function registerUserAccountRoutes(app: Express) {
       if (!currentPassword || !newPassword) {
         return res.status(400).json({ message: "Current password and new password are required" });
       }
-      if (newPassword.length < 6)
-        return res.status(400).json({ message: "New password must be at least 6 characters." });
+      if (isPasswordTooShort(newPassword))
+        return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
       const userId = req.user?.id;
       if (!userId) return res.status(401).json({ message: "Not authenticated" });
       const user = await storage.getUser(userId);
@@ -147,7 +151,7 @@ export function registerUserAccountRoutes(app: Express) {
         const { userId } = req.params;
         const { newPassword } = req.body;
         if (!newPassword) return res.status(400).json({ message: "New password is required" });
-        if (newPassword.length < 6) return res.status(400).json({ message: "Password must be at least 6 characters" });
+        if (isPasswordTooShort(newPassword)) return res.status(400).json({ message: PASSWORD_TOO_SHORT_MESSAGE });
         const user = await storage.getUser(userId);
         if (!user) return res.status(404).json({ message: "User not found" });
         await replacePasswordAndRevokeSessions(userId, await hashPassword(newPassword));

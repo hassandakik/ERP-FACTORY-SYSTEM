@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { UserPlus } from "lucide-react";
+import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 
 interface AddUserDialogProps {
   open: boolean;
@@ -60,10 +61,10 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
       toast({ title: "Required fields", description: "Username and password are required", variant: "destructive" });
       return;
     }
-    if (form.password.length < 4) {
+    if (isPasswordTooShort(form.password)) {
       toast({
         title: "Password too short",
-        description: "Password must be at least 4 characters",
+        description: PASSWORD_TOO_SHORT_MESSAGE,
         variant: "destructive",
       });
       return;

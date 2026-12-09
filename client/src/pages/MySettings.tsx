@@ -16,6 +16,7 @@ import { ChristmasModePreferenceCard } from "@/pages/settings/ChristmasModePrefe
 import { useCompany } from "@/contexts/CompanyContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateApplicationText, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
+import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 
 export default function MySettings() {
   const t =
@@ -67,8 +68,8 @@ export default function MySettings() {
       setClientError("New password is required.");
       return;
     }
-    if (newPassword.trim().length < 6) {
-      setClientError("New password must be at least 6 characters.");
+    if (isPasswordTooShort(newPassword)) {
+      setClientError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (newPassword !== confirmPassword) {
