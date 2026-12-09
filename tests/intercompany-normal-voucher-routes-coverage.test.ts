@@ -95,6 +95,8 @@ describe("local ERP supplier vouchers", () => {
   it("posts supplier payments and receipts in ERP without finance membership in Properties", () =>
     inWorld(async (ctx) => {
       const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);
+      await ctx.q("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.sourceCompanyId]);
+      await ctx.q("UPDATE suppliers SET opening_balance=25,opening_balance_side='Cr' WHERE id=$1", [ctx.partnerSupplierId]);
       const url = "/api/vouchers/payment-receipt";
       const body = {
         voucherDate: "2026-06-15", paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
@@ -107,8 +109,13 @@ describe("local ERP supplier vouchers", () => {
       const before = await count(ctx.sourceCompanyId);
       const payment = await agent.post(url).send({ ...body, voucherType: "Payment", clientRequestId: "local-pay-"+ctx.tag });
       expect(payment.status).toBe(200);
+      const sidebar = await agent.get("/api/accounts/voucher-sidebar");
+      expect(sidebar.status).toBe(200);
+      expect(sidebar.body.find((a: {type: string; id: number}) => a.type === "supplier" && a.id === ctx.partnerSupplierId)?.balance).toBe(-15);
       const receipt = await agent.post(url).send({ ...body, voucherType: "Receipt", clientRequestId: "local-receive-"+ctx.tag });
       expect(receipt.status).toBe(200);
+      const refreshed = await agent.get("/api/accounts/voucher-sidebar");
+      expect(refreshed.body.find((a: {type: string; id: number}) => a.type === "supplier" && a.id === ctx.partnerSupplierId)?.balance).toBe(-25);
       expect(await count(ctx.sourceCompanyId)).toBe(before);
       const [movement] = await ctx.q(
         "SELECT sum(debit_amount)::text AS debit,sum(credit_amount)::text AS credit FROM voucher_entries WHERE company_id=$1 AND supplier_id=$2",

@@ -122,7 +122,10 @@ export function useNormalIntercompanyVoucher(options: {
     if (shouldCheck && (!previewQuery.data || previewQuery.isError || previewQuery.isFetching)) {
       throw new Error("Verify the linked intercompany account before posting. Both companies must be online.");
     }
-    if (!match) return undefined;
+    if (!match) {
+      if (localSupplierEligible && pairSupplierTransfer) throw new Error("No paired relationship was found. Use local supplier voucher instead.");
+      return undefined;
+    }
     if (!selectedCash || !reference.trim() || !evidence.trim() || !confirmed) {
       throw new Error(
         "Choose the linked company's bank/cash account, add actual transfer proof and confirm both movements."
