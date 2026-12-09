@@ -89,17 +89,17 @@ export function useFactoryEmployeeAdvancesTabState() {
   });
 
   const addMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: typeof addForm = addForm) => {
       const res = await fetch("/api/factory/employee-advances", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          employeeId: parseInt(addForm.employeeId),
-          advanceDate: addForm.advanceDate,
-          amount: addForm.amount,
-          cashAccountId: addForm.cashAccountId || null,
-          notes: addForm.notes || null,
+          employeeId: parseInt(values.employeeId),
+          advanceDate: values.advanceDate,
+          amount: values.amount,
+          cashAccountId: values.cashAccountId || null,
+          notes: values.notes || null,
         }),
       });
       if (!res.ok) {

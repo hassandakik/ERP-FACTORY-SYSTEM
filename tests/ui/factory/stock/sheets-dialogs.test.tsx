@@ -29,8 +29,12 @@ describe("Sheets and sacks item form", () => {
     await stockRow("Grey Sack");
     await page.user.click(screen.getByTestId("button-add-item"));
     const box = within(await screen.findByRole("dialog", { name: "Add Item" }));
-    await page.user.click(box.getByRole("button", { name: "Add Item" }));
-    expect(await screen.findByText("Name is required")).toBeInTheDocument();
+    // A name is required: the button stays disabled and the field says why once it is left.
+    expect(box.getByRole("button", { name: "Add Item" })).toBeDisabled();
+    await page.user.click(box.getByLabelText(/^Name/));
+    await page.user.tab();
+    expect(await box.findByText("Name is required")).toBeInTheDocument();
+    expect(box.getByLabelText(/^Name/)).toHaveAttribute("aria-invalid", "true");
     expect(page.writes()).toEqual([]);
 
     await choose(page, box.getByRole("combobox", { name: "Type" }), "Sack");

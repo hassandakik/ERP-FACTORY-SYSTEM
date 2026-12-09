@@ -75,10 +75,10 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
   });
 
   const editMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values?: { name: string; notes: string }) => {
       const res = await modeApiRequest("PATCH", `/api/factory/mix-batches/${batchId}`, {
-        name: editName,
-        notes: editNotes,
+        name: values?.name ?? editName,
+        notes: values?.notes ?? editNotes,
       });
       if (!res.ok) {
         const err = await res.json();

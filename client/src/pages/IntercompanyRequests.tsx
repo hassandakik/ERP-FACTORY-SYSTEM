@@ -33,7 +33,6 @@ export default function IntercompanyRequests() {
     setSelectedAccountId,
     approveDescription,
     setApproveDescription,
-    dismissNote,
     setDismissNote,
     requests,
     isLoading,
@@ -234,8 +233,6 @@ export default function IntercompanyRequests() {
       <IntercompanyRequestDismissDialog
         dismissDialogRequest={dismissDialogRequest}
         setDismissDialogRequest={setDismissDialogRequest}
-        dismissNote={dismissNote}
-        setDismissNote={setDismissNote}
         handleDismiss={handleDismiss}
         dismissMutation={dismissMutation}
       />

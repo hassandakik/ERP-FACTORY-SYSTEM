@@ -127,6 +127,8 @@ export async function throwIfResNotOk(res: Response) {
         notInProforma?: unknown;
         overloaded?: unknown;
         previous?: unknown;
+        errors?: unknown;
+        field?: unknown;
       } = new Error(errorData.message || res.statusText);
     error.status = res.status;
     error.code = errorData.code;
@@ -142,6 +144,10 @@ export async function throwIfResNotOk(res: Response) {
     error.overloaded = errorData.overloaded;
     // Keep structured prior-confirmation data for pressing duplicate feedback.
     error.previous = errorData.previous;
+    // Field-level refusals (validateRequest's `errors`, a route's `field`) so a
+    // form can put each message next to its field (components/form-dialog).
+    if (Array.isArray(errorData.errors)) error.errors = errorData.errors;
+    if (typeof errorData.field === "string") error.field = errorData.field;
     throw error;
   }
 }

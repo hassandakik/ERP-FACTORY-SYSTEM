@@ -41,6 +41,13 @@
  *                          TypeScript AST, so HTML strings in print builders are not counted).
  *                          Fix: DataTable from @/components/ui/data-table (columns as
  *                          configuration, phone card layout built in).
+ *   ad-hoc-dialog-form     A .tsx/.jsx file that renders `<DialogContent` and a form
+ *                          control (`<Input`, `<Textarea`, `<Select`, `<NumericInput`,
+ *                          `<DecimalInput`, `<MoneyInput`, `<input`, `<textarea`,
+ *                          `<select`) but no `<FormDialog`. At most 1 per file.
+ *                          Fix: build the dialog with FormDialog
+ *                          (@/components/form-dialog/FormDialog), system audit
+ *                          2026-12-09 item 2.16.
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -104,6 +111,12 @@ export const CHECKS = {
     fix:
       "Render the rows with <DataTable columns={...} rows={...} rowKey={...} /> from @/components/ui/data-table. " +
       "It keeps test ids (rowProps / cellProps), sorts, shows empty/loading/error states and turns rows into cards on phones.",
+  },
+  "ad-hoc-dialog-form": {
+    title: "Dialog form not built with FormDialog",
+    fix:
+      "Build the dialog with <FormDialog> from @/components/form-dialog/FormDialog: useFormDialogForm(schema, defaults), " +
+      "fields from @/components/form-dialog/FormDialogFields, and keep each data-testid on the field (testId=...).",
   },
 };
 
@@ -367,6 +380,14 @@ function countRawTables(source, relativePath) {
   return hits;
 }
 
+const DIALOG_FORM_CONTROL = /<(?:Input|Textarea|Select|NumericInput|DecimalInput|MoneyInput|input|textarea|select)(?=[\s>/])/;
+
+function countAdHocDialogForms(source) {
+  const code = stripLineComments(source);
+  if (!/<DialogContent(?=[\s>/])/.test(code) || /<FormDialog(?=[\s>/])/.test(code)) return 0;
+  return DIALOG_FORM_CONTROL.test(code) ? 1 : 0;
+}
+
 // --------------------------------------------------------------------------
 // Audit
 // --------------------------------------------------------------------------
@@ -389,6 +410,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "hand-built-usd": usdAllowlist.has(relativePath) ? 0 : countHandBuiltUsd(source, relativePath),
       "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
       "raw-table": tableAllowlist.has(relativePath) ? 0 : countRawTables(source, relativePath),
+      "ad-hoc-dialog-form": /\.[jt]sx$/.test(relativePath) ? countAdHocDialogForms(source) : 0,
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];

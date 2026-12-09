@@ -1,12 +1,14 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 import { factoryDispatchTranslations } from "./factoryDispatchTranslations";
+import { formDialogTranslations } from "./formDialogTranslations";
 
 type SharedEntry = Record<ApplicationLanguage, string>;
 
 /** Exact UI labels only. Stored business values remain protected. */
 export const sharedInterfaceTranslations: SharedEntry[] = [
   ...factoryDispatchTranslations,
+  ...formDialogTranslations,
   { en: "Qty / Container", ar: "الكمية لكل حاوية", fr: "Quantité par conteneur" },
   { en: "Total KG", ar: "إجمالي الكيلوغرامات", fr: "Poids total (kg)" },
   { en: "Shortages", ar: "النواقص", fr: "Manquants" },

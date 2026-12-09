@@ -210,10 +210,8 @@ export default function FactoryDispatchBatchDetail() {
       </AlertDialog>
 
       <FactoryDispatchBatchDetailReopenDialog
-        reopenReason={bd.reopenReason}
         reopenRideId={bd.reopenRideId}
         reopenRideMutation={bd.reopenRideMutation}
-        setReopenReason={bd.setReopenReason}
         setReopenRideId={bd.setReopenRideId}
       />
     </div>

@@ -1,76 +1,63 @@
-// Extracted from ./BatchDetail.tsx
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+// Extracted from ./BatchDetail.tsx; built on FormDialog.
+import type { Dispatch, SetStateAction } from "react";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { optionalText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useBatchDetailState } from "./useBatchDetailState";
+
+// The name is optional: blank keeps the auto-generated batch code. Sent untrimmed, as before.
+const editSchema = z.object({ name: z.string(), notes: optionalText() });
 
 export function BatchDetailEditDialog({
   editOpen,
   setEditOpen,
   editName,
-  setEditName,
   batch,
   editNotes,
-  setEditNotes,
   editMutation,
 }: {
   editOpen: boolean;
   setEditOpen: Dispatch<SetStateAction<boolean>>;
   editName: string;
-  setEditName: Dispatch<SetStateAction<string>>;
   batch: NonNullable<ReturnType<typeof useBatchDetailState>["batch"]>;
   editNotes: string;
-  setEditNotes: Dispatch<SetStateAction<string>>;
   editMutation: ReturnType<typeof useBatchDetailState>["editMutation"];
 }) {
+  const form = useFormDialogForm(editSchema, { name: "", notes: "" });
   return (
-    <Dialog open={editOpen} onOpenChange={setEditOpen}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Edit Batch</DialogTitle>
-          <DialogDescription>
-            Update the name or notes for this batch. Sources and weights cannot be changed after creation.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Batch Name</Label>
-            <Input
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              placeholder={batch.batchCode}
-              data-testid="input-edit-batch-name"
-            />
-            <p className="text-xs text-muted-foreground">Leave blank to use the auto-generated batch code.</p>
-          </div>
-          <div className="space-y-2">
-            <Label>Notes</Label>
-            <Textarea
-              value={editNotes}
-              onChange={(e) => setEditNotes(e.target.value)}
-              placeholder="Optional notes..."
-              rows={3}
-              data-testid="input-edit-batch-notes"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setEditOpen(false)} data-testid="button-cancel-edit">
-              Cancel
-            </Button>
-            <Button
-              onClick={() => editMutation.mutate()}
-              disabled={editMutation.isPending}
-              data-testid="button-save-edit"
-            >
-              {editMutation.isPending ? "Saving..." : "Save"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={editOpen}
+      onOpenChange={setEditOpen}
+      form={form}
+      title="Edit Batch"
+      description="Update the name or notes for this batch. Sources and weights cannot be changed after creation."
+      resetValues={() => ({ name: editName, notes: editNotes })}
+      onSubmit={(values) => editMutation.mutateAsync(values)}
+      pending={editMutation.isPending}
+      pendingLabel="Saving..."
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      submitTestId="button-save-edit"
+      cancelTestId="button-cancel-edit"
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label="Batch Name"
+        testId="input-edit-batch-name"
+        description="Leave blank to use the auto-generated batch code."
+        inputProps={{ placeholder: batch.batchCode }}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label="Notes"
+        testId="input-edit-batch-notes"
+        textareaProps={{ placeholder: "Optional notes...", rows: 3 }}
+      />
+    </FormDialog>
   );
 }

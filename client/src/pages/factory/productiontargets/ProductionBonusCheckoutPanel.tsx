@@ -48,7 +48,6 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
     recordChanges,
     reverse,
     reverseMutation,
-    reverseReason,
     saveRate,
     search,
     selectableGroups,
@@ -280,15 +279,12 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         setEditingRate={setEditingRate}
         t={t}
         newRate={newRate}
-        setNewRate={setNewRate}
         saveRate={saveRate}
       />
       <ProductionBonusReverseDialog
         reverse={reverse}
         setReverse={setReverse}
         t={t}
-        reverseReason={reverseReason}
-        setReverseReason={setReverseReason}
         reverseMutation={reverseMutation}
       />
     </Card>

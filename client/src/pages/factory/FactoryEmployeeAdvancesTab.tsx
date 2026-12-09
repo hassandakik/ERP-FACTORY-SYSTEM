@@ -39,7 +39,6 @@ export default function FactoryEmployeeAdvancesTab() {
     repayForm,
     repayMutation,
     repayOpen,
-    setAddForm,
     setAddOpen,
     setDeleteConfirm,
     setEmpFilter,
@@ -138,7 +137,6 @@ export default function FactoryEmployeeAdvancesTab() {
         addOpen={addOpen}
         cashAccounts={cashAccounts}
         employees={employees}
-        setAddForm={setAddForm}
         setAddOpen={setAddOpen}
       />
 

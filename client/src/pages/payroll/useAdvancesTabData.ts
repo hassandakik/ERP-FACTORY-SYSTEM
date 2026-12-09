@@ -21,9 +21,8 @@ import {
   type SalaryAdvanceFormData,
   salaryAdvanceSchema,
 } from "./payrollSchemas";
-import type { WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
+import { emptyWorkerDeduction, workerDeductionSchema, type WorkerDeductionFormData } from "./AddWorkerDeductionDialog";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAdvancesTabData() {
   const appMode = useAppMode();
   const { user } = useAuthenticatedUser();
@@ -115,12 +114,9 @@ export function useAdvancesTabData() {
   });
 
   const addWorkerDeductionForm = useForm<WorkerDeductionFormData>({
-    defaultValues: {
-      workerId: "",
-      amount: "",
-      reason: "",
-      deductionDate: toIsoLocalDate(new Date()),
-    },
+    resolver: zodResolver(workerDeductionSchema),
+    mode: "onTouched",
+    defaultValues: emptyWorkerDeduction(),
   });
 
   const advanceMutation = useMutation({
