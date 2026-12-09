@@ -8,6 +8,7 @@ import { SupplierWithBalance } from "./factorySupplierTypes";
 import { DirectContainer } from "./AssignContainersDialog";
 import { BrokerOverviewSummaryCards, usdText } from "./BrokerOverviewSummaryCards";
 import { BrokerLinkedSuppliersList } from "./BrokerLinkedSuppliersList";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface BrokerOverviewLedgerSection {
   currencyCode: string;
@@ -193,17 +194,14 @@ export function BrokerOverviewPanel({
                   <span className="text-xs text-muted-foreground">{c.currencyCode}</span>
                   {c.totalKg && (
                     <span className="text-xs text-muted-foreground">
-                      {parseFloat(c.totalKg).toLocaleString("en-US", { maximumFractionDigits: 0 })} kg
+                      {formatNumber(parseFloat(c.totalKg), { maximumFractionDigits: 0 })} kg
                     </span>
                   )}
                   {c.finalPayableAmount && (
                     <span className="text-xs font-medium">
                       {c.currencyCode === "USD"
                         ? usdText(parseFloat(c.finalPayableAmount))
-                        : `${c.currencyCode} ${parseFloat(c.finalPayableAmount).toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}`}
+                        : `${c.currencyCode} ${formatNumber(parseFloat(c.finalPayableAmount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     </span>
                   )}
                   {c.arrivalDate && <span className="text-xs text-muted-foreground ml-auto">{c.arrivalDate}</span>}

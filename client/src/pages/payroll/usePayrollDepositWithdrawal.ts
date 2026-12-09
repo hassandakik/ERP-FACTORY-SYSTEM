@@ -7,6 +7,7 @@ import type { BaleRateResponse } from "./payrollTypes";
 import { type DepositFormData, type WithdrawalFormData } from "./payrollSchemas";
 import { usePayrollStateAndForms } from "./usePayrollStateAndForms";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePayrollDepositWithdrawal({
   assertCanChangeRecords,
   depositForm,
@@ -218,7 +219,7 @@ export function usePayrollDepositWithdrawal({
   // Handlers
   const handleDeposit = (emp: Employee) => {
     setSelectedEmployee(emp);
-    depositForm.reset({ amount: emp.monthlySalary || "", date: new Date().toLocaleDateString("en-CA"), notes: "" });
+    depositForm.reset({ amount: emp.monthlySalary || "", date: toIsoLocalDate(new Date()), notes: "" });
     setDepositDialogOpen(true);
   };
 
@@ -228,7 +229,7 @@ export function usePayrollDepositWithdrawal({
       amount: "",
       paymentAccountType: "cash",
       paymentAccountId: "",
-      date: new Date().toLocaleDateString("en-CA"),
+      date: toIsoLocalDate(new Date()),
       notes: "",
     });
     setWithdrawalDialogOpen(true);

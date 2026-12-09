@@ -26,7 +26,8 @@
  *                          tab list (a dialog, a card) may carry the comment
  *                          `ui-unification-local-tabs: <reason>` within the three
  *                          lines above the `<Tabs`; such tab lists are not counted.
- *   hand-built-usd         A "$" literal joined to a .toFixed( / .toLocaleString( call:
+ *   hand-built-usd         A "$" literal joined to a .toFixed( / .toLocaleString( call
+ *                          (or to the shared formatNumber( from client/src/lib/format):
  *                          `$${n.toFixed(2)}`, "$" + n.toFixed(2), or JSX text `$`
  *                          followed by {n.toFixed(2)}. Found through the TypeScript AST.
  *                          Fix: formatUsd / formatMoneyDisplay from @/lib/moneyDisplay.
@@ -226,8 +227,24 @@ function countComponentStateTabs(source, relativePath, scan) {
 }
 
 const DOLLAR_AT_END = /\$\s*$/;
+const SHARED_FORMAT_MODULE = /^@\/lib\/format(\/numbers)?$/;
 
-function mentionsNumberFormat(node) {
+// Local names bound to formatNumber imported from the shared format module.
+function sharedFormatterNamesOf(file) {
+  const names = new Set();
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    if (!SHARED_FORMAT_MODULE.test(statement.moduleSpecifier.text)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if ((element.propertyName ?? element.name).text === "formatNumber") names.add(element.name.text);
+    }
+  }
+  return names;
+}
+
+function mentionsNumberFormat(node, sharedFormatterNames = new Set()) {
   let found = false;
   const visit = (current) => {
     if (found) return;
@@ -235,6 +252,16 @@ function mentionsNumberFormat(node) {
       ts.isCallExpression(current) &&
       ts.isPropertyAccessExpression(current.expression) &&
       ["toFixed", "toLocaleString"].includes(current.expression.name.text)
+    ) {
+      found = true;
+      return;
+    }
+    // formatNumber from client/src/lib/format still yields a bare number, so
+    // "$" + formatNumber(n) is as hand-built as "$" + n.toFixed(2).
+    if (
+      ts.isCallExpression(current) &&
+      ts.isIdentifier(current.expression) &&
+      sharedFormatterNames.has(current.expression.text)
     ) {
       found = true;
       return;
@@ -260,16 +287,17 @@ function flattenPlus(node, out = []) {
 }
 
 function countHandBuiltUsd(source, relativePath) {
-  if (!/\$/.test(source) || !/\.(toFixed|toLocaleString)\(/.test(source)) return 0;
+  if (!/\$/.test(source) || !/\.(toFixed|toLocaleString)\(|@\/lib\/format["/]/.test(source)) return 0;
   const kind = relativePath.endsWith(".tsx") || relativePath.endsWith(".jsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, kind);
+  const sharedFormatterNames = sharedFormatterNamesOf(file);
   let hits = 0;
 
   const visit = (node) => {
     if (ts.isTemplateExpression(node)) {
       node.templateSpans.forEach((span, index) => {
         const before = index === 0 ? node.head.text : node.templateSpans[index - 1].literal.text;
-        if (DOLLAR_AT_END.test(before) && mentionsNumberFormat(span.expression)) hits += 1;
+        if (DOLLAR_AT_END.test(before) && mentionsNumberFormat(span.expression, sharedFormatterNames)) hits += 1;
       });
     } else if (
       ts.isBinaryExpression(node) &&
@@ -284,7 +312,7 @@ function countHandBuiltUsd(source, relativePath) {
         const isDollarLiteral =
           (ts.isStringLiteral(operand) || ts.isNoSubstitutionTemplateLiteral(operand)) &&
           DOLLAR_AT_END.test(operand.text);
-        if (isDollarLiteral && mentionsNumberFormat(operands[index + 1])) hits += 1;
+        if (isDollarLiteral && mentionsNumberFormat(operands[index + 1], sharedFormatterNames)) hits += 1;
       }
     } else if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       const children = node.children;
@@ -296,7 +324,7 @@ function countHandBuiltUsd(source, relativePath) {
           DOLLAR_AT_END.test(text.text) &&
           ts.isJsxExpression(next) &&
           next.expression &&
-          mentionsNumberFormat(next.expression)
+          mentionsNumberFormat(next.expression, sharedFormatterNames)
         ) {
           hits += 1;
         }

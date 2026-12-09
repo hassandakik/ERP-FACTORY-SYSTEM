@@ -14,11 +14,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ScanLine, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function fmt(n: number | string, decimals = 2) {
   const v = typeof n === "string" ? parseFloat(n) : n;
   if (isNaN(v)) return "0";
-  return v.toLocaleString(undefined, { maximumFractionDigits: decimals });
+  return formatNumber(v, { maximumFractionDigits: decimals });
 }
 
 export function useFactoryDispatchBatchScanState() {

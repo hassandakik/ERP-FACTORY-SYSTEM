@@ -5,6 +5,7 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
 import type { useFactoryWorkerDetailTabVisibility } from "./useFactoryWorkerDetailTabVisibility";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryWorkerEndContractState({
   tabSettings,
   hiddenTabs,
@@ -29,7 +30,7 @@ export function useFactoryWorkerEndContractState({
   const [endStep, setEndStep] = useState<1 | 2>(1);
   const [endOpen, setEndOpen] = useState(false);
   const [endStart, setEndStart] = useState("");
-  const [endEnd, setEndEnd] = useState(new Date().toLocaleDateString("en-CA"));
+  const [endEnd, setEndEnd] = useState(toIsoLocalDate(new Date()));
   const [endCalculating, setEndCalculating] = useState(false);
   const [endResult, setEndResult] = useState<{
     earned: string;

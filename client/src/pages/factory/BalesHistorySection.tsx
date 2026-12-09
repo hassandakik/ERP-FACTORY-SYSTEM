@@ -25,6 +25,7 @@ import {
   STATUS_FILTER_TRIGGER,
 } from "./baleshistory/balesHistoryA11y";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function BalesHistorySection({
   bulkUpdateNamesMutation,
   canChangeExistingRecords,
@@ -136,7 +137,7 @@ export function BalesHistorySection({
           <DropdownMenuLabel>Export / Import</DropdownMenuLabel>
           <DropdownMenuItem
             onClick={() => {
-              const exportDate = dateFilter || new Date().toLocaleDateString("en-CA");
+              const exportDate = dateFilter || toIsoLocalDate(new Date());
               void downloadExport(
                 `/api/factory/bales/export-full.xlsx?date=${exportDate}`,
                 exportFileName("bales", "xlsx", { date: exportDate })

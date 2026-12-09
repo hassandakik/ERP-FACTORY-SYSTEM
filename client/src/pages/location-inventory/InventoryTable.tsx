@@ -10,6 +10,7 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { useMemo } from "react";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { InventoryTableRow } from "./InventoryTableRow";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface InventoryTableProps {
   stockQueryEnabled?: boolean;
@@ -134,9 +135,7 @@ export function InventoryTable({
                 ) : (
                   <td className="px-3 text-right font-mono font-bold">
                     {renderColumnHeader
-                      ? locationQuantityTotal(filteredStockItems).toLocaleString(undefined, {
-                          maximumFractionDigits: 6,
-                        })
+                      ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
                       : Math.floor(totals.closing).toLocaleString()}
                     <span className="ml-3">BL</span>
                   </td>

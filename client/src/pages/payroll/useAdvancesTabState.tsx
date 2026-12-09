@@ -10,6 +10,7 @@ import { type DeductionFormData } from "./payrollSchemas";
 import { calculateAdvanceStats } from "./advanceStats";
 import { useAdvancesTabData } from "./useAdvancesTabData";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
 }
@@ -109,7 +110,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
         workerId: "",
         amount: "",
         reason: "",
-        deductionDate: new Date().toLocaleDateString("en-CA"),
+        deductionDate: toIsoLocalDate(new Date()),
       });
     },
     onError: (error: Error) => {

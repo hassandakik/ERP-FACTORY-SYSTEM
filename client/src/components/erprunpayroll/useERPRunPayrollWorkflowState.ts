@@ -16,6 +16,7 @@ import type {
   WorkerGroup,
 } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useERPRunPayrollWorkflowState() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -33,7 +34,7 @@ export function useERPRunPayrollWorkflowState() {
   // ── Step 2: preview / draft ───────────────────────────────────────────────
   const [step, setStep] = useState<1 | 2>(1);
   const [previewItems, setPreviewItems] = useState<PreviewItem[]>([]);
-  const [previewDate, setPreviewDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [previewDate, setPreviewDate] = useState(toIsoLocalDate(new Date()));
   const [previewNotes, setPreviewNotes] = useState("");
 
   // ── History: pay dialog ───────────────────────────────────────────────────

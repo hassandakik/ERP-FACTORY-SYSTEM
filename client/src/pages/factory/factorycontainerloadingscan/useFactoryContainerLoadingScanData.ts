@@ -6,6 +6,7 @@ import type { ProformaCapacitySnapshot } from "@/lib/proformaCapacity";
 import type { BaleRemoval } from "./types";
 import { useFactoryContainerLoadingScanUiState } from "./useFactoryContainerLoadingScanUiState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 const PENDING_LOADINGS_SUMMARY_QUERY = "/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250";
 
 const PRIORITY_SCAN_CONFIGS_QUERY = "/api/factory/customer-orders/loading-list/priority-scan-configs";
@@ -96,7 +97,7 @@ export function useFactoryContainerLoadingScanData() {
   // same date when re-opening Validate Loading instead of displaying today.
   useEffect(() => {
     if (!showFinalizeDialog) return;
-    setFinalizeDate(orderDetail?.loadingFinalizedAt?.slice(0, 10) ?? new Date().toLocaleDateString("en-CA"));
+    setFinalizeDate(orderDetail?.loadingFinalizedAt?.slice(0, 10) ?? toIsoLocalDate(new Date()));
   }, [showFinalizeDialog, orderDetail?.loadingFinalizedAt, setFinalizeDate]);
 
   const selectedCapacityProformaId =

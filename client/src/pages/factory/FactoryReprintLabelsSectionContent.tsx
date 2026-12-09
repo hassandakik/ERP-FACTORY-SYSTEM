@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFactoryReprintLabelsState } from "./useFactoryReprintLabelsState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactoryReprintLabelsSectionContent({
   balesData,
@@ -84,10 +85,7 @@ export function FactoryReprintLabelsSectionContent({
                   <td className="px-3 font-medium">{prodName}</td>
                   <td className="px-3 font-mono text-xs text-muted-foreground">{articleCode}</td>
                   <td className="px-3 text-right font-mono">
-                    {parseFloat(row.bale.weightKg).toLocaleString(undefined, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}
+                    {formatNumber(parseFloat(row.bale.weightKg), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                   </td>
                   <td className="px-3 text-right font-mono">{row.bale.quantity}</td>
                 </tr>
@@ -126,10 +124,7 @@ export function FactoryReprintLabelsSectionContent({
                   <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                     <span>{articleCode}</span>
                     <span>
-                      {parseFloat(row.bale.weightKg).toLocaleString(undefined, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })}{" "}
+                      {formatNumber(parseFloat(row.bale.weightKg), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
                       KG
                     </span>
                     <span>{row.bale.quantity} pc(s)</span>

@@ -17,6 +17,7 @@ import {
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useBalesHistoryRowActions({
   editingNameValue,
@@ -77,7 +78,7 @@ export function useBalesHistoryRowActions({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
       setReturnToStockBale(null);
       const invoiceMsg = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${parseFloat(data.newGrandTotal || "0").toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
         : "";
       toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMsg}` });
     },

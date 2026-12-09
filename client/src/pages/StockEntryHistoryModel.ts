@@ -18,6 +18,7 @@ import {
 } from "./stockentryhistory/groupBaleHelpers";
 import { useStockEntryHistoryMutations } from "./stockentryhistory/useStockEntryHistoryMutations";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useStockEntryHistoryModel({
   onActiveDateChange,
 }: {
@@ -39,7 +40,7 @@ export function useStockEntryHistoryModel({
   const canReadProductionTargets = canUseFactorySurface(companyAccess, "factory/stock-entry", [
     "hide_tab_stockentry_production_targets",
   ]);
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = toIsoLocalDate(new Date());
 
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);

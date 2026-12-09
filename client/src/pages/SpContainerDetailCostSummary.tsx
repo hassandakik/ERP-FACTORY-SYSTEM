@@ -1,6 +1,7 @@
 // Extracted from ./SpContainerDetailView.tsx
 import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function SpContainerDetailCostSummary({
   baseCostAfterDiscount,
@@ -36,7 +37,7 @@ export function SpContainerDetailCostSummary({
       )}
       <div className="flex justify-between">
         <span>Total Qty</span>
-        <span>{totalQty.toLocaleString("en-US", { maximumFractionDigits: 3 })}</span>
+        <span>{formatNumber(totalQty, { maximumFractionDigits: 3 })}</span>
       </div>
       <div className="flex justify-between border-t pt-2 font-bold">
         <span>Grand Total (Recorded Invoice)</span>

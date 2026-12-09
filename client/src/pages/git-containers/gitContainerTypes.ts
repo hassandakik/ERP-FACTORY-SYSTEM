@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 export interface EnrichedContainerRow {
   id: number;
   containerNumber: string;
@@ -140,7 +141,7 @@ export function parseNum(v: string | null | undefined): number {
 }
 
 export function fmt(n: number) {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 export function fmtDate(d: string | null | undefined) {

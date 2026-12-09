@@ -8,6 +8,7 @@
  */
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ViewVoucherEntry } from ".././types";
+import { formatNumber } from "@/lib/format/numbers";
 
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
@@ -72,10 +73,7 @@ export function SalesVoucherEntries({
               <span className="text-xs text-muted-foreground mr-1">Balance</span>
               <span className="font-mono font-semibold">
                 ${" "}
-                {parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0").toLocaleString(undefined, {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })}
+                {formatNumber(parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             </div>
           )}

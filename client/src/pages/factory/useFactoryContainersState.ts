@@ -21,6 +21,7 @@ import {
 } from "./factory-containers/otwHelpers";
 import type { ApiListRow } from "@shared/apiTypes";
 import type { ContainerImportRow } from "./FactoryContainersTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 const useView = scopedHistoryViewState("factory-containers");
 
@@ -119,7 +120,7 @@ export function useFactoryContainersState() {
     return { containers: count, kg, totalsByCurrency };
   }, [otwSupplierGroups]);
 
-  const fmtOtwKg = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  const fmtOtwKg = (n: number) => formatNumber(n, { maximumFractionDigits: 0 });
   const toggleOtwGroup = (key: string) => {
     setOpenOtwGroups((prev) => {
       const next = new Set(prev);

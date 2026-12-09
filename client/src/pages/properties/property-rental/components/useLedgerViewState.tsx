@@ -13,6 +13,7 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { AuthMe } from "@shared/apiTypes";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useLedgerViewState({
   ledger,
@@ -106,10 +107,7 @@ export function useLedgerViewState({
     const sym = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
     const fmtPdf = (v: number) =>
       sym +
-      v.toLocaleString("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: contract.currency === "CFA" ? 0 : 2,
-      });
+      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
 
     const rows = ledger
       .map((r) => {
@@ -137,10 +135,7 @@ export function useLedgerViewState({
     const sym2 = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
     const fmtPdf2 = (v: number) =>
       sym2 +
-      v.toLocaleString("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: contract.currency === "CFA" ? 0 : 2,
-      });
+      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
     const buildPayRows = (rows: Payment[]) =>
       rows
         .map(

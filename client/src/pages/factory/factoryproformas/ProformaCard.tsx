@@ -25,6 +25,7 @@ import type { Proforma, ProformaLine } from "./types";
 import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
 import { ProformaCardDetails, type ProformaMutationLike } from "./ProformaCardDetails";
 import { ghostIcon } from "@/pages/factory/proformaA11y";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface ProformaCardProps {
   /** View Only / Create Only access: hides or disables proforma changes. */
@@ -167,10 +168,7 @@ export function ProformaCard(props: ProformaCardProps) {
           )}
           {totalWeight > 0 && (
             <span data-testid={`text-total-weight-${proforma.id}`} className="font-mono">
-              {totalWeight.toLocaleString(undefined, {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}{" "}
+              {formatNumber(totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{" "}
               kg
             </span>
           )}

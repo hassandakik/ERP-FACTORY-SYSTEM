@@ -6,6 +6,7 @@
  */
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
+import { formatNumber } from "@/lib/format/numbers";
 
 export type FxWalletSummary = {
   wallet: { id: number; ledgerAccountId: number; accountName: string };
@@ -32,10 +33,7 @@ export function FxWalletSourceCard({
       </div>
       <p className="font-mono text-sm">
         EUR{" "}
-        {Number(eurAvailable).toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}{" "}
+        {formatNumber(Number(eurAvailable), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
         available
       </p>
     </div>
@@ -148,10 +146,7 @@ export function FxWalletPaymentSection({
             <p className="text-xs text-muted-foreground">Agent EUR deduction</p>
             <p className="font-mono font-semibold">
               EUR{" "}
-              {fxEurRequired.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 6,
-              })}
+              {formatNumber(fxEurRequired, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
             </p>
           </div>
         </div>

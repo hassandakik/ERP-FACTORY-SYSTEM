@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import type { Customer, Location, OrderDetail, Proforma } from "./FactoryInvoiceCreateTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 // The draft's own record (bales and charges): the list URL in the cache key would load every order.
 async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
@@ -43,7 +44,7 @@ export function useFactoryInvoiceCreateData() {
   })();
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
-  const [orderDate, setOrderDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [orderDate, setOrderDate] = useState(() => toIsoLocalDate(new Date()));
   const [chargeLedgerAccountId, setChargeLedgerAccountId] = useState<string>("");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [orderId, setOrderId] = useState<number | null>(urlOrderId);

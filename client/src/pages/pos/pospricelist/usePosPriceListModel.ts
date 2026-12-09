@@ -10,6 +10,7 @@ import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { POSPriceListProps } from "./types";
 import { buildPosPriceListExportRow, posPriceListExportColumns } from "./posPriceListExportRow";
 import { usePosPriceListEditing } from "./usePosPriceListEditing";
+import { toIsoLocalDate } from "@/lib/format/dates";
 export type { ImportPreviewRow } from "./usePosPriceListEditing";
 
 export function usePosPriceListModel({ posUser }: POSPriceListProps) {
@@ -61,7 +62,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
       const locationLabel = pd.isAllMode ? "all locations" : (pd.selectedLocation?.name ?? "unknown");
       const filterPart = pd.showUnpriced ? " unpriced" : pd.groupFilter !== "all" ? ` ${pd.groupFilter}` : "";
       const searchPart = pd.search.trim() ? ` search ${pd.search.trim()}` : "";
-      const dateStr = new Date().toLocaleDateString("en-CA");
+      const dateStr = toIsoLocalDate(new Date());
 
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       const { headers, types } = posPriceListExportColumns({

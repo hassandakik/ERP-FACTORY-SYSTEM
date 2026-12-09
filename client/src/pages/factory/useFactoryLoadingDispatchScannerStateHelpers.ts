@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryLoadingDispatchScannerState.ts
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
+import { formatNumber } from "@/lib/format/numbers";
 
 type DispatchStatus = "OPEN" | "CLOSED" | "CANCELLED";
 
@@ -73,5 +74,5 @@ export function fmtCount(n: number): string {
 }
 
 export function fmtKg(n: number): string {
-  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return formatNumber(n, { maximumFractionDigits: 2 });
 }

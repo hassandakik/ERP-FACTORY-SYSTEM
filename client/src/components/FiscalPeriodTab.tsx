@@ -20,6 +20,7 @@ import {
   type FiscalPeriodTabProps,
 } from "./useFiscalPeriodTabState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
   const {
@@ -125,27 +126,18 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                     </TableCell>
                     <TableCell data-testid={`text-total-income-${closure.id}`}>
                       $
-                      {parseFloat(closure.totalIncome || "0").toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatNumber(parseFloat(closure.totalIncome || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell data-testid={`text-total-expense-${closure.id}`}>
                       $
-                      {parseFloat(closure.totalExpense || "0").toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatNumber(parseFloat(closure.totalExpense || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell
                       className={isProfit ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}
                       data-testid={`text-net-income-${closure.id}`}
                     >
                       {isProfit ? "+" : ""}$
-                      {netIncome.toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatNumber(netIncome, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell data-testid={`text-status-${closure.id}`}>
                       <Badge

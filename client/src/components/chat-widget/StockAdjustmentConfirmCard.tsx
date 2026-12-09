@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Loader2, Package, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockAdjustmentDraft } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 export { VoucherSearchResultsCard } from "./VoucherSearchResultsCard";
 
 // ── Stock Adjustment Confirmation Card ───────────────────────────────
@@ -170,7 +171,7 @@ export function StockAdjustmentConfirmCard({
                         <span className="text-right text-foreground">{item.quantity.toLocaleString()}</span>
                         <span className="text-right text-muted-foreground">
                           {item.rate > 0 ? (
-                            item.rate.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                            formatNumber(item.rate, { maximumFractionDigits: 2 })
                           ) : (
                             <span className="italic text-[11px]">—</span>
                           )}

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import type { useBalesHistoryDataModel } from "./useBalesHistoryDataModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 interface BaleGroup {
   key: string;
   productName: string;
@@ -21,7 +22,7 @@ type SummaryInputs = Pick<
 
 function entryDate(bale: BaleRow["bale"]) {
   // Backdated stock entries carry their own date. Pressing batches can have only a creation timestamp.
-  return bale.stockEntryDate || (bale.createdAt ? new Date(bale.createdAt).toLocaleDateString("en-CA") : null);
+  return bale.stockEntryDate || (bale.createdAt ? toIsoLocalDate(new Date(bale.createdAt)) : null);
 }
 
 function visibleRows({
@@ -124,7 +125,7 @@ export function useBalesHistorySummary({
     [balesData, batchFilter, listDate, search, statusFilter]
   );
   const groups = useMemo(() => groupRows(filtered), [filtered]);
-  const todayStr = new Date().toLocaleDateString("en-CA");
+  const todayStr = toIsoLocalDate(new Date());
   const summaryDate = dateFilter || todayStr;
   const { regular, garbage, wipers } = useMemo(() => dailyStock(balesData, summaryDate), [balesData, summaryDate]);
 

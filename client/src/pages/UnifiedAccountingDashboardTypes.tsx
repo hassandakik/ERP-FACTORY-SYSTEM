@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 
 export interface Line {
@@ -131,10 +132,7 @@ export interface Dashboard {
 }
 
 export const money = (v: string) =>
-  Number(v).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const classNames: Record<keyof Classes, string> = {
   cash_and_banks: "Cash & banks",

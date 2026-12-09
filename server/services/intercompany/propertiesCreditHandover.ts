@@ -56,10 +56,10 @@ async function prepare(tx:DbTransaction,input:AuditInput,authorized:number[],loc
     owners.set(id,companyId);await assertTransactionCompanyScope(tx,companyId);
     const q=tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id,id),eq(ledgerAccounts.companyId,companyId)));
     const [account]=await(lock?q.for("update"):q);
-    if(!account||!account.active||account.deletedAt)throw new Error("Original active account unavailable: "+id);
+    if(!account||!account.active||account.deletedAt)throw new Error(`Original active account unavailable: ${id}`);
     const all=await getPartyBalance(tx,{companyId,kind:"ledger",id});
     const dated=await getPartyBalance(tx,{companyId,kind:"ledger",id,asOf:day});
-    if(!all||!dated||all.openingSideAssumed||!exactAmount(all.closing).eq(all.historicalBaseClosing)||!exactAmount(all.closing).eq(dated.closing))throw new Error("Unresolved FX, opening or future-dated balance for #"+id);
+    if(!all||!dated||all.openingSideAssumed||!exactAmount(all.closing).eq(all.historicalBaseClosing)||!exactAmount(all.closing).eq(dated.closing))throw new Error(`Unresolved FX, opening or future-dated balance for #${id}`);
     const history=await historyOf(tx,companyId,id);
     historyDigests.push({companyId,accountId:id,digest:auditDigest(history),entryCount:history.length});
     const row={companyId,accountId:id,signedClosing:exactAmount(all.closing).toFixed(2),unused:history.length===0&&exactAmount(all.masterOpening).isZero()};
@@ -69,7 +69,7 @@ async function prepare(tx:DbTransaction,input:AuditInput,authorized:number[],loc
   for(const e of enrollments){
     await assertTransactionCompanyScope(tx,e.erpCompanyId);
     const [settings]=await tx.select().from(companySettings).where(eq(companySettings.companyId,e.erpCompanyId));
-    if(settings?.parentCreditAccountId!==e.newChildCreditAccountId)throw new Error("Current child credit setting changed: "+e.erpCompanyId);
+    if(settings?.parentCreditAccountId!==e.newChildCreditAccountId)throw new Error(`Current child credit setting changed: ${e.erpCompanyId}`);
     const b=await balance(e.erpCompanyId,e.newChildCreditAccountId),r=await balance(p,e.newParentReceivableAccountId);
     if(e.erpCompanyId===f){if(!exactAmount(b.signedClosing).plus(r.signedClosing).isZero())throw new Error("Former parent new credit pair does not reconcile");continue;}
     if(e.formerParentCompanyId!==f||e.formerChildCreditAccountId===null||e.formerParentReceivableAccountId===null)throw new Error("Missing former credit pair");
@@ -87,7 +87,7 @@ async function prepare(tx:DbTransaction,input:AuditInput,authorized:number[],loc
     const active=links.filter(l=>l.active);
     const oldLink=(l:typeof links[number])=>matches(l,f,e.formerParentReceivableAccountId!,e.erpCompanyId,e.formerChildCreditAccountId!);
     const newLink=(l:typeof links[number])=>matches(l,p,e.newParentReceivableAccountId,e.erpCompanyId,e.newChildCreditAccountId);
-    if(!active.some(oldLink)||!active.some(newLink)||active.some(l=>!oldLink(l)&&!newLink(l)))throw new Error("Unresolved credit account link for "+e.erpCompanyId);
+    if(!active.some(oldLink)||!active.some(newLink)||active.some(l=>!oldLink(l)&&!newLink(l)))throw new Error(`Unresolved credit account link for ${e.erpCompanyId}`);
     linkSnapshots.push(...links);
     mappings.push({companyId:e.erpCompanyId,name:topology.find(c=>c.id===e.erpCompanyId)!.name,formerParentId:f,propertiesId:p,
       originalChildAccountId:e.formerChildCreditAccountId,formerReceivableId:e.formerParentReceivableAccountId,unusedChildAccountId:e.newChildCreditAccountId,
@@ -128,7 +128,7 @@ async function apply(tx:DbTransaction,input:CommitInput,ids:number[],username:st
   const check=async(companyId:number,accountId:number,expected:string)=>{
     await assertTransactionCompanyScope(tx,companyId);
     const b=await getPartyBalance(tx,{companyId,kind:"ledger",id:accountId});
-    if(!b||!exactAmount(b.closing).eq(expected)||!exactAmount(b.historicalBaseClosing).eq(expected))throw new Error("Credit handover balance mismatch: "+accountId);
+    if(!b||!exactAmount(b.closing).eq(expected)||!exactAmount(b.historicalBaseClosing).eq(expected))throw new Error(`Credit handover balance mismatch: ${accountId}`);
   };
   for(const m of d.mappings){
     const row=d.plan.rows.find(r=>r.companyId===m.companyId)!;
@@ -159,7 +159,7 @@ async function apply(tx:DbTransaction,input:CommitInput,ids:number[],username:st
   await check(d.propertiesId,d.clearing.propertiesId,exactAmount(d.clearing.propertiesBalance).minus(total).toFixed(2));
   for(const h of d.historyDigests){
     await assertTransactionCompanyScope(tx,h.companyId);
-    if(auditDigest(await historyOf(tx,h.companyId,h.accountId,postedVoucherIds))!==h.digest)throw new Error("Original statement history changed: "+h.accountId);
+    if(auditDigest(await historyOf(tx,h.companyId,h.accountId,postedVoucherIds))!==h.digest)throw new Error(`Original statement history changed: ${h.accountId}`);
   }
   await assertTransactionCompanyScope(tx,d.propertiesId);
   const payload={version:1,committed:true,database,productionActivationAuthorized:false,cutoverEventId:d.cutoverEventId,formerParentId:d.formerParentId,propertiesId:d.propertiesId,effectiveDate:d.asOf,reviewDigest:digest,
@@ -173,7 +173,7 @@ async function apply(tx:DbTransaction,input:CommitInput,ids:number[],username:st
   await tx.execute(sql.raw("SET CONSTRAINTS ALL IMMEDIATE"));
   const after=await capturePropertiesConsolidationTx(tx,d.propertiesId,d.companyIds,d.asOf);
   for(const k of ["grossUnbalancedUsd","adjustedUnbalancedUsd","equityUsd","periodResultBeforeInternalSalesEliminationUsd"] as const)
-    if(!exactAmount(before.totals[k]).eq(after.totals[k]))throw new Error("Consolidated "+k+" changed during credit handover");
+    if(!exactAmount(before.totals[k]).eq(after.totals[k]))throw new Error(`Consolidated ${k} changed during credit handover`);
   if(!exactAmount(before.totals.assetsUsd).minus(before.totals.liabilitiesUsd).eq(exactAmount(after.totals.assetsUsd).minus(after.totals.liabilitiesUsd))||
     !before.certification.historicalFxResolved||!after.certification.historicalFxResolved||before.certification.unknownBalanceRows!==after.certification.unknownBalanceRows||
     !exactAmount(before.certification.unknownAmountUsd).eq(after.certification.unknownAmountUsd))throw new Error("Consolidated net assets or financial readiness changed");
@@ -182,7 +182,7 @@ async function apply(tx:DbTransaction,input:CommitInput,ids:number[],username:st
     for(const [id,kind,balance] of expected){
       const pair=after.pairs.find(x=>x.exactPairKey==="properties-cutover:"+id);
       if(!pair||pair.exactPairKind!==kind||pair.status!=="matched"||pair.reason!==null||!exactAmount(pair.differenceUsd).isZero()||!exactAmount(pair.appliedUsd).eq(balance))
-        throw new Error("Independent effective credit pair did not reconcile: "+id);
+        throw new Error(`Independent effective credit pair did not reconcile: ${id}`);
     }
   }
   await assertTransactionCompanyScope(tx,d.propertiesId);

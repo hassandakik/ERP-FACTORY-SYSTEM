@@ -8,6 +8,7 @@ import { Search, Package, Container, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface OffloadResult {
   itemName: string;
@@ -57,10 +58,10 @@ export default function OffloadItemSearch() {
   const uniqueContainers = new Set(results.map((r) => r.containerNumber)).size;
 
   const fmtQty = (v: string | number) =>
-    Number(v).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   const fmtMoney = (v: string | number) =>
-    "$\u200b" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    "$\u200b" + formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">

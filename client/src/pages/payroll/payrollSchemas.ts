@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { insertEmployeeSchema } from "@shared/schema";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export const depositSchema = z.object({
   amount: z.string().min(1, "Amount is required"),
   date: z.string().min(1, "Date is required"),
@@ -118,8 +119,8 @@ export interface SalaryAdvance {
 
 export function getThisMonthRange() {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString("en-CA");
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString("en-CA");
+  const start = toIsoLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const end = toIsoLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   return { start, end };
 }
 

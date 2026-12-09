@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, Building2, ChevronDown, ChevronRight } fr
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 interface GroupLineItem {
   label: string;
   value: number;
@@ -48,7 +49,7 @@ export interface GroupNetPositionData {
 }
 
 export function todayStr() {
-  return new Date().toLocaleDateString("en-CA");
+  return toIsoLocalDate(new Date());
 }
 
 function groupByCategory(lines: GroupLineItem[]) {

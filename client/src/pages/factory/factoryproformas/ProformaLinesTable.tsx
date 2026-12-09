@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { effectivePricePerBale } from "./utils";
 import type { ProformaLine } from "./types";
 import { ghostIcon, SrTableHead } from "@/pages/factory/proformaA11y";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface ProformaLinesTableProps {
   proformaId: number;
@@ -251,10 +252,7 @@ export function ProformaLinesTable({
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Weight</span>
           <span className="font-semibold font-mono" data-testid={`text-total-weight-${proformaId}`}>
-            {totalWeight.toLocaleString(undefined, {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            })}{" "}
+            {formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
             kg
           </span>
         </div>

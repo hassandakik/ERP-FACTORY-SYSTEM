@@ -13,6 +13,7 @@ import {
 import { pressingHourlyKpiTotals, type PressingHourlySnapshot } from "./pressing-scanner/pressingHourlyKpi";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const ROOT = "/api/factory/pressing-machines/report";
 
@@ -38,7 +39,7 @@ export const formatError = (error: unknown) =>
 export const countText = (value: number | string | null | undefined) => Number(value || 0).toLocaleString();
 
 export const kgText = (value: number | string | null | undefined) =>
-  Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  formatNumber(Number(value || 0), { maximumFractionDigits: 3 });
 
 export const workerName = (name: string | null | undefined) => name?.trim() || "Display name not set";
 

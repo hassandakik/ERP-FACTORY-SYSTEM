@@ -20,6 +20,7 @@ import {
   withResolvedStockItems,
 } from "./poimport/poImportShared";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useErpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -30,7 +31,7 @@ export function useErpPOImportData() {
   const [validationResult, setValidationResult] = useState<POValidationResult | null>(null);
   const [selectedSupplier, setSelectedSupplier] = useState<string>("");
   const [containerNumber, setContainerNumber] = useState<string>("");
-  const [importDate, setImportDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [importDate, setImportDate] = useState<string>(toIsoLocalDate(new Date()));
   const [freightPaidBy, setFreightPaidBy] = useState<"supplier" | "parent">("supplier");
   const [freightParentAccountId, setFreightParentAccountId] = useState<string>("");
   // The company assignment response does not include displayCurrency. Read
@@ -62,7 +63,7 @@ export function useErpPOImportData() {
           setPreviewCompanyId(companyId);
           setSelectedSupplier(draft.selectedSupplier || "");
           setContainerNumber(draft.containerNumber || "");
-          setImportDate(draft.importDate || new Date().toLocaleDateString("en-CA"));
+          setImportDate(draft.importDate || toIsoLocalDate(new Date()));
           setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
           setFreightParentAccountId(draft.freightParentAccountId || "");
           setImportCurrency(draft.importCurrency || "");

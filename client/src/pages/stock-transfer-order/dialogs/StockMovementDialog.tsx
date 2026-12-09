@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Location, StockItemData, StockMovementSummaryData } from "../../stocktransferorder/types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 type StockMovementDialogProps = {
   formatAmount: (amount: number) => string;
@@ -61,17 +62,11 @@ export function StockMovementDialog({
   const formatQty = (value: number) =>
     value === 0
       ? "—"
-      : value.toLocaleString(undefined, {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        });
+      : formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const formatRate = (value: number) =>
     value === 0
       ? "—"
-      : value.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
+      : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const formatValue = (value: number) => (value === 0 ? "—" : formatAmount(value));
 
   return (

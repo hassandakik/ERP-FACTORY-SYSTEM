@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoucherDraft } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 export { AccountQueryResultCard } from "./AccountQueryResultCard";
 
 // ── Voucher Confirmation Card ────────────────────────────────────────
@@ -108,7 +109,7 @@ export function VoucherConfirmCard({
               {hasBalanceBefore && (
                 <span className="text-right text-muted-foreground">
                   {e.balanceBefore !== undefined
-                    ? e.balanceBefore.toLocaleString(undefined, { maximumFractionDigits: 0 })
+                    ? formatNumber(e.balanceBefore, { maximumFractionDigits: 0 })
                     : "—"}
                 </span>
               )}
@@ -136,10 +137,10 @@ export function VoucherConfirmCard({
             <span>Total</span>
             {hasBalanceBefore && <span></span>}
             <span className={`text-right ${balanced ? "text-foreground" : "text-destructive"}`}>
-              {totalDebit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatNumber(totalDebit, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
             <span className={`text-right ${balanced ? "text-foreground" : "text-destructive"}`}>
-              {totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatNumber(totalCredit, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>

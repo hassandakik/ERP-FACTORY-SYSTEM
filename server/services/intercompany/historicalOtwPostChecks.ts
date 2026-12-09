@@ -28,7 +28,7 @@ export function assertHistoricalOtwControls(before:Control[],after:Control[],del
       const a=oldRows.get(k),b=newRows.get(k);
       const delta=exactAmount(b?.historicalBaseClosing??"0").minus(exactAmount(a?.historicalBaseClosing??"0"));
       if(!delta.eq(expected.get(k)??exactAmount("0"))||
-          !exactAmount(a?.masterOpening??"0").eq(exactAmount(b?.masterOpening??"0")))throw new Error("Unexpected account or opening change: "+current.companyId+":"+k);
+          !exactAmount(a?.masterOpening??"0").eq(exactAmount(b?.masterOpening??"0")))throw new Error(`Unexpected account or opening change: ${current.companyId}:${k}`);
     }
   }
 }

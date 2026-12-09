@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { MasterItem, POSPriceListProps } from "./types";
 import { usePosPriceListDataModel } from "./usePosPriceListDataModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export type ImportPreviewRow = {
   barcode: string;
   name: string;
@@ -125,7 +126,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Price List");
-    const dateStr = new Date().toLocaleDateString("en-CA");
+    const dateStr = toIsoLocalDate(new Date());
     await XLSX.writeFile(wb, `price_list_template_${dateStr}.xlsx`);
   };
 

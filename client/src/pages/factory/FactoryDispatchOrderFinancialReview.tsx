@@ -17,6 +17,7 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import FactoryDispatchCombinedInvoicePanel from "./FactoryDispatchCombinedInvoicePanel";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface DispatchOrderReconciliation {
   orderId: number;
@@ -79,9 +80,7 @@ interface Props {
 }
 const currency = (s: string) => {
   const n = Number(s);
-  return Number.isFinite(n) ? n.toLocaleString(undefined,{
-    minimumFractionDigits:2,maximumFractionDigits:2,
-  }) : "—";
+  return Number.isFinite(n) ? formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 };
 const errText=(e:unknown)=>e instanceof Error?e.message:"Could not approve order reconciliation";
 export default function FactoryDispatchOrderFinancialReview({

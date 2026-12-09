@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import type { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 type CombinedRow = CombinedStockViewProps["filteredCombinedRows"][number];
 type VisibleLocation = ReturnType<typeof useCombinedStockViewState>["visibleLocations"][number];
@@ -32,10 +33,7 @@ export function CombinedStockGroupRow({
             </span>
           </span>
           <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-            {groupTotal.toLocaleString(undefined, {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 2,
-            })}{" "}
+            {formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
             units
             {groupValue !== 0 && <span className="ml-3">{formatAmount(groupValue)}</span>}
           </span>
@@ -69,10 +67,7 @@ function CombinedStockLocationCell({
     >
       {cellQty !== 0 ? (
         <span className={cellQty < 0 ? "text-red-600 dark:text-red-400" : undefined}>
-          {cellQty.toLocaleString(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-          })}
+          {formatNumber(cellQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </span>
       ) : (
         <span className="text-muted-foreground/30">—</span>
@@ -132,10 +127,7 @@ export function CombinedStockItemRow({
         <CombinedStockLocationCell key={loc.name} row={row} loc={loc} openMovement={openMovement} />
       ))}
       <td className="px-4 py-2 text-right font-mono font-semibold whitespace-nowrap border-l">
-        {row.totalQty.toLocaleString(undefined, {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        })}
+        {formatNumber(row.totalQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
       </td>
       <td className="px-4 py-2 text-right font-mono text-muted-foreground whitespace-nowrap">
         {row.avgCost > 0 ? formatAmount(row.avgCost) : <span className="text-muted-foreground/30">—</span>}

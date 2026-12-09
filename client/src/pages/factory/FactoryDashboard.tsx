@@ -27,6 +27,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { DashboardData, KpiData, Container } from "./FactoryDashboardTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatNumber } from "@/lib/format/numbers";
 const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
@@ -48,7 +50,7 @@ function fmt(n: number | string, decimals = 0) {
   const v = typeof n === "string" ? parseFloat(n) : n;
   return isNaN(v)
     ? "0"
-    : v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    : formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
@@ -61,7 +63,7 @@ function CollapsiblePane({ open, children }: { open: boolean; children: React.Re
 
 export default function FactoryDashboard() {
   const { selectedCompany } = useCompany();
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = toIsoLocalDate(new Date());
   const [date, setDate] = useState(today);
   const [showBalesPane, setShowBalesPane] = useState(false);
 

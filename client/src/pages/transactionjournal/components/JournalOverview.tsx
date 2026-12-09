@@ -5,6 +5,7 @@
 import { Building2, Check } from "lucide-react";
 import { companyColor } from "../utils";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
+import { formatNumber } from "@/lib/format/numbers";
 
 const TYPE_CHIPS = [
   { label: "All", value: "all" },
@@ -67,8 +68,8 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
                 {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
               </div>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                {row.usdDr > 0 && <span>USD Dr: <strong className="font-semibold tabular-nums">{row.usdDr.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong></span>}
-                {row.cfaDr > 0 && <span>CFA Dr: <strong className="font-semibold tabular-nums">{row.cfaDr.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong></span>}
+                {row.usdDr > 0 && <span>USD Dr: <strong className="font-semibold tabular-nums">{formatNumber(row.usdDr, { maximumFractionDigits: 0 })}</strong></span>}
+                {row.cfaDr > 0 && <span>CFA Dr: <strong className="font-semibold tabular-nums">{formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}</strong></span>}
                 {row.usdDr <= 0 && row.cfaDr <= 0 && <span>Company activity</span>}
               </div>
             </div>

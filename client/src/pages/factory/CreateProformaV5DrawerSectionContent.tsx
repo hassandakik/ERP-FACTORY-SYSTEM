@@ -3,6 +3,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CreateProformaV5DrawerSectionContent({
   errors,
@@ -147,7 +148,7 @@ export function CreateProformaV5DrawerSectionContent({
                 <td className="border-r px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
                   {rowKg != null ? (
                     <span className="text-foreground font-medium">
-                      {rowKg.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg
+                      {formatNumber(rowKg, { maximumFractionDigits: 1 })} kg
                     </span>
                   ) : (
                     <span className="text-muted-foreground/40">—</span>

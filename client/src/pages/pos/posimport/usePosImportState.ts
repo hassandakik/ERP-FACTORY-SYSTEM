@@ -19,6 +19,7 @@ import type {
   PosImportValidationResult,
 } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
@@ -38,7 +39,7 @@ export function usePosImportState() {
   const [selectedCashAccount, setSelectedCashAccount] = useState<string>("");
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");
   const [isCreditSale, setIsCreditSale] = useState(false);
-  const [saleDate, setSaleDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [saleDate, setSaleDate] = useState<string>(toIsoLocalDate(new Date()));
   const [showWarningDialog, setShowWarningDialog] = useState(false);
   const [saleCurrency, setSaleCurrency] = useState<"USD" | "CFA" | "ZMW">("USD");
   const [showPrintDialog, setShowPrintDialog] = useState(false);
@@ -196,7 +197,7 @@ export function usePosImportState() {
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: `${(importedSale?.location?.name || "POS").replace(/\s+/g, "_")}_${new Date().toLocaleDateString("en-CA")}`,
+    documentTitle: `${(importedSale?.location?.name || "POS").replace(/\s+/g, "_")}_${toIsoLocalDate(new Date())}`,
     onAfterPrint: () => {
       setShowPrintDialog(false);
       navigate("/vouchers");

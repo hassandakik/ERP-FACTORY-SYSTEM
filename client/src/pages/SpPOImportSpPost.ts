@@ -1,5 +1,6 @@
 // Extracted from ./SpPOImport.tsx to keep that module under the source-size cap.
 import type { SpExcelImportContainer, SpExcelImportLine } from "@shared/spContainerExcelImport";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const spImportWords = {
   en: {
@@ -212,10 +213,7 @@ export interface Validation {
 
 export function money(value: number) {
   const amount = Number(value || 0);
-  const formatted = Math.abs(amount).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const formatted = formatNumber(Math.abs(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (amount < 0 ? "-$" : "$") + formatted;
 }
 

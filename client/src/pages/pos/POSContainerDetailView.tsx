@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface PosContainerItem {
   itemName: string;
@@ -47,10 +48,7 @@ export interface PosContainerDetailResponse {
 function formatQty(value: string | number): string {
   const quantity = Number.parseFloat(String(value));
   if (!Number.isFinite(quantity)) return "0";
-  return quantity.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  });
+  return formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 }
 
 export function POSContainerDetailView({

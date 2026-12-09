@@ -4,6 +4,7 @@
  * for the save toast.
  */
 import { queryClient } from "./queryClient";
+import { formatNumber } from "@/lib/format/numbers";
 
 type FxRevaluationOutcome = {
   status?: "posted" | "nothing_to_post" | "skipped" | "failed";
@@ -35,7 +36,7 @@ export function fxRevaluationSummary(outcome: FxRevaluationOutcome | null): {
     : "";
   if (outcome.status === "posted") {
     const net = Number(outcome.netGainUsd ?? 0);
-    const amount = Math.abs(net).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const amount = formatNumber(Math.abs(net), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const result = net > 0 ? `FX gain $${amount}` : net < 0 ? `FX loss $${amount}` : "no net gain or loss";
     const count = outcome.lines?.length ?? 0;
     const voucher = outcome.voucherNumber ?? "";

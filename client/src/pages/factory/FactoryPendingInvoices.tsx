@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export default function FactoryPendingInvoices() {
   const {
@@ -162,10 +163,7 @@ export default function FactoryPendingInvoices() {
                       className="text-right font-mono font-semibold"
                       data-testid={`text-grand-total-${order.id}`}
                     >
-                      {parseFloat(order.grandTotal || "0").toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell data-testid={`text-status-${order.id}`}>{getStatusBadge(order.status)}</TableCell>
                     <TableCell>

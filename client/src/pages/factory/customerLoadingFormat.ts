@@ -1,11 +1,12 @@
+import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 export function formatNumber(value: number, maximumFractionDigits = 0) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits }).format(value || 0);
+  return formatNumberInLanguage(value || 0, { maximumFractionDigits });
 }
 
 export function formatMoney(value: number | string | null) {
   const amount = Number(value ?? 0);
   if (!Number.isFinite(amount)) return "—";
-  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount);
+  return formatNumberInLanguage(amount, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export function formatDate(value: string | null) {

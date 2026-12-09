@@ -4,6 +4,7 @@ import { ChevronRight, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStockMovementDialogState } from "./useStockMovementDialogState";
 import { activationProps } from "@/lib/keyboardActivation";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function StockMovementMonthlyTable({
   closingNumberCell,
@@ -95,13 +96,13 @@ export function StockMovementMonthlyTable({
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
               ) : (
-                <>{n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</>
+                <>{formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</>
               );
             const fmtR = (n: number) =>
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
               ) : (
-                <>{n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
+                <>{formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
               );
             const fmtV = (n: number) =>
               n === 0 ? <span className="text-muted-foreground/35">—</span> : <>{formatAmount(n)}</>;

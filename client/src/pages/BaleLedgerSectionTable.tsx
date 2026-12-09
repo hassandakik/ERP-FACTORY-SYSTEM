@@ -6,10 +6,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtMoney, fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
+import { formatNumber } from "@/lib/format/numbers";
 export { fmtMoney, fmtKg, type BucketRow, type SectionTotal, type SectionKey } from "./BaleLedgerSectionTableParts";
 
 export function fmtN(n: number) {
-  return new Intl.NumberFormat("en-US").format(n);
+  return formatNumber(n, { maximumFractionDigits: 3 });
 }
 
 export function groupByCategory(rows: BucketRow[]): { category: string; items: BucketRow[] }[] {

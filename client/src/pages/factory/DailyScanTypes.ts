@@ -1,7 +1,8 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 
 export function toLocalDateStr(d: Date): string {
-  return d.toLocaleDateString("en-CA");
+  return toIsoLocalDate(d);
 }
 
 export function addDays(dateStr: string, n: number): string {

@@ -24,11 +24,12 @@ import {
   errorText,
   type Props,
 } from "./useFactoryLoadingDispatchPosting";
+import { formatNumber } from "@/lib/format/numbers";
 
 const dollars = (n: string | undefined) => {
   const value = Number(n ?? "");
   return Number.isFinite(value)
-    ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : "—";
 };
 export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId, companyId, status, role }: Props) {

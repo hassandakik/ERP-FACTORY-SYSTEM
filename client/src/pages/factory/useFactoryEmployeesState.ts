@@ -11,6 +11,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { formatUsd } from "@/lib/moneyDisplay";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export interface Employee {
   id: number;
   code: string;
@@ -34,7 +35,7 @@ export const emptyForm = {
   department: "",
   phone: "",
   monthlySalary: "",
-  joinDate: new Date().toLocaleDateString("en-CA"),
+  joinDate: toIsoLocalDate(new Date()),
 };
 
 export function fmt(val: string | number | null | undefined) {

@@ -16,6 +16,7 @@ import { GuaranteeSummary } from "./GuaranteeSummary";
 import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
 import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
+import { formatNumber } from "@/lib/format/numbers";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -225,7 +226,7 @@ function GuaranteeForm({
             <p className="text-sm font-semibold text-destructive">Undo: Guarantee Applied as Rent</p>
             <Badge variant="destructive" className="text-xs">
               {guaranteeAppliedPayments.length} payment{guaranteeAppliedPayments.length !== 1 ? "s" : ""} — $
-              {guaranteeAppliedTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -248,7 +249,7 @@ function GuaranteeForm({
             <div className="flex items-center justify-between gap-2 flex-wrap bg-destructive/10 rounded-md p-2">
               <p className="text-xs font-medium text-destructive">
                 This will reverse {guaranteeAppliedPayments.length} payment(s) totalling $
-                {guaranteeAppliedTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}. Are you sure?
+                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you sure?
               </p>
               <div className="flex gap-2">
                 <Button

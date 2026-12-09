@@ -15,6 +15,7 @@ import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,Dialog
 import { apiRequest,queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
+import { formatNumber } from "@/lib/format/numbers";
 
 type OriginalCharge={id:number;name:string;amount:string;alreadyPosted:boolean};
 interface InvoicePreview {
@@ -38,9 +39,7 @@ interface Props {
   isSupervisor:boolean;
   onFinalized:()=>void;
 }
-const money=(v:string|undefined)=>Number(v??0).toLocaleString(undefined,{
-  minimumFractionDigits:2,maximumFractionDigits:2,
-});
+const money=(v:string|undefined)=>formatNumber(Number(v??0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Unable to finalize combined invoice";
 export default function FactoryDispatchCombinedInvoicePanel({
   orderId,companyId,signedFingerprint,isSupervisor,onFinalized,

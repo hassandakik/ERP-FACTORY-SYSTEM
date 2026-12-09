@@ -5,6 +5,7 @@ import { downloadFactoryPdf } from "./downloadFactoryPdf";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
 import { useFactoryLocationInventorySelection } from "./useFactoryLocationInventorySelection";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useFactoryLocationInventoryProformaActions({
   activeInventoryData,
@@ -232,7 +233,7 @@ export function useFactoryLocationInventoryFinalizeDialog({
 
   const fmt = (n: number | null | undefined) => {
     if (n == null || isNaN(n)) return "0";
-    return n.toLocaleString(undefined, { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+    return formatNumber(n, { minimumFractionDigits: n % 1 === 0 ? 0 : 2,maximumFractionDigits: 2 });
   };
   return { filteredCustomers, fmt, handleCloseFinalizeDialog };
 }

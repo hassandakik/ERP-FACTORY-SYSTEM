@@ -3,13 +3,14 @@ import { useLocation } from "wouter";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccountQueryResult } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 // ── Account Query Result Card ────────────────────────────────────────
 export function AccountQueryResultCard({ result, onDismiss }: { result: AccountQueryResult; onDismiss: () => void }) {
   const [, setLocation] = useLocation();
-  const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtAmt = (s: string | undefined) =>
-    s ? parseFloat(s).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
+    s ? formatNumber(parseFloat(s), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
 
   const headerColor = "border-teal-500/30 bg-teal-500/5";
   const headerBg = "bg-teal-500/10";

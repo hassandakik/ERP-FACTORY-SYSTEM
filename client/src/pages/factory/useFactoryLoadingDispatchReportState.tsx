@@ -12,14 +12,15 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { exportFileName } from "@/lib/exportFile";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 const excelMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 export const qty = (n: number | null | undefined) =>
-  n === null || n === undefined ? "—" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  n === null || n === undefined ? "—" : formatNumber(Number(n), { maximumFractionDigits: 0 });
 
 export const kg = (n: number | null | undefined) =>
-  n === null || n === undefined ? "—" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  n === null || n === undefined ? "—" : formatNumber(Number(n), { maximumFractionDigits: 3 });
 
 export const tripNumber = (value: number) => "#" + String(value).padStart(3, "0");
 

@@ -1,6 +1,7 @@
 // Extracted from ./ProfessionalFinancialStatements.tsx to keep that module under the source-size cap.
 import { exportErpReportCsv } from "@/erp-core";
 import { exportFileName } from "@/lib/exportFile";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface Line {
   kind: string;
@@ -117,10 +118,7 @@ export async function get(url: string): Promise<Package> {
 }
 
 export const number = (v: string) =>
-  Number(v).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function exportedCsv(record: Package) {
   const rows: string[][] = [

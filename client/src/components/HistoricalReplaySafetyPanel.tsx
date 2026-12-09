@@ -7,6 +7,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
+import { formatNumber } from "@/lib/format/numbers";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -15,10 +16,7 @@ function money(value: number | null | undefined): string {
 }
 
 function number(value: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  });
+  return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
 export function HistoricalReplaySafetyPanel() {

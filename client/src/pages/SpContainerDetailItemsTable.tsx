@@ -2,6 +2,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt2, fmt4 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function SpContainerDetailItemsTable({
   spc,
@@ -40,7 +41,7 @@ export function SpContainerDetailItemsTable({
                   {line.description || line.articleCode}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {qty.toLocaleString("en-US", { maximumFractionDigits: 3 })}
+                  {formatNumber(qty, { maximumFractionDigits: 3 })}
                 </TableCell>
                 <TableCell className={"text-right tabular-nums " + (rate < 0 ? "text-red-600" : "")}>
                   {fmt4(rate)}

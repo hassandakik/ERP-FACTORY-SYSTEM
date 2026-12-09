@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CreateMixBatchDialogContent({
   handleRemoveSource,
@@ -33,10 +34,7 @@ export function CreateMixBatchDialogContent({
               </TableCell>
               <TableCell className="font-medium">{selection.label}</TableCell>
               <TableCell className="text-right font-mono">
-                {selection.weightKg.toLocaleString(undefined, {
-                  minimumFractionDigits: 3,
-                  maximumFractionDigits: 3,
-                })}
+                {formatNumber(selection.weightKg, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
               </TableCell>
               <TableCell className="text-right font-mono">{formatUsd(selection.costPerKg, 4)}</TableCell>
               <TableCell className="text-right font-mono">{formatUsd(selection.totalCost, 0, 2)}</TableCell>

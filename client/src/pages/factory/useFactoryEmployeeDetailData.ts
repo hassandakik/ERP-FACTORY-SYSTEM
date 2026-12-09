@@ -28,6 +28,7 @@ import {
   type StatementRow,
 } from "./FactoryEmployeeDetailTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryEmployeeDetailData() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
@@ -63,14 +64,14 @@ export function useFactoryEmployeeDetailData() {
   // Deposit form
   const [depositOpen, setDepositOpen] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
-  const [depositDate, setDepositDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [depositDate, setDepositDate] = useState(toIsoLocalDate(new Date()));
   const [depositNotes, setDepositNotes] = useState("");
   const [depositEffectiveDate, setDepositEffectiveDate] = useState("");
 
   // Withdrawal form
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [withdrawDate, setWithdrawDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [withdrawDate, setWithdrawDate] = useState(toIsoLocalDate(new Date()));
   const [withdrawNotes, setWithdrawNotes] = useState("");
   const [withdrawCashAccountId, setWithdrawCashAccountId] = useState("");
 

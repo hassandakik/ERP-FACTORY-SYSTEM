@@ -10,6 +10,7 @@ import { employeeForceDeleteUrl, errorMessage } from "./payrollUtils";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 interface UsePayrollWorkerMutationsArgs {
   modeApiRequest: ReturnType<typeof getApiRequest>;
   selectedCompanyId: number | undefined;
@@ -79,7 +80,7 @@ export function usePayrollWorkerMutations({
         ...(data.salaryCurrency === "ZMW" ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) } : {}),
         companyId: selectedCompanyId,
         employeeType: "Worker",
-        joinDate: data.joinDate || new Date().toLocaleDateString("en-CA"),
+        joinDate: data.joinDate || toIsoLocalDate(new Date()),
       }),
     onSuccess: () => {
       toast({ title: "Worker created" });

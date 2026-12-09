@@ -13,6 +13,7 @@ import type { CashAccount } from "./types";
 import { emptyForm } from "./utils";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryWorkersRosterState() {
   const { selectedCompany } = useCompany();
   const { mode, setMode, showWorkersList, showCategories, rosterVisible, categoriesVisible } =
@@ -44,7 +45,7 @@ export function useFactoryWorkersRosterState() {
   const [endContractWorker, setEndContractWorker] = useState<FactoryWorker | null>(null);
   const [endStep, setEndStep] = useState<1 | 2>(1);
   const [endStart, setEndStart] = useState("");
-  const [endEnd, setEndEnd] = useState(new Date().toLocaleDateString("en-CA"));
+  const [endEnd, setEndEnd] = useState(toIsoLocalDate(new Date()));
   const [endCalculating, setEndCalculating] = useState(false);
   const [endResult, setEndResult] = useState<{
     earned: string;

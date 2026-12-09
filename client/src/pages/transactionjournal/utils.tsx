@@ -4,12 +4,13 @@
  * Extracted from TransactionJournal.tsx during the Phase 4 god-file split.
  */
 import { format } from "date-fns";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function formatAmount(val: string | null | undefined) {
   if (!val) return "—";
   const n = parseFloat(val);
   if (isNaN(n) || n === 0) return "—";
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function fmtDate(d: string) {

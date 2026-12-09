@@ -12,6 +12,7 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection";
 import { labelled } from "./factoryA11yProps";
+import { formatNumber } from "@/lib/format/numbers";
 
 /** Posting accounts for linking charges; Escape also closes an open charge-amount editor instead of only blurring it. */
 function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
@@ -118,10 +119,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                       ) : (
                         <div className="flex items-center gap-1">
                           <span className="font-mono text-sm" data-testid={`text-charge-amount-${charge.id}`}>
-                            {Number(charge.amount || 0).toLocaleString(undefined, {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}
+                            {formatNumber(Number(charge.amount || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                           </span>
                           {canEditAmount && (
                             <Button
@@ -238,10 +236,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                       {charge.name} <span className="text-muted-foreground">(Trip {charge.dispatchNumber})</span>
                     </span>
                     <span className="font-mono">
-                      {Number(charge.amount).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {formatNumber(Number(charge.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 ))}

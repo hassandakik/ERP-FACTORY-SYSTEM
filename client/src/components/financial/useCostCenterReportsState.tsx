@@ -15,6 +15,7 @@ import {
   type ExpenseAccount,
   type BudgetRow,
 } from "./useCostCenterReportsStateHelpers";
+import { formatNumber } from "@/lib/format/numbers";
 export { strictMoney } from "./useCostCenterReportsStateHelpers";
 
 function dateEnd(): string {
@@ -29,7 +30,7 @@ function dateEnd(): string {
 }
 
 export const fmt = (v: string | number | null | undefined) =>
-  Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatNumber(Number(v || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
 

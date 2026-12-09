@@ -4,6 +4,7 @@ import { TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/comp
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Check, Trash2, Eye } from "lucide-react";
 import { OptionalVouchersTableBodySection, useOptionalVouchersState } from "./useOptionalVouchersState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function OptionalVouchersContent({
   formatShortDate,
@@ -65,7 +66,7 @@ export function OptionalVouchersContent({
               className="px-4 py-2 text-right tabular-nums font-semibold"
               data-testid="text-optional-grand-total-footer"
             >
-              {grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+              {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </TableCell>
             <TableCell />
           </TableRow>
@@ -87,10 +88,7 @@ export function OptionalVouchersContent({
             </div>
             <div className="flex items-center justify-end text-sm">
               <span className="font-semibold tabular-nums">
-                {parseFloat(v.totalAmount || "0").toLocaleString(undefined, {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 2,
-                })}
+                {formatNumber(parseFloat(v.totalAmount || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
               </span>
             </div>
             <div className="flex items-center gap-1 pt-1 border-t">

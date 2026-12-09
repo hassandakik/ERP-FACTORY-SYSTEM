@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Pure helpers and lookup tables for the FactoryDispatchBatchDetail page.
  *
@@ -23,5 +24,5 @@ export const BATCH_STATUS_CONFIG = {
 export function fmt(n: number | string, decimals = 2) {
   const v = typeof n === "string" ? parseFloat(n) : n;
   if (isNaN(v)) return "0";
-  return v.toLocaleString(undefined, { maximumFractionDigits: decimals });
+  return formatNumber(v, { maximumFractionDigits: decimals });
 }

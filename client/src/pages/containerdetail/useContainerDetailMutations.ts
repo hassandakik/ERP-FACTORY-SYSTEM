@@ -11,6 +11,7 @@ import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
 import { useContainerDetailDataModel, type PaymentFormValues } from "./useContainerDetailDataModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export const saleFormSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   commission: z
@@ -27,7 +28,7 @@ export function useContainerDetailMutations(
   const d = useContainerDetailDataModel({ idProp, forceErp });
 
   const paymentForm = useForm<PaymentFormValues>({
-    defaultValues: { paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" },
+    defaultValues: { paymentDate: toIsoLocalDate(new Date()), amount: "", method: "", reference: "" },
   });
 
   const addPaymentMutation = useMutation({
@@ -39,7 +40,7 @@ export function useContainerDetailMutations(
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", d.containerId, "freight"] });
       d.setShowPaymentDialog(null);
-      paymentForm.reset({ paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" });
+      paymentForm.reset({ paymentDate: toIsoLocalDate(new Date()), amount: "", method: "", reference: "" });
       d.toast({ title: "Payment recorded" });
     },
     onError: (e: ClientErrorLike) => {
@@ -90,7 +91,7 @@ export function useContainerDetailMutations(
       customerId: "",
       commission: "0.00",
       commissionAccountId: "",
-      saleDate: new Date().toLocaleDateString("en-CA"),
+      saleDate: toIsoLocalDate(new Date()),
     },
   });
 

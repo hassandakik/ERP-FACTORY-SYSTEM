@@ -7,6 +7,7 @@ import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { MessageSquare, RefreshCw } from "lucide-react";
 import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function NetProfitDetailsPageHeaderSection({
   downloadExcel,
   fromDate,
@@ -53,13 +54,13 @@ export function NetProfitDetailsPageHeaderSection({
             label: "Export Excel (Monthly)",
             testId: "button-export-monthly-excel",
             onSelect: () => {
-              const today = new Date().toLocaleDateString("en-CA");
+              const today = toIsoLocalDate(new Date());
               const start =
                 fromDate ||
                 (() => {
                   const d = new Date();
                   d.setFullYear(d.getFullYear() - 1);
-                  return d.toLocaleDateString("en-CA");
+                  return toIsoLocalDate(d);
                 })();
               const end = toDate || today;
               return downloadExcel(

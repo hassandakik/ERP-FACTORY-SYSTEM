@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Package, FileText, Users, Clock, X, ChevronUp, ChevronDown } from "lucide-react";
 import { AlertDigest } from "./chatWidgetTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPrefill: (text: string) => void }) {
   const [expanded, setExpanded] = useState(false);
@@ -121,7 +122,7 @@ export function AlertsDigest({ onClose, onPrefill }: { onClose: () => void; onPr
                     <span className="truncate">{c.name}</span>
                     <span className="flex items-center gap-1 shrink-0">
                       <span className="text-amber-600 dark:text-amber-400">
-                        ${c.balance.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        ${formatNumber(c.balance, { maximumFractionDigits: 0 })}
                       </span>
                       <button
                         className="text-xs text-primary underline"

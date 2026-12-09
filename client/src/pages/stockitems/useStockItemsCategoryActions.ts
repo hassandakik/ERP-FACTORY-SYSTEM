@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useStockItemsCoreState } from "./useStockItemsCoreState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useStockItemsCategoryActions({
   adjustLocationId,
@@ -172,12 +173,12 @@ export function useStockItemsCategoryActions({
           "Voucher No.": row.voucherNumber || "",
           Date: row.voucherDate ? new Date(row.voucherDate).toLocaleDateString() : "",
           Location: row.locationName || "",
-          Qty: row.quantity ? parseFloat(row.quantity).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "",
+          Qty: row.quantity ? formatNumber(parseFloat(row.quantity), { maximumFractionDigits: 2 }) : "",
           Rate: row.rate
-            ? parseFloat(row.rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            ? formatNumber(parseFloat(row.rate), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : "",
           Amount: row.amount
-            ? parseFloat(row.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            ? formatNumber(parseFloat(row.amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : "",
         });
       }

@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
+import { formatDate, formatShortDate, formatTime } from "@/lib/format/dates";
+import { setFormatSettings } from "@/lib/format/formatSettings";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 type DateFormatType = "MM/DD/YYYY" | "DD/MM/YYYY";
@@ -18,24 +19,6 @@ interface DateFormatContextType {
 }
 
 const DateFormatContext = createContext<DateFormatContextType | undefined>(undefined);
-
-const getDateFnsFormat = (format: DateFormatType, style: "full" | "short" = "full"): string => {
-  if (style === "short") {
-    return format === "DD/MM/YYYY" ? "d/MMM/yy" : "MMM d, yy";
-  }
-  return format === "DD/MM/YYYY" ? "dd/MM/yyyy" : "MM/dd/yyyy";
-};
-
-const parseDateString = (dateStr: string): Date => {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const [year, month, day] = dateStr.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  }
-  if (/^\d{4}-\d{2}-\d{2}T/.test(dateStr)) {
-    return parseISO(dateStr);
-  }
-  return new Date(dateStr);
-};
 
 export function DateFormatProvider({ children }: { children: ReactNode }) {
   const [localFormat, setLocalFormat] = useState<DateFormatType>("MM/DD/YYYY");
@@ -59,6 +42,9 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
     }
   }, [preferences]);
 
+  // Date formatters used outside React follow the same preference.
+  setFormatSettings({ dateFormat: localFormat });
+
   const { mutate: savePreference, isPending } = updateMutation;
   const setDateFormat = useCallback(
     (format: DateFormatType) => {
@@ -71,35 +57,13 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
   // The formatters only depend on the chosen format, so consumers (74 files,
   // often whole tables) re-render only when it, or the loading flags, change.
   const value = useMemo<DateFormatContextType>(() => {
-    const formatDisplayDate = (date: Date | string): string => {
-      try {
-        const dateObj = typeof date === "string" ? parseDateString(date) : date;
-        if (isNaN(dateObj.getTime())) return String(date);
-        return format(dateObj, getDateFnsFormat(localFormat, "full"));
-      } catch {
-        return String(date);
-      }
-    };
+    const formatDisplayDate = (date: Date | string): string => formatDate(date, { dateFormat: localFormat });
 
-    const formatShortDate = (date: Date | string): string => {
-      try {
-        const dateObj = typeof date === "string" ? parseDateString(date) : date;
-        if (isNaN(dateObj.getTime())) return String(date);
-        return format(dateObj, getDateFnsFormat(localFormat, "short"));
-      } catch {
-        return String(date);
-      }
-    };
+    const formatShortDateValue = (date: Date | string): string => formatShortDate(date, { dateFormat: localFormat });
 
-    const formatDisplayTime = (date: Date | string): string => {
-      try {
-        const dateObj = typeof date === "string" ? new Date(date) : date;
-        if (isNaN(dateObj.getTime())) return "";
-        return dateObj.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-      } catch {
-        return "";
-      }
-    };
+    // Timestamps parse as instants (no calendar-day rule); the clock follows the interface language.
+    const formatDisplayTime = (date: Date | string): string =>
+      formatTime(typeof date === "string" ? new Date(date) : date);
 
     const formatDisplayDateTime = (date: Date | string): string => {
       return `${formatDisplayDate(date)}, ${formatDisplayTime(date)}`;
@@ -109,7 +73,7 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
       dateFormat: localFormat,
       setDateFormat,
       formatDisplayDate,
-      formatShortDate,
+      formatShortDate: formatShortDateValue,
       formatDisplayTime,
       formatDisplayDateTime,
       isLoading,
@@ -118,6 +82,11 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
   }, [localFormat, setDateFormat, isLoading, isPending]);
 
   return <DateFormatContext.Provider value={value}>{children}</DateFormatContext.Provider>;
+}
+
+/** The date-format context, or undefined outside its provider (embedded widgets, isolated tests). */
+export function useOptionalDateFormat() {
+  return useContext(DateFormatContext);
 }
 
 export function useDateFormat() {

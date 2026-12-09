@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
+import { formatNumber } from "@/lib/format/numbers";
 
 type PricingMode = "per_bale" | "per_kg";
 export type MobileProformaRow = {
@@ -112,7 +113,7 @@ export function V5ProformaMobileLines({
               </div>
               <div>
                 <span className="block text-muted-foreground">{tx("totalWeight")}</span>
-                <strong className="tabular-nums">{totalWeight ? `${totalWeight.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg` : "—"}</strong>
+                <strong className="tabular-nums">{totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}</strong>
               </div>
               {multiplier > 1 ? (
                 <div className="col-span-2">

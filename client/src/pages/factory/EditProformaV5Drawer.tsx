@@ -12,6 +12,7 @@ import { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 import { EditProformaV5LinesTable } from "./EditProformaV5LinesTable";
 import { EditProformaV5StockToolbar } from "./EditProformaV5StockToolbar";
 import { CATALOG_TRIGGER, V5_EDIT_ACTIVE_SWITCH } from "./proformaA11y";
+import { formatNumber } from "@/lib/format/numbers";
 
 export default function EditProformaV5Drawer(props: Props) {
   const m = useEditProformaV5DrawerModel(props);
@@ -192,7 +193,7 @@ export default function EditProformaV5Drawer(props: Props) {
               {m.totalKg > 0 && (
                 <span>
                   <span className="font-semibold text-foreground">
-                    {m.totalKg.toLocaleString(undefined, { maximumFractionDigits: 1 })}
+                    {formatNumber(m.totalKg, { maximumFractionDigits: 1 })}
                   </span>{" "}
                   kg
                 </span>

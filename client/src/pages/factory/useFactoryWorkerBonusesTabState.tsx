@@ -24,6 +24,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 interface Worker {
   id: number;
   fullName: string;
@@ -52,7 +53,7 @@ interface CashAccount {
   code: string;
 }
 
-export const today = () => new Date().toLocaleDateString("en-CA");
+export const today = () => toIsoLocalDate(new Date());
 
 export function useFactoryWorkerBonusesTabState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();

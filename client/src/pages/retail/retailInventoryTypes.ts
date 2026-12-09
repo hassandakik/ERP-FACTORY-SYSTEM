@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 export const DEFAULT_RETAIL_STOCK_STATUS = "in";
 
 export type RetailPriceStatus = "all" | "priced" | "unpriced";
@@ -168,7 +169,7 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 }
 
 export function money(value: number) {
-  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
+  return formatNumber(value || 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function buildInternalProductCode(name: string, brand: string) {

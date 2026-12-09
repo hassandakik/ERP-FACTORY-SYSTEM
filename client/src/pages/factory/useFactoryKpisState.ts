@@ -10,6 +10,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { isFactoryHubAccessReady } from "./FactoryHubAccessState";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 const KPI_TABS = ["daily", "workers", "mixes"] as const;
 type KpiTab = (typeof KPI_TABS)[number];
 
@@ -45,8 +46,8 @@ function getDefaultDateRange(): PeriodFilterValue {
   const from = new Date();
   from.setDate(from.getDate() - 30);
   return {
-    fromDate: from.toLocaleDateString("en-CA"),
-    toDate: to.toLocaleDateString("en-CA"),
+    fromDate: toIsoLocalDate(from),
+    toDate: toIsoLocalDate(to),
     preset: "custom",
   };
 }

@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import type { StatementRow } from "./transporterstatement/types";
 import { today } from "./transporterstatement/utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useTransporterStatementPdfExport({
   transporters,
@@ -34,14 +35,14 @@ export function useTransporterStatementPdfExport({
       if (!v) return "—";
       const n = parseFloat(v);
       if (isNaN(n)) return "—";
-      return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
     const fmtAmt2 = (v: string | null) => {
       if (!v) return "";
       const n = parseFloat(v);
       if (isNaN(n) || n === 0) return "";
-      return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
     const periodStr = [dateFrom, dateTo].filter(Boolean).join(" → ") || "All time";

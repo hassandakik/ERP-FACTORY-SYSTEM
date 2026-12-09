@@ -12,6 +12,7 @@ import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import type { Supplier } from "@shared/schema";
 import { requestId, spImportWords, spPost, type ParsedFile, type Validation } from "./SpPOImportSpPost";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useSpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -27,7 +28,7 @@ export function useSpPOImportData() {
   const [supplierId, setSupplierId] = useState("");
   const [containerNumber, setContainerNumber] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [invoiceDate, setInvoiceDate] = useState(toIsoLocalDate(new Date()));
   const [validation, setValidation] = useState<Validation | null>(null);
 
   const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<Supplier[]>({

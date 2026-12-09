@@ -3,6 +3,7 @@ import { Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
+import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 
 export function formatAmount(value: number) {
   if (isNaN(value)) return "—";
@@ -16,7 +17,7 @@ export function formatAmount(value: number) {
 
 export function formatNumber(value: number) {
   if (isNaN(value)) return "—";
-  return new Intl.NumberFormat("en-US").format(value);
+  return formatNumberInLanguage(value, { maximumFractionDigits: 3 });
 }
 
 export function formatDisplayDate(date: Date) {

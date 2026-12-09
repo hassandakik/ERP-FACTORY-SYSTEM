@@ -35,8 +35,8 @@ const supplierProfitPhrases = [
   { en: "Day", ar: "اليوم", fr: "Jour" },
   { en: "Month", ar: "الشهر", fr: "Mois" },
   { en: "Year", ar: "السنة", fr: "Année" },
-  { en: "From", ar: "من", fr: "Du" },
-  { en: "To", ar: "إلى", fr: "Au" },
+  { en: "From", ar: "من", fr: "De" },
+  { en: "To", ar: "إلى", fr: "À" },
   { en: "Unavailable", ar: "غير متاح", fr: "Indisponible" },
   {
     en: "Container profit is an estimate; shared stock items can belong to other suppliers. Supplier balance comes from the ledger.",

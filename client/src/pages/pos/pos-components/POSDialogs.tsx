@@ -14,6 +14,7 @@ import { PrintInvoiceDialog } from "./PrintInvoiceDialog";
 import { LocationStockReportDialog } from "./LocationStockReportDialog";
 import { activationProps } from "@/lib/keyboardActivation";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface POSDialogsProps {
   zeroStockAlert: boolean;
@@ -243,10 +244,7 @@ function DraftListItem({
               {count > 0 && (
                 <p className="text-xs text-muted-foreground font-medium">
                   Total: $
-                  {totalAmount.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(totalAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">

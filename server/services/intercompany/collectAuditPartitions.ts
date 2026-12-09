@@ -26,11 +26,11 @@ export async function collectAuditPartitions<T>(
     checkpointCutoverAudit();
     const page = await read(after, size);
     checkpointCutoverAudit();
-    if (page.length > size) throw new Error("Oversized audit partition: " + name);
+    if (page.length > size) throw new Error(`Oversized audit partition: ${name}`);
     for (const row of page) {
       const id = rowId(row);
-      if (!Number.isSafeInteger(id) || id <= after) throw new Error("Unordered or repeated audit row: " + name);
-      if (all.length === maxRows) throw new Error("Evidence limit exceeded for " + name + "; no partial manifest may be approved");
+      if (!Number.isSafeInteger(id) || id <= after) throw new Error(`Unordered or repeated audit row: ${name}`);
+      if (all.length === maxRows) throw new Error(`Evidence limit exceeded for ${name}; no partial manifest may be approved`);
       all.push(row);
       after = id;
     }

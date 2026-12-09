@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Package } from "lucide-react";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface SupplierOtherDialogsProps {
   obEditSupplier: { id: number; name: string; currentBalance: string } | null;
@@ -208,10 +209,7 @@ export function SupplierOtherDialogs({
                       <div className="text-right shrink-0">
                         <div className="tabular-nums font-medium">
                           {c.currencyCode}{" "}
-                          {parseFloat(c.value).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {formatNumber(parseFloat(c.value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                         <div className="text-xs text-red-600 dark:text-red-400 font-medium">
                           {c.daysPastDue > 0 ? `${c.daysPastDue}d overdue` : "Due today"}

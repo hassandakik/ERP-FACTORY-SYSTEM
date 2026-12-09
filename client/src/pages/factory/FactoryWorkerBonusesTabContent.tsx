@@ -5,10 +5,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { today, useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function fmt(val: string | number | null | undefined) {
   const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isNaN(n) ? "0.00" : formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function FactoryWorkerBonusesTabContent({

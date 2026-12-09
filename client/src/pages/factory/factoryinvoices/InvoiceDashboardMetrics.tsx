@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
 import { formatUsd as formatUsdAmount } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 
-const fmtNum = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const fmtNum = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
 const num = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
   return Number.isFinite(n) ? n : 0;

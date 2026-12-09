@@ -5,6 +5,7 @@
  */
 
 import type { ColVisibility } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export // ─── Column definitions ───────────────────────────────────────────────────────
 const ALL_COLUMNS = [
@@ -56,7 +57,7 @@ const STATUS_OPTIONS = [
 export // ─── Helpers ─────────────────────────────────────────────────────────────────
 function fmt(n: number | null | undefined, decimals = 2): string {
   if (n == null) return "-";
-  return n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function isSupplierProfitQueryEnabled(

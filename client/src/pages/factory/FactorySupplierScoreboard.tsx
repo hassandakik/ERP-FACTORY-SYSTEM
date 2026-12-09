@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatNumber } from "@/lib/format/numbers";
 interface SupplierScore {
   supplierName: string;
   totalKg: number;
@@ -23,8 +25,8 @@ function getDefaultDateRange(): PeriodFilterValue {
   const from = new Date();
   from.setDate(from.getDate() - 90);
   return {
-    fromDate: from.toLocaleDateString("en-CA"),
-    toDate: to.toLocaleDateString("en-CA"),
+    fromDate: toIsoLocalDate(from),
+    toDate: toIsoLocalDate(to),
     preset: "custom",
   };
 }
@@ -195,10 +197,7 @@ export default function FactorySupplierScoreboard() {
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-avg-cost-${idx}`}>
                         $
-                        {(supplier.avgCostPerKg ?? 0).toLocaleString(undefined, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}
+                        {formatNumber((supplier.avgCostPerKg ?? 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-output-bales-${idx}`}>
                         {supplier.outputBales}

@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FACTORY_DISPATCH_TRIP_STATUS_LABELS, type FactoryDispatchTripStatus } from "@shared/factoryStatusPresentation";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface OrderBale {
   id: number;
@@ -78,7 +79,7 @@ export function numberValue(raw: number | string | undefined): number {
 }
 
 export function printNumber(n: number, digits = 0): string {
-  return n.toLocaleString(undefined, { maximumFractionDigits: digits });
+  return formatNumber(n, { maximumFractionDigits: digits });
 }
 
 export async function getJson<T>(url: string): Promise<T> {

@@ -8,6 +8,7 @@ import { useFactoryWorkerDetailTabVisibility } from "./useFactoryWorkerDetailTab
 import { useFactoryWorkerEndContractState } from "./useFactoryWorkerEndContractState";
 import { useFactoryWorkerDetailRecords } from "./useFactoryWorkerDetailRecords";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useFactoryWorkerDetailState() {
   const factoryWorkerDetailContext = useFactoryWorkerDetailContext();
   const {
@@ -75,7 +76,7 @@ export function useFactoryWorkerDetailState() {
 
   const [editOpen, setEditOpen] = useState(false);
 
-  const [advanceDate, setAdvanceDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [advanceDate, setAdvanceDate] = useState(toIsoLocalDate(new Date()));
   const [advanceAmount, setAdvanceAmount] = useState("");
   const [advanceNotes, setAdvanceNotes] = useState("");
   const [advanceRepaymentType, setAdvanceRepaymentType] = useState("salary_deduction");
@@ -83,7 +84,7 @@ export function useFactoryWorkerDetailState() {
   const [showAdvanceForm, setShowAdvanceForm] = useState(false);
 
   const [repayAdvanceId, setRepayAdvanceId] = useState<number | null>(null);
-  const [repayDate, setRepayDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [repayDate, setRepayDate] = useState(toIsoLocalDate(new Date()));
   const [repayAmount, setRepayAmount] = useState("");
   const [repayCashAccountId, setRepayCashAccountId] = useState("");
   const [repayNotes, setRepayNotes] = useState("");
@@ -97,7 +98,7 @@ export function useFactoryWorkerDetailState() {
   const getEndOfMonth = (dateStr: string): string => {
     const d = new Date(dateStr + "T00:00:00");
     const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-    return lastDay.toLocaleDateString("en-CA");
+    return toIsoLocalDate(lastDay);
   };
 
   const {

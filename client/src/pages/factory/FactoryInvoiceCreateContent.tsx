@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Trash2, ScanLine } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FactoryInvoiceCreateContent({
   activeProforma,
@@ -53,10 +54,7 @@ export function FactoryInvoiceCreateContent({
                       <span>Qty: {group.bales.length}</span>
                       <span>
                         Wt:{" "}
-                        {group.totalWeight.toLocaleString(undefined, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}
+                        {formatNumber(group.totalWeight, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                       </span>
                       {(() => {
                         const pfl = activeProforma?.lines.find((l) => l.articleCode === group.articleCode);
@@ -64,27 +62,18 @@ export function FactoryInvoiceCreateContent({
                         return isPerKg ? (
                           <span className="font-mono text-xs text-muted-foreground">
                             @
-                            {parseFloat(pfl?.pricePerKg || "0").toLocaleString(undefined, {
-                              minimumFractionDigits: 3,
-                              maximumFractionDigits: 3,
-                            })}
+                            {formatNumber(parseFloat(pfl?.pricePerKg || "0"), { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                             /kg
                           </span>
                         ) : (
                           <span className="font-mono">
                             @
-                            {group.pricePerBale.toLocaleString(undefined, {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}
+                            {formatNumber(group.pricePerBale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                           </span>
                         );
                       })()}
                       <span className="font-mono font-semibold text-foreground">
-                        {group.totalPrice.toLocaleString(undefined, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}
+                        {formatNumber(group.totalPrice, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   </div>
@@ -101,10 +90,7 @@ export function FactoryInvoiceCreateContent({
                             {bale.referenceNumber}
                           </TableCell>
                           <TableCell className="text-right text-sm text-muted-foreground" data-label="Weight">
-                            {parseFloat(bale.weight || "0").toLocaleString(undefined, {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}{" "}
+                            {formatNumber(parseFloat(bale.weight || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
                             kg
                           </TableCell>
                           <TableCell
@@ -112,10 +98,7 @@ export function FactoryInvoiceCreateContent({
                             data-label="Price"
                             data-testid={`text-bale-price-${bale.id}`}
                           >
-                            {parseFloat(bale.totalPrice || "0").toLocaleString(undefined, {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}
+                            {formatNumber(parseFloat(bale.totalPrice || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                           </TableCell>
                           <TableCell className="w-[40px]">
                             <Button
@@ -143,7 +126,7 @@ export function FactoryInvoiceCreateContent({
           <div className="border-t pt-3 mt-3 flex items-center justify-between gap-2">
             <span className="font-medium">Subtotal</span>
             <span className="font-mono font-semibold text-lg" data-testid="text-subtotal">
-              {subtotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+              {formatNumber(subtotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </span>
           </div>
         )}

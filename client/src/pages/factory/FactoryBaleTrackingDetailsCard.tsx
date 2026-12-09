@@ -6,6 +6,7 @@ import { Package, Truck, FileText, CheckCircle, Clock, ArrowRight } from "lucide
 import type { LucideIcon } from "lucide-react";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { useLocation } from "wouter";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface BaleSearchResult {
   bale: {
@@ -57,7 +58,7 @@ export const STATUS_CONFIG = {
 function fmtNum(n: number | string) {
   const v = typeof n === "string" ? parseFloat(n) : n;
   if (isNaN(v)) return "0";
-  return v.toLocaleString(undefined, { maximumFractionDigits: 3 });
+  return formatNumber(v, { maximumFractionDigits: 3 });
 }
 
 export function FactoryBaleTrackingDetailsCard({

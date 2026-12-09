@@ -20,6 +20,7 @@ import {
   quantityFilterOptions,
   type QuantityFilter,
 } from "./locationInventoryQuantityFilter";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface AllItemsViewProps {
   locationId: number;
@@ -95,9 +96,7 @@ export function AllItemsView({
         <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
         <span className="text-muted-foreground">·</span>
         <span className="font-semibold text-foreground font-mono">
-          {(useHeaders ? totals.quantity : Math.floor(totals.quantity)).toLocaleString(undefined, {
-            maximumFractionDigits: 6,
-          })}
+          {formatNumber((useHeaders ? totals.quantity : Math.floor(totals.quantity)), { maximumFractionDigits: 6 })}
         </span>{" "}
         BL total
         {canViewCost && (

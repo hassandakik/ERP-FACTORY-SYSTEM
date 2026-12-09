@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useCostCentersState } from "./useCostCentersState";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function CostCentersCard({
   activity,
@@ -62,10 +63,7 @@ export function CostCentersCard({
                   </p>
                   <p className="font-mono font-semibold">
                     USD{" "}
-                    {Number(row.amountBase).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(Number(row.amountBase), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                   <p className="text-xs text-muted-foreground">{row.entryCount} allocations</p>
                 </div>

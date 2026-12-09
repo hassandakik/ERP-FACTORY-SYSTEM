@@ -1,6 +1,7 @@
 // Extracted from ./AuditLog.tsx to keep that module under the source-size cap.
 import type { SettingsAuditLogRow } from "./settingsTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export const ACTION_FILTER_OPTIONS: { label: string; value: string }[] = [
   { label: "All Activity", value: "all" },
   { label: "Created", value: "create" },
@@ -29,7 +30,7 @@ export function groupLogsByDay(logs: SettingsAuditLogRow[]): DayGroup[] {
 
   for (const log of logs) {
     const date = new Date(log.createdAt);
-    const dateKey = date.toLocaleDateString("en-CA");
+    const dateKey = toIsoLocalDate(date);
     if (!dayMap.has(dateKey)) dayMap.set(dateKey, []);
     dayMap.get(dateKey)!.push(log);
   }

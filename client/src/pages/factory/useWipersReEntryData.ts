@@ -16,6 +16,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useWipersReEntryData() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -34,7 +35,7 @@ export function useWipersReEntryData() {
   const hiddenTabs = accessReady ? (myAccess?.hiddenCostFields ?? []) : [];
   const showRelabeling = accessReady && !hiddenTabs.includes("hide_tab_relabeling_main");
   const showWipersReEntry = accessReady && !hiddenTabs.includes("hide_tab_relabeling_wipers");
-  const [entryDate, setEntryDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [entryDate, setEntryDate] = useState<string>(toIsoLocalDate(new Date()));
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchInput, setSearchInput] = useState("");

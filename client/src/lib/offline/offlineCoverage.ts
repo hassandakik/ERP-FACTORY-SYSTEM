@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Standalone browser offline mode (Phase 15): which writes a laptop's browser
  * may save while it has no internet, and why every other write must wait.
@@ -21,7 +22,7 @@ export interface SupportedOfflineWrite {
 
 function amount(value: unknown): string {
   const n = Number(value);
-  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "";
+  return Number.isFinite(n) ? formatNumber(n, { maximumFractionDigits: 2 }) : "";
 }
 
 function sumEntries(entries: unknown): string {
