@@ -309,4 +309,8 @@ BEGIN
   RETURN converted;
 END $convert$;
 
+-- The deferred voucher and receipt guards run at COMMIT, after the function has
+-- restored its settings: keep company scope maintenance on for the whole
+-- migration transaction so they can read the converted rows.
+SELECT set_config('app.company_scope_maintenance','on',true);
 SELECT public.ic_split_linked_local_charge_journals();
