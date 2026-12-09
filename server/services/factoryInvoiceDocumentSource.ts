@@ -10,6 +10,7 @@ import {
   type CanonicalInvoiceDocument,
   type CanonicalInvoiceLine,
 } from "./factoryInvoiceDocumentModel";
+import { readFinalizedDispatchInvoiceCharges } from "./factory/finalizedDispatchInvoiceCharges";
 import type { HeaderRow, LineRow, ChargeRow } from "./factoryInvoiceDocumentSourceTypes";
 
 // prettier-ignore
@@ -199,32 +200,11 @@ export async function buildLiveCanonicalInvoiceDocument(
             }))
           : [];
         signedGoods=safeNumber(consolidated.goods_subtotal);
-        const tripChargeResult=await executor.execute(sql`
-          SELECT c.id,c.name,c.kind,c.amount::text AS amount,
-                 d.dispatch_number AS "dispatchNumber"
-            FROM factory_dispatch_trip_charges c
-            JOIN factory_dispatch_trip_financials f
-              ON f.id=c.financial_id AND f.company_id=c.company_id
-             AND f.order_id=c.order_id AND f.dispatch_id=c.dispatch_id
-             AND f.status='CONSOLIDATED' AND c.revision=f.posting_revision
-            JOIN factory_loading_dispatches d
-              ON d.id=c.dispatch_id AND d.company_id=c.company_id AND d.order_id=c.order_id
-           WHERE c.company_id=${companyId} AND c.order_id=${orderId}
-             AND c.kind IN ('BILLABLE','DISCOUNT') AND c.locked_at IS NOT NULL
-           ORDER BY d.dispatch_number,c.id
-        `);
-        // Invoice presentation: one net dispatch charge across all signed
-        // trips. The immutable source rows and their original GL vouchers stay
-        // separate for audit and are NEVER recreated in customer_order_charges.
-        // Internal expenses are not customer-billable and remain excluded.
-        const dispatchChargeRows=resultRows<{
-          id:unknown;name:unknown;kind:unknown;amount:unknown;dispatchNumber:unknown;
-        }>(tripChargeResult);
-        if(dispatchChargeRows.length) {
-          const netDispatchCharges=sumMoney(dispatchChargeRows.map(row=>
-            new MoneyDecimal(String(row.amount??"0"))
-              .times(row.kind==="DISCOUNT"?-1:1).toFixed(2)
-          ));
+        // PDF/Excel preserve their one net line; the invoice screen shows the
+        // same source itemized by trip. Neither creates a second ledger charge.
+        const postedCharges=await readFinalizedDispatchInvoiceCharges(executor,companyId,orderId);
+        if(postedCharges.length) {
+          const netDispatchCharges=sumMoney(postedCharges.map(row=>row.amount));
           charges.push({
             id:-safeNumber(header.id),
             name:"Dispatch charges (all trips, net of discounts)",
