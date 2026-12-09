@@ -17,6 +17,7 @@ import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "./voucherCorr
 import { isVoucherAccountType, voucherEntryAccountLink } from "./voucherEntryAccountLink";
 import { assertLockedZmwVoucherEdit, assertResolvedZmwVoucherEntriesTx } from "./zambiaVoucherRatePolicy";
 import { assertPostingLedgerLeavesTx } from "./postableLedgerAccountPolicy";
+import { replaceVoucherEntriesTx } from "./replaceVoucherEntriesTx";
 
 export interface PaymentReceiptEditBody {
   voucherType: "Payment" | "Receipt";
@@ -151,9 +152,6 @@ export async function applyPaymentReceiptEditTx(
     .where(eq(vouchers.id, voucherId))
     .returning();
 
-  // Delete existing voucher entries
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-
   const voucherEntriesToCreate = [];
 
   // Create new entries with dual-currency normalization.
@@ -240,8 +238,9 @@ export async function applyPaymentReceiptEditTx(
     }
   }
 
-  // Batch insert all new voucher entries
-  const insertedEntries = await tx.insert(voucherEntries).values(voucherEntriesToCreate).returning();
+  // The posting engine's entry writer rewrites the lines: unchanged lines keep
+  // their rows, the rest are replaced. Returns every line of the voucher.
+  const insertedEntries = await replaceVoucherEntriesTx(tx, voucherId, voucherEntriesToCreate);
   // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
   await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId });
 

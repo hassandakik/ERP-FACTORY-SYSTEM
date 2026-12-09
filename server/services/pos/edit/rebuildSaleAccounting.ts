@@ -15,7 +15,7 @@
  */
 import type { DbTransaction } from "../../../db";
 import type { VoucherEntryRow } from "./posEditSaleTypes";
-import { voucherEntries } from "@shared/schema";
+import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesTx";
 import { toMoney } from "../../../lib/money";
 import { buildErpVoucherEntries } from "../../accounting/erpVoucherPosting";
 import { posSaleLines, type PosLineTarget } from "../saleAccountingLines";
@@ -122,8 +122,7 @@ export async function rebuildSaleAccountingEntries(
     exchangeRate: params.exchangeRate || null,
   });
 
-  const entries = buildErpVoucherEntries(lines);
-  if (entries.length > 0) {
-    await tx.insert(voucherEntries).values(entries.map((entry) => ({ voucherId, ...entry })));
-  }
+  // The posting engine's entry writer replaces the sale's old lines with these
+  // (unchanged lines keep their rows).
+  await replaceVoucherEntriesTx(tx, voucherId, buildErpVoucherEntries(lines));
 }
