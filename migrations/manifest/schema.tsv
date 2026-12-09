@@ -2640,12 +2640,14 @@ column	public.factory_pressing_confirmations.assignment_id	{"type":"integer","no
 column	public.factory_pressing_confirmations.bale_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.confirmed_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_pressing_confirmations.confirmed_at_source	{"type":"character varying(20)","notNull":true,"default":"'server'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.device_captured_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.id	{"type":"integer","notNull":true,"default":"nextval('factory_pressing_confirmations_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.machine_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.machine_name_snapshot	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.product_name	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.production_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_pressing_confirmations.received_at	{"type":"timestamp with time zone","notNull":false,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.reference_number	{"type":"character varying(100)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.request_id	{"type":"character varying(120)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_pressing_confirmations.session_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6968,6 +6970,7 @@ constraint	public.factory_pressing_batches.factory_pressing_batches_product_id_f
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_assignment_fk	{"type":"f","def":"FOREIGN KEY (company_id, assignment_id) REFERENCES factory_pressing_assignments(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_bale_fk	{"type":"f","def":"FOREIGN KEY (company_id, bale_id) REFERENCES factory_bales(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
+constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_confirmed_at_source_ck	{"type":"c","def":"CHECK (confirmed_at_source::text = ANY (ARRAY['server'::character varying, 'device'::character varying, 'server_fallback'::character varying]::text[]))","validated":true}
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_machine_fk	{"type":"f","def":"FOREIGN KEY (company_id, machine_id) REFERENCES factory_pressing_machines(company_id, id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_pressing_confirmations.factory_pressing_confirmations_session_fk	{"type":"f","def":"FOREIGN KEY (company_id, session_id) REFERENCES factory_pressing_sessions(company_id, id) ON DELETE RESTRICT","validated":true}
