@@ -5,6 +5,7 @@ import type { RetailLabelRequestItem } from "./retailLabels";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import { selectAllMatchingLabels } from "./retailInventoryBulkLabelSelection";
 import type { RetailInventoryViewState } from "./useRetailInventoryViewState";
+import { retailText } from "@/i18n/catalog/retail";
 
 export type RetailInventoryToast = ReturnType<typeof useToast>["toast"];
 
@@ -81,7 +82,10 @@ export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
       } else next.delete(id);
     }
     if (next.size > 500) {
-      toast({ title: "Select up to 500 barcode variants per print job", variant: "destructive" });
+      toast({
+        title: retailText("retail.retailInventoryLabelSelection.selectUpTo500BarcodeVariants"),
+        variant: "destructive",
+      });
       return;
     }
     for (const id of variantIds) {
@@ -99,7 +103,10 @@ export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
       return entry ? labelItemFor(entry.product, entry.variant) : selectionCache.current.get(id);
     });
     if (items.some((item) => !item)) {
-      toast({ title: "Selection changed. Please select the barcodes again.", variant: "destructive" });
+      toast({
+        title: retailText("retail.retailInventoryLabelSelection.selectionChangedPleaseSelectTheBarcodes"),
+        variant: "destructive",
+      });
       return;
     }
     setLabelItems(items.filter((item): item is RetailLabelRequestItem => Boolean(item)));

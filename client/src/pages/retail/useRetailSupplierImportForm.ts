@@ -19,8 +19,12 @@ import {
   type SupplierOption,
   type SupplierPurchaseResult,
 } from "./retailSupplierImportTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { open, onOpenChange } = props;
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id ?? 0;
@@ -147,7 +151,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
       if (labels.length) setReceiptLabelsOpen(true);
     } catch (error) {
       toast({
-        title: "Purchase recorded; barcode labels need review",
+        title: t("retail.useRetailSupplierImportForm.purchaseRecordedBarcodeLabelsNeedReview"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -164,7 +168,8 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     void invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId);
     toast({
       title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
-      description: result.voucherId ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
+      description: result.voucherId
+        ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
         : `Stock receipt #${result.operationId} · ${result.currency} 0 · no accounting posting required`,
     });
   };

@@ -35,8 +35,12 @@ import {
 } from "./RetailDashboardRankingTable";
 import { brandLabel, locationLabel, productLabel, rankingSheet, sizeLabel, stockSheet } from "./retailDashboardExport";
 import { StockTable, type Location } from "./RetailDashboardStockTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export default function RetailDashboard() {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const now = useMemo(() => new Date(), []);
@@ -82,9 +86,7 @@ export default function RetailDashboard() {
     return (
       <div className="p-6">
         <Card>
-          <CardContent className="p-6">
-            Retail reporting is only available for Retail / Variant Inventory companies.
-          </CardContent>
+          <CardContent className="p-6">{t("retail.retailDashboard.retailReportingIsOnlyAvailableFor")}</CardContent>
         </Card>
       </div>
     );
@@ -96,22 +98,22 @@ export default function RetailDashboard() {
     <div className="mx-auto max-w-[1700px] space-y-5 p-4 md:p-6">
       <RetailNav />
       <PageHeader
-        title="Retail Dashboard"
+        title={t("retail.retailDashboard.retailDashboard")}
         icon={<BarChart3 className="h-6 w-6" />}
         subtitle="Sales, margin, inventory health, and variant-level reconciliation from the retail movement ledger."
       >
         <RetailSackProfitabilityLink companyId={companyKey} basePath="/retail/reports" />
         <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
           <Boxes className="mr-2 h-4 w-4" />
-          Inventory
+          {t("retail.retailDashboard.inventory")}
         </Button>
         <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
           <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh
+          {t("retail.retailDashboard.refresh")}
         </Button>
         {data && (
           <RowsExportMenu
-            title="Retail Dashboard"
+            title={t("retail.retailDashboard.retailDashboard")}
             period={{ from, to }}
             size="default"
             sheetName="Best-selling products"
@@ -134,7 +136,7 @@ export default function RetailDashboard() {
       <Card>
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            From
+            {t("retail.retailDashboard.from")}
             <input
               type="date"
               value={from}
@@ -143,7 +145,7 @@ export default function RetailDashboard() {
             />
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            To
+            {t("retail.retailDashboard.to")}
             <input
               type="date"
               value={to}
@@ -152,17 +154,20 @@ export default function RetailDashboard() {
             />
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground sm:col-span-2">
-            Location
+            {t("retail.retailDashboard.location")}
             <Select
               disabled={!!assignedLocation}
               value={locationId || "__all__"}
               onValueChange={(v) => setLocationId(v === "__all__" ? "" : v)}
             >
-              <SelectTrigger className="h-10 w-full text-sm text-foreground" aria-label="Location">
-                <SelectValue placeholder="All locations" />
+              <SelectTrigger
+                className="h-10 w-full text-sm text-foreground"
+                aria-label={t("retail.retailDashboard.location")}
+              >
+                <SelectValue placeholder={t("retail.retailDashboard.allLocations")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all__">All locations</SelectItem>
+                <SelectItem value="__all__">{t("retail.retailDashboard.allLocations")}</SelectItem>
                 {locations
                   .filter((location) => location.active !== false)
                   .map((location) => (
@@ -187,7 +192,7 @@ export default function RetailDashboard() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
-          title="Revenue"
+          title={t("retail.retailDashboard.revenue")}
           value={money(summary?.revenue)}
           subtitle="Net of returns and cancellations"
           icon={<DollarSign className="h-5 w-5" />}
@@ -199,13 +204,13 @@ export default function RetailDashboard() {
           icon={<ShoppingCart className="h-5 w-5" />}
         />
         <SummaryCard
-          title="Gross profit"
+          title={t("retail.retailDashboard.grossProfit")}
           value={money(summary?.gross_profit)}
           subtitle="Revenue minus COGS"
           icon={<TrendingUp className="h-5 w-5" />}
         />
         <SummaryCard
-          title="Inventory value"
+          title={t("retail.retailDashboard.inventoryValue")}
           value={money(summary?.inventory_value)}
           subtitle={`${quantity(summary?.inventory_quantity)} units on hand`}
           icon={<PackageCheck className="h-5 w-5" />}
@@ -214,25 +219,25 @@ export default function RetailDashboard() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
-          title="Products"
+          title={t("retail.retailDashboard.products")}
           value={quantity(summary?.product_count)}
           subtitle={`${quantity(summary?.variant_count)} variants`}
           icon={<Boxes className="h-5 w-5" />}
         />
         <SummaryCard
-          title="Units sold"
+          title={t("retail.retailDashboard.unitsSold")}
           value={quantity(summary?.units_sold)}
           subtitle="Net units in selected period"
           icon={<ShoppingCart className="h-5 w-5" />}
         />
         <SummaryCard
-          title="Low stock"
+          title={t("retail.retailDashboard.lowStock")}
           value={quantity(summary?.low_stock_count)}
           subtitle="Variant/location rows at threshold"
           icon={<AlertTriangle className="h-5 w-5" />}
         />
         <SummaryCard
-          title="Out of stock"
+          title={t("retail.retailDashboard.outOfStock")}
           value={quantity(summary?.out_of_stock_count)}
           subtitle="Active variants with no stock"
           icon={<PackageX className="h-5 w-5" />}
@@ -240,27 +245,43 @@ export default function RetailDashboard() {
       </div>
 
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">Loading retail reporting…</div>
+        <div className="py-12 text-center text-sm text-muted-foreground">
+          {t("retail.retailDashboard.loadingRetailReporting")}
+        </div>
       ) : null}
 
       {data ? (
         <>
           <div className="grid gap-4 xl:grid-cols-2">
             <RankingTable
-              title="Best-selling products"
+              title={t("retail.retailDashboard.bestSellingProducts")}
               rows={data.bestSellingProducts}
               label={productLabel}
               showProfit
             />
-            <RankingTable title="Best-selling brands" rows={data.bestSellingBrands} label={brandLabel} showProfit />
-            <RankingTable title="Best-selling sizes" rows={data.bestSellingSizes} label={sizeLabel} />
-            <RankingTable title="Sales by location" rows={data.salesByLocation} label={locationLabel} showProfit />
+            <RankingTable
+              title={t("retail.retailDashboard.bestSellingBrands")}
+              rows={data.bestSellingBrands}
+              label={brandLabel}
+              showProfit
+            />
+            <RankingTable
+              title={t("retail.retailDashboard.bestSellingSizes")}
+              rows={data.bestSellingSizes}
+              label={sizeLabel}
+            />
+            <RankingTable
+              title={t("retail.retailDashboard.salesByLocation")}
+              rows={data.salesByLocation}
+              label={locationLabel}
+              showProfit
+            />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-3">
-            <StockTable title="Low-stock items" rows={data.lowStock} mode="low" />
-            <StockTable title="Out-of-stock products" rows={data.outOfStock} mode="out" />
-            <StockTable title="Slow-moving inventory" rows={data.slowMoving} mode="slow" />
+            <StockTable title={t("retail.retailDashboard.lowStockItems")} rows={data.lowStock} mode="low" />
+            <StockTable title={t("retail.retailDashboard.outOfStockProducts")} rows={data.outOfStock} mode="out" />
+            <StockTable title={t("retail.retailDashboard.slowMovingInventory")} rows={data.slowMoving} mode="slow" />
           </div>
         </>
       ) : null}
@@ -272,6 +293,8 @@ export default function RetailDashboard() {
 }
 
 function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div
       className={`flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
@@ -289,7 +312,8 @@ function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
             {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
           </p>
           <p className="text-sm text-muted-foreground">
-            {audit.errors} blocking error{audit.errors === 1 ? "" : "s"} · {audit.warnings} warning
+            {tNode("retail.retailDashboard.blockingError", { errors: audit.errors })}
+            {audit.errors === 1 ? "" : "s"} {tNode("retail.retailDashboard.warning", { warnings: audit.warnings })}
             {audit.warnings === 1 ? "" : "s"}
           </p>
         </div>

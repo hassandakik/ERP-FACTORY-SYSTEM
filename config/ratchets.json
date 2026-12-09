@@ -22647,7 +22647,7 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 22032,
+      "total": 21271,
       "modules": {
         "(root)": 3,
         "app": 31,
@@ -22693,7 +22693,7 @@
         "pages/pos": 801,
         "pages/properties": 409,
         "pages/purchaseorderedit": 1,
-        "pages/retail": 764,
+        "pages/retail": 3,
         "pages/salesreportdetail": 77,
         "pages/salesreportlegacy": 7,
         "pages/settings": 1487,

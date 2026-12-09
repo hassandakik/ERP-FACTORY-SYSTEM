@@ -13,6 +13,8 @@ import { retailImageDisplayUrl, normalizeRetailImageUrls } from "@/lib/retailIma
 import { cn } from "@/lib/utils";
 import type { RetailProduct } from "./retailInventoryTypes";
 import { RetailPhotoZoom } from "./RetailPhotoZoom";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /** Product-level photos first, followed by every exact variant's additional photos. */
 export function retailProductImageUrls(product: RetailProduct): string[] {
@@ -33,6 +35,8 @@ export function RetailImage({
   className?: string;
   thumbnail?: boolean;
 }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+
   const normalized = retailImageDisplayUrl(src, thumbnail);
   const [failed, setFailed] = useState(false);
 
@@ -42,7 +46,7 @@ export function RetailImage({
     return (
       <div className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}>
         <ImageIcon className="h-5 w-5" aria-hidden="true" />
-        {alt && <span className="sr-only">{alt} (photo unavailable)</span>}
+        {alt && <span className="sr-only">{tNode("retail.retailProductImage.photoUnavailable", { alt })}</span>}
       </div>
     );
   }
@@ -105,6 +109,8 @@ export function RetailPhotoGallery({
   className,
   imageClassName = "h-16 w-16 rounded-md border",
 }: RetailPhotoGalleryProps) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const sources = normalizeRetailImageUrls([...images]);
   const sourcesKey = sources.join("\n");
   const [open, setOpen] = useState(false);
@@ -148,9 +154,9 @@ export function RetailPhotoGallery({
             "group relative block shrink-0 overflow-hidden rounded-xl text-left shadow-sm transition-transform hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             className
           )}
-          aria-label={`View all photos of ${title}`}
+          aria-label={t("retail.retailProductImage.viewAllPhotosOf", { title: String(title) })}
           aria-haspopup="dialog"
-          title="View all product photos"
+          title={t("retail.retailProductImage.viewAllProductPhotos")}
           data-testid="retail-gallery-trigger"
         >
           <RetailImage src={sources[0]} alt={title} className={imageClassName} />
@@ -158,7 +164,7 @@ export function RetailPhotoGallery({
             <Images className="mr-1 inline h-3 w-3" aria-hidden="true" />
             {sources.length}
           </span>
-          <span className="sr-only">Open photo gallery</span>
+          <span className="sr-only">{t("retail.retailProductImage.openPhotoGallery")}</span>
         </button>
       </DialogTrigger>
 
@@ -172,13 +178,17 @@ export function RetailPhotoGallery({
             {title}
           </DialogTitle>
           <DialogDescription>
-            Photo {selectedIndex + 1} of {sources.length}.{hasMultiple && " Use left and right arrow keys to browse."}
+            {tNode("retail.retailProductImage.photoOf", {
+              value: selectedIndex + 1,
+              count: sources.length,
+              hasMultiple: hasMultiple && " Use left and right arrow keys to browse.",
+            })}
           </DialogDescription>
         </DialogHeader>
         <RetailPhotoZoom
           key={`${sourcesKey}\n${selectedIndex}`}
           src={current}
-          alt={`${title} — photo ${selectedIndex + 1}`}
+          alt={t("retail.retailProductImage.photo", { title: String(title), value: String(selectedIndex + 1) })}
           position={`${selectedIndex + 1} / ${sources.length}`}
         >
           {hasMultiple && (
@@ -189,7 +199,7 @@ export function RetailPhotoGallery({
                 variant="secondary"
                 className="absolute left-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:left-3"
                 onClick={() => show(selectedIndex - 1)}
-                aria-label="Previous photo"
+                aria-label={t("retail.retailProductImage.previousPhoto")}
               >
                 <ChevronLeft className="h-5 w-5" />
               </Button>
@@ -199,7 +209,7 @@ export function RetailPhotoGallery({
                 variant="secondary"
                 className="absolute right-2 top-1/2 z-10 h-11 w-11 -translate-y-1/2 rounded-full border bg-background/90 shadow-lg backdrop-blur-sm sm:right-3"
                 onClick={() => show(selectedIndex + 1)}
-                aria-label="Next photo"
+                aria-label={t("retail.retailProductImage.nextPhoto")}
               >
                 <ChevronRight className="h-5 w-5" />
               </Button>
@@ -210,14 +220,17 @@ export function RetailPhotoGallery({
           <div
             className="flex w-full shrink-0 justify-center gap-2 overflow-x-auto px-2 py-1"
             role="group"
-            aria-label="Choose product photo"
+            aria-label={t("retail.retailProductImage.chooseProductPhoto")}
           >
             {sources.map((src, photoIndex) => (
               <button
                 key={src}
                 type="button"
                 onClick={() => show(photoIndex)}
-                aria-label={`Show photo ${photoIndex + 1} of ${sources.length}`}
+                aria-label={t("retail.retailProductImage.showPhotoOf", {
+                  value: String(photoIndex + 1),
+                  count: String(sources.length),
+                })}
                 aria-current={photoIndex === selectedIndex ? "true" : undefined}
                 className={cn(
                   "shrink-0 rounded-xl p-0.5 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

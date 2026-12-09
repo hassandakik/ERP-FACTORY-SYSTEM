@@ -14,6 +14,8 @@ import {
   type RetailSupplierReceiptLabelItem,
 } from "./retailSupplierReceiptLabels";
 import type { RetailSupplierPurchaseDetail, RetailSupplierHistoryPage } from "./RetailSupplierImportHistoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export type {
   RetailSupplierPurchaseHistoryEntry,
   RetailSupplierPurchaseDetail,
@@ -30,6 +32,8 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { formatDisplayDate } = useDateFormat();
   const [query, setQuery] = useState("");
   const [receiptFilters, setReceiptFilters] = useState(EMPTY_RECEIPT_FILTERS);
@@ -76,13 +80,13 @@ export function RetailSupplierImportHistory({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Sacks & supplier stock receipts</DialogTitle>
+          <DialogTitle>{t("retail.retailSupplierImportHistory.sacksSupplierStockReceipts")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
             wrapperClassName="min-w-[240px] flex-1"
             value={query}
-            placeholder="Find sack code, sack reference or invoice"
+            placeholder={t("retail.retailSupplierImportHistory.findSackCodeSackReferenceOr")}
             onValueChange={(value) => {
               setQuery(value);
               setOffset(0);
@@ -91,16 +95,25 @@ export function RetailSupplierImportHistory({
           />
           <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
             <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
+            {t("retail.retailSupplierImportHistory.refresh")}
           </Button>
         </div>
-        <RetailReceiptFilterFields value={receiptFilters} onChange={(value) => {
-          setReceiptFilters(value); setOffset(0); setSelectedId(null);
-        }} />
-        {isLoading && <p className="text-sm text-muted-foreground">Loading supplier purchases…</p>}
+        <RetailReceiptFilterFields
+          value={receiptFilters}
+          onChange={(value) => {
+            setReceiptFilters(value);
+            setOffset(0);
+            setSelectedId(null);
+          }}
+        />
+        {isLoading && (
+          <p className="text-sm text-muted-foreground">
+            {t("retail.retailSupplierImportHistory.loadingSupplierPurchases")}
+          </p>
+        )}
         {isError && (
           <p role="alert" className="text-sm text-destructive">
-            Import history could not be loaded. No purchase data was changed.
+            {t("retail.retailSupplierImportHistory.importHistoryCouldNotBeLoaded")}
           </p>
         )}
         {data && (
@@ -151,7 +164,7 @@ export function RetailSupplierImportHistory({
                       size="sm"
                       onClick={() => setSelectedId(entry.operationId)}
                     >
-                      View
+                      {t("retail.retailSupplierImportHistory.view")}
                     </Button>
                   ),
                 },
@@ -162,7 +175,8 @@ export function RetailSupplierImportHistory({
             />
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">
-                Showing {data.rows.length ? offset + 1 : 0}–{offset + data.rows.length} of matching records
+                {t("retail.retailSupplierImportHistory.showing")} {data.rows.length ? offset + 1 : 0}
+                {tNode("retail.retailSupplierImportHistory.ofMatchingRecords", { value: offset + data.rows.length })}
                 {data.nextOffset !== null ? " (more available)" : ""}
               </span>
               <div className="flex gap-2">
@@ -176,7 +190,7 @@ export function RetailSupplierImportHistory({
                     setSelectedId(null);
                   }}
                 >
-                  Previous
+                  {t("retail.retailSupplierImportHistory.previous")}
                 </Button>
                 <Button
                   type="button"
@@ -188,17 +202,21 @@ export function RetailSupplierImportHistory({
                     setSelectedId(null);
                   }}
                 >
-                  Next
+                  {t("retail.retailSupplierImportHistory.next")}
                 </Button>
               </div>
             </div>
           </div>
         )}
 
-        {loadingReceipt && selectedId && <p className="text-sm text-muted-foreground">Loading receipt details…</p>}
+        {loadingReceipt && selectedId && (
+          <p className="text-sm text-muted-foreground">
+            {t("retail.retailSupplierImportHistory.loadingReceiptDetails")}
+          </p>
+        )}
         {detailError && (
           <p role="alert" className="text-sm text-destructive">
-            Receipt details could not be loaded.
+            {t("retail.retailSupplierImportHistory.receiptDetailsCouldNotBeLoaded")}
           </p>
         )}
         {receipt && selectedId === receipt.operationId && (
@@ -206,14 +224,24 @@ export function RetailSupplierImportHistory({
             <div className="flex flex-wrap justify-between gap-2">
               <div>
                 <h3 className="font-medium">
-                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}{receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
+                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}
+                  {receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {formatDisplayDate(receipt.invoiceDate)} · {receipt.supplierName} · {receipt.locationName} ·{" "}
-                  {formatMoneyDisplay(receipt.purchaseTotal, { currency: receipt.currency })} (base {receipt.baseTotal})
+                  {tNode("retail.retailSupplierImportHistory.base", {
+                    invoiceDate: formatDisplayDate(receipt.invoiceDate),
+                    supplierName: receipt.supplierName,
+                    locationName: receipt.locationName,
+                    purchaseTotal: formatMoneyDisplay(receipt.purchaseTotal, { currency: receipt.currency }),
+                    baseTotal: receipt.baseTotal,
+                  })}
                 </p>
                 {receipt.partialReceipt && (
-                  <p className="text-xs">Partial delivery reference: {receipt.deliveryReference}</p>
+                  <p className="text-xs">
+                    {tNode("retail.retailSupplierImportHistory.partialDeliveryReference", {
+                      deliveryReference: receipt.deliveryReference,
+                    })}
+                  </p>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -225,7 +253,7 @@ export function RetailSupplierImportHistory({
                     className="inline-flex items-center gap-1 rounded-md border px-3 py-2 text-sm hover:bg-muted"
                   >
                     <FileText className="h-4 w-4" />
-                    Invoice attachment
+                    {t("retail.retailSupplierImportHistory.invoiceAttachment")}
                   </a>
                 )}
                 <Button type="button" variant="outline" disabled={!receipt.reprintAllowed} onClick={handleReprint}>
@@ -237,14 +265,13 @@ export function RetailSupplierImportHistory({
             {!receipt.movementsMatch && (
               <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
                 <AlertTriangle className="h-4 w-4" />
-                Stock movements do not reconcile with this receipt; printing is blocked pending investigation.
+                {t("retail.retailSupplierImportHistory.stockMovementsDoNotReconcileWith")}
               </div>
             )}
             {!receipt.barcodesMatch && (
               <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
                 <AlertTriangle className="h-4 w-4" />
-                One or more variant barcodes have changed since this receipt. Reprinting is blocked to prevent printing
-                a different item identity.
+                {t("retail.retailSupplierImportHistory.oneOrMoreVariantBarcodesHave")}
               </div>
             )}
             <DataTable
@@ -292,13 +319,13 @@ export function RetailSupplierImportHistory({
               rowKey={(item) => item.rowNumber}
             />
             <p className="text-xs text-muted-foreground">
-              Received quantities are original sack quantities. Current variant stock includes all locations and other receipts of the same variant; it is not the number remaining from this sack. Reprints use the original received quantities and require matching barcodes.
+              {t("retail.retailSupplierImportHistory.receivedQuantitiesAreOriginalSackQuantities")}
             </p>
           </div>
         )}
         <div className="flex justify-end">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Close history
+            {t("retail.retailSupplierImportHistory.closeHistory")}
           </Button>
         </div>
       </DialogContent>

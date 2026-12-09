@@ -15,6 +15,8 @@ import type { RefObject } from "react";
 import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 import { countLineColumns, type CountLineDisplay } from "./RetailStockCountLineColumns";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const readOnlyLineColumns = defineLoadedTableColumns(
   ["product", "color", "size", "barcode", "expected", "counted", "difference", "status", "notes"] as const,
@@ -88,6 +90,8 @@ export function RetailStockCountSessionCard({
     unknown
   >;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const readOnly = session.status === "finalized" || session.status === "canceled";
   const displaySource: CountLineDisplay[] = lines.map((line) => ({
     ...line,
@@ -121,7 +125,7 @@ export function RetailStockCountSessionCard({
                 disabled={transitionMutation.isPending}
                 data-testid="stock-count-start"
               >
-                <Play className="mr-1 h-3.5 w-3.5" /> Start counting
+                <Play className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.startCounting")}
               </Button>
             )}
             {canChangeCounts && session.status === "counting" && (
@@ -132,7 +136,7 @@ export function RetailStockCountSessionCard({
                 disabled={transitionMutation.isPending}
                 data-testid="stock-count-review"
               >
-                Send to review
+                {t("retail.retailStockCountSessionCard.sendToReview")}
               </Button>
             )}
             {canChangeCounts && (session.status === "review" || session.status === "counting") && (
@@ -143,13 +147,13 @@ export function RetailStockCountSessionCard({
                 disabled={transitionMutation.isPending}
                 data-testid="stock-count-recount"
               >
-                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Recount flagged
+                <RotateCcw className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.recountFlagged")}
               </Button>
             )}
             {canChangeCounts && session.status !== "finalized" && session.status !== "canceled" && (
               <>
                 <Button size="sm" onClick={() => setFinalizeOpen(true)} data-testid="stock-count-finalize-open">
-                  <Lock className="mr-1 h-3.5 w-3.5" /> Finalize
+                  <Lock className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.finalize")}
                 </Button>
                 <Button
                   size="sm"
@@ -160,7 +164,7 @@ export function RetailStockCountSessionCard({
                   disabled={transitionMutation.isPending}
                   data-testid="stock-count-cancel"
                 >
-                  <Undo2 className="mr-1 h-3.5 w-3.5" /> Cancel
+                  <Undo2 className="mr-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.cancel")}
                 </Button>
               </>
             )}
@@ -168,24 +172,24 @@ export function RetailStockCountSessionCard({
         </div>
         <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           <div className="rounded-sm border p-2">
-            <div className="text-muted-foreground">Lines</div>
+            <div className="text-muted-foreground">{t("retail.retailStockCountSessionCard.lines")}</div>
             <strong>{session.lineCount}</strong>
           </div>
           <div className="rounded-sm border p-2">
-            <div className="text-muted-foreground">Counted</div>
+            <div className="text-muted-foreground">{t("retail.retailStockCountSessionCard.counted")}</div>
             <strong>
               {session.countedLineCount}
               {session.uncountedLineCount > 0 ? ` · ${session.uncountedLineCount} uncounted` : ""}
             </strong>
           </div>
           <div className="rounded-sm border p-2">
-            <div className="text-muted-foreground">Variance</div>
+            <div className="text-muted-foreground">{t("retail.retailStockCountSessionCard.variance")}</div>
             <strong className={session.varianceQuantityTotal !== 0 ? "text-amber-700 dark:text-amber-400" : ""}>
               {session.varianceQuantityTotal} · {session.varianceValueTotal}
             </strong>
           </div>
           <div className="rounded-sm border p-2">
-            <div className="text-muted-foreground">Unexpected</div>
+            <div className="text-muted-foreground">{t("retail.retailStockCountSessionCard.unexpected")}</div>
             <strong>{session.unexpectedLineCount}</strong>
           </div>
         </div>
@@ -204,15 +208,20 @@ export function RetailStockCountSessionCard({
             {lineHeaders.active && (
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span>
-                  Showing {displayedLines.length} of {displaySource.length} finalized count lines. Session totals and
-                  exports remain the full count.
+                  {tNode("retail.retailStockCountSessionCard.showingOfFinalizedCountLinesSession", {
+                    count: displayedLines.length,
+                    count2: displaySource.length,
+                  })}
                 </span>
                 <button type="button" className="underline" onClick={lineHeaders.clear}>
-                  Clear column filters
+                  {t("retail.retailStockCountSessionCard.clearColumnFilters")}
                 </button>
               </div>
             )}
-            <div className="flex flex-wrap gap-1 md:hidden" aria-label="Finalized stock-count line filters">
+            <div
+              className="flex flex-wrap gap-1 md:hidden"
+              aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
+            >
               {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
             </div>
           </>
@@ -235,13 +244,16 @@ export function RetailStockCountSessionCard({
         />
         {readOnly && !lines.length && (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No lines yet — send the draft into counting to snapshot expected quantities.
+            {t("retail.retailStockCountSessionCard.noLinesYetSendTheDraft")}
           </div>
         )}
         {session.status === "finalized" && (
           <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
-            Finalized {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""} ·{" "}
-            {session.movementCount ?? session.countedLineCount} movements written to the ledger
+            {t("retail.retailStockCountSessionCard.finalized")}{" "}
+            {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
+            {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
+              movementCount: session.movementCount ?? session.countedLineCount,
+            })}
             {session.varianceLineCount ? ` · ${session.varianceLineCount} variance lines` : ""}.
           </div>
         )}

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { Event } from "./retailSackOffloadSelection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function OffloadHistory({
   companyId,
   sackId,
@@ -15,6 +17,8 @@ export function OffloadHistory({
   locations: Location[];
   active: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const [offset, setOffset] = useState(0);
   const history = useQuery<{ rows: Event[]; nextOffset: number | null }>({
     queryKey: ["retail-sack-offload-history", companyId, sackId, offset],
@@ -30,19 +34,19 @@ export function OffloadHistory({
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? `Location #${id}`;
   return (
     <section className="space-y-2 rounded-lg border p-3">
-      <h4 className="font-semibold">Offload history</h4>
+      <h4 className="font-semibold">{t("retail.retailSackOffloadHistory.offloadHistory")}</h4>
       {history.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {history.error.message}
         </p>
       ) : history.isLoading ? (
-        <p className="text-sm">Loading…</p>
+        <p className="text-sm">{t("retail.retailSackOffloadHistory.loading")}</p>
       ) : (
         <>
           <MovementTable rows={history.data?.rows ?? []} name={name} />
           <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 30))}>
-              Previous
+              {t("retail.retailSackOffloadHistory.previous")}
             </Button>
             <Button
               size="sm"
@@ -50,7 +54,7 @@ export function OffloadHistory({
               disabled={history.data?.nextOffset == null}
               onClick={() => setOffset(history.data?.nextOffset ?? 0)}
             >
-              Next
+              {t("retail.retailSackOffloadHistory.next")}
             </Button>
           </div>
         </>

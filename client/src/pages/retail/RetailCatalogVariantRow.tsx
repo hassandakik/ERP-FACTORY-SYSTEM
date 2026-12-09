@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import type { RetailVariantAction } from "./RetailCatalogList";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import { money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 function StockBadge({ quantity, lowThreshold }: { quantity: number; lowThreshold: number }) {
   const tone =
@@ -71,16 +73,18 @@ export function RetailVariantRow({
   selected: boolean;
   onToggle: (variantId: number) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const role = useOptionalCompany()?.selectedCompany?.role;
-  const deleteDisabledReason = changeDisabledReason ?? (
-    !["Admin", "Owner", "Developer"].includes(role ?? "")
+  const deleteDisabledReason =
+    changeDisabledReason ??
+    (!["Admin", "Owner", "Developer"].includes(role ?? "")
       ? "Only an administrator, owner or developer can delete supplier stock."
       : !variant.active
         ? "Restore this archived variant before deleting supplier stock."
         : variant.quantity <= 0
           ? "No stock available to remove and credit the supplier."
-          : null
-  );
+          : null);
   // Exact-variant photos come first; generic style photos follow.
   // Never add photos from other color/size variants here.
   const images = [...(variant.imageUrls ?? []), ...(product.imageUrls ?? [])];
@@ -92,7 +96,11 @@ export function RetailVariantRow({
       )}
       data-testid="variant-row"
     >
-      <Checkbox aria-label="Select for labels" checked={selected} onCheckedChange={() => onToggle(variant.id)} />
+      <Checkbox
+        aria-label={t("retail.retailCatalogVariantRow.selectForLabels")}
+        checked={selected}
+        onCheckedChange={() => onToggle(variant.id)}
+      />
       <div className="relative shrink-0">
         <RetailPhotoGallery
           images={images}
@@ -120,8 +128,8 @@ export function RetailVariantRow({
           size="icon"
           variant="ghost"
           className="h-8 w-8"
-          aria-label="Print barcode label"
-          title="Print barcode label"
+          aria-label={t("retail.retailCatalogVariantRow.printBarcodeLabel")}
+          title={t("retail.retailCatalogVariantRow.printBarcodeLabel")}
           onClick={() => onVariantAction("print", product, variant)}
         >
           <Printer className="h-4 w-4" />
@@ -131,14 +139,14 @@ export function RetailVariantRow({
           size="sm"
           variant="outline"
           className="h-8 gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
-          aria-label="Delete item and credit supplier"
+          aria-label={t("retail.retailCatalogVariantRow.deleteItemAndCreditSupplier")}
           title={deleteDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
           disabled={!!deleteDisabledReason}
           data-testid="retail-delete-variant"
           onClick={() => onVariantAction("delete", product, variant)}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          {t("retail.retailCatalogVariantRow.delete")}
         </Button>
         <VariantArchiveButton
           product={product}

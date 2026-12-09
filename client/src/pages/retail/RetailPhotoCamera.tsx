@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pauseSeasonalEffectsForCamera } from "@/lib/seasonalCameraActivity";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /** Live, opt-in capture for desktop webcams and mobile rear cameras. */
-export function RetailPhotoCamera({ onCapture, onFallback }: {
+export function RetailPhotoCamera({
+  onCapture,
+  onFallback,
+}: {
   onCapture: (file: File) => void;
   onFallback: () => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const video = useRef<HTMLVideoElement>(null);
   const active = useRef(false);
   const [ready, setReady] = useState(false);
@@ -32,7 +39,9 @@ export function RetailPhotoCamera({ onCapture, onFallback }: {
       setReady(false);
       setError("Camera stopped. Take another photo or upload one.");
     };
-    const onVisibility = () => { if (document.hidden) interrupt(); };
+    const onVisibility = () => {
+      if (document.hidden) interrupt();
+    };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", interrupt);
     const open = async () => {
@@ -88,16 +97,31 @@ export function RetailPhotoCamera({ onCapture, onFallback }: {
 
   return (
     <div className="min-w-0 space-y-2">
-      <video ref={video} autoPlay muted playsInline
-        aria-label="Live product camera"
-        className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-black object-contain" />
-      {!ready && !error && <p role="status" className="text-sm text-muted-foreground">Opening camera…</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <video
+        ref={video}
+        autoPlay
+        muted
+        playsInline
+        aria-label={t("retail.retailPhotoCamera.liveProductCamera")}
+        className="aspect-[4/3] max-h-[40dvh] w-full rounded-lg bg-black object-contain"
+      />
+      {!ready && !error && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("retail.retailPhotoCamera.openingCamera")}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void capture()} disabled={!ready || capturing}>
-          <Camera className="mr-2 h-4 w-4" /> Capture photo
+          <Camera className="mr-2 h-4 w-4" /> {t("retail.retailPhotoCamera.capturePhoto")}
         </Button>
-        <Button type="button" variant="outline" onClick={onFallback}>Use device camera or file</Button>
+        <Button type="button" variant="outline" onClick={onFallback}>
+          {t("retail.retailPhotoCamera.useDeviceCameraOrFile")}
+        </Button>
       </div>
     </div>
   );

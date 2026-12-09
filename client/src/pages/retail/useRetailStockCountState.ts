@@ -22,6 +22,8 @@ import type {
   RetailStockCountSession,
   RetailStockCountSessionLine,
 } from "@/pages/pos/retailTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -54,6 +56,8 @@ export function lineStatusClass(status: RetailStockCountLineStatus): string {
 }
 
 export function useRetailStockCountState() {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const { toast } = useToast();
@@ -66,7 +70,7 @@ export function useRetailStockCountState() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("retail.useRetailStockCountState.exportFailed"),
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -189,11 +193,21 @@ export function useRetailStockCountState() {
     onSuccess: async (created) => {
       setSelectedId(created.id);
       await refreshAll();
-      toast({ title: "Stock count started", description: `${created.code} · ${created.lineCount} lines snapshotted.` });
+      toast({
+        title: t("retail.useRetailStockCountState.stockCountStarted"),
+        description: t("retail.useRetailStockCountState.linesSnapshotted", {
+          code: String(created.code),
+          lineCount: String(created.lineCount),
+        }),
+      });
       window.setTimeout(() => scanRef.current?.focus(), 50);
     },
     onError: (error) =>
-      toast({ title: "Could not start the count", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.useRetailStockCountState.couldNotStartTheCount"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const transitionMutation = useMutation({
@@ -207,11 +221,18 @@ export function useRetailStockCountState() {
     onSuccess: async (_data, input) => {
       await refreshAll();
       toast({
-        title: `Stock count ${input.action}`,
-        description: `Stock count ${session?.code ?? "current session"} updated.`,
+        title: t("retail.useRetailStockCountState.stockCount", { action: String(input.action) }),
+        description: t("retail.useRetailStockCountState.stockCountUpdated", {
+          code: String(session?.code ?? "current session"),
+        }),
       });
     },
-    onError: (error) => toast({ title: "Action failed", description: error.message, variant: "destructive" }),
+    onError: (error) =>
+      toast({
+        title: t("retail.useRetailStockCountState.actionFailed"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const finalizeMutation = useMutation({
@@ -231,11 +252,18 @@ export function useRetailStockCountState() {
       await refreshAll();
       const movementsWritten = data.session.movementCount ?? data.session.countedLineCount;
       toast({
-        title: "Stock count finalized",
-        description: `${movementsWritten} inventory movements were written by this count.`,
+        title: t("retail.useRetailStockCountState.stockCountFinalized"),
+        description: t("retail.useRetailStockCountState.inventoryMovementsWereWrittenByThis", {
+          movementsWritten: String(movementsWritten),
+        }),
       });
     },
-    onError: (error) => toast({ title: "Finalize failed", description: error.message, variant: "destructive" }),
+    onError: (error) =>
+      toast({
+        title: t("retail.useRetailStockCountState.finalizeFailed"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const scanMutation = useMutation({
@@ -255,7 +283,12 @@ export function useRetailStockCountState() {
           : "Quantity incremented by 1.",
       });
     },
-    onError: (error) => toast({ title: "Scan rejected", description: error.message, variant: "destructive" }),
+    onError: (error) =>
+      toast({
+        title: t("retail.useRetailStockCountState.scanRejected"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const lineMutation = useMutation({
@@ -282,7 +315,11 @@ export function useRetailStockCountState() {
       ]);
     },
     onError: (error) =>
-      toast({ title: "Could not update the line", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.useRetailStockCountState.couldNotUpdateTheLine"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const lines = useMemo(() => session?.lines ?? [], [session]);

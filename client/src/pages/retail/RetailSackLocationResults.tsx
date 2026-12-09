@@ -1,6 +1,8 @@
 import type { LocationInventoryView, Result, Row } from "./useRetailSackLocationInventory";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText, retailNode } from "@/i18n/catalog/retail";
 const statusLabel = {
   receiving: "Receiving — not offloaded",
   available: "Available — offloaded",
@@ -20,18 +22,21 @@ function inventoryPagination(view: LocationInventoryView, data: Result) {
         disabled={!offset || inventory.isFetching}
         onClick={() => setOffset(Math.max(0, offset - 50))}
       >
-        Previous
+        {retailText("retail.retailSackLocationResults.previous")}
       </Button>
       <span>
-        {data.total ? offset + 1 : 0}–{Math.min(offset + data.rows.length, data.total)} of {data.total.toLocaleString()}{" "}
-        rows
+        {data.total ? offset + 1 : 0}
+        {retailNode("retail.retailSackLocationResults.ofRows", {
+          min: Math.min(offset + data.rows.length, data.total),
+          total: data.total.toLocaleString(),
+        })}
       </span>
       <Button
         variant="outline"
         disabled={data.nextOffset === null || inventory.isFetching}
         onClick={() => setOffset(data.nextOffset ?? 0)}
       >
-        Next
+        {retailText("retail.retailSackLocationResults.next")}
       </Button>
     </div>
   );
@@ -74,7 +79,10 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
             {r.sackCode} · {r.receivedDate}
           </span>
           <span className="block text-xs">
-            {supplierName(r.supplierId)} · From {locationName(r.originalLocationId)}
+            {retailNode("retail.retailSackLocationResults.from", {
+              supplierName: supplierName(r.supplierId),
+              locationName: locationName(r.originalLocationId),
+            })}
           </span>
           <Button
             variant="ghost"
@@ -124,19 +132,19 @@ function offloadSelection(view: LocationInventoryView) {
         disabled={!pageReceivingIds.length || inventory.isFetching}
         onClick={() => setSelectedSacks((p) => [...new Set([...p, ...pageReceivingIds])].slice(0, 50))}
       >
-        Select receiving sacks on page
+        {retailText("retail.retailSackLocationResults.selectReceivingSacksOnPage")}
       </Button>
       <Button variant="outline" size="sm" disabled={!selectedSacks.length} onClick={() => setSelectedSacks([])}>
-        Clear selection
+        {retailText("retail.retailSackLocationResults.clearSelection")}
       </Button>
       <Button
         disabled={!selectedSacks.length || inventory.isFetching}
         onClick={() => setOffloadIds([...selectedSacks])}
       >
-        Offload {selectedSacks.length} selected sacks
+        {retailNode("retail.retailSackLocationResults.offloadSelectedSacks", { count: selectedSacks.length })}
       </Button>
       <span className="text-xs text-muted-foreground">
-        Select up to 50 sacks; review all remaining pieces before transfer.
+        {retailText("retail.retailSackLocationResults.selectUpTo50SacksReview")}
       </span>
     </div>
   );
@@ -147,15 +155,21 @@ function locationValuation(view: LocationInventoryView, summary: Result["summary
 
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-      <span>Receiving cost: {usd(summary.receivingValue)}</span>
-      <span>Available cost: {usd(summary.availableValue)}</span>
+      <span>{retailNode("retail.retailSackLocationResults.receivingCost", { usd: usd(summary.receivingValue) })}</span>
+      <span>{retailNode("retail.retailSackLocationResults.availableCost", { usd: usd(summary.availableValue) })}</span>
       {["sold", "discarded", "all"].includes(filters.status) && (
         <>
           <span>
-            Sold: {pieces(summary.soldQuantity)} · {usd(summary.soldValue)} original cost
+            {retailNode("retail.retailSackLocationResults.soldOriginalCost", {
+              pieces: pieces(summary.soldQuantity),
+              usd: usd(summary.soldValue),
+            })}
           </span>
           <span>
-            Discarded: {pieces(summary.discardedQuantity)} · {usd(summary.discardedValue)} original cost
+            {retailNode("retail.retailSackLocationResults.discardedOriginalCost", {
+              pieces: pieces(summary.discardedQuantity),
+              usd: usd(summary.discardedValue),
+            })}
           </span>
         </>
       )}
@@ -183,13 +197,15 @@ function inventoryBalances(summary: Result["summary"]) {
 }
 
 export function InventoryResults({ view }: { view: LocationInventoryView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { inventory, canOffload, data, summary } = view;
   return inventory.isError ? (
     <div role="alert" className="rounded border p-4 text-sm text-destructive">
       {inventory.error.message}
     </div>
   ) : inventory.isLoading ? (
-    <p>Loading exact sack inventory…</p>
+    <p>{t("retail.retailSackLocationResults.loadingExactSackInventory")}</p>
   ) : (
     data &&
     summary && (
@@ -197,7 +213,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
         {inventoryBalances(summary)}
         {locationValuation(view, summary)}
         <p className="text-xs text-muted-foreground">
-          Totals include every matching row, not just the current page. History does not count as remaining stock.
+          {t("retail.retailSackLocationResults.totalsIncludeEveryMatchingRowNot")}
         </p>
         {canOffload && offloadSelection(view)}
         <DataTable

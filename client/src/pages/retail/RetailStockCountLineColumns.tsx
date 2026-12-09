@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { RetailStockCountSession, RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 
 import { LINE_STATUS_LABELS, lineStatusClass } from "./useRetailStockCountState";
+import { retailText } from "@/i18n/catalog/retail";
 
 const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
 const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
@@ -109,7 +110,9 @@ export function countLineColumns({
       cell: (line) => (
         <>
           {LINE_STATUS_LABELS[line.status]}
-          {line.recountRequired && <span className="ml-1 text-xs">· recount</span>}
+          {line.recountRequired && (
+            <span className="ml-1 text-xs">{retailText("retail.retailStockCountLineColumns.recount")}</span>
+          )}
         </>
       ),
     },

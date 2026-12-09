@@ -12,6 +12,8 @@ import type { DraftVariant } from "./retailInventoryTypes";
 import type { useProductEditorState } from "./useProductEditorState";
 import { VariantImages } from "./ProductVariantImages";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export type EditorState = ReturnType<typeof useProductEditorState>;
 
@@ -28,15 +30,17 @@ function VariantBarcodeField({
   unlockedBarcodes,
   setUnlockedBarcodes,
 }: VariantProps & Pick<EditorState, "unlockedBarcodes" | "setUnlockedBarcodes">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const id = useId();
   return (
     <div className="space-y-1 md:col-span-2">
-      <Label htmlFor={id}>Barcode</Label>
+      <Label htmlFor={id}>{t("retail.productVariantCard.barcode")}</Label>
       <div className="flex gap-1">
         <Input
           id={id}
           className="font-mono"
-          placeholder="Auto-generate"
+          placeholder={t("retail.productVariantCard.autoGenerate")}
           value={variant.barcode}
           // Existing barcodes are printed on labels; editing requires an explicit unlock.
           readOnly={Boolean(variant.id) && !unlockedBarcodes.has(variantIndex)}
@@ -61,7 +65,7 @@ function VariantBarcodeField({
               }
             }}
           >
-            Change
+            {t("retail.productVariantCard.change")}
           </Button>
         )}
       </div>
@@ -70,12 +74,14 @@ function VariantBarcodeField({
 }
 
 function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes" | "setUnlockedBarcodes">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { variant, variantIndex, updateVariant } = props;
   const id = useId();
   return (
     <div className="grid gap-3 md:grid-cols-7">
       <div className="space-y-1">
-        <Label htmlFor={`${id}-color`}>Color *</Label>
+        <Label htmlFor={`${id}-color`}>{t("retail.productVariantCard.color")}</Label>
         <Input
           id={`${id}-color`}
           value={variant.color}
@@ -83,7 +89,7 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-size`}>Size *</Label>
+        <Label htmlFor={`${id}-size`}>{t("retail.productVariantCard.size")}</Label>
         <Input
           id={`${id}-size`}
           value={variant.size}
@@ -92,7 +98,7 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
       </div>
       <VariantBarcodeField {...props} />
       <div className="space-y-1">
-        <Label htmlFor={`${id}-cost`}>Cost</Label>
+        <Label htmlFor={`${id}-cost`}>{t("retail.productVariantCard.cost")}</Label>
         <NumericInput
           id={`${id}-cost`}
           min="0"
@@ -102,7 +108,7 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-price`}>Selling price</Label>
+        <Label htmlFor={`${id}-price`}>{t("retail.productVariantCard.sellingPrice")}</Label>
         <NumericInput
           id={`${id}-price`}
           min="0"
@@ -112,7 +118,7 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-low-stock`}>Low stock</Label>
+        <Label htmlFor={`${id}-low-stock`}>{t("retail.productVariantCard.lowStock")}</Label>
         <NumericInput
           id={`${id}-low-stock`}
           min="0"
@@ -132,6 +138,8 @@ function VariantStockRow({
   stockIndex,
   locations,
 }: VariantProps & { stockIndex: number; locations: EditorState["locations"] }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const stock = variant.stocks[stockIndex];
   return (
     <div className="flex gap-2">
@@ -144,11 +152,11 @@ function VariantStockRow({
           updateVariant(variantIndex, { stocks });
         }}
       >
-        <SelectTrigger className="h-10 flex-1 text-sm" aria-label="Stock location">
-          <SelectValue placeholder="Select location" />
+        <SelectTrigger className="h-10 flex-1 text-sm" aria-label={t("retail.productVariantCard.stockLocation")}>
+          <SelectValue placeholder={t("retail.productVariantCard.selectLocation")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Select location</SelectItem>
+          <SelectItem value="__none__">{t("retail.productVariantCard.selectLocation")}</SelectItem>
           {locations
             .filter((location) => location.active !== false)
             .map((location) => (
@@ -160,7 +168,7 @@ function VariantStockRow({
       </Select>
       <NumericInput
         className="w-36"
-        aria-label="Quantity at this location"
+        aria-label={t("retail.productVariantCard.quantityAtThisLocation")}
         step="0.001"
         value={stock.quantity}
         onChange={(e) => {
@@ -175,7 +183,7 @@ function VariantStockRow({
           type="button"
           size="icon"
           variant="ghost"
-          aria-label="Remove location"
+          aria-label={t("retail.productVariantCard.removeLocation")}
           onClick={() => updateVariant(variantIndex, { stocks: variant.stocks.filter((_, i) => i !== stockIndex) })}
         >
           <X className="h-4 w-4" />
@@ -186,18 +194,20 @@ function VariantStockRow({
 }
 
 function VariantStocks({ locations, ...props }: VariantProps & { locations: EditorState["locations"] }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { variant, variantIndex, updateVariant } = props;
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label>Stock by location</Label>
+        <Label>{t("retail.productVariantCard.stockByLocation")}</Label>
         <Button
           type="button"
           size="sm"
           variant="ghost"
           onClick={() => updateVariant(variantIndex, { stocks: [...variant.stocks, { locationId: "", quantity: 0 }] })}
         >
-          + Location
+          {t("retail.productVariantCard.location")}
         </Button>
       </div>
       {variant.stocks.map((_, stockIndex) => (
@@ -232,6 +242,8 @@ export function ProductVariantCard({
     | "uploadingVariantIndex"
   >;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { draft, setDraft, updateVariant } = editor;
   const variantProps = { variant, variantIndex, updateVariant };
   return (
@@ -263,7 +275,7 @@ export function ProductVariantCard({
               }))
             }
           >
-            Remove variant
+            {t("retail.productVariantCard.removeVariant")}
           </Button>
         )}
       </CardContent>

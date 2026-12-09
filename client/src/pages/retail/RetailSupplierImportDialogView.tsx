@@ -8,8 +8,12 @@ import { RetailSupplierImportPreview } from "./RetailSupplierImportPreview";
 import { useRetailSupplierImportDialogState } from "./useRetailSupplierImportDialogState";
 import { RetailSupplierImportDetailsFields } from "./RetailSupplierImportDetailsFields";
 import { RetailSupplierImportFileUploads } from "./RetailSupplierImportFileUploads";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const {
     busy,
     catalogChecking,
@@ -79,11 +83,11 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
             <div className="flex items-center justify-between gap-2">
               <DialogTitle className="flex items-center gap-2">
                 <FileSpreadsheet className="h-5 w-5" />
-                Supplier Stock Import
+                {t("retail.retailSupplierImportDialogView.supplierStockImport")}
               </DialogTitle>
               <Button type="button" size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
                 <History className="mr-2 h-4 w-4" />
-                Import history
+                {t("retail.retailSupplierImportDialogView.importHistory")}
               </Button>
             </div>
           </DialogHeader>
@@ -155,18 +159,16 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               <p>{postingError}</p>
               {purchaseResult ? (
                 <p className="text-xs text-muted-foreground">
-                  The purchase is recorded. Do not re-import this invoice; review its stock movements and barcodes in
-                  import history.
+                  {t("retail.retailSupplierImportDialogView.thePurchaseIsRecordedDoNot")}
                 </p>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground">
-                    Your Excel is retained for retry. Check whether the previous request posted
-                    before retrying with the same invoice and request ID.
+                    {t("retail.retailSupplierImportDialogView.yourExcelIsRetainedForRetry")}
                   </p>
                   <Button type="button" size="sm" variant="outline" onClick={() => void checkPurchaseStatus()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
-                    Check whether receipt was posted
+                    {t("retail.retailSupplierImportDialogView.checkWhetherReceiptWasPosted")}
                   </Button>
                 </>
               )}
@@ -174,25 +176,34 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
           )}
           {purchaseResult && (
             <div className="rounded-md border p-3 text-sm">
-              {purchaseResult.sackCode && <p className="mb-1 font-semibold">{purchaseResult.sackCode}{purchaseResult.sackReference ? ` · ${purchaseResult.sackReference}` : ""}</p>}
-              <strong>Purchase successfully recorded.</strong> Voucher #{purchaseResult.voucherId} ·{" "}
-              {purchaseResult.items.length} variants · {purchaseResult.currency} {purchaseResult.purchaseTotal} credited
-              to supplier.
+              {purchaseResult.sackCode && (
+                <p className="mb-1 font-semibold">
+                  {purchaseResult.sackCode}
+                  {purchaseResult.sackReference ? ` · ${purchaseResult.sackReference}` : ""}
+                </p>
+              )}
+              <strong>{t("retail.retailSupplierImportDialogView.purchaseSuccessfullyRecorded")}</strong>{" "}
+              {tNode("retail.retailSupplierImportDialogView.voucherVariantsCreditedToSupplier", {
+                voucherId: purchaseResult.voucherId,
+                count: purchaseResult.items.length,
+                currency: purchaseResult.currency,
+                purchaseTotal: purchaseResult.purchaseTotal,
+              })}
             </div>
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Close
+              {t("retail.retailSupplierImportDialogView.close")}
             </Button>
             {purchaseResult && (
               <Button type="button" variant="outline" onClick={startNextDelivery}>
-                New supplier import
+                {t("retail.retailSupplierImportDialogView.newSupplierImport")}
               </Button>
             )}
             {purchaseResult && receiptLabelItems.length > 0 && (
               <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
                 <Printer className="mr-2 h-4 w-4" />
-                Print sack labels
+                {t("retail.retailSupplierImportDialogView.printSackLabels")}
               </Button>
             )}
             <Button
