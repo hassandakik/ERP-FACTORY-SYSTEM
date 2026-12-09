@@ -1,7 +1,7 @@
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, Request } from "express";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import { factoryBaleProducts, factoryCategories } from "@shared/schema/factoryTrilingualCatalogTables";
+import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { resolveFactoryCategoryName, resolveFactoryProductLanguage } from "@shared/factoryBilingualContract";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";

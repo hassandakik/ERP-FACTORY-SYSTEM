@@ -3,6 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { companies, locations } from "../common";
 import { stockGroups } from "../inventory";
+import { companyScopedSuppliers } from "../supplierCompanyScope";
 
 export const employees = pgTable(
   "employees",
@@ -131,25 +132,20 @@ export const insertEmployeeGroupMemberSchema = createInsertSchema(employeeGroupM
 export type InsertEmployeeGroupMember = z.infer<typeof insertEmployeeGroupMemberSchema>;
 export type EmployeeGroupMember = typeof employeeGroupMembers.$inferSelect;
 
-export const suppliers = pgTable("suppliers", {
-  id: serial("id").primaryKey(),
-  code: varchar("code", { length: 50 }).notNull().unique(),
-  legalName: text("legal_name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone"),
-  address: text("address"),
-  taxId: text("tax_id"),
-  paymentTerms: text("payment_terms"),
-  openingBalance: decimal("opening_balance", { precision: 15, scale: 2 }).default("0"),
-  active: boolean("active").notNull().default(true),
-  deletedAt: timestamp("deleted_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  stockGroupId: integer("stock_group_id").references(() => stockGroups.id, { onDelete: "set null" }),
-});
+/**
+ * The ERP supplier master has one Drizzle definition: `companyScopedSuppliers`
+ * in ../supplierCompanyScope.ts (it carries `company_id`, which the database
+ * requires). `suppliers` is the same table object under its historical name,
+ * so legacy readers and writers now see and must set `companyId` too.
+ */
+export const suppliers = companyScopedSuppliers;
 
+// Form schema for supplier create/edit screens: the server supplies the
+// company, so it is not part of the client payload.
 export const insertSupplierSchema = createInsertSchema(suppliers)
   .omit({
     id: true,
+    companyId: true,
     createdAt: true,
   })
   .extend({

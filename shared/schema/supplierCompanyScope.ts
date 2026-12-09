@@ -18,10 +18,10 @@ import { stockGroups } from "./inventory";
 /**
  * Company-owned ERP supplier master.
  *
- * This intentionally maps the existing `suppliers` table while the legacy
- * `suppliers` export in erp.ts is retained for compatibility with older read
- * paths. Security-sensitive routes and posting validation must use this table
- * definition so company ownership is always part of the query predicate.
+ * This is the only Drizzle definition of the `suppliers` table. The historical
+ * `suppliers` export in erp/parties.ts is the same object under another name.
+ * Security-sensitive routes and posting validation must keep company ownership
+ * in the query predicate.
  */
 export const companyScopedSuppliers = pgTable(
   "suppliers",
