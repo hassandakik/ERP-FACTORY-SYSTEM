@@ -85,10 +85,6 @@ export default function FactoryProformas() {
       <CreateProformaDialog
         isCreateOpen={model.isCreateOpen}
         setIsCreateOpen={model.setIsCreateOpen}
-        newProformaName={model.newProformaName}
-        setNewProformaName={model.setNewProformaName}
-        newDestination={model.newDestination}
-        setNewDestination={model.setNewDestination}
         createProformaMutation={model.createProformaMutation}
         handleCreateProforma={model.handleCreateProforma}
       />
@@ -103,9 +99,7 @@ export default function FactoryProformas() {
 
       <RenameProformaDialog
         renameProformaMutation={model.renameProformaMutation}
-        renameValue={model.renameValue}
         renamingProforma={model.renamingProforma}
-        setRenameValue={model.setRenameValue}
         setRenamingProforma={model.setRenamingProforma}
       />
 

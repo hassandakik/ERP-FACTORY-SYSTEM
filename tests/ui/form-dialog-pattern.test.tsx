@@ -64,7 +64,12 @@ describe("FormDialog pattern", () => {
     const onSubmit = vi.fn();
     render(<Harness onSubmit={onSubmit} />);
     const user = userEvent.setup();
-    await user.click(screen.getByTestId("button-save-item"));
+    // Invalid values keep the submit button disabled; a message appears as each field is left.
+    expect((screen.getByTestId("button-save-item") as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByTestId("input-name"));
+    await user.click(screen.getByTestId("input-qty"));
+    // Enter in a field validates everything and moves focus to the first invalid field.
+    await user.keyboard("{Enter}");
 
     const name = screen.getByTestId("input-name");
     expect(
@@ -75,6 +80,7 @@ describe("FormDialog pattern", () => {
     expect(name.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByLabelText(/Name/)).toBe(name);
     expect(document.activeElement).toBe(name);
+    expect(screen.getAllByText("This field is required.")).toHaveLength(2);
     expect(onSubmit).not.toHaveBeenCalled();
     expect((screen.getByTestId("button-save-item") as HTMLButtonElement).disabled).toBe(true);
 
@@ -89,9 +95,35 @@ describe("FormDialog pattern", () => {
     expect(screen.getByTestId("state").textContent).toBe("closed");
   });
 
+  it("lets a form opened with valid values be saved straight away, and submits on Enter after fast typing", async () => {
+    const onSubmit = vi.fn();
+    function Prefilled() {
+      const form = useFormDialogForm(schema, { name: "", qty: "" });
+      return (
+        <FormDialog
+          open
+          onOpenChange={() => undefined}
+          form={form}
+          title="Edit item"
+          resetValues={{ name: "Bolt", qty: "4" }}
+          onSubmit={onSubmit}
+          submitTestId="button-save-item"
+        >
+          <FormTextField control={form.control} name="name" label="Name" testId="input-name" />
+          <FormNumberField control={form.control} name="qty" label="Quantity" testId="input-qty" />
+        </FormDialog>
+      );
+    }
+    render(<Prefilled />);
+    await waitFor(() => expect((screen.getByTestId("button-save-item") as HTMLButtonElement).disabled).toBe(false));
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("input-qty"), "2{Enter}");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: "Bolt", qty: "42" }));
+  });
+
   it("translates the validation messages into Arabic and French", async () => {
     render(<Harness onSubmit={vi.fn()} />);
-    await userEvent.setup().click(screen.getByTestId("button-save-item"));
+    await userEvent.setup().click(screen.getByTestId("input-qty"));
     const dialog = await screen.findByTestId("dialog-add-item");
     await screen.findAllByText("This field is required.");
     translateInterfaceTree(dialog, "ar");
@@ -142,6 +174,7 @@ describe("FormDialog pattern", () => {
     await user.click(screen.getByTestId("button-save-item"));
     expect(await screen.findByText("That name is already used.")).toBeTruthy();
     expect(screen.getByTestId("input-name").getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByTestId("input-name"));
     expect(screen.queryByTestId("form-dialog-error")).toBeNull();
     expect(screen.getByTestId("state").textContent).toBe("open");
 

@@ -9,13 +9,14 @@
  *   </FormDialog>
  *
  * It gives every dialog form the same behaviour:
- * - a real <form>: Enter submits, zod validation runs first and each message
+ * - a real <form>: Enter in a field submits, zod validation runs first and each message
  *   sits under its field (aria-invalid, aria-describedby), focus goes to the
  *   first invalid field;
- * - the submit button is disabled while the submit is pending, and after a
- *   failed attempt until the errors are fixed;
+ * - the submit button is disabled while the submit is pending and while the
+ *   values are invalid (messages appear as each field is left);
  * - a refused write's 400/422 field errors are put on the matching fields;
- *   any other error is shown above the actions (role="alert");
+ *   any other error is shown above the actions (role="alert"), unless the
+ *   caller already reports it (otherErrors="caller", a mutation's toast);
  * - closing with unsaved changes (Escape, the X, outside click, Cancel) asks
  *   "Discard unsaved changes?" through the app's ConfirmHost;
  * - on phones (inside PhoneSheetDialogs) it opens as a full-height sheet with
@@ -76,8 +77,14 @@ export interface FormDialogProps<T extends FieldValues> {
   confirmDiscard?: boolean;
   /** Server paths whose form field has another name. */
   serverFieldMap?: Readonly<Record<string, string>>;
-  /** Called with errors no field took; the message is also shown above the actions. */
+  /** Called with errors no field took. */
   onSubmitError?: (error: unknown) => void;
+  /**
+   * Where an error that no field takes is shown: "inline" (default) above the
+   * actions, or "caller" when the submit's own error handling (a mutation's
+   * onError toast) already tells the user.
+   */
+  otherErrors?: "inline" | "caller";
   /** Actions rendered before Cancel (secondary buttons). */
   extraActions?: React.ReactNode;
   hideCancel?: boolean;
@@ -114,6 +121,7 @@ export function FormDialog<T extends FieldValues>({
   confirmDiscard = true,
   serverFieldMap,
   onSubmitError,
+  otherErrors = "inline",
   extraActions,
   hideCancel = false,
   contentClassName,
@@ -136,6 +144,9 @@ export function FormDialog<T extends FieldValues>({
     if (open && !wasOpen.current) {
       const next = resetRef.current;
       form.reset(typeof next === "function" ? (next as () => T)() : next);
+      // reset() keeps the old isValid when given values; re-check them (without
+      // showing errors) so a prefilled edit form can be saved straight away.
+      void form.control._setValid(true);
       setFormError(null);
     }
     wasOpen.current = open;
@@ -165,7 +176,7 @@ export function FormDialog<T extends FieldValues>({
         form.reset(values, { keepValues: true });
       } catch (error) {
         const { applied, unmatched } = applyServerFieldErrors(form, error, serverFieldMap);
-        if (applied === 0 || unmatched.length > 0) {
+        if (otherErrors === "inline" && (applied === 0 || unmatched.length > 0)) {
           setFormError(unmatched.length > 0 ? unmatched.map((issue) => issue.message).join(" ") : errorMessage(error));
         }
         onSubmitError?.(error);
@@ -197,6 +208,24 @@ export function FormDialog<T extends FieldValues>({
             onSubmit={(event) => {
               event.stopPropagation();
               void submit(event);
+            }}
+            onKeyDown={(event) => {
+              // Enter in a text field submits even while the button is disabled for
+              // invalid values (validation then shows every message), and does not
+              // wait for the asynchronous validity check after a fast typist or a
+              // barcode scanner.
+              const target = event.target as HTMLElement;
+              if (
+                event.key !== "Enter" ||
+                event.defaultPrevented ||
+                event.nativeEvent.isComposing ||
+                !(target instanceof HTMLInputElement) ||
+                ["button", "checkbox", "radio", "submit", "reset", "file"].includes(target.type)
+              ) {
+                return;
+              }
+              event.preventDefault();
+              if (!busy && !submitDisabled) void submit();
             }}
             className="grid min-w-0 gap-4"
             data-testid={formTestId}
@@ -234,7 +263,7 @@ export function FormDialog<T extends FieldValues>({
                 pending={busy}
                 pendingLabel={pendingLabel}
                 variant={submitVariant}
-                disabled={submitDisabled || (isSubmitted && !isValid)}
+                disabled={submitDisabled || !isValid}
                 data-testid={submitTestId}
               >
                 {submitLabel}
