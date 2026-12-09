@@ -32,8 +32,9 @@ export function daybookVoucherPreviewPath(target: DaybookVoucherTarget, companyT
  * the normal active-company Daybook APIs, never through the journal's alternate
  * response shapes. A company change unmounts the stale preview. */
 export function DaybookVoucherPreview({ target, onClose }: { target: DaybookVoucherTarget; onClose: () => void }) {
-  const { selectedCompany, isSyncingCompany } = useCompany();
-  if (isSyncingCompany || !selectedCompany || selectedCompany.id !== target.companyId || target.id <= 0) return null;
+  // isLoading covers a company switch that is still syncing.
+  const { selectedCompany, isLoading } = useCompany();
+  if (isLoading || !selectedCompany || selectedCompany.id !== target.companyId || target.id <= 0) return null;
   return <ActiveVoucherPreview key={`${target.companyId}:${target.id}`} target={target} onClose={onClose} />;
 }
 
