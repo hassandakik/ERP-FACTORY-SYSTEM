@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 
 import { RetailSackPayments, type SackSettlement } from "./RetailSackPayments";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type Reconciliation = SackSettlement & {
   financialId: number;
@@ -143,7 +144,7 @@ function ReconciliationDetails({ data }: { data: Reconciliation }) {
 function ReceiptLines({ data }: { data: Reconciliation }) {
   return (
     <div className="overflow-x-auto max-h-72">
-      <table className="w-full text-xs text-left">
+      <MobileCardsTable className="w-full text-xs text-left">
         <thead className="sticky top-0 bg-background">
           <tr className="border-b">
             {["Bale", "Goods", "Charges", "Discount", "Payable", "Status", "Voucher"].map((h) => (
@@ -166,7 +167,7 @@ function ReceiptLines({ data }: { data: Reconciliation }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

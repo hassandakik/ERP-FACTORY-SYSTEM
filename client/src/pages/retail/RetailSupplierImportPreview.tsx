@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Location } from "./retailInventoryTypes";
 import type { RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { catalogLabels, type CatalogPreview, type SupplierOption } from "./retailSupplierImportTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface RetailSupplierImportPreviewProps {
   rows: RetailSupplierImportRow[];
@@ -140,8 +141,7 @@ export function RetailSupplierImportPreview({
       )}
       <p className="text-xs text-muted-foreground">
         Supplier: {knownSupplier?.legalName || knownSupplier?.name || "not selected"} · Location:{" "}
-        {knownLocation?.name || "not selected"} · Date:{" "}
-        {invoiceDate || "not selected"}.
+        {knownLocation?.name || "not selected"} · Date: {invoiceDate || "not selected"}.
         {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
       </p>
       {issueRows.length > 0 && (
@@ -156,7 +156,7 @@ export function RetailSupplierImportPreview({
         </div>
       )}
       <div className="max-h-72 overflow-auto rounded-md border">
-        <table className="w-full min-w-[900px] text-left text-xs">
+        <MobileCardsTable className="w-full min-w-[900px] text-left text-xs">
           <thead className="sticky top-0 bg-muted">
             <tr>
               {[
@@ -206,8 +206,7 @@ export function RetailSupplierImportPreview({
                   )}
                 </td>
                 <td className="px-2 py-2">
-                  {row.errors.length ||
-                  catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
+                  {row.errors.length || catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
                     <span className="text-destructive">
                       {[
                         ...row.errors,
@@ -233,7 +232,7 @@ export function RetailSupplierImportPreview({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       {previewRows.length > 100 && (
         <p className="text-xs text-muted-foreground">

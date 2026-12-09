@@ -1,6 +1,7 @@
 // Extracted from ./RetailDashboard.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export interface DashboardRow {
   product_id?: number;
@@ -128,7 +129,7 @@ export function RankingTable({
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-0 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-sm">
+        <MobileCardsTable className="w-full min-w-[420px] text-sm">
           <thead>
             <tr className="border-y bg-muted/30 text-left text-xs text-muted-foreground">
               <th className="px-4 py-2">Name</th>
@@ -155,7 +156,7 @@ export function RankingTable({
               </tr>
             )}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </CardContent>
     </Card>
   );

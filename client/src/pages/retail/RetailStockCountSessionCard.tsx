@@ -13,6 +13,7 @@ import type { SetStateAction } from "react";
 import type { RefObject } from "react";
 import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
 const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
@@ -210,7 +211,7 @@ export function RetailStockCountSessionCard({
           </>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                 {readOnlyLineColumns.fields.map((field) => (
@@ -295,7 +296,7 @@ export function RetailStockCountSessionCard({
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         {!lines.length && (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">

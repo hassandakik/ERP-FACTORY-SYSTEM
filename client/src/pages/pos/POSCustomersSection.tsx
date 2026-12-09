@@ -2,6 +2,7 @@
 import { SafeStyle } from "@/components/SafeStyle";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function POSCustomersSection({
   closingBalance,
@@ -83,7 +84,7 @@ export function POSCustomersSection({
             <strong>{statementCustomer?.balanceSide || "Dr"}</strong>
           </span>
         </div>
-        <table>
+        <MobileCardsTable>
           <thead>
             <tr>
               <th>Date</th>
@@ -141,7 +142,7 @@ export function POSCustomersSection({
               </td>
             </tr>
           </tfoot>
-        </table>
+        </MobileCardsTable>
       </div>
     </div>
   );

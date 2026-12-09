@@ -122,7 +122,7 @@ export function POSCustomersDialogSection({
               <div className="mb-2 flex flex-wrap gap-1 sm:hidden" aria-label="POS customer statement filters">
                 {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
               </div>
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>

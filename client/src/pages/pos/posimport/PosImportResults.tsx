@@ -79,7 +79,8 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
       </span>
       {hasRemainingStock && (
         <span className="text-sm text-muted-foreground" data-testid="pos-import-remaining-stock">
-          — {formatNumber(remaining, 6)}{validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} remaining
+          — {formatNumber(remaining, 6)}
+          {validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} remaining
         </span>
       )}
     </div>
@@ -106,7 +107,7 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Barcode</TableHead>

@@ -215,7 +215,7 @@ export function POSContainerDetailView({
         <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Container item column filters">
           {containerItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
         </div>
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>
               <TableHead className="w-16 text-center">No.</TableHead>

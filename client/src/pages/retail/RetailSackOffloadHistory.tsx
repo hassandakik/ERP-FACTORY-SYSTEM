@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { Event } from "./retailSackOffloadSelection";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export function OffloadHistory({
   companyId,
   sackId,
@@ -64,7 +65,7 @@ export function OffloadHistory({
 function MovementTable({ rows, name }: { rows: Event[]; name: (id: number) => string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <MobileCardsTable className="w-full text-left text-sm">
         <thead>
           <tr className="border-b">
             <th>Date / event</th>
@@ -89,7 +90,7 @@ function MovementTable({ rows, name }: { rows: Event[]; name: (id: number) => st
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

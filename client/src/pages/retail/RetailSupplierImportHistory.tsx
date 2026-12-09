@@ -13,6 +13,7 @@ import {
   type RetailSupplierReceiptLabelItem,
 } from "./retailSupplierReceiptLabels";
 import type { RetailSupplierPurchaseDetail, RetailSupplierHistoryPage } from "./RetailSupplierImportHistoryTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type {
   RetailSupplierPurchaseHistoryEntry,
   RetailSupplierPurchaseDetail,
@@ -93,9 +94,14 @@ export function RetailSupplierImportHistory({
             Refresh
           </Button>
         </div>
-        <RetailReceiptFilterFields value={receiptFilters} onChange={(value) => {
-          setReceiptFilters(value); setOffset(0); setSelectedId(null);
-        }} />
+        <RetailReceiptFilterFields
+          value={receiptFilters}
+          onChange={(value) => {
+            setReceiptFilters(value);
+            setOffset(0);
+            setSelectedId(null);
+          }}
+        />
         {isLoading && <p className="text-sm text-muted-foreground">Loading supplier purchases…</p>}
         {isError && (
           <p role="alert" className="text-sm text-destructive">
@@ -105,23 +111,24 @@ export function RetailSupplierImportHistory({
         {data && (
           <div className="space-y-2">
             <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[640px] text-left text-xs">
+              <MobileCardsTable className="w-full min-w-[640px] text-left text-xs">
                 <thead className="sticky top-0 bg-muted">
                   <tr>
-                    {["Received", "Sack", "Supplier", "Location", "Units", "Payable", "Details"].map(
-                      (name) => (
-                        <th key={name} className="whitespace-nowrap p-2">
-                          {name}
-                        </th>
-                      )
-                    )}
+                    {["Received", "Sack", "Supplier", "Location", "Units", "Payable", "Details"].map((name) => (
+                      <th key={name} className="whitespace-nowrap p-2">
+                        {name}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {data.rows.map((entry) => (
                     <tr key={entry.operationId} className="border-t">
                       <td className="whitespace-nowrap p-2">{formatDisplayDate(entry.invoiceDate)}</td>
-                      <td className="p-2"><div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>{entry.sackReference && <div>{entry.sackReference}</div>}</td>
+                      <td className="p-2">
+                        <div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>
+                        {entry.sackReference && <div>{entry.sackReference}</div>}
+                      </td>
                       <td className="p-2 font-medium">{entry.supplierName}</td>
                       <td className="p-2">{entry.locationName}</td>
                       <td className="p-2 tabular-nums">{entry.unitsReceived.toLocaleString()}</td>
@@ -148,7 +155,7 @@ export function RetailSupplierImportHistory({
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">
@@ -196,7 +203,8 @@ export function RetailSupplierImportHistory({
             <div className="flex flex-wrap justify-between gap-2">
               <div>
                 <h3 className="font-medium">
-                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}{receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
+                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}
+                  {receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   {formatDisplayDate(receipt.invoiceDate)} · {receipt.supplierName} · {receipt.locationName} ·{" "}
@@ -238,16 +246,22 @@ export function RetailSupplierImportHistory({
               </div>
             )}
             <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full min-w-[790px] text-left text-xs">
+              <MobileCardsTable className="w-full min-w-[790px] text-left text-xs">
                 <thead className="bg-muted">
                   <tr>
-                    {["Excel row", "Product / Variant", "Barcode", "Received", "Current variant stock", "Unit cost", "Selling price"].map(
-                      (title) => (
-                        <th key={title} className="p-2">
-                          {title}
-                        </th>
-                      )
-                    )}
+                    {[
+                      "Excel row",
+                      "Product / Variant",
+                      "Barcode",
+                      "Received",
+                      "Current variant stock",
+                      "Unit cost",
+                      "Selling price",
+                    ].map((title) => (
+                      <th key={title} className="p-2">
+                        {title}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -272,10 +286,12 @@ export function RetailSupplierImportHistory({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <p className="text-xs text-muted-foreground">
-              Received quantities are original sack quantities. Current variant stock includes all locations and other receipts of the same variant; it is not the number remaining from this sack. Reprints use the original received quantities and require matching barcodes.
+              Received quantities are original sack quantities. Current variant stock includes all locations and other
+              receipts of the same variant; it is not the number remaining from this sack. Reprints use the original
+              received quantities and require matching barcodes.
             </p>
           </div>
         )}
