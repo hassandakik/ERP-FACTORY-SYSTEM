@@ -20,7 +20,7 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
           {item.codeConflict && (
             <Badge
               variant="outline"
-              className="text-xs text-amber-700 border-amber-300 dark:text-amber-300 dark:border-amber-700 shrink-0"
+              className="text-xs text-warning-soft-foreground border-warning-soft-border shrink-0"
             >
               Renamed
             </Badge>
@@ -72,7 +72,7 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
             </p>
           )}
           {item.codeConflict && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">
+            <p className="text-xs text-warning-soft-foreground">
               Code <span className="font-mono">{item.account.code}</span> conflicts with existing account "
               {item.codeConflict.name}" — will be renamed to{" "}
               <span className="font-mono">{item.account.code}-MIGRATED</span>

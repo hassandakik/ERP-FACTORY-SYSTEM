@@ -31,13 +31,13 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
           {proformaProgress.map((line) => {
             const rowClass =
               line.status === "fulfilled"
-                ? "bg-green-50 dark:bg-green-950/40"
+                ? "bg-success-soft"
                 : line.status === "overloaded"
-                  ? "bg-orange-50 dark:bg-orange-950/30"
+                  ? "bg-warning-soft"
                   : line.status === "short"
-                    ? "bg-yellow-50 dark:bg-yellow-950/30"
+                    ? "bg-warning-soft"
                     : line.status === "none"
-                      ? "bg-red-50 dark:bg-red-950/30"
+                      ? "bg-destructive-soft"
                       : "";
             return (
               <TableRow key={line.id} className={rowClass}>
@@ -50,22 +50,22 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
                 <TableCell className="text-right font-mono text-sm">{line.remaining}</TableCell>
                 <TableCell className="text-right text-sm">
                   {line.status === "fulfilled" && (
-                    <span className="text-green-600 dark:text-green-400 font-semibold">{model.tr("loaded")}</span>
+                    <span className="text-success-soft-foreground font-semibold">{model.tr("loaded")}</span>
                   )}
                   {line.status === "overloaded" && (
-                    <span className="text-orange-600 dark:text-orange-400 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("overloaded")} +{line.excess}
                     </span>
                   )}
                   {line.status === "short" && (
-                    <span className="text-yellow-700 dark:text-yellow-300 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("lessLoaded")}
                     </span>
                   )}
                   {line.status === "none" && (
-                    <span className="text-red-600 dark:text-red-400 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-destructive-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("missing")}
                     </span>
@@ -110,21 +110,21 @@ function ReviewTotals({ model }: { model: FactoryContainerLoadingScanModel }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 gap-y-1 rounded-xl border bg-muted/20 px-3 py-2.5 text-sm">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-green-600 dark:text-green-400 font-medium">
+        <span className="text-success-soft-foreground font-medium">
           {loaded} {model.tr("loaded").toLowerCase()}
         </span>
         {overloaded > 0 && (
-          <span className="text-orange-600 dark:text-orange-400 font-medium">
+          <span className="text-warning-soft-foreground font-medium">
             {overloaded} {model.tr("overloaded").toLowerCase()}
           </span>
         )}
         {lessLoaded > 0 && (
-          <span className="text-yellow-700 dark:text-yellow-300 font-medium">
+          <span className="text-warning-soft-foreground font-medium">
             {lessLoaded} {model.tr("lessLoaded").toLowerCase()}
           </span>
         )}
         {missing > 0 && (
-          <span className="text-red-600 dark:text-red-400 font-medium">
+          <span className="text-destructive-soft-foreground font-medium">
             {missing} {model.tr("missing").toLowerCase()}
           </span>
         )}

@@ -42,7 +42,7 @@ export function PosTransferOrdersContent({
                 {transfer.inventoryApplied ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 border border-green-200 bg-green-50 text-xs text-green-700 dark:border-green-800/60 dark:bg-green-900/30 dark:text-green-300"
+                    className="gap-1 border border-success-soft-border bg-success-soft text-xs text-success-soft-foreground"
                     data-testid={"badge-applied-" + transfer.voucherId}
                   >
                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Applied
@@ -50,7 +50,7 @@ export function PosTransferOrdersContent({
                 ) : (
                   <Badge
                     variant="secondary"
-                    className="gap-1 border border-amber-200 bg-amber-50 text-xs text-amber-700 dark:border-amber-800/60 dark:bg-amber-900/30 dark:text-amber-300"
+                    className="gap-1 border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground"
                     data-testid={"badge-pending-" + transfer.voucherId}
                   >
                     <Clock className="h-3 w-3" aria-hidden="true" /> Pending

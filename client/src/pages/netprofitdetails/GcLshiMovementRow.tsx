@@ -36,7 +36,7 @@ export function GcLshiMovementRow({ companyId, asOf }: { companyId: number; asOf
           GC–LSHI: Movement Since Dec 9, 2026
           <span className="text-xs font-normal text-muted-foreground">Not included in Net Position totals</span>
         </span>
-        <span className="ml-auto font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
+        <span className="ml-auto font-mono font-bold tabular-nums text-destructive-soft-foreground">
           {isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}
         </span>
       </summary>

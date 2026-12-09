@@ -142,7 +142,7 @@ export function PermissionSummaryCard({
     <div className="rounded-md border bg-muted/30 p-3 space-y-2" data-testid="permission-summary-card">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
         {dangerCount > 0 ? (
-          <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
+          <ShieldCheck className="h-3.5 w-3.5 text-warning-soft-foreground" />
         ) : (
           <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
         )}
@@ -153,11 +153,11 @@ export function PermissionSummaryCard({
         {perms.map((p, i) => (
           <li key={i} className="flex items-center gap-2 text-xs">
             {p.dangerous ? (
-              <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
+              <AlertTriangle className="h-3 w-3 text-warning-soft-foreground shrink-0" />
             ) : (
-              <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400 shrink-0" />
+              <CheckCircle2 className="h-3 w-3 text-success-soft-foreground shrink-0" />
             )}
-            <span className={p.dangerous ? "text-amber-700 dark:text-amber-300" : ""}>{p.label}</span>
+            <span className={p.dangerous ? "text-warning-soft-foreground" : ""}>{p.label}</span>
           </li>
         ))}
       </ul>
@@ -165,7 +165,7 @@ export function PermissionSummaryCard({
       {warnings.length > 0 && (
         <div className="space-y-1 pt-1 border-t">
           {warnings.map((w, i) => (
-            <p key={i} className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+            <p key={i} className="flex items-start gap-1.5 text-xs text-warning-soft-foreground">
               <ShieldOff className="h-3 w-3 shrink-0 mt-0.5" />
               {w}
             </p>

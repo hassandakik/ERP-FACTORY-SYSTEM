@@ -108,7 +108,7 @@ export default function FactoryNetPositionDetails() {
       {data && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>FX Gain & Loss</Button></div>}
 
       {data?.historyCompleteness === "partial" && (
-        <div role="status" className="text-sm text-amber-700 dark:text-amber-300" data-testid="historical-data-warning">
+        <div role="status" className="text-sm text-warning-soft-foreground" data-testid="historical-data-warning">
           <p>
             {data.historyWarnings?.[0] ||
               "Historical reconstruction is incomplete; some values may still reflect current state."}
@@ -136,30 +136,30 @@ export default function FactoryNetPositionDetails() {
       <Card data-testid="card-formula">
         <CardContent className="pt-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950/40 px-4 py-2.5 rounded-md">
-              <span className="text-sm font-medium text-green-700 dark:text-green-300">What We Have</span>
-              <span className="shrink-0 whitespace-nowrap font-bold font-mono text-green-600">
+            <div className="flex items-center gap-2 bg-success-soft px-4 py-2.5 rounded-md">
+              <span className="text-sm font-medium text-success-soft-foreground">What We Have</span>
+              <span className="shrink-0 whitespace-nowrap font-bold font-mono text-success-soft-foreground">
                 {formatAmount(data?.forUsTotal || 0)}
               </span>
             </div>
             <Minus className="h-4 w-4 text-muted-foreground shrink-0" />
-            <div className="flex items-center gap-2 bg-red-50 dark:bg-red-950/40 px-4 py-2.5 rounded-md">
-              <span className="text-sm font-medium text-red-700 dark:text-red-300">What We Owe</span>
-              <span className="shrink-0 whitespace-nowrap font-bold font-mono text-red-600">
+            <div className="flex items-center gap-2 bg-destructive-soft px-4 py-2.5 rounded-md">
+              <span className="text-sm font-medium text-destructive-soft-foreground">What We Owe</span>
+              <span className="shrink-0 whitespace-nowrap font-bold font-mono text-destructive-soft-foreground">
                 {formatAmount(data?.onUsTotal || 0)}
               </span>
             </div>
             <Equal className="h-4 w-4 text-muted-foreground shrink-0" />
             <div
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-md ${isPositive ? "bg-green-100 dark:bg-green-900/40" : "bg-red-100 dark:bg-red-900/40"}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-md ${isPositive ? "bg-success-soft" : "bg-destructive-soft"}`}
             >
               <span
-                className={`text-sm font-medium ${isPositive ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}
+                className={`text-sm font-medium ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
               >
                 Net Position
               </span>
               <span
-                className={`shrink-0 whitespace-nowrap font-bold font-mono ${isPositive ? "text-green-600" : "text-red-600"}`}
+                className={`shrink-0 whitespace-nowrap font-bold font-mono ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
               >
                 {formatAmount(net)}
               </span>
@@ -195,13 +195,13 @@ export default function FactoryNetPositionDetails() {
           onFxClick={setFxHistorySide}
           title="What We Have"
           subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
-          accentColor="text-green-600"
+          accentColor="text-success-soft-foreground"
           icon={<Plus className="h-5 w-5" />}
           total={data?.forUsTotal || 0}
           totalLabel="Total Assets"
-          totalColor="text-green-600"
+          totalColor="text-success-soft-foreground"
           accounts={data?.forUs.accounts || []}
-          amountColor="text-green-600"
+          amountColor="text-success-soft-foreground"
           formatAmount={formatAmount}
           displayLayout={displayLayout}
           orderActions={orderActions}
@@ -211,13 +211,13 @@ export default function FactoryNetPositionDetails() {
           onFxClick={setFxHistorySide}
           title="What We Owe"
           subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
-          accentColor="text-red-600"
+          accentColor="text-destructive-soft-foreground"
           icon={<Minus className="h-5 w-5" />}
           total={data?.onUsTotal || 0}
           totalLabel="Total Liabilities"
-          totalColor="text-red-600"
+          totalColor="text-destructive-soft-foreground"
           accounts={data?.onUs.accounts || []}
-          amountColor="text-red-600"
+          amountColor="text-destructive-soft-foreground"
           formatAmount={formatAmount}
           displayLayout={displayLayout}
           orderActions={orderActions}

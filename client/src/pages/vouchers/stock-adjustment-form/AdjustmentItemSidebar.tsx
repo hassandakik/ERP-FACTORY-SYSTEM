@@ -105,7 +105,7 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
                       <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-sm font-mono ${stock > 0 ? "text-green-600" : "text-muted-foreground"}`}>
+                      <div className={`text-sm font-mono ${stock > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
                         {formatNumber(stock)}
                       </div>
                       <div className="text-xs text-muted-foreground">

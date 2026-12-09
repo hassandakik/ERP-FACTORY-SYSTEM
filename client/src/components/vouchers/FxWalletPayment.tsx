@@ -159,7 +159,7 @@ export function FxWalletPaymentSection({
       )}
       {directEurPayment && fxSupplierEurBalance !== null && total > fxSupplierEurBalance && (
         fxSupplierEurBasis === "native-ledger" ? (
-          <p className="text-sm text-amber-600" role="status">
+          <p className="text-sm text-warning-soft-foreground" role="status">
             EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
           </p>
         ) : (

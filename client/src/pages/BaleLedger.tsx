@@ -137,8 +137,8 @@ export default function BaleLedger() {
               section="currentStock"
               title="Current Stock — In Hand"
               subtitle="Bales in stock (IN_STOCK / FINALIZED), excluding wipers and garbages"
-              icon={<Package className="w-4 h-4 text-green-600" />}
-              badgeColor="text-green-700 border-green-200"
+              icon={<Package className="w-4 h-4 text-success-soft-foreground" />}
+              badgeColor="text-success-soft-foreground border-success-soft-border"
               rows={data?.currentStock || []}
               total={data?.totals.currentStock || { baleCount: 0, totalWeightKg: 0, totalCost: 0 }}
               defaultOpen={false}
@@ -148,8 +148,8 @@ export default function BaleLedger() {
               section="wasteStock"
               title="Wipers & Garbages — In Hand"
               subtitle="Waste-category bales currently in stock (IN_STOCK / FINALIZED)"
-              icon={<AlertTriangle className="w-4 h-4 text-amber-500" />}
-              badgeColor="text-amber-700 border-amber-200"
+              icon={<AlertTriangle className="w-4 h-4 text-warning-soft-foreground" />}
+              badgeColor="text-warning-soft-foreground border-warning-soft-border"
               rows={data?.wasteStock || []}
               total={data?.totals.wasteStock || { baleCount: 0, totalWeightKg: 0, totalCost: 0 }}
               defaultOpen={false}
@@ -235,14 +235,14 @@ export default function BaleLedger() {
                           bales: data.totals.currentStock.baleCount,
                           kg: data.totals.currentStock.totalWeightKg,
                           cost: data.totals.currentStock.totalCost,
-                          color: "text-green-600",
+                          color: "text-success-soft-foreground",
                         },
                         {
                           label: "In Hand (Waste Cat.)",
                           bales: data.totals.wasteStock.baleCount,
                           kg: data.totals.wasteStock.totalWeightKg,
                           cost: data.totals.wasteStock.totalCost,
-                          color: "text-amber-600",
+                          color: "text-warning-soft-foreground",
                         },
                         {
                           label: "Pending Loading / Verified",

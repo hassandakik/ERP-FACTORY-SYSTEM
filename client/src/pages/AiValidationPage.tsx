@@ -184,10 +184,10 @@ export default function AiValidationPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-500" />
+                      <AlertTriangle className="w-4 h-4 text-warning-soft-foreground" />
                       Warnings
                       <Badge
-                        className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
+                        className="bg-warning-soft text-warning-soft-foreground"
                         data-testid="badge-warning-count"
                       >
                         {result.warnings.length}
@@ -255,7 +255,7 @@ export default function AiValidationPage() {
               {/* All clear */}
               {result.errors.length === 0 && result.warnings.length === 0 && (
                 <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
-                  <CheckCircle2 className="w-10 h-10 text-green-500" />
+                  <CheckCircle2 className="w-10 h-10 text-success-soft-foreground" />
                   <p className="text-sm font-medium">No issues found</p>
                   <p className="text-xs">{result.summary.message}</p>
                 </div>

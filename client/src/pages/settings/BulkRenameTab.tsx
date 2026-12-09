@@ -91,7 +91,7 @@ export function BulkRenameTab() {
         parts.push(name.slice(lastIndex, match.index));
       }
       parts.push(
-        <span key={match.index} className="text-green-600 dark:text-green-400 font-medium">
+        <span key={match.index} className="text-success-soft-foreground font-medium">
           {replaceWith}
         </span>
       );

@@ -126,7 +126,7 @@ export function SupplierDetailDialog(props: SupplierDetailDialogProps) {
               {ledgerLoading ? (
                 <Skeleton className="h-5 w-24" />
               ) : (
-                <p className="font-mono font-semibold text-sm text-green-600 dark:text-green-400">
+                <p className="font-mono font-semibold text-sm text-success-soft-foreground">
                   {formatAmount(totalPayments)}
                 </p>
               )}

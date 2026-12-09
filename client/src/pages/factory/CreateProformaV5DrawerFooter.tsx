@@ -46,7 +46,7 @@ export function CreateProformaV5DrawerFooter({
           </span>
         )}
         {sendToLoading && n > 0 && (
-          <span className="text-amber-600 dark:text-amber-400">
+          <span className="text-warning-soft-foreground">
             <span className="font-semibold">{totalExpected}</span> total expected ({n} container{n !== 1 ? "s" : ""})
           </span>
         )}

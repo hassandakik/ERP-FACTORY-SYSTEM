@@ -213,7 +213,7 @@ export default function FactorySupplierStatement() {
                           <TableCell>
                             <Badge variant="outline">{c.status}</Badge>
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-green-600 dark:text-green-400">
+                          <TableCell className="text-right font-mono font-medium text-success-soft-foreground">
                             {formatNumber(parseFloat(c.commissionAmount || "0"))}
                           </TableCell>
                           <TableCell className="text-right text-muted-foreground text-sm">
@@ -228,7 +228,7 @@ export default function FactorySupplierStatement() {
                   <div className="text-sm font-medium">
                     Total Commission Earned:{" "}
                     <span
-                      className="font-mono text-green-600 dark:text-green-400"
+                      className="font-mono text-success-soft-foreground"
                       data-testid="text-broker-commission-total"
                     >
                       {formatNumber(parseFloat(statement.summary?.totalBrokerCommission || "0"))}

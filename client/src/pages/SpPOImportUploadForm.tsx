@@ -160,7 +160,7 @@ export function SpPOImportUploadForm({
                     ) : null}
                   </p>
                   {!suppliersLoading && suppliers.length === 0 && (
-                    <p className="text-xs text-amber-600">{copy.supplierEmpty}</p>
+                    <p className="text-xs text-warning-soft-foreground">{copy.supplierEmpty}</p>
                   )}
                 </div>
               )}

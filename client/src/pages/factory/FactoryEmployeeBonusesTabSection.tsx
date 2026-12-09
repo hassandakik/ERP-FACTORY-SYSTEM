@@ -68,7 +68,7 @@ export function FactoryEmployeeBonusesTabSection({
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       {/* Employees hub "Bonuses" tab: the Payroll hub PageHeader titles the page; keep the record count only. */}
       <div className="flex flex-wrap items-center justify-end gap-3 border-b border-border/70 px-4 py-3 sm:px-5">
-        <span className="rounded-full border border-emerald-200 bg-background/80 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:text-emerald-300">
+        <span className="rounded-full border border-success-soft-border bg-background/80 px-3 py-1 text-xs font-medium text-success-soft-foreground">
           {isLoading ? "Loading bonuses" : shownBonuses.length + " records"}
         </span>
       </div>
@@ -122,7 +122,7 @@ export function FactoryEmployeeBonusesTabSection({
             </DropdownMenu>
             <Button
               variant="outline"
-              className={showFilters ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40" : "bg-background"}
+              className={showFilters ? "border-success bg-success-soft" : "bg-background"}
               onClick={() => setShowFilters((open) => !open)}
               aria-expanded={showFilters}
               data-testid="button-bonus-filters"
@@ -192,12 +192,12 @@ export function FactoryEmployeeBonusesTabSection({
 
         {!isLoading && (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 dark:border-emerald-800/80 dark:bg-emerald-950/35"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-soft-border bg-emerald-50/90 px-4 py-3 dark:bg-emerald-950/35"
             data-testid="bonus-total-banner"
           >
-            <Gift className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span className="text-sm font-medium text-emerald-800 dark:text-emerald-200">Total bonuses shown</span>
-            <strong className="text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+            <Gift className="h-4 w-4 text-success-soft-foreground shrink-0" />
+            <span className="text-sm font-medium text-success-soft-foreground">Total bonuses shown</span>
+            <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
               {fmt(totalBonuses)}
             </strong>
           </div>

@@ -79,8 +79,8 @@ export function FactorySheetsAndSacksCardSection({
               wrapperClassName="rounded-none border-0"
               className="text-sm"
             >
-              <TableHeader className="bg-slate-100 dark:bg-muted">
-                <TableRow className="border-slate-200 bg-slate-100 hover:bg-slate-100 dark:border-slate-700 dark:bg-muted dark:hover:bg-muted">
+              <TableHeader className="bg-muted dark:bg-muted">
+                <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
                   <TableHead className="w-9 px-3">
                     <Checkbox
                       aria-label="Select all visible stock rows"
@@ -187,9 +187,9 @@ export function FactorySheetsAndSacksCardSection({
                               onClick={() => setRestockItem(item)}
                               title="Add Stock"
                               aria-label={`Add Stock ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-emerald-500/10"
+                              className="h-8 w-8 rounded-lg hover:bg-success-soft"
                             >
-                              <PlusCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                              <PlusCircle className="h-4 w-4 text-success-soft-foreground" />
                             </Button>
                             <Button
                               size="icon"
@@ -197,9 +197,9 @@ export function FactorySheetsAndSacksCardSection({
                               onClick={() => setDeductItem(item)}
                               title="Deduct"
                               aria-label={`Deduct ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-amber-500/10"
+                              className="h-8 w-8 rounded-lg hover:bg-warning-soft"
                             >
-                              <MinusCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                              <MinusCircle className="h-4 w-4 text-warning-soft-foreground" />
                             </Button>
                             <Button
                               size="icon"
@@ -217,7 +217,7 @@ export function FactorySheetsAndSacksCardSection({
                               onClick={() => setDeleteItem(item)}
                               title="Delete"
                               aria-label={`Delete ${item.name}`}
-                              className="h-8 w-8 rounded-lg hover:bg-red-500/10"
+                              className="h-8 w-8 rounded-lg hover:bg-destructive-soft"
                             >
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>

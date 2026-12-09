@@ -177,7 +177,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
               hasValidationErrors ? (
                 <XCircle className="h-4 w-4 mr-2 text-destructive" />
               ) : (
-                <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                <CheckCircle className="h-4 w-4 mr-2 text-success-soft-foreground" />
               )
             ) : null}
             {model.validateMutation.isPending ? "Validating..." : "Validate"}

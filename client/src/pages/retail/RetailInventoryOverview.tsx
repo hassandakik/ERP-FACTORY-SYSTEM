@@ -20,8 +20,8 @@ export function RetailInventoryOverview({
   failed: boolean;
 }) {
   const metrics = [
-    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-amber-500 bg-amber-500/10" },
-    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-emerald-500 bg-emerald-500/10" },
+    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
+    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
   ];
   return (
     <section className="space-y-3" aria-label="Company inventory overview">
@@ -67,7 +67,7 @@ export function RetailInventoryOverview({
                 <span className="mt-2 block text-sm font-semibold tabular-nums">
                   {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
                 </span>
-                <span className="block break-words text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
                   {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
                 </span>
               </button>

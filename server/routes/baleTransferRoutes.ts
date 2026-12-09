@@ -8,7 +8,8 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { sendBoundedList } from "../lib/sqlListPage";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth, requireNonPOS } from "../auth";
@@ -34,28 +35,33 @@ export function registerBaleTransferRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const transfers = await db
-        .select({
-          id: baleTransfers.id,
-          companyId: baleTransfers.companyId,
-          sourceLocationId: baleTransfers.sourceLocationId,
-          destinationLocationId: baleTransfers.destinationLocationId,
-          transferDate: baleTransfers.transferDate,
-          notes: baleTransfers.notes,
-          createdBy: baleTransfers.createdBy,
-          updatedBy: baleTransfers.updatedBy,
-          status: baleTransfers.status,
-          createdAt: baleTransfers.createdAt,
-          updatedAt: baleTransfers.updatedAt,
-          sourceLocationName: sql<string>`(SELECT name FROM locations WHERE id = ${baleTransfers.sourceLocationId})`,
-          destinationLocationName: sql<string>`(SELECT name FROM locations WHERE id = ${baleTransfers.destinationLocationId})`,
-          itemCount: sql<number>`(SELECT COUNT(*) FROM bale_transfer_items WHERE transfer_id = ${sql.raw("bale_transfers.id")})::int`,
-        })
-        .from(baleTransfers)
-        .where(eq(baleTransfers.companyId, companyId))
-        .orderBy(desc(baleTransfers.createdAt));
-
-      res.json(transfers);
+      const scope = eq(baleTransfers.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select({
+              id: baleTransfers.id,
+              companyId: baleTransfers.companyId,
+              sourceLocationId: baleTransfers.sourceLocationId,
+              destinationLocationId: baleTransfers.destinationLocationId,
+              transferDate: baleTransfers.transferDate,
+              notes: baleTransfers.notes,
+              createdBy: baleTransfers.createdBy,
+              updatedBy: baleTransfers.updatedBy,
+              status: baleTransfers.status,
+              createdAt: baleTransfers.createdAt,
+              updatedAt: baleTransfers.updatedAt,
+              sourceLocationName: sql<string>`(SELECT name FROM locations WHERE id = ${baleTransfers.sourceLocationId})`,
+              destinationLocationName: sql<string>`(SELECT name FROM locations WHERE id = ${baleTransfers.destinationLocationId})`,
+              itemCount: sql<number>`(SELECT COUNT(*) FROM bale_transfer_items WHERE transfer_id = ${sql.raw("bale_transfers.id")})::int`,
+            })
+            .from(baleTransfers)
+            .where(scope)
+            .orderBy(desc(baleTransfers.createdAt), desc(baleTransfers.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(baleTransfers).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching bale transfers:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

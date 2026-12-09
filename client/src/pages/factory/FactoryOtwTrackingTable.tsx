@@ -34,7 +34,7 @@ export function FactoryOtwTrackingTable({
             On time {m.onTime}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-red-500" />
+            <span className="h-2 w-2 rounded-full bg-destructive" />
             Overdue {m.delayed}
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -98,7 +98,7 @@ export function FactoryOtwTrackingTable({
                   key={c.id}
                   className={cn(
                     "border-b border-border/45 transition-colors hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.07]",
-                    overdue && "border-l-2 border-l-red-500/70"
+                    overdue && "border-l-2 border-l-destructive-soft-border"
                   )}
                   data-testid={"row-otw-container-" + c.id}
                 >
@@ -140,17 +140,17 @@ export function FactoryOtwTrackingTable({
                   </TableCell>
                   <TableCell className="py-3">
                     {delayDays > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-red-500/10 px-2 py-1 font-semibold text-red-700 dark:text-red-300">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-destructive-soft px-2 py-1 font-semibold text-destructive-soft-foreground">
                         <Clock className="h-3 w-3" />
                         {delayDays}d
                       </span>
                     ) : c.arrivalDate ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-success-soft px-2 py-1 font-medium text-success-soft-foreground">
                         <CheckCircle2 className="h-3 w-3" />
                         On time
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-1 text-amber-700 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-warning-soft px-2 py-1 text-warning-soft-foreground">
                         <AlertTriangle className="h-3 w-3" />
                         No ETA
                       </span>

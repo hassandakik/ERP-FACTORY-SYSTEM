@@ -54,7 +54,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                 Automatically finds bales from stock that match the proforma article codes for this order and links them
                 — up to the expected quantity per article. Bales claimed by other active orders will be skipped.
               </p>
-              <div className="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+              <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
                 <strong>Important:</strong> This picks bales by article code in insertion order (oldest first). Verify
                 the results afterwards and use manual recovery if specific bale references are needed.
               </div>

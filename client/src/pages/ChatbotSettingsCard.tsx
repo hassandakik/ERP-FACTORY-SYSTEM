@@ -47,14 +47,14 @@ export function ChatbotSettingsCard({
           <>
             {githubSettings?.configured && (
               <div className="flex items-center gap-2 text-sm flex-wrap">
-                <Check className="h-4 w-4 text-green-500 shrink-0" />
+                <Check className="h-4 w-4 text-success-soft-foreground shrink-0" />
                 <span className="font-mono text-muted-foreground truncate max-w-sm">{githubSettings.repoUrl}</span>
                 <Badge
                   variant="outline"
                   className={
                     githubSettings.hasToken
-                      ? "bg-green-500/10 text-green-600 border-green-500/30"
-                      : "bg-orange-500/10 text-orange-600 border-orange-500/30"
+                      ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
+                      : "bg-warning-soft text-warning-soft-foreground border-warning-soft-border"
                   }
                 >
                   {githubSettings.hasToken ? "Token configured" : "No token"}
@@ -80,7 +80,7 @@ export function ChatbotSettingsCard({
               <label className="text-xs font-medium text-muted-foreground">
                 Personal Access Token
                 {githubSettings?.hasToken && (
-                  <span className="ml-2 text-green-600">(currently set — enter new to replace)</span>
+                  <span className="ml-2 text-success-soft-foreground">(currently set — enter new to replace)</span>
                 )}
               </label>
               <div className="relative">

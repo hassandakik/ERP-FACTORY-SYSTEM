@@ -58,7 +58,7 @@ export function ItemMarketAnalysisCompanyRow({
         <TableCell className="text-right tabular-nums">{m.formatAmount(row.revenue)}</TableCell>
         <TableCell
           className={`text-right font-medium tabular-nums ${
-            row.profit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"
+            row.profit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
           }`}
         >
           {m.formatAmount(row.profit)}

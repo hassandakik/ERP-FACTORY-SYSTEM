@@ -26,10 +26,10 @@ export default function GroundScan() {
     <div className="ground-scan-refresh flex flex-col gap-4 p-4">
       {/* ── Migration banner ── */}
       {gs.hasMigrationData && (
-        <div className="flex items-start gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3">
-          <ServerCrash className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-3">
+          <ServerCrash className="h-5 w-5 text-warning-soft-foreground shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+            <p className="text-sm font-medium text-warning-soft-foreground">
               You have {gs.localBales.length} locally stored scan{gs.localBales.length !== 1 ? "s" : ""} from a previous
               session
             </p>

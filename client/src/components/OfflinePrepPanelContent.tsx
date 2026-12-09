@@ -159,8 +159,8 @@ export function OfflinePrepPanelContent() {
             <div
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
                 progress.phase === "done" && progress.failedDatasets === 0
-                  ? "bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300"
-                  : "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+                  ? "bg-success-soft border border-success-soft-border text-success-soft-foreground"
+                  : "bg-warning-soft border border-warning-soft-border text-warning-soft-foreground"
               }`}
             >
               {progress.phase === "done" && progress.failedDatasets === 0 ? (

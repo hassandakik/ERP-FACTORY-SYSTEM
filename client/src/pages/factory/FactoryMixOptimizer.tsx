@@ -265,7 +265,7 @@ export default function FactoryMixOptimizer() {
                       <div>
                         <p className="text-xs text-muted-foreground">Expected Profit</p>
                         <p
-                          className="font-mono font-medium text-green-600 dark:text-green-400"
+                          className="font-mono font-medium text-success-soft-foreground"
                           data-testid={`text-profit-${idx}`}
                         >
                           {formatUsd(suggestion.expectedProfit, 2)}
@@ -283,7 +283,7 @@ export default function FactoryMixOptimizer() {
       {optimizeMutation.isError && (
         <Card>
           <CardContent className="py-8 text-center">
-            <p className="text-red-600 dark:text-red-400" data-testid="text-error">
+            <p className="text-destructive-soft-foreground" data-testid="text-error">
               {optimizeMutation.error?.message || "Failed to optimize mix"}
             </p>
           </CardContent>

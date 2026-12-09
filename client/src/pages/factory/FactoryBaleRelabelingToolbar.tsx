@@ -31,7 +31,7 @@ export function FactoryBaleRelabelingToolbar({
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded-md border border-green-600/30 bg-green-600/10 p-4 text-sm text-green-700 dark:text-green-400 sm:items-center">
+      <div className="flex items-start gap-2 rounded-md border border-success-soft-border bg-success-soft p-4 text-sm text-success-soft-foreground sm:items-center">
         <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 sm:mt-0" />
         <span className="font-medium">{applyResult.items.length} bales successfully relabeled.</span>
       </div>

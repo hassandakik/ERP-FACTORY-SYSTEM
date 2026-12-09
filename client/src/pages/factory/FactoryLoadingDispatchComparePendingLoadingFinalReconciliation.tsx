@@ -45,12 +45,12 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
           <Badge variant="outline">{printNumber(missingFromLoading.length)} not scanned</Badge>
         </div>
         {!allTripsEnded && (
-          <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-600/30 dark:bg-amber-950/20 dark:text-amber-200">
+          <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
             You can review missing bales now. To remove them from Pending Loading, finish all open dispatch trips first.
           </p>
         )}
         {missingFromLoading.length === 0 ? (
-          <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-200">
+          <p className="rounded-lg border border-success-soft-border bg-success-soft p-3 text-sm text-success-soft-foreground">
             No missing bale references. Every bale in the current loading is verified on a trip.
           </p>
         ) : (
@@ -78,7 +78,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
             </div>
             <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
               <table className="w-full min-w-[480px] text-left text-xs">
-                <thead className="sticky top-0 bg-slate-100 dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
+                <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Select</th>
                     <th className="px-3 py-2">Bale reference</th>
@@ -158,7 +158,7 @@ export function FactoryLoadingDispatchCompareCardSection2({
           </span>
         </div>
         {s && s.duplicateBales > 0 && (
-          <p className="flex items-center gap-2 text-xs font-semibold text-red-600">
+          <p className="flex items-center gap-2 text-xs font-semibold text-destructive-soft-foreground">
             <AlertTriangle className="h-4 w-4" />
             {s.duplicateBales} active duplicate anomalies
           </p>

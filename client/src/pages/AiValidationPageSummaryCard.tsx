@@ -4,9 +4,9 @@ import { type SummaryCardProps } from "./useAiValidationPageState";
 export function SummaryCard({ label, value, variant = "default" }: SummaryCardProps) {
   const colors: Record<string, string> = {
     default: "text-foreground",
-    good: "text-green-600 dark:text-green-400",
+    good: "text-success-soft-foreground",
     bad: "text-destructive",
-    warn: "text-amber-600 dark:text-amber-400",
+    warn: "text-warning-soft-foreground",
   };
   return (
     <div className="flex flex-col gap-1 rounded-md border bg-card p-4">

@@ -158,12 +158,12 @@ export function SupplierPaymentFxDialogs({
             )}
 
             {isOverpayment && (
-              <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold mb-1">
+              <div className="p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+                <div className="flex items-center gap-2 text-warning-soft-foreground font-semibold mb-1">
                   <Info className="h-4 w-4" />
                   Overpayment Detected
                 </div>
-                <p className="text-xs text-amber-700 dark:text-amber-400">
+                <p className="text-xs text-warning-soft-foreground">
                   Total USD payout (${paymentAmtUsd.toFixed(2)}) exceeds the current USD balance ($
                   {paymentBalanceUsd.toFixed(2)}). Remaining{" "}
                   <span className="font-bold">{formatUsd(overpaymentUsd, 2)}</span> will be recorded as a credit (CR) on

@@ -61,19 +61,19 @@ const SUMMARY_TONES: Record<string, { card: string; icon: string; glow: string }
     glow: "bg-blue-400/15 dark:bg-blue-400/25",
   },
   Present: {
-    card: "border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100 dark:border-emerald-500/35 dark:from-[#123e3a] dark:via-[#10332f] dark:to-[#12694b]",
-    icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200",
-    glow: "bg-emerald-400/15 dark:bg-emerald-400/25",
+    card: "border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100 dark:from-[#123e3a] dark:via-[#10332f] dark:to-[#12694b]",
+    icon: "bg-success-soft text-success-soft-foreground",
+    glow: "bg-success-soft",
   },
   Absent: {
-    card: "border-rose-200 bg-gradient-to-br from-rose-50 via-white to-rose-100 dark:border-rose-500/35 dark:from-[#4b2135] dark:via-[#392033] dark:to-[#732f47]",
-    icon: "bg-rose-100 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200",
-    glow: "bg-rose-400/15 dark:bg-rose-400/25",
+    card: "border-destructive-soft-border bg-gradient-to-br from-rose-50 via-white to-rose-100 dark:from-[#4b2135] dark:via-[#392033] dark:to-[#732f47]",
+    icon: "bg-destructive-soft text-destructive-soft-foreground",
+    glow: "bg-destructive-soft",
   },
   Other: {
-    card: "border-amber-200 bg-gradient-to-br from-amber-50 via-white to-amber-100 dark:border-amber-500/35 dark:from-[#44351a] dark:via-[#3b301d] dark:to-[#77520e]",
-    icon: "bg-amber-100 text-amber-700 dark:bg-amber-400/20 dark:text-amber-200",
-    glow: "bg-amber-400/15 dark:bg-amber-400/25",
+    card: "border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-amber-100 dark:from-[#44351a] dark:via-[#3b301d] dark:to-[#77520e]",
+    icon: "bg-warning-soft text-warning-soft-foreground",
+    glow: "bg-warning-soft",
   },
 };
 
@@ -123,7 +123,7 @@ export function SummaryCard({
       />
       <CardContent className="relative flex items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-200">{label}</p>
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
           <p className={`mt-1 text-3xl font-bold tracking-tight tabular-nums ${color}`} data-testid={testId}>
             {value}
           </p>

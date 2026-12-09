@@ -39,7 +39,7 @@ export function ContainerDrawerForm({
   return (
     <div className="space-y-4 pt-2">
       {!canEdit && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 text-xs text-amber-800 dark:text-amber-300">
+        <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span>
             This container belongs to <strong>{container.companyName}</strong>. Switch to that company to edit it.
@@ -56,7 +56,7 @@ export function ContainerDrawerForm({
             <p
               className={cn(
                 "text-sm font-medium",
-                maxOffload && new Date(maxOffload) < new Date() ? "text-red-600" : ""
+                maxOffload && new Date(maxOffload) < new Date() ? "text-destructive-soft-foreground" : ""
               )}
             >
               {fmtDate(maxOffload)}
@@ -67,7 +67,7 @@ export function ContainerDrawerForm({
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Days Delayed</p>
-            <p className={cn("text-sm font-medium", daysDelayed ? "text-red-600" : "text-muted-foreground")}>
+            <p className={cn("text-sm font-medium", daysDelayed ? "text-destructive-soft-foreground" : "text-muted-foreground")}>
               {daysDelayed ? `-${daysDelayed}d` : "—"}
             </p>
           </div>
@@ -75,7 +75,7 @@ export function ContainerDrawerForm({
             <p className="text-xs text-muted-foreground">Offload Overdue</p>
             <p className="text-sm font-medium">
               {container.isOverdue ? (
-                <span className="text-red-600">Yes</span>
+                <span className="text-destructive-soft-foreground">Yes</span>
               ) : (
                 <span className="text-muted-foreground">—</span>
               )}

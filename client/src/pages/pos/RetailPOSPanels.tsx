@@ -42,7 +42,7 @@ export function RetailCartLineRow({
           <span data-i18n-ui>Available here</span>: {line.quantity}
         </div>
         {adjusted && (
-          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400" data-no-translate>
+          <div className="text-xs font-medium text-success-soft-foreground" data-no-translate>
             {line.priceOverride != null
               ? `Override ${money(line.priceOverride)}`
               : line.discountType === "percent"

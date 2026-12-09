@@ -87,7 +87,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
               disabled={waSending}
               title={`Send ${agentName} balance to WhatsApp`}
               data-testid={`button-wa-send-${agentName}`}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/15 transition-colors hover:bg-emerald-500 disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-success-soft-border bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/15 transition-colors hover:bg-emerald-500 disabled:opacity-60"
             >
               {waSending ? (
                 <span className="animate-spin inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full" />
@@ -174,8 +174,8 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
           />
 
           {isReconciled && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 dark:bg-green-950/20 border-b border-green-200 dark:border-green-800 text-xs text-green-800 dark:text-green-300">
-              <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400 shrink-0" />
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-success-soft border-b border-success-soft-border text-xs text-success-soft-foreground">
+              <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
               <span>Manual entries reconcile with container remainder — balance confirmed</span>
             </div>
           )}

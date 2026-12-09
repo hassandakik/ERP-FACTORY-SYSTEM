@@ -19,16 +19,16 @@ import {
 
 describe("drCrClass", () => {
   it("returns red for a credit side (case-insensitive)", () => {
-    expect(drCrClass("CR")).toContain("text-red-500");
-    expect(drCrClass("cr")).toContain("text-red-500");
+    expect(drCrClass("CR")).toContain("text-destructive-soft-foreground");
+    expect(drCrClass("cr")).toContain("text-destructive-soft-foreground");
   });
 
   it("returns green for a debit side", () => {
-    expect(drCrClass("DR")).toContain("text-green-600");
+    expect(drCrClass("DR")).toContain("text-success-soft-foreground");
   });
 
   it("treats any non-CR value as debit (green)", () => {
-    expect(drCrClass("something")).toContain("text-green-600");
+    expect(drCrClass("something")).toContain("text-success-soft-foreground");
   });
 
   it("returns empty string for null/undefined/empty", () => {
@@ -40,11 +40,11 @@ describe("drCrClass", () => {
 
 describe("creditPositiveBalanceClass", () => {
   it("shows a negative credit-positive balance as a green debit", () => {
-    expect(creditPositiveBalanceClass(-149160)).toContain("text-green-600");
+    expect(creditPositiveBalanceClass(-149160)).toContain("text-success-soft-foreground");
   });
 
   it("shows a positive credit-positive balance as a red credit", () => {
-    expect(creditPositiveBalanceClass(149160)).toContain("text-red-500");
+    expect(creditPositiveBalanceClass(149160)).toContain("text-destructive-soft-foreground");
   });
 
   it("keeps zero and invalid values neutral", () => {

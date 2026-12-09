@@ -60,8 +60,15 @@ export interface DataTableProps<Row> {
   headerRows?: React.ReactNode;
   /** Custom footer rows on desktop; column `footer`s are the portable way to show totals. */
   footerRows?: React.ReactNode;
-  /** Renders large row sets in viewport-sized chunks on desktop (see DirectoryChunks). */
+  /** Renders large row sets in viewport-sized chunks on desktop (see DirectoryChunks). Same as `virtualize`. */
   chunked?: boolean;
+  /**
+   * Windowed rendering on desktop: only the row chunks near the viewport are mounted (DirectoryChunks:
+   * native page or table scrolling, variable row heights, a "Show all rows" switch, print renders
+   * everything). Left unset it switches on by itself above VIRTUALIZE_ABOVE_ROWS rows when no
+   * column merges cells across rows; `false` keeps every row mounted.
+   */
+  virtualize?: boolean;
   /** `"cards"` (default) restacks rows as cards on phones; `"scroll"` keeps a sideways-scrolling table. */
   mobileLayout?: "cards" | "scroll";
   "data-testid"?: string;
@@ -80,6 +87,8 @@ export interface DataTableProps<Row> {
 const DEFAULT_LOADING = "Loading…";
 const DEFAULT_ERROR = "Could not load the data.";
 const DEFAULT_EMPTY = "No records found.";
+/** Row count above which a DataTable windows its rows unless the page says `virtualize={false}`. */
+export const VIRTUALIZE_ABOVE_ROWS = 300;
 
 function SortIcon({ direction }: { direction?: "asc" | "desc" }) {
   const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown;
@@ -250,6 +259,10 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     );
   };
   const hasColumnFooter = columns.some((column) => column.footer != null);
+  // A merged cell cannot span two chunk <tbody>s, so tables with rowSpan columns only window on request.
+  const windowed =
+    props.virtualize ??
+    (props.chunked || (orderedRows.length > VIRTUALIZE_ABOVE_ROWS && !columns.some((column) => column.rowSpan)));
   return (
     <Table
       data-testid={props["data-testid"]}
@@ -281,7 +294,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             </TableCell>
           </TableRow>
         </TableBody>
-      ) : props.chunked ? (
+      ) : windowed ? (
         <DirectoryChunks
           table
           columns={columns.length}

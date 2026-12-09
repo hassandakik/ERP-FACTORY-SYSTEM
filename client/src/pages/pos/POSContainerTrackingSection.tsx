@@ -141,7 +141,7 @@ export function POSContainerTrackingSection({
                   {isColumnVisible("docs") ? (
                     <TableCell className="whitespace-nowrap">
                       {container.docReceived ? (
-                        <Badge className="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400">
+                        <Badge className="border-success-soft-border bg-success-soft text-success-soft-foreground hover:bg-success-soft">
                           Received
                         </Badge>
                       ) : (
@@ -154,7 +154,7 @@ export function POSContainerTrackingSection({
                       {container.docsSentDate ? (
                         formatDisplayDate(container.docsSentDate)
                       ) : container.docReceived ? (
-                        <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/10 dark:text-amber-400">
+                        <Badge className="border-warning-soft-border bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft">
                           Not sent
                         </Badge>
                       ) : (

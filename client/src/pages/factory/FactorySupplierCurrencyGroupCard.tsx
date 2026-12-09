@@ -159,7 +159,7 @@ export function FactorySupplierCurrencyGroupCard({
                     {/* Commission — paid to broker, deducted from supplier net */}
                     <TableCell className="text-right font-mono">
                       {commAmt > 0 ? (
-                        <span className="text-amber-600 dark:text-amber-400">
+                        <span className="text-warning-soft-foreground">
                           {formatNumber(commAmt)}
                           {commCcy !== group.currencyCode && <span className="ml-1 text-xs">{commCcy}</span>}
                           <span className="block text-xs text-muted-foreground font-normal">
@@ -205,7 +205,7 @@ export function FactorySupplierCurrencyGroupCard({
 
             {groupCommission > 0 && (
               <div className="flex justify-between gap-8">
-                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                <span className="flex items-center gap-1 text-warning-soft-foreground">
                   Less: Commission
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -216,7 +216,7 @@ export function FactorySupplierCurrencyGroupCard({
                     </TooltipContent>
                   </Tooltip>
                 </span>
-                <span className="font-mono text-amber-600 dark:text-amber-400">
+                <span className="font-mono text-warning-soft-foreground">
                   −{formatNumber(groupCommission)} {group.currencyCode}
                 </span>
               </div>
@@ -232,7 +232,7 @@ export function FactorySupplierCurrencyGroupCard({
             {groupPaid > 0 && (
               <div className="flex justify-between gap-8">
                 <span className="text-muted-foreground">Less: Paid</span>
-                <span className="font-mono text-green-600 dark:text-green-400">
+                <span className="font-mono text-success-soft-foreground">
                   −{formatNumber(groupPaid)} {group.currencyCode}
                 </span>
               </div>
@@ -241,12 +241,12 @@ export function FactorySupplierCurrencyGroupCard({
             <div className={`flex justify-between gap-8 ${groupPaid > 0 ? "border-t pt-1" : ""}`}>
               <span className="font-medium">Outstanding Balance</span>
               <span
-                className={`font-mono font-bold ${groupOutstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                className={`font-mono font-bold ${groupOutstanding < 0 ? "text-success-soft-foreground" : ""}`}
                 data-testid={`text-group-total-${group.currencyCode}`}
               >
                 {formatNumber(Math.abs(groupOutstanding))} {group.currencyCode}
                 {groupOutstanding < 0 && (
-                  <span className="block text-xs font-normal text-green-600 dark:text-green-400">credit</span>
+                  <span className="block text-xs font-normal text-success-soft-foreground">credit</span>
                 )}
               </span>
             </div>

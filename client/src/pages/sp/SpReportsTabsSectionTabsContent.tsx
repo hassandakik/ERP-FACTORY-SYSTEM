@@ -127,7 +127,7 @@ export function SpReportsTabsSectionTabsContent({
             <CardContent>
               <div className="space-y-1">
                 {[
-                  { label: "Total Revenue", value: profit.totalRevenue ?? 0, className: "text-green-600" },
+                  { label: "Total Revenue", value: profit.totalRevenue ?? 0, className: "text-success-soft-foreground" },
                   {
                     label: "COGS (base + landed)",
                     value: -(profit.totalCogs ?? 0),
@@ -195,8 +195,8 @@ export function SpReportsTabsSectionTabsContent({
               <span className="text-muted-foreground">
                 Net {fmt(Number(s.ourShare ?? 0) + Number(s.supplierShare ?? 0))}
               </span>
-              <span className="text-green-600">Our: {fmt(s.ourShare)}</span>
-              <span className="text-orange-600">Sup: {fmt(s.supplierShare)}</span>
+              <span className="text-success-soft-foreground">Our: {fmt(s.ourShare)}</span>
+              <span className="text-warning-soft-foreground">Sup: {fmt(s.supplierShare)}</span>
             </div>
           ))}
         </div>

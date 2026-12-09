@@ -77,7 +77,7 @@ export function FactoryPosSalesCard({
                   </TableCell>
                   <TableCell className="text-right hidden sm:table-cell">{row.sales}</TableCell>
                   <TableCell className="text-right font-mono">{formatAmount(parseFloat(row.totalAmount))}</TableCell>
-                  <TableCell className="text-right font-mono text-green-600 dark:text-green-400 hidden sm:table-cell">
+                  <TableCell className="text-right font-mono text-success-soft-foreground hidden sm:table-cell">
                     {formatAmount(parseFloat(row.cashSales))}
                   </TableCell>
                   <TableCell className="text-right font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
@@ -97,7 +97,7 @@ export function FactoryPosSalesCard({
                   <TableCell className="text-right font-mono">
                     {formatAmount(parseFloat(factoryPosSummary.grand.totalAmount))}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-green-600 dark:text-green-400 hidden sm:table-cell">
+                  <TableCell className="text-right font-mono text-success-soft-foreground hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.cashSales))}
                   </TableCell>
                   <TableCell className="text-right font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">

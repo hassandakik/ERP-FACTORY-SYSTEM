@@ -173,8 +173,8 @@ export function ActiveContainersTable({
                 <p className="text-sm font-mono">{formatDisplayDate(container.importDate)}</p>
                 {container.status === "OFFLOADED" && container.offloadDate && (
                   <div className="mt-1">
-                    <p className="text-xs font-medium text-green-700 dark:text-green-300">Offloaded date</p>
-                    <p className="text-sm font-mono text-green-700 dark:text-green-300">
+                    <p className="text-xs font-medium text-success-soft-foreground">Offloaded date</p>
+                    <p className="text-sm font-mono text-success-soft-foreground">
                       {formatDisplayDate(container.offloadDate)}
                     </p>
                   </div>

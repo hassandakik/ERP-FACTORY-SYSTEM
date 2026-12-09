@@ -47,7 +47,7 @@ export function AgentCardSection({
               <span
                 className={cn(
                   "font-semibold tabular-nums shrink-0",
-                  a.type === "debit" ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                  a.type === "debit" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                 )}
               >
                 {a.type === "debit" ? "+" : "−"}
@@ -57,7 +57,7 @@ export function AgentCardSection({
                 variant="outline"
                 className={cn(
                   "text-[11px] shrink-0 no-default-active-elevate",
-                  a.type === "debit" ? "text-green-700 border-green-400" : "text-red-600 border-red-400"
+                  a.type === "debit" ? "text-success-soft-foreground border-success" : "text-destructive-soft-foreground border-destructive"
                 )}
               >
                 {a.type === "debit" ? "Dr" : "Cr"}
@@ -67,7 +67,7 @@ export function AgentCardSection({
                   if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
                 }}
                 disabled={deleteAdjMutation.isPending}
-                className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-40"
+                className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
                 title="Remove"
                 data-testid={`button-delete-adj-${a.id}`}
               >
@@ -116,7 +116,7 @@ export function AgentCardSection({
               onClick={() => setNewType("credit")}
               className={cn(
                 "px-2.5 py-1 transition-colors",
-                newType === "credit" ? "bg-red-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"
+                newType === "credit" ? "bg-destructive text-white" : "bg-background text-muted-foreground hover:bg-muted"
               )}
               data-testid={`button-adj-credit-${agentName}`}
             >
@@ -177,7 +177,7 @@ export function AgentCardStats({
   return (
     <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 dark:border-violet-500/15 dark:bg-slate-950/70 lg:grid-cols-4">
       <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-soft-foreground">
           <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -186,8 +186,8 @@ export function AgentCardStats({
             className={cn(
               "truncate text-lg font-bold tabular-nums",
               displayBalance !== null && displayBalance < 0
-                ? "text-rose-700 dark:text-rose-400"
-                : "text-emerald-800 dark:text-emerald-300"
+                ? "text-destructive-soft-foreground"
+                : "text-success-soft-foreground"
             )}
             data-testid={`agent-balance-${agentName}`}
           >
@@ -215,7 +215,7 @@ export function AgentCardStats({
         </div>
       </div>
       <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3 dark:bg-amber-500/10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
           <Coins className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -249,13 +249,13 @@ export function AgentCardNoteEditor({
         }}
         placeholder="e.g. Peage $400 · Road fees $530"
         rows={2}
-        className="flex-1 text-xs rounded-sm border border-amber-300 dark:border-amber-700 bg-white dark:bg-amber-950/30 px-2 py-1 text-amber-900 dark:text-amber-200 resize-none focus:outline-hidden focus:ring-1 focus:ring-amber-400"
+        className="flex-1 text-xs rounded-sm border border-warning-soft-border bg-white dark:bg-amber-950/30 px-2 py-1 text-warning-soft-foreground resize-none focus:outline-hidden focus:ring-1 focus:ring-amber-400"
         data-testid={`input-note-${agentName}`}
       />
       <button
         onClick={saveNote}
         title="Save"
-        className="mt-0.5 text-green-700 dark:text-green-400 hover:text-green-900"
+        className="mt-0.5 text-success-soft-foreground hover:text-success-soft-foreground"
         data-testid={`button-save-note-${agentName}`}
       >
         <Check className="h-4 w-4" />

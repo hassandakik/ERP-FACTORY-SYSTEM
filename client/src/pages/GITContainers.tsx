@@ -176,7 +176,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center space-y-2">
-            <AlertTriangle className="h-8 w-8 text-red-500 mx-auto" />
+            <AlertTriangle className="h-8 w-8 text-destructive-soft-foreground mx-auto" />
             <p className="text-sm font-medium">Failed to load containers</p>
             <p className="text-xs text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
             <Button variant="outline" size="sm" onClick={() => void refetch()} data-testid="button-containers-retry">

@@ -50,7 +50,7 @@ export function NetProfitReportContent({
           title="Total Expenses"
           value={purchasesTotal + directExpTotal + indirectExpTotal}
           icon={Receipt}
-          color="bg-red-600"
+          color="bg-destructive"
         />
         <KpiCard
           title="Net Profit"
@@ -79,13 +79,13 @@ export function NetProfitReportContent({
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{label}</span>
-                  <span className="text-green-700 dark:text-green-400 font-mono">{formatAmount(value)}</span>
+                  <span className="text-success-soft-foreground font-mono">{formatAmount(value)}</span>
                 </div>
               ))}
               <Separator className="my-2" />
               <div className="flex justify-between text-sm font-semibold">
                 <span>Total Income</span>
-                <span className="text-green-700 dark:text-green-400 font-mono">{formatAmount(totalIncome)}</span>
+                <span className="text-success-soft-foreground font-mono">{formatAmount(totalIncome)}</span>
               </div>
             </div>
 
@@ -100,13 +100,13 @@ export function NetProfitReportContent({
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{label}</span>
-                  <span className="text-red-600 dark:text-red-400 font-mono">{formatAmount(value)}</span>
+                  <span className="text-destructive-soft-foreground font-mono">{formatAmount(value)}</span>
                 </div>
               ))}
               <Separator className="my-2" />
               <div className="flex justify-between text-sm font-semibold">
                 <span>Total Expenses</span>
-                <span className="text-red-600 dark:text-red-400 font-mono">{formatAmount(totalExpenses)}</span>
+                <span className="text-destructive-soft-foreground font-mono">{formatAmount(totalExpenses)}</span>
               </div>
             </div>
           </div>
@@ -116,13 +116,13 @@ export function NetProfitReportContent({
           {/* Net Profit bottom line */}
           <div
             className={`flex justify-between items-center font-bold text-base rounded-md px-4 py-3 ${
-              netProfit >= 0 ? "bg-green-50 dark:bg-green-950/30" : "bg-red-50 dark:bg-red-950/30"
+              netProfit >= 0 ? "bg-success-soft" : "bg-destructive-soft"
             }`}
           >
             <span>{netProfit >= 0 ? "Net Profit" : "Net Loss"}</span>
             <span
               className={`font-mono ${
-                netProfit >= 0 ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                netProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
               }`}
             >
               {netProfit < 0 ? "-" : ""}
@@ -150,21 +150,21 @@ export function NetProfitReportContent({
             accounts={lp?.purchaseAccounts?.accounts || []}
             total={purchasesTotal}
             type="expense"
-            badgeColor="bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
+            badgeColor="bg-destructive-soft text-destructive-soft-foreground"
           />
           <AccountSection
             title="Direct Incomes"
             accounts={rp?.directIncomes?.accounts || []}
             total={directIncTotal}
             type="income"
-            badgeColor="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"
+            badgeColor="bg-success-soft text-success-soft-foreground"
           />
           <AccountSection
             title="Direct Expenses"
             accounts={lp?.directExpenses?.accounts || []}
             total={directExpTotal}
             type="expense"
-            badgeColor="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+            badgeColor="bg-warning-soft text-warning-soft-foreground"
           />
           <AccountSection
             title="Indirect Incomes"

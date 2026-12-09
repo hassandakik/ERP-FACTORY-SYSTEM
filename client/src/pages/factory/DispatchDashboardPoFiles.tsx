@@ -14,7 +14,7 @@ export function DispatchDashboardPoFiles({
 }) {
   return (
     <div className="space-y-2">
-      <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
+      <div className="rounded-lg border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20">
         <AlertTriangle className="mr-1.5 inline h-4 w-4" />
         Downloading a Factory PO Excel does not import it. Supplier balances are created only when you manually validate
         and import it in Normal ERP.
@@ -34,7 +34,7 @@ export function DispatchDashboardPoFiles({
             <p className="text-muted-foreground">
               ERP Container: {t.erpContainerNumber ?? "—"} · Generated: {date(t.exportedAt)}
             </p>
-            <p className="text-amber-700 dark:text-amber-300">
+            <p className="text-warning-soft-foreground">
               Import status: {t.exportedAt ? "Not confirmed by Factory" : "Not exported"}
             </p>
           </div>

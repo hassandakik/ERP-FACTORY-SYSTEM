@@ -41,7 +41,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
   } = useFactoryDispatchOrderDashboardState(props);
   return (
     <Card
-      className="overflow-hidden border-slate-200 bg-background shadow-sm dark:border-blue-500/20"
+      className="overflow-hidden border-border bg-background shadow-sm dark:border-blue-500/20"
       data-testid="factory-dispatch-order-financial-dashboard"
     >
       <CardContent className="space-y-4 p-4 sm:p-5">
@@ -59,7 +59,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
           </p>
         )}
         {info.isError && (
-          <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900 dark:border-red-800 dark:bg-red-950/20 dark:text-red-200">
+          <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
             <AlertTriangle className="mr-1.5 inline h-4 w-4" />
             {info.error instanceof Error ? info.error.message : "Unable to load order report"}
           </div>
@@ -75,7 +75,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                   !gate.data.invoice.ready ||
                   gate.data.integrity?.passed === false))) && (
               <div
-                className="rounded-xl border border-amber-400/50 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200"
+                className="rounded-xl border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20"
                 data-testid="factory-dispatch-accounting-attention"
               >
                 <div className="flex items-start gap-2">
@@ -127,9 +127,9 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
             {value.notices.map((note) => (
               <p
                 key={note}
-                className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 p-2.5 text-xs text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100"
+                className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-amber-50/80 p-2.5 text-xs text-warning-soft-foreground dark:bg-amber-950/20"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
                 {note}
               </p>
             ))}

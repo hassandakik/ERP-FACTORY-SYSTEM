@@ -52,7 +52,7 @@ export function StockGroupsViewSection({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
             <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{selectedLocationLocal.name}</h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
             </span>
             {canManageLocation && (
@@ -77,9 +77,9 @@ export function StockGroupsViewSection({
                 <MessageCircle
                   className={`h-4 w-4 ${
                     selectedLocationLocal.whatsappGroupChatId && selectedLocationLocal.whatsappStockReportsEnabled
-                      ? "text-green-500"
+                      ? "text-success-soft-foreground"
                       : selectedLocationLocal.whatsappGroupChatId
-                        ? "text-amber-500"
+                        ? "text-warning-soft-foreground"
                         : ""
                   }`}
                 />

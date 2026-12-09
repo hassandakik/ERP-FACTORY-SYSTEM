@@ -163,7 +163,7 @@ export function ScheduledContainersTable() {
                                 disabled={saveMutation.isPending}
                                 data-testid={`button-scheduled-save-${row.id}`}
                               >
-                                <Check className="h-3.5 w-3.5 text-green-600" />
+                                <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                               </Button>
                               <Button
                                 aria-label="Cancel"

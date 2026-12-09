@@ -65,7 +65,7 @@ export function CompanyTransferSection({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Zap className="h-4 w-4 text-amber-500" />
+            <Zap className="h-4 w-4 text-warning-soft-foreground" />
             Automatic Transfer Rules
           </CardTitle>
           <p className="text-sm text-muted-foreground">

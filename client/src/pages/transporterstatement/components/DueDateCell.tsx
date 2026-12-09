@@ -48,7 +48,7 @@ export function DueDateCell({
           data-testid={`input-due-date-${row.id}`}
         />
         <DueDateIconButton label="Save" onClick={handleSave} testId={`btn-due-save-${row.id}`}>
-          <Check className="h-3.5 w-3.5 text-green-600" />
+          <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
         </DueDateIconButton>
         <DueDateIconButton label="Cancel" onClick={handleCancel} testId={`btn-due-cancel-${row.id}`}>
           <X className="h-3.5 w-3.5 text-muted-foreground" />

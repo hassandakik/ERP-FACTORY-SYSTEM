@@ -79,7 +79,7 @@ export function RolePermissionMatrix() {
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
           <CardTitle className="text-lg">Role Templates — Permission Control Center</CardTitle>
-          <span className="rounded-full border px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <span className="rounded-full border px-2 py-0.5 text-xs font-semibold text-warning-soft-foreground">
             Shadow mode
           </span>
         </div>

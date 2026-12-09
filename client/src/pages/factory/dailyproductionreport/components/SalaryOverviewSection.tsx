@@ -150,7 +150,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
               </Collapsible>
 
               {/* Worker Remaining */}
-              <Card className="border-amber-300 dark:border-amber-700" data-testid="card-worker-remaining">
+              <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
                 <CardContent className="py-3 px-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                     Worker Remaining
@@ -161,8 +161,8 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         workerRemaining < 0
                           ? "text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400"
                           : workerRemaining === 0
-                            ? "text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
-                            : "text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400"
+                            ? "text-xl font-bold tabular-nums text-success-soft-foreground"
+                            : "text-xl font-bold tabular-nums text-warning-soft-foreground"
                       }
                       data-testid="text-worker-remaining"
                     >

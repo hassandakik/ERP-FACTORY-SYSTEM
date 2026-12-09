@@ -196,6 +196,62 @@ describe("DataTable on desktop", () => {
   });
 });
 
+describe("DataTable windowing for long lists", () => {
+  // An observer that never reports, as for chunks that are far below the viewport.
+  class SilentObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  const many = (count: number): Item[] =>
+    Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}`, qty: i, price: null }));
+  // Data rows only: the "Show all" control and the spacer rows of unmounted chunks are left out.
+  const mountedRows = (table: HTMLElement) =>
+    Array.from(table.querySelectorAll("tbody tr:not([aria-hidden])")).filter(
+      (row) => !row.querySelector("button[aria-pressed]")
+    ).length;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("mounts only the first chunk of a long table and offers to show everything", () => {
+    vi.stubGlobal("IntersectionObserver", SilentObserver);
+    render(<DataTable columns={columns} rows={many(400)} rowKey={(row) => row.id} data-testid="items" />);
+    expect(mountedRows(screen.getByTestId("items"))).toBe(40);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 400 rows" }));
+    expect(mountedRows(screen.getByTestId("items"))).toBe(400);
+  });
+
+  it("keeps every row mounted when the page turns windowing off", () => {
+    vi.stubGlobal("IntersectionObserver", SilentObserver);
+    render(
+      <DataTable columns={columns} rows={many(400)} rowKey={(row) => row.id} virtualize={false} data-testid="items" />
+    );
+    expect(mountedRows(screen.getByTestId("items"))).toBe(400);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("renders shorter tables in full", () => {
+    vi.stubGlobal("IntersectionObserver", SilentObserver);
+    render(<DataTable columns={columns} rows={many(200)} rowKey={(row) => row.id} data-testid="items" />);
+    expect(mountedRows(screen.getByTestId("items"))).toBe(200);
+  });
+
+  it("does not window a long table whose columns merge cells across rows", () => {
+    vi.stubGlobal("IntersectionObserver", SilentObserver);
+    const merged: DataTableColumn<Item>[] = [
+      { ...columns[0], rowSpan: (_row, index) => (index % 2 === 0 ? 2 : 0) },
+      columns[1],
+    ];
+    render(<DataTable columns={merged} rows={many(400)} rowKey={(row) => row.id} data-testid="items" />);
+    expect(mountedRows(screen.getByTestId("items"))).toBe(400);
+  });
+});
+
 describe("DataTable on a phone", () => {
   it("renders each row as a card with a title, labelled fields and an action footer", () => {
     emulateViewport(390);

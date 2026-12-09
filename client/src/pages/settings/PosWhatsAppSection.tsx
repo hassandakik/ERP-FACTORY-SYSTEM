@@ -134,7 +134,7 @@ export function PosWhatsAppSection() {
             </div>
           </div>
           {instanceStateData?.state === "sleepMode" && (
-            <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 bg-amber-50 dark:bg-amber-950/40 rounded-sm px-2 py-1.5">
+            <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
               Your Green API instance is in sleep mode. Log in to{" "}
               <a
                 href="https://console.green-api.com"
@@ -148,7 +148,7 @@ export function PosWhatsAppSection() {
             </p>
           )}
           {instanceStateData?.state === "notAuthorized" && (
-            <p className="text-xs text-red-700 dark:text-red-400 mt-2 bg-red-50 dark:bg-red-950/40 rounded-sm px-2 py-1.5">
+            <p className="text-xs text-destructive-soft-foreground mt-2 bg-destructive-soft rounded-sm px-2 py-1.5">
               Your WhatsApp session has expired. Go to{" "}
               <a
                 href="https://console.green-api.com"

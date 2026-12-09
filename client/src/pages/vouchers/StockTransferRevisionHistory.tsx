@@ -159,7 +159,7 @@ export function StockTransferRevisionHistory({
                                 <td
                                   className={cn(
                                     "p-2 text-right font-mono font-semibold",
-                                    delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                                    delta > 0 ? "text-success-soft-foreground" : "text-destructive"
                                   )}
                                 >
                                   {delta > 0 ? "+" : ""}

@@ -20,7 +20,7 @@ function AutosaveStatusText({ status }: { status: Model["autosaveStatus"] }) {
     <p
       className={`text-xs text-center ${
         status === "saved"
-          ? "text-green-600 dark:text-green-400"
+          ? "text-success-soft-foreground"
           : status === "failed"
             ? "text-destructive"
             : "text-muted-foreground"

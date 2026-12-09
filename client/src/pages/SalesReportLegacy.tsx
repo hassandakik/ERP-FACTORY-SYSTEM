@@ -75,13 +75,13 @@ export default function SalesReport() {
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
               {sr.displayedCostProfit >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
+                <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
               ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-red-500" />
+                <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
               )}
               <span className="text-muted-foreground text-xs">Cost Profit</span>
               <span
-                className={`font-semibold font-mono text-sm ${sr.displayedCostProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                className={`font-semibold font-mono text-sm ${sr.displayedCostProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 data-testid="text-cost-profit"
                 title={sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined}
               >
@@ -97,13 +97,13 @@ export default function SalesReport() {
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
               {sr.totals.configuredProfit >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
+                <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
               ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-red-500" />
+                <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
               )}
               <span className="text-muted-foreground text-xs">Hassan's Profit</span>
               <span
-                className={`font-semibold font-mono text-sm ${sr.totals.configuredProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                className={`font-semibold font-mono text-sm ${sr.totals.configuredProfit >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 data-testid="text-configured-profit"
               >
                 {sr.totals.configuredProfit < 0 ? "-" : ""}

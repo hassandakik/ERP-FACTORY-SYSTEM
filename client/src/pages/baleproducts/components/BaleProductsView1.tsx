@@ -167,8 +167,8 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
               wrapperClassName="max-h-[400px] overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
               className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
             >
-              <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-[#1b2c4d]">
-                <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+              <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
+                <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
                   <TableHead className="w-8">
                     <Checkbox
                       checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}

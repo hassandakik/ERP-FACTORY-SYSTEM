@@ -174,7 +174,7 @@ function CondensedTypeRows({
   const isTypeExpanded = ctx.expandedCondensedGroups.has(typeKey);
   const badge =
     type === "Offload"
-      ? { className: "bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30" }
+      ? { className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" }
       : getVoucherTypeBadge(type);
 
   return (

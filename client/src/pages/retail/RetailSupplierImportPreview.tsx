@@ -217,7 +217,7 @@ export function RetailSupplierImportPreview({
               ].join("; ")}
             </span>
           ) : (
-            <span className="text-green-700 dark:text-green-400">
+            <span className="text-success-soft-foreground">
               {catalogByRow.get(row.rowNumber)
                 ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
                 : "Local validation passed"}

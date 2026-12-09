@@ -109,7 +109,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
               <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalReceivable)}</span>
             </div>
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2 text-sm">
-              <TrendingDown className="h-4 w-4 text-red-500" />
+              <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
               <span className="text-muted-foreground">Payable</span>
               <span className="font-semibold font-mono">{formatHistoricalBaseAmount(totalPayable)}</span>
             </div>

@@ -142,7 +142,7 @@ export function FactoryEmployeesTable({
                   <TableCell className="py-3 text-right">
                     <span
                       className={`font-mono text-sm font-semibold tabular-nums ${
-                        balance < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
+                        balance < 0 ? "text-destructive" : "text-success-soft-foreground"
                       }`}
                     >
                       {fmt(emp.currentBalance)}

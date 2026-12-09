@@ -146,9 +146,9 @@ export default function FactoryBrokerVisualStatement() {
                         voucher: "outline",
                       };
                       const amtColor = isNeg
-                        ? "text-green-600 dark:text-green-400"
+                        ? "text-success-soft-foreground"
                         : p.type === "fx_out"
-                          ? "text-amber-600 dark:text-amber-400"
+                          ? "text-warning-soft-foreground"
                           : "";
                       return (
                         <TableRow key={p.id} className="text-xs" data-testid={`row-payment-${p.id}`}>

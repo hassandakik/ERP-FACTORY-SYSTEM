@@ -61,12 +61,12 @@ export function FactoryTransportersFilterTable({
                 <td className="px-4 py-3 text-muted-foreground">{t.phone || "—"}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{fmtUsd(t.totalCharged)}</td>
                 <td
-                  className={`px-4 py-3 text-right tabular-nums ${t.totalPaid > 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                  className={`px-4 py-3 text-right tabular-nums ${t.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}
                 >
                   {fmtUsd(t.totalPaid)}
                 </td>
                 <td
-                  className={`px-4 py-3 text-right tabular-nums font-medium ${t.outstanding > 0 ? "text-red-600 dark:text-red-400" : t.outstanding < 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                  className={`px-4 py-3 text-right tabular-nums font-medium ${t.outstanding > 0 ? "text-destructive-soft-foreground" : t.outstanding < 0 ? "text-success-soft-foreground" : ""}`}
                 >
                   {fmtUsd(t.outstanding)}
                 </td>

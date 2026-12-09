@@ -82,7 +82,7 @@ function TransferRevisionItems({
               <span
                 className={cn(
                   "font-mono font-semibold text-right",
-                  delta > 0 ? "text-green-600 dark:text-green-400" : "text-destructive"
+                  delta > 0 ? "text-success-soft-foreground" : "text-destructive"
                 )}
               >
                 {delta > 0 ? "+" : ""}

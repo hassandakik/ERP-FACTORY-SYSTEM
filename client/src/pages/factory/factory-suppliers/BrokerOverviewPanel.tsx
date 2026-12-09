@@ -104,7 +104,7 @@ export function BrokerOverviewPanel({
             <span>
               {children.length} linked supplier{children.length !== 1 ? "s" : ""}
               {directContainers.length > 0 && (
-                <span className="ml-2 text-amber-500">
+                <span className="ml-2 text-warning-soft-foreground">
                   · {directContainers.length} direct container{directContainers.length !== 1 ? "s" : ""}
                 </span>
               )}
@@ -162,7 +162,7 @@ export function BrokerOverviewPanel({
         <div className="rounded-xl border overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-amber-50/60 dark:bg-amber-950/20">
             <div className="flex items-center gap-2">
-              <Package className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <Package className="h-4 w-4 text-warning-soft-foreground" />
               <span className="text-sm font-semibold">
                 Direct Containers
                 {!directContainersLoading && (

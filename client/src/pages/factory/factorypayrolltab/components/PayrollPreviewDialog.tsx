@@ -62,7 +62,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-auto py-0.5 px-2 font-mono text-green-700 dark:text-green-400"
+                          className="h-auto py-0.5 px-2 font-mono text-success-soft-foreground"
                           onClick={() =>
                             payroll.setAttendanceDetail({
                               name: r.name,
@@ -79,7 +79,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-auto py-0.5 px-2 font-mono text-red-700 dark:text-red-400"
+                            className="h-auto py-0.5 px-2 font-mono text-destructive-soft-foreground"
                             onClick={() =>
                               payroll.setAttendanceDetail({
                                 name: r.name,
@@ -116,7 +116,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                           data-testid={`input-transport-${r.id}`}
                         />
                         {hasAtt && r.totalWorkingDays > 0 && (
-                          <span className="text-xs text-amber-600 dark:text-amber-400 font-mono whitespace-nowrap">
+                          <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
                             {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
                             {" = "}${proratedTransport.toFixed(2)}
                           </span>

@@ -17,7 +17,7 @@ export function ImportCycleDiagnosticsIssuesCard({
     <Card data-testid="card-diagnostics">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Wrench className="h-4 w-4 text-amber-500" />
+          <Wrench className="h-4 w-4 text-warning-soft-foreground" />
           Potential Issues
           {m.diagnosticsData?.summary && (
             <div className="flex gap-1.5 ml-1">
@@ -53,7 +53,7 @@ export function ImportCycleDiagnosticsIssuesCard({
                   issue.severity === "critical"
                     ? "border-destructive/40 bg-destructive/5"
                     : issue.severity === "warning"
-                      ? "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30"
+                      ? "border-warning-soft-border bg-warning-soft"
                       : "border-border bg-muted/40"
                 }`}
                 data-testid={`issue-${issue.id}`}
@@ -62,7 +62,7 @@ export function ImportCycleDiagnosticsIssuesCard({
                   {issue.severity === "critical" ? (
                     <AlertCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
                   ) : issue.severity === "warning" ? (
-                    <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                    <AlertTriangle className="h-4 w-4 text-warning-soft-foreground mt-0.5 shrink-0" />
                   ) : (
                     <Info className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
                   )}

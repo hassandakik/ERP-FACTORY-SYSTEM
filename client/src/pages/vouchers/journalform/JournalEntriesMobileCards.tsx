@@ -144,8 +144,8 @@ export function JournalEntriesMobileCards({
                       className={cn(
                         "font-mono",
                         projectedBalance >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
+                          ? "text-success-soft-foreground"
+                          : "text-destructive-soft-foreground"
                       )}
                     >
                       {formatAmount(Math.abs(projectedBalance))} {projectedBalance >= 0 ? "Dr" : "Cr"}

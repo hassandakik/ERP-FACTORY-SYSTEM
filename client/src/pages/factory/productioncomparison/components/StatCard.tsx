@@ -6,9 +6,9 @@ type CardTone = "emerald" | "blue" | "amber" | "violet" | "teal" | "neutral";
 
 const toneClasses: Record<CardTone, { border: string; glow: string; icon: string }> = {
   emerald: {
-    border: "border-emerald-500/35",
-    glow: "bg-emerald-400/10",
-    icon: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
+    border: "border-success-soft-border",
+    glow: "bg-success-soft",
+    icon: "bg-success-soft text-success-soft-foreground",
   },
   blue: {
     border: "border-blue-500/35",
@@ -16,9 +16,9 @@ const toneClasses: Record<CardTone, { border: string; glow: string; icon: string
     icon: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
   },
   amber: {
-    border: "border-amber-500/35",
-    glow: "bg-amber-400/10",
-    icon: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+    border: "border-warning-soft-border",
+    glow: "bg-warning-soft",
+    icon: "bg-warning-soft text-warning-soft-foreground",
   },
   violet: {
     border: "border-violet-500/35",
@@ -32,7 +32,7 @@ const toneClasses: Record<CardTone, { border: string; glow: string; icon: string
   },
   neutral: {
     border: "border-border/70",
-    glow: "bg-slate-400/5",
+    glow: "bg-muted",
     icon: "bg-muted text-muted-foreground",
   },
 };
@@ -63,8 +63,8 @@ export function StatCard({
       className={cn(
         "relative isolate min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition-[border-color,box-shadow] hover:shadow-md dark:bg-card",
         palette.border,
-        accent === "red" && "border-red-500/40",
-        accent === "green" && "border-emerald-500/40"
+        accent === "red" && "border-destructive-soft-border",
+        accent === "green" && "border-success-soft-border"
       )}
     >
       <div className={cn("pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full blur-2xl", palette.glow)} />

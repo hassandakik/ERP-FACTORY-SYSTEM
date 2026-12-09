@@ -69,17 +69,17 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             </div>
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">OTW Tracking</h2>
+                <h2 className="text-2xl font-bold tracking-tight text-foreground dark:text-white">OTW Tracking</h2>
                 <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-200">
                   Incoming shipments
                 </span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-muted-foreground">
                 Container visibility, delays, ETAs and documents in one place.
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300/40 bg-white/50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-slate-950/25 dark:text-slate-300">
+          <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300/40 bg-white/50 px-3 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-slate-950/25">
             <CalendarDays className="h-4 w-4 text-blue-500" /> Active shipment overview
           </span>
         </div>
@@ -103,8 +103,8 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
         <SummaryCard
           label="Delayed"
           value={m.delayed}
-          icon={<Clock className="h-5 w-5 text-red-500" />}
-          accent="bg-red-500/10"
+          icon={<Clock className="h-5 w-5 text-destructive-soft-foreground" />}
+          accent="bg-destructive-soft"
           helper="Past ETA date"
         />
         <SummaryCard
@@ -119,8 +119,8 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             key={"total-" + ccy}
             label={"Total (" + ccy + ")"}
             value={fmtAmt(item.symbol, item.amount)}
-            icon={<DollarSign className="h-5 w-5 text-emerald-500" />}
-            accent="bg-emerald-500/10"
+            icon={<DollarSign className="h-5 w-5 text-success-soft-foreground" />}
+            accent="bg-success-soft"
             helper={ccy === "USD" ? "Cost + freight + commission" : "Container cost"}
           />
         ))}

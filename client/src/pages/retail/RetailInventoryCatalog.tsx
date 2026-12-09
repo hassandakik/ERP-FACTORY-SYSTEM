@@ -135,10 +135,10 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
               !product.active
                 ? "bg-muted text-muted-foreground"
                 : qty <= 0
-                  ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                  ? "bg-destructive-soft text-destructive-soft-foreground"
                   : low
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-warning-soft text-warning-soft-foreground"
+                    : "bg-success-soft text-success-soft-foreground"
             )}
           >
             {!product.active ? "Archived" : qty <= 0 ? "Out of stock" : low ? "Low stock" : "In stock"}
@@ -293,7 +293,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
       header: <RetailCatalogColumnFilter state={state} field="units" surface="desktop" />,
       label: "Units",
       className: ({ qty }) =>
-        cn("font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"),
+        cn("font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-success-soft-foreground"),
       cell: ({ qty }) => qty.toLocaleString(),
     },
     {

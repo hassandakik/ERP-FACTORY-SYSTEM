@@ -41,12 +41,12 @@ export function FactoryDispatchInvoicePreviewDialog({
         ) : bd.preview ? (
           <div className="space-y-4">
             {bd.preview.blockers.length > 0 && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950 dark:border-amber-800 p-3 space-y-1">
-                <p className="text-sm font-medium flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
+              <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 space-y-1">
+                <p className="text-sm font-medium flex items-center gap-1.5 text-warning-soft-foreground">
                   <AlertTriangle className="w-4 h-4" /> Cannot generate invoice yet
                 </p>
                 {bd.preview.blockers.map((b, i) => (
-                  <p key={i} className="text-sm text-amber-700 dark:text-amber-300">
+                  <p key={i} className="text-sm text-warning-soft-foreground">
                     {b}
                   </p>
                 ))}
@@ -74,13 +74,13 @@ export function FactoryDispatchInvoicePreviewDialog({
                         <TableCell className="text-muted-foreground text-sm">{p.productName}</TableCell>
                         <TableCell className="text-right">{p.proformaQty}</TableCell>
                         <TableCell className="text-right">
-                          <span className={p.scannedQty > p.proformaQty ? "text-amber-600 font-medium" : ""}>
+                          <span className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}>
                             {p.scannedQty}
                           </span>
                         </TableCell>
                         <TableCell className="text-right">
                           <span
-                            className={p.remaining < 0 ? "text-amber-600" : p.remaining === 0 ? "text-green-600" : ""}
+                            className={p.remaining < 0 ? "text-warning-soft-foreground" : p.remaining === 0 ? "text-success-soft-foreground" : ""}
                           >
                             {p.remaining}
                           </span>

@@ -142,7 +142,7 @@ export default function PropertyRentalPage(props: Props) {
           </p>
         )}
         {!contractTotalsAvailable && (
-          <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+          <p role="status" className="text-xs text-warning-soft-foreground">
             A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing
             currencies. Individual contracts and ledger balances remain unchanged.
           </p>
@@ -169,7 +169,7 @@ export default function PropertyRentalPage(props: Props) {
               </>
             )}
             {(historicalAccountMismatch || guaranteeLedgerMismatch) && (
-              <span className="block text-amber-600 dark:text-amber-400" role="status">
+              <span className="block text-warning-soft-foreground" role="status">
                 {historicalAccountMismatch && " Payments history does not reconcile to the account balances."}
                 {guaranteeLedgerMismatch && " Unit guarantee balances differ from the Tenant Deposits ledger."} No
                 accounting entries have been changed.

@@ -254,7 +254,7 @@ function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
             cn(
               "font-semibold",
               row.quantity <= 0 && "text-destructive",
-              row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-amber-600"
+              row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-warning-soft-foreground"
             ),
           value: (row) => row.quantity,
         },

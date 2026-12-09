@@ -131,7 +131,7 @@ export function FactorySettingsAdminToolsCardSection({
                 Total rows: <strong>{baleValidationResult.totalRows}</strong>
               </span>
               <span>
-                Valid: <strong className="text-green-600">{baleValidationResult.validRows.length}</strong>
+                Valid: <strong className="text-success-soft-foreground">{baleValidationResult.validRows.length}</strong>
               </span>
               <span>
                 Skipped:{" "}
@@ -228,7 +228,7 @@ export function FactorySettingsAdminToolsCardSection({
               className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm"
               data-testid="text-bale-import-result"
             >
-              <CheckCircle className="h-4 w-4 text-green-600" />
+              <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
               <span>
                 {baleImportResult.totalBalesCreated} bale(s) created with automatic REF codes
                 {baleImportResult.skippedRows > 0 ? ` | ${baleImportResult.skippedRows} row(s) skipped` : ""}

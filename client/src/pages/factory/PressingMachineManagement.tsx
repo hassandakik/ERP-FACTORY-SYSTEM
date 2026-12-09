@@ -134,7 +134,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
   return (
     <div className="min-w-0 space-y-5" data-testid="pressing-machine-management">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-500">
+        <span className="rounded-xl border border-success-soft-border bg-success-soft p-2.5 text-success-soft-foreground">
           <ScanLine className="h-5 w-5" />
         </span>
         <h2 className="text-lg font-bold tracking-tight">Pressing Scan</h2>

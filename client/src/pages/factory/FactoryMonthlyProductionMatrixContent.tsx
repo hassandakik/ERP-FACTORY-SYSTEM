@@ -88,9 +88,9 @@ export function FactoryMonthlyProductionMatrixContent({
                   const value = values[i];
                   const accent =
                     hasRange && value === max
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      ? "bg-success-soft text-success-soft-foreground"
                       : hasRange && value === min
-                        ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                        ? "bg-destructive-soft text-destructive-soft-foreground"
                         : "bg-background";
                   return (
                     <button

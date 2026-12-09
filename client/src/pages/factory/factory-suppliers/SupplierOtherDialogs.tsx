@@ -188,7 +188,7 @@ export function SupplierOtherDialogs({
       >
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <DialogTitle className="flex items-center gap-2 text-destructive-soft-foreground">
               Payment Due — {dueDialogSupplier?.name}
             </DialogTitle>
           </DialogHeader>
@@ -211,7 +211,7 @@ export function SupplierOtherDialogs({
                           {c.currencyCode}{" "}
                           {formatNumber(parseFloat(c.value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
-                        <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+                        <div className="text-xs text-destructive-soft-foreground font-medium">
                           {c.daysPastDue > 0 ? `${c.daysPastDue}d overdue` : "Due today"}
                         </div>
                       </div>

@@ -41,19 +41,19 @@ export function FactoryPendingInvoiceVerifyComparisonSection({
             };
             const colors: Record<string, string> = {
               OVER_LOADED:
-                "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border-green-300 dark:border-green-700",
+                "bg-success-soft text-success-soft-foreground border-success-soft-border",
               UNDER_LOADED:
-                "bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 border-yellow-300 dark:border-yellow-700",
+                "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
               MISSING_FROM_LOADED:
-                "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 border-red-300 dark:border-red-700",
+                "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
               LOADED_NOT_IN_PROFORMA:
-                "bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700",
+                "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
             };
             const activeColors: Record<string, string> = {
-              OVER_LOADED: "bg-green-600 text-white border-green-600",
-              UNDER_LOADED: "bg-yellow-500 text-white border-yellow-500",
-              MISSING_FROM_LOADED: "bg-red-600 text-white border-red-600",
-              LOADED_NOT_IN_PROFORMA: "bg-orange-500 text-white border-orange-500",
+              OVER_LOADED: "bg-green-600 text-white border-success",
+              UNDER_LOADED: "bg-yellow-500 text-white border-warning",
+              MISSING_FROM_LOADED: "bg-destructive text-white border-destructive",
+              LOADED_NOT_IN_PROFORMA: "bg-orange-500 text-white border-warning",
             };
             const active = statusFilter.has(s);
             return (

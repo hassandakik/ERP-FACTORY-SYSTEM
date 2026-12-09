@@ -243,7 +243,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
                   </div>
                 </div>
                 {!problems.length ? (
-                  <div className="flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
+                  <div className="flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft p-3 text-sm">
                     <CheckCircle2 className="h-4 w-4" /> Retail sales, payments and accounting are reconciled.
                   </div>
                 ) : (

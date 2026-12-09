@@ -55,16 +55,16 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
               <CalendarDays className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-100">{label}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{label}</h3>
               <p className="mt-0.5 truncate text-xs text-muted-foreground" title={range}>
                 {range}
               </p>
             </div>
           </div>
-          <p className="mt-5 text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white sm:text-4xl">
+          <p className="mt-5 text-3xl font-extrabold tracking-tight tabular-nums text-foreground dark:text-white sm:text-4xl">
             {fmtNum(bales)} <span className="text-xl font-semibold sm:text-2xl">bales</span>
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Scale className="h-3.5 w-3.5 opacity-60" />
               {fmtKg(kilograms)} kg

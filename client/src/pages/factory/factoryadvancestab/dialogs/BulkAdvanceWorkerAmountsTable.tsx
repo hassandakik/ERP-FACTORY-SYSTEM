@@ -144,7 +144,7 @@ export function BulkAdvanceWorkerAmountsTable({
                               className={[
                                 "flex items-center gap-1 ml-auto rounded-sm px-1.5 py-0.5 transition-colors",
                                 "hover:bg-muted/60 cursor-pointer select-none",
-                                due.net > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/50",
+                                due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground/50",
                               ].join(" ")}
                               data-testid={`button-bulk-net-due-${w.id}`}
                             >
@@ -178,13 +178,13 @@ export function BulkAdvanceWorkerAmountsTable({
                                 </div>
                               )}
                               {due.pendingDeductions > 0 && (
-                                <div className="flex justify-between text-rose-600 dark:text-rose-400">
+                                <div className="flex justify-between text-destructive-soft-foreground">
                                   <span>Other deductions</span>
                                   <span className="font-mono">−{fmtDue(due.pendingDeductions)}</span>
                                 </div>
                               )}
                               {due.advanceDeducted > 0 && (
-                                <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                                <div className="flex justify-between text-warning-soft-foreground">
                                   <span>Advance deducted</span>
                                   <span className="font-mono">−{fmtDue(due.advanceDeducted)}</span>
                                 </div>
@@ -193,7 +193,7 @@ export function BulkAdvanceWorkerAmountsTable({
                                 <span>Net due</span>
                                 <span
                                   className={`font-mono ${
-                                    due.net > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+                                    due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"
                                   }`}
                                 >
                                   {fmtDue(due.net)}

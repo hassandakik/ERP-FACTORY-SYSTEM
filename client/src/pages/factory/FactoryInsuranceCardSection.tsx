@@ -28,7 +28,7 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => setEditMember(m)}
             title="Edit member"
             data-testid={`button-edit-${m.id}`}
@@ -38,14 +38,14 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => toggleMutation.mutate(m)}
             disabled={toggleMutation.isPending}
             title={m.active ? "Deactivate" : "Activate"}
             data-testid={`button-toggle-${m.id}`}
           >
             {m.active ? (
-              <ToggleRight className="h-4 w-4 text-green-600" />
+              <ToggleRight className="h-4 w-4 text-success-soft-foreground" />
             ) : (
               <ToggleLeft className="h-4 w-4 text-muted-foreground" />
             )}
@@ -53,7 +53,7 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-blue-100 dark:border-slate-600/70 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
             onClick={() => setDeleteMember(m)}
             title="Delete member"
             data-testid={`button-delete-${m.id}`}
@@ -93,7 +93,7 @@ export function FactoryInsuranceCardSection({
   | "toggleMutation"
 >) {
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
+    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
       <CardContent className="p-0">
         {isLoading ? (
           <LoadingState className="border-0" />
@@ -131,13 +131,13 @@ export function FactoryInsuranceCardSection({
               {
                 id: "name",
                 header: "Name",
-                className: "whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100",
+                className: "whitespace-nowrap font-semibold text-foreground",
                 cell: (m) => m.name,
               },
               {
                 id: "insurance",
                 header: "Insurance No.",
-                className: "font-mono text-sm text-slate-700 dark:text-slate-200",
+                className: "font-mono text-sm text-foreground",
                 cell: (m) => m.insuranceNumber || "—",
               },
               {
@@ -167,7 +167,7 @@ export function FactoryInsuranceCardSection({
                 id: "amount",
                 header: "Monthly Amount",
                 numeric: true,
-                className: "font-mono font-semibold text-slate-900 dark:text-slate-100",
+                className: "font-mono font-semibold text-foreground",
                 cell: (m) => formatUsd(parseFloat(m.amount), 2),
               },
               {
@@ -177,7 +177,7 @@ export function FactoryInsuranceCardSection({
                   m.active ? (
                     <Badge
                       variant="secondary"
-                      className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      className="gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-success-soft-foreground"
                       data-testid={`badge-status-${m.id}`}
                     >
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active

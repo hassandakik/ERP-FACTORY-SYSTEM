@@ -90,11 +90,11 @@ export function InvoiceGroupRow({
         {orderRowContext.isColumnVisible("weight") && <TableCell className="text-right font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>}
         {orderRowContext.isColumnVisible("remaining") && <TableCell className="text-right font-mono">
           {totals.totalRemaining > 0 ? (
-            <span className="text-red-600 dark:text-red-400">{totals.totalRemaining}</span>
+            <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
           ) : totals.totalOverloaded > 0 ? (
-            <span className="text-amber-600 dark:text-amber-400">+{totals.totalOverloaded}</span>
+            <span className="text-warning-soft-foreground">+{totals.totalOverloaded}</span>
           ) : (
-            <span className="text-green-600 dark:text-green-400">Done</span>
+            <span className="text-success-soft-foreground">Done</span>
           )}
         </TableCell>}
         {orderRowContext.isColumnVisible("extras") && <TableCell />}

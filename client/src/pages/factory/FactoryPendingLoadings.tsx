@@ -24,7 +24,7 @@ import { FactoryPendingLoadingsToolbar } from "./FactoryPendingLoadingsToolbar";
 const DISMISS_BUTTON = {
   size: "icon",
   variant: "ghost",
-  className: "text-amber-700 dark:text-amber-300",
+  className: "text-warning-soft-foreground",
   "aria-label": "Dismiss",
 } as const;
 
@@ -83,7 +83,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             return (
               <div
                 key={item.load.id}
-                className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-xl border border-amber-400/60 bg-amber-50 px-4 py-3 dark:bg-amber-950/40"
+                className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-xl border border-warning-soft-border bg-warning-soft px-4 py-3"
                 data-testid={`banner-undo-${item.load.id}`}
               >
                 {/* Countdown bar */}
@@ -92,8 +92,8 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                   style={{ width: `${pct}%` }}
                 />
                 <div className="flex items-center gap-2 min-w-0">
-                  <Trash2 className="h-4 w-4 text-amber-600 shrink-0" />
-                  <span className="text-sm font-medium text-amber-900 dark:text-amber-100 truncate">
+                  <Trash2 className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+                  <span className="text-sm font-medium text-warning-soft-foreground truncate">
                     Loading #{item.load.id} ({item.load.customerName}) deleted
                   </span>
                 </div>
@@ -101,7 +101,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-amber-400 text-amber-800 dark:text-amber-200"
+                    className="border-warning text-warning-soft-foreground"
                     onClick={() => handleUndo(item)}
                     disabled={restoreMutation.isPending}
                     data-testid={`button-undo-${item.load.id}`}

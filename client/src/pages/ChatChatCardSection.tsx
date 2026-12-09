@@ -82,7 +82,7 @@ export function ChatCardSection({
               <p className="font-semibold text-sm leading-tight">{selectedUser?.username}</p>
               {selectedUser && (
                 <p
-                  className={`text-xs leading-tight ${isTyping ? "text-muted-foreground italic" : selectedUser.isOnline ? "text-green-500" : "text-muted-foreground"}`}
+                  className={`text-xs leading-tight ${isTyping ? "text-muted-foreground italic" : selectedUser.isOnline ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                 >
                   {isTyping ? "typing..." : formatLastSeen(selectedUser)}
                 </p>

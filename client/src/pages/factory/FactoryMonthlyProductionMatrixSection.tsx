@@ -156,9 +156,9 @@ export function FactoryMonthlyProductionMatrixSection({
                 {values.map((value, i) => {
                   const accent =
                     hasRange && value === max
-                      ? "bg-emerald-100 text-emerald-800 font-bold dark:bg-emerald-950/50 dark:text-emerald-300"
+                      ? "bg-success-soft text-success-soft-foreground font-bold"
                       : hasRange && value === min
-                        ? "bg-red-100 text-red-800 font-bold dark:bg-red-950/50 dark:text-red-300"
+                        ? "bg-destructive-soft text-destructive-soft-foreground font-bold"
                         : "";
                   return (
                     <td

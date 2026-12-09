@@ -159,15 +159,15 @@ export function PressingMachineScanControls({
           className={
             "rounded-md border p-3 text-sm " +
             (last.outcome.kind === "confirmed"
-              ? "border-emerald-500/50 bg-emerald-500/10"
+              ? "border-success-soft-border bg-success-soft"
               : last.outcome.kind === "queued"
-                ? "border-amber-500/50 bg-amber-500/10"
-                : "border-red-500/50 bg-red-500/10")
+                ? "border-warning-soft-border bg-warning-soft"
+                : "border-destructive-soft-border bg-destructive-soft")
           }
           role="status"
         >
           {last.outcome.kind === "confirmed" ? (
-            <CheckCircle2 className="mr-2 inline h-4 w-4 text-emerald-600" />
+            <CheckCircle2 className="mr-2 inline h-4 w-4 text-success-soft-foreground" />
           ) : (
             <AlertCircle className="mr-2 inline h-4 w-4" />
           )}
@@ -175,7 +175,7 @@ export function PressingMachineScanControls({
         </div>
       )}
       {fullControls && outstanding > 0 && (
-        <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
+        <p className="text-sm text-warning-soft-foreground" role="status">
           {outstanding} scan{outstanding === 1 ? "" : "s"} saved locally, waiting for server verification.
         </p>
       )}

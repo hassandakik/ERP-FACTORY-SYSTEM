@@ -28,17 +28,17 @@ function countActivePermissions(role: string, permissions: Record<string, unknow
 function getRoleBadgeClass(role: string): string {
   switch (role?.toLowerCase()) {
     case "developer":
-      return "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300";
+      return "border-border bg-muted text-foreground";
     case "admin":
       return "border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-300";
     case "owner":
       return "border-violet-300 bg-violet-100 text-violet-700 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300";
     case "manager":
-      return "border-amber-300 bg-amber-100 text-amber-700 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300";
+      return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
     case "erp tester":
       return "border-cyan-300 bg-cyan-100 text-cyan-700 dark:border-cyan-700 dark:bg-cyan-950 dark:text-cyan-300";
     case "pos":
-      return "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300";
+      return "border-success-soft-border bg-success-soft text-success-soft-foreground";
     case "view only":
       return "border-sky-300 bg-sky-100 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300";
     default:
@@ -111,7 +111,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
                 </span>
               )}
               {role.canSellNegativeStock && (
-                <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                <span className="flex items-center gap-1 text-xs text-warning-soft-foreground">
                   <PackageMinus className="h-3 w-3 shrink-0" />
                   Can sell 0-stock
                 </span>

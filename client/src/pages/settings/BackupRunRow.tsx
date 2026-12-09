@@ -51,12 +51,12 @@ export function RunRow({ run }: { run: BackupRun }) {
             </span>
           )}
           {run.status === "success" && (
-            <Badge className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0">
+            <Badge className="bg-success-soft text-success-soft-foreground border-0">
               Success
             </Badge>
           )}
           {run.status === "partial_failed" && (
-            <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-0">
+            <Badge className="bg-warning-soft text-warning-soft-foreground border-0">
               Partial Fail
             </Badge>
           )}
@@ -81,7 +81,7 @@ export function RunRow({ run }: { run: BackupRun }) {
         {/* Email status */}
         {run.emailAttempted && (
           <div className="flex items-center gap-1.5">
-            <Mail className={`h-3 w-3 ${run.emailSuccess ? "text-green-600" : "text-destructive"}`} />
+            <Mail className={`h-3 w-3 ${run.emailSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
             <span>Email: {run.emailSuccess ? "Sent" : "Failed"}</span>
             {!run.emailSuccess && !isRunning && (
               <button onClick={retryEmail} className="text-primary hover:underline font-medium ml-1">
@@ -94,7 +94,7 @@ export function RunRow({ run }: { run: BackupRun }) {
         {/* WhatsApp status */}
         {run.whatsappAttempted && (
           <div className="flex items-center gap-1.5">
-            <MessageSquare className={`h-3 w-3 ${run.whatsappSuccess ? "text-green-600" : "text-destructive"}`} />
+            <MessageSquare className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
             <span>WhatsApp: {run.whatsappSuccess ? "Sent" : "Failed"}</span>
             {!run.whatsappSuccess && !isRunning && (
               <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ml-1">

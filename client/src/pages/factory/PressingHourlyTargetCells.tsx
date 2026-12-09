@@ -133,7 +133,7 @@ function HourShortfallNote({
 }) {
   if (!(complete && bales > 0 && verdict !== "met" && verdict !== "off" && verdict !== "zero")) return null;
   return (
-    <div className={"mt-1 text-[10px] " + (verdict === "above" ? "text-emerald-500" : "text-rose-500")}>
+    <div className={"mt-1 text-[10px] " + (verdict === "above" ? "text-success-soft-foreground" : "text-destructive-soft-foreground")}>
       {formatQuantity(Math.abs(kg - target))} KG {verdict === "above" ? "over" : "short"}
     </div>
   );

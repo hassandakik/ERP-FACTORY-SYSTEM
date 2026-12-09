@@ -48,15 +48,15 @@ export default function AccountTransfer() {
       />
 
       {done && (
-        <Card className="border-green-500/30 bg-green-500/5">
+        <Card className="border-success-soft-border bg-success-soft">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-green-500/10">
-                  <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                <div className="p-2 rounded-full bg-success-soft">
+                  <Check className="h-5 w-5 text-success-soft-foreground" />
                 </div>
                 <div>
-                  <p className="font-semibold text-green-700 dark:text-green-300">Transfer complete</p>
+                  <p className="font-semibold text-success-soft-foreground">Transfer complete</p>
                   <p className="text-sm text-muted-foreground">
                     {done.moved} {done.moved === 1 ? "entry" : "entries"} moved to{" "}
                     <span className="font-medium">{done.toAccount}</span>

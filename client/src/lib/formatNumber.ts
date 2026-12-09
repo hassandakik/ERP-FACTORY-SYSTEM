@@ -10,7 +10,7 @@ export type CurrencyCode = SupportedAccountingCurrency;
  */
 export function drCrClass(side: string | null | undefined): string {
   if (!side) return "";
-  return side.toUpperCase() === "CR" ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400";
+  return side.toUpperCase() === "CR" ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 }
 
 /**

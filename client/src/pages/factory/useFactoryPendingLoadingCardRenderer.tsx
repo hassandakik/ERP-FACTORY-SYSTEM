@@ -41,7 +41,7 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base"
+          className="text-sm font-bold tracking-tight text-foreground sm:text-base"
           data-testid={"text-customer-" + load.id}
         >
           {load.customerName || "Customer #" + load.customerId}
@@ -56,7 +56,7 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
         {load.proformaIdUsed ? (
           <Badge
             variant="outline"
-            className="max-w-full gap-1 rounded-lg border-slate-200 bg-slate-50/80 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
+            className="max-w-full gap-1 rounded-lg border-border bg-slate-50/80 text-muted-foreground dark:bg-slate-800/50"
             data-testid={"badge-proforma-" + load.id}
           >
             <Link className="h-3 w-3 shrink-0" />
@@ -70,7 +70,7 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
           </Badge>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground sm:text-sm">
         <span className="inline-flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" /> Started: {formatDate(load.loadingStartedAt)}
         </span>
@@ -235,7 +235,7 @@ export function useFactoryPendingLoadingCardRenderer({
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-xl border-red-200 text-destructive hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-950/30"
+                className="rounded-xl border-destructive-soft-border text-destructive hover:bg-destructive-soft"
                 onClick={() => handleDelete(load)}
                 disabled={cancelMutation.isPending}
                 data-testid={"button-delete-" + load.id}

@@ -213,7 +213,7 @@ export function IntercompanyPosTab() {
             <div className="space-y-1 text-sm text-muted-foreground">
               <p>
                 Status:{" "}
-                <span className={config.enabled ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
+                <span className={config.enabled ? "text-success-soft-foreground font-medium" : "text-destructive-soft-foreground font-medium"}>
                   {config.enabled ? "Enabled" : "Disabled"}
                 </span>
               </p>
@@ -222,7 +222,7 @@ export function IntercompanyPosTab() {
               <p>Dest interco account ID: {config.destIntercoAccountId}</p>
               <p>
                 Skip source voucher:{" "}
-                <span className={config.skipSourceVoucher ? "text-amber-600 font-medium" : "text-muted-foreground"}>
+                <span className={config.skipSourceVoucher ? "text-warning-soft-foreground font-medium" : "text-muted-foreground"}>
                   {config.skipSourceVoucher ? "Yes (dest-only mode)" : "No"}
                 </span>
               </p>

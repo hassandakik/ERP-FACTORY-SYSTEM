@@ -81,7 +81,7 @@ export function SmartTransferGeneratorDialogSection({
               </div>
               <div className="rounded-md border p-3">
                 <p className="text-xs text-muted-foreground">Shortfall</p>
-                <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-amber-600")}>
+                <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-warning-soft-foreground")}>
                   {formatNumber(editedShortfall, 0)}
                 </p>
               </div>
@@ -96,7 +96,7 @@ export function SmartTransferGeneratorDialogSection({
                 {[...preview.warnings, ...validationErrors].map((warning, index) => (
                   <div
                     key={`${warning}-${index}`}
-                    className="flex items-start gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                    className="flex items-start gap-2 rounded-md bg-warning-soft p-2 text-xs text-warning-soft-foreground"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{warning}</span>

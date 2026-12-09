@@ -143,7 +143,7 @@ export function StockTransferOrderApprovalSettings() {
     <Card data-testid="stock-transfer-order-wa-approval-settings">
       <CardHeader className="space-y-1">
         <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheck className="h-4 w-4 text-green-600"/> Stock Transfer Order — WhatsApp Approval
+          <ShieldCheck className="h-4 w-4 text-success-soft-foreground"/> Stock Transfer Order — WhatsApp Approval
         </CardTitle>
         <CardDescription>
           Configure the approval group, a single authorized replying phone number, and the WhatsApp
@@ -176,7 +176,7 @@ export function StockTransferOrderApprovalSettings() {
                   Check main WhatsApp
                 </Button>
                 {mainConnection.data?.state && mainConnection.data.state !== "authorized" && (
-                  <p className="text-xs text-amber-600">
+                  <p className="text-xs text-warning-soft-foreground">
                     {mainConnection.data.state === "invalidCredentials"
                       ? "GREEN API rejected the main instance ID or API token. Update MAIN credentials in Settings → Export Center → Daily Export → WhatsApp Export, then check status. The POS instance is separate."
                       : "The main WhatsApp instance is not authorized. Reconnect it in GREEN API, then check status before requesting an approval."}
@@ -204,7 +204,7 @@ export function StockTransferOrderApprovalSettings() {
               </p>
               {webhookReadiness.data && (
                 <div className="text-sm space-y-1" data-testid="sto-wa-webhook-results">
-                  <p className={webhookReadiness.data.ready ? "text-green-600" : "text-amber-600"}>
+                  <p className={webhookReadiness.data.ready ? "text-success-soft-foreground" : "text-warning-soft-foreground"}>
                     {webhookReadiness.data.ready ? "Callback configuration matches" : "Callback not ready"}:
                     {" "}{webhookReadiness.data.message}
                   </p>
@@ -242,7 +242,7 @@ export function StockTransferOrderApprovalSettings() {
               {settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused"}
             </Badge>
             {!settings.data?.webhookConfigured && (
-              <p className="text-xs text-amber-600">
+              <p className="text-xs text-warning-soft-foreground">
                 Set STO_WA_GREEN_API_WEBHOOK_TOKEN on the ERP server and configure Green API
                 webhookUrlToken using Bearer authentication before sending requests.
               </p>

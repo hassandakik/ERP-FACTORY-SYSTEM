@@ -81,7 +81,7 @@ export function ManageCategoriesDialog({
                     aria-label="Save"
                     data-testid={`button-save-category-${category.id}`}
                   >
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-success-soft-foreground" />
                   </Button>
                   <Button
                     {...ICON_BUTTON}

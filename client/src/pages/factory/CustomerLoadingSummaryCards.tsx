@@ -34,43 +34,43 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
             <Package className="h-5 w-5" />
           </div>
         </div>
-        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatNumber(summary?.totalProducts ?? 0)}
         </div>
         <div className="relative mt-1 text-xs text-blue-800/75 dark:text-blue-100/70">Products in catalog</div>
       </div>
 
       <div
-        className={`${cardBase} border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/80 dark:border-emerald-500/50 dark:from-[#104b39] dark:via-[#103c31] dark:to-[#0d2926]`}
+        className={`${cardBase} border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/80 dark:from-[#104b39] dark:via-[#103c31] dark:to-[#0d2926]`}
       >
         <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
-          <PackageCheck className="h-28 w-28 text-emerald-600 dark:text-emerald-300" />
+          <PackageCheck className="h-28 w-28 text-success-soft-foreground" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-emerald-900 dark:text-emerald-100">Loaded Products</span>
-          <div className="rounded-xl bg-emerald-100 p-2.5 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200">
+          <span className="text-sm font-medium text-success-soft-foreground">Loaded Products</span>
+          <div className="rounded-xl bg-success-soft p-2.5 text-success-soft-foreground">
             <PackageCheck className="h-5 w-5" />
           </div>
         </div>
-        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatNumber(summary?.loadedProducts ?? 0)}
         </div>
         <div className="relative mt-1 text-xs text-emerald-800/75 dark:text-emerald-100/70">Previously loaded</div>
       </div>
 
       <div
-        className={`${cardBase} border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-100/80 dark:border-amber-500/50 dark:from-[#60401f] dark:via-[#49311f] dark:to-[#30241e]`}
+        className={`${cardBase} border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-orange-100/80 dark:from-[#60401f] dark:via-[#49311f] dark:to-[#30241e]`}
       >
         <div className="absolute -bottom-6 -right-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
-          <PackageX className="h-28 w-28 text-amber-600 dark:text-amber-300" />
+          <PackageX className="h-28 w-28 text-warning-soft-foreground" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-amber-950 dark:text-amber-100">Never Loaded</span>
-          <div className="rounded-xl bg-amber-100 p-2.5 text-amber-700 dark:bg-amber-400/20 dark:text-amber-200">
+          <span className="text-sm font-medium text-warning-soft-foreground">Never Loaded</span>
+          <div className="rounded-xl bg-warning-soft p-2.5 text-warning-soft-foreground">
             <PackageX className="h-5 w-5" />
           </div>
         </div>
-        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatNumber(summary?.neverLoadedProducts ?? 0)}
         </div>
         <div className="relative mt-1 text-xs text-amber-900/70 dark:text-amber-100/70">Not yet loaded</div>
@@ -85,7 +85,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
             <PieChart className="h-5 w-5" />
           </div>
         </div>
-        <div className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+        <div className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatNumber(summary?.productCoveragePct ?? 0, 1)}%
         </div>
         <div
@@ -115,7 +115,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
             <Truck className="h-5 w-5" />
           </div>
         </div>
-        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+        <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatNumber(summary?.totalBalesLoaded ?? 0)}
         </div>
         <div className="relative mt-1 text-xs font-medium tabular-nums text-cyan-900/75 dark:text-cyan-100/80">

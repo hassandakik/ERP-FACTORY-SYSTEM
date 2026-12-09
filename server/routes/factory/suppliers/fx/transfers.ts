@@ -10,6 +10,7 @@ import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
 import { z } from "zod";
 import {
@@ -29,7 +30,7 @@ import {
   factoryFxAllocations,
   vouchers,
 } from "@shared/schema";
-import { eq, and, desc, inArray, like, isNull } from "drizzle-orm";
+import { eq, and, desc, inArray, like, isNull, count } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import {
@@ -73,12 +74,18 @@ export function registerSupplierFxTransferRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const transfers = await db
-        .select()
-        .from(factorySupplierFxTransfers)
-        .where(eq(factorySupplierFxTransfers.companyId, companyId))
-        .orderBy(desc(factorySupplierFxTransfers.date));
-      res.json(transfers);
+      const scope = eq(factorySupplierFxTransfers.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factorySupplierFxTransfers)
+            .where(scope)
+            .orderBy(desc(factorySupplierFxTransfers.date), desc(factorySupplierFxTransfers.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factorySupplierFxTransfers).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching FX transfers:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

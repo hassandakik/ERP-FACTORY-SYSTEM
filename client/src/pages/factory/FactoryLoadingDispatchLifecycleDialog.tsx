@@ -73,7 +73,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
           </div>
         )}
         {preview.isError && (
-          <div role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-destructive-soft-border p-3 text-sm text-destructive-soft-foreground">
             {errorMessage(preview.error)}
             <Button size="sm" variant="outline" className="ml-2" onClick={() => void preview.refetch()}>
               Retry
@@ -90,7 +90,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
                   ["Unexpected", fmt(s?.unexpectedBales)],
                 ] as const
               ).map(([name, value]) => (
-                <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-[hsl(var(--factory-hue)_58%_10%)]" key={name}>
+                <div className="rounded-lg bg-muted p-2.5 dark:bg-[hsl(var(--factory-hue)_58%_10%)]" key={name}>
                   <p className="text-[11px] text-muted-foreground">{name}</p>
                   <p className="mt-1 font-mono text-lg font-bold">{value}</p>
                 </div>
@@ -100,11 +100,11 @@ export function FactoryLoadingDispatchLifecycleDialog({
               No expected allocation is needed per truck. Remaining bales will be identified in All Trips comparison.
             </p>
             {issues.length ? (
-              <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950/20">
-                <p className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+              <div className="space-y-2 rounded-xl border border-warning-soft-border bg-warning-soft p-3">
+                <p className="flex items-center gap-2 text-sm font-semibold text-warning-soft-foreground">
                   <AlertTriangle className="h-4 w-4" /> {issues.length} discrepancy check(s) need approval
                 </p>
-                <ul className="list-inside list-disc space-y-1 text-xs text-amber-900 dark:text-amber-200">
+                <ul className="list-inside list-disc space-y-1 text-xs text-warning-soft-foreground">
                   {issues.map((issue) => (
                     <li key={issue.code}>
                       {issue.label}
@@ -128,13 +128,13 @@ export function FactoryLoadingDispatchLifecycleDialog({
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  <p className="text-xs font-semibold text-warning-soft-foreground">
                     Only Admin, Owner or Developer can approve and end a trip with discrepancies.
                   </p>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-200">
+              <div className="flex items-center gap-2 rounded-lg border border-success-soft-border bg-success-soft p-3 text-sm text-success-soft-foreground">
                 <CheckCircle2 className="h-4 w-4" /> No scan anomalies found. This trip can be ended without an expected
                 truck plan.
               </div>
@@ -153,7 +153,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
               </Button>
             )}
             {!preview.data.hasAnyScans && (
-              <p className="text-xs font-medium text-red-600">
+              <p className="text-xs font-medium text-destructive-soft-foreground">
                 You must physically verify at least one bale before ending this dispatch.
               </p>
             )}

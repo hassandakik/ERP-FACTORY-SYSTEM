@@ -116,7 +116,7 @@ export default function SpreadsheetEditor() {
             )}
             {saveStatus === "saved" && (
               <>
-                <Check className="h-3 w-3 text-green-600" />
+                <Check className="h-3 w-3 text-success-soft-foreground" />
                 <span>Saved</span>
               </>
             )}
@@ -222,7 +222,7 @@ export default function SpreadsheetEditor() {
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                    <FileSpreadsheet className="h-8 w-8 text-green-600 dark:text-green-500 shrink-0 mt-0.5" />
+                    <FileSpreadsheet className="h-8 w-8 text-success-soft-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate" data-testid={`text-sheet-name-${sheet.id}`}>
                         {sheet.name}

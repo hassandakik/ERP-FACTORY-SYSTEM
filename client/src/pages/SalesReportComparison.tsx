@@ -38,7 +38,7 @@ export default function SalesReportComparison() {
                       </p>
                       <p className="font-mono text-lg font-bold">{sc.fmt(totalSales)}</p>
                       <p
-                        className={`font-mono text-sm ${totalProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-destructive"}`}
+                        className={`font-mono text-sm ${totalProfit >= 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                       >
                         {totalProfit >= 0 ? "+" : ""}
                         {sc.fmt(totalProfit)}

@@ -138,7 +138,7 @@ export function EditableTransferDetailSection({
                 "font-mono font-bold text-right tabular-nums",
                 changed
                   ? deltaNum > 0
-                    ? "text-base text-green-600 dark:text-green-400"
+                    ? "text-base text-success-soft-foreground"
                     : "text-base text-destructive"
                   : "text-sm"
               )}
@@ -199,7 +199,7 @@ export function EditableTransferDetailSection({
             <span
               className={cn(
                 "font-mono font-bold text-right tabular-nums",
-                qty > 0 ? "text-base text-green-600 dark:text-green-400" : "text-sm text-muted-foreground"
+                qty > 0 ? "text-base text-success-soft-foreground" : "text-sm text-muted-foreground"
               )}
             >
               {qty > 0 ? fmtQty(qty) : "—"}

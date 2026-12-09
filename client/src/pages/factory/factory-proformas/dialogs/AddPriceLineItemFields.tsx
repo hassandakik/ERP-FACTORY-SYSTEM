@@ -79,7 +79,7 @@ export function AddPriceLineItemFields({
             data-testid="input-line-price"
           />
           {catalogSelectedItem?.code && priceListMap[catalogSelectedItem.code] && (
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
+            <p className="text-xs text-success-soft-foreground mt-1">
               Auto-filled from price list — you can override
             </p>
           )}

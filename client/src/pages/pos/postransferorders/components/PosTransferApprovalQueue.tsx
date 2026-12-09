@@ -101,7 +101,7 @@ export function PosTransferApprovalQueue() {
             const included = destination.transfers.filter((transfer) => !excludedIds.has(transfer.transferId));
             return (
             <div key={destination.destinationId} className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-              <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+              <Clock className="h-4 w-4 shrink-0 text-warning-soft-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{destination.destinationName}</p>
                 <p className="text-xs text-muted-foreground">

@@ -56,7 +56,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
             onClick={handleCopy}
             type="button"
           >
-            {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+            {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
             {copied ? "Copied!" : "Copy"}
           </button>
         </div>
@@ -182,13 +182,13 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
         </div>
         <div className="flex items-center gap-2 text-xs shrink-0">
           {added > 0 && (
-            <span className="text-green-600 dark:text-green-400 flex items-center gap-0.5">
+            <span className="text-success-soft-foreground flex items-center gap-0.5">
               <Plus className="h-3 w-3" />
               {added}
             </span>
           )}
           {removed > 0 && (
-            <span className="text-red-500 dark:text-red-400 flex items-center gap-0.5">
+            <span className="text-destructive-soft-foreground flex items-center gap-0.5">
               <Minus className="h-3 w-3" />
               {removed}
             </span>

@@ -187,7 +187,7 @@ export function breakdownTitle(label: string, rows: Array<{ name: string; quanti
 }
 
 export function profitClassName(value: number): string {
-  if (value > 0) return "text-emerald-500";
-  if (value < 0) return "text-red-500";
+  if (value > 0) return "text-success-soft-foreground";
+  if (value < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }

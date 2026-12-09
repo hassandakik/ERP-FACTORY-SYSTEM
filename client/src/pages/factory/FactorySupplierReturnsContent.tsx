@@ -162,12 +162,12 @@ export function FactorySupplierReturnsContent({
               </td>
               <td className="p-2">
                 {valid ? (
-                  <span className="text-green-600 inline-flex gap-1 items-center">
+                  <span className="text-success-soft-foreground inline-flex gap-1 items-center">
                     <CheckCircle2 className="h-4 w-4" />
                     {copy.ready}
                   </span>
                 ) : (
-                  <span className="text-amber-600 inline-flex gap-1 items-center">
+                  <span className="text-warning-soft-foreground inline-flex gap-1 items-center">
                     <AlertTriangle className="h-4 w-4" />
                     {!row.candidates.length
                       ? copy.notFound

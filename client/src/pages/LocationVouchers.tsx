@@ -205,7 +205,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                         {txn.vchType}
                       </span>
                     </td>
-                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-emerald-700 dark:text-emerald-400">
+                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-success-soft-foreground">
                       {formatNumber(txn.inwardQty, 0)}
                     </td>
                     {!posUser && (
@@ -218,7 +218,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                         {formatAmount(txn.inwardValue)}
                       </td>
                     )}
-                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-rose-700 dark:text-rose-400">
+                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-destructive-soft-foreground">
                       {formatNumber(txn.outwardQty, 0)}
                     </td>
                     {!posUser && (

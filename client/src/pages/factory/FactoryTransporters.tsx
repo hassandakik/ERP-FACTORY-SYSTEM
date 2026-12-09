@@ -170,7 +170,7 @@ export default function FactoryTransporters() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
-          <TruckIcon className="h-6 w-6 text-orange-500" />
+          <TruckIcon className="h-6 w-6 text-warning-soft-foreground" />
           <div>
             <PageHeader title="Transporters" subtitle="Track charges and payments per transporter." />
           </div>
@@ -213,7 +213,7 @@ export default function FactoryTransporters() {
             </CardHeader>
             <CardContent>
               <div
-                className={`text-2xl font-bold ${transporters.reduce((s, t) => s + t.totalPaid, 0) > 0 ? "text-green-600 dark:text-green-400" : ""}`}
+                className={`text-2xl font-bold ${transporters.reduce((s, t) => s + t.totalPaid, 0) > 0 ? "text-success-soft-foreground" : ""}`}
               >
                 {fmtUsd(transporters.reduce((s, t) => s + t.totalPaid, 0))}
               </div>
@@ -225,7 +225,7 @@ export default function FactoryTransporters() {
             </CardHeader>
             <CardContent>
               <div
-                className={`text-2xl font-bold ${transporters.reduce((s, t) => s + t.outstanding, 0) > 0 ? "text-red-600 dark:text-red-400" : ""}`}
+                className={`text-2xl font-bold ${transporters.reduce((s, t) => s + t.outstanding, 0) > 0 ? "text-destructive-soft-foreground" : ""}`}
               >
                 {fmtUsd(transporters.reduce((s, t) => s + t.outstanding, 0))}
               </div>

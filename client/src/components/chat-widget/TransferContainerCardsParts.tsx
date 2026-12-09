@@ -105,8 +105,8 @@ export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContain
 // ── Phase 1: Data Query Result Card ──────────────────────────────────
 export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryResult; onDismiss: () => void }) {
   const highlightClass = (h?: string) => {
-    if (h === "positive") return "text-green-600 dark:text-green-400";
-    if (h === "negative") return "text-red-600 dark:text-red-400";
+    if (h === "positive") return "text-success-soft-foreground";
+    if (h === "negative") return "text-destructive-soft-foreground";
     if (h === "muted") return "text-muted-foreground";
     return "";
   };

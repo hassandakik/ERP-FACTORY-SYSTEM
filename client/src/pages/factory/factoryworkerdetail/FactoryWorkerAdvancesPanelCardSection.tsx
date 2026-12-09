@@ -85,7 +85,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
                 {salaryBal > 0 && (
                   <Badge
                     variant="outline"
-                    className="border-amber-400 text-amber-700 dark:text-amber-400"
+                    className="border-warning text-warning-soft-foreground"
                     data-testid="badge-advance-salary-balance"
                   >
                     Salary Ded: {fmt(salaryBal)}

@@ -105,7 +105,8 @@
   }
 
   /* Closed-day banner */
-  .factory-tracking-production .border-amber-500\/30 {
+  .factory-tracking-production .border-amber-500\/30,
+  .factory-tracking-production .border-warning-soft-border {
     border-radius: 18px;
     box-shadow: inset 3px 0 0 rgb(245 158 11 / 0.65);
   }

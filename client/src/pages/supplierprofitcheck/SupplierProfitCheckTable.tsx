@@ -42,7 +42,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
             )}
             {visibility.dubaiPrice && (
               <TableHead className="text-right min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-amber-500">Dubai Price</span>
+                <span className="text-warning-soft-foreground">Dubai Price</span>
                 <div className="font-normal text-muted-foreground normal-case text-[11px]">PO rate</div>
               </TableHead>
             )}
@@ -59,7 +59,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
             )}
             {visibility.costProfit && (
               <TableHead className="text-right min-w-[130px] text-[11px] font-bold uppercase tracking-wide">
-                <span className="text-emerald-500">Cost Profit</span>
+                <span className="text-success-soft-foreground">Cost Profit</span>
                 <div className="font-normal text-muted-foreground normal-case text-[11px]">Sell − Landing</div>
               </TableHead>
             )}
@@ -105,13 +105,13 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
   const isNoGroupPrice = model.sellPriceSource === "location_group" && row.groupSellingPrice == null;
   const rowClass = [
     row.unresolved
-      ? "border-l-2 border-l-amber-500 bg-amber-500/5"
+      ? "border-l-2 border-l-warning bg-warning-soft"
       : isLosing
-        ? "border-l-2 border-l-red-500 bg-red-500/5"
+        ? "border-l-2 border-l-destructive bg-destructive-soft"
         : isNoGroupPrice
-          ? "border-l-2 border-l-amber-400 bg-amber-500/5"
+          ? "border-l-2 border-l-warning bg-warning-soft"
           : isNoData
-            ? "bg-amber-500/3"
+            ? "bg-warning-soft"
             : index % 2 === 1
               ? "bg-muted/20"
               : "",
@@ -124,7 +124,7 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.name && (
         <TableCell className="font-medium text-sm py-2.5">
           <div>{row.name}</div>
-          {row.unresolved && <div className="text-[11px] text-amber-500 font-medium">Unresolved stock code</div>}
+          {row.unresolved && <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>}
         </TableCell>
       )}
       {visibility.salesQty && (
@@ -141,7 +141,7 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.extraPerBale && (
         <TableCell className="text-right text-sm py-2.5">
           {model.extraCostPerBale > 0 ? (
-            <span className="font-mono text-amber-500">{formatUsd(model.extraCostPerBale, 2)}</span>
+            <span className="font-mono text-warning-soft-foreground">{formatUsd(model.extraCostPerBale, 2)}</span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -164,7 +164,7 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.status && (
         <TableCell className="py-2.5">
           {row.unresolved ? (
-            <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <span className="inline-flex items-center rounded-md border border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
               Unresolved
             </span>
           ) : (
@@ -214,7 +214,7 @@ function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel 
 
 function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
   return (
-    <TableCell className="text-right text-sm py-2.5 bg-amber-500/5">
+    <TableCell className="text-right text-sm py-2.5 bg-warning-soft">
       <DubaiPriceValue row={row} model={model} />
     </TableCell>
   );

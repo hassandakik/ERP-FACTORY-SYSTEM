@@ -13,7 +13,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
     <Card className="p-4 md:p-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <AlertCircle className="h-6 w-6 text-orange-500" />
+          <AlertCircle className="h-6 w-6 text-warning-soft-foreground" />
           <div>
             <h2 className="text-xl font-semibold">Deleted Location Vouchers</h2>
             <p className="text-sm text-muted-foreground">Vouchers referencing locations that have been deleted</p>
@@ -39,8 +39,8 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
         <ErrorState onAction={() => void orp.refetch()} actionLabel="Try again" className="py-8" />
       ) : orp.orphanedRecords.length === 0 ? (
         <div className="text-center py-8">
-          <AlertCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-          <p className="text-lg font-medium text-green-600">No orphaned records found</p>
+          <AlertCircle className="h-12 w-12 text-success-soft-foreground mx-auto mb-4" />
+          <p className="text-lg font-medium text-success-soft-foreground">No orphaned records found</p>
           <p className="text-muted-foreground">All your records have valid locations assigned</p>
         </div>
       ) : (

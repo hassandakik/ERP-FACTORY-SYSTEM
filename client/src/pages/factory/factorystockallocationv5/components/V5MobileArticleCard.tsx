@@ -22,7 +22,7 @@ export interface V5MobileCardActions {
 function balanceTone(value: number) {
   if (value < 0) return "bg-destructive/10 text-destructive ring-destructive/30";
   if (value === 0) return "bg-muted text-muted-foreground ring-border";
-  return "bg-green-500/10 text-green-700 dark:text-green-400 ring-green-500/30";
+  return "bg-success-soft text-success-soft-foreground ring-green-500/30";
 }
 
 function V5MobileCardHeader({ row, isShortage }: { row: Row; isShortage: boolean }) {
@@ -61,11 +61,11 @@ function V5MobileStat({ label, value, className }: { label: string; value: numbe
 function V5MobileStats({ row, isShortage }: { row: Row; isShortage: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-2 text-xs">
-      <V5MobileStat label="Stock Available" value={row.stockAvailable} className="text-green-700 dark:text-green-400" />
+      <V5MobileStat label="Stock Available" value={row.stockAvailable} className="text-success-soft-foreground" />
       <V5MobileStat
         label="Expected to Load"
         value={row.expectedToLoad}
-        className="text-amber-600 dark:text-amber-400"
+        className="text-warning-soft-foreground"
       />
       <V5MobileStat label="Total Loaded" value={row.totalLoaded} className="text-blue-600 dark:text-blue-400" />
       <V5MobileStat
@@ -146,8 +146,8 @@ function V5MobileContainerProgress({ container }: { container: OpenContainer }) 
   return (
     <span className="tabular-nums">
       {container.loadedQty}/{container.expectedQty}
-      {container.remainingQty > 0 && <span className="ml-1 text-amber-500">-{container.remainingQty}</span>}
-      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ml-1 text-green-500">✓</span>}
+      {container.remainingQty > 0 && <span className="ml-1 text-warning-soft-foreground">-{container.remainingQty}</span>}
+      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ml-1 text-success-soft-foreground">✓</span>}
     </span>
   );
 }

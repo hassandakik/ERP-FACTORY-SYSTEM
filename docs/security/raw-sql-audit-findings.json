@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8246,
+    "scannedFiles": 8265,
     "perRoot": {
-      "server": 4385,
+      "server": 4388,
       "shared": 293,
-      "scripts": 330,
+      "scripts": 334,
       "migrations": 162,
-      "tests": 3073
+      "tests": 3085
     },
     "totalSites": 1485,
     "byCategory": {
@@ -4367,12 +4367,12 @@
     },
     {
       "findingId": "RSQL-0182",
-      "id": "c6f2da6be5072e874c44",
+      "id": "9cdb66e7ae0506aa55c4",
       "path": "server/routes/baleTransferRoutes.ts",
-      "line": 52,
+      "line": 56,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "registerBaleTransferRoutes",
+      "context": "registerBaleTransferRoutes.rows",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",

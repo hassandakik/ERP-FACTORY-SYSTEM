@@ -155,10 +155,10 @@ export function PerEmployeeView() {
       {empIdNum && (
         <>
           <div className="flex gap-4 text-sm">
-            <span className="flex items-center gap-1.5 text-green-600 dark:text-green-400">
+            <span className="flex items-center gap-1.5 text-success-soft-foreground">
               <CheckCircle className="h-4 w-4" /> Present: <strong>{presentCount}</strong>
             </span>
-            <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
+            <span className="flex items-center gap-1.5 text-destructive-soft-foreground">
               <XCircle className="h-4 w-4" /> Absent: <strong>{absentCount}</strong>
             </span>
           </div>
@@ -186,8 +186,8 @@ export function PerEmployeeView() {
                           className={`flex flex-col items-center justify-center rounded-md py-2 px-1 text-xs border transition-colors
                             ${
                               isPresent
-                                ? "bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-700 text-green-800 dark:text-green-200"
-                                : "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                                ? "bg-success-soft border-success-soft-border text-success-soft-foreground"
+                                : "bg-destructive-soft border-destructive-soft-border text-destructive-soft-foreground"
                             }`}
                         >
                           <span className="font-medium">{dayNum}</span>

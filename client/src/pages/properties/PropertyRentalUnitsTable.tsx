@@ -79,10 +79,10 @@ export function PropertyRentalUnitsTable({
               const balanceClass =
                 outstanding > 0
                   ? isPropertiesRental
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400"
+                    ? "text-success-soft-foreground"
+                    : "text-destructive-soft-foreground"
                   : prepaid > 0 && isPropertiesRental
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-destructive-soft-foreground"
                     : "text-muted-foreground";
               return (
                 <TableRow
@@ -133,7 +133,7 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   {!isPropertiesRental && (
                     <TableCell
-                      className={`text-right tabular-nums ${prepaid > 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                      className={`text-right tabular-nums ${prepaid > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                     >
                       {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
                     </TableCell>

@@ -74,7 +74,7 @@ export function StockTransferExportWhatsAppSection() {
     <Card data-testid="stock-transfer-export-whatsapp-settings">
       <CardHeader className="space-y-1">
         <CardTitle className="flex items-center gap-2 text-base">
-          <MessageCircle className="h-4 w-4 text-green-600" />
+          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
           Stock Transfer Order — Export to WhatsApp
         </CardTitle>
         <CardDescription>

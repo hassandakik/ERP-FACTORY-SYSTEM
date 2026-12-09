@@ -184,7 +184,7 @@ export function DailyExportTab({
                   disabled={!waReady || sendingWa}
                   data-testid="menu-export-whatsapp"
                 >
-                  <MessageSquare className="mr-2 h-4 w-4 text-green-600" />
+                  <MessageSquare className="mr-2 h-4 w-4 text-success-soft-foreground" />
                   {sendingWa ? "Sending…" : "Send to WhatsApp"}
                 </Button>
               )}

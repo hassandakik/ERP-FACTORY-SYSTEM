@@ -127,7 +127,7 @@ export function OffloadDetailItemsAndCharges({
           </div>
 
           {hasSupplierReturns && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">{copy.offloadReturnNotice}</p>
+            <p className="text-xs text-warning-soft-foreground mt-2">{copy.offloadReturnNotice}</p>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mt-3">
@@ -240,7 +240,7 @@ export function OffloadDetailItemsAndCharges({
                     ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
                   </span>
                 </td>
-                <td className="p-3 text-right font-mono font-semibold text-amber-600 dark:text-amber-400">
+                <td className="p-3 text-right font-mono font-semibold text-warning-soft-foreground">
                   {Number(offload.totalBales) > 0
                     ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
                     : formatAmount(0)}{" "}

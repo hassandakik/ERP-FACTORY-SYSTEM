@@ -87,7 +87,7 @@ export function createFactoryLocationProductRowRenderer(
         )}
         <td className="text-right px-3 font-mono whitespace-nowrap">
           <span>{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-          {!proformaMode && !!prod.lostCount && <div className="text-xs font-medium text-amber-600 dark:text-amber-400 whitespace-normal leading-tight" title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}>{prod.lostCount} lost<br />{availableBales} available</div>}
+          {!proformaMode && !!prod.lostCount && <div className="text-xs font-medium text-warning-soft-foreground whitespace-normal leading-tight" title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}>{prod.lostCount} lost<br />{availableBales} available</div>}
         </td>
         {proformaMode && (
           <td className="text-right px-3">

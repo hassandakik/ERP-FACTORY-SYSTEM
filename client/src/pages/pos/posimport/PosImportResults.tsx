@@ -60,7 +60,7 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
   }
   if (validation.warning) {
     return (
-      <div className="flex items-center gap-1 text-amber-600">
+      <div className="flex items-center gap-1 text-warning-soft-foreground">
         <AlertTriangle className="h-4 w-4" />
         <span className="text-sm">{validation.warning}</span>
       </div>
@@ -73,7 +73,7 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span className="inline-flex items-center gap-1 text-green-600">
+      <span className="inline-flex items-center gap-1 text-success-soft-foreground">
         <CheckCircle className="h-4 w-4" />
         <span className="text-sm font-medium">OK</span>
       </span>

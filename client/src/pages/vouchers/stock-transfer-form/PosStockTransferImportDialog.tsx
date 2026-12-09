@@ -116,7 +116,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             <Download className="h-4 w-4 mr-2" /> Download Template
           </Button>
           {model.transferEntries.some((entry) => entry.stockItemId > 0) && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-sm text-warning-soft-foreground">
               Loading the spreadsheet will replace the item rows currently on this form.
             </p>
           )}

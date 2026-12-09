@@ -21,7 +21,7 @@ const columnHeaderInput = (ci: number) => ({
 /** The last header cell: the add-column button, named for screen readers when it is not offered. */
 function AddColumnHead({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void }) {
   return (
-    <th className="border-b border-border/60 bg-slate-100 px-3 py-2 text-center dark:bg-slate-800/90">
+    <th className="border-b border-border/60 bg-muted px-3 py-2 text-center">
       <span className="sr-only">Actions</span>
       {canEdit && (
         <button
@@ -160,13 +160,13 @@ export default function FactoryStatusBuilder() {
               <table className="w-full border-separate border-spacing-0 text-sm" data-testid="sb-grid-table">
                 <thead className="sticky top-0 z-30">
                   <tr>
-                    <th className="min-w-[230px] border-b border-r border-border/60 bg-slate-100 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground dark:bg-slate-800/90">
+                    <th className="min-w-[230px] border-b border-r border-border/60 bg-muted px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       Label
                     </th>
                     {activeSheet.columns.map((col, ci) => (
                       <th
                         key={col.id}
-                        className={`min-w-[180px] border-b border-r border-border/60 bg-slate-100 px-2 py-2 text-center font-medium dark:bg-slate-800/90 ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
+                        className={`min-w-[180px] border-b border-r border-border/60 bg-muted px-2 py-2 text-center font-medium ${hiddenColIds.includes(col.id) ? "hidden" : ""}`}
                       >
                         <div className="flex items-center gap-1">
                           <Input

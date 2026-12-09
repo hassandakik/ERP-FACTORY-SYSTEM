@@ -148,7 +148,7 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                           {formatAmount(consumptionTotal)}
                         </div>
                         <div className="text-xs text-muted-foreground">Produce:</div>
-                        <div className="text-xs font-mono font-medium text-green-600">
+                        <div className="text-xs font-mono font-medium text-success-soft-foreground">
                           {formatAmount(productionTotal)}
                         </div>
                         <div className="text-sm font-semibold">Total:</div>

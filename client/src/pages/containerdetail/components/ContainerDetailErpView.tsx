@@ -34,10 +34,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
 
 
       {m.containerSale && (
-        <Card className="border-green-500">
+        <Card className="border-success">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <HandCoins className="h-5 w-5 text-green-600" />
+              <HandCoins className="h-5 w-5 text-success-soft-foreground" />
               Container Sold
             </CardTitle>
           </CardHeader>

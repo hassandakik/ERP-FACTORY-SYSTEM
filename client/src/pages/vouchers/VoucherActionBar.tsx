@@ -145,7 +145,7 @@ export function VoucherActionBar({
               <div
                 className={cn(
                   "flex shrink-0 items-center gap-1 text-xs font-medium",
-                  status.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"
+                  status.ok ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                 )}
                 data-testid={`${testId}-status`}
               >

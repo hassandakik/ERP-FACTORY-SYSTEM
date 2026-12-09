@@ -62,7 +62,7 @@ export function SummaryRow({
       className={
         "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border/60 px-3 py-3 last:border-b-0 sm:px-4 " +
         (emphasis ? "bg-muted/40 font-semibold " : "") +
-        (attention ? "text-amber-700 dark:text-amber-400" : "")
+        (attention ? "text-warning-soft-foreground" : "")
       }
     >
       <span className="text-sm">{label}</span>

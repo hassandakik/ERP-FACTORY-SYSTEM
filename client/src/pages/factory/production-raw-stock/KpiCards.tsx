@@ -34,7 +34,7 @@ export function KpiCards({
             <ArrowDownCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-slate-600 dark:text-slate-300">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
               Total Received
             </p>
             <p
@@ -56,14 +56,14 @@ export function KpiCards({
       <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-amber-200/80 bg-linear-to-br from-amber-50 via-card to-orange-50/60 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-amber-400/20 dark:from-[#29251e] dark:via-[#211f1c] dark:to-[#382715] sm:p-5">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-amber-400/10 blur-3xl dark:bg-amber-400/15"
+          className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-warning-soft blur-3xl"
         />
         <div className="flex min-w-0 items-start gap-3.5">
-          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/10 shadow-sm dark:border-amber-400/20 dark:bg-amber-400/15">
-            <ArrowUpCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft shadow-sm">
+            <ArrowUpCircle className="h-5 w-5 text-warning-soft-foreground" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-slate-600 dark:text-slate-300">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
               Total Used
             </p>
             <p
@@ -85,18 +85,18 @@ export function KpiCards({
       <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-linear-to-br from-emerald-50 via-card to-teal-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-emerald-400/25 dark:from-[#102b25] dark:via-[#15231f] dark:to-[#074532] sm:p-5">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/20"
+          className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-success-soft blur-3xl"
         />
         <div className="flex min-w-0 items-start gap-3.5">
-          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-300/60 bg-emerald-500/10 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-400/15">
-            <Package className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-success-soft shadow-sm">
+            <Package className="h-5 w-5 text-success-soft-foreground" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-slate-600 dark:text-slate-300">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
               Free Available
             </p>
             <p
-              className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-emerald-700 dark:text-emerald-400 lg:text-2xl"
+              className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-success-soft-foreground lg:text-2xl"
               data-testid="text-total-free"
             >
               {formatQuantity(totalFree)}{" "}

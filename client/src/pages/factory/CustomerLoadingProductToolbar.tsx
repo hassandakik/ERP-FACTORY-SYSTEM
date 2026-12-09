@@ -11,7 +11,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { PaginationBar } from "@/components/PaginationBar";
 
 const FILTER_TRIGGER_CLASS =
-  "h-10 min-w-0 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60";
+  "h-10 min-w-0 border-border bg-white shadow-sm dark:bg-slate-900/60";
 const STATUS_TRIGGER = {
   className: FILTER_TRIGGER_CLASS,
   "aria-label": "Status",
@@ -41,9 +41,9 @@ export function CustomerLoadingSection({
   "allVisibleSelected" | "isColumnVisible" | "setDraftQuantities" | "setSelectedProductIds" | "visibleProducts"
 >) {
   return (
-    <thead className="sticky top-0 z-30 bg-slate-100 shadow-[0_1px_0_hsl(var(--border))] dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
-      <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-blue-100/85">
-        <th className="sticky left-0 z-40 w-12 bg-slate-100 px-3 py-3 dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
+    <thead className="sticky top-0 z-30 bg-muted shadow-[0_1px_0_hsl(var(--border))] dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
+      <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-blue-100/85">
+        <th className="sticky left-0 z-40 w-12 bg-muted px-3 py-3 dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
           <Checkbox
             checked={allVisibleSelected}
             onCheckedChange={(checked) => {
@@ -124,7 +124,7 @@ export function CustomerLoadingProductToolbar({
   | "weights"
 >) {
   return (
-    <div className="border-b border-slate-200 bg-gradient-to-r from-slate-50 to-indigo-50/60 p-4 dark:border-slate-700/70 dark:from-[hsl(var(--factory-hue)_45%_17%)] dark:to-[hsl(var(--factory-hue)_46%_18%)] sm:p-5">
+    <div className="border-b border-border bg-gradient-to-r from-slate-50 to-indigo-50/60 p-4 dark:from-[hsl(var(--factory-hue)_45%_17%)] dark:to-[hsl(var(--factory-hue)_46%_18%)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-200">
@@ -132,7 +132,7 @@ export function CustomerLoadingProductToolbar({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Product List</h2>
+              <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-white">Product List</h2>
               <span className="rounded-full border border-violet-200 bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:bg-violet-500/20 dark:text-violet-200">
                 {formatNumber(filteredProducts.length)} products
               </span>
@@ -145,14 +145,14 @@ export function CustomerLoadingProductToolbar({
         <Button
           variant="outline"
           onClick={() => setColumnsOpen(true)}
-          className="border-slate-300 bg-white shadow-sm dark:border-slate-500 dark:bg-slate-800/60"
+          className="border-border bg-white shadow-sm dark:bg-slate-800/60"
           data-testid="customer-loading-columns-button"
         >
           <Columns3 className="mr-2 h-4 w-4" />
           Columns
         </Button>
       </div>
-      <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <SlidersHorizontal className="h-3.5 w-3.5" /> Search & filters
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(16rem,1.6fr)_repeat(5,minmax(8rem,1fr))]">
@@ -164,7 +164,7 @@ export function CustomerLoadingProductToolbar({
           }}
           placeholder="Search name, Arabic, or code..."
           wrapperClassName="sm:col-span-2 lg:col-span-3 2xl:col-span-1"
-          className="h-10 border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-900/60"
+          className="h-10 border-border bg-white shadow-sm dark:bg-slate-900/60"
           data-testid="customer-loading-search"
         />
         <Select

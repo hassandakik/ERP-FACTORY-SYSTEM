@@ -176,7 +176,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                   ) : (
                     <Button
                       variant="outline"
-                      className="w-full text-green-600 border-green-600"
+                      className="w-full text-success-soft-foreground border-success"
                       onClick={() =>
                         model.wrapAdminAction(() => model.reactivateMutation.mutate(), "Reactivate Worker")
                       }

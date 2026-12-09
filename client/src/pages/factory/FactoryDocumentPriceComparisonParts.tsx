@@ -11,7 +11,7 @@ type CategoryNames = ReadonlyMap<string, string>;
 export const fmt = (v: number | null) =>
   v === null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const tone = (v: number | null) =>
-  v === null || v === 0 ? "" : v > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400";
+  v === null || v === 0 ? "" : v > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground";
 
 /** Export and table columns: the document's own price and value headings, then the comparison. */
 export function comparisonReportColumns(kind: ComparisonKind, categoryNames: CategoryNames) {

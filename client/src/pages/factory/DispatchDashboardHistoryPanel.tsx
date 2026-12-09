@@ -83,7 +83,7 @@ export function DispatchDashboardHistoryPanel({
         </p>
       )}
       {history.isError && (
-        <p className="rounded-lg border border-red-300 p-3 text-xs text-destructive">
+        <p className="rounded-lg border border-destructive-soft-border p-3 text-xs text-destructive">
           {history.error instanceof Error ? history.error.message : "Unable to read activity history"}
         </p>
       )}

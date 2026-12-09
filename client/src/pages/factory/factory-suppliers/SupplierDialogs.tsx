@@ -147,7 +147,7 @@ export function SupplierDialogs({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">≈ USD equivalent</span>
-                  <span className="font-semibold tabular-nums text-green-600 dark:text-green-400">
+                  <span className="font-semibold tabular-nums text-success-soft-foreground">
                     $
                     {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
@@ -170,7 +170,7 @@ export function SupplierDialogs({
                           <div>
                             <div className="font-medium">{t.supplierName}</div>
                             {overpaid && (
-                              <div className="text-xs text-amber-600 dark:text-amber-400">
+                              <div className="text-xs text-warning-soft-foreground">
                                 incl. {bulkFxForm.fromCurrencyCode}{" "}
                                 {formatNumber(parseFloat(t.overpayment || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
                                 overpayment (will show as CR)

@@ -185,12 +185,12 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                           {r.fixable ? (
                             <Badge
                               variant="outline"
-                              className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10"
+                              className="text-success-soft-foreground border-success-soft-border bg-success-soft"
                             >
                               Ready
                             </Badge>
                           ) : r.containerId == null ? (
-                            <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/10">
+                            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft">
                               Needs manual rate
                             </Badge>
                           ) : (

@@ -23,18 +23,18 @@ export function ProductionTabPanelSection({
     <div className="production-premium-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1 — Original Batches */}
       <Card
-        className="border-amber-200 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/20"
+        className="border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/20"
         data-testid="card-original-batches"
       >
         <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-          <CardTitle className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+          <CardTitle className="text-xs font-bold uppercase tracking-wide text-warning-soft-foreground flex items-center gap-1.5">
             <FlaskConical className="h-3.5 w-3.5" />
             Original Batches
           </CardTitle>
           {!isLoading && data && (
             <Badge
               variant="secondary"
-              className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 no-default-active-elevate"
+              className="text-xs bg-warning-soft text-warning-soft-foreground no-default-active-elevate"
             >
               {data.rawMaterial.totalBatches} {data.rawMaterial.totalBatches === 1 ? "batch" : "batches"}
             </Badge>
@@ -119,18 +119,18 @@ export function ProductionTabPanelSection({
 
       {/* 3 — Wipers & Garbage */}
       <Card
-        className="border-red-200 dark:border-red-800/50 bg-red-50/60 dark:bg-red-950/20"
+        className="border-destructive-soft-border bg-red-50/60 dark:bg-red-950/20"
         data-testid="card-wipers-garbage"
       >
         <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-          <CardTitle className="text-xs font-bold uppercase tracking-wide text-red-700 dark:text-red-400 flex items-center gap-1.5">
+          <CardTitle className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground flex items-center gap-1.5">
             <Trash2 className="h-3.5 w-3.5" />
             Wipers &amp; Garbage
           </CardTitle>
           {!isLoading && data && (
             <Badge
               variant="secondary"
-              className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 no-default-active-elevate"
+              className="text-xs bg-destructive-soft text-destructive-soft-foreground no-default-active-elevate"
             >
               QTY
             </Badge>
@@ -165,8 +165,8 @@ export function ProductionTabPanelSection({
                   value={fmtMoney(data?.wipersGarbage.totalValue ?? 0)}
                 />
               )}
-              <div className="mt-2 pt-2 border-t border-red-200 dark:border-red-800/40 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-red-700 dark:text-red-400">
+              <div className="mt-2 pt-2 border-t border-destructive-soft-border flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground">
                   Total Wiper + Garbage
                 </span>
                 <span className="text-sm font-extrabold tabular-nums">
@@ -182,12 +182,12 @@ export function ProductionTabPanelSection({
                 const pct = rawKg > 0 ? (wgKg / rawKg) * 100 : 0;
                 const color =
                   pct > 10
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-destructive-soft-foreground"
                     : pct > 5
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-green-600 dark:text-green-400";
+                      ? "text-warning-soft-foreground"
+                      : "text-success-soft-foreground";
                 return (
-                  <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-red-200 dark:border-red-800/40">
+                  <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-destructive-soft-border">
                     <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
                       % of Input
                     </span>
@@ -233,9 +233,9 @@ export function ProductionTabPanelSection({
                   Filtered Balance on Table
                   <span className="ml-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
                     {data?.filteredBalanceOnTable?.direction === "decrease" ? (
-                      <TrendingDown className="h-3.5 w-3.5 text-red-500" />
+                      <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
                     ) : data?.filteredBalanceOnTable?.direction === "increase" ? (
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
+                      <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
                     ) : (
                       <Minus className="h-3.5 w-3.5" />
                     )}

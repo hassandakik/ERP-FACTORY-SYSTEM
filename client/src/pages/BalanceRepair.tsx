@@ -96,7 +96,7 @@ export default function BalanceRepair() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
               Repair Applied
             </CardTitle>
             <CardDescription>
@@ -113,7 +113,7 @@ export default function BalanceRepair() {
       {phase === "scanned" && scan && total === 0 && (
         <Card>
           <CardContent className="flex items-center gap-3 py-6">
-            <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400 shrink-0" />
+            <CheckCircle2 className="h-6 w-6 text-success-soft-foreground shrink-0" />
             <p className="text-sm">All checks passed. No discrepancies detected.</p>
           </CardContent>
         </Card>

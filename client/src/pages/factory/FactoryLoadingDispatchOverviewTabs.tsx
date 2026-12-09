@@ -212,7 +212,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                   {financialProblem && (
                     <p
                       role="alert"
-                      className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
+                      className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground"
                     >
                       <ShieldAlert className="h-4 w-4 shrink-0" /> Accounting protection or integrity needs attention.
                       Review the detailed records before finalizing.

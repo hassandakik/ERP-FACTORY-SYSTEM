@@ -46,7 +46,7 @@ export function loadColVisibility(): ColVisibility {
 export // ─── Status options ───────────────────────────────────────────────────────────
 const STATUS_OPTIONS = [
   { value: "gaining", label: "Gaining", dot: "bg-emerald-500" },
-  { value: "losing", label: "Losing", dot: "bg-red-500" },
+  { value: "losing", label: "Losing", dot: "bg-destructive" },
   { value: "break_even", label: "Break Even", dot: "bg-blue-500" },
   { value: "no_sales_data", label: "No Data", dot: "bg-amber-500" },
   { value: "missing_po", label: "Missing PO Price", dot: "bg-orange-500" },

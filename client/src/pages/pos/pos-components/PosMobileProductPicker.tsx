@@ -93,10 +93,10 @@ export function PosMobileProductPicker({
                   <span
                     className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold tabular-nums ${
                       isOut
-                        ? "bg-red-500/15 text-red-600 dark:text-red-400"
+                        ? "bg-destructive-soft text-destructive-soft-foreground"
                         : isLow
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-warning-soft text-warning-soft-foreground"
+                          : "bg-success-soft text-success-soft-foreground"
                     }`}
                   >
                     {isOut ? "Out" : isLow ? `${Math.round(item.stock)} low` : Math.round(item.stock).toLocaleString()}

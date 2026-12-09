@@ -11,11 +11,11 @@ export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit
         u.contract && Number(u.contract.guaranteeAmount) > 0
           ? u.contract.guaranteePostedToStatement
             ? isPropertiesRental
-              ? "text-red-600 dark:text-red-400"
-              : "text-green-600 dark:text-green-400"
+              ? "text-destructive-soft-foreground"
+              : "text-success-soft-foreground"
             : isPropertiesRental
-              ? "text-amber-600 dark:text-amber-400"
-              : "text-red-600 dark:text-red-400"
+              ? "text-warning-soft-foreground"
+              : "text-destructive-soft-foreground"
           : "text-muted-foreground"
       }`}
     >

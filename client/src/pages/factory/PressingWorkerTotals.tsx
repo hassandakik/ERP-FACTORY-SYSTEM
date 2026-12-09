@@ -28,24 +28,24 @@ const standingStyles: Record<
   }
 > = {
   leading: {
-    row: "bg-emerald-500/5",
-    name: "text-base font-extrabold text-emerald-700 dark:text-emerald-400",
-    kg: "text-xl font-extrabold text-emerald-700 dark:text-emerald-400",
-    badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    row: "bg-success-soft",
+    name: "text-base font-extrabold text-success-soft-foreground",
+    kg: "text-xl font-extrabold text-success-soft-foreground",
+    badge: "border-success-soft-border bg-success-soft text-success-soft-foreground",
     label: "Leading",
   },
   middle: {
-    row: "bg-amber-500/5",
-    name: "text-base font-bold text-amber-700 dark:text-amber-400",
-    kg: "text-lg font-bold text-amber-700 dark:text-amber-400",
-    badge: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    row: "bg-warning-soft",
+    name: "text-base font-bold text-warning-soft-foreground",
+    kg: "text-lg font-bold text-warning-soft-foreground",
+    badge: "border-warning-soft-border bg-warning-soft text-warning-soft-foreground",
     label: "Middle",
   },
   lowest: {
-    row: "bg-rose-500/5",
-    name: "text-lg font-extrabold text-rose-700 dark:text-rose-400",
-    kg: "text-xl font-extrabold text-rose-700 dark:text-rose-400",
-    badge: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400",
+    row: "bg-destructive-soft",
+    name: "text-lg font-extrabold text-destructive-soft-foreground",
+    kg: "text-xl font-extrabold text-destructive-soft-foreground",
+    badge: "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground",
     label: "Lowest",
   },
   unranked: {

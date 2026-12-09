@@ -21,7 +21,7 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-3 p-3 rounded-md bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-300 text-sm">
+      <div className="flex items-start gap-3 p-3 rounded-md bg-success-soft text-success-soft-foreground text-sm">
         <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
         <p className="font-semibold">{result.message}</p>
       </div>
@@ -35,7 +35,7 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
         <div className="grid grid-cols-3 gap-2 px-3 py-2">
           <span className="text-muted-foreground">Container cost/kg (USD)</span>
           <span className="text-right font-mono">${result.oldContainerCostPerKgUsd.toFixed(6)}</span>
-          <span className="text-right font-mono font-semibold text-green-700 dark:text-green-400">
+          <span className="text-right font-mono font-semibold text-success-soft-foreground">
             ${result.newContainerCostPerKgUsd.toFixed(6)}
           </span>
         </div>
@@ -59,7 +59,7 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
               <span className="font-mono">{formatUsd(parseFloat(supDelta), 2)}</span>
             </div>
             {fraction != null && fraction < 0.9999 && result.fullContainerValueDeltaUsd && (
-              <div className="mt-1 text-amber-700 dark:text-amber-400">
+              <div className="mt-1 text-warning-soft-foreground">
                 Only {(fraction * 100).toFixed(0)}% of this container remains in inventory.
               </div>
             )}
@@ -92,7 +92,7 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
                 <span className="font-mono font-medium flex items-center gap-1.5 flex-wrap">
                   {b.batchCode}
                   {b.wasCompleted && (
-                    <span className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-sm whitespace-nowrap">
+                    <span className="text-xs bg-warning-soft text-warning-soft-foreground px-1.5 py-0.5 rounded-sm whitespace-nowrap">
                       Completed
                     </span>
                   )}

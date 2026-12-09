@@ -65,12 +65,12 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
 
       {/* Authorization Warning */}
       {!isAuthorized && (
-        <Card className="p-4 border-amber-500/50 bg-amber-500/10">
+        <Card className="p-4 border-warning-soft-border bg-warning-soft">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5" />
             <div>
-              <p className="font-medium text-amber-900 dark:text-amber-200">Read-Only Access</p>
-              <p className="text-sm text-amber-800 dark:text-amber-300">
+              <p className="font-medium text-warning-soft-foreground">Read-Only Access</p>
+              <p className="text-sm text-warning-soft-foreground">
                 Only Admins and Owners can close fiscal periods. You can view the closure history below.
               </p>
             </div>
@@ -143,8 +143,8 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                 cellProps: (closure) => ({ "data-testid": `text-net-income-${closure.id}` }),
                 className: (closure) =>
                   parseFloat(closure.netIncome || "0") > 0
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400",
+                    ? "text-success-soft-foreground"
+                    : "text-destructive-soft-foreground",
                 cell: (closure) =>
                   `${parseFloat(closure.netIncome || "0") > 0 ? "+" : ""}$${closureAmount(closure.netIncome)}`,
               },
@@ -156,7 +156,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                 cell: (closure) => (
                   <Badge
                     variant="outline"
-                    className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/50"
+                    className="bg-success-soft text-success-soft-foreground border-success-soft-border"
                   >
                     <CheckCircle className="h-3 w-3 mr-1" />
                     {closure.status}
@@ -236,7 +236,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         <AlertDialogContent data-testid="dialog-confirm-close">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
               Confirm Fiscal Period Closing
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-3 text-left">

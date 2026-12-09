@@ -151,7 +151,7 @@ export default function FactoryEmployeePayrollTab() {
                               <TableCell className="text-muted-foreground text-sm">{emp.code || "—"}</TableCell>
                               <TableCell className="text-right font-mono">{fmt(emp.monthlySalary)}</TableCell>
                               <TableCell
-                                className={`text-right font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                                className={`text-right font-mono ${parseFloat(emp.currentBalance) > 0 ? "text-success-soft-foreground" : ""}`}
                               >
                                 {fmt(emp.currentBalance)}
                               </TableCell>

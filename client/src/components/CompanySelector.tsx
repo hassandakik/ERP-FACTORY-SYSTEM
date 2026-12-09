@@ -168,7 +168,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
         sideOffset={10}
         collisionPadding={8}
         data-testid="workspace-switcher-content"
-        className="relative isolate flex max-h-[min(34rem,calc(var(--app-viewport-height)-1rem))] w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-[19px] border border-slate-200/80 bg-[linear-gradient(145deg,rgba(248,251,255,.99),rgba(241,245,255,.99)_60%,rgba(247,244,255,.99))] p-0 text-slate-900 shadow-[0_18px_48px_-16px_rgba(41,76,153,.35),0_3px_12px_rgba(40,64,135,.09)] backdrop-blur-xl dark:border-indigo-300/15 dark:bg-[linear-gradient(145deg,rgba(13,24,50,.99),rgba(23,24,56,.99)_60%,rgba(33,22,59,.99))] dark:text-slate-50 dark:shadow-[0_18px_55px_-18px_rgba(0,0,0,.75),0_0_24px_rgba(107,84,230,.08)]"
+        className="relative isolate flex max-h-[min(34rem,calc(var(--app-viewport-height)-1rem))] w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-[19px] border border-slate-200/80 bg-[linear-gradient(145deg,rgba(248,251,255,.99),rgba(241,245,255,.99)_60%,rgba(247,244,255,.99))] p-0 text-foreground shadow-[0_18px_48px_-16px_rgba(41,76,153,.35),0_3px_12px_rgba(40,64,135,.09)] backdrop-blur-xl dark:border-indigo-300/15 dark:bg-[linear-gradient(145deg,rgba(13,24,50,.99),rgba(23,24,56,.99)_60%,rgba(33,22,59,.99))] dark:shadow-[0_18px_55px_-18px_rgba(0,0,0,.75),0_0_24px_rgba(107,84,230,.08)]"
       >
         <div
           aria-hidden="true"
@@ -183,7 +183,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] border border-blue-200/80 bg-[linear-gradient(135deg,#fff,#dce7ff_60%,#e8ddff)] text-blue-600 shadow-[0_3px_10px_rgba(74,100,174,.12)] dark:border-indigo-300/20 dark:bg-[linear-gradient(135deg,#34466f,#252a5d)] dark:text-blue-300">
               <Layers className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-[.075em] text-slate-900 dark:text-slate-100">
+            <div className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-[.075em] text-foreground">
               Switch workspace
             </div>
             <div
@@ -213,10 +213,10 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
                 event.stopPropagation();
               }
             }}
-            className="h-9 rounded-xl border-slate-200/90 bg-white/60 text-[13px] text-slate-900 shadow-[inset_0_1px_3px_rgba(62,78,150,.05)] placeholder:text-slate-500 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/30 dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:placeholder:text-slate-400 dark:focus-visible:border-blue-400"
+            className="h-9 rounded-xl border-slate-200/90 bg-white/60 text-[13px] text-foreground shadow-[inset_0_1px_3px_rgba(62,78,150,.05)] placeholder:text-muted-foreground focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/30 dark:border-white/15 dark:bg-white/[.07] dark:text-white dark:focus-visible:border-blue-400"
           />
           {!isOnline && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-amber-300/50 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-900 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-warning-soft-border bg-amber-50/80 px-2.5 py-2 text-[11px] text-warning-soft-foreground dark:bg-amber-500/10">
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
               Offline — switch will sync on reconnect
             </div>
@@ -229,7 +229,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
           className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-2.5 [scrollbar-color:#a8b8de_transparent] [scrollbar-width:thin] dark:[scrollbar-color:#576489_transparent] sm:px-3"
         >
           {filteredCompanies.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-slate-600 dark:text-slate-300">
+            <div className="px-3 py-8 text-center text-sm text-muted-foreground">
               No matching workspaces
             </div>
           )}
@@ -251,10 +251,10 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
                 }}
                 data-testid={`company-option-${company.id}`}
                 aria-current={isActive ? "true" : undefined}
-                className={`relative min-h-[48px] cursor-pointer gap-2.5 rounded-[13px] border px-2.5 py-1.5 outline-none transition-[background-color,border-color,box-shadow] duration-150 focus:bg-blue-100/85 focus:text-slate-950 dark:focus:bg-white/15 dark:focus:text-white ${
+                className={`relative min-h-[48px] cursor-pointer gap-2.5 rounded-[13px] border px-2.5 py-1.5 outline-none transition-[background-color,border-color,box-shadow] duration-150 focus:bg-blue-100/85 focus:text-foreground dark:focus:bg-white/15 dark:focus:text-white ${
                   isActive
-                    ? "border-blue-500/75 bg-gradient-to-r from-blue-100/90 via-indigo-100/85 to-violet-100/85 text-slate-950 shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(83,54,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
-                    : "border-slate-200/75 bg-white/45 text-slate-900 hover:border-blue-300/80 hover:bg-blue-50/85 dark:border-white/10 dark:bg-white/[.045] dark:text-slate-100 dark:hover:border-blue-400/35 dark:hover:bg-white/[.09]"
+                    ? "border-blue-500/75 bg-gradient-to-r from-blue-100/90 via-indigo-100/85 to-violet-100/85 text-foreground shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(83,54,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
+                    : "border-slate-200/75 bg-white/45 text-foreground hover:border-blue-300/80 hover:bg-blue-50/85 dark:border-white/10 dark:bg-white/[.045] dark:hover:border-blue-400/35 dark:hover:bg-white/[.09]"
                 }`}
               >
                 <CompanyAvatar name={company.name} type={company.companyType} size="md" />

@@ -139,9 +139,9 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                           className={cn(
                             "font-semibold tabular-nums",
                             percent > 0
-                              ? "text-emerald-600 dark:text-emerald-300"
+                              ? "text-success-soft-foreground"
                               : percent < 0
-                                ? "text-red-500 dark:text-red-300"
+                                ? "text-destructive-soft-foreground"
                                 : "text-muted-foreground"
                           )}
                         >

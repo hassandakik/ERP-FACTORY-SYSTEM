@@ -202,7 +202,7 @@ export default function WipersReEntry() {
               <span>Total: {totalQty} bales</span>
               <span>{formatLabelNum(totalKg)} kg</span>
             </div>
-            <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+            <div className="rounded-md bg-warning-soft border border-warning-soft-border px-3 py-2 text-xs text-warning-soft-foreground space-y-1">
               <p className="flex items-center gap-1 font-medium">
                 <AlertTriangle className="h-3 w-3" /> Important
               </p>

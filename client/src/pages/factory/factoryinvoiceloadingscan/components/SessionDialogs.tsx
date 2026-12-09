@@ -239,11 +239,11 @@ export function BaleReferencesDialog({
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground">
                 {sorted.length} total ·{" "}
-                <span className="text-green-700 dark:text-green-400">{loaded.length} loaded</span>
+                <span className="text-success-soft-foreground">{loaded.length} loaded</span>
                 {pending.length > 0 && (
                   <>
                     {" "}
-                    · <span className="text-amber-700 dark:text-amber-400">{pending.length} pending</span>
+                    · <span className="text-warning-soft-foreground">{pending.length} pending</span>
                   </>
                 )}
               </p>
@@ -251,7 +251,7 @@ export function BaleReferencesDialog({
                 <ReferenceGrid
                   title="Loaded"
                   bales={loaded}
-                  className="rounded-md border bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800 px-2.5 py-1.5 font-mono text-sm text-center text-green-800 dark:text-green-300"
+                  className="rounded-md border bg-success-soft border-success-soft-border px-2.5 py-1.5 font-mono text-sm text-center text-success-soft-foreground"
                 />
               )}
               {pending.length > 0 && (

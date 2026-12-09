@@ -87,11 +87,11 @@ export function BatchRow({
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {paidCount > 0 && (
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">{paidCount} paid</span>
+                <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>
               )}
               {paidCount > 0 && unpaidCount > 0 && " · "}
               {unpaidCount > 0 && (
-                <span className="font-medium text-amber-600 dark:text-amber-400">{unpaidCount} pending</span>
+                <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
               )}
             </p>
           </div>

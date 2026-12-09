@@ -24,8 +24,8 @@ export function fmtDate(d: string) {
 export const COMPANY_COLORS = [
   "bg-sky-100     text-sky-800     dark:bg-sky-900/30     dark:text-sky-300",
   "bg-violet-100  text-violet-800  dark:bg-violet-900/30  dark:text-violet-300",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
-  "bg-amber-100   text-amber-800   dark:bg-amber-900/30   dark:text-amber-300",
+  "bg-success-soft text-success-soft-foreground",
+  "bg-warning-soft   text-warning-soft-foreground",
   "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/30 dark:text-fuchsia-300",
   "bg-teal-100    text-teal-800    dark:bg-teal-900/30    dark:text-teal-300",
 ];

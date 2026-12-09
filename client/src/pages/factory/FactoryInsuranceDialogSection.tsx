@@ -215,7 +215,7 @@ export function FactoryInsuranceSection({
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <Users className="h-10 w-10 shrink-0 rounded-xl bg-blue-500/15 p-2 text-blue-600 dark:bg-blue-400/20 dark:text-sky-300" />
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-200">Total Members</span>
+            <span className="text-sm font-medium text-muted-foreground">Total Members</span>
           </div>
           <div
             className="mt-2 text-3xl font-bold tracking-tight text-blue-900 dark:text-sky-100"
@@ -225,14 +225,14 @@ export function FactoryInsuranceSection({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative overflow-hidden rounded-2xl border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 shadow-sm dark:border-emerald-500/40 dark:from-[#0e443f] dark:via-[#0c3335] dark:to-[hsl(var(--factory-hue)_62%_11%)]">
+      <Card className="relative overflow-hidden rounded-2xl border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 shadow-sm dark:from-[#0e443f] dark:via-[#0c3335] dark:to-[hsl(var(--factory-hue)_62%_11%)]">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <UserCheck className="h-10 w-10 shrink-0 rounded-xl bg-emerald-500/15 p-2 text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300" />
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-200">Active</span>
+            <UserCheck className="h-10 w-10 shrink-0 rounded-xl bg-success-soft p-2 text-success-soft-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">Active</span>
           </div>
           <div
-            className="mt-2 text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300"
+            className="mt-2 text-3xl font-bold tracking-tight text-success-soft-foreground"
             data-testid="stat-active"
           >
             {stats.active}
@@ -243,7 +243,7 @@ export function FactoryInsuranceSection({
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <DollarSign className="h-10 w-10 shrink-0 rounded-xl bg-violet-500/15 p-2 text-violet-600 dark:bg-violet-400/20 dark:text-violet-300" />
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-200">Monthly Total</span>
+            <span className="text-sm font-medium text-muted-foreground">Monthly Total</span>
           </div>
           <div
             className="mt-2 text-3xl font-bold tracking-tight text-violet-900 dark:text-violet-100"
@@ -254,7 +254,7 @@ export function FactoryInsuranceSection({
         </CardContent>
       </Card>
       <Card
-        className={`relative overflow-hidden rounded-2xl border-amber-200 bg-gradient-to-br from-amber-50 via-white to-amber-100/70 shadow-sm dark:border-amber-500/40 dark:from-[#573b1d] dark:via-[#3a2b24] dark:to-[hsl(var(--factory-hue)_20%_17%)] ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
+        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-amber-100/70 shadow-sm dark:from-[#573b1d] dark:via-[#3a2b24] dark:to-[hsl(var(--factory-hue)_20%_17%)] ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
         onClick={() =>
           insuranceExpenseAccount &&
           window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")
@@ -262,11 +262,11 @@ export function FactoryInsuranceSection({
       >
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <BookOpen className="h-10 w-10 shrink-0 rounded-xl bg-amber-500/15 p-2 text-amber-600 dark:bg-amber-400/20 dark:text-amber-300" />
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-200">Insurance Expense</span>
+            <BookOpen className="h-10 w-10 shrink-0 rounded-xl bg-warning-soft p-2 text-warning-soft-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">Insurance Expense</span>
           </div>
           <div
-            className="mt-2 font-mono text-3xl font-bold tracking-tight text-amber-900 dark:text-amber-100"
+            className="mt-2 font-mono text-3xl font-bold tracking-tight text-warning-soft-foreground"
             data-testid="stat-expense-balance"
           >
             {insExpenseBalance != null

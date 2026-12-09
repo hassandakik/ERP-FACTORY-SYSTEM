@@ -24,7 +24,7 @@ export function SpContainerDetailCostSummary({
         <span>{fmt2(baseCostAfterDiscount)}</span>
       </div>
       {discountTotal > 0 && (
-        <div className="flex justify-between text-red-600">
+        <div className="flex justify-between text-destructive-soft-foreground">
           <span>Discount ({spc.discountPct}%)</span>
           <span>-{fmt2(discountTotal)}</span>
         </div>

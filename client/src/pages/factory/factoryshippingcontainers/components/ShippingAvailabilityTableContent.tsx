@@ -110,7 +110,7 @@ export function ShippingAvailabilityTableContent({
                   disabled={saveMutation.isPending}
                   {...named("Save", `button-avail-save-${row.id}`)}
                 >
-                  <Check className="h-3.5 w-3.5 text-green-600" />
+                  <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                 </Button>
                 <Button
                   size="icon"
@@ -232,7 +232,7 @@ export function ShippingAvailabilityTableContent({
                 disabled={addMutation.isPending || !newRow.date || !newRow.shippingCompany.trim()}
                 {...named("Save", "button-new-avail-save")}
               >
-                <Check className="h-3.5 w-3.5 text-green-600" />
+                <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
               </Button>
               <Button
                 size="icon"

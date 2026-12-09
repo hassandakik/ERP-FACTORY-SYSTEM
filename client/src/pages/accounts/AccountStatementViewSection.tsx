@@ -121,7 +121,7 @@ export function AccountStatementViewSection({
                 title="Configure WhatsApp rule"
                 data-testid="button-wa-rule"
               >
-                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-green-500" : ""}`} />
+                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
               </Button>
               {!isEurTab && waRule?.enabled && (
                 <Button
@@ -135,7 +135,7 @@ export function AccountStatementViewSection({
                   {sendWaStatementMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Send className="h-4 w-4 text-green-500" />
+                    <Send className="h-4 w-4 text-success-soft-foreground" />
                   )}
                 </Button>
               )}
@@ -160,7 +160,7 @@ export function AccountStatementViewSection({
                 data-testid="button-export-excel"
                 onClick={exportExcel}
               >
-                <FileSpreadsheet className="h-4 w-4 text-green-600" />
+                <FileSpreadsheet className="h-4 w-4 text-success-soft-foreground" />
               </Button>
             )}
           {/* Language selection applies to the historical USD PDF only. */}

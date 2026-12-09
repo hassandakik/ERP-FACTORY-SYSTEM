@@ -94,7 +94,7 @@ export function ChatWidget() {
             <div className="text-left pr-1">
               <p className="text-sm font-medium leading-tight">ERP Assistant</p>
               <div className="flex items-center gap-1.5">
-                <Circle className="h-1.5 w-1.5 fill-green-500 text-green-500" />
+                <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
                 <span className="text-xs text-muted-foreground">
                   {m.hasNewSinceMinimized ? "New response" : "Online"}
                 </span>
@@ -103,7 +103,7 @@ export function ChatWidget() {
           </button>
           {m.hasNewSinceMinimized && (
             <span
-              className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-500 border-2 border-background"
+              className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-destructive border-2 border-background"
               data-testid="indicator-unread-chat"
             />
           )}

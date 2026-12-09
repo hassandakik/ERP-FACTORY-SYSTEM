@@ -36,7 +36,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <div className="text-right">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
                 <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${assetTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                  className={`text-2xl font-bold font-mono tabular-nums ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                 >
                   {formatSignedSmartCurrency(assetTotal)}
                 </p>
@@ -64,7 +64,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${assetTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                        className={`text-right font-bold font-mono ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(assetTotal)}
                       </TableCell>
@@ -90,7 +90,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <div className="text-right">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
                 <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${liabilityTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                  className={`text-2xl font-bold font-mono tabular-nums ${liabilityTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                 >
                   {formatSignedSmartCurrency(liabilityTotal)}
                 </p>
@@ -118,7 +118,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${liabilityTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                        className={`text-right font-bold font-mono ${liabilityTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(liabilityTotal)}
                       </TableCell>
@@ -136,7 +136,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
           <CardContent className="p-6">
             <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-green-500/10 text-green-600 dark:text-green-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-success-soft text-success-soft-foreground">
                   <Wallet className="h-4 w-4" />
                 </div>
                 <h4 className="font-semibold text-base">Cash Accounts</h4>
@@ -144,7 +144,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <div className="text-right">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Cash</p>
                 <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${cashTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                  className={`text-2xl font-bold font-mono tabular-nums ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                 >
                   {formatSignedSmartCurrency(cashTotal)}
                 </p>
@@ -172,7 +172,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total Cash</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${cashTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                        className={`text-right font-bold font-mono ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(cashTotal)}
                       </TableCell>
@@ -198,7 +198,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <div className="text-right">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Balance</p>
                 <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${loansBanksTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                  className={`text-2xl font-bold font-mono tabular-nums ${loansBanksTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                 >
                   {formatSignedSmartCurrency(loansBanksTotal)}
                 </p>
@@ -226,7 +226,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total Balance</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${loansBanksTotal < 0 ? "text-red-500 dark:text-red-400" : ""}`}
+                        className={`text-right font-bold font-mono ${loansBanksTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(loansBanksTotal)}
                       </TableCell>

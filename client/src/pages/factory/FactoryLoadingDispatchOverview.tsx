@@ -114,7 +114,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
         <div className="flex min-w-[200px] flex-1 items-center gap-3">
-          <span className="rounded-full bg-emerald-500/10 p-2 text-emerald-600">
+          <span className="rounded-full bg-success-soft p-2 text-success-soft-foreground">
             <CheckCircle2 className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">

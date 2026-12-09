@@ -103,13 +103,13 @@ export function JournalEntriesEditor(props: { model: Model }) {
       <div className="voucher-journal-summary flex flex-wrap gap-3">
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Debit</span>
-          <span className="text-sm font-semibold font-mono text-emerald-600 dark:text-emerald-400">
+          <span className="text-sm font-semibold font-mono text-success-soft-foreground">
             {formatAmount(totalDebit)}
           </span>
         </div>
         <div className="rounded-lg border bg-muted/40 px-4 py-2 flex flex-col gap-0.5">
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Total Credit</span>
-          <span className="text-sm font-semibold font-mono text-red-600 dark:text-red-400">
+          <span className="text-sm font-semibold font-mono text-destructive-soft-foreground">
             {formatAmount(totalCredit)}
           </span>
         </div>
@@ -117,19 +117,19 @@ export function JournalEntriesEditor(props: { model: Model }) {
           className={cn(
             "rounded-lg border px-4 py-2 flex items-center gap-2",
             Math.abs(totalDebit - totalCredit) <= 0.01
-              ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800"
-              : "bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800"
+              ? "bg-success-soft border-success-soft-border"
+              : "bg-destructive-soft border-destructive-soft-border"
           )}
         >
           {Math.abs(totalDebit - totalCredit) <= 0.01 ? (
             <>
-              <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Balanced</span>
+              <CheckCircle className="h-4 w-4 text-success-soft-foreground shrink-0" />
+              <span className="text-sm font-medium text-success-soft-foreground">Balanced</span>
             </>
           ) : (
             <>
-              <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
-              <span className="text-sm font-medium text-red-700 dark:text-red-300">
+              <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground shrink-0" />
+              <span className="text-sm font-medium text-destructive-soft-foreground">
                 Off by {formatAmount(Math.abs(totalDebit - totalCredit))}
               </span>
             </>

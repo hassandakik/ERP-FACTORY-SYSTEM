@@ -98,7 +98,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           )}
         </div>
         {!!chosen.length && !allValid && (
-          <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+          <p role="alert" className="text-xs text-warning-soft-foreground">
             Enter a positive USD amount (maximum $1,000,000) with up to two decimal places for every selected worker.
           </p>
         )}

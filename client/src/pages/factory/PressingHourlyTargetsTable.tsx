@@ -34,7 +34,7 @@ function HourlyTargetsLegend({ canEdit }: { canEdit: PressingHourlySnapshot["can
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-3 text-xs text-muted-foreground sm:px-5">
       <span>
-        <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-emerald-500" />
+        <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-success-soft-foreground" />
         Green = met/above · Red = below · Blue = in progress · Grey = no scans/upcoming
       </span>
       <span>

@@ -99,7 +99,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{emp.code || "—"}</TableCell>
                         <TableCell
-                          className={`text-right font-mono ${bal < 0 ? "text-red-600 dark:text-red-400" : ""}`}
+                          className={`text-right font-mono ${bal < 0 ? "text-destructive-soft-foreground" : ""}`}
                         >
                           {fmt(emp.currentBalance)}
                         </TableCell>
@@ -135,7 +135,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                           {emp.firstName} {emp.lastName}
                         </p>
                         <p
-                          className={`text-sm font-mono ${bal < 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}
+                          className={`text-sm font-mono ${bal < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                         >
                           {fmt(emp.currentBalance)}
                         </p>

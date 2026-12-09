@@ -72,9 +72,9 @@ export function OpeningStockDetailDialogContent({
                       <TableCell>{rec.locationName}</TableCell>
                       <TableCell>
                         {rec.locationStatus === "Active" ? (
-                          <span className="text-green-600 dark:text-green-400">Active</span>
+                          <span className="text-success-soft-foreground">Active</span>
                         ) : rec.locationStatus === "INACTIVE" ? (
-                          <span className="text-yellow-600 dark:text-yellow-400 font-semibold">INACTIVE</span>
+                          <span className="text-warning-soft-foreground font-semibold">INACTIVE</span>
                         ) : (
                           <span className="text-destructive font-semibold">DELETED</span>
                         )}
@@ -95,19 +95,19 @@ export function OpeningStockDetailDialogContent({
           </div>
 
           {/* Active Totals (what shows in closing balance) */}
-          <div className="bg-green-500/10 p-4 rounded-lg border border-green-500/30">
-            <h3 className="font-semibold mb-2 text-green-600 dark:text-green-400">
+          <div className="bg-success-soft p-4 rounded-lg border border-success-soft-border">
+            <h3 className="font-semibold mb-2 text-success-soft-foreground">
               Active Locations Only (Closing Balance in Report)
             </h3>
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="text-2xl font-bold font-mono text-green-600 dark:text-green-400">
+                <div className="text-2xl font-bold font-mono text-success-soft-foreground">
                   {formatNumber(debugData.totals.activeQuantity)}
                 </div>
                 <div className="text-sm text-muted-foreground">Quantity</div>
               </div>
               <div>
-                <div className="text-2xl font-bold font-mono text-green-600 dark:text-green-400">
+                <div className="text-2xl font-bold font-mono text-success-soft-foreground">
                   {debugData.totals.activeQuantity > 0
                     ? formatNumber(debugData.totals.activeValue / debugData.totals.activeQuantity)
                     : "0.00"}
@@ -115,7 +115,7 @@ export function OpeningStockDetailDialogContent({
                 <div className="text-sm text-muted-foreground">Avg Rate</div>
               </div>
               <div>
-                <div className="text-2xl font-bold font-mono text-green-600 dark:text-green-400">
+                <div className="text-2xl font-bold font-mono text-success-soft-foreground">
                   {formatAmount(debugData.totals.activeValue)}
                 </div>
                 <div className="text-sm text-muted-foreground">Value</div>

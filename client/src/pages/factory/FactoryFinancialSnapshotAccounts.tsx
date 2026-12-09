@@ -36,14 +36,14 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   data-testid="button-expand-agents"
                 >
                   <div
-                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.agentNet >= 0 ? "text-emerald-500" : "text-amber-500"}`}
+                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.agentNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                   >
                     <UserRound className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground font-medium">Agent Accounts</p>
                     <p
-                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.agentNet >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
+                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.agentNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                     >
                       {computed.agentCount === 0 ? (
                         <span className="text-sm font-normal text-muted-foreground">No accounts selected</span>
@@ -100,7 +100,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                       </button>
                       <div className="flex items-center gap-1 shrink-0">
                         <span
-                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
+                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                         >
                           {usd(acct.signedBalance)}
                         </span>
@@ -146,14 +146,14 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   data-testid="button-expand-freight"
                 >
                   <div
-                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.freightNet >= 0 ? "text-emerald-500" : "text-amber-500"}`}
+                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.freightNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                   >
                     <Truck className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground font-medium">Freight / Embassy / Shipping</p>
                     <p
-                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.freightNet >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
+                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.freightNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                     >
                       {computed.freightCount === 0 ? (
                         <span className="text-sm font-normal text-muted-foreground">No accounts selected</span>
@@ -210,7 +210,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                       </button>
                       <div className="flex items-center gap-1 shrink-0">
                         <span
-                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
+                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
                         >
                           {usd(acct.signedBalance)}
                         </span>

@@ -98,14 +98,14 @@ export default function CompanyDataReset() {
                   <Skeleton className="h-40 w-full" />
                 ) : (
                   <div className="space-y-4">
-                    <div className="bg-green-50 dark:bg-green-950/30 p-3 rounded-md border border-green-200 dark:border-green-800">
+                    <div className="bg-success-soft p-3 rounded-md border border-success-soft-border">
                       <div className="flex items-center gap-2 mb-2">
-                        <Shield className="h-4 w-4 text-green-600" />
-                        <span className="text-sm font-medium text-green-700 dark:text-green-400">
+                        <Shield className="h-4 w-4 text-success-soft-foreground" />
+                        <span className="text-sm font-medium text-success-soft-foreground">
                           Protected: Supplier Balances
                         </span>
                       </div>
-                      <p className="text-xs text-green-600 dark:text-green-500">
+                      <p className="text-xs text-success-soft-foreground">
                         Supplier balances are stored separately and will NOT be affected by this reset.
                       </p>
                     </div>

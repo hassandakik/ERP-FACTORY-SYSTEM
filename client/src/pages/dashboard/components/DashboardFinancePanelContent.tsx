@@ -52,8 +52,8 @@ export function DashboardFinancePanelContent({
 
       {/* What We Spent — ERP only */}
       {!isFactoryMode && (
-        <div className="rounded-md bg-orange-500/5 border border-orange-500/20 p-4">
-          <h4 className="text-sm font-semibold text-orange-600 dark:text-orange-400 mb-3 flex items-center gap-2">
+        <div className="rounded-md bg-warning-soft border border-warning-soft-border p-4">
+          <h4 className="text-sm font-semibold text-warning-soft-foreground mb-3 flex items-center gap-2">
             <Wallet className="h-3.5 w-3.5" />
             What We Spent
           </h4>
@@ -61,14 +61,14 @@ export function DashboardFinancePanelContent({
             {(profitData?.expenses?.breakdown ?? []).map((item, idx) => (
               <div key={idx} className="flex justify-between gap-2">
                 <span className="text-muted-foreground truncate">{item.name}</span>
-                <span className="font-mono shrink-0 text-orange-600 dark:text-orange-400">
+                <span className="font-mono shrink-0 text-warning-soft-foreground">
                   {formatAmount(item.value)}
                 </span>
               </div>
             ))}
-            <div className="border-t border-orange-500/20 pt-2 mt-2 flex justify-between font-semibold">
+            <div className="border-t border-warning-soft-border pt-2 mt-2 flex justify-between font-semibold">
               <span>Total Expenses</span>
-              <span className="font-mono text-orange-600 dark:text-orange-400">
+              <span className="font-mono text-warning-soft-foreground">
                 {formatAmount(profitData?.expensesTotal ?? 0)}
               </span>
             </div>
@@ -98,7 +98,7 @@ export function DashboardFinancePanelContent({
           {!isFactoryMode && (
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">− Expenses</span>
-              <span className="font-mono text-orange-600 dark:text-orange-400">
+              <span className="font-mono text-warning-soft-foreground">
                 {formatAmount(profitData?.expensesTotal ?? 0)}
               </span>
             </div>

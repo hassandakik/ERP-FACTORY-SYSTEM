@@ -157,11 +157,11 @@ export function InvoiceOrderRow({
           {expected <= 0 ? (
             <span className="text-muted-foreground/40">—</span>
           ) : remaining > 0 ? (
-            <span className="text-red-600 dark:text-red-400 font-medium">{remaining}</span>
+            <span className="text-destructive-soft-foreground font-medium">{remaining}</span>
           ) : overloaded > 0 ? (
-            <span className="text-amber-600 dark:text-amber-400 font-medium">+{overloaded}</span>
+            <span className="text-warning-soft-foreground font-medium">+{overloaded}</span>
           ) : (
-            <span className="text-green-600 dark:text-green-400 font-medium">Done</span>
+            <span className="text-success-soft-foreground font-medium">Done</span>
           )}
         </TableCell>
       )}

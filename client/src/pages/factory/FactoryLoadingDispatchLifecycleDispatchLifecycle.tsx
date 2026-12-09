@@ -76,7 +76,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-start gap-2">
               {status === "CLOSED" ? (
-                <LockKeyhole className="mt-0.5 h-5 w-5 text-emerald-600" />
+                <LockKeyhole className="mt-0.5 h-5 w-5 text-success-soft-foreground" />
               ) : (
                 <ClipboardCheck className="mt-0.5 h-5 w-5 text-blue-600" />
               )}
@@ -94,7 +94,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
         )}
 
         {!compact && status === "CLOSED" && latest && (
-          <div className="space-y-1 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
             <p className="flex items-center gap-1.5 font-semibold">
               <CheckCircle2 className="h-4 w-4" /> Completed by {latest.closedByUsername}
             </p>
@@ -159,7 +159,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
               </p>
             )}
-            {history.isError && <p className="text-xs text-red-600">{errorMessage(history.error)}</p>}
+            {history.isError && <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>
             )}
@@ -176,7 +176,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                   {fmt(closure.summary?.verifiedWeightKg, 3)} kg
                 </p>
                 {closure.approvedWithDiscrepancies && (
-                  <p className="text-amber-700 dark:text-amber-300">
+                  <p className="text-warning-soft-foreground">
                     Approved with discrepancies: {closure.discrepancyReason}
                   </p>
                 )}
@@ -224,7 +224,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                   {history.data?.events?.slice(0, 40).map((event) => (
                     <div
                       key={String(event.id)}
-                      className="flex flex-wrap justify-between gap-2 rounded-lg bg-slate-50 p-2 text-xs dark:bg-[hsl(var(--factory-hue)_63%_11%)]"
+                      className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_63%_11%)]"
                     >
                       <span className="font-medium">{event.eventType.replace(/_/g, " ")}</span>
                       <span className="text-muted-foreground">

@@ -75,15 +75,15 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 <TableCell className="font-mono">{r.numberPlate ?? "—"}</TableCell>
                 <TableCell>{r.trackingLocation ?? "—"}</TableCell>
                 <TableCell>{fmtD(gitFlatValues.border(r))}</TableCell>
-                <TableCell className={cn(r.isOverdue ? "text-red-600 font-bold" : "")}>
+                <TableCell className={cn(r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
                   {fmtD(gitFlatValues.maxOffload(r))}
-                  {r.daysDelayed ? <span className="ml-1 text-red-600 text-[11px]">+{r.daysDelayed}d</span> : null}
+                  {r.daysDelayed ? <span className="ml-1 text-destructive-soft-foreground text-[11px]">+{r.daysDelayed}d</span> : null}
                 </TableCell>
                 <TableCell className="text-center">
                   {r.docReceived ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600 mx-auto" aria-label="Yes" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" aria-label="Yes" />
                   ) : (
-                    <XCircle className="h-3.5 w-3.5 text-red-500 mx-auto" aria-label="No" />
+                    <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" aria-label="No" />
                   )}
                 </TableCell>
                 <TableCell>{r.transporter ?? "—"}</TableCell>

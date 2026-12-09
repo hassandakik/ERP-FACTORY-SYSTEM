@@ -87,7 +87,7 @@ export function FactoryBrokerVisualStatementTableHeaderSection({
         ))}
         {/* Freight */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`f-${cc}`} className="h-8 text-right whitespace-nowrap text-orange-700 dark:text-orange-400">
+          <TableHead key={`f-${cc}`} className="h-8 text-right whitespace-nowrap text-warning-soft-foreground">
             Freight {cc === "USD" ? "$" : ccySymbol(cc)}
           </TableHead>
         ))}
@@ -148,8 +148,8 @@ export function FactoryBrokerVisualStatementCardSection({
             {
               id: "paid",
               label: "Operations (payments made)",
-              labelClassName: "font-medium text-green-700 dark:text-green-400",
-              cellClassName: () => "font-medium text-green-700 dark:text-green-400",
+              labelClassName: "font-medium text-success-soft-foreground",
+              cellClassName: () => "font-medium text-success-soft-foreground",
               text: (cc: string) => {
                 const paid = paymentTotals[cc] || 0;
                 return paid !== 0 ? `${paid < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(paid)}` : "—";
@@ -161,7 +161,7 @@ export function FactoryBrokerVisualStatementCardSection({
               labelClassName: "",
               rowClassName: "bg-muted/40 font-semibold",
               cellClassName: (cc: string) =>
-                `font-bold ${balanceOf(cc) > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`,
+                `font-bold ${balanceOf(cc) > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
               text: (cc: string) => {
                 const bal = balanceOf(cc);
                 return bal !== 0 ? `${bal < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(Math.abs(bal))}` : "—";

@@ -74,9 +74,9 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                   {m.rows.map((row) => {
                     const profitClass =
                       row.costProfit > 0
-                        ? "text-emerald-600 dark:text-emerald-400"
+                        ? "text-success-soft-foreground"
                         : row.costProfit < 0
-                          ? "text-red-600 dark:text-red-400"
+                          ? "text-destructive-soft-foreground"
                           : "text-muted-foreground";
                     return (
                       <TableRow

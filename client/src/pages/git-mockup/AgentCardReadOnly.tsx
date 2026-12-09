@@ -57,7 +57,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
         <table className="w-full text-xs text-left">
-          <thead className="bg-slate-100 text-slate-700 dark:bg-violet-950/60 dark:text-violet-100">
+          <thead className="bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
             <tr>
               <th className="p-2">Container</th>
               <th className="p-2">Supplier</th>

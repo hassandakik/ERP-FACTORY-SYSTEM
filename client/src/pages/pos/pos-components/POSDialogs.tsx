@@ -189,7 +189,7 @@ export function POSDialogs({
             </thead>
             <tbody>
               {stockInventory.map((item, idx) => (
-                <tr key={idx} className="border-b border-gray-300">
+                <tr key={idx} className="border-b border-border">
                   <td className="py-2 font-bold">{item.stockItemName}</td>
                   <td className="py-2">{item.stockItemCode}</td>
                   <td className="py-2 text-right font-bold">{item.stock}</td>
@@ -264,7 +264,7 @@ function DraftListItem({
           onClick={() => handleLoadDraft(draft.id)}
           data-testid={`button-load-draft-${draft.id}`}
         >
-          <Check className="h-4 w-4 text-green-600" />
+          <Check className="h-4 w-4 text-success-soft-foreground" />
         </Button>
         {allowDraftMutations && (
           <Button

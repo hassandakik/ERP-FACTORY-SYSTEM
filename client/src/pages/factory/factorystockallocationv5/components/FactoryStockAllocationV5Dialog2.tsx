@@ -72,7 +72,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
+            <p className="text-xs text-muted-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
               Only draft containers that have not started loading will be updated. Existing loaded containers will not
               change.
             </p>

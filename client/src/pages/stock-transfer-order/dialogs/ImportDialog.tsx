@@ -21,11 +21,11 @@ type ImportDialogProps = {
 };
 
 function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
-  if (status === "ok") return <Check className="h-4 w-4 text-emerald-500 mx-auto" />;
+  if (status === "ok") return <Check className="h-4 w-4 text-success-soft-foreground mx-auto" />;
   if (status === "remove") return <AlertCircle className="h-4 w-4 text-destructive mx-auto" />;
   if (status === "not_found") return <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />;
   return (
-    <span className="text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-full">
+    <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">
       +New
     </span>
   );
@@ -116,7 +116,7 @@ export function ImportDialog({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex gap-2 text-xs">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">{updateCount} to update</span>
+                  <span className="text-success-soft-foreground font-medium">{updateCount} to update</span>
                   {removeCount > 0 && <span className="text-destructive font-medium">{removeCount} to remove</span>}
                   {unmatchedCount > 0 && <span className="text-muted-foreground">{unmatchedCount} unmatched</span>}
                 </div>
@@ -173,7 +173,7 @@ export function ImportDialog({
                           <td className="p-2">
                             <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
                             {row.status === "new_item" && (
-                              <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                              <p className="text-xs text-success-soft-foreground">
                                 New — from {row.sourceLocationName || "?"}
                               </p>
                             )}
@@ -190,7 +190,7 @@ export function ImportDialog({
                           <td
                             className={cn(
                               "p-2 text-right font-mono font-semibold",
-                              row.change > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                              row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                             )}
                           >
                             <span className="inline-flex items-center gap-0.5">

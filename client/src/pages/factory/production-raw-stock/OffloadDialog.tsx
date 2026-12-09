@@ -69,7 +69,7 @@ export function OffloadDialog({
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Plus className="h-5 w-5 text-emerald-600" />
+            <Plus className="h-5 w-5 text-success-soft-foreground" />
             Offload Container
           </DialogTitle>
           <DialogDescription>
@@ -241,7 +241,7 @@ export function OffloadDialog({
             fields.containerCommissionCcy !== fields.currencyCode &&
             !fields.commissionFxRateLoading &&
             !(parseFloat(fields.commissionFxRate) > 0) && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
                 Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be
                 validated by the server — if it fails, check that an exchange rate is configured for{" "}
                 {fields.containerCommissionCcy}.
@@ -249,11 +249,11 @@ export function OffloadDialog({
             )}
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+            <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">
+              <span className="text-sm font-medium text-success-soft-foreground">
                 Estimated Avg Cost / kg
               </span>
-              <span className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-200">
+              <span className="text-base font-bold font-mono text-success-soft-foreground">
                 ${estimatedAvgCostKg.toFixed(4)} <span className="text-xs font-normal">USD</span>
               </span>
             </div>

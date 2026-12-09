@@ -48,7 +48,7 @@ function getKindMeta(row: RawStockHistoryRow) {
     return {
       icon: Layers,
       badgeClass:
-        "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+        "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: row.batchStatus || "Mix Batch",
       sign: "-" as const,
     };
@@ -57,14 +57,14 @@ function getKindMeta(row: RawStockHistoryRow) {
     return {
       icon: PackagePlus,
       badgeClass:
-        "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+        "bg-success-soft text-success-soft-foreground border-success-soft-border",
       label: "Addition",
       sign: "+" as const,
     };
   }
   return {
     icon: MinusCircle,
-    badgeClass: "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
+    badgeClass: "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
     label: row.type === "DEDUCT" ? "Deduct from Received" : "Deduction",
     sign: "-" as const,
   };
@@ -110,11 +110,11 @@ export function SupplierMixBatchHistoryDialog({
             <span className="font-medium text-foreground">{history.length}</span> total entries
           </span>
           <span className="text-border">|</span>
-          <span className="text-emerald-600 dark:text-emerald-400">
+          <span className="text-success-soft-foreground">
             In (received/added): <span className="font-medium">{formatNumber(totalIn)} kg</span>
           </span>
           <span className="text-border">|</span>
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-destructive-soft-foreground">
             Out (used/deducted): <span className="font-medium">{formatNumber(totalOut)} kg</span>
           </span>
         </div>
@@ -168,8 +168,8 @@ export function SupplierMixBatchHistoryDialog({
                       <TableCell
                         className={`text-right font-mono text-sm py-2.5 ${
                           meta.sign === "+"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-600 dark:text-red-400"
+                            ? "text-success-soft-foreground"
+                            : "text-destructive-soft-foreground"
                         }`}
                       >
                         {meta.sign}

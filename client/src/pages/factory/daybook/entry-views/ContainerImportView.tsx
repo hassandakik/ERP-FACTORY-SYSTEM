@@ -75,7 +75,7 @@ export function ContainerImportView({
                       {apiNumber(c.actualReceivedKg || "0") === 0 ? (
                         <Badge
                           variant="outline"
-                          className="text-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                          className="text-xs bg-warning-soft text-warning-soft-foreground border-warning-soft-border"
                         >
                           Pending
                         </Badge>

@@ -166,7 +166,7 @@ export function useFactoryInvoicesGrouping({
         return (
           <Badge
             variant="outline"
-            className="border-green-300 text-green-700 dark:border-green-600 dark:text-green-400"
+            className="border-success-soft-border text-success-soft-foreground"
           >
             Verified
           </Badge>

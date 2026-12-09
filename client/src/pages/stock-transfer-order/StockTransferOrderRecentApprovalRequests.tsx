@@ -57,7 +57,7 @@ export function StockTransferOrderRecentApprovalRequests({
                                 ? "Upload rejected — retry queued if attempts remain"
                                 : "Awaiting Excel"}
                       {delivery.status === "uncertain" && (
-                        <AlertTriangle className="inline h-3 w-3 ml-1 text-amber-600" />
+                        <AlertTriangle className="inline h-3 w-3 ml-1 text-warning-soft-foreground" />
                       )}
                     </span>
                   ))}

@@ -42,7 +42,7 @@ export function EditMixBatchDialogSection({
       {historicalSourcesLocked && (
         <p
           role="status"
-          className="text-xs text-amber-600 dark:text-amber-400"
+          className="text-xs text-warning-soft-foreground"
           data-testid="mix-batch-completed-source-lock"
         >
           Completed batch: source quantities are review-only until historical output and accounting reconciliation

@@ -28,15 +28,15 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
               Inventory Warnings
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>The following items will have inventory issues after this import:</p>
-              <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/20 rounded-md border border-amber-200 dark:border-amber-800 max-h-60 overflow-y-auto">
+              <div className="mt-3 p-3 bg-warning-soft rounded-md border border-warning-soft-border max-h-60 overflow-y-auto">
                 <ul className="list-disc list-inside space-y-1 text-sm">
                   {model.validationResult?.warnings?.map((warning: string, index: number) => (
-                    <li key={index} className="text-amber-900 dark:text-amber-100">
+                    <li key={index} className="text-warning-soft-foreground">
                       {warning}
                     </li>
                   ))}

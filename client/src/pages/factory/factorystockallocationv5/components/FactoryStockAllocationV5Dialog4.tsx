@@ -34,9 +34,9 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
               Linking to <span className="font-semibold text-foreground">{linkDialog.proformaName}</span>.
             </p>
 
-            <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-700 dark:text-amber-400">
+            <div className="flex items-start gap-2 bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
+              <AlertTriangle className="h-4 w-4 text-warning-soft-foreground shrink-0 mt-0.5" />
+              <p className="text-xs text-warning-soft-foreground">
                 Only link containers that truly belong to this proforma. Expected quantities will be set from this
                 proforma's lines and container progress will appear in Stock Allocation V5.
               </p>

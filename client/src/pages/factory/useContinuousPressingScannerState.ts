@@ -11,10 +11,10 @@ type CameraState = ReturnType<typeof useContinuousPressingScannerCameraState>;
 
 function scanOutcomeBadgeColor(last: CameraState["last"]): string {
   return last?.outcome === "confirmed"
-    ? "bg-emerald-100 text-emerald-900 border-emerald-400"
+    ? "bg-success-soft text-success-soft-foreground border-success"
     : last?.outcome === "rejected" || last?.outcome === "duplicate"
-      ? "bg-red-100 text-red-900 border-red-400"
-      : "bg-slate-100 text-slate-900 border-slate-400 dark:bg-slate-800 dark:text-slate-100";
+      ? "bg-destructive-soft text-destructive-soft-foreground border-destructive"
+      : "bg-muted text-foreground border-slate-400";
 }
 
 /** Torch toggle and manual-entry submit for the current render's camera state. */

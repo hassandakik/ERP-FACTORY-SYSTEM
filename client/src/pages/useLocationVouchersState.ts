@@ -261,14 +261,14 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     const t = (vchType || "").toLowerCase();
     if (t === "pos") return "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300";
     if (t === "po offload" || t === "purchase import")
-      return "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300";
+      return "bg-warning-soft text-warning-soft-foreground";
     if (t === "stock transfer" || t === "stocktransfer" || t === "st")
       return "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300";
     if (t === "production") return "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300";
-    if (t === "consumption") return "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300";
+    if (t === "consumption") return "bg-warning-soft text-warning-soft-foreground";
     if (t === "credit note" || t === "debit note")
       return "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/40 dark:text-fuchsia-300";
-    if (t === "sales") return "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300";
+    if (t === "sales") return "bg-destructive-soft text-destructive-soft-foreground";
     return "bg-muted text-muted-foreground";
   };
   return {

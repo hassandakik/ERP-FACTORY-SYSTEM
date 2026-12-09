@@ -104,7 +104,7 @@ export default function ConvergenceReconciliation() {
               </CardHeader>
               <CardContent>
                 {data.clean ? (
-                  <span className="flex items-center gap-2 font-medium text-emerald-600">
+                  <span className="flex items-center gap-2 font-medium text-success-soft-foreground">
                     <CheckCircle2 className="h-5 w-5" /> Everything agrees
                   </span>
                 ) : (

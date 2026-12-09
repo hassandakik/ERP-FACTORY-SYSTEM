@@ -176,13 +176,13 @@ function StockMovementMonthlyHeader() {
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-emerald-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400"
+          className="border-r border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
           Stock In
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
+          className="border-r border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
           Stock Out · Sales
         </th>
@@ -203,9 +203,9 @@ function StockMovementMonthlyHeader() {
                 i < 3
                   ? "bg-muted/20 text-muted-foreground"
                   : i < 6
-                    ? "bg-emerald-500/[0.035] text-emerald-600 dark:text-emerald-400"
+                    ? "bg-emerald-500/[0.035] text-success-soft-foreground"
                     : i < 9
-                      ? "bg-rose-500/[0.035] text-rose-600 dark:text-rose-400"
+                      ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
                       : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
                 i === 2 || i === 5 || i === 8 ? "border-r border-border/50" : ""
               )}

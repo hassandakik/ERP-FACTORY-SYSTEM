@@ -107,9 +107,9 @@ function readOnlyTestId(r: ResolvedCell, ri: number, ci: number): string {
 
 function readOnlyTone(r: ResolvedCell, isErrorVal: boolean, isNeg: boolean): string {
   return isErrorVal
-    ? "text-red-500 font-mono"
+    ? "text-destructive-soft-foreground font-mono"
     : isNeg
-      ? "text-red-500"
+      ? "text-destructive-soft-foreground"
       : r.isDiff
         ? "text-foreground font-medium"
         : r.isTotal
@@ -178,7 +178,7 @@ function ManualCellInput({
       readOnly={!actions.canEdit}
       onKeyDown={(e) => actions.handleCellKeyDown(e, ri, ci)}
       className={`h-10 border-0 bg-transparent px-3 text-sm font-medium shadow-none focus-visible:ring-1 focus-visible:ring-primary tabular-nums
-                                    ${isNeg ? "text-red-500" : ""}
+                                    ${isNeg ? "text-destructive-soft-foreground" : ""}
                                     ${isTextVal ? "text-left" : "text-center"}`}
       aria-label={name}
       data-testid={`sb-input-cell-${ri}-${ci}`}

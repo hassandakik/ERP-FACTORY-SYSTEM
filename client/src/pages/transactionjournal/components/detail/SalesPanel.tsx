@@ -10,8 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { JournalViewEntry } from "../../types";
 import type { DetailPanelFormatters } from "./panelTypes";
 
-const POSITIVE = "text-green-600 dark:text-green-400";
-const NEGATIVE = "text-red-600 dark:text-red-400";
+const POSITIVE = "text-success-soft-foreground";
+const NEGATIVE = "text-destructive-soft-foreground";
 
 function signClass(value: number): string {
   return value >= 0 ? POSITIVE : NEGATIVE;

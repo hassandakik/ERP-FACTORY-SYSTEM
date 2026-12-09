@@ -166,8 +166,8 @@ describe("Net Position details visibility", () => {
   });
 
   it.each([
-    ["-9.28", "liability", "-$9.28", "text-rose-600"],
-    ["9.28", "asset", "+$9.28", "text-emerald-600"],
+    ["-9.28", "liability", "-$9.28", "text-destructive-soft-foreground"],
+    ["9.28", "asset", "+$9.28", "text-success-soft-foreground"],
     ["0.00", "neutral", "$0.00", null],
     [null, "neutral", null, null],
   ])("places a %s inventory impact on the %s side, outside both totals", async (netEffectUsd, side, amount, color) => {

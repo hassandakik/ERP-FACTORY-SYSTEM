@@ -92,8 +92,8 @@ export function RepaymentsView() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-md bg-green-100 dark:bg-green-900/30">
-              <RotateCcw className="h-5 w-5 text-green-600 dark:text-green-400" />
+            <div className="p-2 rounded-md bg-success-soft">
+              <RotateCcw className="h-5 w-5 text-success-soft-foreground" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Repaid</p>

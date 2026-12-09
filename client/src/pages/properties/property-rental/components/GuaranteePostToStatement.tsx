@@ -45,14 +45,14 @@ export function GuaranteePostToStatement({
         {tenantPays ? (
           <>
             Records guarantee paid out: Dr Security Deposits Paid / Cr Cash.{" "}
-            <span className="font-medium text-amber-600 dark:text-amber-400">
+            <span className="font-medium text-warning-soft-foreground">
               Select an account to create an accounting entry — without an account only the status badge is updated.
             </span>
           </>
         ) : (
           <>
             Records guarantee received: Dr Cash / Cr Tenant Deposits.{" "}
-            <span className="font-medium text-amber-600 dark:text-amber-400">
+            <span className="font-medium text-warning-soft-foreground">
               Select an account to create an accounting entry — without an account only the status badge is updated.
             </span>
           </>

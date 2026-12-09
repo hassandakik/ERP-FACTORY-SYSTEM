@@ -148,7 +148,7 @@ export function EndContractDialog({
                 </p>
               </div>
               <div
-                className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-orange-300 bg-orange-50 dark:bg-orange-900/20" : ""}`}
+                className={`rounded-md border p-3 text-center ${parseFloat(endResult.advances) > 0 ? "border-warning-soft-border bg-warning-soft" : ""}`}
               >
                 <p className="text-xs text-muted-foreground mb-1">Advances</p>
                 <p className="font-semibold text-sm" data-testid="text-advances">
@@ -156,7 +156,7 @@ export function EndContractDialog({
                 </p>
               </div>
               <div
-                className={`rounded-md border p-3 text-center ${payrollBalance > 0 ? "border-amber-300 bg-amber-50 dark:bg-amber-900/20" : "border-green-300 bg-green-50 dark:bg-green-900/20"}`}
+                className={`rounded-md border p-3 text-center ${payrollBalance > 0 ? "border-warning-soft-border bg-warning-soft" : "border-success-soft-border bg-success-soft"}`}
               >
                 <p className="text-xs text-muted-foreground mb-1">Balance</p>
                 <p className="font-semibold text-sm" data-testid="text-balance">

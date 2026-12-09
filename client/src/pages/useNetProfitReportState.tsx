@@ -20,10 +20,10 @@ export function formatAmount(n: number) {
 function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boolean }) {
   const isNeg = value < 0;
   const color = alwaysGreen
-    ? "text-green-700 dark:text-green-400"
+    ? "text-success-soft-foreground"
     : isNeg
-      ? "text-red-600 dark:text-red-400"
-      : "text-green-700 dark:text-green-400";
+      ? "text-destructive-soft-foreground"
+      : "text-success-soft-foreground";
   return (
     <span className={color}>
       {isNeg ? "-" : ""}
@@ -46,7 +46,7 @@ export function KpiCard({
   isProfit?: boolean;
 }) {
   const isNeg = value < 0;
-  const textColor = isProfit ? (isNeg ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400") : "";
+  const textColor = isProfit ? (isNeg ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "";
   return (
     <Card>
       <CardContent className="p-4 flex items-center gap-4">
@@ -98,7 +98,7 @@ export function AccountSection({
           </div>
           <span
             className={`font-semibold text-sm ${
-              type === "income" ? "text-green-700 dark:text-green-400" : "text-red-600 dark:text-red-400"
+              type === "income" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
             }`}
           >
             {formatAmount(Math.abs(total))}

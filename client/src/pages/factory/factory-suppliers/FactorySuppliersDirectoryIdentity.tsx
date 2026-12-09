@@ -36,18 +36,18 @@ export function FactorySuppliersDirectoryIdentity({
           .toUpperCase()}
       </div>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900 dark:text-white">
+        <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground dark:text-white">
           <span className="break-words">{supplier.name}</span>
           {isBroker && (
             <Badge
               variant="secondary"
-              className="border border-slate-200 bg-slate-100 text-slate-700 dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)] dark:text-slate-100"
+              className="border border-border bg-muted text-foreground dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)]"
             >
               Broker
             </Badge>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 sm:text-sm dark:text-slate-300">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
           <span className="flex items-center gap-1">
             <Package className="h-3.5 w-3.5" aria-hidden="true" />
             {supplier.totalContainers} containers
@@ -55,7 +55,7 @@ export function FactorySuppliersDirectoryIdentity({
           {otwCount > 0 && (
             <Badge
               variant="outline"
-              className="border-amber-500/70 bg-amber-50 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+              className="border-warning-soft-border bg-warning-soft text-[11px] font-semibold text-warning-soft-foreground"
             >
               {otwCount} OTW
             </Badge>

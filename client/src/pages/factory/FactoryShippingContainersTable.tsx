@@ -262,7 +262,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-green-300 text-green-700 dark:border-green-700 dark:text-green-400 whitespace-nowrap"
+                    className="border-success-soft-border text-success-soft-foreground whitespace-nowrap"
                     onClick={() => m.setWaRowId(r.id)}
                     data-testid={`button-prepare-wa-${r.id}`}
                   >

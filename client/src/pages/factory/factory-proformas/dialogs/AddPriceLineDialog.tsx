@@ -147,7 +147,7 @@ export function AddPriceLineDialog({
                             </div>
                             <div className="flex items-center gap-2 ml-2 shrink-0">
                               {item.code && priceListMap[item.code] && (
-                                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                <span className="text-xs font-medium text-success-soft-foreground">
                                   ${parseFloat(priceListMap[item.code]).toFixed(2)}
                                 </span>
                               )}

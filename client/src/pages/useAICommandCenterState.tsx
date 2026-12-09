@@ -36,9 +36,9 @@ export const STATUS_CONFIG: Record<
 const STEP_ICON: Record<StepStatus, React.ReactNode> = {
   pending: <Clock className="h-4 w-4 text-muted-foreground" />,
   running: <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />,
-  completed: <CheckCircle2 className="h-4 w-4 text-green-500" />,
-  failed: <XCircle className="h-4 w-4 text-red-500" />,
-  waiting_approval: <ShieldCheck className="h-4 w-4 text-amber-500" />,
+  completed: <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />,
+  failed: <XCircle className="h-4 w-4 text-destructive-soft-foreground" />,
+  waiting_approval: <ShieldCheck className="h-4 w-4 text-warning-soft-foreground" />,
   skipped: <ChevronRight className="h-4 w-4 text-muted-foreground" />,
 };
 
@@ -73,7 +73,7 @@ export function StepRow({ step }: { step: PlanStep }) {
           <p className="text-xs text-muted-foreground truncate">{step.tool}</p>
         </div>
         {step.status === "failed" && step.error && (
-          <p className="text-xs text-red-500 max-w-[180px] truncate">{step.error}</p>
+          <p className="text-xs text-destructive-soft-foreground max-w-[180px] truncate">{step.error}</p>
         )}
         {hasResult && (
           <Eye className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 mt-0.5" />
@@ -83,7 +83,7 @@ export function StepRow({ step }: { step: PlanStep }) {
       {open && hasResult && (
         <div className="mx-3 mb-2 rounded-md bg-muted/50 p-2.5 text-xs font-mono overflow-auto max-h-48">
           {step.error ? (
-            <span className="text-red-500">{step.error}</span>
+            <span className="text-destructive-soft-foreground">{step.error}</span>
           ) : (
             <pre className="whitespace-pre-wrap wrap-break-word">{JSON.stringify(step.result, null, 2)}</pre>
           )}

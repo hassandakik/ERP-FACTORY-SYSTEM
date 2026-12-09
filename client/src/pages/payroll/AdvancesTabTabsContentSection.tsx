@@ -71,7 +71,7 @@ export function AdvancesTabTabsContentSection({
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
                       {d.reason || "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-red-600 dark:text-red-400">
+                    <TableCell className="text-right font-mono font-bold text-destructive-soft-foreground">
                       {formatAmount(parseFloat(d.amount || "0"))}
                     </TableCell>
                     <TableCell>
@@ -80,7 +80,7 @@ export function AdvancesTabTabsContentSection({
                           Paid
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="border-amber-500 text-amber-500">
+                        <Badge variant="outline" className="border-warning text-warning-soft-foreground">
                           Pending
                         </Badge>
                       )}

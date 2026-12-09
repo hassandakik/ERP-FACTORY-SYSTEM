@@ -54,7 +54,7 @@ export default function MergeBaleProducts() {
       {/* Done */}
       {step === "done" && result ? (
         <div className="rounded-md border p-6 space-y-4">
-          <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+          <div className="flex items-center gap-2 text-success-soft-foreground">
             <Check className="h-5 w-5" />
             <p className="font-semibold text-lg">Merge complete</p>
           </div>
@@ -84,7 +84,7 @@ export default function MergeBaleProducts() {
       ) : step === "confirm" ? (
         /* Confirm step */
         <div className="space-y-4">
-          <div className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 p-3 text-sm text-amber-800 dark:text-amber-300">
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground">
             This cannot be undone. All bales from the source products will be moved to the primary, and the sources will
             be deactivated.
           </div>

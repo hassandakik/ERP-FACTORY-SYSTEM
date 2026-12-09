@@ -72,14 +72,14 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
                   {t("Watching")} {username}
                 </h2>
                 <span
-                  className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-700/70 text-slate-300"}`}
+                  className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-success-soft text-emerald-300" : "bg-slate-700/70 text-slate-300"}`}
                   data-testid="screen-feed-connection-badge"
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
                   {frame ? t("Live") : connected ? t("Connected") : t("Connecting…")}
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 {connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
                 <span>{connected ? t("Binary live feed") : t("Connecting…")}</span>
                 {presence?.lastSeen ? (
@@ -124,7 +124,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
           </div>
           <button
             type="button"
-            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white sm:flex"
+            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-800 hover:text-white sm:flex"
             onClick={() => tabListRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
             aria-label={t("Previous tabs")}
           >
@@ -135,7 +135,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
             className="hidden min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex"
             data-testid="screen-feed-tab-strip"
           >
-            {tabs.length === 0 ? <span className="px-3 py-2 text-xs text-slate-400">{t("No active tabs")}</span> : null}
+            {tabs.length === 0 ? <span className="px-3 py-2 text-xs text-muted-foreground">{t("No active tabs")}</span> : null}
             {tabs.map((tab, index) => (
               <button
                 key={tab.tabId}
@@ -172,7 +172,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
           </label>
           <button
             type="button"
-            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white sm:flex"
+            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-800 hover:text-white sm:flex"
             onClick={() => tabListRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
             aria-label={t("Next tabs")}
           >
@@ -249,7 +249,7 @@ function RuntimeDisabledDialog({ onClose }: { onClose: () => void }) {
         data-screenfeed-ignore="true"
       >
         <div className="max-w-md space-y-3 p-6 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
+          <AlertTriangle className="mx-auto h-8 w-8 text-warning-soft-foreground" />
           <p className="font-semibold">{t("Remote screen feed is disabled.")}</p>
           <p className="text-sm text-muted-foreground">
             {t("Enable screen feed in Remote Support settings before opening a viewer.")}

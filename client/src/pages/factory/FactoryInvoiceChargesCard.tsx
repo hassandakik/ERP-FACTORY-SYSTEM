@@ -205,7 +205,7 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
                             {linkedAccount.name}
                           </Badge>
                         ) : (
-                          <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                          <span className="text-xs text-warning-soft-foreground font-medium">
                             No ledger account — not posted
                           </span>
                         )}

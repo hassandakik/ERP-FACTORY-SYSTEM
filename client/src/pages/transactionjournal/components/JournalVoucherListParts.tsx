@@ -54,7 +54,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+          className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
           onClick={() => model.openInCompany(voucher.companyId, `/offloads/${voucher.offloadId}`)}
           data-testid={`button-view-offload${suffix}-${voucher.offloadId}`}
           title="View offload"
@@ -64,7 +64,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+          className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
           onClick={() => model.openInCompany(voucher.companyId, `/containers/${voucher.containerId}`)}
           data-testid={`button-open-offload-container${suffix}-${voucher.offloadId}`}
           title="Open container"
@@ -79,7 +79,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.openDetail(voucher)}
         data-testid={`button-preview-voucher${suffix}-${voucher.id}`}
         title="View detail"
@@ -90,7 +90,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.toggleHideRow(voucher.id)}
         data-testid={`button-hide-voucher${suffix}-${voucher.id}`}
         title={isHidden ? "Unhide row" : "Hide row"}
@@ -100,7 +100,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.openVoucherInDaybook(voucher)}
         data-testid={`button-edit-voucher${suffix}-${voucher.id}`}
         title="Open in Daybook"
@@ -144,7 +144,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                 )}
                 {newType && (
                   <div
-                    className="bg-slate-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:bg-white/[0.035] dark:text-slate-400"
+                    className="bg-muted px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground dark:bg-white/[0.035]"
                     data-testid={`card-type-group-${v.companyId}-${typeGroupKey(v.voucherType)}`}
                   >
                     {voucherGroupLabel(v.voucherType)}

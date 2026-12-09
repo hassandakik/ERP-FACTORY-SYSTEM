@@ -66,7 +66,7 @@ export default function FactoryLoadingDispatch() {
         />
 
         {(tripsQuery.isError || orderQuery.isError) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
             <span>{getError(tripsQuery.error ?? orderQuery.error)}</span>
             <Button size="sm" variant="outline" onClick={() => void refresh()}>
               Retry
@@ -86,7 +86,7 @@ export default function FactoryLoadingDispatch() {
             {selectedQuery.isError && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30"
+                className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground"
               >
                 {getError(selectedQuery.error)}
               </p>

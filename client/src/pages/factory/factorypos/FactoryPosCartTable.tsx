@@ -105,7 +105,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
           variant="outline"
           size="sm"
           onClick={model.addExpenseRow}
-          className="rounded-xl border-orange-500/40 text-orange-600 hover:border-orange-500 hover:bg-orange-500/10 dark:text-orange-400"
+          className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
           data-testid="button-add-deduction"
         >
           <Plus className="h-3.5 w-3.5 mr-1" />
@@ -199,7 +199,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
       ))}
       {model.validRows.length === 0 && (
         <div className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center" data-testid="pos-empty-state">
-          <span className="rounded-2xl bg-orange-500/10 p-4 text-orange-500">
+          <span className="rounded-2xl bg-warning-soft p-4 text-warning-soft-foreground">
             <ShoppingCart className="h-9 w-9" aria-hidden="true" />
           </span>
           <p className="text-base font-semibold">Add products to the POS</p>
@@ -219,7 +219,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       <div className="table-responsive">
         <div className="min-w-[400px]">
           {/* Header */}
-          <div className="sticky top-0 z-30 flex border-b border-orange-500/25 bg-orange-500/10 dark:bg-orange-500/15">
+          <div className="sticky top-0 z-30 flex border-b border-warning-soft-border bg-warning-soft">
             <div className="w-10 flex items-center justify-center border-r border-muted h-10 text-xs text-muted-foreground">
               #
             </div>
@@ -239,7 +239,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
 
       {/* Total Section */}
-      <div className="space-y-3 border-t border-orange-500/15 bg-gradient-to-r from-orange-500/5 via-card to-orange-500/10 p-4">
+      <div className="space-y-3 border-t border-warning-soft-border bg-gradient-to-r from-orange-500/5 via-card to-orange-500/10 p-4">
         {/* Summary row */}
         <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ml-auto">
           <div className="flex items-center justify-between sm:justify-start gap-2 text-sm flex-wrap">

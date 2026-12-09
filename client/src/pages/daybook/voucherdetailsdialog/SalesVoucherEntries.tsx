@@ -13,7 +13,7 @@ import { formatNumber } from "@/lib/format/numbers";
 type ProfitFilter = "all" | "gain" | "loss" | "even";
 
 function profitColor(profit: number): string {
-  if (profit > 0.01) return "text-emerald-600 dark:text-emerald-400";
+  if (profit > 0.01) return "text-success-soft-foreground";
   if (profit < -0.01) return "text-destructive";
   return "text-muted-foreground";
 }

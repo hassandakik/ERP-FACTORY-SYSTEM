@@ -239,7 +239,7 @@ export function FactoryStockQueryKpiCards({
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-muted-foreground">{title}</p>
             <span
-              className={`rounded-lg p-2 ${tone === "green" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" : tone === "amber" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" : "bg-primary/10 text-primary"}`}
+              className={`rounded-lg p-2 ${tone === "green" ? "bg-success-soft text-success-soft-foreground" : tone === "amber" ? "bg-warning-soft text-warning-soft-foreground" : "bg-primary/10 text-primary"}`}
             >
               <Icon className="h-4 w-4" />
             </span>

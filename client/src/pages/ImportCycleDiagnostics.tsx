@@ -108,7 +108,7 @@ export default function ImportCycleDiagnostics() {
           );
         })}
 
-        <Card className={isBalanced ? "border-green-500 dark:border-green-600" : "border-destructive"}>
+        <Card className={isBalanced ? "border-success" : "border-destructive"}>
           <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-1.5 mb-1">
               <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Net Balance</span>
@@ -125,7 +125,7 @@ export default function ImportCycleDiagnostics() {
               )}
             </div>
             <div
-              className={`text-xl font-bold tabular-nums ${isBalanced ? "text-green-600 dark:text-green-400" : "text-destructive"}`}
+              className={`text-xl font-bold tabular-nums ${isBalanced ? "text-success-soft-foreground" : "text-destructive"}`}
             >
               {m.formatAmount(netBalance)}
             </div>
@@ -171,9 +171,9 @@ export default function ImportCycleDiagnostics() {
                         >
                           <TableCell className="w-6 pl-4">
                             {config.sign === "+" ? (
-                              <TrendingUp className="h-3.5 w-3.5 text-green-500" />
+                              <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
                             ) : (
-                              <TrendingDown className="h-3.5 w-3.5 text-red-500" />
+                              <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
                             )}
                           </TableCell>
                           <TableCell className="text-sm">{config.label}</TableCell>
@@ -191,11 +191,11 @@ export default function ImportCycleDiagnostics() {
 
           {/* Net total row */}
           <div
-            className={`px-4 py-3 flex items-center justify-between ${isBalanced ? "bg-green-50 dark:bg-green-950/40" : "bg-destructive/5"}`}
+            className={`px-4 py-3 flex items-center justify-between ${isBalanced ? "bg-success-soft" : "bg-destructive/5"}`}
           >
             <span className="text-sm font-bold">Net Import Cycle Balance</span>
             <span
-              className={`font-mono font-bold text-sm ${isBalanced ? "text-green-600 dark:text-green-400" : "text-destructive"}`}
+              className={`font-mono font-bold text-sm ${isBalanced ? "text-success-soft-foreground" : "text-destructive"}`}
             >
               {m.formatAmount(netBalance)}
             </span>

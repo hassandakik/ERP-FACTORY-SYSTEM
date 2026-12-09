@@ -23,7 +23,7 @@ export function FactoryInvoiceLoadingScanCardSection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">Remaining Lines</CardTitle>
           {doneLineCount > 0 && (
-            <span className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400 font-medium">
+            <span className="flex items-center gap-1 text-xs text-success-soft-foreground font-medium">
               <CheckCircle className="h-3.5 w-3.5" />
               {doneLineCount} line{doneLineCount !== 1 ? "s" : ""} fully loaded
             </span>
@@ -32,7 +32,7 @@ export function FactoryInvoiceLoadingScanCardSection({
       </CardHeader>
       <CardContent className="p-0">
         {pendingLines.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-green-700 dark:text-green-400">
+          <div className="flex items-center justify-center gap-2 py-6 text-success-soft-foreground">
             <CheckCircle className="h-5 w-5" />
             <span className="font-medium text-sm">All lines fully loaded</span>
           </div>
@@ -64,7 +64,7 @@ export function FactoryInvoiceLoadingScanCardSection({
                       </button>
                     </TableCell>
                     <TableCell className="text-right text-sm">{line.invoiceQty}</TableCell>
-                    <TableCell className="text-right text-sm text-green-700 dark:text-green-400">
+                    <TableCell className="text-right text-sm text-success-soft-foreground">
                       {line.alreadyLoaded}
                     </TableCell>
                     {activeSessionId && (
@@ -72,7 +72,7 @@ export function FactoryInvoiceLoadingScanCardSection({
                         {line.currentSessionLoaded}
                       </TableCell>
                     )}
-                    <TableCell className="text-right text-sm font-bold text-amber-700 dark:text-amber-400">
+                    <TableCell className="text-right text-sm font-bold text-warning-soft-foreground">
                       {line.remaining}
                     </TableCell>
                   </TableRow>

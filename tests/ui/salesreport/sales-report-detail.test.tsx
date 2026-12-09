@@ -54,7 +54,7 @@ describe("Sales Report detail by item", () => {
     expect(kpi("Total Sales")).toHaveTextContent("$ 70");
     // Losses are shown unsigned; only the red colour marks them (reported in the PR).
     expect(kpi("Hassan's Profit")).toHaveTextContent("$ 10");
-    expect(kpi("Hassan's Profit")).toHaveClass("text-red-600");
+    expect(kpi("Hassan's Profit")).toHaveClass("text-destructive-soft-foreground");
     await page.user.click(screen.getByTestId("button-filter-gaining"));
     expect(screen.queryByTestId("row-item-102")).toBeNull();
     expect(kpi("Total Sales")).toHaveTextContent("$ 265");

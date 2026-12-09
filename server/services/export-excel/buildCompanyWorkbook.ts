@@ -1,4 +1,5 @@
 // Extracted from ./workbook.ts to keep that module under the source-size cap.
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import ExcelJS from "exceljs";
 import type { CompanyExportData } from "../export-data";
 import { addSheet } from "./sheet-helpers";
@@ -216,6 +217,6 @@ export async function buildCompanyWorkbook(
   styleSpecializedWorkbook(wb, {
     sheets: [{ name: "SUMMARY", purpose: "report" }],
   });
-  const buf1 = Buffer.from(await wb.xlsx.writeBuffer());
+  const buf1 = await writeWorkbookBuffer(wb);
   outputStream.write(buf1);
 }

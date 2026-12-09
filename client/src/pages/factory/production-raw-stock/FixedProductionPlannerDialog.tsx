@@ -73,14 +73,14 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
         <DialogContent className="flex max-h-[92vh] w-[98vw] max-w-[1680px] flex-col gap-3 overflow-hidden p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <Calculator className="h-5 w-5 text-amber-500" /> {tr("title")}
+              <Calculator className="h-5 w-5 text-warning-soft-foreground" /> {tr("title")}
             </DialogTitle>
             <DialogDescription>{tr("description")}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              {locked ? <Lock className="h-4 w-4 text-amber-500" /> : <LockOpen className="h-4 w-4 text-emerald-500" />}
+              {locked ? <Lock className="h-4 w-4 text-warning-soft-foreground" /> : <LockOpen className="h-4 w-4 text-success-soft-foreground" />}
               <span className="font-semibold">{locked ? tr("savedAndLocked") : tr("unlockedForEditing")}</span>
               {planQuery.data?.updatedAt && (
                 <span className="text-muted-foreground">
@@ -289,9 +289,9 @@ type PlannerColumn = DataTableColumn<PlannerRow>;
 const TINTS = {
   sky: ["bg-sky-500/5", "bg-sky-500/10"],
   blue: ["bg-blue-500/5", "bg-blue-500/10"],
-  amber: ["bg-amber-500/5", "bg-amber-500/10"],
-  emerald: ["bg-emerald-500/5", "bg-emerald-500/10"],
-  slate: ["bg-slate-500/5", "bg-slate-500/10"],
+  amber: ["bg-warning-soft", "bg-warning-soft"],
+  emerald: ["bg-success-soft", "bg-success-soft"],
+  slate: ["bg-muted", "bg-muted"],
   lime: ["bg-lime-500/5", "bg-lime-500/10"],
 } as const;
 

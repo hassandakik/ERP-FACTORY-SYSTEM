@@ -22,14 +22,14 @@ export function FactoryFinancialSnapshotCashBankCard({
             data-testid="button-expand-cash-bank"
           >
             <div
-              className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.cashBankTotal >= 0 ? "text-emerald-500" : "text-red-500"}`}
+              className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.cashBankTotal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
             >
               <Wallet className="h-4 w-4" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted-foreground font-medium">Cash & Bank</p>
               <p
-                className={`text-lg font-semibold font-mono mt-0.5 ${computed.cashBankTotal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                className={`text-lg font-semibold font-mono mt-0.5 ${computed.cashBankTotal >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 data-testid="value-cash-bank"
               >
                 {computed.cashBankCount === 0 ? (
@@ -83,7 +83,7 @@ export function FactoryFinancialSnapshotCashBankCard({
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
                   <span
-                    className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                    className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                   >
                     {usd(acct.signedBalance)}
                   </span>

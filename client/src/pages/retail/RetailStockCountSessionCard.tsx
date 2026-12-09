@@ -180,7 +180,7 @@ export function RetailStockCountSessionCard({
           </div>
           <div className="rounded-sm border p-2">
             <div className="text-muted-foreground">Variance</div>
-            <strong className={session.varianceQuantityTotal !== 0 ? "text-amber-700 dark:text-amber-400" : ""}>
+            <strong className={session.varianceQuantityTotal !== 0 ? "text-warning-soft-foreground" : ""}>
               {session.varianceQuantityTotal} · {session.varianceValueTotal}
             </strong>
           </div>

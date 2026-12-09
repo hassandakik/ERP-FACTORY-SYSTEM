@@ -37,16 +37,16 @@ export function SpContainerDetailItemsTable({
             const total = qty * rate;
             return (
               <TableRow key={line.id} data-testid={"row-sp-line-" + line.id}>
-                <TableCell className={total < 0 ? "text-red-600 font-medium" : ""}>
+                <TableCell className={total < 0 ? "text-destructive-soft-foreground font-medium" : ""}>
                   {line.description || line.articleCode}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatNumber(qty, { maximumFractionDigits: 3 })}
                 </TableCell>
-                <TableCell className={"text-right tabular-nums " + (rate < 0 ? "text-red-600" : "")}>
+                <TableCell className={"text-right tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}>
                   {fmt4(rate)}
                 </TableCell>
-                <TableCell className={"text-right tabular-nums font-semibold " + (total < 0 ? "text-red-600" : "")}>
+                <TableCell className={"text-right tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")}>
                   {fmt2(total)}
                 </TableCell>
               </TableRow>

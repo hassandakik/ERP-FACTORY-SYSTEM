@@ -57,7 +57,7 @@ export default function FactoryLoadingDispatchReport() {
           </div>
         )}
         {query.isError && (
-          <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30">
+          <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
             {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
             <Button size="sm" variant="outline" className="ml-2" onClick={() => void query.refetch()}>
               Retry
@@ -67,9 +67,9 @@ export default function FactoryLoadingDispatchReport() {
         {report && (
           <article
             id="factory-dispatch-paper"
-            className="space-y-5 rounded-2xl border bg-white p-4 text-slate-950 shadow-sm dark:border-slate-700 dark:bg-[hsl(var(--factory-hue)_53%_13%)] dark:text-slate-100 sm:p-6"
+            className="space-y-5 rounded-2xl border bg-white p-4 text-foreground shadow-sm dark:border-slate-700 dark:bg-[hsl(var(--factory-hue)_53%_13%)] sm:p-6"
           >
-            <header className="dispatch-print-block space-y-3 border-b border-slate-200 pb-4 dark:border-slate-700">
+            <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
               <div className="flex flex-wrap justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
@@ -116,13 +116,13 @@ export default function FactoryLoadingDispatchReport() {
                 ))}
               </div>
               {report.trip?.notes && (
-                <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
+                <p className="whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
                   <strong>Trip notes:</strong> {report.trip.notes}
                 </p>
               )}
             </header>
             {report.notices.length > 0 && (
-              <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200">
+              <div className="space-y-1 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
                 {report.notices.map((n, i) => (
                   <p key={i} className="flex items-start gap-2">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 dispatch-print-hide" /> {n}
@@ -132,14 +132,14 @@ export default function FactoryLoadingDispatchReport() {
             )}
             <div className="dispatch-print-block grid grid-cols-3 gap-2 md:grid-cols-6">
               {lines.map(([label, value]) => (
-                <div key={label} className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+                <div key={label} className="rounded-xl border border-border p-2.5">
                   <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
                   <p className="mt-1 font-mono text-lg font-bold">{value}</p>
                 </div>
               ))}
             </div>
             {report.closure?.approvedWithDiscrepancies && (
-              <div className="dispatch-print-block rounded-lg border border-amber-300 p-3 text-xs">
+              <div className="dispatch-print-block rounded-lg border border-warning-soft-border p-3 text-xs">
                 <p className="font-bold">Supervisor-approved discrepancies</p>
                 <p className="mt-1 whitespace-pre-wrap">{report.closure.discrepancyReason}</p>
                 <p className="mt-1">
@@ -168,7 +168,7 @@ export default function FactoryLoadingDispatchReport() {
               {report.audit.length > 0 ? (
                 <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
                   <table className="w-full min-w-[500px] text-left text-xs">
-                    <thead className="bg-slate-100 dark:bg-slate-800">
+                    <thead className="bg-muted">
                       <tr>
                         <th className="px-2 py-2">Event</th>
                         <th className="px-2 py-2">Operator</th>

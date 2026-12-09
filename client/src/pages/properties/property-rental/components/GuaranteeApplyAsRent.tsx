@@ -45,7 +45,7 @@ export function GuaranteeApplyAsRent({
         {remainingForRent > 0 && (
           <span className="text-xs text-muted-foreground">
             Remaining to apply:{" "}
-            <span className="font-semibold text-green-600 dark:text-green-400">
+            <span className="font-semibold text-success-soft-foreground">
               {fmtMoneyCurrency(remainingForRent, contract.currency)}
             </span>
           </span>

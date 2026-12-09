@@ -197,7 +197,7 @@ export default function InventoryRepair() {
       {valueRepairState === "previewed" && valueRepairRows.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center">
-            <CheckCircle className="mx-auto h-12 w-12 text-green-500 mb-3" />
+            <CheckCircle className="mx-auto h-12 w-12 text-success-soft-foreground mb-3" />
             <p className="text-lg font-medium" data-testid="text-no-corrupted-rows">
               No corrupted inventory rows found
             </p>

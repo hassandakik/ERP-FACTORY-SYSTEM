@@ -152,16 +152,16 @@ export default function FactoryPendingInvoiceVerify() {
         isAdminOrOwner &&
         canChange && (
           <div
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950 p-4"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft p-4"
             data-testid="panel-zero-bales-warning"
           >
             <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                <p className="text-sm font-medium text-warning-soft-foreground">
                   No bale records found for this order
                 </p>
-                <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                <p className="text-xs text-warning-soft-foreground mt-0.5">
                   Bale scans may have failed while the database columns were missing. If you have the bale reference
                   numbers, use <strong>Recover Bales</strong> to re-link them. Otherwise use{" "}
                   <strong>Return to Loading</strong> to re-scan.
@@ -171,7 +171,7 @@ export default function FactoryPendingInvoiceVerify() {
             <Button
               variant="outline"
               onClick={() => setShowRecoverDialog(true)}
-              className="border-amber-400 dark:border-amber-600 text-amber-800 dark:text-amber-200"
+              className="border-warning text-warning-soft-foreground"
               data-testid="button-recover-bales"
             >
               <RefreshCw className="mr-2 h-4 w-4" />

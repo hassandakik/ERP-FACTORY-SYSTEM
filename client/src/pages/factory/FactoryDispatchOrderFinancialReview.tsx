@@ -131,7 +131,7 @@ export default function FactoryDispatchOrderFinancialReview({
           {loading && <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Comparing posted financial evidence…
           </p>}
-          {error && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
+          {error && <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
             <AlertTriangle className="mr-1.5 inline h-4 w-4" />{error}
           </p>}
           {value && (
@@ -158,7 +158,7 @@ export default function FactoryDispatchOrderFinancialReview({
                   <span className="font-mono">$ {currency(value.summary.customerTotal)}</span>
                 </div>
                 {Number(value.summary.existingOrderChargeTotal)>0 && (
-                  <p className="pt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="pt-1 text-[11px] text-warning-soft-foreground">
                     Separate original loading charges: $ {currency(value.summary.existingOrderChargeTotal)}
                     {" "}— not counted in trip totals; review once when building the final invoice.
                   </p>
@@ -186,14 +186,14 @@ export default function FactoryDispatchOrderFinancialReview({
                 ))}
               </div>
               {value.blockingReasons.length>0 && (
-                <div className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200">
+                <div className="space-y-1 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
                   <p className="font-semibold">Resolve before signing</p>
                   {value.blockingReasons.map(message=><p key={message}>• {message}</p>)}
                 </div>
               )}
               {value.warnings.map(msg=>(
                 <p key={msg} className="flex items-start gap-2 text-[11px] text-muted-foreground">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />{msg}
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />{msg}
                 </p>
               ))}
               {value.approval && (
@@ -207,11 +207,11 @@ export default function FactoryDispatchOrderFinancialReview({
               )}
               {value.approval && (
                 <div className={"rounded-lg border p-3 text-xs "+(value.approvalCurrent?
-                  "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/20":
-                  "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/20")}>
+                  "border-success-soft-border bg-emerald-50/70 dark:bg-emerald-950/20":
+                  "border-destructive-soft-border bg-destructive-soft")}>
                   <p className="flex items-center gap-2 font-semibold">
-                    {value.approvalCurrent?<CheckCircle2 className="h-4 w-4 text-emerald-600" />:
-                      <AlertTriangle className="h-4 w-4 text-red-600" />}
+                    {value.approvalCurrent?<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />:
+                      <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
                     {value.approvalCurrent?"Reconciliation signed":"Signed evidence is no longer current"}
                   </p>
                   <p className="mt-1 text-muted-foreground">

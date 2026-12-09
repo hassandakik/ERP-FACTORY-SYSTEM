@@ -39,12 +39,12 @@ export function CustomNetPositionPayrollBreakdown({
               {hidden ? (
                 <EyeOff className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               ) : (
-                <Eye className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                <Eye className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
               )}
               <span className={hidden ? "text-muted-foreground line-through" : "text-foreground"}>{emp.name}</span>
             </div>
             <span
-              className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-red-600"}`}
+              className={`shrink-0 whitespace-nowrap font-mono tabular-nums ${hidden ? "text-muted-foreground" : "text-destructive-soft-foreground"}`}
             >
               {formatAmount(emp.balance)}
             </span>

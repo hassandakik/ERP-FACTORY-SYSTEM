@@ -1,9 +1,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
+import { sendBoundedList } from "../../lib/sqlListPage";
 import { requireAuth } from "../../auth";
 import { factoryContacts } from "@shared/schema";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, count } from "drizzle-orm";
 import { z } from "zod";
 import {
   emptyBody,
@@ -42,13 +43,18 @@ export function registerFactoryContactRoutes(app: Express) {
       const companyId = getCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const rows = await db
-        .select()
-        .from(factoryContacts)
-        .where(eq(factoryContacts.companyId, companyId))
-        .orderBy(asc(factoryContacts.name));
-
-      res.json(rows);
+      const scope = eq(factoryContacts.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryContacts)
+            .where(scope)
+            .orderBy(asc(factoryContacts.name), asc(factoryContacts.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factoryContacts).where(scope))[0]?.n ?? 0,
+      });
     } catch (e: unknown) {
       res.status(500).json({ message: getErrorMessage(e) });
     }

@@ -39,7 +39,7 @@ export function FxAgentNativeBalance({
 
     return (
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 font-mono tabular-nums" data-testid="fx-agent-native-compact">
-        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+        <span className="text-sm font-semibold text-success-soft-foreground">
           EUR {fmt(wallet.state.eur)}
         </span>
         {hasUsdBalance && (

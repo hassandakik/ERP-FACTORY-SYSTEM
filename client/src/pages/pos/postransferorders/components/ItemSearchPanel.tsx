@@ -112,7 +112,7 @@ function ItemSearchPanel({
                 </span>
                 {inStock ? (
                   <span
-                    className="shrink-0 text-xs font-bold font-mono tabular-nums text-green-600 dark:text-green-400"
+                    className="shrink-0 text-xs font-bold font-mono tabular-nums text-success-soft-foreground"
                     dir="ltr"
                     data-business-value
                   >

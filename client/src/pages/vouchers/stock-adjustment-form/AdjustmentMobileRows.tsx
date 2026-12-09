@@ -173,7 +173,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
             <div className="flex items-center justify-between px-1">
               <span className="text-xs text-muted-foreground">Amount</span>
               <span
-                className={`text-sm font-mono font-medium ${currentEntry?.type === "CONSUME" ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}
+                className={`text-sm font-mono font-medium ${currentEntry?.type === "CONSUME" ? "text-destructive" : "text-success-soft-foreground"}`}
               >
                 {currentEntry?.type === "CONSUME" ? "-" : "+"}
                 {formatAmount(rowAmount)}
@@ -209,7 +209,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
           </div>
           <div>
             <span className="text-muted-foreground">Produce: </span>
-            <span className="text-emerald-600 font-mono">{formatAmount(productionTotal)}</span>
+            <span className="text-success-soft-foreground font-mono">{formatAmount(productionTotal)}</span>
           </div>
         </div>
       </div>

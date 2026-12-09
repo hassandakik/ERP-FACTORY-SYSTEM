@@ -31,7 +31,7 @@ export function deriveSupplierStatementView({
           {cc} {label}
         </div>
         <div
-          className={`text-xl font-bold mt-1 tabular-nums ${isSettled ? "text-muted-foreground" : isOverpaid ? "text-green-600 dark:text-green-400" : ""}`}
+          className={`text-xl font-bold mt-1 tabular-nums ${isSettled ? "text-muted-foreground" : isOverpaid ? "text-success-soft-foreground" : ""}`}
           data-testid={`${testId}-${cc}`}
         >
           {isSettled ? (
@@ -51,7 +51,7 @@ export function deriveSupplierStatementView({
           )}
         </div>
         {freight && freight > 0.005 && (
-          <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+          <div className="text-xs text-warning-soft-foreground mt-1">
             incl. {ccPrefix}
             {formatNum(String(freight.toFixed(2)))} freight
           </div>

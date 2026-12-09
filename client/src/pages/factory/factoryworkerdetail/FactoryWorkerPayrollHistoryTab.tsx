@@ -112,7 +112,7 @@ export function FactoryWorkerPayrollHistoryTab({
                                 data-testid={`button-fix-acct-${p.id}`}
                                 title="Generate missing accounting entry"
                               >
-                                <Wrench className="h-4 w-4 text-amber-500" />
+                                <Wrench className="h-4 w-4 text-warning-soft-foreground" />
                               </Button>
                             )}
                         </div>

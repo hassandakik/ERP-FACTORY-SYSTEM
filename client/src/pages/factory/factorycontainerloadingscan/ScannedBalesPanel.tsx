@@ -130,9 +130,9 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
         <div
           className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 transition-colors sm:px-5 ${
             scanFlash === "success"
-              ? "bg-green-50 dark:bg-green-950/40"
+              ? "bg-success-soft"
               : scanFlash === "error"
-                ? "bg-red-50 dark:bg-red-950/30"
+                ? "bg-destructive-soft"
                 : "bg-gradient-to-r from-blue-50/90 via-white to-white dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:via-[hsl(var(--factory-hue)_57%_15%)] dark:to-[hsl(var(--factory-hue)_50%_13%)]"
           }`}
         >
@@ -218,15 +218,15 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
             >
               <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-green-700 dark:text-green-300">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-success-soft-foreground">
                   {model.tr("lastScanned")}
                 </div>
-                <div className="truncate font-mono text-sm font-semibold text-green-950 dark:text-green-100">
+                <div className="truncate font-mono text-sm font-semibold text-success-soft-foreground">
                   {lastScannedRef.baleReference}
                 </div>
               </div>
               {lastScannedRef.baleName && (
-                <div className="hidden max-w-[45%] truncate text-xs text-green-700 dark:text-green-400 sm:block">
+                <div className="hidden max-w-[45%] truncate text-xs text-success-soft-foreground sm:block">
                   {lastScannedRef.baleName}
                 </div>
               )}

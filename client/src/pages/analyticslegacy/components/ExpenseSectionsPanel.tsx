@@ -37,8 +37,8 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   const iconClasses = isAll
     ? "bg-destructive/10 text-destructive"
     : isDirect
-      ? "bg-red-500/10 text-red-600 dark:text-red-400"
-      : "bg-orange-500/10 text-orange-600 dark:text-orange-400";
+      ? "bg-destructive-soft text-destructive-soft-foreground"
+      : "bg-warning-soft text-warning-soft-foreground";
 
   const report = periodExpenses ? selectExpensePeriodReport(periodExpenses, activeSection) : undefined;
 
@@ -57,7 +57,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
         </div>
         <div className="text-right">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
-          <p className={`text-2xl font-bold font-mono tabular-nums ${report && report.total < 0 ? "text-red-500 dark:text-red-400" : ""}`} data-testid="analytics-expense-period-total">
+          <p className={`text-2xl font-bold font-mono tabular-nums ${report && report.total < 0 ? "text-destructive-soft-foreground" : ""}`} data-testid="analytics-expense-period-total">
             {report ? formatSignedSmartCurrency(report.total) : "—"}
           </p>
         </div>
@@ -89,7 +89,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                       ({report.stockMixing.voucherCount} vouchers)
                     </span>
                   </TableCell>
-                  <TableCell className={`text-right font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                  <TableCell className={`text-right font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
                     {formatSignedSmartCurrency(report.stockMixing.netExpense)}
                   </TableCell>
                 </TableRow>
@@ -97,7 +97,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               {report.managementAdjustments.map(row => (
                 <TableRow key={row.name}>
                   <TableCell className="text-sm font-medium">{row.name}</TableCell>
-                  <TableCell className={`text-right font-mono text-sm ${row.amount < 0 ? "text-red-500 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                  <TableCell className={`text-right font-mono text-sm ${row.amount < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
                     {formatSignedSmartCurrency(row.amount)}
                   </TableCell>
                 </TableRow>
@@ -106,7 +106,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <TableFooter>
               <TableRow>
                 <TableCell className="font-semibold">Total</TableCell>
-                <TableCell className={`text-right font-bold font-mono ${report.total < 0 ? "text-red-500 dark:text-red-400" : ""}`}>
+                <TableCell className={`text-right font-bold font-mono ${report.total < 0 ? "text-destructive-soft-foreground" : ""}`}>
                   {formatSignedSmartCurrency(report.total)}
                 </TableCell>
               </TableRow>

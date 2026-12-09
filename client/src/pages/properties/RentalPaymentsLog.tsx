@@ -91,7 +91,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           onDelete={recordChanges.allowed ? setDeleteTarget : undefined}
         />
         {!clipboardIsUsd && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
+          <p className="text-xs text-warning-soft-foreground">
             Payments contain non-USD or unverified currencies. No unconverted combined USD total is shown; USD
             copy/export requires verified currency evidence.
           </p>
@@ -142,7 +142,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           </CardHeader>
           <CardContent>
             <div
-              className="text-2xl font-bold text-green-600 dark:text-green-400"
+              className="text-2xl font-bold text-success-soft-foreground"
               data-testid={`stat-${testIdPrefix}-total-amount`}
             >
               {paymentsError ? "Unavailable" : formatMoneyNumber(total)}
@@ -215,7 +215,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
                       TOTAL
                     </td>
                     <td
-                      className="px-3 py-2 text-right tabular-nums font-bold text-green-700 dark:text-green-400"
+                      className="px-3 py-2 text-right tabular-nums font-bold text-success-soft-foreground"
                       data-testid={`footer-${testIdPrefix}-total-amount`}
                     >
                       {formatMoneyNumber(total)}

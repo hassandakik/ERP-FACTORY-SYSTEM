@@ -191,7 +191,7 @@ export function OtwSummaryView({
                 </div>
               </div>
               <div className="flex items-center gap-3 sm:pl-5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
                   <Coins className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">

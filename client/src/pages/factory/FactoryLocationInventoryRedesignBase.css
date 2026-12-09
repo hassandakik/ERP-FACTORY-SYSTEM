@@ -292,3 +292,20 @@
   background: linear-gradient(125deg, hsl(var(--factory-hue) 90% 66% / 0.055), transparent 80%);
   border-color: var(--inventory-line);
 }
+
+/* Totals */
+.factory-location-inventory .inventory-mobile-total {
+  background: linear-gradient(110deg, hsl(var(--factory-hue) 90% 66% / 0.16), hsl(var(--factory-hue) 90% 66% / 0.035));
+  border-color: hsl(var(--factory-hue) 90% 66% / 0.3);
+}
+.factory-location-inventory .inventory-table-footer {
+  background: hsl(var(--factory-hue) 90% 66% / 0.035);
+  border-color: var(--inventory-line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .factory-location-inventory .inventory-location-card,
+  .factory-location-inventory .inventory-product-row,
+  .factory-location-inventory .inventory-sort-chip {
+    transition: none;
+  }
+}

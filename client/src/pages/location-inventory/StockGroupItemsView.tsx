@@ -95,7 +95,7 @@ export function StockGroupItemsView({
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-9 gap-1.5 rounded-xl border-rose-300/60 bg-background/70 text-rose-700 shadow-sm hover:bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-300 dark:hover:bg-rose-950/50"
+              className="ml-auto h-9 gap-1.5 rounded-xl border-destructive-soft-border bg-background/70 text-destructive-soft-foreground shadow-sm hover:bg-destructive-soft dark:bg-rose-950/20"
               onClick={() => setArchiveDialogOpen(true)}
               data-testid="button-archive-group"
             >
@@ -135,7 +135,7 @@ export function StockGroupItemsView({
         {canViewCost && (
           <>
             <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-teal-100/60 p-3 shadow-sm dark:border-emerald-400/25 dark:from-emerald-950/60 dark:to-teal-900/25 sm:p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <DollarSign className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -149,7 +149,7 @@ export function StockGroupItemsView({
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-orange-100/60 p-3 shadow-sm dark:border-amber-400/25 dark:from-amber-950/50 dark:to-orange-900/25 sm:p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Gauge className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">

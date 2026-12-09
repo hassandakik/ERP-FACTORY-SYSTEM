@@ -149,7 +149,7 @@ export function InventoryRepairSummaryCard({
                   cell: (d) => (
                     <span
                       className={
-                        d.difference > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                        d.difference > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                       }
                     >
                       {d.difference > 0 ? "+" : ""}
@@ -180,7 +180,7 @@ export function InventoryRepairSummaryCard({
       {result.discrepancies.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center">
-            <CheckCircle className="mx-auto h-12 w-12 text-green-500 mb-3" />
+            <CheckCircle className="mx-auto h-12 w-12 text-success-soft-foreground mb-3" />
             <p className="text-lg font-medium" data-testid="text-no-discrepancies">
               No discrepancies found
             </p>

@@ -61,13 +61,13 @@ export default function ProformaAddLine() {
             onClick={toggleAutoSave}
             className={`flex items-center gap-1.5 px-3 h-9 rounded-md border text-sm font-medium transition-colors ${
               autoSave
-                ? "bg-green-500/10 border-green-500/50 text-green-600 dark:text-green-400"
+                ? "bg-success-soft border-success-soft-border text-success-soft-foreground"
                 : "bg-background border-border text-muted-foreground"
             }`}
             data-testid="button-autosave-toggle"
             title={autoSave ? "Autosave ON — items added automatically" : "Autosave OFF — press Add manually"}
           >
-            <Zap className={`h-4 w-4 ${autoSave ? "fill-green-500 text-green-500" : ""}`} />
+            <Zap className={`h-4 w-4 ${autoSave ? "fill-green-500 text-success-soft-foreground" : ""}`} />
             <span className="hidden sm:inline">Autosave</span>
             <span
               className={`w-8 h-4 rounded-full relative transition-colors ${autoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}
@@ -206,7 +206,7 @@ export default function ProformaAddLine() {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold truncate">{selectedItem.name}</p>
                   {autoSave && (
-                    <span className="text-xs text-green-600 dark:text-green-400 flex items-center gap-0.5 shrink-0">
+                    <span className="text-xs text-success-soft-foreground flex items-center gap-0.5 shrink-0">
                       <Zap className="h-3 w-3 fill-green-500" />
                       {addMutation.isPending ? "Saving…" : "Auto-adding…"}
                     </span>

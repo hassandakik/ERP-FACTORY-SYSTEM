@@ -52,8 +52,8 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                         className={cn(
                           "font-mono tabular-nums text-sm font-medium shrink-0",
                           balanceSide === "Dr"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-amber-600 dark:text-amber-400"
+                            ? "text-success-soft-foreground"
+                            : "text-warning-soft-foreground"
                         )}
                       >
                         {model.formatAmountForAccount(Math.abs(acc.balance), acc.type)}

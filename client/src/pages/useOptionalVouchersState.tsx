@@ -270,7 +270,7 @@ export function OptionalVouchersTableBodySection({
                 variant="ghost"
                 onClick={() => setFinalizeVoucherId(v.id)}
                 data-testid={`button-finalize-voucher-${v.id}`}
-                className="gap-1.5 h-8 text-green-700 dark:text-green-400"
+                className="gap-1.5 h-8 text-success-soft-foreground"
               >
                 <Check className="h-3.5 w-3.5" />
                 Finalize

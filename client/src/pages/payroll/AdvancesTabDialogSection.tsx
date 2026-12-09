@@ -56,7 +56,7 @@ export function AdvancesTabTabsContentSection2({
                       <span className="font-medium">{r.workerName || `Employee #${r.employeeId}`}</span>
                     </TableCell>
                     <TableCell>{r.payrollMonth}</TableCell>
-                    <TableCell className="text-right font-mono text-green-600 dark:text-green-400 font-bold">
+                    <TableCell className="text-right font-mono text-success-soft-foreground font-bold">
                       {formatAmount(parseFloat(r.deductionAmount || "0"))}
                     </TableCell>
                     <TableCell className="text-right font-mono text-muted-foreground">

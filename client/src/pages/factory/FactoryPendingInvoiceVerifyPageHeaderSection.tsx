@@ -213,7 +213,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
         {isVerified && (
           <Badge
             variant="outline"
-            className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+            className="bg-success-soft text-success-soft-foreground border-success-soft-border"
             data-testid="badge-order-status"
           >
             Verified

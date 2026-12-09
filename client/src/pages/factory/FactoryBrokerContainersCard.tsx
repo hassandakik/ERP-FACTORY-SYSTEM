@@ -105,7 +105,7 @@ export function FactoryBrokerContainersCard({
                     {allCurrencies.map((cc) => (
                       <TableCell
                         key={`f-${cc}`}
-                        className="py-1.5 text-right tabular-nums text-orange-700 dark:text-orange-400"
+                        className="py-1.5 text-right tabular-nums text-warning-soft-foreground"
                       >
                         {c.freightCurrency === cc && c.freightAmount > 0 ? fmt(c.freightAmount) : ""}
                       </TableCell>
@@ -158,7 +158,7 @@ export function FactoryBrokerContainersCard({
                 {allCurrencies.map((cc) => (
                   <TableCell
                     key={`gt-f-${cc}`}
-                    className="py-2 text-right tabular-nums text-orange-700 dark:text-orange-400"
+                    className="py-2 text-right tabular-nums text-warning-soft-foreground"
                   >
                     {containerTotals[cc]?.freight ? fmt(containerTotals[cc].freight) : ""}
                   </TableCell>

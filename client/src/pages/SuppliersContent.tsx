@@ -66,8 +66,8 @@ export function SuppliersContent({
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-semibold ${
                   supplier.balance > 0
-                    ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-destructive-soft text-destructive-soft-foreground"
+                    : "bg-success-soft text-success-soft-foreground"
                 }`}
                 data-testid={`text-balance-${supplier.id}`}
               >
@@ -82,7 +82,7 @@ export function SuppliersContent({
             {supplier.balance !== 0 && (
               <span
                 className={`text-xs font-mono font-semibold ${
-                  supplier.balance > 0 ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"
+                  supplier.balance > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
                 }`}
                 data-testid={`text-balance-mobile-${supplier.id}`}
               >

@@ -192,7 +192,7 @@ function EditableTransferHeader({ detail, onBack }: { detail: TransferDetail; on
           {detail.inventoryApplied && (
             <Badge
               variant="secondary"
-              className="text-xs gap-1 text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30"
+              className="text-xs gap-1 text-success-soft-foreground bg-success-soft"
             >
               <Lock className="h-3 w-3" />
               Applied

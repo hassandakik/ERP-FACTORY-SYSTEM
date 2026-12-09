@@ -7,8 +7,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "A Factory raw-stock container offload is committed.",
     icon: Truck,
     group: "Production",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
   {
     id: "FACTORY_PAYROLL_GENERATED",
@@ -16,8 +16,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "A Factory payroll batch is generated and audited.",
     icon: FileText,
     group: "Payroll",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
 
   {
@@ -26,8 +26,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "A Factory pressing batch is finalized into stock.",
     icon: Truck,
     group: "Production",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
   {
     id: "FACTORY_MIX_BATCH_CREATED",
@@ -62,8 +62,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "A Factory trip is closed after scan comparison.",
     icon: Truck,
     group: "Dispatch",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_REOPENED",
@@ -71,8 +71,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "A supervisor reopens a closed truck trip.",
     icon: Truck,
     group: "Dispatch",
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
+    color: "text-warning-soft-foreground",
+    bg: "bg-warning-soft",
   },
   {
     id: "FACTORY_DISPATCH_TRIP_POSTED",
@@ -116,8 +116,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "Triggered when bales are submitted for verification.",
     icon: CheckCircle2,
     group: "Loading",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
   {
     id: "INVOICE_PENDING",
@@ -125,8 +125,8 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "Triggered when a loading is submitted and awaiting verification.",
     icon: FileText,
     group: "Invoice",
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
+    color: "text-warning-soft-foreground",
+    bg: "bg-warning-soft",
   },
   {
     id: "INVOICE_FINALIZED",
@@ -134,7 +134,7 @@ export const FACTORY_NOTIFICATION_EVENTS = [
     description: "Triggered when an invoice is approved and posted.",
     icon: CheckCircle2,
     group: "Invoice",
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
+    color: "text-success-soft-foreground",
+    bg: "bg-success-soft",
   },
 ] as const;

@@ -58,7 +58,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
   return (
     <>
       <Card
-        className="border-emerald-200 bg-white dark:border-emerald-800/40 dark:bg-card"
+        className="border-success-soft-border bg-white dark:bg-card"
         data-testid="dispatch-trip-financial-posting"
       >
         <CardContent className="space-y-3 p-4">
@@ -68,12 +68,12 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
           </div>
           {!enabled && <p className="rounded-lg bg-muted p-3 text-xs">End Dispatch before financial finalization.</p>}
           {enabled && preview.isError && (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+            <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               {errorText(preview.error)}
             </p>
           )}
           {enabled && preview.data?.sourceError && (
-            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <p className="rounded-lg bg-warning-soft p-3 text-xs text-warning-soft-foreground">
               {preview.data.sourceError.message}
             </p>
           )}
@@ -99,7 +99,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
           )}
           {financialStatus === "POSTED" && (
             <div className="space-y-2">
-              <p className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+              <p className="flex items-center gap-2 text-xs text-success-soft-foreground">
                 <CheckCircle2 className="h-4 w-4" /> Posted to customer ledger.
               </p>
               <Button

@@ -70,7 +70,7 @@ export default function ErpInventoryAccounting() {
             </div>
           )}
           {!current?.postingReady && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-sm text-warning-soft-foreground">
               The existing perpetual inventory activation gate remains disabled. Missing COGS and Goods in Transit
               journals before cutover are expected, not a reason to create historical vouchers.
             </p>
@@ -223,7 +223,7 @@ export default function ErpInventoryAccounting() {
               </div>
             </div>
             {current.summary.truncated && (
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+              <p className="text-sm text-warning-soft-foreground">
                 The source audit is limited to the latest 250 documents per source kind, including credit/debit notes
                 and transfers. Older documents are not certified by this preview.
               </p>

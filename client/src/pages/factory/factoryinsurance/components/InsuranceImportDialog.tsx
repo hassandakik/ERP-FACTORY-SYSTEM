@@ -215,7 +215,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               )}
 
               {preview.errors.length === 0 && preview.rows.length > 0 && (
-                <Alert className="border-green-500/50 text-green-700 dark:text-green-300">
+                <Alert className="border-success-soft-border text-success-soft-foreground">
                   <CheckCircle2 className="h-4 w-4" />
                   <AlertTitle>Ready to import</AlertTitle>
                   <AlertDescription>

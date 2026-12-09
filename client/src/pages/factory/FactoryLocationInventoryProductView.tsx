@@ -137,7 +137,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
             regular={inventory.fmt(metrics.regularKg)}
             special={inventory.fmt(metrics.specialKg)}
             unit="KG"
-            accent="bg-emerald-500/10"
+            accent="bg-success-soft"
           />
           {!inventory.proformaMode && (
             <StatCard
@@ -148,7 +148,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
                 .reduce((sum, product) => sum + (product.lostCount ?? 0), 0)
                 .toLocaleString()}
               sub="Included in total bales and values; not available for loading"
-              accent="bg-amber-500/10"
+              accent="bg-warning-soft"
             />
           )}
           <StatCard
@@ -166,7 +166,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               label="Cost Value"
               value={inventory.formatAmount(metrics.statsCostValue)}
               sub="production price basis"
-              accent="bg-amber-500/10"
+              accent="bg-warning-soft"
             />
           )}
           {!inventory.hideSellingPrice && (
@@ -176,7 +176,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               label="Sell Value"
               value={inventory.formatAmount(metrics.statsSellValue)}
               sub="at current selling price"
-              accent="bg-green-500/10"
+              accent="bg-success-soft"
             />
           )}
         </div>
@@ -185,10 +185,10 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       {/* Proforma advisory — only visible inside proforma mode */}
       {inventory.proformaMode && (
         <div
-          className="mb-3 flex items-start gap-2 px-3 py-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-sm text-amber-800 dark:text-amber-300"
+          className="mb-3 flex items-start gap-2 px-3 py-2.5 rounded-md bg-warning-soft border border-warning-soft-border text-sm text-warning-soft-foreground"
           data-testid="note-proforma-advisory"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning-soft-foreground" />
           <span>
             Available quantities shown do not subtract V5 reserved allocations. Check the{" "}
             <span className="font-medium">Stock Allocation V5</span> page for net availability before committing.
@@ -214,12 +214,12 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
                 onClick={inventory.toggleProformaAutoSave}
                 className={`flex items-center gap-1.5 px-2.5 h-7 rounded border text-xs font-medium transition-colors shrink-0 ${
                   inventory.proformaAutoSave
-                    ? "bg-green-500/10 border-green-500/50 text-green-600 dark:text-green-400"
+                    ? "bg-success-soft border-success-soft-border text-success-soft-foreground"
                     : "bg-background border-border text-muted-foreground"
                 }`}
                 data-testid="button-proforma-autosave-toggle"
               >
-                <Zap className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-green-500 text-green-500" : ""}`} />
+                <Zap className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-green-500 text-success-soft-foreground" : ""}`} />
                 Autosave
                 <span
                   className={`w-7 h-3.5 rounded-full relative transition-colors ${inventory.proformaAutoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}

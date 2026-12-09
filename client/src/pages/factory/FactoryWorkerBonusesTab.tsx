@@ -87,9 +87,9 @@ export default function FactoryWorkerBonusesTab() {
       </div>
 
       {!isLoading && pendingTotal > 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-          <Gift className="h-4 w-4 text-amber-600 shrink-0" />
-          <span className="text-sm text-amber-800 dark:text-amber-200">
+        <div className="flex items-center gap-2 p-3 rounded-md bg-warning-soft border border-warning-soft-border">
+          <Gift className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+          <span className="text-sm text-warning-soft-foreground">
             Pending bonuses (unpaid): <strong>{fmt(pendingTotal)}</strong>
           </span>
         </div>

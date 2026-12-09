@@ -173,7 +173,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
               <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalDebit))}</span>
             </div>
             <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-              <TrendingUp className="h-4 w-4 text-green-600" />
+              <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
               <span className="text-muted-foreground">Total Charged:</span>
               <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalCredit))}</span>
             </div>
@@ -183,7 +183,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
               <span
                 className={cn(
                   "font-medium tabular-nums",
-                  m.closingBal > 0 ? "text-amber-600 dark:text-amber-400" : m.closingBal < 0 ? "text-green-600" : ""
+                  m.closingBal > 0 ? "text-warning-soft-foreground" : m.closingBal < 0 ? "text-success-soft-foreground" : ""
                 )}
               >
                 {fmtNum(m.statement.closingBalance)}

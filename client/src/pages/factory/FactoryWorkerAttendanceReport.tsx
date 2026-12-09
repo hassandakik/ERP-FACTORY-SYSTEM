@@ -144,9 +144,9 @@ export default function FactoryWorkerAttendanceReport() {
           {/* ── Print header (hidden on screen) ─────────────────────────────── */}
           <div className="hidden print:block mb-4">
             <PageHeader title="Worker Attendance Report" />
-            <p className="text-sm text-gray-600">{rangeLabel}</p>
+            <p className="text-sm text-muted-foreground">{rangeLabel}</p>
             {salaryKpi && (
-              <div className="mt-2 text-sm text-gray-700 flex gap-6">
+              <div className="mt-2 text-sm text-foreground flex gap-6">
                 <span>Expected: {fmtCurrency(salaryKpi.totalExpected)}</span>
                 <span>Paid: {fmtCurrency(salaryKpi.totalPaid)}</span>
                 <span>Remaining: {fmtCurrency(salaryKpi.totalRemaining)}</span>
