@@ -1333,7 +1333,6 @@
           "client/src/pages/factory/FactoryDispatchInvoicePreviewDialog.tsx": 1,
           "client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx": 1,
           "client/src/pages/factory/FactoryEmployeeAdvancesTab.tsx": 1,
-          "client/src/pages/factory/FactoryEmployeeAdvancesTabDialog.tsx": 1,
           "client/src/pages/factory/FactoryEmployeeBonusesTab.tsx": 1,
           "client/src/pages/factory/FactoryEmployeeDetail.tsx": 1,
           "client/src/pages/factory/FactoryEmployeePayrollTabDialog.tsx": 1,

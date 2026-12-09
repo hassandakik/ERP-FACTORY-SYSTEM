@@ -1,21 +1,26 @@
+// Extracted from ./FactoryEmployeeAdvancesTab.tsx; the form is built on FormDialog.
+import { z } from "zod";
+
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-// Extracted from ./FactoryEmployeeAdvancesTab.tsx
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  FormNumberField,
+  FormSelectField,
+  FormTextareaField,
+  FormTextField,
+} from "@/components/form-dialog/FormDialogFields";
+import { numberText, optionalText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
+
+const employeeAdvanceSchema = z.object({
+  employeeId: requiredChoice(),
+  advanceDate: requiredText(),
+  amount: numberText({ positive: true }),
+  cashAccountId: z.string(),
+  notes: optionalText(),
+});
 
 export function FactoryEmployeeAdvancesTabDialog({
   addForm,
@@ -23,90 +28,76 @@ export function FactoryEmployeeAdvancesTabDialog({
   addOpen,
   cashAccounts,
   employees,
-  setAddForm,
   setAddOpen,
 }: Pick<
   ReturnType<typeof useFactoryEmployeeAdvancesTabState>,
-  "addForm" | "addMutation" | "addOpen" | "cashAccounts" | "employees" | "setAddForm" | "setAddOpen"
+  "addForm" | "addMutation" | "addOpen" | "cashAccounts" | "employees" | "setAddOpen"
 >) {
+  const form = useFormDialogForm(employeeAdvanceSchema, addForm);
   return (
-    <Dialog open={addOpen} onOpenChange={setAddOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add Employee Advance</DialogTitle>
-          <DialogDescription>Record an advance paid to an employee.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Employee</Label>
-            <Select value={addForm.employeeId} onValueChange={(v) => setAddForm((f) => ({ ...f, employeeId: v }))}>
-              <SelectTrigger data-testid="select-add-employee">
-                <SelectValue placeholder="Select employee" />
-              </SelectTrigger>
-              <SelectContent>
-                {employees.map((e) => (
-                  <SelectItem key={e.id} value={String(e.id)}>
-                    {e.firstName} {e.lastName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Date</Label>
-              <Input
-                type="date"
-                value={addForm.advanceDate}
-                onChange={(e) => setAddForm((f) => ({ ...f, advanceDate: e.target.value }))}
-                data-testid="input-advance-date"
-              />
-            </div>
-            <div>
-              <Label>Amount</Label>
-              <NumericInput
-                placeholder="0.00"
-                value={addForm.amount}
-                onChange={(e) => setAddForm((f) => ({ ...f, amount: e.target.value }))}
-                data-testid="input-advance-amount"
-              />
-            </div>
-          </div>
-          <div>
-            <Label>Cash Account (optional)</Label>
+    <FormDialog
+      open={addOpen}
+      onOpenChange={setAddOpen}
+      form={form}
+      title="Add Employee Advance"
+      description="Record an advance paid to an employee."
+      resetValues={() => ({ ...addForm })}
+      onSubmit={(values) => addMutation.mutateAsync(values)}
+      pending={addMutation.isPending}
+      submitLabel="Save Advance"
+      otherErrors="caller"
+      submitTestId="button-confirm-add-advance"
+    >
+      <FormSelectField
+        control={form.control}
+        name="employeeId"
+        label="Employee"
+        required
+        testId="select-add-employee"
+        placeholder="Select employee"
+        options={employees.map((e) => ({ value: String(e.id), label: `${e.firstName} ${e.lastName}` }))}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField
+          control={form.control}
+          name="advanceDate"
+          label="Date"
+          required
+          testId="input-advance-date"
+          inputProps={{ type: "date" }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="amount"
+          label="Amount"
+          required
+          testId="input-advance-amount"
+          inputProps={{ placeholder: "0.00" }}
+        />
+      </div>
+      <FormField
+        control={form.control}
+        name="cashAccountId"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Cash Account (optional)</FormLabel>
             <UnifiedAccountPicker
               options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-              value={addForm.cashAccountId}
-              onChange={(v) => setAddForm((f) => ({ ...f, cashAccountId: v }))}
+              value={field.value}
+              onChange={field.onChange}
               placeholder="Select account"
               testId="select-cash-account"
             />
-          </div>
-          <div>
-            <Label>Notes</Label>
-            <Textarea
-              placeholder="Optional notes..."
-              value={addForm.notes}
-              onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}
-              rows={2}
-              data-testid="input-advance-notes"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setAddOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => addMutation.mutate()}
-            disabled={addMutation.isPending || !addForm.employeeId || !addForm.amount}
-            data-testid="button-confirm-add-advance"
-          >
-            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            Save Advance
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </FormItem>
+        )}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label="Notes"
+        testId="input-advance-notes"
+        textareaProps={{ placeholder: "Optional notes...", rows: 2 }}
+      />
+    </FormDialog>
   );
 }
