@@ -92,7 +92,10 @@ export function registerContainerCrudRoutes(app: Express) {
   });
 
   // Get container details with POs, line items, and charges
-  app.get("/api/containers/:id", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/containers/:id", requireAuth, requireNonPOS, async (req, res, next) => {
+    // The all-containers Excel export is registered later (containerDocumentsRoutes);
+    // without this it answered 400 "Invalid id" here and could never be reached.
+    if (req.params.id === "export-all") return next();
     try {
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
