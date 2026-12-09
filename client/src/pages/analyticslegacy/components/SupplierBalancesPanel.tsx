@@ -26,7 +26,12 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
   const { appMode, selectedCompany, modeApiRequest } = analytics;
   const factory = appMode === "factory";
   const path = factory ? "/api/factory/suppliers/with-balances" : "/api/suppliers/stats";
-  const { data: rows = [], isLoading, isError, refetch } = useQuery({
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: [path, selectedCompany?.id, "analytics-supplier-balances"],
     queryFn: async () => {
       const response = await modeApiRequest("GET", factory ? `${path}?includeOtw=false` : path);
@@ -81,7 +86,9 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
                 data-testid="button-export-analytics-suppliers"
               />
               <div className="text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Net ledger balance</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Net ledger balance
+                </p>
                 <p className={`text-2xl font-bold font-mono tabular-nums ${balanceColor(total)}`}>
                   {ledgerAmount(total)}
                 </p>
@@ -101,7 +108,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
           <EmptyState title="No suppliers found" />
         ) : (
           <div className="table-responsive">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Supplier Name</TableHead>
@@ -118,9 +125,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
                     </TableCell>
                     {factory && (
                       <TableCell className={`text-right font-mono tabular-nums ${balanceColor(row.statementBalance)}`}>
-                        {row.statementBalance === null
-                          ? "Unavailable"
-                          : usd.format(-row.statementBalance || 0)}
+                        {row.statementBalance === null ? "Unavailable" : usd.format(-row.statementBalance || 0)}
                       </TableCell>
                     )}
                   </TableRow>

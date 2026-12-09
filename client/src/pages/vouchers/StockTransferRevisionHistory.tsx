@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { History, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TransferRevision } from "./stock-transfer-form/transferFormTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type RevisionStatus = NonNullable<TransferRevision["status"]>;
 
@@ -132,7 +133,7 @@ export function StockTransferRevisionHistory({
                 )}
                 {rev.items && rev.items.length > 0 && (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <MobileCardsTable className="w-full text-sm">
                       <thead className="bg-muted/30">
                         <tr>
                           <th className="text-left p-2 font-medium">Item</th>
@@ -172,7 +173,7 @@ export function StockTransferRevisionHistory({
                             );
                           })}
                       </tbody>
-                    </table>
+                    </MobileCardsTable>
                   </div>
                 )}
               </div>

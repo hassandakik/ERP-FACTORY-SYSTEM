@@ -5,6 +5,7 @@ import { useStockGroupsViewState } from "./useStockGroupsViewState";
 import { StockGroupsViewSection, StockGroupsActionsBar } from "./StockGroupsViewHeader";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function StockGroupsViewContent({
   activeInventoryLoading,
@@ -121,7 +122,7 @@ export function StockGroupsViewContent({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-[#0a1429]">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-[#172447]">
                 <th className="text-left px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
@@ -218,7 +219,7 @@ export function StockGroupsViewContent({
                 <td className="px-4 py-3" />
               </tr>
             </tfoot>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
 

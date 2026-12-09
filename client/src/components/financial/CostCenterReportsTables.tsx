@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { CostCenterReportsSection, fmt } from "./useCostCenterReportsState";
 import type { Summary } from "@/components/financial/useCostCenterReportsStateHelpers";
 import type { Activity } from "@/components/financial/useCostCenterReportsStateHelpers";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function CostCenterReportsTables({
   view,
@@ -24,7 +25,7 @@ export function CostCenterReportsTables({
   return (
     <div className="max-w-full overflow-x-auto rounded-md border">
       {view === "centers" && (
-        <table className="w-full text-sm min-w-[700px]">
+        <MobileCardsTable className="w-full text-sm min-w-[700px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Company / Center</th>
@@ -53,10 +54,10 @@ export function CostCenterReportsTables({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       )}
       {view === "departments" && (
-        <table className="w-full text-sm min-w-[640px]">
+        <MobileCardsTable className="w-full text-sm min-w-[640px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Department / Parent Center</th>
@@ -82,10 +83,10 @@ export function CostCenterReportsTables({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       )}
       {view === "months" && (
-        <table className="w-full text-sm min-w-[640px]">
+        <MobileCardsTable className="w-full text-sm min-w-[640px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Month</th>
@@ -108,10 +109,10 @@ export function CostCenterReportsTables({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       )}
       {view === "accounts" && (
-        <table className="w-full text-sm min-w-[500px]">
+        <MobileCardsTable className="w-full text-sm min-w-[500px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Account</th>
@@ -133,7 +134,7 @@ export function CostCenterReportsTables({
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       )}
       {view === "activity" && (
         <CostCenterReportsSection

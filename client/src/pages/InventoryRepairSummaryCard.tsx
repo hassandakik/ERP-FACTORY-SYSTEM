@@ -103,7 +103,7 @@ export function InventoryRepairSummaryCard({
           </CardHeader>
           <CardContent>
             <div className="overflow-auto">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Location</TableHead>

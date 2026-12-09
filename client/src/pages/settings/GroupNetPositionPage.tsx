@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayStr, CompanyCard, type GroupNetPositionData } from "./GroupNetPositionPageParts";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
   const { formatHistoricalBaseAmount } = useCurrencyContext();
@@ -182,7 +183,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
               </div>
             </CardHeader>
             <CardContent className="pt-0 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+              <MobileCardsTable className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="py-2 pr-4 font-medium">Company</th>
@@ -224,7 +225,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                     </td>
                   </tr>
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </CardContent>
           </Card>
 

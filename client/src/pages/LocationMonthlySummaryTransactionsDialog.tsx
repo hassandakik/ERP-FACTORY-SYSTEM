@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function LocationMonthlySummaryTransactionsDialog({
   detailOpen,
@@ -91,7 +92,7 @@ export function LocationMonthlySummaryTransactionsDialog({
               const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
 
               return (
-                <table {...mobileCardsSecondary.tableProps} className="w-full text-sm border-collapse">
+                <MobileCardsTable {...mobileCardsSecondary.tableProps} className="w-full text-sm border-collapse">
                   <thead className="sticky top-0 z-10 bg-muted border-b">
                     <tr>
                       <th className="text-left px-3 py-2 font-medium">Type</th>
@@ -140,7 +141,7 @@ export function LocationMonthlySummaryTransactionsDialog({
                       <td className="text-right px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
                     </tr>
                   </tfoot>
-                </table>
+                </MobileCardsTable>
               );
             })()
           )}

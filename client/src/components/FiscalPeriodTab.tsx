@@ -97,7 +97,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         ) : closures.length === 0 ? (
           <EmptyState title="No fiscal periods have been closed yet." className="py-8" />
         ) : (
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead data-testid="header-period">Period</TableHead>

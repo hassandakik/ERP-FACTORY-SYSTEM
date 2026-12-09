@@ -173,7 +173,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
               {preview.length > 0 && (
                 <div className="border rounded-md overflow-hidden">
                   <div className="max-h-[280px] overflow-y-auto">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t("settings.dataTools.costOverride.barcode")}</TableHead>

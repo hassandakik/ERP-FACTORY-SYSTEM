@@ -4,6 +4,7 @@ import type { CombinedInventoryField } from "./combinedInventoryColumnFilters";
 import type { CombinedStockViewProps } from "./CombinedStockViewTypes";
 import { useCombinedStockViewState } from "./useCombinedStockViewState";
 import { CombinedStockGroupRow, CombinedStockItemRow } from "./CombinedStockViewRows";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function CombinedStockViewContent({
   allStockGroupFilter,
@@ -25,7 +26,7 @@ export function CombinedStockViewContent({
     sortActive: boolean;
   }) {
   return (
-    <table {...mobileCards.tableProps} className="w-full text-sm border-collapse">
+    <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
       <thead className="sticky top-0 z-30 bg-muted">
         <tr className="bg-muted/60 border-b">
           <th className="text-left px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap sticky left-0 bg-muted/60 z-10">
@@ -116,6 +117,6 @@ export function CombinedStockViewContent({
           </td>
         </tr>
       </tfoot>
-    </table>
+    </MobileCardsTable>
   );
 }

@@ -233,7 +233,7 @@ export function BulkRenameTab() {
               </div>
             </div>
             <div className="border rounded-md overflow-auto max-h-96">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10"></TableHead>

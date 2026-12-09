@@ -57,7 +57,7 @@ export function MergeHistoryTable({
               and cannot be unmerged automatically.
             </p>
           )}
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Kept item</TableHead>
