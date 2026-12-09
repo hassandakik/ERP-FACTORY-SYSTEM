@@ -39,6 +39,8 @@ export const ROLE_PERMISSIONS = {
   "company.privileged": ["Admin", "Owner", "Developer"],
   /** Owner-level business authority: Owner and Developer. */
   "company.owner_or_developer": ["Owner", "Developer"],
+  /** Roles that edit dated records within the session's daybook edit window. */
+  "company.dated_edit_window": ["Owner", "Manager", "ERP Tester"],
   "company.admin": ["Admin"],
   "company.owner": ["Owner"],
   "company.manager": ["Manager"],

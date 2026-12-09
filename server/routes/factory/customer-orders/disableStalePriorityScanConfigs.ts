@@ -1,4 +1,5 @@
 // Extracted from ./priorityScanConfigRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -28,7 +29,7 @@ export function parsePriority(raw: unknown): number | null {
 
 export function canManagePriorityPosition(req: Request): boolean {
   const role = String(req.session.currentRole || req.session.role || req.user?.role || "").toLocaleLowerCase("en-US");
-  return role === "admin" || role === "developer" || role === "owner";
+  return hasRolePermissionIgnoringCase(role, "company.privileged");
 }
 
 export function uniqueConstraint(error: unknown): string | null {

@@ -49,6 +49,7 @@ describe("named role permissions: the full role matrix", () => {
     "system.admin": ["Admin", "Developer"],
     "company.privileged": ["Admin", "Owner", "Developer"],
     "company.owner_or_developer": ["Owner", "Developer"],
+    "company.dated_edit_window": ["Owner", "Manager", "ERP Tester"],
     "company.admin": ["Admin"],
     "company.owner": ["Owner"],
     "company.manager": ["Manager"],

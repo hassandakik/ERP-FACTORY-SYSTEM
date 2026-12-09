@@ -1,4 +1,5 @@
 // Extracted from ./_helpers.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../db";
 import {
   factoryUserProfiles,
@@ -199,7 +200,7 @@ export async function getUserHideAllCosts(req: import("express").Request): Promi
     const userId = req.session?.userId;
     if (!userId) return false;
     const role = req.session?.currentRole?.toLowerCase?.();
-    if (role === "admin" || role === "owner" || role === "developer") return false;
+    if (hasRolePermissionIgnoringCase(role, "company.privileged")) return false;
     const [profile] = await db
       .select({ hideAllCosts: factoryUserProfiles.hideAllCosts })
       .from(factoryUserProfiles)

@@ -1,4 +1,5 @@
 // Extracted from ./registerDaybookEntryVoidRoute.ts (the void transaction and its payroll/advance/employee cascades).
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { db, type DbTransaction } from "../../../db";
 import { writeDaybookEntry } from "../_helpers";
@@ -33,7 +34,7 @@ export type DaybookVoidContext = {
 
 /** Only Admin, Owner and Developer sessions may void vouchers. */
 export function isVoucherVoidingRole(role: string): role is "admin" | "owner" | "developer" {
-  return role === "admin" || role === "owner" || role === "developer";
+  return hasRolePermissionIgnoringCase(role, "company.privileged");
 }
 
 /**

@@ -5,6 +5,7 @@ import { getClientDate, getTrustedClientDate } from "./lib/dateUtils";
 import { CompanyIsolationError, assertRequestCompanyMatchesSession } from "./services/security/companyIsolationPolicy";
 import { decideExplicitCompanyScope } from "./services/security/companyRequestScopePolicy";
 import { canReadAccountMigrationSource } from "./services/security/accountMigrationRequestPolicy";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 const OWNER_PROTECTED_DELETE_PREFIXES = [
   "/api/accounts",
@@ -73,7 +74,7 @@ export function authorizeExplicitCompanyScope(req: Request, res: Response): bool
   // company lookups, so it must be able to send an explicit target company
   // when managing roles, locations, ledgers, and other cross-company settings.
   // This restores the intended behavior that was lost during later hardening.
-  if (role === "Developer") return true;
+  if (hasRolePermission(role, "system.developer")) return true;
 
   const companyId = req.session.currentCompanyId ?? null;
 
@@ -112,11 +113,11 @@ export function canDelete(req: Request, res: Response, next: NextFunction) {
   const username = req.session.username ?? null;
   const companyId = req.session.currentCompanyId ?? null;
 
-  if (role === "Developer" || role === "Admin") {
+  if (hasRolePermission(role, "system.admin")) {
     return next();
   }
 
-  if (role === "Owner") {
+  if (hasRolePermission(role, "company.owner")) {
     if (isOwnerProtectedDeleteRequest(method, path)) {
       logDenied({
         userId,
@@ -132,7 +133,7 @@ export function canDelete(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
-  if (role === "POS") {
+  if (hasRolePermission(role, "pos.terminal")) {
     logDenied({ userId, username, role, companyId, method, path, reason: "POS role cannot delete records" });
     return res.status(403).json({ message: "POS users cannot delete records" });
   }
@@ -141,7 +142,7 @@ export function canDelete(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
-  if (role === "Manager") {
+  if (hasRolePermission(role, "company.manager")) {
     logDenied({ userId, username, role, companyId, method, path, reason: "Manager without canDeleteRecords flag" });
     return res.status(403).json({ message: "This manager account does not have delete permission" });
   }
@@ -165,14 +166,14 @@ export function canModifyDate(dateField: string = "voucherDate") {
     }
 
     const role = req.user.role;
-    if (role === "Admin" || role === "Developer") return next();
+    if (hasRolePermission(role, "system.admin")) return next();
 
     const recordDate: string | undefined = req.body[dateField];
     if (!recordDate) return next();
 
     // Create Only never backdates or postdates, and cannot widen "today" with a
     // forged X-Client-Date header.
-    if (role === "Create Only") {
+    if (hasRolePermission(role, "restricted.create_only")) {
       if (recordDate !== getTrustedClientDate(req)) {
         return res.status(403).json({ message: "You can only create records for today's date" });
       }
@@ -180,14 +181,14 @@ export function canModifyDate(dateField: string = "voucherDate") {
     }
 
     const today = getClientDate(req);
-    if (role === "POS") {
+    if (hasRolePermission(role, "pos.terminal")) {
       if (recordDate !== today) {
         return res.status(403).json({ message: "You can only create or modify records for today's date" });
       }
       return next();
     }
 
-    if (role === "Manager" || role === "Owner" || role === "ERP Tester") {
+    if (hasRolePermission(role, "company.dated_edit_window")) {
       if (recordDate === today) return next();
       const editDays = req.session.daybookEditDays ?? 0;
       if (editDays === 0) {
