@@ -103,7 +103,7 @@ describe("createQueryErrorSurface", () => {
     const other = new Error("other");
     h.surface.report(other, fakeQuery("c", other));
     h.flush();
-    expect(h.notices).toEqual([{ title: "2 requests could not be loaded", description: "boom · other" }]);
+    expect(h.notices).toEqual([{ title: "Some data could not be loaded", description: "boom · other" }]);
 
     const again = new Error("boom");
     h.surface.report(again, fakeQuery("d", again));

@@ -128,10 +128,11 @@ export function createQueryErrorSurface(deps: QueryErrorSurfaceDeps): QueryError
     if (messages.length === 0) return;
     const at = now();
     for (const message of messages) lastShown.set(message, at);
+    // One fixed title (translated by the interface translator); the messages
+    // of up to three distinct failures go in the description.
     deps.notify({
-      title:
-        messages.length === 1 ? "Some data could not be loaded" : `${messages.length} requests could not be loaded`,
-      description: messages.length === 1 ? messages[0] : messages.slice(0, 3).join(" · "),
+      title: "Some data could not be loaded",
+      description: messages.slice(0, 3).join(" · "),
     });
   }
 

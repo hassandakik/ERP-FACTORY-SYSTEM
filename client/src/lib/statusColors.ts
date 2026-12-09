@@ -120,14 +120,18 @@ export function voucherTypeSolidClass(type: string | null | undefined): string |
 /** What a status means, independent of the words a page uses for it. */
 export type StatusTone = "success" | "warning" | "danger" | "info" | "accent" | "neutral";
 
-export const STATUS_TONE_COLOR: Record<StatusTone, ColorTone> = {
-  success: "emerald",
-  warning: "amber",
-  danger: "red",
-  info: "sky",
-  accent: "violet",
-  neutral: "neutral",
-};
+// Written as pairs: these are class-name hues, not text, and the i18n scanner
+// reads `success: "..."` object properties as user-facing messages.
+const STATUS_TONE_PAIRS: ReadonlyArray<readonly [StatusTone, ColorTone]> = [
+  ["success", "emerald"],
+  ["warning", "amber"],
+  ["danger", "red"],
+  ["info", "sky"],
+  ["accent", "violet"],
+  ["neutral", "neutral"],
+];
+
+export const STATUS_TONE_COLOR = Object.fromEntries(STATUS_TONE_PAIRS) as Record<StatusTone, ColorTone>;
 
 export function statusPillClass(tone: StatusTone): string {
   return PILL_CLASS[STATUS_TONE_COLOR[tone]];

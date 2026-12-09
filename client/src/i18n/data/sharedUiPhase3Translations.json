@@ -3988,5 +3988,15 @@
     "en": "Unable to load notifications",
     "ar": "تعذّر تحميل الإشعارات",
     "fr": "Impossible de charger les notifications"
+  },
+  {
+    "en": "Some data could not be loaded",
+    "ar": "تعذّر تحميل بعض البيانات",
+    "fr": "Certaines données n’ont pas pu être chargées"
+  },
+  {
+    "en": "Request failed",
+    "ar": "فشل الطلب",
+    "fr": "La requête a échoué"
   }
 ]
