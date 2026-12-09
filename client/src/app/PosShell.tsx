@@ -10,6 +10,7 @@ import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -173,6 +174,7 @@ export function PosShell({
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <OfflineBanner />
+            <RealtimeStatusIndicator />
             <AppTopBar
               accentColor={MODULE_ACCENT.pos}
               user={userMenuUser}

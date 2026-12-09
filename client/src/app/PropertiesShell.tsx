@@ -12,6 +12,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { PropertiesSidebar } from "@/components/PropertiesSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 // Loaded on the first More tap, like the ERP phone page menu.
 const PropertiesMobileNavSheet = lazy(() =>
   import("@/components/PropertiesMobileNavSheet").then((module) => ({ default: module.PropertiesMobileNavSheet }))
@@ -70,6 +71,7 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
             <PropertiesSidebar user={user} onLogout={handleLogout} />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
+              <RealtimeStatusIndicator />
               <AppTopBar
                 accentColor={MODULE_ACCENT.properties}
                 user={{ username: user.username, role: user.role ?? "" }}

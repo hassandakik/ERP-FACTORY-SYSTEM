@@ -329,6 +329,10 @@ export const applicationEnglishTranslations = {
   "offlineDelivery.verifyScope": "Verify your current account and company before viewing or delivering saved vouchers.",
   "offlineDelivery.noRequests": "No durable voucher requests for this account.",
   "offlineDelivery.panelLabel": "Offline write delivery",
+  "realtime.disconnected":
+    "Live updates disconnected. Reconnecting… Screens may not show other people's latest changes.",
+  "document.staleEdit":
+    "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again.",
   "offlineMode.title": "Offline mode on this laptop",
   "offlineMode.intro":
     "Entries that work offline are saved here, encrypted, and sent to the cloud when the connection is back. Each is applied once; anything the cloud disagrees with waits for your decision.",
