@@ -37,6 +37,7 @@ export function DaybookFilters({
   onNextDay,
 }: DaybookFiltersProps) {
   const { selectedCompany } = useCompany();
+  const canShowHistoricalTransfers = selectedCompany?.companyType === "erp";
   // The cost-center filter reveals allocations, so it follows the same ERP
   // Accounts grant the server enforces on /api/cost-centers and ?costCenterId.
   const { data: erpAccess } = useQuery<ErpFeatureAccess>({
@@ -60,7 +61,7 @@ export function DaybookFilters({
     !!filters.minAmount ||
     !!filters.maxAmount ||
     filters.statusFilter !== "all" ||
-    !!filters.showHistoricalOtw ||
+    (canShowHistoricalTransfers && !!filters.showHistoricalOtw) ||
     (filters.costCenterId || "all") !== "all";
 
   const costCenterId = filters.costCenterId || "all";
@@ -70,10 +71,10 @@ export function DaybookFilters({
     filters.costCenterId !== "all",
     !!filters.minAmount,
     !!filters.maxAmount,
-    !!filters.showHistoricalOtw,
+    canShowHistoricalTransfers && !!filters.showHistoricalOtw,
   ].filter(Boolean).length;
   const chips: DaybookFilterChip[] = [
-    ...(filters.showHistoricalOtw
+    ...(canShowHistoricalTransfers && filters.showHistoricalOtw
       ? [
           {
             id: "historical-otw",
@@ -199,7 +200,7 @@ export function DaybookFilters({
         </SelectContent>
       </Select>
 
-      {["erp", "properties"].includes(selectedCompany?.companyType || "") && (
+      {canShowHistoricalTransfers && (
         <label htmlFor="show-historical-otw" className="flex min-h-9 items-center gap-2 text-sm">
           <Switch
             id="show-historical-otw"

@@ -232,7 +232,8 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         }
         const localCharge=operation==="local-receive"?"20.00":"0.00";
         const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
-        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT","Liability"):null;
+        // Subsidiary duties/transporter agents use Loans ledgers in production.
+        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",

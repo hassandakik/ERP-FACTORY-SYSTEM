@@ -181,7 +181,11 @@ export async function fetchActiveContainers(
             docsSentDate: containers.docsSentDate,
             freightStatus: containers.freightStatus,
             trackingLink: containers.trackingLink,
-            poFreight: sql<string>`(SELECT COALESCE(SUM(po.freight::numeric), 0) FROM purchase_orders po WHERE po.container_id = ${containers.id})::text`,
+            // In the group view, use the physical owner's POs when visible;
+            // destination mirror POs must not count the same freight twice.
+            poFreight: sql<string>`(SELECT COALESCE(SUM(po.freight::numeric), 0) FROM purchase_orders po
+              WHERE po.container_id = ${containers.id}
+                ${companyIds.length > 1 ? sql`AND (NOT (${inArray(containers.companyId, companyIds)}) OR po.company_id = ${containers.companyId})` : sql``})::text`,
             // ParcelsApp tracking fields
             trackingProvider: containers.trackingProvider,
             trackingEnabled: containers.trackingEnabled,

@@ -16,11 +16,6 @@ import type { ApiListRow } from "@shared/apiTypes";
 type SupplierFormValues = {
   code: string;
   legalName: string;
-  email: string;
-  phone: string;
-  address: string;
-  taxId: string;
-  paymentTerms: string;
   openingBalance: string;
   active: boolean;
   stockGroupId: number | null;
@@ -50,31 +45,33 @@ export function useEditSupplierState() {
   });
 
   const form = useForm<SupplierFormValues>({
-    resolver: zodResolver(insertSupplierSchema.partial()),
+    resolver: zodResolver(
+      insertSupplierSchema
+        .pick({
+          code: true,
+          legalName: true,
+          openingBalance: true,
+          active: true,
+          stockGroupId: true,
+        })
+        .partial()
+    ),
     defaultValues: {
       code: "",
       legalName: "",
-      email: "",
-      phone: "",
-      address: "",
-      taxId: "",
-      paymentTerms: "",
       openingBalance: "0.00",
       active: true,
       stockGroupId: null as number | null,
     },
   });
 
+  const { dirtyFields } = form.formState;
+
   useEffect(() => {
     if (supplier) {
       form.reset({
         code: String((supplier as { code: unknown }).code || ""),
         legalName: String((supplier as { legalName: unknown }).legalName || ""),
-        email: String((supplier as { email: unknown }).email || ""),
-        phone: String((supplier as { phone: unknown }).phone || ""),
-        address: String((supplier as { address: unknown }).address || ""),
-        taxId: String((supplier as { taxId: unknown }).taxId || ""),
-        paymentTerms: String((supplier as { paymentTerms: unknown }).paymentTerms || ""),
         openingBalance: String((supplier as { openingBalance: unknown }).openingBalance || "0.00"),
         active: Boolean((supplier as { active: unknown }).active),
         stockGroupId:
@@ -86,7 +83,7 @@ export function useEditSupplierState() {
   }, [form, supplier]);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: SupplierFormValues) => {
+    mutationFn: async (data: Partial<SupplierFormValues>) => {
       const res = await apiRequest("PATCH", `/api/suppliers/${supplierId}`, data);
       return (await res.json()) as { legalName?: string };
     },
@@ -97,7 +94,9 @@ export function useEditSupplierState() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/suppliers/${supplierId}`] });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/suppliers/${supplierId}`],
+      });
       navigate(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");
     },
     onError: (error: ClientErrorLike) => {
@@ -111,7 +110,20 @@ export function useEditSupplierState() {
   });
 
   const onSubmit = (data: SupplierFormValues) => {
-    updateMutation.mutate(data);
+    // A rename should not send stale values for the opening balance or other fields.
+    const patch = Object.fromEntries(
+      Object.entries(data).filter(([key]) => dirtyFields[key as keyof SupplierFormValues])
+    );
+    if (Object.keys(patch).length) updateMutation.mutate(patch);
   };
-  return { navigate, handleBack, isLoading, supplier, stockGroups, form, updateMutation, onSubmit };
+  return {
+    navigate,
+    handleBack,
+    isLoading,
+    supplier,
+    stockGroups,
+    form,
+    updateMutation,
+    onSubmit,
+  };
 }

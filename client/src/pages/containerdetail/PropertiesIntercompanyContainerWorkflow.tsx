@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
@@ -77,11 +75,6 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
         {canRead && !query.isLoading && !query.isError && !trade && (
           <div className="flex flex-wrap items-center justify-between gap-3" data-testid="properties-no-linked-trade">
             <p className="text-sm text-muted-foreground">{copy.unlinked}</p>
-            {["Owner", "Developer"].includes(role) && (
-              <Link href="/properties/po-import">
-                <Button variant="outline">{copy.importPo}</Button>
-              </Link>
-            )}
           </div>
         )}
         {canRead && trade && (

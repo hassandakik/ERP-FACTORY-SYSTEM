@@ -39,7 +39,7 @@ export function createGroundScanWorkbookStyles(
 
   const { ExcelJS } = XLSX;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "HMD ERP";
+  wb.creator = "Dakzo Systems ERP";
   wb.created = new Date();
 
   const NAVY = "FF1B2A4A";

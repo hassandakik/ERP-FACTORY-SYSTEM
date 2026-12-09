@@ -13,7 +13,6 @@ import {
   BarChart2,
   UserRound,
   Package,
-  FileSpreadsheet,
   Users,
 } from "lucide-react";
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
@@ -48,7 +47,6 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "Stock", url: "/properties/stock", icon: Package },
       { title: "Containers", url: "/properties/containers", icon: Boxes },
-      { title: "Import PO", url: "/properties/po-import", icon: FileSpreadsheet },
       { title: "Suppliers", url: "/properties/suppliers", icon: Users },
     ],
   },
@@ -81,13 +79,13 @@ export const PROPERTIES_UTILITY_ITEMS: NavItem[] = [{ title: "Create", url: "/pr
 /** One visibility policy for Properties sidebar and command search.
  * These routes are only registered for Developer in PropertiesRoutes.
  */
-export function getPropertiesVisibleNavSections(isDeveloper: boolean, canTrade = false): NavSection[] {
+export function getPropertiesVisibleNavSections(isDeveloper: boolean, canUseInventory = false): NavSection[] {
   return PROPERTIES_NAV_SECTIONS.map((section) => ({
     ...section,
     items: section.items.filter((item) =>
       canNavigateProperties(item.url, null, {
         companyType: "properties",
-        role: isDeveloper ? "Developer" : canTrade ? "Owner" : "User",
+        role: isDeveloper ? "Developer" : canUseInventory ? "Owner" : "User",
       })
     ),
   })).filter((section) => section.items.length > 0);
@@ -106,13 +104,13 @@ export function PropertiesSidebar({ user, onLogout }: { user?: ShellUser; onLogo
   const { selectedCompany } = useCompany();
   const isAdmin = canUsePropertiesCapability("admin", user, selectedCompany);
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
-  const canTrade = canUsePropertiesCapability("trading", user, selectedCompany);
+  const canUseInventory = canUsePropertiesCapability("inventory", user, selectedCompany);
   const canOpenPersonalSettings = canUsePropertiesCapability("personal", user, selectedCompany);
   // These pages are pinned at the top and should not also appear in
   // collapsible sections. Keep the registry entries for command search.
   const visibleSections = useMemo(
-    () => getPropertiesVisibleNavSections(isDeveloper, canTrade),
-    [isDeveloper, canTrade]
+    () => getPropertiesVisibleNavSections(isDeveloper, canUseInventory),
+    [isDeveloper, canUseInventory]
   );
   const isItemVisible = (item: NavItem) => canNavigateProperties(item.url, user, selectedCompany);
   const visibleUtilityItems = PROPERTIES_UTILITY_ITEMS.filter(isItemVisible);

@@ -13,7 +13,8 @@ import type {Phase5ReceivedStockLine} from "./planLinkedTradeReceipt";
 export type LinkedLocalCharge={kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number};
 const expenseCodes={duties:["DUTIES","Duties"],transport:["TRANSPORT","Transport Charges"],additional:["ADDITIONAL_CHARGES","Additional Container Charges"]} as const;
 const expenseTypes=new Set(["Expense","Direct Expense","Indirect Expense"]);
-const creditTypes=new Set(["Asset","Current Asset","Liability","Current Liability","Bank","Cash"]);
+// Existing ERP duties and transporter agents are also maintained as Loans ledgers.
+const creditTypes=new Set(["Asset","Current Asset","Liability","Current Liability","Bank","Cash","Loans"]);
 
 /** Normalized exact cents form part of the idempotent receipt fingerprint. */
 export function normalizeLinkedLocalCharges(input:unknown):LinkedLocalCharge[]{
@@ -57,7 +58,7 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
   const ids=[...new Set(charges.map(c=>c.creditAccountId))];
   const selected=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),inArray(ledgerAccounts.id,ids),isNull(ledgerAccounts.deletedAt),eq(ledgerAccounts.active,true))).for("update");
   if(selected.length!==ids.length||selected.some(a=>!creditTypes.has(a.accountType)||a.id===inventoryAccountId||a.id===data.policy.destinationGitAccountId||a.id===data.policy.destinationPayableAccountId))
-    throw new Error("Local charges require active receiving-company cash, asset or liability accounts distinct from linked inventory and payable");
+    throw new Error("Local charges require active receiving-company cash, asset, liability or Loans accounts distinct from linked inventory and payable");
   const forbidden=await tx.execute<{id:number}>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(ids.map(id=>sql`${id}`),sql`,`)})
     AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
     OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${companyId} AND s.parent_credit_account_id=a.id)

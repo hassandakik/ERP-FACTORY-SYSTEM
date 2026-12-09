@@ -12,6 +12,7 @@ const currency = (amount: number | string) =>
 
 export default function PropertiesIntercompanyPOImport() {
   const {
+    canConfigureTrading,
     changeDefault,
     changeFile,
     companyId,
@@ -338,7 +339,7 @@ export default function PropertiesIntercompanyPOImport() {
         </Card>
       )}
 
-      <ExistingPoReviewPanel key={companyId} companyId={companyId} />
+      {canConfigureTrading && <ExistingPoReviewPanel key={companyId} companyId={companyId} />}
     </div>
   );
 }

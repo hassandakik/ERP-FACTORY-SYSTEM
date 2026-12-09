@@ -20,6 +20,7 @@ export function GITContainersToolbar({
     | "colVis"
     | "fileInputRef"
     | "isPhoneLayout"
+    | "isProperties"
     | "otwHiddenCount"
     | "restrictedToCurrentCompany"
     | "search"
@@ -36,6 +37,7 @@ export function GITContainersToolbar({
     colVis,
     fileInputRef,
     isPhoneLayout,
+    isProperties,
     otwHiddenCount,
     restrictedToCurrentCompany,
     search,
@@ -88,7 +90,7 @@ export function GITContainersToolbar({
       <GITContainersPopoverSection colVis={colVis} otwHiddenCount={otwHiddenCount} toggleOtwCol={toggleOtwCol} />
 
       <ContainerBulkActions
-        allowPrivilegedActions={!restrictedToCurrentCompany}
+        allowPrivilegedActions={!restrictedToCurrentCompany && !isProperties}
         className="max-sm:col-span-2 max-sm:*:flex-1"
         waSending={waSending}
         onImportClick={() => fileInputRef.current?.click()}

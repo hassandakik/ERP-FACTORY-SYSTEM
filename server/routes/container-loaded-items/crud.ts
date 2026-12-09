@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { nameOrStockName, withStockItemNames } from "./loadedItemNames";
 import { supplierContainerLoadedItems } from "@shared/schema";
 import { z } from "zod";
 import {
@@ -65,7 +66,7 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         .select()
         .from(supplierContainerLoadedItems)
         .where(eq(supplierContainerLoadedItems.containerId, containerId));
-      res.json(items);
+      res.json(await withStockItemNames(companyId, items));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -86,14 +87,14 @@ export function registerContainerLoadedItemCrudRoutes(app: Express, requireAuth:
         const { barcode, itemName, qty, weightPerBale, pricePerBale } = req.body;
         // Resolve alias code → primary stock-item code before saving so that
         // items entered with supplier/alias codes match the proforma correctly.
-        const { map: aliasMap } = await buildAliasMap(companyId);
+        const { map: aliasMap, names } = await buildAliasMap(companyId);
         const resolvedBarcode = resolveBarcode(String(barcode ?? "").trim(), aliasMap);
         const [item] = await db
           .insert(supplierContainerLoadedItems)
           .values({
             containerId,
             barcode: resolvedBarcode,
-            itemName: itemName || null,
+            itemName: nameOrStockName(itemName, resolvedBarcode, names),
             qty: parseInt(qty) || 0,
             weightPerBale: weightPerBale || null,
             pricePerBale: pricePerBale || null,

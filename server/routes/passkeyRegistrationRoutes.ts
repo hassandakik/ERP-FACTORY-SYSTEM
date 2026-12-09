@@ -49,7 +49,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
         }));
 
         const options = await generateRegistrationOptions({
-          rpName: "HMD International Group",
+          rpName: "Dakzo Systems",
           rpID: getRpID(req),
           userID: Buffer.from(String(userId)),
           userName: username,
