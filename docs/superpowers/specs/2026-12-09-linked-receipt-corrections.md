@@ -1,0 +1,7 @@
+# Linked ERP receipt corrections: design
+
+Suspend a linked offload by removing only its receipt stock and compensating linked postings in one transaction. Return the container to Tracking with a suspended status and allow audited restoration. Correct Offload Date must move the effective receipt to the selected date in Offloads and Daybook and align canonical inventory and associated accounting posting dates. The originals remain auditable. Do not perform a live action against the screenshot container for verification.
+
+Use a dedicated linked workflow. The old standalone Suspend edits a different offload record and its optional vouchers. A display date override would give misleading Daybook dates. Amending the immutable receipt or adding a second original receipt would break its audit identity and uniqueness. Instead record an append-only chain of compensations and effective versions behind the existing receipt identity.
+
+Require destination and pair permissions, a reason, expected version and idempotency key. Lock the receipt, container and affected inventory, verify original stock and account evidence, preserve original landed value and real payments, keep GIT and historical periodic posting rules distinct, and show a specific refusal for missing evidence, stock already used, or closed periods. Nothing should be written on refusal. No modifying production records as part of release testing.

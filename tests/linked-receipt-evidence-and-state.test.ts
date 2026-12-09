@@ -124,3 +124,20 @@ describe("linked receipt lifecycle intent", () => {
     ).toThrow();
   });
 });
+
+describe("linked receipt date correction intent", () => {
+  const active = {receiptId:22,companyId:1,version:3,state:"active" as const,postingDate:"2026-12-09"};
+  const request = {receiptId:22,companyId:1,expectedVersion:3,action:"correct-date" as const,postingDate:"2026-12-10"};
+  it("requires reversal on the original day and a repost on the new day without changing the receipt identity", () => {
+    expect(planLinkedReceiptLifecycle(active,request)).toEqual({
+      version:4,state:"active",effect:"compensate-and-repost",
+      originalPostingDate:"2026-12-09",postingDate:"2026-12-10",
+    });
+  });
+  it("rejects premature redating of suspended receipts, date rollover and same-day no-ops", () => {
+    expect(()=>planLinkedReceiptLifecycle({...active,state:"suspended"},request)).toThrow();
+    for (const postingDate of ["2026-02-29","2026-12-09","2026-12-9","2026-13-01","2027-01-01T00:00:00Z"]) {
+      expect(()=>planLinkedReceiptLifecycle(active,{...request,postingDate})).toThrow();
+    }
+  });
+});
