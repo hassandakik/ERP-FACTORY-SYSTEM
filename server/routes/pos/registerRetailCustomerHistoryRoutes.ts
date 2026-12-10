@@ -71,6 +71,8 @@ function historyHeaderPredicate(
     } else if (condition.operator === "equals") predicates.push(sql`${expression} = ${low}`);
     else if (condition.operator === "gte") predicates.push(sql`${expression} >= ${low}`);
     else if (condition.operator === "lte") predicates.push(sql`${expression} <= ${low}`);
+    else if (condition.operator === "gt") predicates.push(sql`${expression} > ${low}`);
+    else if (condition.operator === "lt") predicates.push(sql`${expression} < ${low}`);
     else if (condition.operator === "between")
       predicates.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
   }

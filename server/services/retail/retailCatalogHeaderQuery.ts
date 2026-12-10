@@ -61,6 +61,8 @@ export function retailCatalogHeaderPredicate(
       if (condition.operator === "equals") parts.push(`${expression} = ${low}`);
       if (condition.operator === "gte") parts.push(`${expression} >= ${low}`);
       if (condition.operator === "lte") parts.push(`${expression} <= ${low}`);
+      if (condition.operator === "gt") parts.push(`${expression} > ${low}`);
+      if (condition.operator === "lt") parts.push(`${expression} < ${low}`);
       if (condition.operator === "between")
         parts.push(`${expression} BETWEEN ${low} AND ${bind(parseHeaderOperand("number", condition.end!))}`);
     }

@@ -47,6 +47,7 @@ export function RetailCatalogColumnFilter({
       selection={headers.filters[field]}
       condition={{
         kind: retailCatalogHeaderKinds[field],
+        strictComparisons: true,
         current: headers.conditions?.[field],
         save: (condition) => {
           const next = {

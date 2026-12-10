@@ -43,6 +43,7 @@ export function RetailSalesHistoryColumnFilter({
       selection={headers.filters[field]}
       condition={{
         kind: retailSalesHistoryHeaderKinds[field],
+        strictComparisons: true,
         current: headers.conditions?.[field],
         save: (condition) => {
           const next = {

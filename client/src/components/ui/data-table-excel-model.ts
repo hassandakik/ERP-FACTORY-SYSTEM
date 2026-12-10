@@ -26,6 +26,8 @@ export type ExcelFilterConfig =
       loadOptions: (request: {
         scope: string; encoded: string; field: string; search: string; offset: number; signal: AbortSignal;
       }) => Promise<ColumnFilterOptionsPage>;
+      /** Enable strict comparisons only when the endpoint implements and validates them. */
+      strictComparisons?: boolean;
       total?: number;
     };
 

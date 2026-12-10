@@ -80,8 +80,8 @@ function LoadedExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
 function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
   const config = table.filtering as Extract<ExcelFilterConfig, { mode: "server" }>;
   const instance = useId();
-  // Existing server contracts deliberately retain their supported operators.
-  const contract = createColumnHeaderContract(schema.fields, schema.kinds);
+  // Existing server contracts retain their supported operators unless the endpoint opts in.
+  const contract = createColumnHeaderContract(schema.fields, schema.kinds, config.strictComparisons ?? false);
   const encoded = scopedHeaderEncoded(config.scope, config.state);
   const query = contract.parse(encoded || undefined);
   const clear = () => config.onChange({ scope: config.scope, encoded: "" });
@@ -110,6 +110,7 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
         selection={query.filters[field]}
         condition={{
           kind: schema.kinds[field],
+          strictComparisons: config.strictComparisons,
           current: query.conditions?.[field],
           save: (condition) => save(withHeaderCondition(query, field, condition)),
         }}

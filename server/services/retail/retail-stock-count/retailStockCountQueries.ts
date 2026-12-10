@@ -179,6 +179,8 @@ function historyPredicate(
     } else if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
     else if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
     else if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
+    else if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
+    else if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
     else if (condition.operator === "between")
       parts.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
   }

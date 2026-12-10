@@ -50,7 +50,9 @@ function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bin
   const cast = daybookColumnKinds[field] === "number" ? `NULLIF(${expression}, '')::numeric` : expression;
   const first = bind(condition.value);
   if (condition.operator === "between") return `${cast} BETWEEN ${first} AND ${bind(condition.end!)}`;
-  const operator = condition.operator === "equals" ? "=" : condition.operator === "gte" ? ">=" : "<=";
+  const operators = { equals: "=", gte: ">=", lte: "<=", gt: ">", lt: "<" } as const;
+  if (condition.operator === "contains") throw new Error("Invalid numeric or date condition");
+  const operator = operators[condition.operator];
   return `${cast} ${operator} ${first}`;
 }
 
