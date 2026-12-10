@@ -12,16 +12,9 @@ export function WorkersTable({
   workers,
   workerPayments,
   workerGroups,
-  handleToggleWorker,
-  handleUpdateAmount,
-  handleDeleteWorker,
-  setStatementEmployee,
+  actions,
   formatAmount,
-  addWorkerToWorkerGroupMutation,
   groupId,
-  setWorkerDeductionTarget,
-  setSelectedWorkerForEdit,
-  setEditWorkerDialogOpen,
   canChangeExistingRecords,
 }: WorkersTableProps) {
   const { selectedCurrency, formatTransactionAmount } = useCurrencyContext();
@@ -33,18 +26,7 @@ export function WorkersTable({
 
   const renderActions = (worker: PayrollWorker) => {
     if (!canChangeExistingRecords) return null;
-    return (
-      <WorkerRowActions
-        groupId={groupId}
-        workerGroups={workerGroups}
-        addWorkerToWorkerGroupMutation={addWorkerToWorkerGroupMutation}
-        worker={worker}
-        setSelectedWorkerForEdit={setSelectedWorkerForEdit}
-        setEditWorkerDialogOpen={setEditWorkerDialogOpen}
-        setWorkerDeductionTarget={setWorkerDeductionTarget}
-        handleDeleteWorker={handleDeleteWorker}
-      />
-    );
+    return <WorkerRowActions groupId={groupId} workerGroups={workerGroups} worker={worker} actions={actions} />;
   };
 
   return (
@@ -82,7 +64,7 @@ export function WorkersTable({
               >
                 <Checkbox
                   checked={isSelected}
-                  onCheckedChange={() => handleToggleWorker(worker.id)}
+                  onCheckedChange={() => actions.toggleWorker(worker.id)}
                   data-testid={`checkbox-worker-${worker.id}`}
                 />
 
@@ -93,7 +75,7 @@ export function WorkersTable({
                   <div className="min-w-0">
                     <button
                       type="button"
-                      onClick={() => setStatementEmployee(worker)}
+                      onClick={() => actions.openStatement(worker)}
                       className="block max-w-full truncate text-left text-sm font-semibold hover:underline"
                       data-testid={`link-worker-statement-${worker.id}`}
                     >
@@ -111,7 +93,11 @@ export function WorkersTable({
                   </div>
                 </div>
 
-                <p className="font-mono text-sm font-medium">{selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW") : formatAmount(monthlySalary)}</p>
+                <p className="font-mono text-sm font-medium">
+                  {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
+                    ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
+                    : formatAmount(monthlySalary)}
+                </p>
 
                 <p
                   className={cn(
@@ -135,7 +121,7 @@ export function WorkersTable({
                   <NumericInput
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
-                    onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}
+                    onChange={(event) => actions.updateAmount(worker.id, event.target.value)}
                     className={cn("h-8 w-28 text-right font-mono text-xs", hasNegativePayment && "border-destructive")}
                     data-testid={`input-amount-${worker.id}`}
                   />
@@ -169,7 +155,7 @@ export function WorkersTable({
               <div className="flex items-start gap-3">
                 <Checkbox
                   checked={isSelected}
-                  onCheckedChange={() => handleToggleWorker(worker.id)}
+                  onCheckedChange={() => actions.toggleWorker(worker.id)}
                   className="mt-2"
                   data-testid={`checkbox-worker-mobile-${worker.id}`}
                 />
@@ -179,7 +165,7 @@ export function WorkersTable({
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
-                    onClick={() => setStatementEmployee(worker)}
+                    onClick={() => actions.openStatement(worker)}
                     className="block max-w-full wrap-break-word text-left font-semibold hover:underline"
                   >
                     {[worker.firstName, worker.lastName].filter(Boolean).join(" ")}
@@ -199,7 +185,11 @@ export function WorkersTable({
               <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/20 p-3">
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
-                  <p className="mt-1 font-mono text-sm font-medium">{selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW") : formatAmount(monthlySalary)}</p>
+                  <p className="mt-1 font-mono text-sm font-medium">
+                    {selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null
+                      ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW")
+                      : formatAmount(monthlySalary)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Advances</p>
@@ -234,7 +224,7 @@ export function WorkersTable({
                   <NumericInput
                     step="0.01"
                     value={workerPayments[worker.id]?.amount || "0"}
-                    onChange={(event) => handleUpdateAmount(worker.id, event.target.value)}
+                    onChange={(event) => actions.updateAmount(worker.id, event.target.value)}
                     className={cn("h-9 w-28 text-right font-mono text-sm", hasNegativePayment && "border-destructive")}
                     data-testid={`input-amount-mobile-${worker.id}`}
                   />

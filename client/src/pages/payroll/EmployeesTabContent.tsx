@@ -13,32 +13,21 @@ import { ConfirmationDialog } from "@/components/ConfirmationDialog";
 import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
-import type { EmployeesTabProps } from "./EmployeesTabTypes";
+import type { EmployeeActions, EmployeesTabProps } from "./EmployeesTabTypes";
+import type { PayrollEmployee } from "./payrollContracts";
 
 export function EmployeesTabContent({
   canChangeExistingRecords,
   filteredEmployeeStaff,
   formatAmount,
-  handleBonus,
-  handleDeleteEmployee,
-  handleDeposit,
-  handleWithdrawal,
-  setEditEmployeeDialogOpen,
-  setEditingEmployee,
-  setStatementEmployee,
-}: Pick<
-  EmployeesTabProps,
-  | "canChangeExistingRecords"
-  | "filteredEmployeeStaff"
-  | "handleBonus"
-  | "handleDeleteEmployee"
-  | "handleDeposit"
-  | "handleWithdrawal"
-  | "setEditEmployeeDialogOpen"
-  | "setEditingEmployee"
-  | "setStatementEmployee"
-> &
-  Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  actions,
+}: Pick<EmployeesTabProps, "canChangeExistingRecords"> & {
+  filteredEmployeeStaff: PayrollEmployee[];
+  actions: Pick<
+    EmployeeActions,
+    "openStatement" | "openDeposit" | "openBonus" | "openWithdrawal" | "openEditEmployee" | "deleteEmployee"
+  >;
+} & Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
   return (
     <div className="overflow-x-auto" data-testid="employee-list">
       <div className="sm:min-w-[980px]">
@@ -69,7 +58,7 @@ export function EmployeesTabContent({
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-2">
                     <button
-                      onClick={() => setStatementEmployee(employee)}
+                      onClick={() => actions.openStatement(employee)}
                       className="truncate text-left font-semibold hover:underline"
                       data-testid={`link-employee-statement-${employee.id}`}
                     >
@@ -90,7 +79,11 @@ export function EmployeesTabContent({
                   Salary
                 </p>
                 <p className="font-mono text-sm font-medium">
-                  {employee.monthlySalaryZmw != null ? <NativeSalaryDisplay employee={employee} /> : formatAmount(parseFloat(employee.monthlySalary || "0"))}
+                  {employee.monthlySalaryZmw != null ? (
+                    <NativeSalaryDisplay employee={employee} />
+                  ) : (
+                    formatAmount(parseFloat(employee.monthlySalary || "0"))
+                  )}
                 </p>
               </div>
               <div>
@@ -136,19 +129,19 @@ export function EmployeesTabContent({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() => handleDeposit(employee)}
+                          onClick={() => actions.openDeposit(employee)}
                           data-testid={`button-deposit-${employee.id}`}
                         >
                           <TrendingUp className="mr-2 h-4 w-4" /> Deposit
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleBonus(employee)}
+                          onClick={() => actions.openBonus(employee)}
                           data-testid={`button-bonus-${employee.id}`}
                         >
                           <DollarSign className="mr-2 h-4 w-4" /> Bonus
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleWithdrawal(employee)}
+                          onClick={() => actions.openWithdrawal(employee)}
                           data-testid={`button-withdraw-${employee.id}`}
                         >
                           <TrendingDown className="mr-2 h-4 w-4" /> Withdraw
@@ -161,8 +154,7 @@ export function EmployeesTabContent({
                       variant="ghost"
                       className="h-8 w-8"
                       onClick={() => {
-                        setEditingEmployee(employee);
-                        setEditEmployeeDialogOpen(true);
+                        actions.openEditEmployee(employee);
                       }}
                       aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
                       data-testid={`button-edit-${employee.id}`}
@@ -188,7 +180,7 @@ export function EmployeesTabContent({
                         .join(" ")}? This action cannot be undone.`}
                       confirmText="Delete"
                       variant="destructive"
-                      onConfirm={() => handleDeleteEmployee(employee)}
+                      onConfirm={() => actions.deleteEmployee(employee)}
                     />
                   </>
                 )}

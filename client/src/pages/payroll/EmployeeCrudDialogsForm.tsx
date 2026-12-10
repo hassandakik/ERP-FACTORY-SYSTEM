@@ -1,6 +1,9 @@
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./EmployeeCrudDialogs.tsx
-import type { usePayrollModel } from "./usePayrollModel";
+import type { EmployeeGroup } from "./payrollTypes";
+import type { PayrollEmployee } from "./payrollContracts";
+import type { EmployeeCreateController } from "./useEmployeeRecords";
+import type { EmployeeGroupsController } from "./useEmployeeGroups";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -9,31 +12,12 @@ import { MoneyInput } from "@/components/ui/decimal-input";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
-
+/** Employee create/delete dialogs and the employee group dialogs. */
 export interface EmployeeCrudDialogsProps {
-  createEmployeeDialogOpen: boolean;
-  setCreateEmployeeDialogOpen: (open: boolean) => void;
-  createEmployeeForm: PayrollModel["createEmployeeForm"];
-  createEmployeeMutation: PayrollModel["createEmployeeMutation"];
-  employeeGroups: PayrollModel["employeeGroups"];
-  deleteConflict: PayrollModel["deleteConflict"];
-  setDeleteConflict: PayrollModel["setDeleteConflict"];
-  handleForceDeleteEmployee: () => void;
-  createGroupDialogOpen: boolean;
-  setCreateGroupDialogOpen: (open: boolean) => void;
-  newGroupName: string;
-  setNewGroupName: (v: string) => void;
-  newGroupDescription: string;
-  setNewGroupDescription: (v: string) => void;
-  createGroupMutation: PayrollModel["createGroupMutation"];
-  groupMembersDialogOpen: boolean;
-  setGroupMembersDialogOpen: (open: boolean) => void;
-  selectedGroupForMembers: PayrollModel["selectedGroupForMembers"];
-  employeeStaff: PayrollModel["employeeStaff"];
-  groupMembers: PayrollModel["groupMembers"];
-  addWorkerToGroupMutation: PayrollModel["addWorkerToGroupMutation"];
-  removeWorkerFromGroupMutation: PayrollModel["removeWorkerFromGroupMutation"];
+  records: EmployeeCreateController;
+  groups: EmployeeGroupsController;
+  employeeGroups: EmployeeGroup[];
+  employeeStaff: PayrollEmployee[];
 }
 
 export function EmployeeCrudDialogsForm({
@@ -41,10 +25,9 @@ export function EmployeeCrudDialogsForm({
   createEmployeeMutation,
   employeeGroups,
   setCreateEmployeeDialogOpen,
-}: Pick<
-  EmployeeCrudDialogsProps,
-  "createEmployeeForm" | "createEmployeeMutation" | "employeeGroups" | "setCreateEmployeeDialogOpen"
->) {
+}: Pick<EmployeeCreateController, "createEmployeeForm" | "createEmployeeMutation" | "setCreateEmployeeDialogOpen"> & {
+  employeeGroups: EmployeeGroup[];
+}) {
   return (
     <Form {...createEmployeeForm}>
       <form
@@ -101,16 +84,16 @@ export function EmployeeCrudDialogsForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Monthly Salary ({createEmployeeForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
-                  <SalaryCurrencySelector
-                    currency={createEmployeeForm.watch("salaryCurrency") ?? "USD"}
-                    rate={createEmployeeForm.watch("salaryExchangeRate")}
-                    amount={field.value ?? ""}
-                    onChange={(currency, rate, amount) => {
-                      createEmployeeForm.setValue("salaryCurrency", currency);
-                      createEmployeeForm.setValue("salaryExchangeRate", rate);
-                      field.onChange(amount);
-                    }}
-                  />
+              <SalaryCurrencySelector
+                currency={createEmployeeForm.watch("salaryCurrency") ?? "USD"}
+                rate={createEmployeeForm.watch("salaryExchangeRate")}
+                amount={field.value ?? ""}
+                onChange={(currency, rate, amount) => {
+                  createEmployeeForm.setValue("salaryCurrency", currency);
+                  createEmployeeForm.setValue("salaryExchangeRate", rate);
+                  field.onChange(amount);
+                }}
+              />
               <FormControl>
                 <MoneyInput step="0.01" placeholder="0.00" {...field} data-testid="input-monthly-salary" />
               </FormControl>

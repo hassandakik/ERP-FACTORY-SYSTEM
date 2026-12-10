@@ -1,7 +1,3 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import type { ClientErrorLike } from "@/lib/clientError";
-
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -18,67 +14,44 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { useAppMode } from "@/contexts/AppModeContext";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { getApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import { EditWorkerDialog } from "./EditWorkerDialog";
 import type { WorkerDialogsProps } from "./WorkerDialogsTypes";
 import { WorkerDialogsContent } from "./WorkerDialogsContent";
 export type { WorkerDialogsProps } from "./WorkerDialogsTypes";
 
-export function WorkerDialogs({
-  newWorkerDialogOpen,
-  setNewWorkerDialogOpen,
-  newWorkerForm,
-  createWorkerMutation,
-  editWorkerDialogOpen,
-  setEditWorkerDialogOpen,
-  selectedWorkerForEdit,
-  editWorkerForm,
-  updateWorkerMutation,
-  deleteWorkerConflict,
-  setDeleteWorkerConflict,
-  handleForceDeleteWorker,
-  createWorkerGroupDialogOpen,
-  setCreateWorkerGroupDialogOpen,
-  workerGroupMembersDialogOpen,
-  setWorkerGroupMembersDialogOpen,
-  selectedWorkerGroupForMembers,
-  allWorkerGroups,
-  allWorkers,
-  addWorkerToWorkerGroupMutation,
-  removeWorkerFromWorkerGroupMutation,
-}: WorkerDialogsProps) {
+export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: WorkerDialogsProps) {
+  const {
+    newWorkerDialogOpen,
+    setNewWorkerDialogOpen,
+    newWorkerForm,
+    createWorkerMutation,
+    editWorkerDialogOpen,
+    setEditWorkerDialogOpen,
+    selectedWorkerForEdit,
+    editWorkerForm,
+    updateWorkerMutation,
+    deleteWorkerConflict,
+    setDeleteWorkerConflict,
+    handleForceDeleteWorker,
+  } = records;
+  const {
+    createWorkerGroupDialogOpen,
+    setCreateWorkerGroupDialogOpen,
+    workerGroupName,
+    setWorkerGroupName,
+    workerGroupDescription,
+    setWorkerGroupDescription,
+    createWorkerGroupMutation,
+    workerGroupMembersDialogOpen,
+    setWorkerGroupMembersDialogOpen,
+    selectedWorkerGroupForMembers,
+    addWorkerToWorkerGroupMutation,
+    removeWorkerFromWorkerGroupMutation,
+  } = groups;
   const { formatAmount } = useCurrencyContext();
-  const appMode = useAppMode();
-  const modeApiRequest = getApiRequest(appMode);
-  const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateWorkerGroup = recordChanges.canCreate("POST", "/api/worker-groups");
-  const [workerGroupName, setWorkerGroupName] = useState("");
-  const [workerGroupDescription, setWorkerGroupDescription] = useState("");
-
-  const createWorkerGroupMutation = useMutation({
-    mutationFn: async () =>
-      modeApiRequest("POST", "/api/worker-groups", {
-        name: workerGroupName.trim(),
-        description: workerGroupDescription.trim(),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", selectedCompany?.id] });
-      setWorkerGroupName("");
-      setWorkerGroupDescription("");
-      setCreateWorkerGroupDialogOpen(false);
-      toast({ title: "Group created" });
-    },
-    onError: (error: ClientErrorLike) => {
-      toast({ title: "Save failed", description: error.message || "Failed to create group", variant: "destructive" });
-    },
-  });
 
   return (
     <>

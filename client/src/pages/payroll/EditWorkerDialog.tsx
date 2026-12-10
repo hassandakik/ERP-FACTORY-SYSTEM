@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import type { WorkerDialogsProps } from "./WorkerDialogs";
+import type { WorkerRecordsController } from "./useWorkerRecords";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export function EditWorkerDialog({
@@ -18,11 +18,11 @@ export function EditWorkerDialog({
   updateWorkerMutation,
 }: {
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
-  editWorkerDialogOpen: WorkerDialogsProps["editWorkerDialogOpen"];
-  setEditWorkerDialogOpen: WorkerDialogsProps["setEditWorkerDialogOpen"];
-  selectedWorkerForEdit: WorkerDialogsProps["selectedWorkerForEdit"];
-  editWorkerForm: WorkerDialogsProps["editWorkerForm"];
-  updateWorkerMutation: WorkerDialogsProps["updateWorkerMutation"];
+  editWorkerDialogOpen: WorkerRecordsController["editWorkerDialogOpen"];
+  setEditWorkerDialogOpen: WorkerRecordsController["setEditWorkerDialogOpen"];
+  selectedWorkerForEdit: WorkerRecordsController["selectedWorkerForEdit"];
+  editWorkerForm: WorkerRecordsController["editWorkerForm"];
+  updateWorkerMutation: WorkerRecordsController["updateWorkerMutation"];
 }) {
   return (
     <Dialog open={editWorkerDialogOpen} onOpenChange={setEditWorkerDialogOpen}>

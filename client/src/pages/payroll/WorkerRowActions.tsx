@@ -1,5 +1,4 @@
 // Extracted from ./WorkersTable.tsx
-import type { usePayrollModel } from "./usePayrollModel";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,29 +11,32 @@ import { MoreHorizontal, MinusCircle, Pencil, Trash2 } from "lucide-react";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "@/pages/payroll/payrollTypes";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { WorkerPaymentMap } from "./payrollContracts";
 
 export type PayrollWorker = Employee & {
   advanceInfo?: { total: number; count: number };
   deductionInfo?: { total: number; count: number };
 };
 
+/** What a worker row can do; each callback belongs to one payroll feature hook. */
+export interface WorkerRowCallbacks {
+  toggleWorker: (workerId: number) => void;
+  updateAmount: (workerId: number, amount: string) => void;
+  openStatement: (worker: Employee) => void;
+  openEditWorker: (worker: Employee) => void;
+  openDeduction: (worker: Employee) => void;
+  deleteWorker: (worker: Employee) => void;
+  assignWorkerToGroup: (groupId: number, workerId: number) => void;
+}
+
 export interface WorkersTableProps {
   workers: PayrollWorker[];
-  workerPayments: PayrollModel["workerPayments"];
-  workerGroups: PayrollModel["workerGroupsData"];
-  handleToggleWorker: (id: number) => void;
-  handleUpdateAmount: (id: number, val: string) => void;
-  handleDeleteWorker: (worker: Employee) => void;
-  setStatementEmployee: (val: Employee | null) => void;
-  setWorkerOverrides: PayrollModel["setWorkerOverrides"];
+  workerPayments: WorkerPaymentMap;
+  workerGroups: WorkerGroup[];
+  actions: WorkerRowCallbacks;
   formatAmount: (amt: number) => string;
-  addWorkerToWorkerGroupMutation?: PayrollModel["addWorkerToWorkerGroupMutation"];
+  /** Set for a group's table; the ungrouped table offers "Assign group" instead. */
   groupId?: number;
-  setWorkerDeductionTarget?: (val: Employee | null) => void;
-  setSelectedWorkerForEdit?: (val: Employee | null) => void;
-  setEditWorkerDialogOpen?: (val: boolean) => void;
   /** False for View Only and Create Only: row actions that change the worker are hidden. */
   canChangeExistingRecords: boolean;
 }
@@ -42,30 +44,19 @@ export interface WorkersTableProps {
 export function WorkerRowActions({
   groupId,
   workerGroups,
-  addWorkerToWorkerGroupMutation,
   worker,
-  setSelectedWorkerForEdit,
-  setEditWorkerDialogOpen,
-  setWorkerDeductionTarget,
-  handleDeleteWorker,
+  actions,
 }: {
   groupId: number | undefined;
   workerGroups: WorkerGroup[];
-  addWorkerToWorkerGroupMutation: WorkersTableProps["addWorkerToWorkerGroupMutation"];
   worker: PayrollWorker;
-  setSelectedWorkerForEdit: ((val: Employee | null) => void) | undefined;
-  setEditWorkerDialogOpen: ((val: boolean) => void) | undefined;
-  setWorkerDeductionTarget: ((val: Employee | null) => void) | undefined;
-  handleDeleteWorker: (worker: Employee) => void;
+  actions: WorkerRowCallbacks;
 }) {
+  const canAssignGroup = !groupId && workerGroups.length > 0;
   return (
     <div className="flex items-center justify-end gap-1">
-      {!groupId && workerGroups.length > 0 && addWorkerToWorkerGroupMutation && (
-        <Select
-          onValueChange={(groupValue) =>
-            addWorkerToWorkerGroupMutation.mutate({ groupId: parseInt(groupValue), workerId: worker.id })
-          }
-        >
+      {canAssignGroup && (
+        <Select onValueChange={(groupValue) => actions.assignWorkerToGroup(parseInt(groupValue), worker.id)}>
           <SelectTrigger className="hidden h-8 w-32 text-xs xl:flex" data-testid={`select-move-group-${worker.id}`}>
             <SelectValue placeholder="Assign group" />
           </SelectTrigger>
@@ -92,26 +83,16 @@ export function WorkerRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          {setSelectedWorkerForEdit && setEditWorkerDialogOpen && (
-            <DropdownMenuItem
-              onClick={() => {
-                setSelectedWorkerForEdit(worker);
-                setEditWorkerDialogOpen(true);
-              }}
-              data-testid={`button-edit-worker-${worker.id}`}
-            >
-              <Pencil className="mr-2 h-4 w-4" /> Edit worker
-            </DropdownMenuItem>
-          )}
-          {setWorkerDeductionTarget && (
-            <DropdownMenuItem
-              onClick={() => setWorkerDeductionTarget(worker)}
-              data-testid={`button-deduction-${worker.id}`}
-            >
-              <MinusCircle className="mr-2 h-4 w-4" /> Add deduction
-            </DropdownMenuItem>
-          )}
-          {!groupId && workerGroups.length > 0 && addWorkerToWorkerGroupMutation && (
+          <DropdownMenuItem
+            onClick={() => actions.openEditWorker(worker)}
+            data-testid={`button-edit-worker-${worker.id}`}
+          >
+            <Pencil className="mr-2 h-4 w-4" /> Edit worker
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => actions.openDeduction(worker)} data-testid={`button-deduction-${worker.id}`}>
+            <MinusCircle className="mr-2 h-4 w-4" /> Add deduction
+          </DropdownMenuItem>
+          {canAssignGroup && (
             <DropdownMenuItem className="xl:hidden" onSelect={(event) => event.preventDefault()}>
               <span className="text-xs text-muted-foreground">Use Assign group beside this row on desktop</span>
             </DropdownMenuItem>
@@ -135,7 +116,7 @@ export function WorkerRowActions({
         description={`Are you sure you want to delete ${[worker.firstName, worker.lastName].filter(Boolean).join(" ")}? This action cannot be undone.`}
         confirmText="Delete"
         variant="destructive"
-        onConfirm={() => handleDeleteWorker(worker)}
+        onConfirm={() => actions.deleteWorker(worker)}
       />
     </div>
   );

@@ -2,17 +2,14 @@
 import { Card } from "@/components/ui/card";
 import { Banknote, CheckCheck, Users, WalletCards } from "lucide-react";
 import type { Employee } from "@shared/schema";
-import type { usePayrollModel } from "./usePayrollModel";
 import type { WorkerGroup } from "./payrollTypes";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
 
 interface WorkersTabStatsProps {
   workersOnly: Employee[];
   activeWorkers: number;
   workerGroupsOnly: WorkerGroup[];
-  selectedPayments: PayrollModel["selectedPayments"];
+  selectedPayments: Employee[];
   totalAmount: number;
   formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
 }

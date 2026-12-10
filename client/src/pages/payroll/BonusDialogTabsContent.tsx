@@ -1,5 +1,8 @@
 // Extracted from ./BonusDialog.tsx
-import type { usePayrollModel } from "./usePayrollModel";
+import type { Dispatch, SetStateAction } from "react";
+import type { Employee } from "@shared/schema";
+import type { PayrollCompanyLocation, PayrollLocation } from "./payrollContracts";
+import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
 import { TabsContent } from "@/components/ui/tabs";
 import {
   Select,
@@ -22,16 +25,14 @@ import { formatNumber } from "@/lib/formatNumber";
 import { getThisMonthRange } from "./payrollSchemas";
 import { encodeLocationOption } from "./payrollUtils";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
-
 export interface BonusDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedEmployee: PayrollModel["selectedEmployee"];
+  selectedEmployee: Employee | null;
   bonusTab: "sales" | "bales";
   setBonusTab: (v: "sales" | "bales") => void;
-  bonusSalesPreview: PayrollModel["bonusSalesPreview"];
-  setBonusSalesPreview: PayrollModel["setBonusSalesPreview"];
+  bonusSalesPreview: SalesPreview | null;
+  setBonusSalesPreview: (preview: SalesPreview | null) => void;
   bonusSalesCustomPct: string;
   setBonusSalesCustomPct: (v: string) => void;
   bonusSalesLocationId: string;
@@ -44,8 +45,8 @@ export interface BonusDialogProps {
   setBonusSalesEnd: (v: string) => void;
   bonusSalesLoading: boolean;
   fetchSalesPreview: () => void;
-  balesRows: PayrollModel["balesRows"];
-  setBalesRows: PayrollModel["setBalesRows"];
+  balesRows: BaleBonusRow[];
+  setBalesRows: Dispatch<SetStateAction<BaleBonusRow[]>>;
   balesPeriod: "thisMonth" | "custom";
   setBalesPeriod: (v: "thisMonth" | "custom") => void;
   balesStart: string;
@@ -59,8 +60,8 @@ export interface BonusDialogProps {
   setBonusNotes: (v: string) => void;
   saveBonusToPending: () => void;
   submitSmartBonus: () => void;
-  locations: PayrollModel["locations"];
-  allCompanyLocations: PayrollModel["allCompanyLocations"];
+  locations: PayrollLocation[];
+  allCompanyLocations: PayrollCompanyLocation[];
 }
 
 export function BonusDialogTabsContent({

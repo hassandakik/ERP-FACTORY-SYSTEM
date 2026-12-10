@@ -2,89 +2,28 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
-import type { BulkDialogsProps } from "./BulkDialogs";
+import type { BulkDialogsProps } from "./BulkDialogsTypes";
+import type { BulkBonusController } from "./useBulkBonus";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
-import type { UseMutationResult } from "@tanstack/react-query";
 
 export function BulkBonusReviewStep({
+  bonus,
   employeeStaff,
-  bulkBonusAmounts,
-  pendingBonuses,
-  bulkBonusNotes,
   formatAmount,
-  bulkBonusDate,
-  setBulkBonusStep,
-  handlePrintBulkBonus,
-  bulkBonusMutation,
 }: {
-  employeeStaff: {
-    formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
-    bulkBonusDialogOpen: BulkDialogsProps["bulkBonusDialogOpen"];
-    setBulkBonusStep: BulkDialogsProps["setBulkBonusStep"];
-    setBulkBonusDialogOpen: BulkDialogsProps["setBulkBonusDialogOpen"];
-    bulkBonusStep: BulkDialogsProps["bulkBonusStep"];
-    bulkBonusDate: BulkDialogsProps["bulkBonusDate"];
-    setBulkBonusDate: BulkDialogsProps["setBulkBonusDate"];
-    bulkBonusNotes: BulkDialogsProps["bulkBonusNotes"];
-    setBulkBonusNotes: BulkDialogsProps["setBulkBonusNotes"];
-    bulkBonusAutoMonth: BulkDialogsProps["bulkBonusAutoMonth"];
-    setBulkBonusAutoMonth: BulkDialogsProps["setBulkBonusAutoMonth"];
-    bulkBonusAutoStart: BulkDialogsProps["bulkBonusAutoStart"];
-    setBulkBonusAutoStart: BulkDialogsProps["setBulkBonusAutoStart"];
-    bulkBonusAutoEnd: BulkDialogsProps["bulkBonusAutoEnd"];
-    setBulkBonusAutoEnd: BulkDialogsProps["setBulkBonusAutoEnd"];
-    autoCalculateBonuses: BulkDialogsProps["autoCalculateBonuses"];
-    bulkBonusAutoLoading: BulkDialogsProps["bulkBonusAutoLoading"];
-    bulkBonusAutoPctLocationId: BulkDialogsProps["bulkBonusAutoPctLocationId"];
-    setBulkBonusAutoPctLocationId: BulkDialogsProps["setBulkBonusAutoPctLocationId"];
-    locations: BulkDialogsProps["locations"];
-    allCompanyLocations: BulkDialogsProps["allCompanyLocations"];
-    employeeStaff: BulkDialogsProps["employeeStaff"];
-    pendingBonuses: BulkDialogsProps["pendingBonuses"];
-    bulkBonusBreakdowns: BulkDialogsProps["bulkBonusBreakdowns"];
-    bulkBonusAmounts: BulkDialogsProps["bulkBonusAmounts"];
-    setBulkBonusAmounts: BulkDialogsProps["setBulkBonusAmounts"];
-    handlePrintBulkBonus: BulkDialogsProps["handlePrintBulkBonus"];
-    bulkBonusMutation: BulkDialogsProps["bulkBonusMutation"];
-  }["employeeStaff"];
-  bulkBonusAmounts: Record<number, string>;
-  pendingBonuses: Record<number, { amount: number; description: string; employeeName: string }>;
-  bulkBonusNotes: string;
-  formatAmount: {
-    formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
-    bulkBonusDialogOpen: BulkDialogsProps["bulkBonusDialogOpen"];
-    setBulkBonusStep: BulkDialogsProps["setBulkBonusStep"];
-    setBulkBonusDialogOpen: BulkDialogsProps["setBulkBonusDialogOpen"];
-    bulkBonusStep: BulkDialogsProps["bulkBonusStep"];
-    bulkBonusDate: BulkDialogsProps["bulkBonusDate"];
-    setBulkBonusDate: BulkDialogsProps["setBulkBonusDate"];
-    bulkBonusNotes: BulkDialogsProps["bulkBonusNotes"];
-    setBulkBonusNotes: BulkDialogsProps["setBulkBonusNotes"];
-    bulkBonusAutoMonth: BulkDialogsProps["bulkBonusAutoMonth"];
-    setBulkBonusAutoMonth: BulkDialogsProps["setBulkBonusAutoMonth"];
-    bulkBonusAutoStart: BulkDialogsProps["bulkBonusAutoStart"];
-    setBulkBonusAutoStart: BulkDialogsProps["setBulkBonusAutoStart"];
-    bulkBonusAutoEnd: BulkDialogsProps["bulkBonusAutoEnd"];
-    setBulkBonusAutoEnd: BulkDialogsProps["setBulkBonusAutoEnd"];
-    autoCalculateBonuses: BulkDialogsProps["autoCalculateBonuses"];
-    bulkBonusAutoLoading: BulkDialogsProps["bulkBonusAutoLoading"];
-    bulkBonusAutoPctLocationId: BulkDialogsProps["bulkBonusAutoPctLocationId"];
-    setBulkBonusAutoPctLocationId: BulkDialogsProps["setBulkBonusAutoPctLocationId"];
-    locations: BulkDialogsProps["locations"];
-    allCompanyLocations: BulkDialogsProps["allCompanyLocations"];
-    employeeStaff: BulkDialogsProps["employeeStaff"];
-    pendingBonuses: BulkDialogsProps["pendingBonuses"];
-    bulkBonusBreakdowns: BulkDialogsProps["bulkBonusBreakdowns"];
-    bulkBonusAmounts: BulkDialogsProps["bulkBonusAmounts"];
-    setBulkBonusAmounts: BulkDialogsProps["setBulkBonusAmounts"];
-    handlePrintBulkBonus: BulkDialogsProps["handlePrintBulkBonus"];
-    bulkBonusMutation: BulkDialogsProps["bulkBonusMutation"];
-  }["formatAmount"];
-  bulkBonusDate: string;
-  setBulkBonusStep: (v: "edit" | "preview") => void;
-  handlePrintBulkBonus: () => void;
-  bulkBonusMutation: UseMutationResult<Response, unknown, void, unknown>;
+  bonus: BulkBonusController;
+  employeeStaff: BulkDialogsProps["employeeStaff"];
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
 }) {
+  const {
+    bulkBonusAmounts,
+    pendingBonuses,
+    bulkBonusNotes,
+    bulkBonusDate,
+    setBulkBonusStep,
+    handlePrintBulkBonus,
+    bulkBonusMutation,
+  } = bonus;
   return (
     <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
       <div className="border rounded-md flex-1 overflow-hidden">

@@ -12,10 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Banknote, CheckCheck, ChevronDown, Plus, UserRoundPlus, Users } from "lucide-react";
 import type { Employee } from "@shared/schema";
-import type { usePayrollModel } from "./usePayrollModel";
 import type { WorkerGroup } from "./payrollTypes";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
 type WorkerStatusFilter = "all" | "active" | "inactive";
 
 interface WorkersTabToolbarProps {
@@ -27,14 +25,14 @@ interface WorkersTabToolbarProps {
   workersOnly: Employee[];
   allSelected: boolean;
   canCreateWorkerGroup: boolean;
-  setCreateWorkerGroupDialogOpen: (val: boolean) => void;
+  onCreateWorkerGroup: () => void;
   workerGroupsOnly: WorkerGroup[];
   openGroupManager: (group: WorkerGroup) => void;
   canCreateWorker: boolean;
-  setNewWorkerDialogOpen: (val: boolean) => void;
+  onNewWorker: () => void;
   canChangeExistingRecords: boolean;
-  setBulkPaymentDialogOpen: (val: boolean) => void;
-  selectedPayments: PayrollModel["selectedPayments"];
+  onPaySelected: () => void;
+  selectedPayments: Employee[];
 }
 
 export function WorkersTabToolbar({
@@ -46,13 +44,13 @@ export function WorkersTabToolbar({
   workersOnly,
   allSelected,
   canCreateWorkerGroup,
-  setCreateWorkerGroupDialogOpen,
+  onCreateWorkerGroup,
   workerGroupsOnly,
   openGroupManager,
   canCreateWorker,
-  setNewWorkerDialogOpen,
+  onNewWorker,
   canChangeExistingRecords,
-  setBulkPaymentDialogOpen,
+  onPaySelected,
   selectedPayments,
 }: WorkersTabToolbarProps) {
   return (
@@ -105,10 +103,7 @@ export function WorkersTabToolbar({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               {canCreateWorkerGroup && (
-                <DropdownMenuItem
-                  onClick={() => setCreateWorkerGroupDialogOpen(true)}
-                  data-testid="button-create-worker-group"
-                >
+                <DropdownMenuItem onClick={onCreateWorkerGroup} data-testid="button-create-worker-group">
                   <Plus className="mr-2 h-4 w-4" />
                   Create Group
                 </DropdownMenuItem>
@@ -128,17 +123,13 @@ export function WorkersTabToolbar({
           </DropdownMenu>
 
           {canCreateWorker && (
-            <Button variant="outline" onClick={() => setNewWorkerDialogOpen(true)} data-testid="button-create-worker">
+            <Button variant="outline" onClick={onNewWorker} data-testid="button-create-worker">
               <UserRoundPlus className="mr-2 h-4 w-4" />
               New Worker
             </Button>
           )}
           {canChangeExistingRecords && (
-            <Button
-              onClick={() => setBulkPaymentDialogOpen(true)}
-              disabled={selectedPayments.length === 0}
-              data-testid="button-bulk-payment"
-            >
+            <Button onClick={onPaySelected} disabled={selectedPayments.length === 0} data-testid="button-bulk-payment">
               <Banknote className="mr-2 h-4 w-4" />
               Pay Selected ({selectedPayments.length})
             </Button>
