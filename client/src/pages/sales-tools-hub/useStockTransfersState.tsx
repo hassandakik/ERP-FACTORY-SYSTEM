@@ -78,7 +78,7 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
   useEffect(() => {
     setHeaderFiltersState("");
     setEditingTransfer(null);
-  }, [selectedCompany?.id]);
+  }, [selectedCompany?.id, selectedCompany?.role, hideVoucherNotes]);
 
   const startDate = period.fromDate ?? "";
   const endDate = period.toDate ?? "";
@@ -127,9 +127,16 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     );
   });
   const headers = stockTransferContract.parse(headerFilters || undefined) ?? stockTransferContract.empty;
+  // A hidden field must not retain a filtering/sorting rule after switching to the restricted view.
+  const permittedHeaders = hideVoucherNotes ? {
+    ...headers,
+    filters: { ...headers.filters, voucher: undefined, notes: undefined },
+    conditions: { ...headers.conditions, voucher: undefined, notes: undefined },
+    sort: headers.sort?.field === "voucher" || headers.sort?.field === "notes" ? undefined : headers.sort,
+  } : headers;
   const filtered = applyLoadedColumnHeaders(
     searchFiltered,
-    headers,
+    permittedHeaders,
     stockTransferValues,
     stockTransferKinds
   ) as StockTransferRow[];

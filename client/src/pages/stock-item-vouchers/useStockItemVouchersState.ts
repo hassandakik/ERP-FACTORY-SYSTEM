@@ -8,11 +8,13 @@ import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period
 import { useDateJump } from "@/hooks/use-date-jump";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import type { Transaction, VouchersData } from "./StockItemVouchersTypes";
 
 export function useStockItemVouchersState() {
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
+  const company = useOptionalCompany()?.selectedCompany;
   const params = useParams();
   const stockItemId = parseInt(params.id || "0");
   const year = parseInt(params.year || "0");
@@ -26,7 +28,7 @@ export function useStockItemVouchersState() {
   const { data, isLoading, isError, refetch } = useQuery<VouchersData>({
     queryKey: [
       `/api/stock-items/${stockItemId}/vouchers/${year}/${month}`,
-      { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
+      { companyId: company?.id, role: company?.role, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
     ],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -89,6 +91,7 @@ export function useStockItemVouchersState() {
     }
   };
   return {
+    filterScope: JSON.stringify([stockItemId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     formatAmount,
     stockItemId,
     navigate,

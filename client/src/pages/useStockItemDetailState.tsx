@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 // Extracted from ./StockItemDetail.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { MapPin } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
@@ -68,6 +70,7 @@ export const formatSmartNumber = (value: string | number) => {
 };
 
 export function useStockItemDetailState() {
+  const company = useOptionalCompany()?.selectedCompany;
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
   const [, erpParams] = useRoute("/stock-query/:id");
@@ -107,7 +110,7 @@ export function useStockItemDetailState() {
     error: detailsError,
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
-    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate],
+    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate, company?.id, company?.role],
     queryFn: async () => {
       const query = new URLSearchParams();
       if (fromDate) query.set("from", fromDate);
@@ -194,10 +197,19 @@ export function useStockItemDetailState() {
   };
 }
 
+const locationColumns: StockReportColumn<StockItemDetails["inventoryLocations"][number]>[] = [
+  { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
+  { id: "qty", label: "Quantity", kind: "number", value: (r) => r.quantity },
+  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.averageRate },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.totalValue },
+];
+
 export function StockItemDetailCardSection({
   filteredInventoryLocations,
   formatAmount,
-}: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount">) {
+  filterScope,
+}: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount"> & { filterScope: string }) {
+  const menus = useStockReportColumnMenus(filteredInventoryLocations, locationColumns, filterScope, "stock-detail-locations");
   return (
     <Card className="lg:col-span-2 flex flex-col">
       <CardHeader className="pb-3">
@@ -207,19 +219,21 @@ export function StockItemDetailCardSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
+        <StockReportColumnControls menus={menus} />
         {filteredInventoryLocations.length ? (
           <div className="h-64 overflow-y-auto">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 bg-background">
                 <TableRow>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-end">Quantity</TableHead>
-                  <TableHead className="text-end">Avg Rate</TableHead>
-                  <TableHead className="text-end">Total Value</TableHead>
+                  <TableHead>{menus.render("location", "desktop")}</TableHead>
+                  <TableHead className="text-end">{menus.render("qty", "desktop")}</TableHead>
+                  <TableHead className="text-end">{menus.render("rate", "desktop")}</TableHead>
+                  <TableHead className="text-end">{menus.render("value", "desktop")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredInventoryLocations.map((location) => (
+                {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={4} className="py-6 text-center text-muted-foreground">No locations match the column filters.</TableCell></TableRow>}
+                {menus.filteredRows.map((location) => (
                   <TableRow key={location.locationId}>
                     <TableCell className="text-sm">{location.locationName}</TableCell>
                     <TableCell className="text-end font-mono text-sm">{formatSmartNumber(location.quantity)}</TableCell>

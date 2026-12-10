@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -7,6 +8,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { useStockItemVouchersState } from "./useStockItemVouchersState";
+import type { Transaction } from "./StockItemVouchersTypes";
+
+// Closing balance is a precomputed historical running value, not an editable/sortable measure.
+const voucherColumns: StockReportColumn<Transaction>[] = [
+  { id: "date", label: "Date", kind: "date", value: (t) => t.date?.slice(0, 10) || null },
+  { id: "particulars", label: "Particulars", kind: "text", value: (t) => t.particulars },
+  { id: "type", label: "Vch Type", kind: "text", value: (t) => t.vchType },
+  { id: "inQty", label: "Inward Qty", kind: "number", value: (t) => t.inwardQty },
+  { id: "inRate", label: "Inward Rate", kind: "number", value: (t) => t.inwardRate },
+  { id: "inValue", label: "Inward Value", kind: "number", value: (t) => t.inwardValue },
+  { id: "outQty", label: "Outward Qty", kind: "number", value: (t) => t.outwardQty },
+  { id: "outRate", label: "Outward Rate", kind: "number", value: (t) => t.isPOS && t.posSellingRate ? t.posSellingRate : t.outwardRate },
+  { id: "outValue", label: "Outward Value", kind: "number", value: (t) => t.isPOS && t.posSellingValue ? t.posSellingValue : t.outwardValue },
+];
 
 export default function StockItemVouchers() {
   const {
@@ -23,7 +38,14 @@ export default function StockItemVouchers() {
     formatDate,
     getTransactionEditUrl,
     handleParticularsClick,
+    filterScope,
   } = useStockItemVouchersState();
+
+  const originalRows = data?.transactions ?? [];
+  const menus = useStockReportColumnMenus(originalRows.filter((t) => !t.isOpeningBalance), voucherColumns, filterScope, "stock-item-voucher");
+  const originalIndexes = new Map(originalRows.map((txn, idx) => [txn, idx]));
+  const shown = (menus.active ? [...originalRows.filter((t) => t.isOpeningBalance), ...menus.filteredRows] : originalRows)
+    .map((txn) => ({ txn, idx: originalIndexes.get(txn)! }));
 
   if (isLoading) {
     return (
@@ -74,18 +96,19 @@ export default function StockItemVouchers() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <StockReportColumnControls menus={menus} note="Opening balance stays visible; closing balances, totals and export retain the original report chronology." />
           <div className="hidden md:block phone-land:hidden overflow-x-auto">
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-sm">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead rowSpan={2} className="align-bottom border-e w-[80px]">
-                    Date
+                    {menus.render("date", "desktop")}
                   </TableHead>
                   <TableHead rowSpan={2} className="align-bottom border-e">
-                    Particulars
+                    {menus.render("particulars", "desktop")}
                   </TableHead>
                   <TableHead rowSpan={2} className="align-bottom border-e">
-                    Vch Type
+                    {menus.render("type", "desktop")}
                   </TableHead>
                   <TableHead colSpan={3} className="text-center border-e">
                     Inwards
@@ -98,19 +121,19 @@ export default function StockItemVouchers() {
                   </TableHead>
                 </TableRow>
                 <TableRow>
-                  <TableHead className="text-end w-[60px]">Qty</TableHead>
-                  <TableHead className="text-end w-[60px]">Rate</TableHead>
-                  <TableHead className="text-end border-e w-[80px]">Value</TableHead>
-                  <TableHead className="text-end w-[60px]">Qty</TableHead>
-                  <TableHead className="text-end w-[60px]">Rate</TableHead>
-                  <TableHead className="text-end border-e w-[80px]">Value</TableHead>
+                  <TableHead className="text-end w-[60px]">{menus.render("inQty", "desktop")}</TableHead>
+                  <TableHead className="text-end w-[60px]">{menus.render("inRate", "desktop")}</TableHead>
+                  <TableHead className="text-end border-e w-[80px]">{menus.render("inValue", "desktop")}</TableHead>
+                  <TableHead className="text-end w-[60px]">{menus.render("outQty", "desktop")}</TableHead>
+                  <TableHead className="text-end w-[60px]">{menus.render("outRate", "desktop")}</TableHead>
+                  <TableHead className="text-end border-e w-[80px]">{menus.render("outValue", "desktop")}</TableHead>
                   <TableHead className="text-end w-[60px]">Qty</TableHead>
                   <TableHead className="text-end w-[60px]">Rate</TableHead>
                   <TableHead className="text-end w-[80px]">Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data?.transactions.map((txn, idx) => (
+                {shown.map(({ txn, idx }) => (
                   <TableRow
                     key={idx}
                     data-testid={`row-txn-${idx}`}
@@ -153,10 +176,10 @@ export default function StockItemVouchers() {
                   </TableRow>
                 ))}
 
-                {data?.transactions.length === 0 && (
+                {shown.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={12} className="text-center text-muted-foreground py-8">
-                      No transactions found for this month
+                      No transactions match this view
                     </TableCell>
                   </TableRow>
                 )}
@@ -186,10 +209,10 @@ export default function StockItemVouchers() {
           </div>
 
           <div className="md:hidden phone-land:block space-y-2">
-            {data?.transactions.length === 0 && (
-              <EmptyState title="No transactions found for this month" className="py-8" />
+            {shown.length === 0 && (
+              <EmptyState title="No transactions match this view" className="py-8" />
             )}
-            {data?.transactions.map((txn, idx) => (
+            {shown.map(({ txn, idx }) => (
               <div
                 key={idx}
                 className={`p-3 rounded-md border text-sm ${txn.isOpeningBalance ? "bg-muted/30" : ""}`}

@@ -138,6 +138,8 @@ export default function StockTransfers(props: StockTransfersProps) {
           ))}
       </div>
 
+      {state.headerFilters && <Button type="button" variant="outline" size="sm" onClick={() => state.setHeaderFilters("")}>Clear all column filters</Button>}
+
       {/* Table */}
       {isLoading ? (
         <div className="space-y-2">
@@ -151,7 +153,7 @@ export default function StockTransfers(props: StockTransfersProps) {
         <EmptyState
           icon={ArrowLeftRight}
           title="No transfers found"
-          description={search ? "Try adjusting your search or date range" : "No stock transfers in the selected period"}
+          description={state.headerFilters ? "Clear or adjust the column filters." : search ? "Try adjusting your search or date range" : "No stock transfers in the selected period"}
           className="py-16"
         />
       ) : (
