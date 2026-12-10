@@ -27,7 +27,7 @@ function selectionPredicate(expression: string, selection: HeaderSelection, bind
   const strings = selection.values.filter((value): value is string => value !== null);
   const exact = strings.length ? `(${expression})::text IN (${strings.map(bind).join(", ")})` : "FALSE";
   const selected = selection.values.includes(null) ? `(${exact} OR (${expression}) IS NULL)` : exact;
-  return selection.mode === "exclude" ? `NOT (${selected})` : selected;
+  return selection.mode === "exclude" ? `NOT COALESCE(${selected}, FALSE)` : selected;
 }
 
 const activeFields = (headers: RetailCatalogHeaders): RetailCatalogHeaderField[] =>

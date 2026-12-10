@@ -7,7 +7,7 @@
  * uses, and writes `stock_count` movements that reference the session. Nothing writes
  * inventory without a movement.
  */
-import { and, asc, count, desc, eq, inArray, not, sql, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, sum, type SQL } from "drizzle-orm";
 import {
   locations,
   retailBrands,
@@ -163,7 +163,7 @@ function historyPredicate(
         retailStockCountHistoryKinds[field] === "number" ? strings.map(Number).filter(Number.isFinite) : strings;
       const exact = values.length ? inArray(expression, values) : sql`FALSE`;
       const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
-      parts.push(selection.mode === "exclude" ? not(selected) : selected);
+      parts.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
     }
     const condition = headers.conditions?.[field];
     if (!condition) continue;

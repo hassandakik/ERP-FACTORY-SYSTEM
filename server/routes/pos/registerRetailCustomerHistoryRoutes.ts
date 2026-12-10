@@ -1,7 +1,7 @@
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, not, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -54,8 +54,9 @@ function historyHeaderPredicate(
     if (selection) {
       const strings = selection.values.filter((value): value is string => value !== null);
       const values = field === "receipt" ? strings.map(Number).filter(Number.isFinite) : strings;
-      const selected = values.length ? inArray(expression, values) : sql`FALSE`;
-      predicates.push(selection.mode === "exclude" ? not(selected) : selected);
+      const exact = values.length ? inArray(expression, values) : sql`FALSE`;
+      const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
+      predicates.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
     }
     const condition = headers.conditions?.[field];
     if (!condition) continue;

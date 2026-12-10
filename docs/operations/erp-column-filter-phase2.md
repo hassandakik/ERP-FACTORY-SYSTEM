@@ -15,5 +15,7 @@ Factory Stock Query → selected item → In-hand by location. Existing read-onl
 - FILTER-001: Daybook Equals binds the lowered literal; Contains still escapes LIKE wildcards.
 - FILTER-007: paged Retail stock-count history/facets use the existing assigned-location guard and allowed-location predicate, the same boundary as legacy reads. No actual live disclosure is claimed.
 
+- Retail catalog and history exclusion predicates coalesce SQL NULL to FALSE before negation, so excluding a nonblank value does not accidentally remove blank rows. Sales history also explicitly recognizes the blank selection.
+
 ## Verification
 Targeted local/manual verification only. CI not requested. Source tests supplied; full React/DB integration and authorized role/mobile runtime replay must be recorded before production certification. Other Phase 1 defects remain tracked.

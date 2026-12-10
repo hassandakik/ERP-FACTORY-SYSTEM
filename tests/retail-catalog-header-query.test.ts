@@ -49,6 +49,22 @@ describe("Retail catalog server header query", () => {
     }
   });
 
+  it("keeps blank rows when excluding only named locations", () => {
+    const headers = retailCatalogHeaderContract.parse(JSON.stringify({
+      filters: { location: { mode: "exclude", values: ["Warehouse"] } },
+    }))!;
+    const values: unknown[] = [];
+    const predicate = retailCatalogHeaderPredicate(headers, query, (value) => "$" + values.push(value));
+    expect(predicate).toMatch(/^NOT COALESCE\(/);
+    expect(predicate).toMatch(/, FALSE\)$/);
+    expect(values.at(-1)).toBe("Warehouse");
+    const withBlank = retailCatalogHeaderContract.parse(JSON.stringify({
+      filters: { location: { mode: "exclude", values: ["Warehouse", null] } },
+    }))!;
+    const blankPredicate = retailCatalogHeaderPredicate(withBlank, query, () => "$1");
+    expect(blankPredicate).toContain("IS NULL");
+  });
+
   it("keeps deterministic ID ties for either Product direction", () => {
     const headers = retailCatalogHeaderContract.parse('{"filters":{},"sort":{"field":"product","direction":"desc"}}')!;
     expect(retailCatalogHeaderOrder(headers, query, () => "$1", "p.id DESC")).toMatch(/DESC NULLS LAST, p\.id ASC$/);
