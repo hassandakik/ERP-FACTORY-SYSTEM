@@ -1,10 +1,16 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ShellMobileBottomNav, type ShellMobileTab } from "@/components/shell/ShellMobileBottomNav";
-import { ShellMobileNavSheet, type ShellNavSheetGroup } from "@/components/shell/ShellMobileNavSheet";
+import type { ShellNavSheetGroup } from "@/components/shell/ShellMobileNavSheet";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { usePosNavigationItems } from "./usePosNavigationItems";
 import type { ShellUser } from "./shellUser";
+
+// Keep the translated search sheet out of the authenticated shell's startup bundle.
+const ShellMobileNavSheet = lazyRetry(() =>
+  import("@/components/shell/ShellMobileNavSheet").then((module) => ({ default: module.ShellMobileNavSheet }))
+);
 
 /** Tabs shown in the POS phone bar, in this order; every other page sits behind More. */
 const POS_TAB_IDS = ["button-pos-tab", "button-daybook-tab", "button-transfer-orders-tab", "button-pos-containers-tab"];
@@ -65,7 +71,11 @@ export function PosMobileNav({
   return (
     <>
       <ShellMobileBottomNav tabs={tabs} onMore={() => setOpen(true)} moreOpen={open} testIdPrefix="pos" />
-      <ShellMobileNavSheet groups={groups} open={open} onOpenChange={setOpen} testIdPrefix="pos" />
+      {open && (
+        <Suspense fallback={null}>
+          <ShellMobileNavSheet groups={groups} open={open} onOpenChange={setOpen} testIdPrefix="pos" />
+        </Suspense>
+      )}
     </>
   );
 }

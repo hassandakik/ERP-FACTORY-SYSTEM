@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import {
   BookOpen,
   FileText,
@@ -16,12 +16,14 @@ import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { FACTORY_PINNED_PAGES } from "@/app/factoryAccessRegistry";
 import { NAV_COLOR } from "@/components/sidebar/sidebarPrimitives";
 import { ShellMobileBottomNav, pathUnder, type ShellMobileTab } from "@/components/shell/ShellMobileBottomNav";
-import {
-  ShellMobileNavSheet,
-  type ShellNavSheetGroup,
-  type ShellNavSheetItem,
-} from "@/components/shell/ShellMobileNavSheet";
+import type { ShellNavSheetGroup, ShellNavSheetItem } from "@/components/shell/ShellMobileNavSheet";
+import { lazyRetry } from "@/lib/lazyRetry";
 import { FACTORY_NAV_ICONS, useFactoryVisibleSections, type FactorySidebarUser } from "./useFactoryVisibleSections";
+
+// Keep the translated search sheet out of the authenticated shell's startup bundle.
+const ShellMobileNavSheet = lazyRetry(() =>
+  import("@/components/shell/ShellMobileNavSheet").then((module) => ({ default: module.ShellMobileNavSheet }))
+);
 
 interface FactoryTabDefinition {
   id: string;
@@ -165,7 +167,11 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
   return (
     <>
       <ShellMobileBottomNav tabs={tabs} onMore={() => setOpen(true)} moreOpen={open} testIdPrefix="factory" />
-      <ShellMobileNavSheet groups={groups} open={open} onOpenChange={setOpen} testIdPrefix="factory" />
+      {open && (
+        <Suspense fallback={null}>
+          <ShellMobileNavSheet groups={groups} open={open} onOpenChange={setOpen} testIdPrefix="factory" />
+        </Suspense>
+      )}
     </>
   );
 }
