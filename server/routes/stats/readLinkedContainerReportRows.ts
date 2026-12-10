@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   companies,
   containers,
@@ -14,6 +15,9 @@ import { linkedReceiptEffectiveDate } from "../../services/intercompany/linkedRe
 
 const trade = intercompanyTrades;
 const receipt = intercompanyDestinationReceipts;
+const originalPo = alias(purchaseOrders, "report_original_supplier_po");
+const originalSupplier = alias(suppliers, "report_original_supplier");
+const reportSupplierId = sql<number>`COALESCE(${originalSupplier.id}, ${suppliers.id})`;
 function selectedTrade(companyIds: number[]) {
   return and(
     eq(trade.physicalContainerId, containers.id),
@@ -57,8 +61,10 @@ export async function readLinkedContainerReportRows(companyIds: number[], filter
     .select({
       id: containers.id,
       containerNumber: containers.containerNumber,
-      supplierId: suppliers.id,
-      supplierName: suppliers.legalName,
+      // The original seller is a report label and filter, not the destination
+      // payable account. All cost and company fields still use the destination.
+      supplierId: reportSupplierId,
+      supplierName: sql<string>`COALESCE(${originalSupplier.legalName}, ${suppliers.legalName})`,
       status: effectiveStatus,
       importDate: containers.importDate,
       offloadDate: linkedReceiptEffectiveDate,
@@ -76,6 +82,21 @@ export async function readLinkedContainerReportRows(companyIds: number[], filter
     .innerJoin(suppliers, destinationSupplier)
     .innerJoin(companies, eq(companies.id, trade.destinationCompanyId))
     .leftJoin(
+      originalPo,
+      and(
+        eq(originalPo.id, trade.originalSupplierPoId),
+        eq(originalPo.companyId, trade.sourceCompanyId),
+        eq(originalPo.containerId, containers.id)
+      )
+    )
+    .leftJoin(
+      originalSupplier,
+      and(
+        eq(originalSupplier.id, sql<number>`COALESCE(${originalPo.supplierId}, ${containers.supplierId})`),
+        eq(sql<number>`${originalSupplier}."company_id"`, trade.sourceCompanyId)
+      )
+    )
+    .leftJoin(
       receipt,
       and(
         eq(receipt.tradeId, trade.id),
@@ -91,7 +112,7 @@ export async function readLinkedContainerReportRows(companyIds: number[], filter
         // even if an old source-side record has an offloaded status.
         filters.status === "OFFLOADED" ? sql`${linkedReceiptEffectiveDate} IS NOT NULL` : undefined,
         filters.status ? sql`${effectiveStatus} = ${filters.status}` : undefined,
-        filters.supplierId ? eq(suppliers.id, filters.supplierId) : undefined,
+        filters.supplierId ? eq(reportSupplierId, filters.supplierId) : undefined,
         filters.startDate ? sql`${date} >= ${filters.startDate}` : undefined,
         filters.endDate ? sql`${date} <= ${filters.endDate}` : undefined
       )
