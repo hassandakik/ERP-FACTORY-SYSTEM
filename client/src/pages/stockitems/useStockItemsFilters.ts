@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
+import type { StockCategoryFilter, StockItemsFilterState } from "./stockItemsFeatureTypes";
 
 interface StockItemsFilters extends Record<string, unknown> {
   searchTerm: string;
   headerFilterQuery: string;
   selectedGroupFilter: number | null;
   selectedGradeFilter: number | null;
-  selectedCategoryFilter: number | "none" | null;
+  selectedCategoryFilter: StockCategoryFilter;
 }
 
-export function useStockItemsFilters(companyId: number | undefined) {
+/**
+ * Filters persist per company for the session and reset pagination on every
+ * change; the search is debounced here.
+ */
+export function useStockItemsFilters(companyId: number | undefined): StockItemsFilterState {
   const state = usePaginatedFilterState<StockItemsFilters>({
     createInitialFilters: () => ({
       searchTerm: "",
@@ -20,7 +25,8 @@ export function useStockItemsFilters(companyId: number | undefined) {
     }),
     storageKey: companyId ? `erp-stock-items-filters-v1:${companyId}` : undefined,
   });
-  const { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter } = state.filters;
+  const { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter, headerFilterQuery } =
+    state.filters;
   const { setPage } = state;
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -37,13 +43,21 @@ export function useStockItemsFilters(companyId: number | undefined) {
   }, [selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter, setPage]);
 
   return {
-    ...state,
-    debouncedSearch,
-    setHeaderFilterQuery: (next: string) => state.setFilter("headerFilterQuery", next),
+    searchTerm,
     setSearchTerm: (next: FilterStateAction<string>) => state.setFilter("searchTerm", next),
+    debouncedSearch,
+    headerFilterQuery,
+    setHeaderFilterQuery: (next: string) => state.setFilter("headerFilterQuery", next),
+    selectedGroupFilter,
     setSelectedGroupFilter: (next: FilterStateAction<number | null>) => state.setFilter("selectedGroupFilter", next),
+    selectedGradeFilter,
     setSelectedGradeFilter: (next: FilterStateAction<number | null>) => state.setFilter("selectedGradeFilter", next),
-    setSelectedCategoryFilter: (next: FilterStateAction<number | "none" | null>) =>
+    selectedCategoryFilter,
+    setSelectedCategoryFilter: (next: FilterStateAction<StockCategoryFilter>) =>
       state.setFilter("selectedCategoryFilter", next),
+    resetFilters: state.resetFilters,
+    hasActiveFilters: state.hasActiveFilters,
+    currentPage: state.page,
+    setCurrentPage: setPage,
   };
 }

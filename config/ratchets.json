@@ -1852,7 +1852,6 @@
           "client/src/pages/stock-transfer-order/StockTransferOrderHeader.tsx": 1,
           "client/src/pages/stockitems/ManageCategoriesDialog.tsx": 1,
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
-          "client/src/pages/stockitems/StockItemsDialogs.tsx": 1,
           "client/src/pages/supplierprofitcheck/AddItemDialogForm.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
           "client/src/pages/SupplierProformasSection.tsx": 1,
@@ -1863,7 +1862,8 @@
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
           "client/src/pages/location-inventory/WhatsappGroupDialog.tsx": 1,
           "client/src/pages/location-inventory/RenameLocationDialog.tsx": 1,
-          "client/src/pages/location-inventory/CreateLocationDialog.tsx": 1
+          "client/src/pages/location-inventory/CreateLocationDialog.tsx": 1,
+          "client/src/pages/stockitems/StockItemFormDialogs.tsx": 1
         }
       }
     },
@@ -2419,10 +2419,6 @@
           "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 3,
           "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": 3,
           "client/src/pages/stockentryhistory/utils.tsx": 1,
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 1,
-          "client/src/pages/stockitems/useStockItemsExport.ts": 3,
-          "client/src/pages/stockitems/useStockItemsQueries.ts": 1,
-          "client/src/pages/stockitems/useStockItemsUiState.ts": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 5,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckOverrides.ts": 1,
           "client/src/pages/tickets/TicketConversationApi.ts": 2,
@@ -5793,7 +5789,7 @@
         "client/src/pages/stockentryhistory/reports.ts": 3,
         "client/src/pages/stockentryhistory/utils.tsx": 2,
         "client/src/pages/stockitems/StockItemsView.tsx": 1,
-        "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 1,
+        "client/src/pages/stockitems/useStockItemsExports.ts": 1,
         "client/src/pages/stockotw/exportStockOtwExcel.ts": 2,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetupOtwContainerPicker.tsx": 2,
@@ -11273,61 +11269,9 @@
             "count": 1,
             "max": 142
           },
-          "client/src/pages/stockitems/StockItemsDialogs.tsx": {
-            "count": 1,
-            "max": 264
-          },
-          "client/src/pages/stockitems/StockItemsMobileList.tsx": {
-            "count": 1,
-            "max": 121
-          },
-          "client/src/pages/stockitems/StockItemsToolbar.tsx": {
-            "count": 1,
-            "max": 163
-          },
-          "client/src/pages/stockitems/StockItemsView.tsx": {
-            "count": 1,
-            "max": 279
-          },
           "client/src/pages/stockitems/StockItemsViewErpListTableSection.tsx": {
             "count": 1,
-            "max": 228
-          },
-          "client/src/pages/stockitems/StockItemsViewSection.tsx": {
-            "count": 1,
-            "max": 127
-          },
-          "client/src/pages/stockitems/useStockItems.ts": {
-            "count": 1,
-            "max": 253
-          },
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": {
-            "count": 1,
-            "max": 221
-          },
-          "client/src/pages/stockitems/useStockItemsCoreState.ts": {
-            "count": 1,
-            "max": 192
-          },
-          "client/src/pages/stockitems/useStockItemsExport.ts": {
-            "count": 1,
-            "max": 133
-          },
-          "client/src/pages/stockitems/useStockItemsPageState.ts": {
-            "count": 1,
-            "max": 210
-          },
-          "client/src/pages/stockitems/useStockItemsQueries.ts": {
-            "count": 1,
-            "max": 184
-          },
-          "client/src/pages/stockitems/useStockItemsUiState.ts": {
-            "count": 1,
-            "max": 167
-          },
-          "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-            "count": 1,
-            "max": 187
+            "max": 197
           },
           "client/src/pages/stockotw/exportStockOtwExcel.ts": {
             "count": 1,
@@ -17935,10 +17879,6 @@
             "count": 1,
             "max": 22
           },
-          "client/src/pages/stockitems/useStockItemsExport.ts": {
-            "count": 1,
-            "max": 21
-          },
           "client/src/pages/stockotw/exportStockOtwExcel.ts": {
             "count": 1,
             "max": 25
@@ -21277,10 +21217,6 @@
             "count": 1,
             "max": 16
           },
-          "client/src/pages/stockitems/StockItemsView.tsx": {
-            "count": 4,
-            "max": 22
-          },
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": {
             "count": 1,
             "max": 21
@@ -22339,26 +22275,6 @@
             "count": 1,
             "max": 80
           },
-          "client/src/pages/stockitems/useStockItems.ts": {
-            "count": 1,
-            "max": 101
-          },
-          "client/src/pages/stockitems/useStockItemsCoreState.ts": {
-            "count": 1,
-            "max": 93
-          },
-          "client/src/pages/stockitems/useStockItemsPageState.ts": {
-            "count": 1,
-            "max": 92
-          },
-          "client/src/pages/stockitems/useStockItemsUiState.ts": {
-            "count": 1,
-            "max": 75
-          },
-          "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-            "count": 1,
-            "max": 51
-          },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckBaseModel.ts": {
             "count": 1,
             "max": 94
@@ -23184,9 +23100,6 @@
           "client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts": 4,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 5,
           "client/src/pages/stockentryhistory/useStockEntryHistoryMutations.ts": 11,
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 4,
-          "client/src/pages/stockitems/useStockItemsPageState.ts": 1,
-          "client/src/pages/stockitems/useStockItemsQueries.ts": 12,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": 2,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 1,
@@ -23571,7 +23484,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3487,
+      "total": 3463,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -24382,11 +24295,6 @@
         "client/src/pages/stockentryhistory/utils.tsx": 1,
         "client/src/pages/stockitems/StockItemsHeaderFilter.tsx": 1,
         "client/src/pages/stockitems/stockItemsExport.ts": 1,
-        "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 5,
-        "client/src/pages/stockitems/useStockItemsExport.ts": 3,
-        "client/src/pages/stockitems/useStockItemsPageState.ts": 2,
-        "client/src/pages/stockitems/useStockItemsQueries.ts": 13,
-        "client/src/pages/stockitems/useStockItemsUiState.ts": 1,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 2,
         "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": 3,
         "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 12,
@@ -25142,7 +25050,7 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 20358,
+      "total": 20352,
       "modules": {
         "(root)": 3,
         "app": 31,
@@ -25195,7 +25103,7 @@
         "pages/sp": 79,
         "pages/stock-transfer-order": 251,
         "pages/stockentryhistory": 21,
-        "pages/stockitems": 120,
+        "pages/stockitems": 114,
         "pages/supplierprofitcheck": 156,
         "pages/suppliers": 62,
         "pages/transactionjournal": 114,

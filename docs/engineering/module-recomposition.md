@@ -214,3 +214,60 @@ the group through the shared `resolveVerifiedWhatsAppGroup` (same three refusal 
 
 Left in route files: `locationWhatsappScheduleRoutes.ts` still writes to the database; the read routes
 (inventory, reports, delivery history) still import `server/db`.
+
+## Stock Items (client)
+
+Paths: `client/src/pages/StockItems.tsx`, `client/src/pages/stockitems/**`, `client/src/lib/api/stockItemsReads.ts`.
+
+| Metric                    | Before (20451ea8)                 | After                                                |
+| ------------------------- | --------------------------------- | ---------------------------------------------------- |
+| files                     | 24                                | 24                                                   |
+| lines                     | 3,674                             | 2,836                                                |
+| largest hook return       | 101 (`useStockItems`)             | 15 (`useStockItemsFilters`, the filter slice)        |
+| cross-file props          | 130                               | 63                                                   |
+| largest element           | 22 (`<StockItemsViewErpListTableSection>`) | 5 (`<StockItemsFilterBar>`)                 |
+| largest Props interface   | 0 (props were `Pick<>`s of the model) | 6 (`StockItemsListProps`, six typed slices)      |
+| pass-through model layers | 5 (UiState → Queries → PageState → CoreState → useStockItems → ViewState) | 0 |
+| `useState` in one hook    | 25 (`useStockItemsUiState`)       | 5 (`useAdjustStockDialog`)                           |
+| raw `fetch` in the page   | 6                                 | 0                                                    |
+
+### Before
+
+`StockItems.tsx` → `useStockItems` (101 keys) → `useStockItemsCoreState` (93) → `useStockItemsPageState` (92) →
+`useStockItemsUiState` (75, 25 `useState`) + `useStockItemsQueries`; `useStockItemsCategoryActions` and
+`useStockItemsExport` took `Pick<>`s of that bag. `StockItemsView` re-read the whole model through
+`useStockItemsViewState` (51 keys) and fanned it out as loose props; `StockItemsDialogs` destructured 50 keys from the
+model for six dialogs, and the header filter took the whole model.
+
+### After
+
+```
+StockItems.tsx (composition root)
+useStockItemsFilters(companyId)          search, filters, page (StockItemsFilterState)
+useStockItemsPage(companyId, filters)    the server page, load state, alias map (StockItemsPage)
+useStockItemLookups()                    groups, grades, categories, locations + name lookups
+useStockItemSelection(displayItems)      checked ids, select all/one, clear
+useStockRateVisibility(companyId)        page access → hide stock rates
+useStockItemRecordDialogs / useDeleteStockItemsDialog / useAssignCategoryDialog /
+useAdjustStockDialog / useManageGradesDialog / useManageCategoriesDialog   → { open, dialogProps }
+useStockItemsExports({ companyName, filters, lookups, allowStockRates })   → { exportStockItems, exportSalesHistory, exporting }
+StockItemsToolbar(selectedCount, recordChanges, actions, exports) · StockItemsMetrics ·
+StockItemsFilterBar(companyId, filters, lookups, viewMode) · StockItemsListContent(list, …)
+```
+
+The table, grid and phone list take one `StockItemsListProps` (`page`, `filters`, `lookups`, `selection`,
+`rowActions`, `recordChanges`) from `stockitems/stockItemsFeatureTypes.ts`; the header filter takes the filter
+slice and the company id. Each dialog hook owns its state, request and toast. The assign-category and adjust-stock
+forms share `StockItemFormDialogs.tsx` (the one file the `ad-hoc-dialog-form` baseline allows; moving them onto
+`FormDialog` would add the discard prompt and field validation, a behaviour change left for later). Page reads and
+paths moved to `lib/api/stockItemsReads.ts` with the same semantics (plain `fetch` with the session cookie, same
+error texts).
+
+Tests: `tests/ui/stock-items-feature-hooks.test.tsx` (new: filters → request query, alias map and page selection,
+delete/assign dialogs send the checked ids and clear them, adjust dialog reads items on open, refuses a bad form and
+resets after saving, grades dialog open/create/rename/delete), plus the existing `tests/ui/inventory/stock-items-*`,
+`stock-workspace-behavior`, `erp-unification-behavior` and the page-mount suites.
+
+Behaviour notes: no intended change. Unused `activeCount`/`inactiveCount` were dropped; invalidations after writes
+are explicitly fire-and-forget (`void`), as they were. `scripts/audit-ux-module-consistency.mjs` now finds the
+persisted filter contract in `StockItems.tsx` and the reset control in `StockItemsFilterBar.tsx`.
