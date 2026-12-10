@@ -37,10 +37,22 @@ export function ProductEditor(props: {
     uploadingVariantIndex,
   } = useProductEditorState(props);
   const fieldId = useId();
+  const saveDisabled = saveMutation.isPending || createBrandMutation.isPending || uploadingImages || uploadingVariantIndex !== null;
+  const submitProduct = () => {
+    if (!saveDisabled) saveMutation.mutate();
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-5xl max-h-[92vh] overflow-y-auto"
+        onKeyDown={(event) => {
+          if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter" || !event.ctrlKey) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) submitProduct();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{product ? `Edit ${product.name}` : "Add Retail Product"}</DialogTitle>
         </DialogHeader>
@@ -92,8 +104,10 @@ export function ProductEditor(props: {
             Cancel
           </Button>
           <Button
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending || createBrandMutation.isPending || uploadingImages || uploadingVariantIndex !== null}
+            onClick={submitProduct}
+            disabled={saveDisabled}
+            aria-keyshortcuts="Control+Enter"
+            title="Save product (Ctrl+Enter)"
           >
             {saveMutation.isPending ? "Saving…" : "Save product"}
           </Button>
