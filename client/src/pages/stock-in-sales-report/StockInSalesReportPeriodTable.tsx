@@ -6,10 +6,26 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useStockInSalesReportSummaryModel } from "./StockInSalesReportSummaryModel";
+import { useMemo } from "react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { stockInSalesPeriodColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useStockInSalesReportSummaryModel> }) {
+  const columns = useMemo(
+    () => stockInSalesPeriodColumns(m.grouping, m.periodColumnLabel),
+    [m.grouping, m.periodColumnLabel]
+  );
+  const rules = useToolbarColumnRules(
+    m.isLoading || m.isError ? [] : m.rows,
+    columns,
+    `stock-in-sales:${m.selectedCompany?.id ?? "none"}:${m.reportScopeKey}`,
+    "stock-in-sales-periods",
+    "Stock and sales column filters"
+  );
   return (
-    <div>
+    <div className="space-y-2">
+      {rules.controls}
       <p className="mb-3 text-xs text-muted-foreground">
         {m.grouping === "daily"
           ? "Daily stock movement and profitability · Click a day for that day's full details"
@@ -36,7 +52,9 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                 <TableHead className="text-end">Stock Value</TableHead>
                 <TableHead className="text-end">Sales</TableHead>
                 <TableHead className="text-end">Gross Profit</TableHead>
-                <TableHead className="w-8" />
+                <TableHead className="w-8">
+                  <span className="sr-only">Open details</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -71,7 +89,8 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                 </TableRow>
               ) : (
                 <>
-                  {m.rows.map((row) => {
+                  {rules.noMatches && <NoMatches colSpan={9} />}
+                  {rules.filteredRows.map((row) => {
                     const profitClass =
                       row.costProfit > 0
                         ? "text-success-soft-foreground"

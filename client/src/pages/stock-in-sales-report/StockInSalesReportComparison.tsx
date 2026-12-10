@@ -102,7 +102,10 @@ function SidePanel({
       <div className="space-y-2">
         <label className="text-xs font-medium text-muted-foreground">Location</label>
         <Select value={locationId} onValueChange={onLocationChange}>
-          <SelectTrigger data-testid={`select-comparison-location-${side}`}>
+          <SelectTrigger
+            aria-label={`Side ${side.toUpperCase()} location`}
+            data-testid={`select-comparison-location-${side}`}
+          >
             <SelectValue placeholder="Choose a location" />
           </SelectTrigger>
           <SelectContent>
@@ -135,6 +138,7 @@ export default function StockInSalesReportComparison() {
     isLoading,
     itemMetric,
     itemPage,
+    itemRules,
     itemTotalPages,
     pagedItemRows,
     period,
@@ -191,7 +195,11 @@ export default function StockInSalesReportComparison() {
       <div className="grid grid-cols-2 items-center gap-2 rounded-xl border bg-card p-2 sm:flex sm:flex-wrap sm:p-3 *:min-w-0">
         <PeriodFilter value={period} onChange={setPeriod} data-testid="period-filter-stock-in-sales-comparison" />
         <Select value={grouping} onValueChange={(value) => setGrouping(value as GroupingType)}>
-          <SelectTrigger className="w-full sm:w-32" data-testid="select-stock-in-sales-comparison-grouping">
+          <SelectTrigger
+            className="w-full sm:w-32"
+            aria-label="Grouping"
+            data-testid="select-stock-in-sales-comparison-grouping"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -271,6 +279,7 @@ export default function StockInSalesReportComparison() {
           isLoading={isLoading}
           itemMetric={itemMetric}
           itemPage={itemPage}
+          itemRules={itemRules}
           itemTotalPages={itemTotalPages}
           pagedItemRows={pagedItemRows}
           renderValue={renderValue}

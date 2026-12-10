@@ -16,6 +16,7 @@ export function StockInSalesReportComparisonSection({
   isLoading,
   itemMetric,
   itemPage,
+  itemRules,
   itemTotalPages,
   pagedItemRows,
   renderValue,
@@ -32,6 +33,7 @@ export function StockInSalesReportComparisonSection({
   | "isLoading"
   | "itemMetric"
   | "itemPage"
+  | "itemRules"
   | "itemTotalPages"
   | "pagedItemRows"
   | "renderValue"
@@ -129,7 +131,11 @@ export function StockInSalesReportComparisonSection({
           </div>
           <div className="flex items-center gap-2">
             <Select value={itemMetric} onValueChange={(value) => setItemMetric(value as MetricKey)}>
-              <SelectTrigger className="w-52" data-testid="select-item-comparison-metric">
+              <SelectTrigger
+                className="w-52"
+                aria-label="Item comparison metric"
+                data-testid="select-item-comparison-metric"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -147,12 +153,13 @@ export function StockInSalesReportComparisonSection({
             )}
           </div>
         </div>
+        {itemRules.controls}
         <div className="overflow-hidden rounded-xl border">
           <DataTable
             wrapperClassName="rounded-none border-0"
             minimumWidth="820px"
             loading={isLoading}
-            emptyMessage="No matching stock items found."
+            emptyMessage={itemRules.noMatches ? "No items match the column filters." : "No matching stock items found."}
             columns={[
               {
                 id: "item",
@@ -186,7 +193,7 @@ export function StockInSalesReportComparisonSection({
           <PaginationBar
             page={itemPage}
             totalPages={itemTotalPages}
-            total={data?.itemRows.length ?? 0}
+            total={itemRules.filteredRows.length}
             pageSize={ITEM_PAGE_SIZE}
             onPageChange={setItemPage}
             noun="items"

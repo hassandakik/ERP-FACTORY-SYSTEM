@@ -9,6 +9,8 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { formatNumber } from "@/lib/formatNumber";
 import { API } from "@/lib/api/endpoints";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 export interface LocationOption {
   id: number;
@@ -107,6 +109,23 @@ function initialPeriodValue(params: URLSearchParams): PeriodFilterValue {
   return getDefaultPeriodValue("all_time");
 }
 
+/*
+ * /api/reports/stock-in-sales/comparison returns every matching item row for
+ * both sides (itemRowCount equals the rows sent). Item, Code and Group are the
+ * facets; side values and differences change with the chosen metric and include
+ * cost and profit metrics, so they are not.
+ */
+const comparisonItemColumns = defineLoadedTableColumns(
+  ["item", "code", "group"] as const,
+  { item: "Item", code: "Code", group: "Stock Group" },
+  { item: "text", code: "text", group: "text" },
+  {
+    item: (row: ItemComparisonRow) => row.stockItemName.trim() || null,
+    code: (row: ItemComparisonRow) => row.stockItemCode.trim() || null,
+    group: (row: ItemComparisonRow) => row.stockGroupName.trim() || null,
+  }
+);
+
 export function useStockInSalesReportComparisonState() {
   const params = useMemo(initialParams, []);
   const { selectedCompany } = useCompany();
@@ -177,8 +196,17 @@ export function useStockInSalesReportComparisonState() {
   };
 
   const selectedItemMetric = METRICS.find((metric) => metric.key === itemMetric) ?? METRICS[0];
-  const itemTotalPages = Math.max(1, Math.ceil((data?.itemRows.length || 0) / ITEM_PAGE_SIZE));
-  const pagedItemRows = (data?.itemRows || []).slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
+  // Item rules run on every item row before the client-side pages.
+  const itemRules = useToolbarColumnRules(
+    data?.itemRows ?? [],
+    comparisonItemColumns,
+    `stock-in-sales-comparison:${selectedCompany?.id ?? "none"}:${queryUrl}`,
+    "stock-in-sales-comparison-items",
+    "Item comparison column filters",
+    () => setItemPage(1)
+  );
+  const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
+  const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
 
   const formatMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
     if (kind === "qty") return formatNumber(value, 3);
@@ -264,6 +292,7 @@ export function useStockInSalesReportComparisonState() {
     itemPage,
     itemTotalPages,
     pagedItemRows,
+    itemRules,
     period,
     refetch,
     renderValue,
