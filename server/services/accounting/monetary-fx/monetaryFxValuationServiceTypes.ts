@@ -31,6 +31,7 @@ export type NativeMovementRow = {
   /** Posted book USD (debit_amount - credit_amount), the balance engine's `closing` basis. */
   posted_net: string;
   unresolved_count: string;
+  manual_fx_book_override?: boolean;
 };
 
 export interface MonetaryFxValuationRow {
@@ -53,6 +54,8 @@ export interface MonetaryFxValuationRow {
    * the figure a consumer must match before replacing a row.
    */
   bookClosingUsd: string;
+  /** Latest active same-date FX correction explicitly approved this account's book value. */
+  manualFxBookOverride?: boolean;
   currentTranslatedUsd: string | null;
   translationDifferenceUsd: string | null;
   unresolvedCurrencies: string[];

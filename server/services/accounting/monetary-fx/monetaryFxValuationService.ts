@@ -97,6 +97,26 @@ export async function loadNativeMovements(
     readSql(
       `
     WITH customer_links AS (${customerLinksBody("$1")}),
+    latest_fx AS (
+      SELECT v.id
+      FROM accounting_posting_requests p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+      WHERE p.company_id=$1 AND p.source_type='fx-unrealized-revaluation'
+        AND v.optional=false AND v.deleted_at IS NULL
+        AND COALESCE(v.effective_date,v.voucher_date) <= $2::date
+        AND NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id=v.company_id
+          AND rev.reversal_of_voucher_id=v.id AND rev.deleted_at IS NULL
+          AND COALESCE(rev.effective_date,rev.voucher_date) <= $2::date)
+      ORDER BY COALESCE(v.effective_date,v.voucher_date) DESC, v.id DESC LIMIT 1
+    ),
+    manual_keys AS (
+      SELECT DISTINCT jsonb_array_elements_text(
+        CASE WHEN jsonb_typeof(a.changes #> '{fxCorrection,new,bookOverrideKeys}')='array'
+          THEN a.changes #> '{fxCorrection,new,bookOverrideKeys}' ELSE '[]'::jsonb END
+      ) AS account_key
+      FROM latest_fx f JOIN audit_log a
+        ON a.company_id=$1 AND a.table_name='vouchers' AND a.action='repair'
+        AND a.changes #>> '{fxCorrection,new,replacementVoucherId}'=f.id::text
+    ),
     posted AS (
       SELECT ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id,
              ve.supplier_id, ve.employee_id, ve.factory_supplier_id, ve.customer_id,
@@ -164,7 +184,8 @@ export async function loadNativeMovements(
            SUM(native_net)::text AS native_net,
            SUM(historical_base_net)::text AS historical_base_net,
            SUM(posted_net)::text AS posted_net,
-           COUNT(*) FILTER (WHERE entry_currency = '__UNRESOLVED__')::text AS unresolved_count
+           COUNT(*) FILTER (WHERE entry_currency = '__UNRESOLVED__')::text AS unresolved_count,
+           EXISTS (SELECT 1 FROM manual_keys mk WHERE mk.account_key=kind || ':' || target_id::text) AS manual_fx_book_override
     FROM attributed
     WHERE kind IN ('ledger', 'bank', 'customer') AND target_id IS NOT NULL
     GROUP BY kind, target_id, entry_currency

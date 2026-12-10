@@ -18,6 +18,7 @@ vi.mock("@/pages/stockotw/StockOTW", () => ({ default: () => <div>On the way con
 vi.mock("@/pages/containers-page/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (key: string) => key }),
+  useOptionalApplicationLanguage: () => null,
 }));
 
 import StockHub from "@/pages/StockHub";

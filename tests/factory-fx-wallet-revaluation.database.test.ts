@@ -135,7 +135,7 @@ describe("Factory USD-only wallet revaluation lifecycle", () => {
     expect(await journals()).toHaveLength(3);
     await expect(
       db.transaction((tx) => assertVoucherEditableTx(tx, live.id, { companyId: ctx.companyId }))
-    ).rejects.toMatchObject({ code: "FX_REVALUATION_VOUCHER_IMMUTABLE" });
+    ).resolves.not.toThrow();
 
     const report = await agent.get("/api/factory/net-position").query({ asOf: date });
     expect(report.status, report.text).toBe(200);

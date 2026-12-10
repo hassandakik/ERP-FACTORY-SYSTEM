@@ -122,6 +122,12 @@ async function hasPreviouslyPostedPartnerLink(tx: DbTransaction, policy: Policy,
   return result.rows[0]?.verified === true;
 }
 
+/** Registered cutover identity first, then a previously posted import. */
+async function hasVerifiedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
+  return await hasRegisteredResalePartnerLink(tx, policy, supplierId) ||
+    await hasPreviouslyPostedPartnerLink(tx, policy, supplierId);
+}
+
 export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
   const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
@@ -234,8 +240,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     );
     assert(
       partner && (normalizedName(partner.legalName) === normalizedName(source.name) ||
-        await hasRegisteredResalePartnerLink(tx, p, partner.id) ||
-        await hasPreviouslyPostedPartnerLink(tx, p, partner.id)),
+        await hasVerifiedPartnerLink(tx, p, partner.id)),
       "Destination supplier must be the source Properties company"
     );
   }
