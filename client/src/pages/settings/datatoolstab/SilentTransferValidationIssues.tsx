@@ -6,9 +6,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import type { SilentTransferItem } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
-import type { SilentTransferWarnItem } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
-import type { SilentTransferErrorLine } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
+import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferStep, SilentTransferWarnItem } from "./types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 
@@ -32,7 +30,7 @@ export function SilentTransferValidationIssues({
   silentErrorLines: SilentTransferErrorLine[];
   silentIncludeWarnings: boolean;
   setSilentIncludeWarnings: Dispatch<SetStateAction<boolean>>;
-  setSilentStep: Dispatch<SetStateAction<"setup" | "validation" | "done">>;
+  setSilentStep: Dispatch<SetStateAction<SilentTransferStep>>;
   isSilentApplying: boolean;
   applyItems: SilentTransferItem[];
   setIsSilentApplying: Dispatch<SetStateAction<boolean>>;
@@ -121,9 +119,7 @@ export function SilentTransferValidationIssues({
             </div>
             <div
               className={`rounded-md border overflow-hidden transition-opacity ${
-                silentIncludeWarnings
-                  ? "border-warning-soft-border opacity-100"
-                  : "border-muted opacity-60"
+                silentIncludeWarnings ? "border-warning-soft-border opacity-100" : "border-muted opacity-60"
               }`}
             >
               <DataTable

@@ -1,50 +1,93 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import { Check, FileDown, FileSpreadsheet, Upload } from "lucide-react";
-import { useSilentProductionDialogState, type Props } from "./useSilentProductionDialogState";
 import { SilentProductionDialogSection } from "./SilentProductionDialogSection";
 import { SilentProductionDialogContent } from "./SilentProductionDialogContent";
+import { useOpenOnRequest } from "./useOpenOnRequest";
+import { useSilentAdjustmentImport } from "./useSilentAdjustmentImport";
+import type {
+  DataToolsLocation,
+  DataToolsStockItem,
+  LocationInventoryRow,
+  SilentProdItemRow,
+  SilentProdType,
+} from "./types";
 
-export function SilentProductionDialog(props: Props) {
-  const {
-    allStockItems,
-    appMode,
-    applySilentImport,
-    downloadSilentTemplate,
-    dtCurrentUser,
-    exportSilentExcel,
-    exportSilentPDF,
-    handleSilentImportFile,
+export interface SilentProductionDialogProps {
+  /** Bump to open the dialog with a fresh form. */
+  openRequest: number;
+  locations: DataToolsLocation[];
+  allStockItems: DataToolsStockItem[];
+}
+
+const emptyItemRow = (): SilentProdItemRow => ({
+  stockItemId: "",
+  stockItemName: "",
+  quantity: "",
+  rate: "",
+  currentQty: 0,
+});
+
+/** Developer-only silent production / consumption tool. Owns all of its form state. */
+export function SilentProductionDialog({ openRequest, locations, allStockItems }: SilentProductionDialogProps) {
+  const { toast } = useToast();
+  const { open: silentProdOpen, setOpen: setSilentProdOpen, opening } = useOpenOnRequest(openRequest);
+  const [silentProdType, setSilentProdType] = useState<SilentProdType>("Production");
+  const [silentProdLocId, setSilentProdLocId] = useState("");
+  const [silentProdItems, setSilentProdItems] = useState<SilentProdItemRow[]>([emptyItemRow()]);
+  const [silentProdSearchTerm, setSilentProdSearchTerm] = useState("");
+  const [silentProdApplying, setSilentProdApplying] = useState(false);
+  const [silentProdDone, setSilentProdDone] = useState(0);
+  const [silentImportMode, setSilentImportMode] = useState(false);
+
+  const { data: silentLocInventory = [], isLoading: silentLocInventoryLoading } = useQuery<LocationInventoryRow[]>({
+    queryKey: ["/api/inventory-by-location", silentProdLocId],
+    queryFn: async () => {
+      if (!silentProdLocId) return [];
+      const res = await fetch(`/api/inventory-by-location/${silentProdLocId}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    enabled: !!silentProdLocId && silentProdOpen,
+  });
+
+  const silentImport = useSilentAdjustmentImport({
+    locationId: silentProdLocId,
     locations,
-    setSilentImportMode,
-    setSilentImportPreview,
-    setSilentProdApplying,
-    setSilentProdDone,
-    setSilentProdItems,
-    setSilentProdLocId,
-    setSilentProdOpen,
-    setSilentProdSearchTerm,
-    setSilentProdType,
-    silentImportFileRef,
-    silentImportLoading,
-    silentImportMode,
-    silentImportPreview,
-    silentLocInventory,
-    silentLocInventoryLoading,
-    silentProdApplying,
-    silentProdDone,
-    silentProdItems,
-    silentProdLocId,
-    silentProdOpen,
-    silentProdSearchTerm,
-    silentProdType,
-    toast,
-  } = useSilentProductionDialogState(props);
+    stockItems: allStockItems,
+    locationInventory: silentLocInventory,
+    setApplying: setSilentProdApplying,
+    onApplied: (appliedCount) => {
+      setSilentProdDone(appliedCount);
+      setSilentImportMode(false);
+    },
+  });
+  const {
+    preview: silentImportPreview,
+    setPreview: setSilentImportPreview,
+    isLoading: silentImportLoading,
+    fileRef: silentImportFileRef,
+    downloadTemplate: downloadSilentTemplate,
+    handleFile: handleSilentImportFile,
+    exportExcel: exportSilentExcel,
+    exportPdf: exportSilentPDF,
+    apply: applySilentImport,
+  } = silentImport;
 
-  if (!hasRolePermission(dtCurrentUser?.role, "system.developer") || appMode === "factory") return null;
+  if (opening) {
+    setSilentProdType("Production");
+    setSilentProdLocId("");
+    setSilentProdItems([emptyItemRow()]);
+    setSilentProdSearchTerm("");
+    setSilentProdDone(0);
+    setSilentImportMode(false);
+    setSilentImportPreview([]);
+  }
 
   return (
     <Dialog
