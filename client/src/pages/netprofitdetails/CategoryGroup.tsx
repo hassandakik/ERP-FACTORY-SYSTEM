@@ -28,6 +28,7 @@ export function CategoryGroup({
   onFxClick,
   open,
   onToggle,
+  showSignedMovement = false,
 }: {
   category: string;
   accounts: AccountItem[];
@@ -39,6 +40,7 @@ export function CategoryGroup({
   onFxClick?: (side: "gain" | "loss") => void;
   open: boolean;
   onToggle: () => void;
+  showSignedMovement?: boolean;
 }) {
   const accountKeys = accounts.filter((a) => a.id != null).map((a) => `ledger:${a.id}`);
   // Use signed sum so credit-balance prepaid entries (negative) reduce the total
@@ -77,7 +79,9 @@ export function CategoryGroup({
               {accounts.length}
             </span>
           </div>
-          <span className={`font-mono font-bold tabular-nums ${color}`}>{formatAmount(Math.abs(total))}</span>
+          <span className={`font-mono font-bold tabular-nums ${color}`}>
+            {formatAmount(showSignedMovement ? total : Math.abs(total))}
+          </span>
         </button>
         <InlineOrderButtons label={category} nodeKey={groupKey || null} siblingKeys={groupSiblings} actions={actions} />
       </div>
@@ -87,7 +91,7 @@ export function CategoryGroup({
             const ledgerBase = window.location.pathname.startsWith("/properties")
               ? "/properties/ledger-monthly"
               : "/ledger-monthly";
-            const isCreditOnAsset = side === "asset" && acc.value < 0;
+            const isCreditOnAsset = !showSignedMovement && side === "asset" && acc.value < 0;
             const rowColor = isCreditOnAsset ? "text-rose-600 dark:text-rose-400" : color;
             return (
               <div
@@ -139,7 +143,7 @@ export function CategoryGroup({
                     actions={actions}
                   />
                   <span className={`font-mono tabular-nums font-medium ${rowColor}`}>
-                    {formatAmount(Math.abs(acc.value))}
+                    {formatAmount(showSignedMovement ? acc.value : Math.abs(acc.value))}
                   </span>
                 </div>
               </div>
