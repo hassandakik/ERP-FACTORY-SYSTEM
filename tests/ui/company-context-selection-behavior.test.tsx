@@ -310,6 +310,26 @@ describe("selectCompany", () => {
     expect(harness.refreshRealtimeSessionScope).toHaveBeenCalledTimes(1);
   });
 
+  it("navigates to the Retail landing page only after a confirmed company switch", async () => {
+    harness.assignments = [assignment(1), assignment(2, { companyType: "retail" })];
+    window.history.replaceState(null, "", "/containers/752");
+    try {
+      const { result } = await renderOnCompanyOne();
+      harness.apiRequest.mockResolvedValueOnce({ ok: false });
+      await act(async () => {
+        expect(await result.current.selectCompany(result.current.companies[1])).toBe(false);
+      });
+      expect(window.location.pathname).toBe("/containers/752");
+      await act(async () => {
+        expect(await result.current.selectCompany(result.current.companies[1])).toBe(true);
+      });
+      expect(result.current.selectedCompany?.id).toBe(2);
+      expect(window.location.pathname).toBe("/financial-overview");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("aborts the previous company's requests and drops its records but keeps global entries", async () => {
     const { result } = await renderOnCompanyOne();
     queryClient.setQueryData(["/api/customers", 1], ["company one customer"]);
