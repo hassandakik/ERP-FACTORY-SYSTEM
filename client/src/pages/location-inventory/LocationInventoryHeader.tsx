@@ -48,7 +48,7 @@ export function LocationInventoryHeader({
       <div
         className={
           landing
-            ? "relative isolate overflow-hidden rounded-[24px] border border-violet-200/80 bg-gradient-to-r from-violet-50 via-white to-indigo-100/90 shadow-[0_16px_40px_-32px_rgba(107,45,180,.5)] dark:border-violet-300/20 dark:from-[#191333] dark:via-[#17152f] dark:to-[#101a34]"
+            ? "relative isolate overflow-hidden rounded-[24px] border border-violet-200/80 bg-gradient-to-r from-violet-50 via-white to-indigo-100/90 shadow-[0_16px_40px_-32px_rgba(45,97,180,.5)] dark:border-violet-300/20 dark:from-[#191333] dark:via-[#17152f] dark:to-[#101a34]"
             : undefined
         }
       >

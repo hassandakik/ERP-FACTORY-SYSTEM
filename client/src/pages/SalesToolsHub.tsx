@@ -59,16 +59,14 @@ export default function SalesToolsHub({ access }: { access?: ErpFeatureAccess })
       className="flex min-w-0 flex-col h-full"
     >
       <div className="border-b bg-background px-3 sm:px-4 py-2.5 shrink-0">
-        <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Sales tools">
-            {tabs.map((t) => (
-              <TabsTrigger key={t.key} value={t.key} data-testid={`tab-${t.key}`}>
-                <t.icon className="h-4 w-4 shrink-0" />
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+        <TabsList aria-label="Sales tools">
+          {tabs.map((t) => (
+            <TabsTrigger key={t.key} value={t.key} data-testid={`tab-${t.key}`}>
+              <t.icon className="h-4 w-4 shrink-0" />
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
 
       <div className="flex-1 min-w-0 overflow-auto">

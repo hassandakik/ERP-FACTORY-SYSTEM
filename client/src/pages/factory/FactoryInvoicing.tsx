@@ -89,9 +89,18 @@ export default function FactoryInvoicing() {
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
-  if (Number.isSafeInteger(compareId) && compareId > 0 &&
-    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))) {
-    return <FactoryDocumentPriceComparison key={`${selectedCompany?.id}:${compareKind}:${compareId}`} kind={compareKind} id={compareId} />;
+  if (
+    Number.isSafeInteger(compareId) &&
+    compareId > 0 &&
+    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))
+  ) {
+    return (
+      <FactoryDocumentPriceComparison
+        key={`${selectedCompany?.id}:${compareKind}:${compareId}`}
+        kind={compareKind}
+        id={compareId}
+      />
+    );
   }
 
   const loadingSelected = activeTab === "loadings" || activeTab === "pending";
@@ -142,28 +151,21 @@ export default function FactoryInvoicing() {
             />
           </div>
         </div>
-        <div className="erp-mobile-scroll-tabs px-4 pb-2">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
-            {tabs.map((tab) => {
-              const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
-              return (
-                <PillTabButton
-                  key={tab.key}
-                  selected={isActive}
-                  className={
-                    isActive && pendingSelected
-                      ? "bg-blue-600 font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 hover:text-white dark:bg-blue-600 dark:text-white"
-                      : undefined
-                  }
-                  data-testid={`tab-${tab.key}`}
-                  onClick={() => setActiveTab(tab.key)}
-                >
-                  {tab.label}
-                </PillTabButton>
-              );
-            })}
-          </TabsList>
-        </div>
+        <TabsList className="px-4 pb-2" aria-label="Factory sections">
+          {tabs.map((tab) => {
+            const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
+            return (
+              <PillTabButton
+                key={tab.key}
+                selected={isActive}
+                data-testid={`tab-${tab.key}`}
+                onClick={() => setActiveTab(tab.key)}
+              >
+                {tab.label}
+              </PillTabButton>
+            );
+          })}
+        </TabsList>
       </div>
 
       <div className="flex-1 overflow-auto min-h-0">

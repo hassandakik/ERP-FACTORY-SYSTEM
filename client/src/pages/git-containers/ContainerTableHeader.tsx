@@ -20,7 +20,7 @@ export function ContainerTableHeader({
   renderColumnHeader,
 }: Pick<ContainerTableProps, "colVis" | "renderColumnHeader">) {
   return (
-    <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#32205c]">
+    <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#20375c]">
       <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
         <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
         <TableHead className="w-[110px] font-bold h-9 text-white">

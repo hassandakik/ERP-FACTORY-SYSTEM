@@ -47,26 +47,24 @@ export function FactoryEmployeeDetailSection({
   return (
     <div className="flex-1 min-w-0">
       <Tabs value={activeTab} onValueChange={(value) => setRequestedTab(value as EmployeeDetailTab)}>
-        <div className="erp-mobile-scroll-tabs mb-4 pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory employee details">
-            <TabsTrigger value="profile" data-testid="tab-profile">
-              Profile
+        <TabsList className="mb-4" aria-label="Factory employee details">
+          <TabsTrigger value="profile" data-testid="tab-profile">
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="statement" data-testid="tab-statement">
+            Statement
+          </TabsTrigger>
+          {showAdvancesTab && (
+            <TabsTrigger value="advances" data-testid="tab-advances">
+              Advances
             </TabsTrigger>
-            <TabsTrigger value="statement" data-testid="tab-statement">
-              Statement
+          )}
+          {showAttendanceTab && (
+            <TabsTrigger value="attendance" data-testid="tab-attendance">
+              Attendance
             </TabsTrigger>
-            {showAdvancesTab && (
-              <TabsTrigger value="advances" data-testid="tab-advances">
-                Advances
-              </TabsTrigger>
-            )}
-            {showAttendanceTab && (
-              <TabsTrigger value="attendance" data-testid="tab-attendance">
-                Attendance
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+          )}
+        </TabsList>
 
         <TabsContent value="profile" className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
