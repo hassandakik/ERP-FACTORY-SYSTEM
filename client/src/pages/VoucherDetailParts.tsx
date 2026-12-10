@@ -89,7 +89,10 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
               </Badge>
             )}
             {s.status === "dismissed" && (
-              <Badge variant="destructive" className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs">
+              <Badge
+                variant="destructive"
+                className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs"
+              >
                 Dismissed
               </Badge>
             )}

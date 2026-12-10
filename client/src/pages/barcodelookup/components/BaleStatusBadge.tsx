@@ -25,7 +25,15 @@ export function BaleStatusBadge({ status }: { status: string }) {
   const info = map[status] || { label: status, variant: "outline" as const, icon: AlertCircle };
   const Icon = info.icon;
   return (
-    <Badge variant={info.variant} className={status === "SOLD" ? "border-transparent bg-success-soft text-success-soft-foreground gap-1 font-semibold" : "gap-1"} data-testid="badge-bale-status">
+    <Badge
+      variant={info.variant}
+      className={
+        status === "SOLD"
+          ? "border-transparent bg-success-soft text-success-soft-foreground gap-1 font-semibold"
+          : "gap-1"
+      }
+      data-testid="badge-bale-status"
+    >
       <Icon className="h-3 w-3" />
       {info.label}
     </Badge>
