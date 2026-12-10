@@ -75,9 +75,10 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({
-  useApplicationLanguage: () => ({ t: (key: string) => key, language: "en", direction: "ltr" }),
-}));
+vi.mock("@/contexts/ApplicationLanguageContext", () => {
+  const language = () => ({ t: (key: string) => key, language: "en", direction: "ltr" });
+  return { useApplicationLanguage: language, useOptionalApplicationLanguage: language };
+});
 
 afterEach(cleanup);
 

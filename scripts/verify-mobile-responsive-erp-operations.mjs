@@ -35,7 +35,8 @@ for (const file of [
   "client/src/pages/sales-tools-hub/SalesToolsHub.tsx",
   "client/src/pages/parties-hub/PartiesHub.tsx",
 ]) {
-  expectTokens(file, ["erp-mobile-scroll-tabs", "shrink-0"]);
+  // Hub sections use the shared TabsList, which folds overflow into its "More" menu (#3769).
+  expectTokens(file, ["<TabsList", "<TabsTrigger"]);
 }
 
 expectTokens("client/src/pages/containers/ActiveContainersTable.tsx", [

@@ -29,6 +29,7 @@
   "retail.productEditorSection.addVariant": "Add variant",
   "retail.productEditorSection.colorsSizesVariants": "Colors / Sizes / Variants",
   "retail.productEditorSection.eachColorAndSizeCombinationHas": "Each color and size combination has its own barcode, photos, pricing and location stock.",
+  "retail.productEditorSection.productVariants": "Product variants",
   "retail.productImagesField.deletePhoto": "Delete photo",
   "retail.productImagesField.main": "Main",
   "retail.productImagesField.optionalFirstPhotoIsTheCover": "Optional · first photo is the cover",

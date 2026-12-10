@@ -53,7 +53,7 @@ export default function RetailSalesHistory() {
 
   const receiptField = (
     <div>
-      <Label htmlFor="retail-history-receipt">Receipt #</Label>
+      <Label htmlFor="retail-history-receipt">{t("retail.retailSalesHistory.receipt")}</Label>
       <Input
         id="retail-history-receipt"
         value={filters.receipt}
@@ -179,7 +179,7 @@ export default function RetailSalesHistory() {
         </CardHeader>
         <CardContent className="space-y-3">
           <MobileFilters
-            label="Find a sale"
+            label={t("retail.retailSalesHistory.findASale")}
             quick={receiptField}
             activeCount={
               [filters.search, filters.barcode, filters.dateFrom || filters.dateTo, filters.locationId !== ""].filter(
@@ -202,16 +202,16 @@ export default function RetailSalesHistory() {
               <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
                 {layout === "inline" && receiptField}
                 <div>
-                  <Label htmlFor="retail-history-item">Item / name / SKU</Label>
+                  <Label htmlFor="retail-history-item">{t("retail.retailSalesHistory.itemNameSku")}</Label>
                   <SearchField
                     id="retail-history-item"
                     value={filters.search}
                     onValueChange={(value) => setFilters((current) => ({ ...current, search: value }))}
-                    placeholder="Search items..."
+                    placeholder={t("retail.retailSalesHistory.searchItems")}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="retail-history-barcode">Barcode</Label>
+                  <Label htmlFor="retail-history-barcode">{t("retail.retailSalesHistory.barcode")}</Label>
                   <Input
                     id="retail-history-barcode"
                     value={filters.barcode}
@@ -219,7 +219,7 @@ export default function RetailSalesHistory() {
                   />
                 </div>
                 <div className="lg:col-span-2">
-                  <Label>Period</Label>
+                  <Label>{t("retail.retailSalesHistory.period")}</Label>
                   <PeriodFilter
                     value={{
                       fromDate: filters.dateFrom,
@@ -231,7 +231,7 @@ export default function RetailSalesHistory() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="retail-history-location">Location</Label>
+                  <Label htmlFor="retail-history-location">{t("retail.retailSalesHistory.location")}</Label>
                   <Select
                     value={filters.locationId === "" ? "__all__" : String(filters.locationId)}
                     onValueChange={(v) =>
@@ -242,10 +242,10 @@ export default function RetailSalesHistory() {
                     }
                   >
                     <SelectTrigger id="retail-history-location" className="h-10 w-full px-2 text-sm">
-                      <SelectValue placeholder="All locations" />
+                      <SelectValue placeholder={t("retail.retailSalesHistory.allLocations")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__all__">All locations</SelectItem>
+                      <SelectItem value="__all__">{t("retail.retailSalesHistory.allLocations")}</SelectItem>
                       {(locationsQuery.data ?? [])
                         .filter((location) => location.id > 0)
                         .map((location) => (

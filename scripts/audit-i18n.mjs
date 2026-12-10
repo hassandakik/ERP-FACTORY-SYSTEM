@@ -57,6 +57,10 @@ const compatibilityTranslationFiles = [
 ];
 
 const reviewedTechnicalValues = new Set([
+  // Linked receipt correction and restore (main #3790-#3812): voucher descriptions
+  // stored with the posted journal, i.e. ledger data, not interface text.
+  '${reverse ? "Compensate" : "Repost"} linked receipt ${input.receiptId}, voucher ${doc.id}',
+  "Restore linked receipt ${input.receiptId}, voucher ${doc.id}",
   // Database migration modernization (#3130): operator-only boot diagnostics written to
   // the deployment log when an opt-in verify-only cutover refuses to start. They are never
   // rendered in the application interface, so they are not translatable display text.

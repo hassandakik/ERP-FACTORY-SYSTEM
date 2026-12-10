@@ -84,7 +84,7 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
       {hasRemainingStock && (
         <span className="text-sm text-muted-foreground" data-testid="pos-import-remaining-stock">
           — {formatNumber(remaining, 6)}
-          {validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} remaining
+          {validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} {t("pos.posImportResults.remaining")}
         </span>
       )}
     </div>

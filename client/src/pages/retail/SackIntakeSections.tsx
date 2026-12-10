@@ -1,11 +1,11 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 import type { SackManagementModel } from "./useSackManagement";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 function FactoryReservationFields({ model }: { model: SackManagementModel }) {
   const { t, tNode } = useModuleTranslation(retailCatalog);

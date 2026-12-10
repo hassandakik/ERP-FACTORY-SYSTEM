@@ -35,6 +35,7 @@
   "tickets.ticketAdminDashboardContent.priority": "Priority",
   "tickets.ticketAdminDashboardContent.source": "Source",
   "tickets.ticketAdminDashboardContent.status": "Status",
+  "tickets.ticketAdminDashboardContent.ticketFilters": "Ticket filters",
   "tickets.ticketConversation.addACommentOrCorrectionUpdate": "Add a comment or correction update",
   "tickets.ticketConversation.assigned": "Assigned: {userNames}",
   "tickets.ticketConversation.backToTickets": "Back to tickets",

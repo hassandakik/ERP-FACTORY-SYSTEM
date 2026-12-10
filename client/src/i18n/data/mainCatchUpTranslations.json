@@ -6323,5 +6323,1125 @@
     "en": "Invalid weekly source date",
     "ar": "تاريخ المصدر الأسبوعي غير صالح",
     "fr": "Date source hebdomadaire invalide"
+  },
+  {
+    "en": "FX transaction currency",
+    "ar": "عملة معاملة الصرف",
+    "fr": "Devise de la transaction de change"
+  },
+  {
+    "en": "Loading layout…",
+    "ar": "جارٍ تحميل التخطيط…",
+    "fr": "Chargement de la disposition…"
+  },
+  {
+    "en": "Group name (e.g. KAZEMBE)",
+    "ar": "اسم المجموعة (مثل KAZEMBE)",
+    "fr": "Nom du groupe (ex. KAZEMBE)"
+  },
+  {
+    "en": "Find an account in this layout…",
+    "ar": "ابحث عن حساب في هذا التخطيط…",
+    "fr": "Rechercher un compte dans cette disposition…"
+  },
+  {
+    "en": "No ledger accounts yet.",
+    "ar": "لا توجد حسابات دفتر أستاذ بعد.",
+    "fr": "Aucun compte du grand livre pour l’instant."
+  },
+  {
+    "en": "Remove display group?",
+    "ar": "إزالة مجموعة العرض؟",
+    "fr": "Supprimer le groupe d’affichage ?"
+  },
+  {
+    "en": "Ungrouped",
+    "ar": "غير مجمّعة",
+    "fr": "Non groupés"
+  },
+  {
+    "en": "Display-only Account Groups",
+    "ar": "مجموعات حسابات للعرض فقط",
+    "fr": "Groupes de comptes pour l’affichage uniquement"
+  },
+  {
+    "en": "New display group",
+    "ar": "مجموعة عرض جديدة",
+    "fr": "Nouveau groupe d’affichage"
+  },
+  {
+    "en": "Rename display group",
+    "ar": "إعادة تسمية مجموعة العرض",
+    "fr": "Renommer le groupe d’affichage"
+  },
+  {
+    "en": "You have unsaved changes. Click Save for all users to publish the order.",
+    "ar": "لديك تغييرات غير محفوظة. انقر على حفظ لجميع المستخدمين لنشر الترتيب.",
+    "fr": "Vous avez des modifications non enregistrées. Cliquez sur Enregistrer pour tous les utilisateurs pour publier l’ordre."
+  },
+  {
+    "en": "Save name",
+    "ar": "حفظ الاسم",
+    "fr": "Enregistrer le nom"
+  },
+  {
+    "en": "EUR statement column filters",
+    "ar": "عوامل تصفية أعمدة كشف اليورو",
+    "fr": "Filtres de colonnes du relevé EUR"
+  },
+  {
+    "en": "Loading original freight statement…",
+    "ar": "جارٍ تحميل كشف الشحن الأصلي…",
+    "fr": "Chargement du relevé de fret d’origine…"
+  },
+  {
+    "en": "Freight history could not be reconciled. The posted ledger is unchanged.",
+    "ar": "تعذّرت مطابقة سجل الشحن. لم يتغير دفتر الأستاذ المرحّل.",
+    "fr": "L’historique du fret n’a pas pu être rapproché. Le grand livre comptabilisé est inchangé."
+  },
+  {
+    "en": "No verified freight handover for this account.",
+    "ar": "لا يوجد تسليم شحن موثّق لهذا الحساب.",
+    "fr": "Aucune passation de fret vérifiée pour ce compte."
+  },
+  {
+    "en": "Original and Properties movements combined for display. The handover journal is counted only once.",
+    "ar": "حركات الأصل والعقارات مجمّعة للعرض. يُحتسب قيد التسليم مرة واحدة فقط.",
+    "fr": "Mouvements d’origine et Properties combinés pour l’affichage. L’écriture de passation n’est comptée qu’une fois."
+  },
+  {
+    "en": "Freight statement scope changed",
+    "ar": "تغيّر نطاق كشف الشحن",
+    "fr": "La portée du relevé de fret a changé"
+  },
+  {
+    "en": "Filter customer ledger by destination",
+    "ar": "تصفية دفتر العميل حسب الوجهة",
+    "fr": "Filtrer le grand livre client par destination"
+  },
+  {
+    "en": "No destination",
+    "ar": "بلا وجهة",
+    "fr": "Aucune destination"
+  },
+  {
+    "en": "Edit / Reverse Linked Offload",
+    "ar": "تعديل / عكس التفريغ المرتبط",
+    "fr": "Modifier / annuler le déchargement lié"
+  },
+  {
+    "en": "Leave empty to use the existing default commission revenue account",
+    "ar": "اتركه فارغًا لاستخدام حساب إيراد العمولة الافتراضي الحالي",
+    "fr": "Laisser vide pour utiliser le compte de revenus de commission par défaut existant"
+  },
+  {
+    "en": "Verified receiving company sale required",
+    "ar": "مطلوب بيع موثّق من الشركة المستلمة",
+    "fr": "Une vente vérifiée de la société réceptrice est requise"
+  },
+  {
+    "en": "Enter exact USD cents",
+    "ar": "أدخل المبلغ بالدولار الأمريكي بدقة السنت",
+    "fr": "Saisissez le montant exact en cents USD"
+  },
+  {
+    "en": "Suspended",
+    "ar": "معلّق",
+    "fr": "Suspendu"
+  },
+  {
+    "en": "Purchase accounting entries",
+    "ar": "قيود محاسبة الشراء",
+    "fr": "Écritures comptables d’achat"
+  },
+  {
+    "en": "Accounting entries",
+    "ar": "القيود المحاسبية",
+    "fr": "Écritures comptables"
+  },
+  {
+    "en": "Rent allocated by service month",
+    "ar": "الإيجار الموزّع حسب شهر الخدمة",
+    "fr": "Loyer réparti par mois de service"
+  },
+  {
+    "en": "Service month",
+    "ar": "شهر الخدمة",
+    "fr": "Mois de service"
+  },
+  {
+    "en": "Allocated rent expense",
+    "ar": "مصروف الإيجار الموزّع",
+    "fr": "Charge de loyer répartie"
+  },
+  {
+    "en": "Total allocated",
+    "ar": "إجمالي الموزّع",
+    "fr": "Total réparti"
+  },
+  {
+    "en": "Totals and export stay full period",
+    "ar": "تبقى الإجماليات والتصدير للفترة الكاملة",
+    "fr": "Les totaux et l’export restent sur la période complète"
+  },
+  {
+    "en": "Opening qty",
+    "ar": "الكمية الافتتاحية",
+    "fr": "Qté d’ouverture"
+  },
+  {
+    "en": "Opening value",
+    "ar": "القيمة الافتتاحية",
+    "fr": "Valeur d’ouverture"
+  },
+  {
+    "en": "Closing qty",
+    "ar": "الكمية الختامية",
+    "fr": "Qté de clôture"
+  },
+  {
+    "en": "Closing value",
+    "ar": "القيمة الختامية",
+    "fr": "Valeur de clôture"
+  },
+  {
+    "en": "Opening rate",
+    "ar": "السعر الافتتاحي",
+    "fr": "Taux d’ouverture"
+  },
+  {
+    "en": "Closing rate",
+    "ar": "السعر الختامي",
+    "fr": "Taux de clôture"
+  },
+  {
+    "en": "Effective freight creditor",
+    "ar": "دائن الشحن الفعلي",
+    "fr": "Créancier de fret effectif"
+  },
+  {
+    "en": "A change reallocates only the reviewed unpaid freight liability in Properties. It does not reverse cash or change the destination supplier.",
+    "ar": "يعيد التغيير توزيع التزام الشحن غير المدفوع الذي تمت مراجعته في العقارات فقط. لا يعكس النقد ولا يغيّر مورد الوجهة.",
+    "fr": "Un changement ne réaffecte que la dette de fret impayée examinée dans Properties. Il n’annule pas la trésorerie et ne change pas le fournisseur de destination."
+  },
+  {
+    "en": "Verified open linked PO and adjustment evidence required",
+    "ar": "مطلوب أمر شراء مرتبط مفتوح وموثّق مع دليل التعديل",
+    "fr": "Un bon de commande lié ouvert et vérifié ainsi qu’une preuve d’ajustement sont requis"
+  },
+  {
+    "en": "Linked PO number, status, currency and original payer identity are protected.",
+    "ar": "رقم أمر الشراء المرتبط وحالته وعملته وهوية الدافع الأصلي محمية.",
+    "fr": "Le numéro, le statut, la devise du bon de commande lié et l’identité du payeur d’origine sont protégés."
+  },
+  {
+    "en": "Migrate the original freight account to Properties before changing its freight.",
+    "ar": "انقل حساب الشحن الأصلي إلى العقارات قبل تغيير الشحن الخاص به.",
+    "fr": "Migrez le compte de fret d’origine vers Properties avant de modifier son fret."
+  },
+  {
+    "en": "Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals.",
+    "ar": "أدخل كميات موجبة بثلاث خانات عشرية كحد أقصى وأسعارًا غير سالبة بالدولار بخانتين عشريتين كحد أقصى.",
+    "fr": "Saisissez des quantités positives avec au plus trois décimales et des prix USD non négatifs avec au plus deux décimales."
+  },
+  {
+    "en": "Confirm the real supplier adjustment document and evidence before saving",
+    "ar": "أكّد مستند تعديل المورد الفعلي والدليل قبل الحفظ",
+    "fr": "Confirmez le document d’ajustement réel du fournisseur et la preuve avant d’enregistrer"
+  },
+  {
+    "en": "Enter nonnegative USD charges with at most two decimal places",
+    "ar": "أدخل رسومًا غير سالبة بالدولار بخانتين عشريتين كحد أقصى",
+    "fr": "Saisissez des frais USD non négatifs avec au plus deux décimales"
+  },
+  {
+    "en": "Choose an eligible Properties freight creditor and confirm the reviewed full unpaid freight amount",
+    "ar": "اختر دائن شحن مؤهلًا في العقارات وأكّد مبلغ الشحن غير المدفوع الكامل الذي تمت مراجعته",
+    "fr": "Choisissez un créancier de fret Properties éligible et confirmez le montant de fret impayé complet examiné"
+  },
+  {
+    "en": "Avg",
+    "ar": "المتوسط",
+    "fr": "Moy."
+  },
+  {
+    "en": "Original purchase orders",
+    "ar": "أوامر الشراء الأصلية",
+    "fr": "Bons de commande d’origine"
+  },
+  {
+    "en": "Original company",
+    "ar": "الشركة الأصلية",
+    "fr": "Société d’origine"
+  },
+  {
+    "en": "Original status",
+    "ar": "الحالة الأصلية",
+    "fr": "Statut d’origine"
+  },
+  {
+    "en": "Historical supplier archive is unavailable",
+    "ar": "أرشيف الموردين التاريخي غير متاح",
+    "fr": "L’archive historique des fournisseurs est indisponible"
+  },
+  {
+    "en": "Archive scope mismatch",
+    "ar": "عدم تطابق نطاق الأرشيف",
+    "fr": "Incohérence de la portée de l’archive"
+  },
+  {
+    "en": "Supplier purchase order column filters",
+    "ar": "عوامل تصفية أعمدة أوامر شراء المورد",
+    "fr": "Filtres de colonnes des bons de commande fournisseur"
+  },
+  {
+    "en": "No purchase orders match these column rules.",
+    "ar": "لا توجد أوامر شراء تطابق قواعد الأعمدة هذه.",
+    "fr": "Aucun bon de commande ne correspond à ces règles de colonnes."
+  },
+  {
+    "en": "Filter by transaction type",
+    "ar": "تصفية حسب نوع المعاملة",
+    "fr": "Filtrer par type de transaction"
+  },
+  {
+    "en": "Company transaction summaries",
+    "ar": "ملخصات معاملات الشركة",
+    "fr": "Synthèses des transactions de la société"
+  },
+  {
+    "en": "Company activity",
+    "ar": "نشاط الشركة",
+    "fr": "Activité de la société"
+  },
+  {
+    "en": "Transfer notes (optional)",
+    "ar": "ملاحظات التحويل (اختياري)",
+    "fr": "Notes de transfert (facultatif)"
+  },
+  {
+    "en": "Scan barcode or search name / SKU…",
+    "ar": "امسح الباركود أو ابحث بالاسم / رمز الصنف…",
+    "fr": "Scannez le code-barres ou recherchez par nom / SKU…"
+  },
+  {
+    "en": "Search retail variants or scan barcode",
+    "ar": "ابحث في متغيرات التجزئة أو امسح الباركود",
+    "fr": "Rechercher des variantes de détail ou scanner un code-barres"
+  },
+  {
+    "en": "Unable to load inventory for this location.",
+    "ar": "تعذّر تحميل المخزون لهذا الموقع.",
+    "fr": "Impossible de charger l’inventaire de cet emplacement."
+  },
+  {
+    "en": "No matching items found at this location.",
+    "ar": "لم يُعثر على أصناف مطابقة في هذا الموقع.",
+    "fr": "Aucun article correspondant trouvé à cet emplacement."
+  },
+  {
+    "en": "Scan a barcode or choose an item from the right sidebar.",
+    "ar": "امسح باركود أو اختر صنفًا من الشريط الجانبي.",
+    "fr": "Scannez un code-barres ou choisissez un article dans la barre latérale."
+  },
+  {
+    "en": "Container has ambiguous active linked purchase orders",
+    "ar": "للحاوية أوامر شراء مرتبطة نشطة ملتبسة",
+    "fr": "Le conteneur a des bons de commande liés actifs ambigus"
+  },
+  {
+    "en": "Ambiguous linked PO identity",
+    "ar": "هوية أمر شراء مرتبط ملتبسة",
+    "fr": "Identité de bon de commande lié ambiguë"
+  },
+  {
+    "en": "Ambiguous active container link",
+    "ar": "ربط حاوية نشط ملتبس",
+    "fr": "Lien de conteneur actif ambigu"
+  },
+  {
+    "en": "Linked correction query did not return rows",
+    "ar": "لم يُرجع استعلام التصحيح المرتبط أي صفوف",
+    "fr": "La requête de correction liée n’a renvoyé aucune ligne"
+  },
+  {
+    "en": "Refresh the linked offload before correcting it",
+    "ar": "حدّث التفريغ المرتبط قبل تصحيحه",
+    "fr": "Actualisez le déchargement lié avant de le corriger"
+  },
+  {
+    "en": "Suspension cannot be dated before the original offload",
+    "ar": "لا يمكن تأريخ التعليق قبل التفريغ الأصلي",
+    "fr": "La suspension ne peut pas être datée avant le déchargement d’origine"
+  },
+  {
+    "en": "This linked receipt correction has already been applied",
+    "ar": "تم تطبيق تصحيح الاستلام المرتبط هذا بالفعل",
+    "fr": "Cette correction de réception liée a déjà été appliquée"
+  },
+  {
+    "en": "Cannot move this offload across other stock activity",
+    "ar": "لا يمكن نقل هذا التفريغ متجاوزًا حركات مخزون أخرى",
+    "fr": "Impossible de déplacer ce déchargement au-delà d’autres mouvements de stock"
+  },
+  {
+    "en": "Stock and journals belong to different trades",
+    "ar": "المخزون والقيود تعود إلى صفقات مختلفة",
+    "fr": "Le stock et les écritures appartiennent à des transactions différentes"
+  },
+  {
+    "en": "Reposted inventory differs from the original receipt",
+    "ar": "المخزون المعاد ترحيله يختلف عن الاستلام الأصلي",
+    "fr": "L’inventaire recomptabilisé diffère de la réception d’origine"
+  },
+  {
+    "en": "Reposted canonical movement differs from the original",
+    "ar": "الحركة المرجعية المعاد ترحيلها تختلف عن الأصلية",
+    "fr": "Le mouvement canonique recomptabilisé diffère de l’original"
+  },
+  {
+    "en": "Linked receipt correction did not record its lifecycle event",
+    "ar": "لم يسجّل تصحيح الاستلام المرتبط حدث دورة حياته",
+    "fr": "La correction de réception liée n’a pas enregistré son événement de cycle de vie"
+  },
+  {
+    "en": "A valid linked receipt operation version is required",
+    "ar": "مطلوب إصدار صالح لعملية الاستلام المرتبط",
+    "fr": "Une version valide de l’opération de réception liée est requise"
+  },
+  {
+    "en": "Linked receipt stock compensation does not match the original",
+    "ar": "تعويض مخزون الاستلام المرتبط لا يطابق الأصل",
+    "fr": "La compensation de stock de la réception liée ne correspond pas à l’original"
+  },
+  {
+    "en": "Linked receipt stock changed during compensation",
+    "ar": "تغيّر مخزون الاستلام المرتبط أثناء التعويض",
+    "fr": "Le stock de la réception liée a changé pendant la compensation"
+  },
+  {
+    "en": "Compensate linked receipt",
+    "ar": "تعويض الاستلام المرتبط",
+    "fr": "Compenser la réception liée"
+  },
+  {
+    "en": "Receipt compensation did not restore the exact pre-receipt quantity and value",
+    "ar": "لم يُعِد تعويض الاستلام الكمية والقيمة الدقيقتين قبل الاستلام",
+    "fr": "La compensation de réception n’a pas rétabli exactement la quantité et la valeur d’avant réception"
+  },
+  {
+    "en": "Canonical receipt compensation differs from verified stock evidence",
+    "ar": "تعويض الاستلام المرجعي يختلف عن دليل المخزون الموثّق",
+    "fr": "La compensation canonique de réception diffère de la preuve de stock vérifiée"
+  },
+  {
+    "en": "Replacement receipt audit is incomplete",
+    "ar": "تدقيق الاستلام البديل غير مكتمل",
+    "fr": "L’audit de la réception de remplacement est incomplet"
+  },
+  {
+    "en": "Prior compensation voucher without matching immutable audit",
+    "ar": "سند تعويض سابق دون تدقيق ثابت مطابق",
+    "fr": "Pièce de compensation antérieure sans audit immuable correspondant"
+  },
+  {
+    "en": "Linked PO adjustment",
+    "ar": "تعديل أمر الشراء المرتبط",
+    "fr": "Ajustement du bon de commande lié"
+  },
+  {
+    "en": "Charge amounts must be nonnegative exact USD cents",
+    "ar": "يجب أن تكون مبالغ الرسوم غير سالبة وبالدولار بدقة السنت",
+    "fr": "Les montants des frais doivent être des cents USD exacts non négatifs"
+  },
+  {
+    "en": "Revised purchase and landed cost must remain positive",
+    "ar": "يجب أن تبقى تكلفة الشراء والتكلفة الواصلة المعدّلتان موجبتين",
+    "fr": "Le coût d’achat et le coût de revient révisés doivent rester positifs"
+  },
+  {
+    "en": "Historical single-PO cost evidence required",
+    "ar": "مطلوب دليل تكلفة تاريخي لأمر شراء واحد",
+    "fr": "Une preuve de coût historique pour un seul bon de commande est requise"
+  },
+  {
+    "en": "Linked resale payer fields do not match immutable conversion",
+    "ar": "حقول دافع إعادة البيع المرتبط لا تطابق التحويل الثابت",
+    "fr": "Les champs du payeur de revente liée ne correspondent pas à la conversion immuable"
+  },
+  {
+    "en": "Linked source and destination charge fields disagree",
+    "ar": "حقول رسوم المصدر والوجهة المرتبطة غير متطابقة",
+    "fr": "Les champs de frais liés de la source et de la destination divergent"
+  },
+  {
+    "en": "Complete original freight account migration before reclassifying its creditor",
+    "ar": "أكمل نقل حساب الشحن الأصلي قبل إعادة تصنيف دائنه",
+    "fr": "Terminez la migration du compte de fret d’origine avant de reclasser son créancier"
+  },
+  {
+    "en": "Migrate original parent freight account #",
+    "ar": "نقل حساب الشحن الأصلي للشركة الأم رقم",
+    "fr": "Migrer le compte de fret parent d’origine n°"
+  },
+  {
+    "en": "Verified historical posting targets required",
+    "ar": "مطلوب أهداف ترحيل تاريخية موثّقة",
+    "fr": "Des cibles de comptabilisation historiques vérifiées sont requises"
+  },
+  {
+    "en": "Historical revision posting already exists without its completed revision",
+    "ar": "يوجد ترحيل مراجعة تاريخية بالفعل دون اكتمال المراجعة",
+    "fr": "Une comptabilisation de révision historique existe déjà sans sa révision terminée"
+  },
+  {
+    "en": "Verified migrated freight creditor required",
+    "ar": "مطلوب دائن شحن منقول وموثّق",
+    "fr": "Un créancier de fret migré et vérifié est requis"
+  },
+  {
+    "en": "Freight creditor mapping changed",
+    "ar": "تغيّر ربط دائن الشحن",
+    "fr": "Le mappage du créancier de fret a changé"
+  },
+  {
+    "en": "Original historical freight evidence is invalid",
+    "ar": "دليل الشحن التاريخي الأصلي غير صالح",
+    "fr": "La preuve de fret historique d’origine est invalide"
+  },
+  {
+    "en": "Original freight creditor must be reviewed before editing",
+    "ar": "يجب مراجعة دائن الشحن الأصلي قبل التعديل",
+    "fr": "Le créancier de fret d’origine doit être examiné avant modification"
+  },
+  {
+    "en": "Original converted PO evidence missing",
+    "ar": "دليل أمر الشراء المحوّل الأصلي مفقود",
+    "fr": "Preuve du bon de commande converti d’origine manquante"
+  },
+  {
+    "en": "Migrated Properties freight creditor is unavailable",
+    "ar": "دائن الشحن المنقول في العقارات غير متاح",
+    "fr": "Le créancier de fret Properties migré est indisponible"
+  },
+  {
+    "en": "Migrated freight account handover evidence does not reconcile",
+    "ar": "دليل تسليم حساب الشحن المنقول غير متطابق",
+    "fr": "La preuve de passation du compte de fret migré ne concorde pas"
+  },
+  {
+    "en": "Original freight handover must remain verified",
+    "ar": "يجب أن يبقى تسليم الشحن الأصلي موثّقًا",
+    "fr": "La passation de fret d’origine doit rester vérifiée"
+  },
+  {
+    "en": "Effective freight creditor revision chain failed reconciliation",
+    "ar": "فشلت مطابقة سلسلة مراجعات دائن الشحن الفعلي",
+    "fr": "La chaîne de révisions du créancier de fret effectif n’a pas pu être rapprochée"
+  },
+  {
+    "en": "Effective freight account missing",
+    "ar": "حساب الشحن الفعلي مفقود",
+    "fr": "Compte de fret effectif manquant"
+  },
+  {
+    "en": "Too many freight creditor choices; narrow the Properties liability accounts",
+    "ar": "خيارات دائني الشحن كثيرة جدًا؛ قلّل حسابات الالتزامات في العقارات",
+    "fr": "Trop de choix de créanciers de fret ; restreignez les comptes de passif Properties"
+  },
+  {
+    "en": "Confirm the full freight amount is still unpaid and supported by the reviewed document",
+    "ar": "أكّد أن مبلغ الشحن الكامل لا يزال غير مدفوع ومدعومًا بالمستند الذي تمت مراجعته",
+    "fr": "Confirmez que le montant total du fret est toujours impayé et justifié par le document examiné"
+  },
+  {
+    "en": "Original creditor's verified unpaid USD balance cannot cover the freight reclassification",
+    "ar": "رصيد الدائن الأصلي غير المدفوع والموثّق بالدولار لا يغطي إعادة تصنيف الشحن",
+    "fr": "Le solde USD impayé vérifié du créancier d’origine ne couvre pas le reclassement du fret"
+  },
+  {
+    "en": "Linked receipt hold query did not return rows",
+    "ar": "لم يُرجع استعلام تعليق الاستلام المرتبط أي صفوف",
+    "fr": "La requête de mise en attente de la réception liée n’a renvoyé aucune ligne"
+  },
+  {
+    "en": "Invalid receipt",
+    "ar": "استلام غير صالح",
+    "fr": "Réception invalide"
+  },
+  {
+    "en": "Linked receipt not found in the active company",
+    "ar": "لم يُعثر على الاستلام المرتبط في الشركة النشطة",
+    "fr": "Réception liée introuvable dans la société active"
+  },
+  {
+    "en": "A reason is required",
+    "ar": "السبب مطلوب",
+    "fr": "Un motif est requis"
+  },
+  {
+    "en": "Local charge voucher not found",
+    "ar": "لم يُعثر على سند الرسوم المحلية",
+    "fr": "Pièce de frais locaux introuvable"
+  },
+  {
+    "en": "Local charge voucher changed; refresh and try again",
+    "ar": "تغيّر سند الرسوم المحلية؛ حدّث الصفحة وحاول مرة أخرى",
+    "fr": "La pièce de frais locaux a changé ; actualisez et réessayez"
+  },
+  {
+    "en": "Original held date is missing",
+    "ar": "تاريخ التعليق الأصلي مفقود",
+    "fr": "La date de mise en attente d’origine est manquante"
+  },
+  {
+    "en": "The archived inventory hold cannot be restored",
+    "ar": "لا يمكن استعادة تعليق المخزون المؤرشف",
+    "fr": "La mise en attente d’inventaire archivée ne peut pas être restaurée"
+  },
+  {
+    "en": "Linked receipt hold could not be recorded",
+    "ar": "تعذّر تسجيل تعليق الاستلام المرتبط",
+    "fr": "La mise en attente de la réception liée n’a pas pu être enregistrée"
+  },
+  {
+    "en": "Missing or ambiguous active destination",
+    "ar": "وجهة نشطة مفقودة أو ملتبسة",
+    "fr": "Destination active manquante ou ambiguë"
+  },
+  {
+    "en": "Choose an active destination customer with a linked receivable account",
+    "ar": "اختر عميل وجهة نشطًا لديه حساب مدينين مرتبط",
+    "fr": "Choisissez un client de destination actif avec un compte client lié"
+  },
+  {
+    "en": "Original receipt inventory account changed",
+    "ar": "تغيّر حساب مخزون الاستلام الأصلي",
+    "fr": "Le compte d’inventaire de la réception d’origine a changé"
+  },
+  {
+    "en": "Linked receipt correction must use one transaction",
+    "ar": "يجب أن يستخدم تصحيح الاستلام المرتبط معاملة واحدة",
+    "fr": "La correction de réception liée doit utiliser une seule transaction"
+  },
+  {
+    "en": "Linked receipt changed; refresh the authorized destination receipt",
+    "ar": "تغيّر الاستلام المرتبط؛ حدّث استلام الوجهة المصرّح به",
+    "fr": "La réception liée a changé ; actualisez la réception de destination autorisée"
+  },
+  {
+    "en": "Choose a valid offload date different from the current posting date",
+    "ar": "اختر تاريخ تفريغ صالحًا مختلفًا عن تاريخ الترحيل الحالي",
+    "fr": "Choisissez une date de déchargement valide différente de la date de comptabilisation actuelle"
+  },
+  {
+    "en": "This action is not valid for the current linked receipt state",
+    "ar": "هذا الإجراء غير صالح لحالة الاستلام المرتبط الحالية",
+    "fr": "Cette action n’est pas valide pour l’état actuel de la réception liée"
+  },
+  {
+    "en": "The receipt query did not return stock evidence",
+    "ar": "لم يُرجع استعلام الاستلام دليل المخزون",
+    "fr": "La requête de réception n’a renvoyé aucune preuve de stock"
+  },
+  {
+    "en": "Invalid linked receipt",
+    "ar": "استلام مرتبط غير صالح",
+    "fr": "Réception liée invalide"
+  },
+  {
+    "en": "No verified periodic linked receipt",
+    "ar": "لا يوجد استلام مرتبط دوري موثّق",
+    "fr": "Aucune réception liée périodique vérifiée"
+  },
+  {
+    "en": "Receipt and locked stock lines do not reconcile",
+    "ar": "الاستلام وبنود المخزون المقفلة غير متطابقة",
+    "fr": "La réception et les lignes de stock verrouillées ne concordent pas"
+  },
+  {
+    "en": "No matching dated receipt settlement",
+    "ar": "لا توجد تسوية استلام مؤرخة مطابقة",
+    "fr": "Aucun règlement de réception daté correspondant"
+  },
+  {
+    "en": "Unexpected dated settlement for this receipt",
+    "ar": "تسوية مؤرخة غير متوقعة لهذا الاستلام",
+    "fr": "Règlement daté inattendu pour cette réception"
+  },
+  {
+    "en": "Linked journal evidence query did not return rows",
+    "ar": "لم يُرجع استعلام دليل القيود المرتبطة أي صفوف",
+    "fr": "La requête de preuve des écritures liées n’a renvoyé aucune ligne"
+  },
+  {
+    "en": "Linked receipt has no verified original accounting evidence",
+    "ar": "لا يوجد للاستلام المرتبط دليل محاسبي أصلي موثّق",
+    "fr": "La réception liée n’a aucune preuve comptable d’origine vérifiée"
+  },
+  {
+    "en": "Malformed linked charge evidence",
+    "ar": "دليل رسوم مرتبطة مشوّه",
+    "fr": "Preuve de frais liés mal formée"
+  },
+  {
+    "en": "Original linked voucher posting cannot be verified",
+    "ar": "لا يمكن التحقق من ترحيل السند المرتبط الأصلي",
+    "fr": "La comptabilisation de la pièce liée d’origine ne peut pas être vérifiée"
+  },
+  {
+    "en": "Original linked voucher has unsupported posting targets",
+    "ar": "للسند المرتبط الأصلي أهداف ترحيل غير مدعومة",
+    "fr": "La pièce liée d’origine a des cibles de comptabilisation non prises en charge"
+  },
+  {
+    "en": "Missing suspension journal chain",
+    "ar": "سلسلة قيود التعليق مفقودة",
+    "fr": "Chaîne d’écritures de suspension manquante"
+  },
+  {
+    "en": "Incomplete or duplicate suspension journals",
+    "ar": "قيود تعليق غير مكتملة أو مكررة",
+    "fr": "Écritures de suspension incomplètes ou en double"
+  },
+  {
+    "en": "Suspension journals no longer match the original accounting",
+    "ar": "لم تعد قيود التعليق تطابق المحاسبة الأصلية",
+    "fr": "Les écritures de suspension ne correspondent plus à la comptabilité d’origine"
+  },
+  {
+    "en": "Linked receipt evidence query did not return rows",
+    "ar": "لم يُرجع استعلام دليل الاستلام المرتبط أي صفوف",
+    "fr": "La requête de preuve de la réception liée n’a renvoyé aucune ligne"
+  },
+  {
+    "en": "A valid linked receipt is required",
+    "ar": "مطلوب استلام مرتبط صالح",
+    "fr": "Une réception liée valide est requise"
+  },
+  {
+    "en": "Linked receipt has no verified original stock evidence",
+    "ar": "لا يوجد للاستلام المرتبط دليل مخزون أصلي موثّق",
+    "fr": "La réception liée n’a aucune preuve de stock d’origine vérifiée"
+  },
+  {
+    "en": "Linked receipt stock rows do not match locked inventory",
+    "ar": "صفوف مخزون الاستلام المرتبط لا تطابق المخزون المقفل",
+    "fr": "Les lignes de stock de la réception liée ne correspondent pas à l’inventaire verrouillé"
+  },
+  {
+    "en": "Linked suspension evidence query did not return rows",
+    "ar": "لم يُرجع استعلام دليل التعليق المرتبط أي صفوف",
+    "fr": "La requête de preuve de suspension liée n’a renvoyé aucune ligne"
+  },
+  {
+    "en": "No verified suspended linked receipt was found",
+    "ar": "لم يُعثر على استلام مرتبط معلّق وموثّق",
+    "fr": "Aucune réception liée suspendue vérifiée n’a été trouvée"
+  },
+  {
+    "en": "This linked receipt has already been restored",
+    "ar": "تمت استعادة هذا الاستلام المرتبط بالفعل",
+    "fr": "Cette réception liée a déjà été restaurée"
+  },
+  {
+    "en": "Incomplete suspended receipt stock movement chain",
+    "ar": "سلسلة حركات مخزون الاستلام المعلّق غير مكتملة",
+    "fr": "Chaîne de mouvements de stock de la réception suspendue incomplète"
+  },
+  {
+    "en": "Stock changed while the linked receipt was suspended",
+    "ar": "تغيّر المخزون أثناء تعليق الاستلام المرتبط",
+    "fr": "Le stock a changé pendant la suspension de la réception liée"
+  },
+  {
+    "en": "Suspension stock image is not the original verified receipt",
+    "ar": "صورة مخزون التعليق ليست الاستلام الأصلي الموثّق",
+    "fr": "L’image de stock de la suspension n’est pas la réception d’origine vérifiée"
+  },
+  {
+    "en": "Historical reversal is disposable Developer rehearsal only",
+    "ar": "العكس التاريخي مخصّص لتجارب المطوّر القابلة للحذف فقط",
+    "fr": "L’annulation historique est réservée aux répétitions jetables du développeur"
+  },
+  {
+    "en": "Complete historical-periodic receipt evidence is required",
+    "ar": "مطلوب دليل كامل للاستلام التاريخي الدوري",
+    "fr": "Une preuve complète de réception historique périodique est requise"
+  },
+  {
+    "en": "Receipt stock identities or movement evidence do not match",
+    "ar": "هويات مخزون الاستلام أو دليل الحركة غير متطابقة",
+    "fr": "Les identités de stock de la réception ou les preuves de mouvement ne correspondent pas"
+  },
+  {
+    "en": "The retained receipt or current balance could not be verified",
+    "ar": "تعذّر التحقق من الاستلام المحتفظ به أو الرصيد الحالي",
+    "fr": "La réception conservée ou le solde actuel n’ont pas pu être vérifiés"
+  },
+  {
+    "en": "The resulting stock quantity and value need separate reconciliation",
+    "ar": "تحتاج كمية المخزون الناتجة وقيمته إلى مطابقة منفصلة",
+    "fr": "La quantité et la valeur de stock résultantes nécessitent un rapprochement séparé"
+  },
+  {
+    "en": "Invalid initial linked receipt journal correction",
+    "ar": "تصحيح قيد الاستلام المرتبط الأولي غير صالح",
+    "fr": "Correction initiale d’écriture de réception liée invalide"
+  },
+  {
+    "en": "Linked receipt posting date has changed",
+    "ar": "تغيّر تاريخ ترحيل الاستلام المرتبط",
+    "fr": "La date de comptabilisation de la réception liée a changé"
+  },
+  {
+    "en": "Linked receipt journal correction did not create an exact new posting",
+    "ar": "لم يُنشئ تصحيح قيد الاستلام المرتبط ترحيلًا جديدًا مطابقًا",
+    "fr": "La correction d’écriture de réception liée n’a pas créé de nouvelle comptabilisation exacte"
+  },
+  {
+    "en": "Freight history has duplicate or inconsistent voucher identities",
+    "ar": "يحتوي سجل الشحن على هويات سندات مكررة أو غير متسقة",
+    "fr": "L’historique du fret contient des identités de pièces en double ou incohérentes"
+  },
+  {
+    "en": "Historical receiving is restricted to disposable Developer rehearsals",
+    "ar": "الاستلام التاريخي مقصور على تجارب المطوّر القابلة للحذف",
+    "fr": "La réception historique est réservée aux répétitions jetables du développeur"
+  },
+  {
+    "en": "Historical receipt trade/actor mismatch",
+    "ar": "عدم تطابق الصفقة/المنفّذ في الاستلام التاريخي",
+    "fr": "Incohérence transaction/acteur de la réception historique"
+  },
+  {
+    "en": "Invalid local charge list",
+    "ar": "قائمة رسوم محلية غير صالحة",
+    "fr": "Liste de frais locaux invalide"
+  },
+  {
+    "en": "Each local charge requires a positive exact USD amount, description and receiving-company account",
+    "ar": "تتطلب كل رسوم محلية مبلغًا موجبًا دقيقًا بالدولار ووصفًا وحسابًا لدى الشركة المستلمة",
+    "fr": "Chaque frais local requiert un montant USD exact positif, une description et un compte de la société réceptrice"
+  },
+  {
+    "en": "Duplicate duties or transport charge",
+    "ar": "رسوم جمركية أو نقل مكررة",
+    "fr": "Droits de douane ou frais de transport en double"
+  },
+  {
+    "en": "Invalid local charge total",
+    "ar": "إجمالي رسوم محلية غير صالح",
+    "fr": "Total des frais locaux invalide"
+  },
+  {
+    "en": "Local linked charges are restricted to committed historical demo receipts",
+    "ar": "الرسوم المحلية المرتبطة مقصورة على استلامات العرض التاريخية المعتمدة",
+    "fr": "Les frais locaux liés sont réservés aux réceptions de démonstration historiques validées"
+  },
+  {
+    "en": "Post local offload charges from the receiving ERP company",
+    "ar": "رحّل رسوم التفريغ المحلية من شركة ERP المستلمة",
+    "fr": "Comptabilisez les frais locaux de déchargement depuis la société ERP réceptrice"
+  },
+  {
+    "en": "Local charges require active receiving-company cash, asset, liability or Loans accounts distinct from linked inventory and payable",
+    "ar": "تتطلب الرسوم المحلية حسابات نقد أو أصول أو التزامات أو قروض نشطة لدى الشركة المستلمة، مختلفة عن المخزون والدائنين المرتبطين",
+    "fr": "Les frais locaux requièrent des comptes de trésorerie, d’actif, de passif ou de prêts actifs de la société réceptrice, distincts de l’inventaire et des fournisseurs liés"
+  },
+  {
+    "en": "Local offload charges cannot credit an enrolled intercompany account",
+    "ar": "لا يمكن أن تقيّد رسوم التفريغ المحلية لحساب بين الشركات مسجّل",
+    "fr": "Les frais locaux de déchargement ne peuvent pas créditer un compte interentreprises inscrit"
+  },
+  {
+    "en": "Existing local import expense account is unavailable or ambiguous:",
+    "ar": "حساب مصروفات الاستيراد المحلي الحالي غير متاح أو ملتبس:",
+    "fr": "Le compte de charges d’importation locales existant est indisponible ou ambigu :"
+  },
+  {
+    "en": "Local charge payment exists without matching completed receipt; reconcile before retry",
+    "ar": "توجد دفعة رسوم محلية دون استلام مكتمل مطابق؛ قم بالمطابقة قبل إعادة المحاولة",
+    "fr": "Un paiement de frais locaux existe sans réception terminée correspondante ; rapprochez avant de réessayer"
+  },
+  {
+    "en": "Linked offload date was not audited",
+    "ar": "لم يُدقَّق تاريخ التفريغ المرتبط",
+    "fr": "La date de déchargement liée n’a pas été auditée"
+  },
+  {
+    "en": "Linked charge date update was incomplete",
+    "ar": "كان تحديث تاريخ الرسوم المرتبطة غير مكتمل",
+    "fr": "La mise à jour de la date des frais liés était incomplète"
+  },
+  {
+    "en": "Invalid linked receipt restoration",
+    "ar": "استعادة استلام مرتبط غير صالحة",
+    "fr": "Restauration de réception liée invalide"
+  },
+  {
+    "en": "Refresh the suspended offload before restoring it",
+    "ar": "حدّث التفريغ المعلّق قبل استعادته",
+    "fr": "Actualisez le déchargement suspendu avant de le restaurer"
+  },
+  {
+    "en": "Restore date cannot be before the suspension",
+    "ar": "لا يمكن أن يسبق تاريخ الاستعادة التعليق",
+    "fr": "La date de restauration ne peut pas précéder la suspension"
+  },
+  {
+    "en": "Restoration journals do not match the suspended trade",
+    "ar": "قيود الاستعادة لا تطابق الصفقة المعلّقة",
+    "fr": "Les écritures de restauration ne correspondent pas à la transaction suspendue"
+  },
+  {
+    "en": "Restore did not create a new verified journal",
+    "ar": "لم تُنشئ الاستعادة قيدًا موثّقًا جديدًا",
+    "fr": "La restauration n’a pas créé de nouvelle écriture vérifiée"
+  },
+  {
+    "en": "Restored stock does not match the verified suspended receipt",
+    "ar": "المخزون المستعاد لا يطابق الاستلام المعلّق الموثّق",
+    "fr": "Le stock restauré ne correspond pas à la réception suspendue vérifiée"
+  },
+  {
+    "en": "Restoration stock movement does not match the approved amount",
+    "ar": "حركة مخزون الاستعادة لا تطابق المبلغ المعتمد",
+    "fr": "Le mouvement de stock de restauration ne correspond pas au montant approuvé"
+  },
+  {
+    "en": "Restored receipt lifecycle could not be recorded",
+    "ar": "تعذّر تسجيل دورة حياة الاستلام المستعاد",
+    "fr": "Le cycle de vie de la réception restaurée n’a pas pu être enregistré"
+  },
+  {
+    "en": "Invalid exact linked journal money",
+    "ar": "مبلغ قيد مرتبط دقيق غير صالح",
+    "fr": "Montant exact d’écriture liée invalide"
+  },
+  {
+    "en": "Linked receipt journal does not have the verified original accounts and amounts",
+    "ar": "لا يحتوي قيد الاستلام المرتبط على الحسابات والمبالغ الأصلية الموثّقة",
+    "fr": "L’écriture de réception liée n’a pas les comptes et montants d’origine vérifiés"
+  },
+  {
+    "en": "Missing, changed or unsupported linked receipt journal",
+    "ar": "قيد استلام مرتبط مفقود أو متغيّر أو غير مدعوم",
+    "fr": "Écriture de réception liée manquante, modifiée ou non prise en charge"
+  },
+  {
+    "en": "Invalid or duplicated linked receipt ledger identities",
+    "ar": "هويات دفتر أستاذ للاستلام المرتبط غير صالحة أو مكررة",
+    "fr": "Identités de grand livre de la réception liée invalides ou en double"
+  },
+  {
+    "en": "Invalid linked receipt landed cost",
+    "ar": "تكلفة واصلة غير صالحة للاستلام المرتبط",
+    "fr": "Coût de revient de la réception liée invalide"
+  },
+  {
+    "en": "Periodic receipt cannot reverse a GIT journal",
+    "ar": "لا يمكن للاستلام الدوري عكس قيد بضائع في الطريق",
+    "fr": "Une réception périodique ne peut pas annuler une écriture de marchandises en transit"
+  },
+  {
+    "en": "Unexpected linked local charge journal",
+    "ar": "قيد رسوم محلية مرتبطة غير متوقع",
+    "fr": "Écriture de frais locaux liés inattendue"
+  },
+  {
+    "en": "Local charge evidence does not reconcile with the journal",
+    "ar": "دليل الرسوم المحلية لا يتطابق مع القيد",
+    "fr": "La preuve des frais locaux ne concorde pas avec l’écriture"
+  },
+  {
+    "en": "Local charge payments do not match the charge evidence",
+    "ar": "دفعات الرسوم المحلية لا تطابق دليل الرسوم",
+    "fr": "Les paiements des frais locaux ne correspondent pas à la preuve des frais"
+  },
+  {
+    "en": "Missing linked local charge journal",
+    "ar": "قيد الرسوم المحلية المرتبطة مفقود",
+    "fr": "Écriture de frais locaux liés manquante"
+  },
+  {
+    "en": "Unsupported local charge evidence",
+    "ar": "دليل رسوم محلية غير مدعوم",
+    "fr": "Preuve de frais locaux non prise en charge"
+  },
+  {
+    "en": "Missing or unsupported linked receipt stock evidence",
+    "ar": "دليل مخزون الاستلام المرتبط مفقود أو غير مدعوم",
+    "fr": "Preuve de stock de la réception liée manquante ou non prise en charge"
+  },
+  {
+    "en": "Invalid linked receipt stock evidence",
+    "ar": "دليل مخزون الاستلام المرتبط غير صالح",
+    "fr": "Preuve de stock de la réception liée invalide"
+  },
+  {
+    "en": "Invalid or duplicated linked receipt stock evidence",
+    "ar": "دليل مخزون الاستلام المرتبط غير صالح أو مكرر",
+    "fr": "Preuve de stock de la réception liée invalide ou en double"
+  },
+  {
+    "en": "Linked receipt inventory changed or its original movement cannot be verified",
+    "ar": "تغيّر مخزون الاستلام المرتبط أو تعذّر التحقق من حركته الأصلية",
+    "fr": "L’inventaire de la réception liée a changé ou son mouvement d’origine ne peut pas être vérifié"
+  },
+  {
+    "en": "Archived linked stock evidence does not match the receipt",
+    "ar": "دليل المخزون المرتبط المؤرشف لا يطابق الاستلام",
+    "fr": "La preuve de stock liée archivée ne correspond pas à la réception"
+  },
+  {
+    "en": "Receipt voucher contains inconsistent ledger or currency evidence",
+    "ar": "يحتوي سند الاستلام على دليل دفتر أستاذ أو عملة غير متسق",
+    "fr": "La pièce de réception contient des preuves de grand livre ou de devise incohérentes"
+  },
+  {
+    "en": "Original receipt journal identity is missing, reversed or changed",
+    "ar": "هوية قيد الاستلام الأصلي مفقودة أو معكوسة أو متغيّرة",
+    "fr": "L’identité de l’écriture de réception d’origine est manquante, annulée ou modifiée"
+  },
+  {
+    "en": "Receipt journal does not balance to its original recorded cost",
+    "ar": "قيد الاستلام لا يتوازن مع تكلفته الأصلية المسجّلة",
+    "fr": "L’écriture de réception ne s’équilibre pas avec son coût d’origine enregistré"
+  },
+  {
+    "en": "Original inventory/GIT journal is missing",
+    "ar": "قيد المخزون/البضائع في الطريق الأصلي مفقود",
+    "fr": "L’écriture d’origine inventaire/marchandises en transit est manquante"
+  },
+  {
+    "en": "Original receipt inventory/GIT legs do not reconcile",
+    "ar": "طرفا المخزون/البضائع في الطريق للاستلام الأصلي غير متطابقين",
+    "fr": "Les jambes inventaire/marchandises en transit de la réception d’origine ne concordent pas"
+  },
+  {
+    "en": "Unverified historical receipt accounting basis",
+    "ar": "أساس محاسبي غير موثّق للاستلام التاريخي",
+    "fr": "Base comptable de la réception historique non vérifiée"
+  },
+  {
+    "en": "Local charge receipt evidence does not reconcile",
+    "ar": "دليل استلام الرسوم المحلية غير متطابق",
+    "fr": "La preuve de réception des frais locaux ne concorde pas"
+  },
+  {
+    "en": "Unexpected local charge voucher",
+    "ar": "سند رسوم محلية غير متوقع",
+    "fr": "Pièce de frais locaux inattendue"
+  },
+  {
+    "en": "Local charge voucher identity is missing",
+    "ar": "هوية سند الرسوم المحلية مفقودة",
+    "fr": "L’identité de la pièce de frais locaux est manquante"
+  },
+  {
+    "en": "Local charge accounts no longer belong to the receipt company",
+    "ar": "لم تعد حسابات الرسوم المحلية تابعة لشركة الاستلام",
+    "fr": "Les comptes de frais locaux n’appartiennent plus à la société de réception"
+  },
+  {
+    "en": "Original local charge journal differs from the reviewed receipt charges",
+    "ar": "قيد الرسوم المحلية الأصلي يختلف عن رسوم الاستلام التي تمت مراجعتها",
+    "fr": "L’écriture de frais locaux d’origine diffère des frais de réception examinés"
+  },
+  {
+    "en": "Receipt stock before/after evidence does not match the original received line",
+    "ar": "دليل المخزون قبل/بعد الاستلام لا يطابق البند المستلم الأصلي",
+    "fr": "La preuve de stock avant/après réception ne correspond pas à la ligne reçue d’origine"
+  },
+  {
+    "en": "Original canonical receipt movement does not reconcile",
+    "ar": "حركة الاستلام المرجعية الأصلية غير متطابقة",
+    "fr": "Le mouvement canonique de réception d’origine ne concorde pas"
+  },
+  {
+    "en": "Current stock no longer matches the original receipt post-image",
+    "ar": "لم يعد المخزون الحالي يطابق صورة ما بعد الاستلام الأصلي",
+    "fr": "Le stock actuel ne correspond plus à l’image post-réception d’origine"
+  },
+  {
+    "en": "Receipt header does not match its immutable stock event",
+    "ar": "رأس الاستلام لا يطابق حدث المخزون الثابت الخاص به",
+    "fr": "L’en-tête de réception ne correspond pas à son événement de stock immuable"
+  },
+  {
+    "en": "Current active linked destination receipt required",
+    "ar": "مطلوب استلام وجهة مرتبط نشط حالي",
+    "fr": "Une réception de destination liée active actuelle est requise"
+  },
+  {
+    "en": "Original linked receipt stock audit is missing",
+    "ar": "تدقيق مخزون الاستلام المرتبط الأصلي مفقود",
+    "fr": "L’audit de stock de la réception liée d’origine est manquant"
+  },
+  {
+    "en": "Receipt stock evidence is missing or duplicated",
+    "ar": "دليل مخزون الاستلام مفقود أو مكرر",
+    "fr": "La preuve de stock de la réception est manquante ou en double"
+  },
+  {
+    "en": "Receipt stock is no longer available",
+    "ar": "لم يعد مخزون الاستلام متاحًا",
+    "fr": "Le stock de la réception n’est plus disponible"
+  },
+  {
+    "en": "Original canonical receipt stock movement is missing",
+    "ar": "حركة مخزون الاستلام المرجعية الأصلية مفقودة",
+    "fr": "Le mouvement de stock canonique de la réception d’origine est manquant"
+  },
+  {
+    "en": "Stock has subsequent use or a legacy inventory change; review before correcting the receipt",
+    "ar": "للمخزون استخدام لاحق أو تغيير مخزون قديم؛ راجعه قبل تصحيح الاستلام",
+    "fr": "Le stock a un usage ultérieur ou une modification d’inventaire héritée ; vérifiez avant de corriger la réception"
+  },
+  {
+    "en": "Unverified paired payment cash account type",
+    "ar": "نوع حساب نقدي غير موثّق للدفعة المقترنة",
+    "fr": "Type de compte de trésorerie du paiement apparié non vérifié"
+  },
+  {
+    "en": "Missing paired cash voucher identity",
+    "ar": "هوية سند النقد المقترن مفقودة",
+    "fr": "Identité de la pièce de caisse appariée manquante"
+  },
+  {
+    "en": "Paired payment voucher identity or accounting header does not reconcile",
+    "ar": "هوية سند الدفعة المقترنة أو الرأس المحاسبي غير متطابقة",
+    "fr": "L’identité de la pièce de paiement appariée ou l’en-tête comptable ne concorde pas"
+  },
+  {
+    "en": "Paired payment voucher accounts, amounts or FX evidence do not reconcile",
+    "ar": "حسابات سند الدفعة المقترنة أو مبالغه أو دليل الصرف غير متطابقة",
+    "fr": "Les comptes, montants ou preuves de change de la pièce de paiement appariée ne concordent pas"
+  },
+  {
+    "en": "Unknown paired payment status",
+    "ar": "حالة دفعة مقترنة غير معروفة",
+    "fr": "Statut de paiement apparié inconnu"
+  },
+  {
+    "en": "Paired payment voucher identities must be distinct",
+    "ar": "يجب أن تكون هويات سندات الدفعات المقترنة مختلفة",
+    "fr": "Les identités des pièces de paiement appariées doivent être distinctes"
+  },
+  {
+    "en": "Ambiguous linked container receipt",
+    "ar": "استلام حاوية مرتبط ملتبس",
+    "fr": "Réception de conteneur liée ambiguë"
+  },
+  {
+    "en": "Stock adjustment movement evidence unavailable",
+    "ar": "دليل حركة تسوية المخزون غير متاح",
+    "fr": "Preuve de mouvement d’ajustement de stock indisponible"
+  },
+  {
+    "en": "Invalid exact freight amount",
+    "ar": "مبلغ شحن دقيق غير صالح",
+    "fr": "Montant exact de fret invalide"
   }
 ]

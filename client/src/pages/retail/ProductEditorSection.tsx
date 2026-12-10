@@ -26,7 +26,7 @@ export function ProductEditorSection(
   const { draft, setDraft, locations, hideInitialStock } = editor;
   const mainLocationId = hideInitialStock ? "" : getDefaultRetailStockLocationId(locations);
   return (
-    <section aria-label="Product variants" className="space-y-3">
+    <section aria-label={t("retail.productEditorSection.productVariants")} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
