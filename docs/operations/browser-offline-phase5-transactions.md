@@ -16,6 +16,7 @@ an offline restart and preloading the complete release remain Phase 4 work.
 | New entry | What the browser can save | Cases that need a connection |
 | --- | --- | --- |
 | Payment or receipt | A single-company voucher with account IDs, date, amount lines and notes | Paired transfers, wallet payments, special supplier workflows and separate line or account narrations |
+| Standard Journal | Active, exactly balanced USD ledger entries for Admin/Developer; server rechecks ordinary active accounts and exact posted lines | Foreign currency, optional, party, hidden, linked and special ledger workflows |
 | Quick adjustment | One item, location, direction and positive quantity | Corrections to existing records |
 | Transfer | One transfer with its effective date, source locations, destination and lines | Imports, revisions and transfers attached to an existing voucher |
 | Stock item | A standard item with its group, unit and supported opening fields | Additional side effects such as alias imports |
@@ -74,3 +75,7 @@ the ledger, transfers to both locations, sales to inventory and the payment
 account, and retries to the original receipt. Rehearse the existing schema
 prerequisites and PC compatibility. No browser, database, CI or deployment
 acceptance is claimed here.
+
+## Phase 5 continuation
+
+Standard browser Journal entries use the existing transactional journal handler and the same immutable receipt stream as payments. The browser does not receive desktop envelope authority. Strict input accepts only positive cent amounts, equal debit and credit sums, USD, ordinary ledger accounts and active entries. Server delivery rechecks Admin/Developer authority, visible active ordinary accounts and the entire posted line multiset; a special chart of accounts or mismatched posting cannot commit a browser receipt. PC envelope and posting policy remain unchanged. New journal entries are kept in the queue, never injected into posted balances. Tests are authored but not executed. Container offload, PO import, factory production/dispatch/payroll and Properties rental mutations still require separate browser-specific capture and apply policies.

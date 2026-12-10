@@ -46,6 +46,14 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     label: (input) => `${String(input.voucherType ?? "Payment")} ${sumEntries(input.entries)}`.trim(),
   },
   {
+    kind: "voucher.journal.v1",
+    stream: "payments",
+    method: "POST",
+    path: "/api/vouchers/journal",
+    title: "Journal voucher (standard USD ledger)",
+    label: (input) => `${lineCount(input.entries)} line(s)`,
+  },
+  {
     kind: "stock.quick-adjust.v1",
     stream: "stock",
     method: "POST",

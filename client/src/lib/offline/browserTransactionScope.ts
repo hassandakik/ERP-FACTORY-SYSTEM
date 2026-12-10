@@ -49,6 +49,12 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
       assignment.companyType !== "erp" || user.posViewOnly === true || assignment.posViewOnly === true) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }
+  // Browser journals deliberately start with roles that have full business
+  // permissions. Never infer posting authority from a cached account list.
+  if (kind === "voucher.journal.v1" && (!hasRolePermission(role, "system.admin") ||
+      !hasRolePermission(user.currentRole ?? user.role, "system.admin"))) {
+    throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+  }
   if (hasRolePermission(role, "pos.terminal") || hasRolePermission(user.currentRole ?? user.role, "pos.terminal")) {
     const location = assignment.assignedLocationId ?? user.assignedLocationId ?? user.currentLocationId;
     const sale = fields(input);

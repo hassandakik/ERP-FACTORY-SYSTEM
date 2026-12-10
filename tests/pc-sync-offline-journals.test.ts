@@ -5,7 +5,7 @@
  * service as POST /api/vouchers/journal, once, with a source id derived from
  * the operation. Proves: a balanced journal is posted once (replay answers
  * replayed); an unbalanced one is held, never posted; a cashier's is held (the
- * live route is requireNonPOS); a browser cannot send journals (PC only); and
+ * live route is requireNonPOS); a browser is limited to standard USD ledger journals; and
  * the PC guard records the journal route in entry mode.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -144,13 +144,40 @@ describe("PC offline journals: in the cloud", () => {
     }
   });
 
-  it("refuses journals on the browser route (PC only)", async () => {
-    const res = await agent
-      .post("/api/offline/browser-sync/operations")
-      .send(op(journal("7.00", "7.00", "Offline journal from a browser")));
-    expect(res.status).toBe(422);
-    expect(res.body).toMatchObject({ code: "OFFLINE_BROWSER_KIND_NOT_SUPPORTED" });
-    expect(await journalsNamed("Offline journal from a browser")).toEqual([]);
+  it("posts a standard browser journal once and verifies the scoped receipt", async () => {
+    const sent = op(journal("7.00", "7.00", "Offline journal from a browser"));
+    const submit = () => agent.post("/api/offline/browser-sync/operations")
+      .set("X-Offline-Company-Id", String(ctx.companyId))
+      .set("X-Offline-User-Id", String(ctx.userId))
+      .set("X-Idempotency-Key", sent.operationId)
+      .send(sent);
+    const first = await submit();
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body).toMatchObject({
+      companyId: ctx.companyId, userId: String(ctx.userId), operationId: sent.operationId,
+      deviceId: sent.deviceId, localRef: sent.localRef, kind: KIND,
+    });
+    const again = await submit();
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
+    expect(await journalsNamed("Offline journal from a browser")).toEqual([{ id: Number(first.body.cloudRef), total: 7 }]);
+  });
+
+  it("refuses unsupported browser journal amounts and workflows", async () => {
+    for (const input of [
+      journal("8.00", "7.00", "Rejected browser journal"),
+      { ...journal("7.00", "7.00", "Rejected browser journal"), optional: true },
+      { ...journal("7.00", "7.00", "Rejected browser journal"), currency: "ZMW", exchangeRate: "24" },
+    ]) {
+      const sent = op(input);
+      const res = await agent.post("/api/offline/browser-sync/operations")
+        .set("X-Offline-Company-Id", String(ctx.companyId))
+        .set("X-Offline-User-Id", String(ctx.userId))
+        .set("X-Idempotency-Key", sent.operationId)
+        .send(sent);
+      expect(res.status).toBe(422);
+    }
+    expect(await journalsNamed("Rejected browser journal")).toEqual([]);
   });
 });
 

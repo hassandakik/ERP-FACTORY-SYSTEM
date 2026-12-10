@@ -11,7 +11,16 @@ const pos = { locationId: 2, paymentAccountType: "cash", paymentAccountId: 3, it
 const transfer = { destinationLocationId: 3, items: [{ ...line, sourceLocationId: 2 }], allowNegativeInventory: false };
 const stockItem = { code: "BOX", name: "Box", stockGroupId: 3, uom: "PCS", companyId: 7 };
 const change = { stockItemId: 5, locationId: 2, type: "subtract", quantity: "3" };
+const journal = {
+  voucherDate: "2026-12-10", currency: "USD", optional: false,
+  entries: [
+    { type: "DR", accountType: "ledger", accountId: 3, amount: "0.10" },
+    { type: "DR", accountType: "ledger", accountId: 4, amount: "0.20" },
+    { type: "CR", accountType: "ledger", accountId: 5, amount: "0.30" },
+  ],
+};
 const cases: Array<[string, Record<string, unknown>]> = [
+  ["voucher.journal.v1", journal],
   ["voucher.payment-receipt.v1", payment],
   ["voucher.payment-receipt.v1", { ...payment, voucherType: "Payment", currency: "ZMW", exchangeRate: "24.20" }],
   ["stock.quick-adjust.v1", change],
@@ -47,6 +56,14 @@ describe("shared browser transaction input", () => {
     ["pos.sale.v1", { ...pos, cashAccountId: 3 }],
     ["pos.sale.v1", { ...pos, clientSaleId: "not-a-uuid" }],
     ["voucher.journal.v1", payment],
+    ["voucher.journal.v1", { ...journal, currency: "ZMW", exchangeRate: "24" }],
+    ["voucher.journal.v1", { ...journal, optional: true }],
+    ["voucher.journal.v1", { ...journal, goldenCoastOwnerWithdrawalTemplate: false }],
+    ["voucher.journal.v1", { ...journal, entries: journal.entries.slice(0, 2) }],
+    ["voucher.journal.v1", { ...journal, entries: journal.entries.map((line, i) =>
+      i === 2 ? { ...line, amount: "0.31" } : line) }],
+    ["voucher.journal.v1", { ...journal, entries: journal.entries.map((line, i) =>
+      i === 2 ? { ...line, accountType: "customer" } : line) }],
   ];
   it.each(refused)("refuses an unsafe or incomplete %s", (kind, input) => {
     expect(() => assertBrowserTransactionInput(kind, input, 7)).toThrow();

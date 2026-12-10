@@ -386,6 +386,7 @@ export const applicationEnglishTranslations = {
   "offlineMode.queued.duplicate": "Already saved on this laptop moments ago; not saved twice.",
   "offlineMode.unavailable": "Not available offline",
   "offlineMode.kind.voucher.payment-receipt.v1": "Payment / Receipt",
+  "offlineMode.kind.voucher.journal.v1": "Journal voucher (standard USD ledger)",
   "offlineMode.kind.stock.quick-adjust.v1": "Stock adjustment",
   "offlineMode.kind.stock.transfer.v1": "Stock transfer",
   "offlineMode.kind.stock.item-create.v1": "New stock item",

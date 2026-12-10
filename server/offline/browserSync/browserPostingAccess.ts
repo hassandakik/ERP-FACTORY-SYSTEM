@@ -1,6 +1,8 @@
 import type { PoolClient } from "pg";
 import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
+import { PHASE9_JOURNAL_KIND } from "../../edge/journalEnvelope.mjs";
+import { assertBrowserJournalAccounts } from "./browserJournalAccess";
 import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { BrowserSyncRefusal, type PreparedOperation } from "./browserSyncApplyTypes";
@@ -31,6 +33,11 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
     hasRolePermission(role, "restricted.erp_tester")
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
+  }
+  if (event.kind === PHASE9_JOURNAL_KIND) {
+    if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
+    await assertBrowserJournalAccounts(client, event);
+    return;
   }
   const cashier = hasRolePermission(role, "pos.terminal");
   const { payload, actorUserId, companyId } = event;

@@ -88,11 +88,10 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
       });
     },
   },
-  // POST /api/vouchers/journal (PC only: a journal needs the PC's full local copy)
+  // POST /api/vouchers/journal. Browser input and account policy are narrower than PC input.
   [PHASE9_JOURNAL_KIND]: {
     stream: "payments",
     route: { method: "POST", path: "/api/vouchers/journal" },
-    pcOnly: true,
     build(raw, { actor, operationId, localRef }) {
       const input = body(raw);
       if (!Array.isArray(input.entries)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");

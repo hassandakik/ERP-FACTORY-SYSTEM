@@ -379,6 +379,7 @@ export const applicationArabicTranslations = {
   "offlineMode.queued.duplicate": "حُفظ على هذا الحاسوب قبل لحظات؛ لم يُحفظ مرتين.",
   "offlineMode.unavailable": "غير متاح دون اتصال",
   "offlineMode.kind.voucher.payment-receipt.v1": "سند دفع / قبض",
+  "offlineMode.kind.voucher.journal.v1": "سند قيد يومية (حسابات عامة بالدولار)",
   "offlineMode.kind.stock.quick-adjust.v1": "تسوية مخزون",
   "offlineMode.kind.stock.transfer.v1": "تحويل مخزون",
   "offlineMode.kind.stock.item-create.v1": "صنف مخزون جديد",

@@ -34,6 +34,7 @@ import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
 import { inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
 import { assertBrowserPostingAccess, verifyRecoveredSale } from "./browserPostingAccess";
+import { verifyBrowserJournal } from "./browserJournalAccess";
 import {
   bindBrowserReceipt,
   lockBrowserDelivery,
@@ -214,6 +215,7 @@ export async function applyBrowserOperation(
       if (!(await handler.verify(client, handled as never, result as never))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
+      if (!pcRoute) await verifyBrowserJournal(client, handled, result.cloudRef);
       if (!pcRoute && result.outcome === "already-present") {
         await verifyRecoveredSale(client, handled, result.cloudRef);
       }
