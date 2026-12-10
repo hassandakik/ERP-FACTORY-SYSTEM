@@ -135,6 +135,29 @@ const scenarios = [
     },
   },
   {
+    // POS shares the ERP blue design: the POS shell must resolve the same brand tokens as ERP.
+    id: "pos-orders-erp-theme",
+    shell: "pos",
+    role: "POS",
+    companyType: "erp",
+    route: "/pos-transfer-orders",
+    async verify(page) {
+      await page.waitForSelector("[data-pos-transfer-orders]", { visible: true });
+      const tokens = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        return {
+          dark: document.documentElement.classList.contains("dark"),
+          hue: root.getPropertyValue("--erp-hue").trim(),
+          primary: root.getPropertyValue("--primary").trim(),
+          modulePos: root.getPropertyValue("--module-pos").trim(),
+        };
+      });
+      assert.equal(tokens.hue, "217");
+      assert.equal(tokens.primary, tokens.dark ? "217 80% 49%" : "217 78% 45%");
+      assert.equal(tokens.modulePos, tokens.dark ? "217 88% 70%" : "217 78% 45%");
+    },
+  },
+  {
     id: "factory-master-bales",
     shell: "factory",
     route: "/factory/bales-hub?tab=master-bales",
@@ -199,8 +222,8 @@ const scenarios = [
 ];
 
 function apiFixture(url, request, scenario, fixture) {
-  const role = scenario.restricted ? "Normal User" : "Admin";
-  const companyType = scenario.shell;
+  const role = scenario.role ?? (scenario.restricted ? "Normal User" : "Admin");
+  const companyType = scenario.companyType ?? scenario.shell;
   const companyName = `${companyType.toUpperCase()} UI Fixture`;
   if (request.method() !== "GET") {
     return { status: 405, data: { message: "Fixture accepts read requests only" } };

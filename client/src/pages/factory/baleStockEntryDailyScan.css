@@ -1,29 +1,6 @@
 /* Extracted from ./baleStockEntryModern.css */
 
 @layer utilities {
-  .bale-stock-entry-modern .bale-stock-entry-tabs [role="tab"] {
-    border-radius: 11px;
-    min-height: 38px;
-    padding: 8px 14px;
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease,
-      box-shadow 0.15s ease;
-  }
-
-  .bale-stock-entry-modern .bale-stock-entry-tabs [role="tab"][data-state="active"] {
-    font-weight: 700;
-    background: hsl(var(--factory-hue) 82% 61% / 0.12);
-    color: hsl(var(--factory-hue) 73% 61%);
-    box-shadow: inset 0 0 0 1px hsl(var(--factory-hue) 92% 67% / 0.22);
-  }
-
-  .dark .bale-stock-entry-modern .bale-stock-entry-tabs [role="tab"][data-state="active"] {
-    background: linear-gradient(130deg, hsl(var(--factory-hue) 65% 56%), hsl(var(--factory-hue) 58% 46%));
-    color: #fff;
-    box-shadow: 0 6px 18px -9px hsl(var(--factory-hue) 100% 66% / 0.85);
-  }
-
   .bale-stock-entry-modern .daily-scan-modern {
     padding-top: 2px;
     min-width: 0;

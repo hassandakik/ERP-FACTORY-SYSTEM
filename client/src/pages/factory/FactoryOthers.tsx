@@ -52,30 +52,28 @@ export default function FactoryOthers() {
         onValueChange={(value) => setActiveTab(value as OthersTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="erp-mobile-scroll-tabs mx-4 mt-3 shrink-0 pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Other factory reports">
-            {visibleTabs.includes("comparison") && (
-              <TabsTrigger value="comparison" data-testid="tab-others-comparison">
-                <GitCompareArrows className="mr-1.5 h-4 w-4" /> Comparison
-              </TabsTrigger>
-            )}
-            {visibleTabs.includes("product-comparison") && (
-              <TabsTrigger value="product-comparison" data-testid="tab-others-product-comparison">
-                <BarChart3 className="mr-1.5 h-4 w-4" /> Product Comparison
-              </TabsTrigger>
-            )}
-            {mayReturnToSupplier && (
-              <TabsTrigger value="supplier-returns" data-testid="tab-others-supplier-returns">
-                <PackageMinus className="mr-1.5 h-4 w-4" /> {copy.tab}
-              </TabsTrigger>
-            )}
-            {mayReturnToSupplier && (
-              <TabsTrigger value="sale-returns" data-testid="tab-others-sale-returns">
-                <RotateCcw className="mr-1.5 h-4 w-4" /> {returnCopy.tabLabel}
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="mx-4 mt-3 shrink-0" aria-label="Other factory reports">
+          {visibleTabs.includes("comparison") && (
+            <TabsTrigger value="comparison" data-testid="tab-others-comparison">
+              <GitCompareArrows className="mr-1.5 h-4 w-4" /> Comparison
+            </TabsTrigger>
+          )}
+          {visibleTabs.includes("product-comparison") && (
+            <TabsTrigger value="product-comparison" data-testid="tab-others-product-comparison">
+              <BarChart3 className="mr-1.5 h-4 w-4" /> Product Comparison
+            </TabsTrigger>
+          )}
+          {mayReturnToSupplier && (
+            <TabsTrigger value="supplier-returns" data-testid="tab-others-supplier-returns">
+              <PackageMinus className="mr-1.5 h-4 w-4" /> {copy.tab}
+            </TabsTrigger>
+          )}
+          {mayReturnToSupplier && (
+            <TabsTrigger value="sale-returns" data-testid="tab-others-sale-returns">
+              <RotateCcw className="mr-1.5 h-4 w-4" /> {returnCopy.tabLabel}
+            </TabsTrigger>
+          )}
+        </TabsList>
         {visibleTabs.includes("comparison") && (
           <TabsContent value="comparison" className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden">
             <ProductionComparison embedded />

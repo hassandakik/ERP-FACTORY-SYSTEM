@@ -11,9 +11,34 @@ type ChunkProps = {
   render: (start: number, end: number) => ReactNode;
 };
 
+/**
+ * How many rows item `index` stands for (default 1). A chunk closes once its
+ * items reach CHUNK_SIZE rows, so an item that holds several rows (a customer
+ * group of cards) is never split across chunks.
+ */
+type ItemWeight = (index: number) => number;
+
+type ChunkRange = { start: number; end: number; weight: number };
+
+function chunkRanges(count: number, itemWeight?: ItemWeight): ChunkRange[] {
+  const ranges: ChunkRange[] = [];
+  let start = 0;
+  let weight = 0;
+  for (let index = 0; index < count; index++) {
+    weight += itemWeight ? Math.max(1, itemWeight(index)) : 1;
+    if (weight >= CHUNK_SIZE || index === count - 1) {
+      ranges.push({ start, end: index + 1, weight });
+      start = index + 1;
+      weight = 0;
+    }
+  }
+  return ranges;
+}
+
 type DirectoryChunkProps = ChunkProps & {
   start: number;
   end: number;
+  weight: number;
   forceVisible: boolean;
   rowHeight: number;
   measureRowHeight: (height: number) => void;
@@ -23,6 +48,7 @@ type DirectoryChunkProps = ChunkProps & {
 function DirectoryChunk({
   start,
   end,
+  weight,
   forceVisible,
   rowHeight,
   measureRowHeight,
@@ -57,16 +83,16 @@ function DirectoryChunk({
     if (!visible || !element || start !== 0) return;
     const measure = () => {
       const height = element.getBoundingClientRect().height;
-      if (height > 0) measureRowHeight(height / (end - start));
+      if (height > 0) measureRowHeight(height / weight);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [visible, start, end, measureRowHeight]);
+  }, [visible, start, weight, measureRowHeight]);
   const focus = () => onFocus(start);
-  const spacerHeight = height.current || (end - start) * rowHeight;
+  const spacerHeight = height.current || weight * rowHeight;
   if (table) {
     return (
       <tbody onFocusCapture={focus} ref={attach} data-rendered={visible || undefined}>
@@ -94,7 +120,11 @@ function DirectoryChunk({
 }
 
 /** Mount nearby chunks while keeping native page/table scrolling and variable row heights. */
-export function DirectoryChunks({ count, ...props }: ChunkProps & { count: number }) {
+export function DirectoryChunks({
+  count,
+  itemWeight,
+  ...props
+}: ChunkProps & { count: number; itemWeight?: ItemWeight }) {
   const [printing, setPrinting] = useState(false);
   const printingAll = usePrintingAllRows();
   const [rowHeight, setRowHeight] = useState(40);
@@ -110,7 +140,10 @@ export function DirectoryChunks({ count, ...props }: ChunkProps & { count: numbe
       window.removeEventListener("afterprint", afterPrint);
     };
   }, []);
-  if (count <= CHUNK_SIZE * 3) {
+  const ranges = chunkRanges(count, itemWeight);
+  const focusedChunk = focusedStart === null ? -1 : ranges.findIndex((range) => range.start === focusedStart);
+  const rows = ranges.reduce((sum, range) => sum + range.weight, 0);
+  if (rows <= CHUNK_SIZE * 3) {
     return props.table ? <tbody>{props.render(0, count)}</tbody> : <>{props.render(0, count)}</>;
   }
   const control = (
@@ -120,7 +153,7 @@ export function DirectoryChunks({ count, ...props }: ChunkProps & { count: numbe
       aria-pressed={showAll}
       onClick={() => setShowAll((value) => !value)}
     >
-      {showAll ? "Show nearby rows" : `Show all ${count} rows`}
+      {showAll ? "Show nearby rows" : `Show all ${rows} rows`}
     </button>
   );
   return (
@@ -134,19 +167,17 @@ export function DirectoryChunks({ count, ...props }: ChunkProps & { count: numbe
       ) : (
         control
       )}
-      {Array.from({ length: Math.ceil(count / CHUNK_SIZE) }, (_, i) => (
+      {ranges.map((range, i) => (
         <DirectoryChunk
           key={i}
-          start={i * CHUNK_SIZE}
-          end={Math.min(count, (i + 1) * CHUNK_SIZE)}
+          start={range.start}
+          end={range.end}
+          weight={range.weight}
           rowHeight={rowHeight}
           measureRowHeight={setRowHeight}
           onFocus={setFocusedStart}
           forceVisible={
-            printing ||
-            printingAll ||
-            showAll ||
-            (focusedStart !== null && Math.abs(i * CHUNK_SIZE - focusedStart) <= CHUNK_SIZE)
+            printing || printingAll || showAll || (focusedStart !== null && Math.abs(i - focusedChunk) <= 1)
           }
           {...props}
         />

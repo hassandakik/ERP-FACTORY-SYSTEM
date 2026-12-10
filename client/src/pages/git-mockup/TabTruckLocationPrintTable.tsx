@@ -82,7 +82,7 @@ function PrintTruckRow({ r, idx }: { r: TruckRow; idx: number }) {
           textAlign: "center",
           fontFamily: "monospace",
           fontWeight: 700,
-          color: "#6d28d9",
+          color: "#286cd9",
         }}
       >
         {r.numberPlate ?? "—"}

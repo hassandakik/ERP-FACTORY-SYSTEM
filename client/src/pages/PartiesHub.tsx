@@ -52,16 +52,14 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
         className="flex min-w-0 flex-col h-full"
       >
         <div className="border-b bg-background px-3 sm:px-4 pt-3">
-          <div className="erp-mobile-scroll-tabs pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Parties sections">
-              {visibleTabs.map((t) => (
-                <TabsTrigger key={t.key} value={t.key} className="flex shrink-0 items-center gap-1.5 text-sm">
-                  <t.icon className="h-3.5 w-3.5" />
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
+          <TabsList aria-label="Parties sections">
+            {visibleTabs.map((t) => (
+              <TabsTrigger key={t.key} value={t.key}>
+                <t.icon className="h-3.5 w-3.5" />
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
 
         {visibleTabs.map((t) => (

@@ -33,9 +33,9 @@
   gap: 16px;
 }
 .properties-payments-stat {
-  --payments-stat-color: #ece5ff;
-  --payments-stat-icon: #5723ce;
-  --payments-stat-bg: linear-gradient(110deg, #432191, #5528a0);
+  --payments-stat-color: #e5efff;
+  --payments-stat-icon: #2365ce;
+  --payments-stat-bg: linear-gradient(110deg, #214c91, #2856a0);
   position: relative;
   isolation: isolate;
   display: flex;

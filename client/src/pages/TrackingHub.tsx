@@ -49,19 +49,17 @@ export default function TrackingHub() {
           }}
           className="flex flex-col flex-1 overflow-hidden"
         >
-          <div className="erp-mobile-scroll-tabs mt-3 mb-2 shrink-0 px-3 pb-1 sm:px-0">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Tracking sections">
-              <TabsTrigger value="containers-otw" data-testid="tab-tracking-containers-otw">
-                Containers OTW
-              </TabsTrigger>
-              <TabsTrigger value="git-tracking" data-testid="tab-tracking-git">
-                GIT Tracking
-              </TabsTrigger>
-              <TabsTrigger value="transporter-statement" data-testid="tab-tracking-transporter-statement">
-                Transporter Statement
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList className="mt-3 mb-2 shrink-0 px-3 sm:px-0" aria-label="Tracking sections">
+            <TabsTrigger value="containers-otw" data-testid="tab-tracking-containers-otw">
+              Containers OTW
+            </TabsTrigger>
+            <TabsTrigger value="git-tracking" data-testid="tab-tracking-git">
+              GIT Tracking
+            </TabsTrigger>
+            <TabsTrigger value="transporter-statement" data-testid="tab-tracking-transporter-statement">
+              Transporter Statement
+            </TabsTrigger>
+          </TabsList>
 
           <TabsContent value="containers-otw" className="flex-1 overflow-hidden m-0 p-0">
             <Suspense fallback={<TabFallback />}>

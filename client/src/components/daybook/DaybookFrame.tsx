@@ -144,19 +144,17 @@ export function DaybookTabs({
 }) {
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(next as DaybookTab)}>
-      <div className="erp-mobile-scroll-tabs pb-1">
-        <TabsList className="daybook-tab-list" aria-label={label}>
-          {tabs.map((tab) => {
-            const { label: tabLabel, icon: Icon } = TAB_META[tab];
-            return (
-              <TabsTrigger key={tab} value={tab} data-testid={`tab-daybook-${tab}`}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {tabLabel}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </div>
+      <TabsList aria-label={label}>
+        {tabs.map((tab) => {
+          const { label: tabLabel, icon: Icon } = TAB_META[tab];
+          return (
+            <TabsTrigger key={tab} value={tab} data-testid={`tab-daybook-${tab}`}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {tabLabel}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
       {tabs.includes("transactions") && (
         <TabsContent value="transactions" className="mt-0 space-y-4">
           {children}

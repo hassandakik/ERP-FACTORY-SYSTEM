@@ -1,5 +1,7 @@
 // Extracted from ./FactoryDispatchBatchDetail.tsx to keep that module under the source-size cap.
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { memo, useMemo } from "react";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { fmt } from "./factorydispatchbatchdetail/utils";
 import { EmptyState } from "@/components/ui/page-state";
 import {
@@ -9,9 +11,15 @@ import {
 export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDialog";
 
-export function FactoryDispatchBatchDetailSection({
+/**
+ * Memoised on the audit response, so typing in the page's dialogs (Add Truck
+ * Ride, Reopen, invoice date) does not re-render every scan; rows mount in
+ * nearby chunks.
+ */
+export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBatchDetailSection({
   auditScans,
 }: Pick<ReturnType<typeof useFactoryDispatchBatchDetailState>, "auditScans">) {
+  const liveScans = useMemo(() => auditScans.filter((s) => !s.removedAt), [auditScans]);
   return (
     <div className="mt-3 border-t pt-3">
       {auditScans.length === 0 ? (
@@ -29,10 +37,12 @@ export function FactoryDispatchBatchDetailSection({
                 <TableHead className="text-xs text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
-              {auditScans
-                .filter((s) => !s.removedAt)
-                .map((s) => (
+            <DirectoryChunks
+              table
+              columns={6}
+              count={liveScans.length}
+              render={(start, end) =>
+                liveScans.slice(start, end).map((s) => (
                   <TableRow key={s.id} data-testid={`row-scan-${s.id}`}>
                     <TableCell className="text-xs font-mono">#{s.rideNumber}</TableCell>
                     <TableCell className="text-xs font-mono font-medium">{s.baleReference}</TableCell>
@@ -41,14 +51,15 @@ export function FactoryDispatchBatchDetailSection({
                     <TableCell className="text-xs text-right font-mono">{fmt(s.weightKg, 3)}</TableCell>
                     <TableCell className="text-xs text-right font-mono">{fmt(s.amount)}</TableCell>
                   </TableRow>
-                ))}
-            </TableBody>
+                ))
+              }
+            />
           </Table>
         </div>
       )}
     </div>
   );
-}
+});
 
 export function FactoryDispatchBatchDetailDialogSection({
   addRideMutation,

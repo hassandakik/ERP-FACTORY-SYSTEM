@@ -345,8 +345,13 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await tx.execute(sql`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO ic_split_migrator`);
           await tx.execute(sql`SELECT set_config('app.current_company_id','',true), set_config('app.authorized_company_ids','',true)`);
           await tx.execute(sql`SET LOCAL ROLE ic_split_migrator`);
+          // As migration 0061 does before it converts.
+          await tx.execute(sql`SELECT set_config('app.company_scope_maintenance','on',true)`);
           const converted=await tx.execute<{n:number}>(sql`SELECT public.ic_split_linked_local_charge_journals() AS n`);
+          // The migration commits in this same context, so its deferred guards run here too.
+          await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
           await tx.execute(sql`RESET ROLE`);
+          await tx.execute(sql`SELECT set_config('app.company_scope_maintenance','',true)`);
           await tx.execute(sql`SELECT set_config('app.current_company_id',${scope.company??""},true), set_config('app.authorized_company_ids',${scope.ids??""},true)`);
           expect(Number(converted.rows[0].n)).toBe(1);
           const after=await payments();

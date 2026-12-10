@@ -94,36 +94,6 @@
   box-shadow: 0 6px 23px hsl(var(--factory-hue) 87% 40% / 0.25);
 }
 
-.shipping-overview-tabs [role="tablist"] {
-  gap: 3px;
-  padding: 5px;
-  border: 1px solid var(--shipping-outline);
-  background: var(--shipping-surface-alt);
-  box-shadow: var(--shipping-shadow);
-}
-
-.shipping-overview-tabs [role="tab"] {
-  border: 1px solid transparent;
-  font-size: 12px;
-  font-weight: 600;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-
-.shipping-overview-tabs [role="tab"][data-state="active"] {
-  border-color: hsl(var(--factory-hue) 100% 65%);
-  background: linear-gradient(135deg, hsl(var(--factory-hue) 74% 51%), hsl(var(--factory-hue) 93% 39%));
-  color: white;
-  box-shadow: 0 4px 14px hsl(var(--factory-hue) 84% 48% / 0.3);
-}
-
-.shipping-overview-tabs [role="tab"]:not([data-state="active"]):hover {
-  background: var(--shipping-row-hover);
-  color: var(--shipping-text);
-}
-
 .shipping-modern {
   min-width: 0;
   color: var(--shipping-text);

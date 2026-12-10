@@ -68,28 +68,26 @@ function FactorySupplierTabs({ hidden }: { hidden: readonly string[] }) {
         <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
           <PageHeader title="Supplier Intel" icon={<ClipboardCheck className="h-5 w-5" />} showBackButton={false} />
         </div>
-        <div className="erp-mobile-scroll-tabs border-b px-4 pt-3 pb-1 shrink-0">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory supplier sections">
-            {sections.includes("report") && (
-              <TabsTrigger value="report" data-testid="tab-supplier-hub-report">
-                <FileText className="h-4 w-4 mr-2" />
-                Supplier Report
-              </TabsTrigger>
-            )}
-            {sections.includes("statement") && (
-              <TabsTrigger value="statement" data-testid="tab-supplier-hub-statement">
-                <ClipboardCheck className="h-4 w-4 mr-2" />
-                Supplier Statement
-              </TabsTrigger>
-            )}
-            {sections.includes("scores") && (
-              <TabsTrigger value="scores" data-testid="tab-supplier-hub-scores">
-                <Award className="h-4 w-4 mr-2" />
-                Supplier Scores
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Factory supplier sections">
+          {sections.includes("report") && (
+            <TabsTrigger value="report" data-testid="tab-supplier-hub-report">
+              <FileText className="h-4 w-4 mr-2" />
+              Supplier Report
+            </TabsTrigger>
+          )}
+          {sections.includes("statement") && (
+            <TabsTrigger value="statement" data-testid="tab-supplier-hub-statement">
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Supplier Statement
+            </TabsTrigger>
+          )}
+          {sections.includes("scores") && (
+            <TabsTrigger value="scores" data-testid="tab-supplier-hub-scores">
+              <Award className="h-4 w-4 mr-2" />
+              Supplier Scores
+            </TabsTrigger>
+          )}
+        </TabsList>
         {sections.includes("report") && (
           <TabsContent value="report" className="flex-1 overflow-auto mt-0 p-4">
             <FactorySupplierReport />

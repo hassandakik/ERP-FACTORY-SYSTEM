@@ -78,22 +78,20 @@ function FactoryPartiesTabs({ hidden }: { hidden: readonly string[] }) {
             links={[{ href: "/factory/contacts", label: "Contacts" }]}
           />
         </div>
-        <div className="erp-mobile-scroll-tabs border-b px-4 pt-3 pb-1 shrink-0">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory parties sections">
-            {showSuppliers && (
-              <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
-                <UserRound className="h-4 w-4 mr-2" />
-                Suppliers
-              </TabsTrigger>
-            )}
-            {showCustomers && (
-              <TabsTrigger value="customers" data-testid="tab-parties-customers">
-                <Users className="h-4 w-4 mr-2" />
-                Customers
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Factory parties sections">
+          {showSuppliers && (
+            <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
+              <UserRound className="h-4 w-4 mr-2" />
+              Suppliers
+            </TabsTrigger>
+          )}
+          {showCustomers && (
+            <TabsTrigger value="customers" data-testid="tab-parties-customers">
+              <Users className="h-4 w-4 mr-2" />
+              Customers
+            </TabsTrigger>
+          )}
+        </TabsList>
 
         {showCustomers && (
           <TabsContent value="customers" className="mt-0 min-h-0 flex-1 overflow-auto p-0">
