@@ -179,8 +179,10 @@ export function RetailSupplierImportPreview({
           <tbody>
             {previewRows.slice(0, 100).map((row) => (
               <tr key={row.rowNumber} className="border-t align-top">
-                <td className="px-2 py-2">{row.rowNumber}</td>
-                <td className="px-2 py-2">
+                <td className="px-2 py-2" data-mobile-cell="hidden">
+                  {row.rowNumber}
+                </td>
+                <td className="px-2 py-2" data-mobile-cell="title" data-mobile-card-suffix={` · Row ${row.rowNumber}`}>
                   <strong>{row.name || "—"}</strong>
                   <div>{row.brand}</div>
                 </td>
@@ -205,7 +207,7 @@ export function RetailSupplierImportPreview({
                     </div>
                   )}
                 </td>
-                <td className="px-2 py-2">
+                <td className="px-2 py-2" data-mobile-cell="wide">
                   {row.errors.length || catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
                     <span className="text-destructive">
                       {[
