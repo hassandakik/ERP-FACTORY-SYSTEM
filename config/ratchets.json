@@ -1180,10 +1180,10 @@
           "client/src/pages/factory/productiontargets/weeklyBonusPaymentsExcel.ts": 1,
           "client/src/pages/factory/useFactoryCustomerStatementState.ts": 1,
           "client/src/pages/pos/posTransactionExport.ts": 1,
-          "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1,
-          "client/src/pages/useSpreadsheetEditorState.ts": 1
+          "client/src/pages/useSpreadsheetEditorState.ts": 1,
+          "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1
         },
         "bare-page-title": {
           "client/src/pages/agents/AgentStatementPanelView.tsx": 1,
@@ -1843,7 +1843,6 @@
           "client/src/pages/settings/datatoolstab/DataToolsImportDialogs.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": 1,
-          "client/src/pages/settings/FileStorageDialogs.tsx": 1,
           "client/src/pages/settings/RemoteSupportWatchDialog.tsx": 1,
           "client/src/pages/settings/RolePermissionMatrix.tsx": 1,
           "client/src/pages/sp/golden-coast/QuickMonthlyClose.tsx": 1,
@@ -1863,7 +1862,8 @@
           "client/src/pages/useStockTransfersState.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
-          "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1
+          "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
+          "client/src/pages/settings/FileStorageFileDialogs.tsx": 1
         }
       }
     },
@@ -2405,13 +2405,13 @@
           "client/src/pages/settings/ParentCreditAccountSelect.tsx": 2,
           "client/src/pages/settings/PermissionChangeAudit.tsx": 1,
           "client/src/pages/settings/PosSettingsTab.tsx": 1,
+          "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": 1,
           "client/src/pages/settings/datatoolstab/components/MergeStockItemsCard.tsx": 1,
-          "client/src/pages/settings/datatoolstab/useDataToolsImportState.ts": 1,
           "client/src/pages/settings/useExcelAppearanceSettingsTabState.ts": 1,
           "client/src/pages/settings/useExportAccountsSectionState.ts": 1,
-          "client/src/pages/settings/useFileStorageFolderState.ts": 2,
-          "client/src/pages/settings/useFileStorageTabState.ts": 1,
+          "client/src/pages/settings/useFilePreview.ts": 1,
+          "client/src/pages/settings/useFileStorageLibrary.ts": 2,
           "client/src/pages/settings/useIntercompanyPosTabState.ts": 2,
           "client/src/pages/settings/useRolePermissionMatrixDraft.ts": 1,
           "client/src/pages/settings/useRolePermissionMatrixRoles.ts": 1,
@@ -3306,8 +3306,6 @@
           "server/routes/import/poImportStepAccounts.ts": 1,
           "server/routes/import/postPoImportOtwVoucher.ts": 1,
           "server/routes/import/registerSilentTransferUploadRoutes.ts": 1,
-          "server/routes/import/silent-production.ts": 1,
-          "server/routes/import/silent-transfer.ts": 1,
           "server/routes/inventory-movement/fetchStockMovementRows.ts": 1,
           "server/routes/inventory-movement/location-imports.ts": 1,
           "server/routes/inventory-movement/location-importsHelpers.ts": 1,
@@ -3787,7 +3785,6 @@
           "server/routes/vouchers/loadGoldenCoastSettlementForDelete.ts": 1,
           "server/routes/vouchers/normalIntercompanyVoucherRoutes.ts": 1,
           "server/routes/vouchers/normalIntercompanyVoucherRoutesHelpers.ts": 1,
-          "server/routes/vouchers/prepareVoucherWithEntriesCreate.ts": 1,
           "server/routes/vouchers/purchasePcCapture.ts": 1,
           "server/routes/vouchers/registerVoucherJournalCreateRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherListRoutes.ts": 1,
@@ -4633,8 +4630,6 @@
         "client/src/pages/SupplierProformasSection.tsx": 1,
         "client/src/pages/TicketManagement.tsx": 1,
         "client/src/pages/TransporterStatement.tsx": 2,
-        "client/src/pages/VouchersFormModel.ts": 1,
-        "client/src/pages/VouchersModel.ts": 1,
         "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
         "client/src/pages/accounts/PropertiesFreightHistoryPanel.tsx": 1,
         "client/src/pages/accounts/PropertiesWhatsAppSendHistory.tsx": 1,
@@ -4855,7 +4850,7 @@
         "client/src/pages/settings/StockReportSection.tsx": 1,
         "client/src/pages/settings/auditBusinessValueFormat.ts": 2,
         "client/src/pages/settings/datatoolstab/components/MergeHistoryTable.tsx": 1,
-        "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 1,
+        "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1,
         "client/src/pages/settings/normalizeAuditChanges.ts": 2,
         "client/src/pages/settings/useExportAccountsSectionState.ts": 1,
         "client/src/pages/settings/useScreenFeedDialogState.ts": 1,
@@ -4904,6 +4899,8 @@
         "client/src/pages/vouchers/stock-transfer-form/StockTransferHeader.tsx": 1,
         "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": 2,
         "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormSubmit.ts": 2,
+        "client/src/pages/vouchers/usePaymentReceiptForm.ts": 1,
+        "client/src/pages/vouchers/usePaymentReceiptPosting.ts": 1,
         "client/src/pages/vouchers/useVoucherFxWalletPayment.ts": 1,
         "client/src/pages/vouchers/useVoucherSaveMutation.ts": 2,
         "client/src/pages/vouchers/voucherActions.ts": 2,
@@ -6240,18 +6237,6 @@
           "client/src/pages/VoucherDetail.tsx": {
             "count": 1,
             "max": 246
-          },
-          "client/src/pages/VouchersFormModel.ts": {
-            "count": 1,
-            "max": 246
-          },
-          "client/src/pages/VouchersModel.ts": {
-            "count": 1,
-            "max": 203
-          },
-          "client/src/pages/VouchersWorkspace.tsx": {
-            "count": 1,
-            "max": 179
           },
           "client/src/pages/accountingcreate/components/EmployeeForm.tsx": {
             "count": 1,
@@ -10049,18 +10034,6 @@
             "count": 1,
             "max": 144
           },
-          "client/src/pages/settings/FileStorageDialogs.tsx": {
-            "count": 1,
-            "max": 238
-          },
-          "client/src/pages/settings/FileStorageTab.tsx": {
-            "count": 1,
-            "max": 188
-          },
-          "client/src/pages/settings/FileStorageTabContent.tsx": {
-            "count": 1,
-            "max": 148
-          },
           "client/src/pages/settings/FxRatesCard.tsx": {
             "count": 1,
             "max": 188
@@ -10163,23 +10136,19 @@
           },
           "client/src/pages/settings/datatoolstab/DataToolsView.tsx": {
             "count": 1,
-            "max": 272
+            "max": 236
           },
           "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": {
             "count": 1,
-            "max": 201
-          },
-          "client/src/pages/settings/datatoolstab/SilentProductionDialogContent.tsx": {
-            "count": 1,
-            "max": 128
+            "max": 177
           },
           "client/src/pages/settings/datatoolstab/SilentProductionDialogSectionContent.tsx": {
             "count": 1,
-            "max": 237
+            "max": 221
           },
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": {
             "count": 1,
-            "max": 236
+            "max": 230
           },
           "client/src/pages/settings/datatoolstab/SilentTransferValidationIssues.tsx": {
             "count": 1,
@@ -10209,26 +10178,6 @@
             "count": 1,
             "max": 157
           },
-          "client/src/pages/settings/datatoolstab/useDataToolsCostPriceImport.ts": {
-            "count": 1,
-            "max": 232
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsImportHandlers.ts": {
-            "count": 1,
-            "max": 202
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsImportState.ts": {
-            "count": 1,
-            "max": 251
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": {
-            "count": 1,
-            "max": 190
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsStockImport.ts": {
-            "count": 1,
-            "max": 272
-          },
           "client/src/pages/settings/renderAuditLogFilters.tsx": {
             "count": 1,
             "max": 173
@@ -10252,14 +10201,6 @@
           "client/src/pages/settings/useExportAccountsSectionState.ts": {
             "count": 1,
             "max": 225
-          },
-          "client/src/pages/settings/useFileStorageFolderState.ts": {
-            "count": 1,
-            "max": 245
-          },
-          "client/src/pages/settings/useFileStorageTabState.ts": {
-            "count": 1,
-            "max": 122
           },
           "client/src/pages/settings/useIntercompanyPosTabState.ts": {
             "count": 1,
@@ -10796,14 +10737,6 @@
           "client/src/pages/useUnifiedAccountingRolloutState.tsx": {
             "count": 1,
             "max": 147
-          },
-          "client/src/pages/useVouchersEntryState.ts": {
-            "count": 1,
-            "max": 186
-          },
-          "client/src/pages/useVouchersFormState.ts": {
-            "count": 1,
-            "max": 226
           },
           "client/src/pages/vouchers/IntercompanyVoucherHistory.tsx": {
             "count": 1,
@@ -13461,10 +13394,6 @@
             "count": 2,
             "max": 150
           },
-          "server/routes/import/silent-transfer.ts": {
-            "count": 1,
-            "max": 128
-          },
           "server/routes/inventory-movement/fetchStockMovementRows.ts": {
             "count": 1,
             "max": 181
@@ -14621,10 +14550,6 @@
             "count": 1,
             "max": 156
           },
-          "server/routes/vouchers/prepareVoucherWithEntriesCreate.ts": {
-            "count": 2,
-            "max": 246
-          },
           "server/routes/vouchers/recurringJournalRoutes.ts": {
             "count": 1,
             "max": 133
@@ -14675,7 +14600,7 @@
           },
           "server/routes/vouchers/transfer/with-entries-parts.ts": {
             "count": 3,
-            "max": 265
+            "max": 264
           },
           "server/routes/vouchers/updateActiveJournal.ts": {
             "count": 1,
@@ -14683,11 +14608,11 @@
           },
           "server/routes/vouchers/voucherCreateRoutes.ts": {
             "count": 1,
-            "max": 199
+            "max": 198
           },
           "server/routes/vouchers/voucherJournalRoutes.ts": {
             "count": 3,
-            "max": 239
+            "max": 238
           },
           "server/routes/vouchers/voucherPaginationRoutes.ts": {
             "count": 2,
@@ -16249,7 +16174,7 @@
           },
           "client/src/pages/VouchersWorkspace.tsx": {
             "count": 1,
-            "max": 35
+            "max": 26
           },
           "client/src/pages/accounts/AccountStatementView.tsx": {
             "count": 1,
@@ -18759,10 +18684,6 @@
             "count": 1,
             "max": 21
           },
-          "server/routes/vouchers/prepareVoucherWithEntriesCreate.ts": {
-            "count": 1,
-            "max": 46
-          },
           "server/routes/vouchers/registerVoucherListRoutes.ts": {
             "count": 1,
             "max": 26
@@ -18778,10 +18699,6 @@
           "server/routes/vouchers/sales-update/update.ts": {
             "count": 2,
             "max": 39
-          },
-          "server/routes/vouchers/transfer/validateVoucherWithEntriesUpdate.ts": {
-            "count": 1,
-            "max": 23
           },
           "server/routes/vouchers/transfer/with-entries-parts.ts": {
             "count": 1,
@@ -20073,10 +19990,6 @@
             "count": 1,
             "max": 24
           },
-          "client/src/pages/VouchersWorkspace.tsx": {
-            "count": 2,
-            "max": 48
-          },
           "client/src/pages/accounts/AccountStatementView.tsx": {
             "count": 4,
             "max": 28
@@ -20481,10 +20394,6 @@
             "count": 1,
             "max": 22
           },
-          "client/src/pages/settings/FileStorageTab.tsx": {
-            "count": 1,
-            "max": 33
-          },
           "client/src/pages/settings/WhatsAppExportSection.tsx": {
             "count": 1,
             "max": 17
@@ -20666,14 +20575,6 @@
           "client/src/pages/TransporterStatementModel.tsx": {
             "count": 1,
             "max": 27
-          },
-          "client/src/pages/VouchersFormModel.ts": {
-            "count": 1,
-            "max": 69
-          },
-          "client/src/pages/VouchersModel.ts": {
-            "count": 1,
-            "max": 87
           },
           "client/src/pages/accounts/useAccountStatementViewState.tsx": {
             "count": 1,
@@ -21535,37 +21436,9 @@
             "count": 1,
             "max": 47
           },
-          "client/src/pages/settings/datatoolstab/useDataToolsCostPriceImport.ts": {
-            "count": 1,
-            "max": 86
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsImportHandlers.ts": {
-            "count": 1,
-            "max": 85
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsImportState.ts": {
-            "count": 1,
-            "max": 88
-          },
-          "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": {
-            "count": 1,
-            "max": 87
-          },
-          "client/src/pages/settings/datatoolstab/useSilentProductionDialogState.ts": {
-            "count": 1,
-            "max": 32
-          },
           "client/src/pages/settings/useAuditLogFilters.ts": {
             "count": 1,
             "max": 26
-          },
-          "client/src/pages/settings/useFileStorageFolderState.ts": {
-            "count": 1,
-            "max": 55
-          },
-          "client/src/pages/settings/useFileStorageTabState.ts": {
-            "count": 1,
-            "max": 55
           },
           "client/src/pages/settings/usePosWhatsAppSectionState.tsx": {
             "count": 1,
@@ -21814,14 +21687,6 @@
           "client/src/pages/useUnifiedAccountingRolloutState.tsx": {
             "count": 1,
             "max": 28
-          },
-          "client/src/pages/useVouchersEntryState.ts": {
-            "count": 1,
-            "max": 28
-          },
-          "client/src/pages/useVouchersFormState.ts": {
-            "count": 1,
-            "max": 68
           },
           "client/src/pages/vouchers/journalform/useJournalEntriesEditorState.ts": {
             "count": 1,
@@ -22408,11 +22273,7 @@
           "client/src/pages/settings/datatoolstab/components/MergeStockItemsCard.tsx": 4,
           "client/src/pages/settings/datatoolstab/components/ReconcileOTWNamesCard.tsx": 2,
           "client/src/pages/settings/datatoolstab/components/useLocationCostPriceOverrideState.ts": 1,
-          "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 2,
           "client/src/pages/settings/datatoolstab/SilentTransferValidationIssues.tsx": 2,
-          "client/src/pages/settings/datatoolstab/useDataToolsCostPriceImport.ts": 1,
-          "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 2,
-          "client/src/pages/settings/datatoolstab/useDataToolsStockImport.ts": 2,
           "client/src/pages/settings/ExportCenter.tsx": 2,
           "client/src/pages/settings/ExportProgressDialog.tsx": 1,
           "client/src/pages/settings/FxRatesCard.tsx": 6,
@@ -22430,7 +22291,6 @@
           "client/src/pages/settings/TransferWhatsAppSection.tsx": 1,
           "client/src/pages/settings/useCompaniesTabData.ts": 6,
           "client/src/pages/settings/useContainersWhatsAppSectionState.ts": 1,
-          "client/src/pages/settings/useFileStorageFolderState.ts": 7,
           "client/src/pages/settings/useIntercompanyPosTabState.ts": 1,
           "client/src/pages/settings/usePosWhatsAppSectionState.tsx": 2,
           "client/src/pages/settings/users/AddUserDialog.tsx": 1,
@@ -22489,13 +22349,11 @@
           "client/src/pages/useSupplierProformasImportExport.ts": 1,
           "client/src/pages/useTransporterStatementData.ts": 2,
           "client/src/pages/useUnifiedRentalAccountingState.tsx": 2,
-          "client/src/pages/useVouchersEntryState.ts": 1,
           "client/src/pages/vouchers/journalform/useJournalFormModel.tsx": 1,
           "client/src/pages/vouchers/journalform/useJournalFormSubmit.ts": 14,
           "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": 7,
           "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": 15,
           "client/src/pages/vouchers/useVoucherSaveMutation.ts": 17,
-          "client/src/pages/VouchersModel.ts": 1,
           "server/index.ts": 1,
           "server/lib/maerskDirectScraper.ts": 1,
           "server/lib/parcelsAppScraper.ts": 1,
@@ -22750,8 +22608,7 @@
           "client/src/pages/settings/datatoolstab/components/OffloadChargeRepairCard.tsx": 2,
           "client/src/pages/settings/datatoolstab/components/ReconcileOTWNamesCard.tsx": 1,
           "client/src/pages/settings/datatoolstab/components/RestoreMergedItemDialog.tsx": 1,
-          "client/src/pages/settings/datatoolstab/DataToolsImportDialogs.tsx": 5,
-          "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 1,
+          "client/src/pages/settings/datatoolstab/DataToolsImportDialogs.tsx": 3,
           "client/src/pages/settings/datatoolstab/SilentProductionDialogContent.tsx": 3,
           "client/src/pages/settings/datatoolstab/SilentProductionDialogSection.tsx": 1,
           "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": 2,
@@ -22759,8 +22616,6 @@
           "client/src/pages/settings/ExportAccountsSection.tsx": 1,
           "client/src/pages/settings/ExportCenter.tsx": 4,
           "client/src/pages/settings/ExportProgressDialog.tsx": 1,
-          "client/src/pages/settings/FileStorageTab.tsx": 1,
-          "client/src/pages/settings/FileStorageTabContent.tsx": 2,
           "client/src/pages/settings/FxRatesCard.tsx": 1,
           "client/src/pages/settings/GroupNetPositionPage.tsx": 2,
           "client/src/pages/settings/PosTransferApprovalSettingsCard.tsx": 1,
@@ -22811,8 +22666,6 @@
           "client/src/pages/useFiscalCloseReviewState.tsx": 1,
           "client/src/pages/useGITContainersState.ts": 1,
           "client/src/pages/useUnifiedAccountingDashboardState.tsx": 1,
-          "client/src/pages/useVouchersEntryState.ts": 1,
-          "client/src/pages/Vouchers.tsx": 1,
           "client/src/pages/vouchers/journalform/JournalEntriesEditor.tsx": 2,
           "client/src/pages/vouchers/journalform/JournalFormView.tsx": 2,
           "client/src/pages/vouchers/stock-adjustment-form/StockAdjustmentFormView.tsx": 3,
@@ -22821,7 +22674,6 @@
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/StockTransferFooterAndDialogs.tsx": 2,
           "client/src/pages/vouchers/stock-transfer-form/StockTransferHeader.tsx": 1,
-          "client/src/pages/VouchersWorkspace.tsx": 8,
           "server/db.ts": 2,
           "server/lib/maerskDirectScraper.ts": 1,
           "server/lib/parcelsAppScraper.ts": 1,
@@ -22842,7 +22694,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3520,
+      "total": 3516,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -23572,6 +23424,8 @@
         "client/src/pages/settings/DateFormatSettingsCard.tsx": 1,
         "client/src/pages/settings/ExportCenter.tsx": 11,
         "client/src/pages/settings/ExportProgressDialog.tsx": 2,
+        "client/src/pages/settings/FileStorageFileDialogs.tsx": 4,
+        "client/src/pages/settings/FileStorageFolderDialogs.tsx": 6,
         "client/src/pages/settings/FxRatesCard.tsx": 12,
         "client/src/pages/settings/GlobalForceRefreshCard.tsx": 2,
         "client/src/pages/settings/GroupNetPositionPage.tsx": 3,
@@ -23594,6 +23448,7 @@
         "client/src/pages/settings/SystemDiagnosticsPanel.tsx": 1,
         "client/src/pages/settings/SystemMaintenanceDialogs.tsx": 1,
         "client/src/pages/settings/SystemToolsTab.tsx": 3,
+        "client/src/pages/settings/datatoolstab/SilentProductionDialog.tsx": 2,
         "client/src/pages/settings/datatoolstab/SilentProductionDialogSection.tsx": 1,
         "client/src/pages/settings/datatoolstab/SilentTransferDialog.tsx": 2,
         "client/src/pages/settings/datatoolstab/SilentTransferValidationIssues.tsx": 3,
@@ -23603,18 +23458,16 @@
         "client/src/pages/settings/datatoolstab/components/OffloadChargeRepairCard.tsx": 1,
         "client/src/pages/settings/datatoolstab/components/ReconcileOTWNamesCard.tsx": 2,
         "client/src/pages/settings/datatoolstab/components/useLocationCostPriceOverrideState.ts": 2,
-        "client/src/pages/settings/datatoolstab/useDataToolsCostPriceImport.ts": 2,
-        "client/src/pages/settings/datatoolstab/useDataToolsImportState.ts": 2,
-        "client/src/pages/settings/datatoolstab/useDataToolsModel.ts": 4,
-        "client/src/pages/settings/datatoolstab/useDataToolsStockImport.ts": 2,
+        "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 4,
+        "client/src/pages/settings/datatoolstab/useStockImport.ts": 2,
         "client/src/pages/settings/settingsTypes.ts": 6,
         "client/src/pages/settings/useAuditLogFilters.ts": 4,
         "client/src/pages/settings/useCompaniesTabData.ts": 6,
         "client/src/pages/settings/useContainersWhatsAppSectionState.ts": 4,
         "client/src/pages/settings/useExcelAppearanceSettingsTabState.ts": 2,
         "client/src/pages/settings/useExportAccountsSectionState.ts": 2,
-        "client/src/pages/settings/useFileStorageFolderState.ts": 17,
-        "client/src/pages/settings/useFileStorageTabState.ts": 1,
+        "client/src/pages/settings/useFilePreview.ts": 1,
+        "client/src/pages/settings/useFileStorageLibrary.ts": 5,
         "client/src/pages/settings/useIntercompanyPosTabState.ts": 6,
         "client/src/pages/settings/usePosWhatsAppSectionState.tsx": 6,
         "client/src/pages/settings/useRolePermissionMatrixDraft.ts": 2,

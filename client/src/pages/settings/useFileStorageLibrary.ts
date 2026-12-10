@@ -48,7 +48,7 @@ export function useFileUpload(selectedFolderId: FolderSelection) {
     onSuccess: () => {
       toast({ title: "File uploaded" });
       if (fileInputRef.current) fileInputRef.current.value = "";
-      queryClient.invalidateQueries({ queryKey: ["/api/files"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
     },
     onError: (e: ClientErrorLike) => {
       if (!e?._handledGlobally) toast({ title: "Upload failed", description: e.message, variant: "destructive" });

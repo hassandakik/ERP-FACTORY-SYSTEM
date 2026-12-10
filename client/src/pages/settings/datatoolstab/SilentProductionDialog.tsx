@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,7 +35,6 @@ const emptyItemRow = (): SilentProdItemRow => ({
 
 /** Developer-only silent production / consumption tool. Owns all of its form state. */
 export function SilentProductionDialog({ openRequest, locations, allStockItems }: SilentProductionDialogProps) {
-  const { toast } = useToast();
   const { open: silentProdOpen, setOpen: setSilentProdOpen, opening } = useOpenOnRequest(openRequest);
   const [silentProdType, setSilentProdType] = useState<SilentProdType>("Production");
   const [silentProdLocId, setSilentProdLocId] = useState("");
@@ -184,53 +183,13 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
                 </p>
 
                 {silentImportPreview.length === 0 ? (
-                  <div className="space-y-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={downloadSilentTemplate}
-                      data-testid="button-download-silent-template"
-                    >
-                      <FileDown className="h-4 w-4 me-1" />
-                      Download Template
-                    </Button>
-                    <label
-                      className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-md p-8 cursor-pointer hover-elevate text-muted-foreground"
-                      data-testid="label-silent-import-dropzone"
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        if (!silentProdLocId) {
-                          toast({ title: "Select a location first", variant: "destructive" });
-                          return;
-                        }
-                        const file = event.dataTransfer.files[0];
-                        if (file) handleSilentImportFile(file);
-                      }}
-                    >
-                      <input
-                        ref={silentImportFileRef}
-                        type="file"
-                        accept=".xlsx,.xls"
-                        className="hidden"
-                        data-testid="input-silent-import-file"
-                        onChange={(event) => {
-                          if (!silentProdLocId) {
-                            toast({ title: "Select a location first", variant: "destructive" });
-                            return;
-                          }
-                          const file = event.target.files?.[0];
-                          if (file) handleSilentImportFile(file);
-                          event.target.value = "";
-                        }}
-                      />
-                      <Upload className="h-8 w-8 opacity-40" />
-                      <span className="text-sm font-medium">
-                        {silentImportLoading ? "Parsing…" : "Click or drag & drop Excel file"}
-                      </span>
-                      <span className="text-xs">.xlsx / .xls — select a location first</span>
-                    </label>
-                  </div>
+                  <SilentImportUpload
+                    locationId={silentProdLocId}
+                    isLoading={silentImportLoading}
+                    fileRef={silentImportFileRef}
+                    onDownloadTemplate={() => void downloadSilentTemplate()}
+                    onFile={(file) => void handleSilentImportFile(file)}
+                  />
                 ) : (
                   <SilentProductionDialogContent
                     applySilentImport={applySilentImport}
@@ -250,5 +209,64 @@ export function SilentProductionDialog({ openRequest, locations, allStockItems }
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Template download and the Excel drop zone; a file is taken only once a location is chosen. */
+function SilentImportUpload({
+  locationId,
+  isLoading,
+  fileRef,
+  onDownloadTemplate,
+  onFile,
+}: {
+  locationId: string;
+  isLoading: boolean;
+  fileRef: RefObject<HTMLInputElement | null>;
+  onDownloadTemplate: () => void;
+  onFile: (file: File) => void;
+}) {
+  const { toast } = useToast();
+  return (
+    <div className="space-y-3">
+      <Button variant="outline" size="sm" onClick={onDownloadTemplate} data-testid="button-download-silent-template">
+        <FileDown className="h-4 w-4 me-1" />
+        Download Template
+      </Button>
+      <label
+        className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-md p-8 cursor-pointer hover-elevate text-muted-foreground"
+        data-testid="label-silent-import-dropzone"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          if (!locationId) {
+            toast({ title: "Select a location first", variant: "destructive" });
+            return;
+          }
+          const file = event.dataTransfer.files[0];
+          if (file) onFile(file);
+        }}
+      >
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".xlsx,.xls"
+          className="hidden"
+          data-testid="input-silent-import-file"
+          onChange={(event) => {
+            if (!locationId) {
+              toast({ title: "Select a location first", variant: "destructive" });
+              return;
+            }
+            const file = event.target.files?.[0];
+            if (file) onFile(file);
+            event.target.value = "";
+          }}
+        />
+        <Upload className="h-8 w-8 opacity-40" />
+        <span className="text-sm font-medium">{isLoading ? "Parsing…" : "Click or drag & drop Excel file"}</span>
+        <span className="text-xs">.xlsx / .xls — select a location first</span>
+      </label>
+    </div>
   );
 }

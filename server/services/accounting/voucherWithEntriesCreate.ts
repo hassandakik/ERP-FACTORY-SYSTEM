@@ -11,7 +11,7 @@
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { customers } from "@shared/schema";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { captureEdgeVoucherTx } from "../../edge/edgeVoucherOutbox";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
@@ -80,20 +80,7 @@ export interface VoucherWithEntriesCreateInput {
 
 export async function createVoucherWithEntries(input: VoucherWithEntriesCreateInput) {
   const { companyId, voucher, entries, validatedTotals } = input;
-  // Get current exchange rate before starting the transaction
-  const exchangeRate = await getCurrentExchangeRate(companyId);
-
-  // Use the caller-supplied currency/rate if present (multi-currency create path).
-  // Fall back to the current company rate (legacy USD-only path).
-  const voucherCurrency: string = voucher.currency || "USD";
-  const voucherHistoricalRate: string | null =
-    voucherCurrency === "ZMW"
-      ? await assertApprovedZmwVoucherRate(companyId, String(voucher.voucherDate), voucherCurrency, voucher.exchangeRate)
-      : voucher.exchangeRate != null
-        ? String(voucher.exchangeRate)
-        : exchangeRate != null
-          ? String(exchangeRate)
-          : null;
+  const { voucherCurrency, voucherHistoricalRate } = await voucherCurrencyAndRate(companyId, voucher);
 
   // Create voucher + all entries atomically inside a single transaction.
   // Phase 22 (B): an active voucher posts through the central engine (number
@@ -102,52 +89,7 @@ export async function createVoucherWithEntries(input: VoucherWithEntriesCreateIn
   // the direct insert with an allocated number.
   const isOptional = voucher.optional === true;
   return db.transaction(async (tx) => {
-    const builtEntries: VoucherEntryInsertFields[] = [];
-    for (const entry of entries) {
-      // Cross-field validation: when an entry references a customer that has a
-      // linked ledger account, fill in the missing ledger so the linked-ledger
-      // view stays consistent. Reject a *different* ledger than the linked one.
-      let ledgerAccountId = entry.ledgerAccountId || null;
-
-      if (entry.customerId) {
-        // Scope the customer lookup by current company to prevent
-        // cross-company customer IDs from being used in this voucher.
-        const [linkedCust] = await tx
-          .select({ ledgerAccountId: customers.ledgerAccountId })
-          .from(customers)
-          .where(and(eq(customers.id, entry.customerId as number), eq(customers.companyId, companyId)))
-          .limit(1);
-        if (!linkedCust) {
-          throw new Error(`Customer ${entry.customerId} not found in current company.`);
-        }
-        const linkedLedgerId = linkedCust.ledgerAccountId ?? null;
-        if (linkedLedgerId) {
-          if (ledgerAccountId && ledgerAccountId !== linkedLedgerId) {
-            throw new Error(
-              `Customer ${entry.customerId} is linked to ledger ${linkedLedgerId}, ` +
-                `but the entry specifies ledger ${ledgerAccountId}. ` +
-                `Use the customer's linked ledger or remove the customer reference.`
-            );
-          }
-          ledgerAccountId = linkedLedgerId;
-        }
-      }
-
-      builtEntries.push({
-        ledgerAccountId,
-        bankAccountId: entry.bankAccountId || null,
-        fixedAssetId: entry.fixedAssetId || null,
-        supplierId: entry.supplierId || null,
-        employeeId: entry.employeeId || null,
-        customerId: entry.customerId || null,
-        factorySupplierId: entry.factorySupplierId || null,
-        debitAmount: entry.debitAmount || "0",
-        creditAmount: entry.creditAmount || "0",
-        narration: entry.narration || null,
-        ...dualCurrencyFields(entry, voucherCurrency, voucherHistoricalRate),
-        // Request values pass through as received, exactly as the route step did.
-      } as VoucherEntryInsertFields);
-    }
+    const builtEntries = await buildVoucherLinesTx(tx, companyId, entries, voucherCurrency, voucherHistoricalRate);
 
     const posted = await postManualVoucherTx(tx, {
       companyId,
@@ -167,40 +109,136 @@ export async function createVoucherWithEntries(input: VoucherWithEntriesCreateIn
     const txVoucher = posted.voucher;
     const txEntries = posted.entries;
 
-    // Sync employee balances from voucher entries (only for non-optional
-    // vouchers), in this transaction (wave 12).
-    if (!txVoucher.optional) {
-      await syncEmployeeBalancesFromEntries(txEntries, companyId, false, tx);
+    await recordCreatedVoucherTx(tx, input, txVoucher, txEntries);
+    return { createdVoucher: txVoucher, createdEntries: txEntries };
+  });
+}
+
+/** The voucher currency and the historical rate its lines post at. */
+async function voucherCurrencyAndRate(
+  companyId: number,
+  voucher: VoucherWithEntriesHeader
+): Promise<{ voucherCurrency: string; voucherHistoricalRate: string | null }> {
+  // Get current exchange rate before starting the transaction
+  const exchangeRate = await getCurrentExchangeRate(companyId);
+
+  // Use the caller-supplied currency/rate if present (multi-currency create path).
+  // Fall back to the current company rate (legacy USD-only path).
+  const voucherCurrency: string = voucher.currency || "USD";
+  const voucherHistoricalRate: string | null =
+    voucherCurrency === "ZMW"
+      ? await assertApprovedZmwVoucherRate(
+          companyId,
+          String(voucher.voucherDate),
+          voucherCurrency,
+          voucher.exchangeRate
+        )
+      : voucher.exchangeRate != null
+        ? String(voucher.exchangeRate)
+        : exchangeRate != null
+          ? String(exchangeRate)
+          : null;
+  return { voucherCurrency, voucherHistoricalRate };
+}
+
+/** Insert fields for each line, with a customer's linked ledger filled in. */
+async function buildVoucherLinesTx(
+  tx: DbTransaction,
+  companyId: number,
+  entries: VoucherWithEntriesLine[],
+  voucherCurrency: string,
+  voucherHistoricalRate: string | null
+): Promise<VoucherEntryInsertFields[]> {
+  const builtEntries: VoucherEntryInsertFields[] = [];
+  for (const entry of entries) {
+    // Cross-field validation: when an entry references a customer that has a
+    // linked ledger account, fill in the missing ledger so the linked-ledger
+    // view stays consistent. Reject a *different* ledger than the linked one.
+    let ledgerAccountId = entry.ledgerAccountId || null;
+
+    if (entry.customerId) {
+      // Scope the customer lookup by current company to prevent
+      // cross-company customer IDs from being used in this voucher.
+      const [linkedCust] = await tx
+        .select({ ledgerAccountId: customers.ledgerAccountId })
+        .from(customers)
+        .where(and(eq(customers.id, entry.customerId as number), eq(customers.companyId, companyId)))
+        .limit(1);
+      if (!linkedCust) {
+        throw new Error(`Customer ${entry.customerId} not found in current company.`);
+      }
+      const linkedLedgerId = linkedCust.ledgerAccountId ?? null;
+      if (linkedLedgerId) {
+        if (ledgerAccountId && ledgerAccountId !== linkedLedgerId) {
+          throw new Error(
+            `Customer ${entry.customerId} is linked to ledger ${linkedLedgerId}, ` +
+              `but the entry specifies ledger ${ledgerAccountId}. ` +
+              `Use the customer's linked ledger or remove the customer reference.`
+          );
+        }
+        ledgerAccountId = linkedLedgerId;
+      }
     }
 
-    // Wave 16 (B): the creation is audited in this transaction.
-    const createEntriesSnap = await snapshotVoucherEntries(txEntries, tx);
-    await logAudit(
-      {
-        userId: input.user.userId,
-        username: input.user.username,
-        companyId,
-        action: "create",
-        tableName: "vouchers",
-        recordId: txVoucher.id,
-        recordIdentifier: txVoucher.voucherNumber,
-        changes: buildVoucherChangesForCreate(txVoucher, createEntriesSnap),
-      },
-      tx
-    );
+    builtEntries.push({
+      ledgerAccountId,
+      bankAccountId: entry.bankAccountId || null,
+      fixedAssetId: entry.fixedAssetId || null,
+      supplierId: entry.supplierId || null,
+      employeeId: entry.employeeId || null,
+      customerId: entry.customerId || null,
+      factorySupplierId: entry.factorySupplierId || null,
+      debitAmount: entry.debitAmount || "0",
+      creditAmount: entry.creditAmount || "0",
+      narration: entry.narration || null,
+      ...dualCurrencyFields(entry, voucherCurrency, voucherHistoricalRate),
+      // Request values pass through as received, exactly as the route step did.
+    } as VoucherEntryInsertFields);
+  }
+  return builtEntries;
+}
 
-    // Atomic source evidence for the LAN voucher synchronization program.
-    // Never tell the user this has been posted to the cloud.
-    await captureEdgeVoucherTx(tx, {
+type CreatedVoucherRows = Awaited<ReturnType<typeof postManualVoucherTx>>;
+
+/** Employee balances, the audit row and the edge evidence, in the posting transaction. */
+async function recordCreatedVoucherTx(
+  tx: DbTransaction,
+  input: VoucherWithEntriesCreateInput,
+  txVoucher: CreatedVoucherRows["voucher"],
+  txEntries: CreatedVoucherRows["entries"]
+): Promise<void> {
+  const { companyId } = input;
+  // Sync employee balances from voucher entries (only for non-optional
+  // vouchers), in this transaction (wave 12).
+  if (!txVoucher.optional) {
+    await syncEmployeeBalancesFromEntries(txEntries, companyId, false, tx);
+  }
+
+  // Wave 16 (B): the creation is audited in this transaction.
+  const createEntriesSnap = await snapshotVoucherEntries(txEntries, tx);
+  await logAudit(
+    {
+      userId: input.user.userId,
+      username: input.user.username,
       companyId,
-      actorUserId: input.user.userId,
-      localVoucherId: txVoucher.id,
-      requestId: input.idempotencyKey,
-      voucher: txVoucher,
-      entries: txEntries,
-    });
+      action: "create",
+      tableName: "vouchers",
+      recordId: txVoucher.id,
+      recordIdentifier: txVoucher.voucherNumber,
+      changes: buildVoucherChangesForCreate(txVoucher, createEntriesSnap),
+    },
+    tx
+  );
 
-    return { createdVoucher: txVoucher, createdEntries: txEntries };
+  // Atomic source evidence for the LAN voucher synchronization program.
+  // Never tell the user this has been posted to the cloud.
+  await captureEdgeVoucherTx(tx, {
+    companyId,
+    actorUserId: input.user.userId,
+    localVoucherId: txVoucher.id,
+    requestId: input.idempotencyKey,
+    voucher: txVoucher,
+    entries: txEntries,
   });
 }
 

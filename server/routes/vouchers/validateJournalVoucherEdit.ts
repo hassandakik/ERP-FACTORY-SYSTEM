@@ -28,7 +28,7 @@ export interface JournalVoucherEditBody {
 export async function validateJournalVoucherEdit<Body extends JournalVoucherEditBody>(input: {
   userId: string | undefined;
   companyId: number | undefined;
-  voucherIdParam: string;
+  idParam: string;
   body: Body;
 }) {
   logger.info("journal voucher update started", {
@@ -37,7 +37,7 @@ export async function validateJournalVoucherEdit<Body extends JournalVoucherEdit
     userId: input.userId,
     companyId: input.companyId,
   });
-  const voucherId = parseInt(input.voucherIdParam);
+  const voucherId = parseInt(input.idParam);
   if (isNaN(voucherId)) throw new RequestRefusal(400, { message: "Invalid voucher ID" });
 
   const companyId = input.companyId;

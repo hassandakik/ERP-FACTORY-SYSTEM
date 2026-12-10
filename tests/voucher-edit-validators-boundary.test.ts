@@ -31,8 +31,8 @@ describe("voucher edit validators", () => {
   });
 
   it("refuses a bad journal edit request without a response object", async () => {
-    const input = { userId: "1", companyId: 1, voucherIdParam: "7" };
-    expect(await refusalOf(validateJournalVoucherEdit({ ...input, voucherIdParam: "x", body: {} }))).toEqual({
+    const input = { userId: "1", companyId: 1, idParam: "7" };
+    expect(await refusalOf(validateJournalVoucherEdit({ ...input, idParam: "x", body: {} }))).toEqual({
       status: 400,
       body: { message: "Invalid voucher ID" },
     });

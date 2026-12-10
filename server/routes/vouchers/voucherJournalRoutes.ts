@@ -69,12 +69,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
           mainAccountIdPatch,
           mainAccountTypePatch,
           priorVoucher,
-        } = await validateJournalVoucherEdit({
-          userId: _uid,
-          companyId: _cid,
-          voucherIdParam: req.params.id,
-          body: req.body,
-        });
+        } = await validateJournalVoucherEdit({ userId: _uid, companyId: _cid, idParam: req.params.id, body: req.body });
         // Only a posted Kwacha voucher locks its currency and rate on edit; the
         // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
         const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
@@ -270,7 +265,6 @@ function registerVoucherJournalEditRoutes(app: Express) {
         );
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waJournalPatch });
       } catch (error: unknown) {
-        // Refusals from the pre-checks answer as before, without the failure log.
         if (sendRequestRefusal(res, error) || sendIntercompanyTransferLegRefusal(res, error)) return;
         logger.error("journal voucher update failed", {
           module: "vouchers",

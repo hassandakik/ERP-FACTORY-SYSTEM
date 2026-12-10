@@ -4,26 +4,19 @@ import { PageHeader } from "@/components/PageHeader";
 import { ArrowRightLeft } from "lucide-react";
 import "@/pages/vouchers/pos-stock-transfer.css";
 import "@/pages/vouchers/voucher-premium.css";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import type { VouchersProps } from "./vouchersPageSupport";
+import type { VouchersProps, VoucherTab } from "./vouchersPageSupport";
 import { PrintTemplate } from "@/components/vouchers/PrintTemplate";
 import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
 
 import { ErrorState } from "@/components/ui/page-state";
-import { useVouchersModel } from "./VouchersModel";
 import { VouchersWorkspace } from "./VouchersWorkspace";
+import { useVoucherWorkspaceShell } from "@/pages/vouchers/useVoucherWorkspaceShell";
+import { usePaymentReceiptEditor } from "@/pages/vouchers/usePaymentReceiptEditor";
+import { VoucherWhatsAppPromptDialog } from "@/pages/vouchers/VoucherWhatsAppPromptDialog";
 
 export default function Vouchers({ posUser }: VouchersProps = {}) {
-  const m = useVouchersModel({ posUser });
+  const m = useVoucherWorkspaceShell(posUser);
+  const editor = usePaymentReceiptEditor(m);
 
   return (
     <div
@@ -52,31 +45,27 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
 
       {!m.isPOS && (
         <div className="hidden">
-          <div ref={m.printRef}>
+          <div ref={editor.output.printRef}>
             <PrintTemplate
               voucherType={m.activeTab === "payment" ? "Payment" : "Receipt"}
-              paymentAccountName={m.paymentAccountName}
-              date={m.form.watch("voucherDate")}
-              entries={m.entries.filter((e) => e.accountId > 0 && e.amount)}
-              notes={m.form.watch("notes") || ""}
-              total={m.total}
-              formatAmount={m.formatAmount}
+              paymentAccountName={editor.paymentAccount.name}
+              date={editor.form.watch("voucherDate")}
+              entries={editor.entries.filter((e) => e.accountId > 0 && e.amount)}
+              notes={editor.form.watch("notes") || ""}
+              total={editor.total}
+              formatAmount={editor.formatAmount}
               companyName={m.selectedCompany?.name || ""}
             />
           </div>
         </div>
       )}
 
-      {m.bankAccountsError || m.ledgerAccountsError || m.sidebarAccountsError ? (
+      {editor.accounts.loadFailed ? (
         <ErrorState
           title="Voucher accounts unavailable"
           description="Some account choices could not be loaded. Retry before entering a voucher."
           actionLabel="Retry account data"
-          onAction={() => {
-            void m.refetchBankAccounts();
-            void m.refetchLedgerAccounts();
-            void m.refetchSidebarAccounts();
-          }}
+          onAction={editor.accounts.retryLoad}
           className="border-destructive/30"
         />
       ) : null}
@@ -85,49 +74,23 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
         <VoucherMobileTabs
           visibleSidebarGroups={m.visibleSidebarGroups}
           activeTab={m.activeTab}
-          setActiveTab={(tab) => m.setActiveTab(tab as typeof m.activeTab)}
+          setActiveTab={(tab) => m.setActiveTab(tab as VoucherTab)}
         />
       )}
 
-      <VouchersWorkspace m={m} posUser={posUser} />
+      <VouchersWorkspace shell={m} editor={editor} posUser={posUser} />
       <CreateAccountModal
-        open={m.showCreateAccountModal}
-        onClose={() => {
-          m.setShowCreateAccountModal(false);
-          m.setCreateAccountContext(null);
-        }}
+        open={editor.createAccount.isOpen}
+        onClose={editor.createAccount.close}
         companyId={m.selectedCompany?.id || 0}
-        onAccountCreated={m.handleAccountCreated}
+        onAccountCreated={editor.createAccount.onCreated}
         apiRequestFn={m.modeApiRequest}
       />
-      <AlertDialog
-        open={!!m.waPendingPrompt}
-        onOpenChange={(open) => {
-          if (!open) m.setWaPendingPrompt(null);
-        }}
-      >
-        <AlertDialogContent data-testid="dialog-whatsapp-prompt">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Send Statement via WhatsApp?</AlertDialogTitle>
-            <AlertDialogDescription>
-              A WhatsApp statement is configured for this account. Would you like to send the{" "}
-              <strong>{m.waPendingPrompt?.month}</strong> statement now, or skip and send it manually later?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-whatsapp-skip" onClick={() => m.setWaPendingPrompt(null)}>
-              Skip for Now
-            </AlertDialogCancel>
-            <AlertDialogAction
-              data-testid="button-whatsapp-send"
-              disabled={m.sendWaStatementMutation.isPending}
-              onClick={() => m.waPendingPrompt && m.sendWaStatementMutation.mutate(m.waPendingPrompt)}
-            >
-              {m.sendWaStatementMutation.isPending ? "Sending..." : "Send Now"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <VoucherWhatsAppPromptDialog
+        prompt={editor.whatsappPrompt.prompt}
+        setPrompt={editor.whatsappPrompt.setPrompt}
+        appMode={m.appMode}
+      />
     </div>
   );
 }

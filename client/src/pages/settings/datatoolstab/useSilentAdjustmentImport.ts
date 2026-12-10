@@ -42,20 +42,7 @@ export function useSilentAdjustmentImport({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const downloadTemplate = async () => {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const workbook = utils.book_new();
-    const worksheet = workbook.addWorksheet("Silent Adjustment");
-    worksheet.addRow(["Code", "Name", "Qty Change", "Rate"]);
-    worksheet.getRow(1).font = { bold: true };
-    worksheet.getColumn(1).width = 16;
-    worksheet.getColumn(2).width = 36;
-    worksheet.getColumn(3).width = 14;
-    worksheet.getColumn(4).width = 12;
-    worksheet.addRow(["ABC123", "Example Item A", 50, 10.5]);
-    worksheet.addRow(["XYZ456", "Example Item B", -20, ""]);
-    worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
-    worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
-    await writeFile(workbook, "silent_adjustment_template.xlsx");
+    await writeSilentAdjustmentTemplate();
     toast({ title: "Template Downloaded" });
   };
 
@@ -82,45 +69,9 @@ export function useSilentAdjustmentImport({
     }
   };
 
-  const exportExcel = async () => {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const workbook = utils.book_new();
-    const worksheet = workbook.addWorksheet("Adjustment");
-    worksheet.addRow(["Item Name", "Qty"]);
-    worksheet.getRow(1).font = { bold: true };
-    for (const row of preview.filter((item) => item.status !== "not_found")) {
-      worksheet.addRow([row.stockItemName, row.newQty]);
-    }
-    worksheet.getColumn(1).width = 36;
-    worksheet.getColumn(2).width = 12;
-    await writeFile(workbook, exportFileName("silent adjustment preview", "xlsx"));
-  };
-
-  const exportPdf = async () => {
-    const { jsPDF } = await import("jspdf");
-    const autoTable = (await import("jspdf-autotable")).default;
-    const document = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    document.setFontSize(14);
-    document.text("Silent Adjustment Preview", 14, 18);
-    document.setFontSize(10);
-    document.text(
-      `Location: ${locations.find((location) => String(location.id) === locationId)?.name || ""}   Date: ${new Date().toLocaleDateString()}`,
-      14,
-      25
-    );
-    const rows = preview
-      .filter((row) => row.status !== "not_found")
-      .map((row, index) => [index + 1, row.stockItemName, row.newQty]);
-    autoTable(document, {
-      startY: 30,
-      head: [["#", "Item Name", "New Qty"]],
-      body: rows,
-      styles: { fontSize: 9 },
-      headStyles: { fillColor: [30, 30, 30] },
-      columnStyles: { 0: { cellWidth: 12 }, 2: { cellWidth: 22, halign: "right" } },
-    });
-    document.save(exportFileName("silent adjustment preview", "pdf"));
-  };
+  const exportExcel = () => exportSilentPreviewExcel(preview);
+  const exportPdf = () =>
+    exportSilentPreviewPdf(preview, locations.find((location) => String(location.id) === locationId)?.name || "");
 
   const apply = async () => {
     const valid = preview.filter((row) => row.stockItemId !== null && row.status !== "not_found");
@@ -158,8 +109,8 @@ export function useSilentAdjustmentImport({
       }
       onApplied(totalApplied);
       setPreview([]);
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
     } catch (error: unknown) {
       toast({
         title: "Import failed",
@@ -235,4 +186,59 @@ export function buildSilentImportPreview(
         status,
       };
     });
+}
+
+async function writeSilentAdjustmentTemplate(): Promise<void> {
+  const { utils, writeFile } = await import("@/lib/excelHelper");
+  const workbook = utils.book_new();
+  const worksheet = workbook.addWorksheet("Silent Adjustment");
+  worksheet.addRow(["Code", "Name", "Qty Change", "Rate"]);
+  worksheet.getRow(1).font = { bold: true };
+  worksheet.getColumn(1).width = 16;
+  worksheet.getColumn(2).width = 36;
+  worksheet.getColumn(3).width = 14;
+  worksheet.getColumn(4).width = 12;
+  worksheet.addRow(["ABC123", "Example Item A", 50, 10.5]);
+  worksheet.addRow(["XYZ456", "Example Item B", -20, ""]);
+  worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
+  worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
+  await writeFile(workbook, "silent_adjustment_template.xlsx");
+}
+
+/** The preview's matched lines as an Excel sheet. */
+async function exportSilentPreviewExcel(preview: SilentImportRow[]): Promise<void> {
+  const { utils, writeFile } = await import("@/lib/excelHelper");
+  const workbook = utils.book_new();
+  const worksheet = workbook.addWorksheet("Adjustment");
+  worksheet.addRow(["Item Name", "Qty"]);
+  worksheet.getRow(1).font = { bold: true };
+  for (const row of preview.filter((item) => item.status !== "not_found")) {
+    worksheet.addRow([row.stockItemName, row.newQty]);
+  }
+  worksheet.getColumn(1).width = 36;
+  worksheet.getColumn(2).width = 12;
+  await writeFile(workbook, exportFileName("silent adjustment preview", "xlsx"));
+}
+
+/** The preview's matched lines as a PDF for the chosen location. */
+async function exportSilentPreviewPdf(preview: SilentImportRow[], locationName: string): Promise<void> {
+  const { jsPDF } = await import("jspdf");
+  const autoTable = (await import("jspdf-autotable")).default;
+  const document = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  document.setFontSize(14);
+  document.text("Silent Adjustment Preview", 14, 18);
+  document.setFontSize(10);
+  document.text(`Location: ${locationName}   Date: ${new Date().toLocaleDateString()}`, 14, 25);
+  const rows = preview
+    .filter((row) => row.status !== "not_found")
+    .map((row, index) => [index + 1, row.stockItemName, row.newQty]);
+  autoTable(document, {
+    startY: 30,
+    head: [["#", "Item Name", "New Qty"]],
+    body: rows,
+    styles: { fontSize: 9 },
+    headStyles: { fillColor: [30, 30, 30] },
+    columnStyles: { 0: { cellWidth: 12 }, 2: { cellWidth: 22, halign: "right" } },
+  });
+  document.save(exportFileName("silent adjustment preview", "pdf"));
 }

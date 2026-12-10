@@ -97,8 +97,8 @@ export function useStockImport(locationId: string): StockImportController {
     try {
       const res = await modeApiRequest("POST", `/api/locations/${locationId}/import-inventory`, { items: preview });
       const response = await res.json();
-      queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       setIsComplete(true);
       toast({
         title: "Import Successful",

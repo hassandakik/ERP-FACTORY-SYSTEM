@@ -75,24 +75,24 @@ After: `useFileStorageFiles(folder, search)` (queries + folder filter, returns 5
 (returns 3), `useFileDownload()`, `useFilePreview()` (preview + blob-URL lifetime, returns 3) and the pure
 `parseCsvPreviewRows`; `FileStorageFolderDialogs` (new / rename / delete folder; props `request`,
 `onFolderDeleted`) and `FileStorageFileDialogs` (rename / move / delete file; props `request`, `folders`) own
-their drafts and mutations; `FileStorageTabContent` takes 6 typed props and emits `onFileAction({ kind, file })`.
+their drafts and mutations, one component per dialog (the three name dialogs share `FileStorageNameDialog`); `FileStorageTabContent` takes 6 typed props and emits `onFileAction({ kind, file })`.
 
 ### Settings metrics
 
 | Scope | Metric | Before | After |
 |---|---|---|---|
-| Data Tools (tab + `datatoolstab/`) | files / lines | 27 / 4,960 | 25 / 4,157 |
+| Data Tools (tab + `datatoolstab/`) | files / lines | 27 / 4,960 | 25 / 4,182 |
 | | largest returned bag | 88 | 14 (`useLocationCostPriceOverrideState`, untouched) |
 | | most `useState` in one function | 38 | 12 (`SilentTransferDialog`, its own form) |
 | | `ReturnType<typeof use…>` contracts | 9 | 0 |
 | | most props at one call site | 14 | 14 (`SilentProductionDialogSection`, now an explicit interface) |
-| File Storage (tab files) | files / lines | 6 / 1,121 | 7 / 854 |
+| File Storage (tab files) | files / lines | 6 / 1,121 | 7 / 900 |
 | | largest returned bag | 55 | 5 |
-| | most destructured props | 33 | 6 |
-| | most JSX attributes at one call site | 33 | 8 |
-| | most `useState` in one function | 19 | 8 |
+| | most destructured props | 33 | 10 (`FileStorageNameDialog`) |
+| | most JSX attributes at one call site | 33 | 10 |
+| | most `useState` in one function | 19 | 3 (one per dialog) |
 | | `ReturnType<typeof use…>` contracts | 2 | 0 |
-| Whole Settings module (`Settings.tsx`, `useSettingsState.ts`, `settings/`) | files / lines | 191 / 28,656 | 190 / 27,587 |
+| Whole Settings module (`Settings.tsx`, `useSettingsState.ts`, `settings/`) | files / lines | 191 / 28,656 | 190 / 27,657 |
 | | largest returned bag | 88 | 36 (`usePosWhatsAppSectionState`) |
 | | most destructured props / JSX attrs | 33 / 33 | 24 / 24 (`UserManagementForm`) |
 | | JSX elements with >= 15 attributes | 6 | 5 |
@@ -164,3 +164,69 @@ suites pass: create (`voucher-with-entries-create-route`, `voucher-create-branch
 `voucher-edit-integrity`, `accounting-edit-flows`, `intercompany-paired-voucher-http-lock`,
 `voucher-patch-role-guards-db`, `ledger-safety-routes`, `container-offload-charge-voucher-edit`,
 `pc-sync-offline-journal-edits`, `fiscal-period-close-reopen`, `vouchers`, `whatsapp-triggers`, `stock-paths`).
+
+### Vouchers page (4.1, `client/src/pages/Vouchers.tsx`)
+
+Before: four pass-through layers, each destructuring the previous one's bag and re-returning it —
+`useVouchersFormState` (13 `useState`, returns 68) -> `useVouchersFormModel` (returns 69) ->
+`useVouchersEntryState` (returns 28 plus the whole previous bag as `f`) -> `useVouchersModel` (returns 87).
+`VouchersWorkspace` took `m: ReturnType<typeof useVouchersModel>` and rendered the Payment and Receipt forms
+as two near-identical blocks of 48 and 39 JSX attributes.
+
+After:
+
+| Unit | Owns | Contract |
+|---|---|---|
+| `useVoucherWorkspaceShell(posUser)` | company, mode, POS, `?edit=` link, voucher-type navigation | `VoucherWorkspaceShell` (19 fields) |
+| `usePaymentReceiptEditor(shell)` | composes the three hooks below | `PaymentReceiptEditor` (`paymentReceiptEditorTypes.ts`), grouped: `accounts`, `paymentAccount`, `picker`, `rate`, `draft`, `fx`, `submit`, `output`, `createAccount`, `whatsappPrompt` |
+| `usePaymentReceiptBase` | picker/rate state, on-demand account queries, retail redirect, form, hydration | internal |
+| `usePaymentReceiptForm` | react-hook-form, totals, posting currency/rate, draft autosave | `PaymentReceiptForm`; the rule `paymentPostingTerms` is pure |
+| `usePaymentReceiptPicker` | sidebar list, balances, account/amount handlers | `paymentAccount` + `picker` groups |
+| `usePaymentReceiptPosting` | intercompany pairing, FX wallet, save mutation, print/export | `fx`, `submit`, `output` groups; the submit flow is the plain `submitPaymentReceipt(data, deps)` |
+| `PaymentReceiptVoucherPanel` | draft/rate bar + the shared form, once for both tabs | `kind`, `editor` + 2 flags; `paymentReceiptTabProps(kind, editor)` maps to the form's props |
+| `VoucherWhatsAppPromptDialog` | the statement prompt and its send mutation | `prompt`, `setPrompt`, `appMode` |
+
+The four pass-through files are deleted. The panel is keyed by tab, so switching Payment <-> Receipt
+remounts the form exactly as the two separate blocks did. The form and its draft keep living at page level
+(the same lifetime as before), and every query key, request, toast and test id is unchanged.
+
+| Scope | Metric | Before | After |
+|---|---|---|---|
+| Vouchers page files (6 before, 12 after) | files / lines | 6 / 1,252 | 12 / 1,363 |
+| | largest returned bag | 87 | 19 (grouped `PaymentReceiptEditor`); the 38-key `paymentReceiptTabProps` feeds the unchanged 48-prop `PaymentReceiptTab` |
+| | most JSX attributes at one call site | 48 | 8 |
+| | JSX elements with >= 15 attributes | 2 | 0 |
+| | most `useState` in one function | 13 | 6 |
+| | `ReturnType<typeof use...>` contracts | 2 | 0 |
+| Whole Vouchers module (page files + `pages/vouchers/`) | files / lines | 97 / 14,632 | 103 / 14,743 |
+| | JSX elements with >= 15 attributes | 7 | 5 |
+| | max JSX attributes | 48 | 23 (`JournalEntriesEditor`, untouched) |
+| | `ReturnType<typeof use...>` contracts | 33 | 31 |
+
+Tests: `tests/ui/vouchers/voucher-page-boundaries.test.ts` (posting currency/rate rule, submit checks, the
+submit flow with intercompany / FX-wallet / local-supplier branches, draft restore, voucher-type visibility).
+Existing suites pass unchanged: `tests/ui/vouchers/*` (15 files), `layout-and-whatsapp-renders`,
+`erp-unification-behavior`, `normal-intercompany-voucher`, `cost-center-permission-denied`,
+`tests/ui/stocktransfer/*`, `whatsapp-dialog`, `mobile-responsive-pos`.
+
+Left in Vouchers: the stock-transfer form (`useStockTransferFormModel` returns 91,
+`useStockTransferFormEntryState` has 25 `useState`), the journal editor (23 props), and the downstream
+`PaymentReceiptTab` (48 flat props, now fed from one mapper).
+
+## Ratchet baselines (moved code)
+
+The per-file baselines in `config/ratchets.json` follow the code to its new files (a renamed or moved file is
+a new file to each gate): entries of deleted files are removed and the files that received the code carry
+their current counts. No section total rises; several fall:
+
+| Section | Before | After |
+|---|---|---|
+| client-api-url (total) | 3,520 | 3,516 |
+| local-formatter | 580 | 580 |
+| layering raw-fetch / route-db | 596 / 1,336 | 596 / 1,333 |
+| ui raw-export / ad-hoc-dialog-form | 17 / 194 | 17 / 194 |
+| code-shape long / complex / jsx-props / hook-bags (item counts) | 3,259 / 1,034 / 195 / 331 | 3,240 / 1,032 / 192 / 320 |
+| promise-lint floating / misused | 1,265 / 533 | 1,249 / 517 |
+
+New files meet the code-shape thresholds outright. One pre-existing excess is not from this work:
+`SilentTransferValidationIssues.tsx` measured 275 lines against a 222 baseline at the base commit (273 now).

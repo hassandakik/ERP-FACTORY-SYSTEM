@@ -1,9 +1,5 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { FileStorageNameDialog } from "./FileStorageFileDialogs";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
 
 export type FolderDialogRequest =
@@ -30,170 +27,165 @@ export interface FileStorageFolderDialogsProps {
   onFolderDeleted: (folderId: number) => void;
 }
 
-/** New / rename / delete folder dialogs. Own their drafts and mutations. */
-export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStorageFolderDialogsProps) {
+type FolderRequest = DialogRequest<FolderDialogRequest> | null;
+
+function useFailureToast() {
   const { toast } = useToast();
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const [renameFolderOpen, setRenameFolderOpen] = useState(false);
-  const [renameFolderId, setRenameFolderId] = useState<number | null>(null);
-  const [renameFolderName, setRenameFolderName] = useState("");
-  const [deleteFolderId, setDeleteFolderId] = useState<number | null>(null);
-  const [deleteFolderName, setDeleteFolderName] = useState("");
-  const [deleteFolderHasFiles, setDeleteFolderHasFiles] = useState(false);
-
-  const arrived = useArrivingDialogRequest(request);
-  if (arrived?.kind === "new") setNewFolderOpen(true);
-  if (arrived?.kind === "rename") {
-    setRenameFolderId(arrived.id);
-    setRenameFolderName(arrived.name);
-    setRenameFolderOpen(true);
-  }
-  if (arrived?.kind === "delete") {
-    setDeleteFolderId(arrived.id);
-    setDeleteFolderName(arrived.name);
-    setDeleteFolderHasFiles(arrived.hasFiles);
-  }
-
-  const onError = (title: string) => (e: ClientErrorLike) => {
+  return (title: string) => (e: ClientErrorLike) => {
     if (!e?._handledGlobally) toast({ title, description: e.message, variant: "destructive" });
   };
+}
+
+/** New / rename / delete folder dialogs. Each owns its draft and mutation. */
+export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStorageFolderDialogsProps) {
+  return (
+    <>
+      <NewFolderDialog request={request} />
+      <RenameFolderDialog request={request} />
+      <DeleteFolderDialog request={request} onFolderDeleted={onFolderDeleted} />
+    </>
+  );
+}
+
+function NewFolderDialog({ request }: { request: FolderRequest }) {
+  const { toast } = useToast();
+  const onError = useFailureToast();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  if (useArrivingDialogRequest(request)?.kind === "new") setOpen(true);
 
   const createFolderMutation = useMutation({
-    mutationFn: async (name: string) => apiRequest("POST", "/api/file-folders", { name }),
+    mutationFn: async (folderName: string) => apiRequest("POST", "/api/file-folders", { name: folderName }),
     onSuccess: () => {
       toast({ title: "Folder created" });
-      setNewFolderName("");
-      setNewFolderOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
+      setName("");
+      setOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
     onError: onError("Failed"),
   });
 
+  return (
+    <FileStorageNameDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="New Folder"
+      placeholder="Folder name"
+      value={name}
+      onValueChange={setName}
+      onSubmit={(folderName) => createFolderMutation.mutate(folderName)}
+      pending={createFolderMutation.isPending}
+      confirmLabel="Create"
+      testIds={{ input: "input-new-folder-name", confirm: "button-create-folder-confirm" }}
+    />
+  );
+}
+
+function RenameFolderDialog({ request }: { request: FolderRequest }) {
+  const { toast } = useToast();
+  const onError = useFailureToast();
+  const [open, setOpen] = useState(false);
+  const [folderId, setFolderId] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const arrived = useArrivingDialogRequest(request);
+  if (arrived?.kind === "rename") {
+    setFolderId(arrived.id);
+    setName(arrived.name);
+    setOpen(true);
+  }
+
   const renameFolderMutation = useMutation({
-    mutationFn: async ({ id, name }: { id: number; name: string }) =>
-      apiRequest("PATCH", `/api/file-folders/${id}`, { name }),
+    mutationFn: async ({ id, name: folderName }: { id: number; name: string }) =>
+      apiRequest("PATCH", `/api/file-folders/${id}`, { name: folderName }),
     onSuccess: () => {
       toast({ title: "Folder renamed" });
-      setRenameFolderOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
+      setOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
     onError: onError("Failed"),
   });
+
+  return (
+    <FileStorageNameDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Rename Folder"
+      placeholder="Folder name"
+      value={name}
+      onValueChange={setName}
+      onSubmit={(folderName) => {
+        if (folderId) renameFolderMutation.mutate({ id: folderId, name: folderName });
+      }}
+      pending={renameFolderMutation.isPending}
+      confirmLabel="Rename"
+      testIds={{ input: "input-rename-folder", confirm: "button-rename-folder-confirm" }}
+    />
+  );
+}
+
+function DeleteFolderDialog({
+  request,
+  onFolderDeleted,
+}: {
+  request: FolderRequest;
+  onFolderDeleted: (folderId: number) => void;
+}) {
+  const { toast } = useToast();
+  const onError = useFailureToast();
+  const [folderId, setFolderId] = useState<number | null>(null);
+  // The name and file flag stay while the dialog animates closed.
+  const [folder, setFolder] = useState({ name: "", hasFiles: false });
+  const arrived = useArrivingDialogRequest(request);
+  if (arrived?.kind === "delete") {
+    setFolderId(arrived.id);
+    setFolder({ name: arrived.name, hasFiles: arrived.hasFiles });
+  }
 
   const deleteFolderMutation = useMutation({
     mutationFn: async (id: number) => apiRequest("DELETE", `/api/file-folders/${id}`),
     onSuccess: (_result, id) => {
       toast({ title: "Folder deleted" });
-      setDeleteFolderId(null);
+      setFolderId(null);
       onFolderDeleted(id);
-      queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
     onError: (e: ClientErrorLike) => {
       onError("Cannot delete")(e);
-      setDeleteFolderId(null);
+      setFolderId(null);
     },
   });
 
   return (
-    <>
-      {/* ── New Folder Dialog ────────────────────────────────────────────────── */}
-      <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>New Folder</DialogTitle>
-          </DialogHeader>
-          <Input
-            placeholder="Folder name"
-            value={newFolderName}
-            onChange={(e) => setNewFolderName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && newFolderName.trim()) createFolderMutation.mutate(newFolderName.trim());
-            }}
-            autoFocus
-            data-testid="input-new-folder-name"
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewFolderOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!newFolderName.trim() || createFolderMutation.isPending}
-              onClick={() => createFolderMutation.mutate(newFolderName.trim())}
-              data-testid="button-create-folder-confirm"
-            >
-              {createFolderMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Rename Folder Dialog ─────────────────────────────────────────────── */}
-      <Dialog open={renameFolderOpen} onOpenChange={setRenameFolderOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Rename Folder</DialogTitle>
-          </DialogHeader>
-          <Input
-            placeholder="Folder name"
-            value={renameFolderName}
-            onChange={(e) => setRenameFolderName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && renameFolderName.trim() && renameFolderId)
-                renameFolderMutation.mutate({ id: renameFolderId, name: renameFolderName.trim() });
-            }}
-            autoFocus
-            data-testid="input-rename-folder"
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRenameFolderOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!renameFolderName.trim() || renameFolderMutation.isPending}
+    <AlertDialog
+      open={folderId !== null}
+      onOpenChange={(open) => {
+        if (!open) setFolderId(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete folder "{folder.name}"?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {folder.hasFiles
+              ? "This folder still has files. Move or delete them before removing the folder."
+              : "This folder will be permanently deleted. This cannot be undone."}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          {!folder.hasFiles && (
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground"
               onClick={() => {
-                if (renameFolderId) renameFolderMutation.mutate({ id: renameFolderId, name: renameFolderName.trim() });
+                if (folderId) deleteFolderMutation.mutate(folderId);
               }}
-              data-testid="button-rename-folder-confirm"
+              data-testid="button-confirm-delete-folder"
             >
-              {renameFolderMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Rename"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Delete Folder Dialog ─────────────────────────────────────────────── */}
-      <AlertDialog
-        open={deleteFolderId !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeleteFolderId(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete folder "{deleteFolderName}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteFolderHasFiles
-                ? "This folder still has files. Move or delete them before removing the folder."
-                : "This folder will be permanently deleted. This cannot be undone."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            {!deleteFolderHasFiles && (
-              <AlertDialogAction
-                className="bg-destructive text-destructive-foreground"
-                onClick={() => {
-                  if (deleteFolderId) deleteFolderMutation.mutate(deleteFolderId);
-                }}
-                data-testid="button-confirm-delete-folder"
-              >
-                Delete
-              </AlertDialogAction>
-            )}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+              Delete
+            </AlertDialogAction>
+          )}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

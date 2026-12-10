@@ -101,15 +101,15 @@ export function FileStorageTab() {
             filesLoading={filesLoading}
             folderFiles={folderFiles}
             search={search}
-            onPreview={openPreview}
-            onDownload={handleDownload}
+            onPreview={(file) => void openPreview(file)}
+            onDownload={(file) => void handleDownload(file)}
             onFileAction={requestFileDialog}
           />
         </div>
       </div>
 
       {/* ── Preview Modal ────────────────────────────────────────────────────── */}
-      <PreviewModal preview={preview} onClose={closePreview} onDownload={handleDownload} />
+      <PreviewModal preview={preview} onClose={closePreview} onDownload={(file) => void handleDownload(file)} />
 
       <FileStorageFolderDialogs
         request={folderRequest}
