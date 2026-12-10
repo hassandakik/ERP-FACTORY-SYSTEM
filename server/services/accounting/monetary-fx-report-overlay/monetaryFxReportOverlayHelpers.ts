@@ -142,7 +142,7 @@ export function applyCurrentAccountsFxOverlay<
             : null;
     if (!key) return row;
     const val: MonetaryFxValuationRow | undefined = valuations.get(key);
-    if (!val || val.eligibility === "needs_review") return row;
+    if (!val || val.eligibility === "needs_review" || val.manualFxBookOverride) return row;
     if (val.provisional || val.currentTranslatedUsd === null || val.historicalBaseUsd === null) {
       return { ...row, monetaryFxProvisional: true };
     }
@@ -211,7 +211,7 @@ export function applyCurrentCustomerFxOverlay<
   );
   return rows.map((row) => {
     const val = customers.get(row.id);
-    if (!val) return row;
+    if (!val || val.manualFxBookOverride) return row;
     if (
       val.provisional ||
       val.currentTranslatedUsd === null ||

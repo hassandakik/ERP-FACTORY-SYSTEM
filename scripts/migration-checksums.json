@@ -292,6 +292,14 @@
     {
       "id": "0073_factory_ledger_derived_daybook",
       "checksum": "b519090e751133ed36c9a3d31a56bd200b6f6ee00ed3e3b85169b000306e7979"
+    },
+    {
+      "id": "0074_linked_git_receipt_date_only",
+      "checksum": "ff5cc9ea21beb6150f57580bf60c74d61789365224cac038ccd1e66ddd11db4b"
+    },
+    {
+      "id": "0075_excel_linked_offload_local_charges",
+      "checksum": "0130880e7730261deef1d4b8be8849b4e5c590b7dcc851670e7b56812a7e8bc2"
     }
   ]
 }

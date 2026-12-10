@@ -170,6 +170,13 @@ async function applyOne(client, migration) {
   try {
     await client.query("SET LOCAL lock_timeout = '15s'");
     await client.query("SET LOCAL statement_timeout = '30min'");
+    // This audited cleanup checks references across all companies. Its validation
+    // also reads FORCE RLS tables as the schema owner, so a single company scope
+    // cannot produce correct results. Use the existing maintenance scope only
+    // inside this exact migration's transaction; commit/rollback clears it.
+    if (migration.id === "0067_validate_historical_constraints") {
+      await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
+    }
     await client.query(migration.sql);
     await recordHistory(client, migration, "applied", Date.now() - started);
     await client.query("COMMIT");

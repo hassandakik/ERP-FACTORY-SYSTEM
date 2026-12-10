@@ -7,6 +7,7 @@ import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 import { API } from "@/lib/api/endpoints";
+import { isLinkedLocalChargeCreditAccount } from "@shared/linkedLocalChargeAccounts";
 
 export function useOffloadDialogModel({
   open,
@@ -65,7 +66,10 @@ export function useOffloadDialogModel({
   const linkedTrade=providedTrade??containerData?.linkedTrade;
   // A suspended receipt is restored first; only an active receipt can be corrected.
   const correcting=!!(linkedTrade?.received&&!linkedTrade.received.suspended&&linkedTrade.correctionAvailable&&linkedTrade.destinationView);
-  const localChargesAllowed=linkedTrade?.originKind==="historical-po"&&linkedTrade.destinationView&&(!linkedTrade.received||correcting);
+  const localChargesAllowed = !!linkedTrade?.destinationView && (
+    (linkedTrade.originKind === "excel" && !linkedTrade.received) ||
+    (linkedTrade.originKind === "historical-po" && (!linkedTrade.received || correcting))
+  );
   const [correctionAction,setCorrectionAction]=useState<"replace"|"reverse">("replace");
   const [correctionReason,setCorrectionReason]=useState("");
   const [localChargeEvidence,setLocalChargeEvidence]=useState("");
@@ -97,6 +101,11 @@ export function useOffloadDialogModel({
     receivingOptions.data.destinationCompanyId===linkedTrade.destinationCompanyId&&receivingOptions.data.locations.some(l=>l.id===locationId));
   const canSubmitLinkedReceipt=!linkedTrade||(correcting?correctionReason.trim().length>=3&&confirmedLocalChargeCorrection&&localChargeEvidence.trim().length>=8&&(correctionAction==="reverse"||canSubmitReplacement):canSubmitReplacement);
 
+  // A linked receipt's local charge credits the account that paid it (cash,
+  // bank, agent Loans, payable); expense/purchase ledgers are refused server-side.
+  const chargeAccounts=linkedTrade
+    ?ledgerAccounts.filter(a=>isLinkedLocalChargeCreditAccount(a,[receivingOptions.data?.inventoryAccountId]))
+    :ledgerAccounts;
   // ── Derived SP accounts ───────────────────────────────────────────────────
   const spPrepaidExpAcct = (spStatusData?.spAccounts || []).find(
     (a: { subType: string }) => a.subType === "sp_prepaid_expenses"
@@ -163,7 +172,7 @@ export function useOffloadDialogModel({
           const amount=raw.trim()||"0";
           if(!/^\d+(?:\.\d{1,2})?$/.test(amount)||amount.length>20)throw new Error("Enter a nonnegative local USD amount with at most two decimals");
           if(Number(amount)===0)return;
-          if(!localChargesAllowed)throw new Error("Local charges require a supported historical destination receipt");
+          if(!localChargesAllowed)throw new Error("Local charges require a supported destination receipt");
           if(!description.trim()||!/^\d+$/.test(account)||!Number.isSafeInteger(Number(account))||Number(account)<=0)
             throw new Error("Select an account and description for every nonzero charge");
           localCharges.push({kind,description:description.trim(),amount,creditAccountId:Number(account)});
@@ -339,6 +348,7 @@ export function useOffloadDialogModel({
     setSpTransportAgentId,
     locations,
     ledgerAccounts,
+    chargeAccounts,
     parentAgents,
     spPrepaidExpAcct,
     poChargesTotal,
