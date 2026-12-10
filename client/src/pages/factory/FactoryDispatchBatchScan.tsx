@@ -15,6 +15,12 @@ import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
 import { fmt, useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
 
+const FLASH_COLORS = {
+  success: "bg-green-100 border-green-400 text-green-800 dark:bg-green-900 dark:border-green-700 dark:text-green-200",
+  error: "bg-red-100 border-red-400 text-red-800 dark:bg-red-900 dark:border-red-700 dark:text-red-200",
+  warn: "bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900 dark:border-amber-700 dark:text-amber-200",
+};
+
 const BACK_BUTTON = { variant: "ghost", size: "icon", "data-testid": "button-back", "aria-label": "Back" } as const;
 
 export default function FactoryDispatchBatchScan() {
@@ -32,6 +38,7 @@ export default function FactoryDispatchBatchScan() {
     isCancelled,
     isDispatched,
     navigate,
+    proformaProgress,
     removeMutation,
     removeScanId,
     rideScans,
@@ -42,6 +49,8 @@ export default function FactoryDispatchBatchScan() {
     setRemoveScanId,
     setScanInput,
     thisRide,
+    totalAmount,
+    totalWeight,
   } = useFactoryDispatchBatchScanState();
 
   if (batchLoading) {
@@ -72,28 +81,6 @@ export default function FactoryDispatchBatchScan() {
       </div>
     );
   }
-
-  const totalWeight = rideScans.reduce((s, sc) => s + parseFloat(sc.weightKg || "0"), 0);
-  const totalAmount = rideScans.reduce((s, sc) => s + parseFloat(sc.amount || "0"), 0);
-
-  const proformaProgress = (batchData?.proformaLines || []).map((pl) => {
-    const at = batchData?.articleTotals.find((a) => a.articleCode === pl.articleCode);
-    const scanned = parseInt(String(at?.scannedQty || 0));
-    return {
-      articleCode: pl.articleCode,
-      productName: pl.productName,
-      proformaQty: pl.quantity,
-      scannedQty: scanned,
-      remaining: pl.quantity - scanned,
-      isOver: scanned > pl.quantity,
-    };
-  });
-
-  const flashColors = {
-    success: "bg-green-100 border-green-400 text-green-800 dark:bg-green-900 dark:border-green-700 dark:text-green-200",
-    error: "bg-red-100 border-red-400 text-red-800 dark:bg-red-900 dark:border-red-700 dark:text-red-200",
-    warn: "bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900 dark:border-amber-700 dark:text-amber-200",
-  };
 
   return (
     <div className="flex h-full min-w-0 flex-col" data-testid="factory-dispatch-batch-scan-page">
@@ -149,7 +136,7 @@ export default function FactoryDispatchBatchScan() {
         scanRef={scanRef}
         setScanInput={setScanInput}
         flash={flash}
-        flashColors={flashColors}
+        flashColors={FLASH_COLORS}
         flashMsg={flashMsg}
         isDispatched={isDispatched}
         isCancelled={isCancelled}

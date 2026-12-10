@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatKg } from "@/lib/formatNumber";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { useFactoryPendingLoadingsState } from "./useFactoryPendingLoadingsState";
 
 export function FactoryPendingLoadingsListPendingLoadings({
@@ -23,60 +24,75 @@ export function FactoryPendingLoadingsListPendingLoadings({
   ReturnType<typeof useFactoryPendingLoadingsState>,
   "collapsedCustomers" | "groups" | "renderLoadCard" | "toggleCustomer"
 >) {
+  const groupList = Array.from(groups.values());
+  // A group counts as the cards it shows (a collapsed one only its header), so the
+  // page mounts the cards near the screen and never splits one customer's group.
+  const cardsShown = (index: number) => {
+    const group = groupList[index];
+    if (group.loads.length === 1) return 1;
+    return collapsedCustomers.has(group.customerId) ? 1 : group.loads.length + 1;
+  };
   return (
     <div className="space-y-3" data-testid="list-pending-loadings">
-      {Array.from(groups.values()).map((group) => {
-        if (group.loads.length === 1) return renderLoadCard(group.loads[0]);
-        const isExpanded = !collapsedCustomers.has(group.customerId);
-        const groupBales = group.loads.reduce((sum, load) => sum + (load.totalQtyBales || 0), 0);
-        const groupKg = group.loads.reduce((sum, load) => sum + (Number.parseFloat(load.totalWeightKg || "0") || 0), 0);
-        return (
-          <div
-            key={"group-" + group.customerId}
-            className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
-          >
-            <button
-              type="button"
-              onClick={() => toggleCustomer(group.customerId)}
-              aria-expanded={isExpanded}
-              aria-label={(isExpanded ? "Collapse " : "Expand ") + group.customerName + " loadings"}
-              className="flex w-full flex-wrap items-center justify-between gap-2 bg-primary/5 px-4 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-              data-testid={"card-group-" + group.customerId}
-            >
-              <span className="flex min-w-0 flex-wrap items-center gap-2.5">
-                {isExpanded ? (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                ) : (
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                )}
-                <Users className="h-4 w-4 shrink-0 text-primary" />
-                <span className="font-bold tracking-tight" data-testid={"text-group-customer-" + group.customerId}>
-                  {group.customerName}
-                </span>
-                <Badge variant="secondary" className="rounded-lg border border-border/70">
-                  {group.loads.length} loadings
-                </Badge>
-              </span>
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
-                <span className="inline-flex items-center gap-1">
-                  <Package className="h-3.5 w-3.5" /> {groupBales.toLocaleString()} bales total
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Weight className="h-3.5 w-3.5" /> {formatKg(groupKg)}
-                </span>
-                <span className="hidden text-xs lg:inline">{isExpanded ? "Click to collapse" : "Click to expand"}</span>
-              </span>
-            </button>
-            {isExpanded && (
-              <div className="space-y-2 border-t border-border/70 p-2.5 sm:p-3">
-                {group.loads.map((load) => renderLoadCard(load, true))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      <DirectoryChunks
+        count={groupList.length}
+        itemWeight={cardsShown}
+        chunkClassName="space-y-3"
+        render={(start, end) => groupList.slice(start, end).map(renderGroup)}
+      />
     </div>
   );
+
+  function renderGroup(group: (typeof groupList)[number]) {
+    if (group.loads.length === 1) return renderLoadCard(group.loads[0]);
+    const isExpanded = !collapsedCustomers.has(group.customerId);
+    const groupBales = group.loads.reduce((sum, load) => sum + (load.totalQtyBales || 0), 0);
+    const groupKg = group.loads.reduce((sum, load) => sum + (Number.parseFloat(load.totalWeightKg || "0") || 0), 0);
+    return (
+      <div
+        key={"group-" + group.customerId}
+        className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+      >
+        <button
+          type="button"
+          onClick={() => toggleCustomer(group.customerId)}
+          aria-expanded={isExpanded}
+          aria-label={(isExpanded ? "Collapse " : "Expand ") + group.customerName + " loadings"}
+          className="flex w-full flex-wrap items-center justify-between gap-2 bg-primary/5 px-4 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          data-testid={"card-group-" + group.customerId}
+        >
+          <span className="flex min-w-0 flex-wrap items-center gap-2.5">
+            {isExpanded ? (
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <Users className="h-4 w-4 shrink-0 text-primary" />
+            <span className="font-bold tracking-tight" data-testid={"text-group-customer-" + group.customerId}>
+              {group.customerName}
+            </span>
+            <Badge variant="secondary" className="rounded-lg border border-border/70">
+              {group.loads.length} loadings
+            </Badge>
+          </span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+            <span className="inline-flex items-center gap-1">
+              <Package className="h-3.5 w-3.5" /> {groupBales.toLocaleString()} bales total
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Weight className="h-3.5 w-3.5" /> {formatKg(groupKg)}
+            </span>
+            <span className="hidden text-xs lg:inline">{isExpanded ? "Click to collapse" : "Click to expand"}</span>
+          </span>
+        </button>
+        {isExpanded && (
+          <div className="space-y-2 border-t border-border/70 p-2.5 sm:p-3">
+            {group.loads.map((load) => renderLoadCard(load, true))}
+          </div>
+        )}
+      </div>
+    );
+  }
 }
 
 export function FactoryPendingLoadingsDialogSection({

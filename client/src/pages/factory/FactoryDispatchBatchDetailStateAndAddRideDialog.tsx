@@ -37,6 +37,8 @@ const DESTINATION_FIELD = {
 } as const;
 const NOTES_FIELD = { rows: 2, id: "ride-notes", "data-testid": "textarea-ride-notes" } as const;
 
+const NO_SCANS: AuditScan[] = [];
+
 export function useFactoryDispatchBatchDetailState() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
@@ -87,7 +89,7 @@ export function useFactoryDispatchBatchDetailState() {
     staleTime: 15000,
   });
 
-  const { data: auditScans = [] } = useQuery<AuditScan[]>({
+  const { data: auditScans = NO_SCANS } = useQuery<AuditScan[]>({
     queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
