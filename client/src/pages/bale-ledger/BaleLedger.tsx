@@ -1,3 +1,4 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,8 +77,9 @@ function ledgerExportSheets(data: LedgerData | undefined): RowsExportSheet<Bucke
 }
 
 export default function BaleLedger() {
+  const company = useOptionalCompany()?.selectedCompany;
   const { data, isLoading, isError, refetch, isFetching } = useQuery<LedgerData>({
-    queryKey: ["/api/factory/bale-ledger"],
+    queryKey: ["/api/factory/bale-ledger", company?.id, company?.role],
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,

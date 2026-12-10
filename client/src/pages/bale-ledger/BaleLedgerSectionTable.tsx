@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./BaleLedger.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,15 @@ export function groupByCategory(rows: BucketRow[]): { category: string; items: B
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }
 
+const LEDGER_COLUMNS: StockReportColumn<BucketRow>[] = [
+  { id: "category", label: "Category", kind: "text", value: (row) => row.categoryName || null },
+  { id: "product", label: "Product", kind: "text", value: (row) => row.productName },
+  { id: "bales", label: "Bales", kind: "number", value: (row) => row.baleCount },
+  { id: "weight", label: "Weight (kg)", kind: "number", value: (row) => row.totalWeightKg },
+  { id: "average", label: "Avg Sell/Bale", kind: "number", value: (row) => row.baleCount > 0 && row.totalCost > 0 ? row.totalCost / row.baleCount : null },
+  { id: "value", label: "Total Sell Value", kind: "number", value: (row) => row.totalCost > 0 ? row.totalCost : null },
+];
+
 export function SectionTable({
   section,
   title,
@@ -47,7 +57,9 @@ export function SectionTable({
   }
 
   const avgRate = total.baleCount > 0 && total.totalCost > 0 ? total.totalCost / total.baleCount : 0;
-  const groups = groupByCategory(rows);
+  const menus = useStockReportColumnMenus(rows, LEDGER_COLUMNS, section, `bale-ledger-${section}`);
+  const groups = groupByCategory(menus.filteredRows);
+  const originalIndexes = new Map(rows.map((row, index) => [row, index]));
   const colSpan = showSoldPrice ? 7 : 5;
 
   return (
@@ -86,8 +98,9 @@ export function SectionTable({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CardContent className="p-0">
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No records.</p>
+            <StockReportColumnControls menus={menus} allSurfaces note="Category subtotals reflect visible products. Section totals and exports retain the report scope." />
+            {menus.filteredRows.length === 0 ? (
+              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">{menus.active ? "No matching products." : "No records."}</p>
             ) : (
               <Table mobileLayout="cards">
                 <TableHeader>
@@ -130,7 +143,7 @@ export function SectionTable({
                         </TableCell>
                       </TableRow>,
                       ...items.flatMap((r, i) => {
-                        const rowKey = `${category}-${r.productId ?? "null"}-${i}`;
+                        const rowKey = `${category}-${r.productId ?? "null"}-${originalIndexes.get(r) ?? i}`;
                         const isOpen = expandedRows.has(rowKey);
                         const rowAvgRate = r.baleCount > 0 && r.totalCost > 0 ? r.totalCost / r.baleCount : 0;
 
@@ -187,7 +200,7 @@ export function SectionTable({
                     ];
                   })}
                   <TableRow className="bg-muted/30 font-semibold">
-                    <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
+                    <TableCell className="text-xs py-2 px-3">{menus.active ? "Section subtotal (all)" : "Subtotal"}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
