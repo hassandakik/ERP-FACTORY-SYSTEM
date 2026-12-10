@@ -167,3 +167,77 @@ describe("linked containers in Agent/Duty", () => {
       expect(truckListing.body.containers.map((c: Row) => c.id)).not.toContain(t.containerId);
     }));
 });
+
+describe("Analytics Container Report destination", () => {
+  it("shows each trading import once under its destination and uses the linked offload date", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client);
+      const t = await w.trade("REPORT");
+      const agent = await signIn(w, w.destinationCompanyId);
+      const reportPath = "/api/reports/containers";
+      const range = { startDate: "2026-06-01", endDate: "2026-06-30" };
+      const before = await agent.get(reportPath).query({ ...range, status: "OTW" });
+      expect(before.status, before.text).toBe(200);
+      expect(before.body.containers).toEqual([
+        expect.objectContaining({
+          id: t.containerId,
+          companyId: w.destinationCompanyId,
+          status: "OTW",
+          grandTotal: "100.00",
+        }),
+      ]);
+      const all = await agent.get(reportPath).query({ ...range, status: "OTW", allCompanies: "true" });
+      expect(all.status, all.text).toBe(200);
+      expect(all.body.containers.filter((r: Row) => r.id === t.containerId)).toHaveLength(1);
+
+      const locationId = await w.one(
+        "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Report yard') RETURNING id",
+        [w.destinationCompanyId, w.tag + "Y"]
+      );
+      const inventoryAccountId = await w.one(
+        "INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES($1,'INVENTORY','Inventory','Asset') RETURNING id",
+        [w.destinationCompanyId]
+      );
+      await receiveLinkedTrade(
+        {
+          tradeId: t.tradeId,
+          expectedVersion: 1,
+          requestKey: "report-receipt-" + w.tag,
+          postingDate: "2026-06-20",
+          locationId,
+          inventoryAccountId,
+          arrivalEvidence: "Signed gate pass",
+          reason: "Fixture received",
+          confirmPhysicalArrival: true,
+          confirmNoAdditionalUnpostedCharges: true,
+        },
+        w.identity(w.destinationCompanyId)
+      );
+      const dated = await agent
+        .get(reportPath)
+        .query({ status: "Offloaded", startDate: "2026-06-20", endDate: "2026-06-20" });
+      expect(dated.status, dated.text).toBe(200);
+      expect(dated.body.containers).toEqual([
+        expect.objectContaining({
+          id: t.containerId,
+          companyId: w.destinationCompanyId,
+          status: "OFFLOADED",
+          offloadDate: "2026-06-20",
+          grandTotal: "100.00",
+          totalContainerCost: "100.00",
+        }),
+      ]);
+      const otwAfter = await agent.get(reportPath).query({ ...range, status: "OTW", allCompanies: "true" });
+      expect(otwAfter.status, otwAfter.text).toBe(200);
+      expect(otwAfter.body.containers.map((r: Row) => r.id)).not.toContain(t.containerId);
+      const outsider = await w.company("OUT", "erp");
+      await w.q("INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1, $2, 'Owner')", [
+        w.userId,
+        outsider,
+      ]);
+      const unrelated = await signIn(w, outsider);
+      const other = await unrelated.get(reportPath).query({ ...range, status: "Offloaded" });
+      expect(other.status, other.text).toBe(200);
+      expect(other.body.containers).toEqual([]);
+    }));
+});
