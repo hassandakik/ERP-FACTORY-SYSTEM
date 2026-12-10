@@ -46,7 +46,7 @@ export function ProductEditor(props: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-5xl gap-0 overflow-y-auto sm:max-w-5xl"
+        className="max-w-5xl gap-0 overflow-y-auto sm:max-w-5xl [&>[data-slot=dialog-close]]:z-40"
         onKeyDown={(event) => {
           if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Enter" || !event.ctrlKey) return;
           event.preventDefault();
