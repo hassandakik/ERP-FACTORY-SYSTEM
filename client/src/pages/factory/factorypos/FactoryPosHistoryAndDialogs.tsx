@@ -4,6 +4,10 @@
  *
  * Split out of FactoryPOS.tsx unchanged: history rows still use each sale's
  * own currency prefix, and voided sales still hide the Void action.
+ *
+ * Sale #, Date, Customer and Status column rules apply only when every page of
+ * the company's history arrived (see factoryPosSalesHistory.ts); a history the
+ * page cap cut short is listed without rules.
  */
 import { History } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -20,13 +24,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useCompany } from "@/contexts/CompanyContext";
 import { formatNum } from "./utils";
+import { factoryPosSalesColumns } from "./factoryPosSalesHistory";
 import { FactoryPosPrintTemplate } from "./FactoryPosPrintTemplate";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 
+const NO_SALES: NonNullable<FactoryPosModel["sales"]> = [];
+
 export function FactoryPosHistory({ model }: { model: FactoryPosModel }) {
   if (!model.showHistory) return null;
-  const { sales, salesLoading } = model;
+  return <FactoryPosHistoryCard model={model} />;
+}
+
+function FactoryPosHistoryCard({ model }: { model: FactoryPosModel }) {
+  const { salesLoading } = model;
+  const { selectedCompany } = useCompany();
+  const sales = model.sales ?? NO_SALES;
+  const ruleRows = model.salesComplete ? sales : NO_SALES;
+  const columnRules = useToolbarColumnRules(
+    ruleRows,
+    factoryPosSalesColumns,
+    `factory-pos-sales:${selectedCompany?.id ?? "none"}`,
+    "factory-pos-sales",
+    "Sales history"
+  );
+  const shown = model.salesComplete ? columnRules.filteredRows : sales;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -38,53 +62,64 @@ export function FactoryPosHistory({ model }: { model: FactoryPosModel }) {
       <CardContent className="p-0">
         {salesLoading ? (
           <LoadingState className="rounded-none border-0 p-6" />
-        ) : !sales || sales.length === 0 ? (
+        ) : sales.length === 0 ? (
           <EmptyState title="No sales yet" className="rounded-none border-0 p-6" />
         ) : (
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Sale #</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="text-end">Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sales.map((sale) => {
-                const pfx = sale.currencyCode !== "USD" ? `${sale.currencyCode} ` : "$";
-                return (
-                  <TableRow key={sale.id} data-testid={`row-sale-${sale.id}`}>
-                    <TableCell className="font-mono text-sm">{sale.saleNumber}</TableCell>
-                    <TableCell className="text-sm">{sale.txDate}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{sale.customerName || "—"}</TableCell>
-                    <TableCell className="text-end font-semibold tabular-nums">
-                      {pfx}
-                      {formatNum(sale.totalAmount)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={sale.status === "VOIDED" ? "secondary" : "outline"}>{sale.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-end">
-                      {sale.status !== "VOIDED" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-xs text-destructive"
-                          onClick={() => model.setVoidId(sale.id)}
-                          data-testid={`button-void-${sale.id}`}
-                        >
-                          Void
-                        </Button>
-                      )}
-                    </TableCell>
+          <>
+            <div className="px-4 pt-2">{columnRules.controls}</div>
+            {columnRules.noMatches ? (
+              <p className="p-6 text-center text-sm text-muted-foreground" data-testid="factory-pos-sales-no-matches">
+                No sales match the column filters.
+              </p>
+            ) : (
+              <Table mobileLayout="cards">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Sale #</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead className="text-end">Total</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((sale) => {
+                    const pfx = sale.currencyCode !== "USD" ? `${sale.currencyCode} ` : "$";
+                    return (
+                      <TableRow key={sale.id} data-testid={`row-sale-${sale.id}`}>
+                        <TableCell className="font-mono text-sm">{sale.saleNumber}</TableCell>
+                        <TableCell className="text-sm">{sale.txDate}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{sale.customerName || "—"}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">
+                          {pfx}
+                          {formatNum(sale.totalAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={sale.status === "VOIDED" ? "secondary" : "outline"}>{sale.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-end">
+                          {sale.status !== "VOIDED" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs text-destructive"
+                              onClick={() => model.setVoidId(sale.id)}
+                              data-testid={`button-void-${sale.id}`}
+                            >
+                              Void
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </>
         )}
       </CardContent>
     </Card>

@@ -43,8 +43,8 @@ Already qualified: `/containers` ordinary active/linked unsold list; `/offloads/
 
 - [x] `/sales-report`, `/sales-report/detail`, `/sales-report/comparison`: enumerate summary and line-item tables; apply criteria before report paging/grouping and retain report totals and signed exports.
 - [x] `/stock-in-sales-report`, `/supplier-profit-reconciliation`, `/supplier-profit-check`, `/item-market-analysis`: bespoke aggregate queries; prove customer/item/supplier and cost authorization before facets.
-- [ ] `/pos`, `/pos/edit/:id`, `/pos-import`, `/pos-item-replacement`: qualify only independently read-only history/result tables. Cart, posting, replacement selection and import-edit grids are workflow exclusions.
-- [ ] `/factory/pos` and Properties sales equivalents found during discovery: unknown source ownership; do not reuse Retail/POS adapters without company, currency and stock-posting proof.
+- [x] `/pos`, `/pos/edit/:id`, `/pos-import`, `/pos-item-replacement`: qualify only independently read-only history/result tables. Cart, posting, replacement selection and import-edit grids are workflow exclusions. All four are editors, a pre-post import preview or a replacement selection; see the [register](erp-column-filter-rollout.md#erp-pos-screens-and-factory-pos-sales-history).
+- [x] `/factory/pos` and Properties sales equivalents found during discovery: unknown source ownership; do not reuse Retail/POS adapters without company, currency and stock-posting proof. No Properties sales/POS routes exist. The Factory POS Sales History now reads every structured page and filters Sale #, Date, Customer and Status only when complete; see the [register](erp-column-filter-rollout.md#erp-pos-screens-and-factory-pos-sales-history).
 
 ## 4. ERP/Properties accounting auxiliaries
 

@@ -471,3 +471,13 @@ Focused checks cover a Stock In rule with an unchanged Total row, a Sales date r
 - `/item-market-analysis`: `/api/reports/item-market-analysis` (non-POS, Sales Report page access) returns every company-item row for the period, search, group and authorized company filters. Item, Code, Group, Company (All Companies only), Imports, Imported Qty, Sold Qty and Status rules run after the profit-direction control and before the 250-row window, which returns to the first window when a rule changes. The summary, company summaries, grouped items and the Excel export follow the same rows, as they followed the toolbar before. Purchase value and cost, selling price, revenue, profit and margin are not facets. State is keyed by company and the report request. The profit-direction select now has an accessible name.
 
 A focused check covers a Status rule with no money pickers.
+
+## ERP POS screens and Factory POS sales history
+
+- `/pos` and `/pos/edit/:id`: the cart and edit screens are sale editors (lines, payments, posting). Workflow exclusions. The Retail POS sales history and other POS read tables are covered under the POS operational read-table completion above.
+- `/pos-import`: the results table is a validation preview of the uploaded file before anything posts. Excluded, like the PO import previews.
+- `/pos-item-replacement`: each row has a Replace Qty input and the table is the selection for the replacement. Workflow exclusion; a rule could hide a row that is part of the replacement in progress.
+- Properties: no Properties sales or POS routes exist.
+- `/factory/pos` Sales History: `/api/factory/pos/sales` is scoped to the session's Factory company. Without paging parameters it returns a legacy array cut at the server ceiling, and the only sign of a cut is the `X-Has-More` header, which the shared reader does not expose. The history now reads structured pages of 250 through the shared reader until a page reports `hasMore: false`, and drops rows repeated across pages (a sale recorded between two reads shifts later rows). Sale #, Date, Customer and Status rules apply only when every page arrived; past 40 pages (10,000 sales) the list is shown without rules. Total is not a facet because each sale carries its own currency. Void actions stay on the rows a rule keeps, rules reset with the company, and mutations still invalidate the history. The empty actions header now has an accessible name.
+
+Focused checks cover page reading with a repeated row, the page cap marking a history incomplete, a Customer rule that keeps the Void action, and no rules on an incomplete history.
