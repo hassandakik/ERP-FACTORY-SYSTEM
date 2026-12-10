@@ -109,7 +109,10 @@ export function FactoryStockQuerySalesPanel({
             Customer name, actual scanned-bale selling price, quantity, date and total. Select an item on the left to
             inspect it below.
           </p>
-          <div className="max-h-[482px] overflow-auto" data-horizontal-scroll="true">
+          <div
+            className="max-h-[482px] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+            data-horizontal-scroll="true"
+          >
             <MobileCardsTable className="w-full min-w-[700px] text-left">
               <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>

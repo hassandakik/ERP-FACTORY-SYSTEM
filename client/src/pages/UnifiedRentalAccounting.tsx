@@ -99,7 +99,7 @@ export default function UnifiedRentalAccounting() {
               <CardTitle>Monthly rent / accrual / arrears</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="max-h-[490px] overflow-auto">
+              <div className="max-h-[490px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                   <thead>
                     <tr className="text-left border-b">
@@ -157,7 +157,7 @@ export default function UnifiedRentalAccounting() {
                 {showPayments ? "Hide payment details" : "View payments and historical rates"}
               </Button>
               {showPayments && (
-                <div className="max-h-[430px] overflow-auto">
+                <div className="max-h-[430px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                   <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-left">

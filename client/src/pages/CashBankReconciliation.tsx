@@ -139,7 +139,7 @@ export default function CashBankReconciliation() {
                 <CardTitle>5. Statement movements</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <div className="max-h-[450px] overflow-auto">
+                <div className="max-h-[450px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                   <MobileCardsTable className="w-full text-xs">
                     <thead>
                       <tr className="border-b text-left">
@@ -227,7 +227,7 @@ export default function CashBankReconciliation() {
                     unmatched voucher candidates appear first.
                   </p>
                 )}
-                <div className="max-h-[450px] overflow-auto">
+                <div className="max-h-[450px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                   <MobileCardsTable className="w-full text-xs">
                     <thead>
                       <tr className="border-b text-left">

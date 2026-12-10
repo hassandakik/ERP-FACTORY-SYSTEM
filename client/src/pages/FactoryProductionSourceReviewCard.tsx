@@ -90,7 +90,7 @@ export function FactoryProductionSourceReviewCard({
           </div>
         </div>
         {section === "invoices" ? (
-          <div className="max-h-[650px] overflow-auto">
+          <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
             <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
@@ -151,7 +151,7 @@ export function FactoryProductionSourceReviewCard({
             {!invoices.length && <p className="p-3 text-sm text-muted-foreground">No orders match these filters.</p>}
           </div>
         ) : (
-          <div className="max-h-[650px] overflow-auto">
+          <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
             <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">

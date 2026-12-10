@@ -33,7 +33,7 @@ export function GroupConsolidationMemberTrialBalanceCard({
             zero-balance lines
           </label>
         </div>
-        <div className="max-h-[650px] overflow-auto">
+        <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table mobileLayout="cards" className="w-full text-sm">
             <TableHeader>
               <TableRow className="border-b text-left">

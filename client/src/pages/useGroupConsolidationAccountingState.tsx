@@ -139,7 +139,7 @@ export function GroupConsolidationAccountingCardSection({
               {" " + transfers.data.summary.matched} · Flagged {transfers.data.summary.flagged}
               {transfers.data.summary.truncated ? " · Latest 250 per company (truncated)" : ""}
             </p>
-            <div className="max-h-[600px] overflow-auto">
+            <div className="max-h-[600px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
               <Table mobileLayout="cards" className="w-full text-sm">
                 <TableHeader>
                   <TableRow className="border-b text-left">

@@ -70,7 +70,7 @@ export function FinancialStatementsCashFlowCard({
           {now.cashFlow.sourceVoucherCount} vouchers have cash/bank lines in the selected period.
           {now.cashFlow.sampleTruncated ? " Showing the latest 250 only; totals include all vouchers." : ""}
         </p>
-        <div className="max-h-[470px] overflow-auto">
+        <div className="max-h-[470px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">

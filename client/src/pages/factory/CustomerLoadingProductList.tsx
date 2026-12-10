@@ -124,7 +124,7 @@ export function CustomerLoadingProductList({
         weights={weights}
       />
 
-      <div className="max-h-[62vh] overflow-auto bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
+      <div className="max-h-[62vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
         <MobileCardsTable className="w-full min-w-[1280px] border-collapse text-sm">
           <CustomerLoadingSection
             allVisibleSelected={allVisibleSelected}

@@ -88,7 +88,7 @@ export function FiscalCloseReviewRecordedClosesCard({
             {(history.error as Error).message}
           </p>
         )}
-        <div className="max-h-[540px] overflow-auto">
+        <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
