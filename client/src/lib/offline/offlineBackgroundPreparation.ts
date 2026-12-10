@@ -3,7 +3,12 @@ import { SHOW_ENCRYPTED_OFFLINE_READS } from "../offlineReadFeature";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { getAppDate } from "../queryClientGetAppDate";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { offlineSeedReads, validateOfflineRecipe, type OfflineReadRecipe } from "./offlineBackgroundCatalog";
+import {
+  offlineSeedReads,
+  summarizePreparedPageReads,
+  validateOfflineRecipe,
+  type OfflineReadRecipe,
+} from "./offlineBackgroundCatalog";
 import {
   getVerifiedOfflineReadScope,
   unlockedVault,
@@ -160,6 +165,7 @@ export function startOfflineBackgroundPreparation(
     };
     let completed = 0,
       total = 0,
+      known = 0,
       partial = false;
     const execute = async () => {
       if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, abort.signal)) || !current()) {
@@ -197,6 +203,7 @@ export function startOfflineBackgroundPreparation(
       }
       const work = [...unique.values()].slice(0, MAX_PAGE_REQUESTS);
       total = work.length;
+      known = unique.size;
       for (const recipe of work) {
         if (!current()) {
           partial = true;
@@ -260,14 +267,8 @@ export function startOfflineBackgroundPreparation(
       }
       if (!current()) partial = true;
       if (completed > 0) lastUpdatedAt = Date.now();
-      notify(
-        partial ? "partial" : "ready",
-        partial
-          ? "Some reads could not be saved; previous valid copies are retained."
-          : "Reviewed page reads refreshed.",
-        completed,
-        total
-      );
+      const summary = summarizePreparedPageReads({ completed, attempted: total, known, partial });
+      notify(summary.state, summary.detail, completed, known);
     } catch {
       partial = true;
       notify("partial", "Refresh interrupted; previous valid copies are retained.", completed, total);

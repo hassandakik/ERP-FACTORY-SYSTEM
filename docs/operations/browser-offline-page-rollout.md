@@ -16,3 +16,27 @@ For rollout qualification, verify at least one real screen and distinct date/fil
 The cache key excludes per-request tracing IDs, but keeps URL pagination, date, screen and representation headers. A repeat request while disconnected must return the same authorized data, including pagination metadata; a different unsaved page is not substituted. Prepared public app assets are retained in a separate service-worker cache so ordinary asset eviction does not prevent the saved workspace from opening. No business response is stored in Cache Storage.
 
 On reload with the device offline, a paused live-auth query is not a reason to hide the read-only saved workspace. A confirmed sign-out still takes precedence. Company switching from the live shell is disabled during disconnection; use the encrypted saved-workspace chooser, which requires each company's own prepared ticket.
+
+## Full-coverage release decision
+
+The reviewed background catalog is a limited download list, not an app route
+manifest. A completed refresh only means the reviewed requests in that run
+were saved. A capped run must report the number of known downloads omitted.
+Supplier Partner and other unlisted modes have no background catalog.
+
+Do not enable these flags as a full ERP offline release on this evidence. The
+cold-start workspace shows saved responses, not the normal application pages.
+An ordinary route may need additional lazy assets, header/date/filter variants,
+or protected data not present in the snapshot. Arbitrary uncached data cannot
+be read during a network outage. Each company must be encrypted and prepared
+while signed in online; one company's ticket must not open another company's
+data or change the live session.
+
+To qualify the full read experience, enumerate actual route dependencies per
+mode and role; classify each as prepared, online-only, or incomplete; and run
+the normal pages against nonempty, multi-page fixtures for every claimed route.
+Cover fresh launch and reload, same-device offline company switching,
+pagination, expiry, storage eviction, sign-out and reconnection. Record the
+coverage denominator and exclusions before changing HMD. Transaction capture
+and reconciliation are a separate release gate; a saved draft or cache hit
+does not prove a successful posting.

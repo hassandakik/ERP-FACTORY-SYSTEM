@@ -64,6 +64,32 @@ const PROPERTIES: OfflineSeedRead[] = [
   { page: "/properties/rentals", url: "/api/properties/rental/payments/scheduled" },
   { page: "/properties/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1" },
 ];
+/** Report only the reviewed requests for this run, not the application's total coverage. */
+export function summarizePreparedPageReads({
+  completed,
+  attempted,
+  known,
+  partial,
+}: {
+  completed: number;
+  attempted: number;
+  known: number;
+  partial: boolean;
+}): { state: "ready" | "partial"; detail: string } {
+  if (known === 0) return { state: "partial", detail: "No reviewed screen downloads were prepared for this company." };
+  const deferred = known - attempted;
+  if (deferred > 0) {
+    return {
+      state: "partial",
+      detail: `Saved ${completed} of ${known} reviewed downloads. ${deferred} were outside this run's limit.`,
+    };
+  }
+  if (partial || completed < known) {
+    return { state: "partial", detail: "Some reads could not be saved; previous valid copies are retained." };
+  }
+  return { state: "ready", detail: "Reviewed screen downloads refreshed. Other screens may still need a connection." };
+}
+
 export function offlineSeedReads(type: CompanyType, role?: string | null): readonly OfflineSeedRead[] {
   if (role === "POS") return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
   switch (type) {
