@@ -157,9 +157,9 @@ export async function fetchWithCsrfFallback({
     }
     throw error;
   }
-  if (OFFLINE_MODE_ENABLED && (exactReadUrl || pageContext) && fallbackRes.status === 503) {
+  if (OFFLINE_MODE_ENABLED && (exactReadUrl || pageContext) && [502, 503, 504].includes(fallbackRes.status)) {
     const { isServiceWorkerOfflineResponse } = await import("./offline/offlineReadCache");
-    if (await isServiceWorkerOfflineResponse(fallbackRes)) {
+    if (pageContext || await isServiceWorkerOfflineResponse(fallbackRes)) {
       const cached = await fromOfflineRead();
       if (cached) return cached;
     }
