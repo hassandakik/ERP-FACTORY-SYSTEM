@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +76,16 @@ export function DetailDialog({
   const totalValue = rows.reduce((sum, row) => sum + displayValue(row), 0);
   const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
   const showReference = detailDirection === "in";
+  const columns: StockReportColumn<StockMovementTransaction>[] = [
+    { id: "type", label: "Type", kind: "text", value: (r) => r.type },
+    { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
+    ...(showReference ? [{ id: "reference", label: "Reference", kind: "text" as const, value: (r: StockMovementTransaction) => r.reference }] : []),
+    { id: "qty", label: "Qty", kind: "number", value: (r) => r.qty },
+    { id: "rate", label: "Rate", kind: "number", value: displayRate },
+    { id: "value", label: "Value", kind: "number", value: displayValue },
+  ];
+  const menus = useStockReportColumnMenus(rows, columns,
+    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]), "transfer-movement-detail");
 
   return (
     <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
@@ -96,6 +107,7 @@ export function DetailDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {!detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
           {detailLoading ? (
             <div className="space-y-2 p-4">
@@ -120,7 +132,8 @@ export function DetailDialog({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((transaction, index) => (
+                {menus.filteredRows.length === 0 && <tr><td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">No matching transactions.</td></tr>}
+                {menus.filteredRows.map((transaction, index) => (
                   <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
                     <td className="px-3 py-2">
                       <span
