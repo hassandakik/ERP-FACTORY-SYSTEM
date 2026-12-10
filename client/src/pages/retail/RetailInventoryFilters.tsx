@@ -139,7 +139,8 @@ export function RetailInventoryFilters({
           </div>
         </div>
       </div>
-      <div className={cn("grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4", mobileOpen ? "grid" : "hidden", "lg:grid")}>
+      <div className={cn("space-y-3", mobileOpen ? "block" : "hidden", "lg:block")} data-testid="retail-inventory-filter-panel">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {filters.map((filter) => (
           <FilterSelect key={filter.label} label={filter.label} value={filter.value} options={filter.options}
             onChange={(value) => apply(() => filter.change(value))} />
@@ -153,6 +154,7 @@ export function RetailInventoryFilters({
         </label>
       </div>
       <RetailReceiptFilterFields value={receiptFilters} onChange={(value) => apply(() => state.setReceiptFilters?.(value))} />
+      </div>
       {hasReceiptFilters && <p className="text-xs text-muted-foreground">Showing current stock of variants received in matching supplier receipts, not historical or sack-specific remaining quantities.</p>}
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <Button size="sm" variant={includesZeroStock ? "secondary" : "outline"}

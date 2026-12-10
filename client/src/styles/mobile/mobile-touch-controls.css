@@ -94,9 +94,10 @@
     }
   }
 
-  /* Every shell's workspace: a button is never narrower than a 44px touch target on phones. */
+  /* Every shell's workspace and every dialog: a button is never narrower than a 44px touch target on phones. */
   @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    :is([data-erp-route], [data-factory-workspace], [data-pos-workspace]) button {
+    :is([data-erp-route], [data-factory-workspace], [data-pos-workspace], [role="dialog"], [role="alertdialog"])
+      button:not([data-compact-control="true"]) {
       min-width: 44px;
     }
   }
@@ -137,6 +138,22 @@
       overflow: visible;
       text-overflow: clip;
       overflow-wrap: anywhere;
+    }
+  }
+
+  /*
+   * The 11px phone text floor: 9px and 10px utility text (barcodes, badges, captions) rises to 11px
+   * on phone screens, 12px in Arabic. Print layouts are untouched (screen only).
+   */
+  @media screen and (max-width: 767px) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      :is(.text-\[9px\], .text-\[10px\]) {
+      font-size: 0.6875rem;
+    }
+    html[dir="rtl"]
+      :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      :is(.text-\[9px\], .text-\[10px\]) {
+      font-size: 0.75rem;
     }
   }
 }

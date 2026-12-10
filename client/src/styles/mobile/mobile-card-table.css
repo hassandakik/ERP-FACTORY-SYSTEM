@@ -131,6 +131,19 @@
     max-width: calc(50% - 0.25rem);
   }
 
+  /* Author-marked cells already shown elsewhere in the card (usually folded into the title). */
+  table[data-mobile-cards="true"] [data-mobile-cell="hidden"] {
+    display: none;
+  }
+
+  /* ...and the text that stands in for them, appended to the card title from an attribute so the
+     table's own text (and its accessible name outside card mode) is unchanged. */
+  table[data-mobile-cards="true"] [data-mobile-card-suffix]::after {
+    content: attr(data-mobile-card-suffix);
+    font-weight: 400;
+    color: hsl(var(--muted-foreground));
+  }
+
   /* Author-marked long fields (notes, descriptions, inline note inputs) span the whole card. */
   table[data-mobile-cards="true"] [data-mobile-cell="wide"] {
     flex: 1 1 100%;
