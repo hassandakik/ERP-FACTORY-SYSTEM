@@ -7,28 +7,29 @@ import {findOrCreateImportChargeAccounts} from "../../containers/offload-lifecyc
 import {allocateByWeights,cents,exactPositiveQuantity,requireCostEqual} from "../payment-core/tradeRevisionMath";
 import {sumMoney} from "../../../lib/money";
 import {hasCommittedHistoricalLifecycleAuthority} from "../historical-receipt/committedHistoricalLifecycleAuthority";
-import type {EditIdentity,TradeData} from "../tradeSyncLoadTradeTx";
+import {IntercompanyEditError,type EditIdentity,type TradeData} from "../tradeSyncLoadTradeTx";
+import {LINKED_LOCAL_CHARGE_CREDIT_TYPES} from "@shared/linkedLocalChargeAccounts";
 import type {Phase5ReceivedStockLine} from "../planLinkedTradeReceipt";
 import {intercompanyReceiptLocalChargeVouchers,ledgerAccounts} from "@shared/schema";
 
 export type LinkedLocalCharge={kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number};
 const expenseCodes={duties:["DUTIES","Duties"],transport:["TRANSPORT","Transport Charges"],additional:["ADDITIONAL_CHARGES","Additional Container Charges"]} as const;
 const expenseTypes=new Set(["Expense","Direct Expense","Indirect Expense"]);
-// Existing ERP duties and transporter agents are also maintained as Loans ledgers.
-const creditTypes=new Set(["Asset","Current Asset","Liability","Current Liability","Bank","Cash","Loans"]);
+const creditTypes=LINKED_LOCAL_CHARGE_CREDIT_TYPES;
+const refuse=(message:string)=>new IntercompanyEditError("IC_LOCAL_CHARGE_ACCOUNT",message,422);
 
 /** Normalized exact cents form part of the idempotent receipt fingerprint. */
 export function normalizeLinkedLocalCharges(input:unknown):LinkedLocalCharge[]{
   if(input===undefined)return [];
-  if(!Array.isArray(input)||input.length>100)throw new Error("Invalid local charge list");
+  if(!Array.isArray(input)||input.length>100)throw refuse("Invalid local charge list");
   let duties=0,transport=0;
   return input.map(raw=>{
     if(!raw||typeof raw!=="object"||!["duties","transport","additional"].includes(raw.kind)||
        typeof raw.description!=="string"||!raw.description.trim()||raw.description.trim().length>180||
        typeof raw.amount!=="string"||!/^\d+(?:\.\d{1,2})?$/.test(raw.amount)||raw.amount.length>20||
        !cents(raw.amount).gt(0)||!Number.isSafeInteger(raw.creditAccountId)||raw.creditAccountId<=0)
-      throw new Error("Each local charge requires a positive exact USD amount, description and receiving-company account");
-    if(raw.kind==="duties"&&++duties>1||raw.kind==="transport"&&++transport>1)throw new Error("Duplicate duties or transport charge");
+      throw refuse("Each local charge requires a positive exact USD amount, description and receiving-company account");
+    if(raw.kind==="duties"&&++duties>1||raw.kind==="transport"&&++transport>1)throw refuse("Duplicate duties or transport charge");
     return {kind:raw.kind,description:raw.description.trim(),amount:cents(raw.amount).toFixed(2),creditAccountId:raw.creditAccountId};
   });
 }
@@ -55,20 +56,24 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
     (hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt") ||
       disposableRehearsal && process.env.NODE_ENV === "test" && hasRolePermission(actor.actorRole, "system.developer"));
   if (!firstExcelReceipt && !authorizedHistoricalReceipt)
-    throw new Error("Local linked charges require a first confirmed Excel receipt or an authorized historical receipt");
+    throw refuse("Local linked charges require a first confirmed Excel receipt or an authorized historical receipt");
   const companyId=data.trade.destinationCompanyId;
-  if(actor.initiatingCompanyId!==companyId)throw new Error("Post local offload charges from the receiving ERP company");
+  if(actor.initiatingCompanyId!==companyId)throw refuse("Post local offload charges from the receiving ERP company");
   await assertTransactionCompanyScope(tx,companyId);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('linked-local-offload-accounts'),${companyId})`);
   const ids=[...new Set(charges.map(c=>c.creditAccountId))];
   const selected=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),inArray(ledgerAccounts.id,ids),isNull(ledgerAccounts.deletedAt),eq(ledgerAccounts.active,true))).for("update");
-  if(selected.length!==ids.length||selected.some(a=>!creditTypes.has(a.accountType)||a.id===inventoryAccountId||a.id===data.policy.destinationGitAccountId||a.id===data.policy.destinationPayableAccountId))
-    throw new Error("Local charges require active receiving-company cash, asset, liability or Loans accounts distinct from linked inventory and payable");
+  if(selected.length!==ids.length)
+    throw refuse("A selected local charge account is missing, inactive or belongs to another company. Refresh and choose the cash, bank, agent or payable account the charge was paid from.");
+  const reserved=new Set([inventoryAccountId,data.policy.destinationGitAccountId,data.policy.destinationPayableAccountId]);
+  const invalid=selected.filter(a=>!creditTypes.has(a.accountType)||reserved.has(a.id));
+  if(invalid.length)
+    throw refuse(`Local charges must be paid from a cash, bank, asset, liability or Loans (agent) account, not ${invalid.map(a=>`"${a.name}" (${a.accountType})`).join(", ")}. The charge is already added to the received stock value; choose the account that paid it or is owed for it.`);
   const forbidden=await tx.execute<{id:number}>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(ids.map(id=>sql`${id}`),sql`,`)})
     AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
     OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${companyId} AND s.parent_credit_account_id=a.id)
     OR EXISTS(SELECT 1 FROM public.properties_cutover_reporting_pairs p WHERE a.id IN(p.left_ledger_account_id,p.right_ledger_account_id)))`);
-  if(forbidden.rows.length)throw new Error("Local offload charges cannot credit an enrolled intercompany account");
+  if(forbidden.rows.length)throw refuse("Local offload charges cannot credit an enrolled intercompany account");
   // Like the ordinary offload: one Payment voucher per charge, e.g.
   // "Duties paid for <container>" and "Transport charges paid for <container>".
   const vouchers:{position:number;kind:LinkedLocalCharge["kind"];amount:string;voucherId:number}[]=[];
