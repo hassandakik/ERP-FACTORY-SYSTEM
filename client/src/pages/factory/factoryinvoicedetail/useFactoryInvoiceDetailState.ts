@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -189,7 +190,7 @@ export function useFactoryInvoiceDetailState() {
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: me } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = me?.role === "Developer";
+  const isDeveloper = hasRolePermission(me?.role, "system.developer");
 
   const { proformas, selectedProforma, dispatchBatch } = useFactoryInvoiceDetailLookups({
     order,

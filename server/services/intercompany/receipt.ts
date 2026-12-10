@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
 import { postLinkedReceiptSettlementTx } from "./linkedReceiptSettlement";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
@@ -42,7 +43,7 @@ export async function rehearseHistoricalLinkedReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   trade:Awaited<ReturnType<typeof loadReceivableLinkedTrade>>["trade"]
 ){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
   validateLinkedReceiptInput(input);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
     throw new Error("Historical receipt trade/actor mismatch");

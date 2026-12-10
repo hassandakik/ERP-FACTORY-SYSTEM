@@ -1,5 +1,6 @@
 // Extracted from ./auth.ts to keep that module under the source-size cap.
 /** Role write/access boundaries moved from auth.ts without changing behavior. */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response, NextFunction } from "express";
 import { isErpTesterForbiddenApiPath } from "@shared/erpTestCompanyAccess";
 import { isViewOnlyWriteBlocked } from "./services/security/viewOnlyWritePolicy";
@@ -13,7 +14,8 @@ import { apiError } from "@shared/i18n/serverMessages";
  * This is a server enforcement boundary, not only a hidden Settings link.
  */
 export function blockErpTesterSettings(req: Request, res: Response, next: NextFunction) {
-  if (req.session?.currentRole !== "ERP Tester" || !req.path.startsWith("/api/")) return next();
+  if (!hasRolePermission(req.session?.currentRole, "restricted.erp_tester") || !req.path.startsWith("/api/"))
+    return next();
   if (isErpTesterForbiddenApiPath(req.path)) {
     return res
       .status(403)
@@ -69,7 +71,7 @@ export function requireNonPOS(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json(apiError("AUTH_REQUIRED"));
   }
 
-  const isPOS = req.user.role === "POS";
+  const isPOS = hasRolePermission(req.user.role, "pos.terminal");
   if (isPOS) {
     logDenied({
       userId: req.session.userId ?? null,

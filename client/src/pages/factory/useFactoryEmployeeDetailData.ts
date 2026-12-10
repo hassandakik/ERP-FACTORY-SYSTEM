@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryEmployeeDetailState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState } from "react";
@@ -33,7 +34,7 @@ import { API } from "@/lib/api/endpoints";
 export function useFactoryEmployeeDetailData() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/payroll-hub?section=employees");
   const [, params] = useRoute("/factory/employees/:id");

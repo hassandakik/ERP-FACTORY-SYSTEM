@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -88,9 +89,8 @@ export function useFactoryPendingInvoiceVerifyFormState() {
     queryKey: [API.auth.me.path],
     retry: false,
   });
-  const isAdminOrOwner =
-    currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer";
-  const isDeveloper = currentUser?.role === "Developer";
+  const isAdminOrOwner = hasRolePermission(currentUser?.role, "company.privileged");
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: ledgerAccounts = [] } = useQuery<{ id: number; name: string; code: string; accountType: string }[]>({
     // Charges must be posted to individual ledgers, not group headers or parent accounts.

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -43,7 +44,7 @@ export function SilentProductionDialog(props: Props) {
     toast,
   } = useSilentProductionDialogState(props);
 
-  if (dtCurrentUser?.role !== "Developer" || appMode === "factory") return null;
+  if (!hasRolePermission(dtCurrentUser?.role, "system.developer") || appMode === "factory") return null;
 
   return (
     <Dialog

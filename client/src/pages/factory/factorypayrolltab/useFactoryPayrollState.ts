@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPayrollDataModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { projectionDates } from "./utils";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -83,7 +84,7 @@ export function useFactoryPayrollState() {
   } | null>(null);
 
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: payrolls, isLoading } = useQuery<PayrollRecord[]>({
     queryKey: companyQueryKey("/api/factory/payrolls", companyId),

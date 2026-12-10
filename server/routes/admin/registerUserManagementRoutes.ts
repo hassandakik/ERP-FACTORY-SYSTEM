@@ -1,4 +1,5 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -23,7 +24,7 @@ import { loadVisibleErpPageKeys } from "../../services/security/personalAccessRe
 /** GET /api/my-erp-pages' answer for the session company and role; GET /api/bootstrap reuses it. */
 export async function loadMyErpPages(companyId: number, role: string, userId: string) {
   const hiddenErpCostFields = await storage.getErpUserHiddenCostFields(userId);
-  if (role === "Admin" || role === "Developer") {
+  if (hasRolePermission(role, "system.admin")) {
     return { pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] };
   }
   const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);

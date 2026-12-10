@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -25,7 +26,7 @@ export function registerSalesInventoryFixRoutes(app: Express) {
   app.post("/api/admin/fix-sales-inventory", requireAuth, validateRequest(fixSalesInventoryInput), async (req, res) => {
     try {
       // Admin only
-      if (req.session.currentRole !== "Admin" && req.session.currentRole !== "Developer") {
+      if (!hasRolePermission(req.session.currentRole, "system.admin")) {
         return res.status(403).json({ message: "Admin access required" });
       }
 

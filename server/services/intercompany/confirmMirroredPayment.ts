@@ -1,4 +1,5 @@
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
@@ -74,7 +75,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
  * Never apply an old supplier payment or migration clearing as cash. Caller
  * owns the disposable rollback-only transaction. No HTTP caller. */
 export async function rehearseHistoricalMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical payment is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical payment is restricted to disposable Developer rehearsals");
   const reviewed=reviewedPayment(input,true);
   if(reviewed.currency!=="USD"||!input.allocations.length||!sumMoney(input.allocations.map(a=>cents(a.amount))).eq(reviewed.base))
     throw new Error("Historical payment rehearsal requires fully allocated new USD cash");

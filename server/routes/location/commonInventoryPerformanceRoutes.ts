@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
 import {
   stockItemHeaderConditions,
@@ -195,7 +196,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
     try {
       // POS inventory access must stay on assigned-location routes. This
       // company-wide paginated route includes cost and is therefore blocked.
-      if (req.user?.role === "POS") return res.status(403).json(apiError("ROLE_FORBIDDEN"));
+      if (hasRolePermission(req.user?.role, "pos.terminal")) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });

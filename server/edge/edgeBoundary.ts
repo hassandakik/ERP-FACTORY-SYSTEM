@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth } from "../auth";
 import {
@@ -100,7 +101,10 @@ export function registerFactoryEdgeBoundary(app: Express): void {
       try {
         await assertActiveCompanyAccess(req);
         const ctx = await getActiveCompanyPermissionContext(req);
-        if ((ctx.role !== "Admin" && ctx.role !== "Owner") || ctx.posViewOnly) {
+        if (
+          (!hasRolePermission(ctx.role, "company.admin") && !hasRolePermission(ctx.role, "company.owner")) ||
+          ctx.posViewOnly
+        ) {
           return res.status(403).json({ code: "EDGE_OPERATOR_ROLE_REQUIRED" });
         }
         return res.json(await summarizeLanEvidence(pool, config.siteId));

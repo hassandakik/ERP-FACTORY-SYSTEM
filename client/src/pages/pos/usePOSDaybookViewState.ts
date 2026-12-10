@@ -1,4 +1,5 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -82,7 +83,7 @@ export function usePOSDaybookViewState() {
   const companyId = selectedCompany?.id;
   const readScope = JSON.stringify([currentUser?.id, currentUser?.role, currentUser?.currentRole, companyId]);
   const isAdminOrOwner = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
-  const isPOS = currentUser?.role === "POS";
+  const isPOS = hasRolePermission(currentUser?.role, "pos.terminal");
   const daybookEditDays = Number(currentUser?.daybookEditDays || 0);
   const canEditDaybook = isAdminOrOwner || daybookEditDays > 0;
   const canSeeProfitCost = isAdminOrOwner;

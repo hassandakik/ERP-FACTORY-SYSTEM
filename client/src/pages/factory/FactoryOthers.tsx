@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getSupplierReturnsCopy } from "@/i18n/supplierReturnsTranslations";
@@ -24,7 +25,7 @@ export default function FactoryOthers() {
   const copy = getSupplierReturnsCopy(language);
   const returnCopy = getFinalizedSaleReturnCopy(language);
   const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const mayReturnToSupplier = user?.role === "Admin" || user?.role === "Developer";
+  const mayReturnToSupplier = hasRolePermission(user?.role, "system.admin");
   const hidden = isPrivileged ? [] : (access?.hiddenCostFields ?? []);
   const visibleTabs = ALL_TABS.filter((tab) =>
     tab === "supplier-returns" || tab === "sale-returns"

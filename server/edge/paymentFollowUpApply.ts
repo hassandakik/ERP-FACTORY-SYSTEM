@@ -17,6 +17,7 @@
  *   transfer leg (PHASE9_PAYMENT_INTERCOMPANY), a closed period, or any other
  *   refusal of the posting code can only be rejected.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -85,7 +86,9 @@ async function authorizeActor(
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
   const role = String(row.role);
-  const permitted = adminOnly ? role === "Admin" : !NOT_PERMITTED_ROLES.has(role) && row.pos_view_only !== true;
+  const permitted = adminOnly
+    ? hasRolePermission(role, "company.admin")
+    : !NOT_PERMITTED_ROLES.has(role) && row.pos_view_only !== true;
   if (!permitted) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }

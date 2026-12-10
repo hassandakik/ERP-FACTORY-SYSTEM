@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function CentralizedSupplierHistoryPanel({ supplierId, hideBalances = fal
   const [page,setPage]=useState(0);
   const asOf=getAppDate();
   const companyId = selectedCompany?.id ?? 0;
-  const enabled = selectedCompany?.role === "Developer" && selectedCompany?.companyType === "properties" && supplierId > 0;
+  const enabled = hasRolePermission(selectedCompany?.role, "system.developer") && selectedCompany?.companyType === "properties" && supplierId > 0;
   const history = useQuery<Response>({
     queryKey: ["/api/intercompany-container-trading/supplier-history", companyId, supplierId,asOf],
     enabled: enabled && open && !hideBalances,

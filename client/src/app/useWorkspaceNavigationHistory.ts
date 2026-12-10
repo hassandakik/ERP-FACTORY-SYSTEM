@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useLayoutEffect } from "react";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { useErpScrollRestoration } from "./useErpScrollRestoration";
@@ -16,7 +17,7 @@ export function useWorkspaceNavigationHistory(
   const navigationScope = company ? `${user.id}:${company.id}` : null;
   const userRole = user.role;
   useLayoutEffect(() => {
-    if (!navigationScope || userRole === "POS") return;
+    if (!navigationScope || hasRolePermission(userRole, "pos.terminal")) return;
     return installErpNavigationHistory(navigationScope);
   }, [navigationScope, userRole]);
   useErpScrollRestoration(currentLocation);

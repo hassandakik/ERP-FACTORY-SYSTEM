@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents } from "@shared/schema";
 import { db, pool, type DbTransaction } from "../../db";
@@ -122,7 +123,7 @@ export async function readPropertiesProductionCutoverStatus(input: AuditInput) {
 }
 
 export async function commitPropertiesProductionOtwCutover(input: ProductionOtwInput) {
-  if (!productionOtwTarget() || input.role !== "Developer" || pinnedDbClient()) {
+  if (!productionOtwTarget() || !hasRolePermission(input.role, "system.developer") || pinnedDbClient()) {
     throw new TradingImportError(403, "Production transfer requires Developer access on the production service");
   }
   const requestDigest = productionOtwRequestDigest(input);

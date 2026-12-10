@@ -1,4 +1,5 @@
 // Extracted from ./registerItemMarketAnalysisRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { pool } from "../../db";
 import { getItemMarketBulkSalePrices } from "../../services/reports/itemMarketBulkSalePrices";
@@ -85,9 +86,9 @@ export function registerItemSalePriceRoutes(app: Express) {
         const role =
           companyId === activeCompanyId
             ? activeRole
-            : (assignment?.role ?? (activeRole === "Developer" ? "Developer" : null));
+            : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
 
-        if (!role || role === "POS") {
+        if (!role || hasRolePermission(role, "pos.terminal")) {
           throw new CompanyAccessError(
             403,
             `You do not have report access to ${company.name}`,
@@ -95,7 +96,7 @@ export function registerItemSalePriceRoutes(app: Express) {
           );
         }
 
-        if (role !== "Developer" && role !== "Admin") {
+        if (!hasRolePermission(role, "system.admin")) {
           const permissionMap = await loadUserPermissionMap(companyId, role, userId);
           if (!canAccess(role, "page_sales_report", permissionMap)) {
             throw new CompanyAccessError(
@@ -206,16 +207,16 @@ export function registerItemSalePriceRoutes(app: Express) {
               const role =
                 entry.companyId === activeCompanyId
                   ? activeRole
-                  : (assignment?.role ?? (activeRole === "Developer" ? "Developer" : null));
+                  : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
 
-              if (!role || role === "POS") {
+              if (!role || hasRolePermission(role, "pos.terminal")) {
                 throw new CompanyAccessError(
                   403,
                   `You do not have report access to ${company.name}`,
                   "COMPANY_REPORT_ACCESS_DENIED"
                 );
               }
-              if (role !== "Developer" && role !== "Admin") {
+              if (!hasRolePermission(role, "system.admin")) {
                 const permissionMap = await loadUserPermissionMap(entry.companyId, role, userId);
                 if (!canAccess(role, "page_sales_report", permissionMap)) {
                   throw new CompanyAccessError(

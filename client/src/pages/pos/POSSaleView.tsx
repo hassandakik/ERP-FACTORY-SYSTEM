@@ -1,4 +1,5 @@
 // Extracted from ./POS.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { InvoiceTemplate, type InvoiceSale } from "./pos-components/InvoiceTemplate";
 import { POSHeader } from "./pos-components/POSHeader";
 import { PosCheckoutStrip } from "./pos-components/PosCheckoutStrip";
@@ -105,9 +106,7 @@ export function POSSaleView({ state, assignedPosLocations, editNotReady, handleE
         onSummaryExport={handleSummaryExport}
         onDetailedExport={handleDetailedExport}
         onExportTransaction={
-          editVoucherId && (authUser?.role === "Admin" || authUser?.role === "Developer")
-            ? handleExportTransaction
-            : undefined
+          editVoucherId && hasRolePermission(authUser?.role, "system.admin") ? handleExportTransaction : undefined
         }
       />
 

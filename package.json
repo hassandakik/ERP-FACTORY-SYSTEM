@@ -66,6 +66,8 @@
     "audit:rtl-physical-utilities": "node scripts/audit-rtl-physical-utilities.mjs",
     "audit:theme-tokens": "node scripts/audit-theme-tokens.mjs",
     "audit:unbounded-lists": "node scripts/audit-unbounded-list-endpoints.mjs",
+    "audit:balance-recompute": "node scripts/audit-balance-recompute.mjs",
+    "audit:inline-role-checks": "node scripts/audit-inline-role-checks.mjs",
     "audit:layering-debt": "node scripts/audit-layering-debt-ratchet.mjs",
     "audit:code-shape": "node scripts/audit-code-shape-ratchet.mjs",
     "audit:access-control-v2-routes": "node scripts/audit-access-control-v2-routes.mjs",

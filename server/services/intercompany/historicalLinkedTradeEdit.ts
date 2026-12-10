@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../db";
 import { withCommittedHistoricalLifecycleTx,hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 import { assertTradeAccess,withTradeScope } from "./tradeSync";
@@ -23,7 +24,7 @@ export type HistoricalLineAdjustmentInput=LinkedTradeEditInput&{
 /** Only a new documented supplier goods adjustment. No old invoice rewrite,
  * cash transfer, freight correction or inventory/COGS modification. */
 export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input:HistoricalLineAdjustmentInput,identity:EditIdentity,trade:TradeData["trade"]){
-  if(!((process.env.NODE_ENV==="test"&&identity.actorRole==="Developer")||hasCommittedHistoricalLifecycleAuthority(tx,trade.id,"goods-adjustment")))
+  if(!((process.env.NODE_ENV==="test"&&hasRolePermission(identity.actorRole, "system.developer"))||hasCommittedHistoricalLifecycleAuthority(tx,trade.id,"goods-adjustment")))
     throw new Error("Historical PO editing requires disposable rehearsal or a committed demo trade");
   validateRequestKey(input.requestKey);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(identity.initiatingCompanyId)||

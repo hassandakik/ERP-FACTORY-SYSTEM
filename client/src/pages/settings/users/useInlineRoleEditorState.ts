@@ -1,4 +1,5 @@
 // Extracted from ./InlineRoleEditorView.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -192,11 +193,13 @@ export function useInlineRoleEditorState({
   const { companyId, role, canDeleteRecords, setDaybookEditDays, setCanSellNegativeStock, setCanDeleteRecords } = form;
   const outsideActiveCompany = activeCompanyId > 0 && companyId !== activeCompanyId && !isDeveloper;
 
-  const isPOS = role === "POS";
-  const isTester = role === "ERP Tester";
+  const isPOS = hasRolePermission(role, "pos.terminal");
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isCreateOnly = role === CREATE_ONLY_ROLE;
   const roleOptions = useRoleOptions(activeCompanyId, editingRole);
-  const isDangerousSave = role === "Admin" || ((role === "Manager" || isTester) && canDeleteRecords);
+  const isDangerousSave =
+    hasRolePermission(role, "company.admin") ||
+    ((hasRolePermission(role, "company.manager") || isTester) && canDeleteRecords);
 
   const handleSave = () => {
     if (isDangerousSave) {

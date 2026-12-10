@@ -1,4 +1,5 @@
 // Extracted from ./spMigrationFinalCutoverUsers.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { pn } from "./spMigrationRehearsalCommon";
@@ -93,7 +94,7 @@ export async function mapRole(
   const cashAccountId = sourceRole.cash_account_id
     ? await resolveTargetLedgerAccount(pn(sourceRole.cash_account_id), targetId)
     : null;
-  if (sourceRole.role === "POS" && (!location || !cashAccountId)) {
+  if (hasRolePermission(sourceRole.role, "pos.terminal") && (!location || !cashAccountId)) {
     throw new Error(`POS user ${sourceRole.user_id} has no safe target location/cash-account mapping.`);
   }
   return {

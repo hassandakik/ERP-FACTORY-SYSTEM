@@ -1,4 +1,5 @@
 // Extracted from ./fiscalReviewRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -15,7 +16,8 @@ export const scopeFields = {
 
 export function allowedSignoff(req: Request, kind: "ACCOUNTING" | "OWNER") {
   const role = String(req.session.currentRole ?? "");
-  const acceptable = kind === "OWNER" ? role === "Owner" : role === "Admin" || role === "Developer";
+  const acceptable =
+    kind === "OWNER" ? hasRolePermission(role, "company.owner") : hasRolePermission(role, "system.admin");
   if (!acceptable)
     throw new FiscalReviewError(
       "FISCAL_ROLE_REQUIRED",

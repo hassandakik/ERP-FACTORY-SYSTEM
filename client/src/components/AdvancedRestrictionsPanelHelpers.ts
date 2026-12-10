@@ -1,4 +1,5 @@
 // Extracted from ./AdvancedRestrictionsPanel.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PERMISSION_CATALOG, type PermissionType } from "@shared/permissionConfig";
 
 export interface RolePermissionRecord {
@@ -13,7 +14,7 @@ export interface AdvancedRestrictionsPanelProps {
   companyName?: string;
 }
 
-export const IS_NORMAL_USER = (role: string) => role === "Normal User";
+export const IS_NORMAL_USER = (role: string) => hasRolePermission(role, "company.normal_user");
 
 /**
  * For a given role and DB-stored enabled value, determine whether the

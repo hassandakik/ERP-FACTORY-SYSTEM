@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { commitPropertiesProductionOtwCutover, readPropertiesProductionCutoverStatus, productionOtwRequestDigest, productionOtwScopeDigest } from "../../services/intercompany/propertiesProductionCutoverExecution";
 import { once } from "node:events";
 import type { Express, Request, Response } from "express";
@@ -112,7 +113,7 @@ function actor(req: Request) {
   const propertiesCompanyId = Number(req.session.currentCompanyId);
   const userId = req.session.userId;
   const role = req.session.currentRole ?? "";
-  if (!Number.isSafeInteger(propertiesCompanyId) || propertiesCompanyId <= 0 || !userId || role !== "Developer") {
+  if (!Number.isSafeInteger(propertiesCompanyId) || propertiesCompanyId <= 0 || !userId || !hasRolePermission(role, "system.developer")) {
     throw new TradingImportError(403, "Choose Properties and sign in as Developer");
   }
   return { propertiesCompanyId, userId, role };

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import { ChristmasModeSettingsCard } from "@/pages/settings/ChristmasModeSettingsCard";
 import { API } from "@/lib/api/endpoints";
@@ -11,6 +12,6 @@ export function DeveloperChristmasModePanel() {
   const { data: user } = useQuery<{ role?: string }>({
     queryKey: [API.auth.me.path],
   });
-  if (user?.role !== "Developer") return null;
+  if (!hasRolePermission(user?.role, "system.developer")) return null;
   return <ChristmasModeSettingsCard />;
 }

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { logDenied } from "./authDenialLog";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "./db";
 import { userLocations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -76,7 +77,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     // Owners may delete normal operational records (including bales), but
     // voucher and account deletion remains protected centrally.
-    if (role === "Owner" && isOwnerProtectedDeleteRequest(req.method, req.path)) {
+    if (hasRolePermission(role, "company.owner") && isOwnerProtectedDeleteRequest(req.method, req.path)) {
       logDenied({
         userId: req.session.userId ?? null,
         username: req.session.username ?? null,
@@ -161,9 +162,9 @@ export function requireRole(...roles: string[]) {
       // ERP Tester can exercise Manager-level operational routes, but never Admin/Owner/Developer routes.
       // Settings and administrative APIs are independently blocked by blockErpTesterSettings.
       if (
-        req.user.role === "Developer" ||
+        hasRolePermission(req.user.role, "system.developer") ||
         roles.includes(req.user.role) ||
-        (req.user.role === "ERP Tester" && roles.includes("Manager"))
+        (hasRolePermission(req.user.role, "restricted.erp_tester") && roles.includes("Manager"))
       ) {
         return next();
       }
@@ -180,7 +181,7 @@ export async function checkPOSLocation(req: Request, res: Response, next: NextFu
       return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
-    if (req.user.role !== "POS") {
+    if (!hasRolePermission(req.user.role, "pos.terminal")) {
       return next();
     }
 

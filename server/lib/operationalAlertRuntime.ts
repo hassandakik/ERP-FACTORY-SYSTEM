@@ -1,3 +1,4 @@
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { evaluateOperationalAlerts, getOperationalIncidentSnapshot } from "./operationalAlerts";
 import { getPerformanceDashboardSnapshot } from "./performanceDashboard";
@@ -28,7 +29,7 @@ export function installOperationalAlertRuntime(): void {
 
 function isMonitoringRole(req: Request): boolean {
   const role = String(req.session?.currentRole || req.user?.role || "").toLowerCase();
-  return role === "admin" || role === "developer";
+  return hasRolePermissionIgnoringCase(role, "system.admin");
 }
 
 export function handleOperationalIncidents(req: Request, res: Response): boolean {

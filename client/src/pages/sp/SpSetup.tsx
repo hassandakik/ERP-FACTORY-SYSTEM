@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PageHeader } from "@/components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect } from "wouter";
@@ -15,7 +16,7 @@ export default function SpSetup() {
 
   if (isLoading) return null;
   const role = user?.currentRole ?? user?.role;
-  const canSetup = role === "Admin" || role === "Developer";
+  const canSetup = hasRolePermission(role, "system.admin");
 
   if (!canSetup) return <Redirect replace to="/sp/reports" />;
 

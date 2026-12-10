@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { companies } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -22,7 +23,7 @@ export type AuditInput = { propertiesCompanyId: number; erpCompanyId: number; as
  * available to Owners. Never widen scope from a client-provided company list.
  */
 export async function withPropertiesCutoverAuditScope<T>(input: AuditInput, operation: (ids: number[]) => Promise<T>) {
-  if (input.role !== "Developer") throw new TradingImportError(403, "Full historical audit requires Developer access across all companies");
+  if (!hasRolePermission(input.role, "system.developer")) throw new TradingImportError(403, "Full historical audit requires Developer access across all companies");
   if (!validCutoverDate(input.asOf)) throw new TradingImportError(400, "Choose a valid audit date");
   const { propertiesCompanyId, erpCompanyId, userId, role } = input;
   const eligible = await eligibleDestinations(propertiesCompanyId, userId, role);

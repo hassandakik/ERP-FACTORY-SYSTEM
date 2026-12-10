@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -99,7 +100,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    if (req.user?.role === "POS" && voucher.shiftId) {
+    if (req.user && hasRolePermission(req.user.role, "pos.terminal") && voucher.shiftId) {
       const [shift] = await db
         .select({ userId: posShifts.userId })
         .from(posShifts)

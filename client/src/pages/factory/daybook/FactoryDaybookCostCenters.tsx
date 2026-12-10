@@ -6,6 +6,7 @@
  * Loading, raw-material offloads, freight, mixes, payroll cash movements and
  * any operational/mirrored entry are intentionally not independently allocatable.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -27,8 +28,8 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
   const { selectedCompany } = useCompany();
   const role = selectedCompany?.role ?? "";
   // Keep factory Daybook cost-center allocations developer-only as well.
-  const canRead = role === "Developer";
-  const canWrite = role === "Developer";
+  const canRead = hasRolePermission(role, "system.developer");
+  const canWrite = hasRolePermission(role, "system.developer");
   const voucherBacked = entry.referenceTable?.toLowerCase() === "vouchers" && Number(entry.referenceId) > 0;
   const standalone =
     entry.id > 0 &&

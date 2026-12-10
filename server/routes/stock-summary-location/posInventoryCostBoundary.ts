@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 
 import { checkPOSLocation, requireAuth } from "../../auth";
@@ -36,7 +37,7 @@ function redactInventoryCost(value: unknown): unknown {
 }
 
 async function enforcePosInventoryCostBoundary(req: Request, res: Response, next: NextFunction) {
-  if (req.user?.role !== "POS") return next();
+  if (!hasRolePermission(req.user?.role, "pos.terminal")) return next();
 
   let canViewCost = false;
   try {

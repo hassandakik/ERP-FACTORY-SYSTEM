@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Users } from "lucide-react";
 import { RolePermissionMatrix } from "./RolePermissionMatrix";
 import { PermissionChangeAudit } from "./PermissionChangeAudit";
@@ -20,8 +21,8 @@ export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubPr
       </div>
 
       <UsersSection appMode={appMode} />
-      {userRole === "Developer" && <RolePermissionMatrix />}
-      {userRole === "Developer" && <PermissionChangeAudit />}
+      {hasRolePermission(userRole, "system.developer") && <RolePermissionMatrix />}
+      {hasRolePermission(userRole, "system.developer") && <PermissionChangeAudit />}
     </div>
   );
 }

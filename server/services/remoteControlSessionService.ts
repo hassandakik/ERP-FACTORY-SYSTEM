@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";
 import { isRemoteSupportEnabled } from "./remoteSupportRuntime";
 import { evaluateRemoteSupportRollout } from "./remoteSupportRollout";
@@ -165,17 +166,16 @@ export function startRemoteControlSession(input: StartRemoteControlSessionInput)
   }
 
   const availableTabs = freshTabs(targetUserId);
-  const tabs =
-    input.controllerRole === "Developer"
-      ? availableTabs
-      : availableTabs.filter((tab) => tab.companyId === controllerCompanyId);
+  const tabs = hasRolePermission(input.controllerRole, "system.developer")
+    ? availableTabs
+    : availableTabs.filter((tab) => tab.companyId === controllerCompanyId);
   const requestedTabId = cleanIdentifier(input.requestedTabId);
   const selectedTab = requestedTabId ? tabs.find((tab) => tab.tabId === requestedTabId) : tabs[0];
   if (!selectedTab) {
     throw new RemoteControlSessionError(
       "TARGET_TAB_UNAVAILABLE",
       409,
-      input.controllerRole === "Developer"
+      hasRolePermission(input.controllerRole, "system.developer")
         ? "No active ERP browser tab is available for this user."
         : "No active ERP browser tab is available for this user in the selected company."
     );

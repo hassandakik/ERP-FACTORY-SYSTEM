@@ -1,4 +1,5 @@
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { sortOffloadItemsByName } from "@shared/offloadItemSort";
 import { and, eq, like, or, sql } from "drizzle-orm";
@@ -33,7 +34,7 @@ export function registerOffloadDetailRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid offload ID" });
       }
       if (offloadId < 0) {
-        if (access.role === "POS")
+        if (hasRolePermission(access.role, "pos.terminal"))
           return res.status(404).json({ message: "Offload not found" });
         const linked = await readLinkedOffloadDetail(
           -offloadId,

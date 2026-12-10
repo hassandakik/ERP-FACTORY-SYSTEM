@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { requireAuth, requireRole } from "../../auth";
@@ -64,7 +65,7 @@ export function registerUserAdministrationRoutes(app: Express) {
       try {
         const id = parseInt(req.params.id);
         const { body: parsed } = validatedInput(req, schema.updateUserCompanyRoleInput);
-        if (parsed.role === "POS" && !parsed.assignedLocationId) {
+        if (hasRolePermission(parsed.role, "pos.terminal") && !parsed.assignedLocationId) {
           return res.status(400).json({ message: "POS role requires an assigned location" });
         }
         const [oldRecord] = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.id, id)).limit(1);

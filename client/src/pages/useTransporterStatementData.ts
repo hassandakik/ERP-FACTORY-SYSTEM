@@ -1,4 +1,5 @@
 // Extracted from ./TransporterStatementModel.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useMemo, type SetStateAction } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ export function useTransporterStatementData() {
   const { toast } = useToast();
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const queryClient = useQueryClient();
   const { formatDisplayDate: formatDate } = useDateFormat();

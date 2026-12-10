@@ -1,4 +1,5 @@
 // Extracted from ./companyScopeStage.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { canonicalId } from "../../lib/canonicalId";
 import { and, eq, or } from "drizzle-orm";
@@ -69,7 +70,7 @@ async function ensurePinnedFactoryCompany(req: Request, pinned: boolean): Promis
 
   let currentCompany = assignedFactories.find((company) => company.id === session.currentCompanyId) ?? null;
   const developerCurrentCompanyId = positiveId(session.currentCompanyId);
-  if (!currentCompany && session.currentRole === "Developer" && developerCurrentCompanyId) {
+  if (!currentCompany && hasRolePermission(session.currentRole, "system.developer") && developerCurrentCompanyId) {
     const [developerCurrent] = await db
       .select({ id: companies.id, companyType: companies.companyType, active: companies.active })
       .from(companies)
@@ -91,7 +92,7 @@ async function ensurePinnedFactoryCompany(req: Request, pinned: boolean): Promis
   });
 
   if (!factoryCompanyId) {
-    if (session.currentRole === "Developer" && developerCurrentCompanyId) {
+    if (hasRolePermission(session.currentRole, "system.developer") && developerCurrentCompanyId) {
       return;
     }
 
@@ -114,7 +115,7 @@ export async function resolveCanonicalContext(req: Request, pinned: boolean): Pr
     if (
       error instanceof ActiveCompanyPermissionContextError &&
       error.code === "ACTIVE_COMPANY_ROLE_REQUIRED" &&
-      req.session.currentRole === "Developer" &&
+      hasRolePermission(req.session.currentRole, "system.developer") &&
       req.session.userId
     ) {
       const companyId = pinned
@@ -200,7 +201,7 @@ export async function authorizePathCompanyId(
   // before starting a migration. The route itself independently checks role
   // and membership and binds an explicit transaction-local RLS scope.
   if (access.crossCompany.has("account-migration-source")) {
-    if (context.role !== "Admin" && context.role !== "Developer") {
+    if (!hasRolePermission(context.role, "system.admin")) {
       res.status(403).json({
         code: "ACCOUNT_MIGRATION_ROLE_REQUIRED",
         message: "Admin or Developer access required for account migration.",
@@ -210,7 +211,7 @@ export async function authorizePathCompanyId(
     await assertCompaniesAccess(context.userId, [companyId]);
     return true;
   }
-  if (access.crossCompany.has("developer-user-location") && context.role === "Developer") {
+  if (access.crossCompany.has("developer-user-location") && hasRolePermission(context.role, "system.developer")) {
     const userLocationRoute = classifyUserLocationConfigurationRoute(req.path);
     if (userLocationRoute?.companyId === companyId) {
       await assertCompaniesAccess(context.userId, [companyId]);

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents } from "@shared/schema";
 import { db, pool, type DbTransaction } from "../../db";
@@ -48,7 +49,7 @@ export async function readPropertiesTestCutoverStatus(input: AuditInput) {
  * cutover either commit together, or neither commits.
  */
 export async function commitPropertiesTestCutover(input: TestCutoverInput) {
-  if (!testCutoverTarget() || input.role !== "Developer" || pinnedDbClient()) {
+  if (!testCutoverTarget() || !hasRolePermission(input.role, "system.developer") || pinnedDbClient()) {
     throw new TradingImportError(403, "Permanent cutover is restricted to the explicitly configured isolated test database");
   }
   if (input.confirmation !== TEST_CUTOVER_CONFIRMATION || input.backupReference.trim().length < 8 ||

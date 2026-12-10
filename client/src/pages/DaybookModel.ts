@@ -1,4 +1,5 @@
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -47,11 +48,11 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     (!v.retailTransferId || canEditTransfer) &&
     f.recordChanges.allowed &&
     v.voucherType !== "Purchase" &&
-    user?.role !== "POS" &&
+    !hasRolePermission(user?.role, "pos.terminal") &&
     !isGoldenCoastProgrammeVoucher(v) &&
     !isVoucherMutationBlocked(v);
   const canDelete = () =>
-    f.recordChanges.allowed && !!(user?.role === "Developer" || user?.role === "Admin" || user?.canDeleteRecords);
+    f.recordChanges.allowed && !!(hasRolePermission(user?.role, "system.admin") || user?.canDeleteRecords);
   const handleView = (v: Voucher) => {
     if (v.retailPurchaseId && f.selectedCompany?.id) {
       setRetailPurchase({ id: v.retailPurchaseId, companyId: f.selectedCompany.id });

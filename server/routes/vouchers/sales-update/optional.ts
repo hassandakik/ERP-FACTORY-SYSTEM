@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
@@ -82,7 +83,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
 
         // Only Admin and Owner can toggle optional status
         const userRole = req.session.currentRole;
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
           return res.status(403).json({
             message: "Only Admin and Owner can toggle optional status",
           });

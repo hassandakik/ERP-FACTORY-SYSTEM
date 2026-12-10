@@ -8,6 +8,7 @@
  *   myAccess          — factory access data (pageKeys, hiddenCostFields)
  *   factoryDefaultPage — computed landing page for this user
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
 import { Switch, Route, Redirect } from "wouter";
@@ -111,9 +112,10 @@ interface FactoryRoutesProps {
 }
 
 export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRoutesProps) {
-  const isDeveloper = user?.role === "Developer";
-  const isAdminOrDev = user?.role === "Admin" || isDeveloper;
-  const isAdminOwnerOrDev = user?.role === "Admin" || user?.role === "Owner" || isDeveloper;
+  const isDeveloper = hasRolePermission(user?.role, "system.developer");
+  const isAdminOrDev = hasRolePermission(user?.role, "company.admin") || isDeveloper;
+  const isAdminOwnerOrDev =
+    hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner") || isDeveloper;
 
   return (
     <Switch>
@@ -145,7 +147,7 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
       <Route path="/factory/finalize">
         <Redirect replace to="/factory/stock-entry" />
       </Route>
-      {(user?.role === "Admin" || user?.role === "Owner") &&
+      {(hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
         !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
           <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
         )}

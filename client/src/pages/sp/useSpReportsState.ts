@@ -1,4 +1,5 @@
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,7 @@ export function useSpReportsState() {
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string; currentRole?: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
   const [tab, setTab] = useHubQueryState<ReportTab>({
     key: "tab",
     allowedValues: REPORT_TABS,

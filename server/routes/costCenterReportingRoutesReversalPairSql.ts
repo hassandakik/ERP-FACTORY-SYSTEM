@@ -1,4 +1,5 @@
 // Extracted from ./costCenterReportingRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../db";
@@ -96,7 +97,7 @@ export async function resolveScope(
   if (!consolidated) return { companyIds: [c.companyId], companyId: c.companyId, userId: c.userId, role: c.role };
   if (!WRITE.has(c.role)) throw new ReportError(403, "Consolidated reports require Admin, Owner or Developer");
   const accessible = await getAccessibleCompanyIds(c.userId);
-  if (c.role === "Developer") {
+  if (hasRolePermission(c.role, "system.developer")) {
     if (accessible.size > 150)
       throw new ReportError(413, "Consolidated reporting exceeds 150 companies; narrow the authorized scope");
     return {
@@ -127,7 +128,7 @@ export async function resolveScope(
       (x: { company_id: number; role: string }) =>
         WRITE.has(x.role) &&
         accessible.has(x.company_id) &&
-        (!accountsGranted || x.role === "Admin" || x.role === "Developer" || accountsGranted.has(x.company_id))
+        (!accountsGranted || hasRolePermission(x.role, "system.admin") || accountsGranted.has(x.company_id))
     )
     .map((x: { company_id: number }) => x.company_id)
     .sort((a: number, b: number) => a - b);

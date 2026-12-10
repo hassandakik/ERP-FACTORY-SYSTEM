@@ -4,6 +4,7 @@
  * Active-user presence tracking (list, heartbeat/update, per-user status and
  * activity, clear, and leave).
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
@@ -189,14 +190,13 @@ export function registerUserPresenceRoutes(app: Express) {
       if (!access) return;
 
       const threeMinutesAgo = new Date(Date.now() - 3 * 60 * 1000);
-      const whereClause =
-        access.role === "Developer"
-          ? and(eq(userPresence.userId, req.params.userId), gt(userPresence.lastSeen, threeMinutesAgo))
-          : and(
-              eq(userPresence.userId, req.params.userId),
-              eq(userPresence.companyId, access.companyId),
-              gt(userPresence.lastSeen, threeMinutesAgo)
-            );
+      const whereClause = hasRolePermission(access.role, "system.developer")
+        ? and(eq(userPresence.userId, req.params.userId), gt(userPresence.lastSeen, threeMinutesAgo))
+        : and(
+            eq(userPresence.userId, req.params.userId),
+            eq(userPresence.companyId, access.companyId),
+            gt(userPresence.lastSeen, threeMinutesAgo)
+          );
 
       const rows = await db
         .select()
@@ -222,10 +222,9 @@ export function registerUserPresenceRoutes(app: Express) {
       const access = await authorizePresenceDetail(req, res, req.params.userId);
       if (!access) return;
 
-      const whereClause =
-        access.role === "Developer"
-          ? eq(userActivityLog.userId, req.params.userId)
-          : and(eq(userActivityLog.userId, req.params.userId), eq(userActivityLog.companyId, access.companyId));
+      const whereClause = hasRolePermission(access.role, "system.developer")
+        ? eq(userActivityLog.userId, req.params.userId)
+        : and(eq(userActivityLog.userId, req.params.userId), eq(userActivityLog.companyId, access.companyId));
 
       const rows = await db
         .select()

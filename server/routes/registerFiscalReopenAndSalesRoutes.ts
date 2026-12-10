@@ -1,4 +1,5 @@
 // Extracted from ./financialSalesRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorDetails } from "@shared/errorUtils";
 import { logger } from "../lib/logger";
@@ -29,7 +30,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   app.post("/api/fiscal-period/:id/reopen", requireAuth, validateRequest(reopenFiscalPeriodInput), async (req, res) => {
     try {
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "system.admin")) {
         return res.status(403).json({ message: "Only Admins can reopen fiscal periods" });
       }
       const companyId = req.session.currentCompanyId;

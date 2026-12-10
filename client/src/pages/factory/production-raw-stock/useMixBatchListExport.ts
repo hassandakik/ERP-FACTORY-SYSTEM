@@ -1,4 +1,5 @@
 // Extracted from ./MixBatchListMixBatchList.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -14,7 +15,7 @@ export function useMixBatchListExport(mixBatches: MixBatchListProps["mixBatches"
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   // These diagnostic panels are for Developer accounts only; routine mix operations stay available.
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
-  const canAuditHistoricalMixes = currentUser?.role === "Developer";
+  const canAuditHistoricalMixes = hasRolePermission(currentUser?.role, "system.developer");
   const monitorCompanyId = selectedCompany?.id ?? null;
   const [showAllMixBatches, setShowAllMixBatches] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);

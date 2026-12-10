@@ -1,4 +1,5 @@
 // Extracted from ./netProfitExcelRoute.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../db";
 import { storage } from "../storage";
 import { vouchers, voucherEntries, salesItems } from "@shared/schema";
@@ -13,7 +14,7 @@ import type { Request, Response } from "express";
 
 export async function computeNetProfitExcelFigures(req: Request, res: Response) {
   const role = req.user?.role;
-  const isAdminOrDev = role === "Admin" || role === "Developer";
+  const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
   const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };

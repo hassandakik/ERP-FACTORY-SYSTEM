@@ -26,7 +26,6 @@ import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { buildTrialBalance } from "../server/services/accounting/integrity/trialBalance";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
-import * as standardNetPosition from "../server/services/accounting/standardNetPosition";
 import { computeNetPositionFigures } from "../server/routes/stats/computeNetPositionFigures";
 import { _invalidateCachedWhere } from "../server/services/shared/ttlCache";
 import { customerService } from "../server/routes/customers/customerService";
@@ -407,52 +406,6 @@ describe("net position party lines equal the engine", () => {
       expect(text).toContain(`${PREFIX} SPCASH`);
     }
   });
-});
-
-describe("standard-company full report parity against the retained path", () => {
-  it.each(["erp", "properties", "retail"] as const)(
-    "%s: exact same complete dashboard, dated snapshot and Excel figures",
-    async (type) => {
-      const companyId = { erp, properties, retail }[type];
-      const clearCompanyCache = () => _invalidateCachedWhere((key) => key.startsWith(`net-profit:${companyId}:`));
-      const readReports = async () => {
-        const reports = [];
-        for (const date of [null, "2026-09-01", AS_OF]) {
-          clearCompanyCache();
-          const query: Record<string, string> = date ? { toDate: date } : {};
-          const dashboard = await call("GET /api/stats/net-profit", {
-            session: { currentCompanyId: companyId },
-            query,
-          });
-          expect(dashboard.statusCode).toBe(200);
-          const request = { session: { currentCompanyId: companyId }, query } as Parameters<
-            typeof computeNetPositionFigures
-          >[0];
-          const excel = await computeNetPositionFigures(request, {} as Parameters<typeof computeNetPositionFigures>[1]);
-          expect(excel.done).toBe(false);
-          const snapshot = date ? await calculateNetPositionAsOf(companyId, date) : null;
-          reports.push({ dashboard: dashboard.body, excel, snapshot });
-        }
-        return reports;
-      };
-      const classifier = vi.spyOn(standardNetPosition, "classifyStandardErpNetPosition");
-      const mode = vi.spyOn(standardNetPosition, "usesStandardErpNetPosition").mockReturnValue(false);
-      try {
-        const original = await readReports();
-        expect(classifier).not.toHaveBeenCalled();
-        mode.mockRestore();
-        const shared = await readReports();
-        // Two live computations plus three computations for each historical date.
-        expect(classifier).toHaveBeenCalledTimes(8);
-        expect(shared).toStrictEqual(original);
-      } finally {
-        mode.mockRestore();
-        classifier.mockRestore();
-        clearCompanyCache();
-      }
-    },
-    60_000
-  );
 });
 
 describe("the factory net position", () => {

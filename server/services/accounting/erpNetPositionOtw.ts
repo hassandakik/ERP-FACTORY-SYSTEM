@@ -4,7 +4,7 @@ import { containers } from "@shared/schema";
 import { db } from "../../db";
 import { plusMoney, toMoney } from "../../lib/money";
 import { round2 } from "../../netPositionHelper";
-import type { ErpNetPositionReport } from "./erpNetPositionAccountPolicy";
+import type { ErpNetPositionReport } from "./netPositionRules";
 
 export interface ErpOtwContext {
   companyId: number;

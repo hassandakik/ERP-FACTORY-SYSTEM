@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -196,10 +197,13 @@ function InventoryLedgerAccess({ companyKey }: { companyKey: number }) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
   const role = selectedCompany?.role;
   const unrestricted =
-    !isCheckingCompanySession && isRetailCompanyMember(selectedCompany, companyKey) && !!role && role !== "POS";
+    !isCheckingCompanySession &&
+    isRetailCompanyMember(selectedCompany, companyKey) &&
+    !!role &&
+    !hasRolePermission(role, "pos.terminal");
   const accounting = useCan("erp.vouchers", "view", { featureKey: "mod_accounting", legacyAllowed: unrestricted });
   const cost = useCan("retail.stock_items", "view", { featureKey: "fld_cost_price", legacyAllowed: unrestricted });
-  const owner = role === "Owner" || role === "Developer";
+  const owner = hasRolePermission(role, "company.owner_or_developer");
   const vouchers = useCan("erp.vouchers", "create", {
     featureKey: "act_create_voucher",
     legacyAllowed: unrestricted && owner,

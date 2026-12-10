@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { requireAuth } from "../../auth";
@@ -13,7 +14,7 @@ export function registerInventoryListRoutes(app: Express) {
       // POS inventory access must stay location-scoped via
       // /api/locations/:locationId/inventory, where assigned-location and cost
       // permissions are both enforced. The company-wide list is not safe for POS.
-      if (req.user?.role === "POS") return res.status(403).json(apiError("ROLE_FORBIDDEN"));
+      if (hasRolePermission(req.user?.role, "pos.terminal")) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       const companyId = getActiveInventoryCompanyId(req);
       const filters = parseInventoryListFilters(req);

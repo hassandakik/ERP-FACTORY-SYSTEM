@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
 import { infrastructurePostingIdentity } from "../../services/accounting/infrastructureVoucherIdentity";
 import type { Express } from "express";
@@ -28,7 +29,7 @@ import { apiError } from "@shared/i18n/serverMessages";
 export function registerVoucherCreateRoutes(app: Express) {
   app.post("/api/vouchers", requireAuth, validateRequest(createVoucherInput), async (req, res) => {
     try {
-      const isPOS = req.user?.role === "POS";
+      const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const voucherType = req.body.voucherType;
       if (isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer") {
         return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));

@@ -1,4 +1,5 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
@@ -101,7 +102,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         </div>
       </div>
 
-      {role === "View Only" && (
+      {hasRolePermission(role, "restricted.view_only") && (
         <p className="text-xs text-muted-foreground" data-testid="view-only-erp-factory-description">
           Read-only access for this company in both ERP and Factory (when app access is enabled). All ERP business-data
           pages are browseable except Dashboard, Settings, and Create Voucher. Factory access remains subject to its
@@ -152,26 +153,29 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         />
       )}
 
-      {!isPOS && (role === "Manager" || role === "Owner" || role === "Normal User") && (
-        <div className="space-y-1.5">
-          <Label className="text-xs">Daybook Edit Days</Label>
-          <NumericInput
-            min={0}
-            placeholder="0 = today only"
-            value={daybookEditDays}
-            onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
-            className="h-8 text-xs"
-            data-testid="input-daybook-edit-days"
-          />
-          <p className="text-xs text-muted-foreground">
-            {role === "Owner"
-              ? "How many past days this Owner can edit records. 0 = today only."
-              : "How many past days this user can edit records. 0 = today only."}
-          </p>
-        </div>
-      )}
+      {!isPOS &&
+        (hasRolePermission(role, "company.manager") ||
+          hasRolePermission(role, "company.owner") ||
+          hasRolePermission(role, "company.normal_user")) && (
+          <div className="space-y-1.5">
+            <Label className="text-xs">Daybook Edit Days</Label>
+            <NumericInput
+              min={0}
+              placeholder="0 = today only"
+              value={daybookEditDays}
+              onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
+              className="h-8 text-xs"
+              data-testid="input-daybook-edit-days"
+            />
+            <p className="text-xs text-muted-foreground">
+              {hasRolePermission(role, "company.owner")
+                ? "How many past days this Owner can edit records. 0 = today only."
+                : "How many past days this user can edit records. 0 = today only."}
+            </p>
+          </div>
+        )}
 
-      {(role === "Manager" || isTester) && (
+      {(hasRolePermission(role, "company.manager") || isTester) && (
         <div className="flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 py-2">
           <Switch
             checked={canDeleteRecords}
@@ -254,9 +258,9 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           setConfirmPasswordOpen(false);
           saveMutation.mutate();
         }}
-        action={role === "Admin" ? "Grant Admin access" : "Enable delete / void permissions"}
+        action={hasRolePermission(role, "company.admin") ? "Grant Admin access" : "Enable delete / void permissions"}
         description={
-          role === "Admin"
+          hasRolePermission(role, "company.admin")
             ? "Admin role grants full system access including deletions, exports, and user management."
             : "Delete permission allows this Manager to permanently remove records."
         }

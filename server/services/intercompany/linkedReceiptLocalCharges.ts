@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {and,eq,inArray,isNull,sql} from "drizzle-orm";
 import {ledgerAccounts} from "@shared/schema";
 import type {DbTransaction} from "../../db";
@@ -49,7 +50,7 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  */
 export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false){
   if(!charges.length)return {total:"0.00",voucherId:null};
-  if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&actor.actorRole==="Developer"))
+  if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&hasRolePermission(actor.actorRole, "system.developer")))
     throw new Error("Local linked charges are restricted to committed historical demo receipts");
   const companyId=data.trade.destinationCompanyId;
   if(actor.initiatingCompanyId!==companyId)throw new Error("Post local offload charges from the receiving ERP company");

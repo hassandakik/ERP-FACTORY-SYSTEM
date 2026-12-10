@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { z } from "zod";
@@ -56,7 +57,7 @@ export function registerSilentProductionRoutes(app: Express) {
     validateRequest(silentProductionInput),
     async (req, res) => {
       try {
-        if (req.user?.role !== "Developer") {
+        if (!hasRolePermission(req.user?.role, "system.developer")) {
           return res.status(403).json({ message: "Developer access required" });
         }
         const companyId = req.session.currentCompanyId;

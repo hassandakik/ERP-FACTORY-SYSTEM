@@ -7,6 +7,7 @@
  * Payment/Receipt row filtering, the multi-currency sub-labels and the Mixed
  * voucher's separate footer all behave exactly as before.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -120,7 +121,7 @@ function TotalsRow({
         <>
           <TableCell>Total</TableCell>
           <TableCell className="text-end font-mono">{quantityTotal}</TableCell>
-          {user && user?.role !== "POS" && (
+          {user && !hasRolePermission(user?.role, "pos.terminal") && (
             <>
               <TableCell></TableCell>
               <TableCell className="text-end font-mono">
@@ -189,7 +190,9 @@ function MixedFooter({
           units
         </span>
       </div>
-      {user && user?.role !== "POS" && <span className="font-mono">{formatAmount(prodTotal - consTotal)}</span>}
+      {user && !hasRolePermission(user?.role, "pos.terminal") && (
+        <span className="font-mono">{formatAmount(prodTotal - consTotal)}</span>
+      )}
     </div>
   );
 }
@@ -223,7 +226,7 @@ export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
                   {selectedVoucher.voucherType === "Mixed" && <TableHead>Type</TableHead>}
                   {isStockTransferType && <TableHead>Source Location</TableHead>}
                   <TableHead className="text-end">Qty</TableHead>
-                  {user && user?.role !== "POS" && (
+                  {user && !hasRolePermission(user?.role, "pos.terminal") && (
                     <>
                       <TableHead className="text-end">Amount</TableHead>
                       <TableHead className="text-end">Total Amount</TableHead>

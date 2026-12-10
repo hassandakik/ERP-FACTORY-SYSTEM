@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function useFactoryDispatchBatchDetailState() {
   const [reopenRideId, setReopenRideId] = useState<number | null>(null);
   const [reopenReason, setReopenReason] = useState("");
   const { data: me } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = me?.role === "Developer";
+  const isDeveloper = hasRolePermission(me?.role, "system.developer");
   const recordChanges = useExistingRecordChangeAccess();
 
   const [showBales, setShowBales] = useState(false);

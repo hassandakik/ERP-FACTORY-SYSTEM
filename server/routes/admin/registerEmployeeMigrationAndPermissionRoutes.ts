@@ -1,4 +1,5 @@
 // Extracted from ./registerUserManagementRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
@@ -150,7 +151,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
     try {
       // Allow Developer/Admin to query any company via ?companyId=N; others use session
       let companyId = req.session.currentCompanyId;
-      if ((req.user?.role === "Developer" || req.user?.role === "Admin") && req.query.companyId) {
+      if (hasRolePermission(req.user?.role, "system.admin") && req.query.companyId) {
         companyId = parseInt(req.query.companyId as string);
       }
       if (!companyId) {

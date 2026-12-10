@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
 import { searchIncludes } from "@shared/searchNormalization";
@@ -61,7 +62,9 @@ export function useSuppliersState() {
     setHidePayments,
   } = useSuppliersFilters(selectedCompany?.id, isProperties);
   const debouncedSearch = useDebounce(searchTerm, 300);
-  const mayDeleteSupplier = useCan("erp.suppliers", "delete", { legacyAllowed: selectedCompany?.role !== "POS" });
+  const mayDeleteSupplier = useCan("erp.suppliers", "delete", {
+    legacyAllowed: !hasRolePermission(selectedCompany?.role, "pos.terminal"),
+  });
   const mayExportSupplier = useCan("erp.suppliers", "export", { legacyAllowed: true, featureKey: "exp_excel" });
   // View Only and Create Only roles cannot change existing suppliers.
   const recordChanges = useExistingRecordChangeAccess();

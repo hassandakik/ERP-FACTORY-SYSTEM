@@ -1,4 +1,5 @@
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../auth";
 import { pool } from "../db";
@@ -179,7 +180,7 @@ export function registerPosTransferApprovalSettingsRoutes(app: Express) {
   app.get("/api/pos-transfer-approval/queue", requireAuth, async (req, res) => {
     try {
       const actor = await context(req);
-      if (actor.role !== "POS") return res.status(403).json({ message: "POS access only." });
+      if (!hasRolePermission(actor.role, "pos.terminal")) return res.status(403).json({ message: "POS access only." });
       const settings = await pool.query(
         "SELECT user_id,group_id FROM pos_transfer_approval_settings WHERE company_id=$1",
         [actor.companyId]

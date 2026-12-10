@@ -1,4 +1,5 @@
 // Extracted from ./ContainerVerification.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export function useContainerVerificationData() {
 
   // Keep barcode-conflict diagnostics visible only to the Developer role.
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
   const [selectedProformaId, setSelectedProformaId] = useState<string>("");

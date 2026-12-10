@@ -1,4 +1,5 @@
 // Extracted from ./remoteControlWebSocketTransport.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { WebSocket } from "ws";
 import {
   type RemoteMouseCommand,
@@ -127,7 +128,7 @@ export function controllerSession(
   if (!isRemoteControlControllerRole(context.role) || session.controllerUserId !== context.userId) {
     throw new RemoteMouseControlError("CONTROLLER_MISMATCH", 403, "This controller does not own the session.");
   }
-  if (context.role !== "Developer" && context.companyId !== session.companyId) {
+  if (!hasRolePermission(context.role, "system.developer") && context.companyId !== session.companyId) {
     throw new RemoteMouseControlError(
       "SESSION_COMPANY_MISMATCH",
       403,

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Suspense, lazy, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
@@ -82,7 +83,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <OfflineBanner />
                 <RealtimeStatusIndicator />
-                {user.role === "View Only" && (
+                {hasRolePermission(user.role, "restricted.view_only") && (
                   <div
                     role="status"
                     data-testid="erp-view-only-banner"
@@ -92,7 +93,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                     information, but creating, editing, importing, posting and deleting are disabled.
                   </div>
                 )}
-                {user.role === "Create Only" && (
+                {hasRolePermission(user.role, "restricted.create_only") && (
                   <div
                     role="status"
                     data-testid="erp-create-only-banner"

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -256,7 +257,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                 </SelectContent>
               </Select>
             </div>
-            {m.currentUser?.role === "Developer" && (
+            {hasRolePermission(m.currentUser?.role, "system.developer") && (
               <div className="flex flex-wrap gap-2 sm:col-span-3">
                 <ExportButton
                   kind="csv"

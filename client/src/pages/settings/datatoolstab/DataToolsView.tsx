@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +70,7 @@ export function DataToolsView({ model }: Props) {
   }
 
   const canManageData = ["Admin", "Owner", "Developer"].includes(dtCurrentUser?.role || "");
-  const isDeveloperWorkspace = dtCurrentUser?.role === "Developer" && appMode !== "factory";
+  const isDeveloperWorkspace = hasRolePermission(dtCurrentUser?.role, "system.developer") && appMode !== "factory";
   const workspaceLabel = appMode === "factory" ? "Factory workspace" : "ERP workspace";
 
   return (

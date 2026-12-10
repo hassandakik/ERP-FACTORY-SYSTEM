@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherEntryRoutes: VoucherEntryWrite endpoints.
@@ -103,9 +104,9 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
       }
 
       // Admin and Owner can create entries for all vouchers
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         // Manager can only create entries for today's vouchers
-        if (userRole === "Manager") {
+        if (hasRolePermission(userRole, "company.manager")) {
           const voucherDate = new Date(voucher.voucherDate);
           const today = new Date();
           today.setHours(0, 0, 0, 0);

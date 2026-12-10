@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Company } from "@/contexts/CompanyContext";
 import { PROPERTIES_NAVIGATION, type PropertiesCapability, type NavEntry } from "./propertiesNavigationHelpers";
 export { PROPERTIES_NAVIGATION, type PropertiesCapability } from "./propertiesNavigationHelpers";
@@ -69,11 +70,11 @@ export function canUsePropertiesCapability(
   const role = propertiesEffectiveRole(user, selectedCompany);
   if (role === null) return false;
   if (capability === "workspace") return true;
-  if (capability === "personal") return role !== "ERP Tester";
-  if (capability === "inventory") return role === "Admin" || role === "Owner" || role === "Developer";
-  if (capability === "trading") return role === "Developer" || role === "Owner";
-  if (capability === "admin") return role === "Admin" || role === "Developer";
-  return role === "Developer";
+  if (capability === "personal") return !hasRolePermission(role, "restricted.erp_tester");
+  if (capability === "inventory") return hasRolePermission(role, "company.privileged");
+  if (capability === "trading") return hasRolePermission(role, "company.owner_or_developer");
+  if (capability === "admin") return hasRolePermission(role, "system.admin");
+  return hasRolePermission(role, "system.developer");
 }
 
 export function canNavigateProperties(

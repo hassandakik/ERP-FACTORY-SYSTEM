@@ -1,4 +1,5 @@
 // Extracted from ./TabTruckLocation.tsx: state, queries and handlers for TabTruckLocation.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { cn } from "@/lib/utils";
 import { useMemo, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -105,7 +106,7 @@ export function useTabTruckLocationModel() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
   const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");

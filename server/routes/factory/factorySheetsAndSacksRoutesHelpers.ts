@@ -1,4 +1,5 @@
 // Extracted from ./factorySheetsAndSacksRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../../db";
 import { lineAmount, toMoney, type MoneyInput } from "../../lib/money";
 
@@ -8,7 +9,7 @@ export function getFactoryCompanyId(req: import("express").Request): number | un
 
 export async function hasWriteAccess(req: import("express").Request, companyId: number): Promise<boolean> {
   const role = req.user?.role;
-  if (role === "Admin" || role === "Owner" || role === "Developer") return true;
+  if (hasRolePermission(role, "company.privileged")) return true;
   const userId = req.user?.id;
   if (!userId) return false;
   const { rows } = await pool.query(

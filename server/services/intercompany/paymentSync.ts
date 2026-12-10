@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { createHash } from "node:crypto";
 /** Confirmed physical transfers: destination Payment and Properties Receipt, atomic and audited. */
 import { eq, sql } from "drizzle-orm";
@@ -70,7 +71,7 @@ export async function reverseMirroredPayment(input:MirroredReversalInput,actor:E
  * are never replayed as new cash. Caller must roll back the disposable test.
  */
 export async function rehearseHistoricalPaymentReversalTx(tx:DbTransaction,input:MirroredReversalInput,actor:EditIdentity){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical reversal is disposable Developer rehearsal only");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical reversal is disposable Developer rehearsal only");
   const fingerprint=validateReversal(input,true);
   const [payment]=await tx.select().from(intercompanyContainerPayments).where(eq(intercompanyContainerPayments.id,input.paymentId));
   if(!payment||![payment.sourceCompanyId,payment.destinationCompanyId].includes(actor.initiatingCompanyId))rejectEdit("Historical payment not found or outside company pair");

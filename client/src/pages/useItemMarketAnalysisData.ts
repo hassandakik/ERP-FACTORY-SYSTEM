@@ -1,4 +1,5 @@
 // Extracted from ./itemMarketAnalysisModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
@@ -46,7 +47,8 @@ export function useItemMarketAnalysisData() {
   }, [selectedCompany?.id]);
 
   const erpCompanies = useMemo(
-    () => companies.filter((company) => company.companyType === "erp" && company.role !== "POS"),
+    () =>
+      companies.filter((company) => company.companyType === "erp" && !hasRolePermission(company.role, "pos.terminal")),
     [companies]
   );
 

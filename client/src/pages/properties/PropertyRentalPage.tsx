@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -124,7 +125,7 @@ export default function PropertyRentalPage(props: Props) {
           {apiBase === "/api/erp/rental" &&
             selectedCompany?.id === 1 &&
             unitType === "SHOP" &&
-            (currentRole === "Admin" || currentRole === "Developer") &&
+            hasRolePermission(currentRole, "system.admin") &&
             units.some((unit) => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
               <HadiRentalUnlinkButton
                 onComplete={() => {
@@ -153,7 +154,7 @@ export default function PropertyRentalPage(props: Props) {
             retain their recorded currency.
           </p>
         )}
-        {currentRole === "Developer" && showHistoricalPaid && reconciledAccountTotalsReady && (
+        {hasRolePermission(currentRole, "system.developer") && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
             Combined account balances:{" "}
             <span className="font-semibold tabular-nums">

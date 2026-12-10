@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -146,7 +147,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       }
 
       // Only Admin/Owner can view all chat history
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -179,7 +180,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       }
 
       // Admin/Owner cannot see Developer users' chats; Developer can see everything
-      const isDeveloper = userRole === "Developer";
+      const isDeveloper = hasRolePermission(userRole, "system.developer");
       const filteredHistory = isDeveloper ? history : history.filter((h) => !developerUserIds.has(String(h.userId)));
 
       const enrichedHistory = filteredHistory.map((h) => ({
@@ -241,8 +242,9 @@ export function registerChatbotMessageRoutes(app: Express) {
 
         const { sessionId } = req.params;
 
-        const isDeveloper = userRole === "Developer";
-        const isAdminOrOwner = userRole === "Admin" || userRole === "Owner";
+        const isDeveloper = hasRolePermission(userRole, "system.developer");
+        const isAdminOrOwner =
+          hasRolePermission(userRole, "company.admin") || hasRolePermission(userRole, "company.owner");
 
         // Determine session owner
         const sessionOwnerRow = await db

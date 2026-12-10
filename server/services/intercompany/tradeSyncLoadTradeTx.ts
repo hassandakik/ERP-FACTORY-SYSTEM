@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
@@ -103,7 +104,7 @@ export async function requireMembership(identity: EditIdentity) {
   ) {
     rejectEdit("Owner, Admin or Developer permission is required", "IC_EDIT_FORBIDDEN", 403);
   }
-  if (actorRole !== "Developer") {
+  if (!hasRolePermission(actorRole, "system.developer")) {
     const [membership] = await db
       .select()
       .from(userCompanyRoles)

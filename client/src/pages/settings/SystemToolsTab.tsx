@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import {
   Building2,
@@ -29,7 +30,7 @@ import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const isDev = currentUser?.role === "Developer";
+  const isDev = hasRolePermission(currentUser?.role, "system.developer");
   const isFactory = appMode === "factory";
   const isProperties = appMode === "properties";
 

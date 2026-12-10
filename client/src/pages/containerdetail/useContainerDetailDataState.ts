@@ -1,4 +1,5 @@
 // Extracted from ./useContainerDetailDataModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -67,7 +68,7 @@ export function useContainerDetailDataState(
   }, []);
 
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const {
     data: containerData,

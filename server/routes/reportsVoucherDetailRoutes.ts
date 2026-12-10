@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { and, eq, isNotNull, or, sql } from "drizzle-orm";
@@ -34,7 +35,7 @@ export function registerReportsVoucherDetailRoutes(app: Express) {
         .then((rows) => rows[0]);
       if (!voucher) return res.status(404).json({ message: "Voucher not found" });
 
-      if (req.user?.role === "POS" && voucher.voucherType === "Sales") {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal") && voucher.voucherType === "Sales") {
         const [ownedShift] = voucher.shiftId
           ? await db
               .select({ id: posShifts.id })

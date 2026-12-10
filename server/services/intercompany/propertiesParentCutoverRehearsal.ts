@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { eq,inArray,or,sql } from "drizzle-orm";
 import { companies,companySettings,systemSettings,ledgerAccounts,intercompanyAccountLinks,intercompanyRelationshipPolicies,
   intercompanyAuditEvents,propertiesPurchasingEnrollments,propertiesCutoverPoHistory,propertiesCutoverVoucherHistory,propertiesCutoverReportingPairs } from "@shared/schema";
@@ -213,7 +214,7 @@ export async function applyPropertiesParentCutoverRehearsalTx(tx:DbTransaction,b
 
 /** Never called by an HTTP mutation route. Always rolls back, even on success. */
 export async function rehearsePropertiesParentCutover(input:AuditInput&RehearsalRequest&{username:string}){
-  if(process.env.NODE_ENV!=="test"||input.role!=="Developer")throw new Error("Parent cutover rehearsal requires disposable Developer environment");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(input.role, "system.developer"))throw new Error("Parent cutover rehearsal requires disposable Developer environment");
   class Rollback extends Error{
     constructor(readonly result:Awaited<ReturnType<typeof applyPropertiesParentCutoverRehearsalTx>>){super("Rollback Properties parent rehearsal");}
   }
@@ -319,7 +320,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(tx: DbTransaction
 }
 
 export async function rehearsePropertiesParentCutoverWithProvisioning(input: ProvisionedCutoverInput, checks: CutoverChecks = {}) {
-  if(process.env.NODE_ENV!=="test"||input.role!=="Developer")throw new Error("Dedicated account setup and parent switch are disposable Developer rehearsals only");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(input.role, "system.developer"))throw new Error("Dedicated account setup and parent switch are disposable Developer rehearsals only");
   return withPropertiesCutoverAuditScope(input,async ids=>{
     const result=await runPinnedPropertiesRehearsal(tx=>applyPropertiesCutoverWithProvisioningTx(tx,input,ids,checks));
     return {...result,rolledBack:true as const,productionActivationAuthorized:false as const};

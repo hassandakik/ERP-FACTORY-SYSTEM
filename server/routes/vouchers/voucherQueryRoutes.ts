@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
@@ -57,7 +58,7 @@ export function registerVoucherQueryRoutes(app: Express) {
       // Never return ledger entries, transfer valuations, or other sources'
       // item rows through the generic voucher detail endpoint.
       const liveContext = await getActiveCompanyPermissionContext(req);
-      if (liveContext.role === "POS" && isStockTransferVoucherType(voucher.voucherType)) {
+      if (hasRolePermission(liveContext.role, "pos.terminal") && isStockTransferVoucherType(voucher.voucherType)) {
         const scope = await getPosTransferScope(liveContext, voucher.id);
         if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
         const { transferData } = await loadVoucherRelatedData(voucher);
@@ -99,7 +100,7 @@ export function registerVoucherQueryRoutes(app: Express) {
           },
         });
       }
-      if (liveContext.role === "POS") {
+      if (hasRolePermission(liveContext.role, "pos.terminal")) {
         if (voucher.voucherType !== "Sales") {
           return res.status(404).json({ message: "Voucher not found" });
         }
@@ -130,7 +131,7 @@ export function registerVoucherQueryRoutes(app: Express) {
 
       // Cashiers may inspect sales at any of their assigned locations, but
       // never receive general-ledger entries, costs, profits or other ERP data.
-      if (liveContext.role === "POS") {
+      if (hasRolePermission(liveContext.role, "pos.terminal")) {
         const [nativeSale] = await withPosZmwNativeTotals([displayVoucher]);
         return res.json({
           id: voucher.id,

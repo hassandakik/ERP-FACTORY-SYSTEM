@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { CheckCircle2, AlertTriangle, ShieldOff, ShieldCheck } from "lucide-react";
 import { posCustomerAccessText } from "@shared/posCustomerAccess";
 
@@ -66,7 +67,8 @@ function getPermissions(
   }
 
   // A View Only role cannot mutate, irrespective of stale editable-role flags.
-  if (role === "View Only" || role === "Create Only") return perms;
+  if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only"))
+    return perms;
 
   if (flags.canSellNegativeStock) {
     perms.push({ label: "Sell items even when out of stock", dangerous: true });
@@ -95,7 +97,8 @@ function getDangerWarnings(
   }
 ): string[] {
   const warns: string[] = [];
-  if (role === "View Only" || role === "Create Only") return warns;
+  if (hasRolePermission(role, "restricted.view_only") || hasRolePermission(role, "restricted.create_only"))
+    return warns;
 
   if (["Admin", "Developer"].includes(role)) {
     warns.push("This role has unrestricted system access including all deletions and exports.");

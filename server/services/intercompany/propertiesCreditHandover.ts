@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {and,eq,inArray,or,sql} from "drizzle-orm";
 import {companies,companySettings,intercompanyAccountLinks,intercompanyAuditEvents,ledgerAccounts,propertiesCutoverReportingPairs,propertiesPurchasingEnrollments,voucherEntries,vouchers} from "@shared/schema";
 import {db,pool,type DbTransaction} from "../../db";
@@ -190,7 +191,7 @@ async function apply(tx:DbTransaction,input:CommitInput,ids:number[],username:st
   return event;
 }
 export async function commitPropertiesCreditHandover(input:CommitInput){
-  if(!testCutoverTarget()||input.role!=="Developer"||pinnedDbClient()||input.confirmation!==CREDIT_HANDOVER_CONFIRMATION||input.backupReference.trim().length<8)
+  if(!testCutoverTarget()||!hasRolePermission(input.role, "system.developer")||pinnedDbClient()||input.confirmation!==CREDIT_HANDOVER_CONFIRMATION||input.backupReference.trim().length<8)
     throw new TradingImportError(403,"Verified isolated-test backup and explicit credit handover approval required");
   return withPropertiesCutoverAuditScope(input,async ids=>{
     const client=await pool.connect();let committed=false;

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { randomUUID } from "node:crypto";
 
@@ -52,7 +53,7 @@ function registerCompanySelectionRoutes(app: Express) {
 
       let userRole = await storage.getUserCompanyRole(req.user.id, companyId);
       if (!userRole) {
-        if (req.user.role === "Developer") {
+        if (hasRolePermission(req.user.role, "system.developer")) {
           userRole = {
             id: -1,
             userId: req.user.id,

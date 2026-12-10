@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ function signed(value: string) {
 export function PropertiesCutoverAuditPanel({companyId,erpCompanyId}:{companyId:number;erpCompanyId:number}){
   const {selectedCompany}=useCompany();
   const [detailed,setDetailed]=useState(false);
-  if(selectedCompany?.role!=="Developer"||selectedCompany.id!==companyId)return null;
+  if(!selectedCompany||!hasRolePermission(selectedCompany.role, "system.developer")||selectedCompany.id!==companyId)return null;
   return <div className="space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm font-medium">{detailed?"Detailed accounting review":"Recommended compact review"}</span>
@@ -134,7 +135,7 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
       const result=await response.json();if(result.data?.baselineDigest!==baseline.digest||result.data?.financialPostingAuthorized!==false||result.data?.productionActivationAuthorized!==false)throw new Error("Unexpected frozen review");return result as {digest:string;data:unknown};
     },onMutate:()=>{setError("");setFrozenReview(null);},onSuccess:setFrozenReview,onError:(e:Error)=>setError(e.message),
   });
-  if (selectedCompany?.role !== "Developer" || selectedCompany.id !== companyId) return null;
+  if (!selectedCompany || !hasRolePermission(selectedCompany.role, "system.developer") || selectedCompany.id !== companyId) return null;
   const busy = capture.isPending || verify.isPending || freeze.isPending;
   const rows = baseline?.data.analysis.supplierRows.filter((row) => row.ownerCompanyId === erpCompanyId) ?? [];
   const targets = baseline?.data.documents.supplierMasters.filter((s) => s.companyId === companyId && s.active && !s.deleted) ?? [];

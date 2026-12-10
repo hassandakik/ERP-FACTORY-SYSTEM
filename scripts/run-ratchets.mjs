@@ -62,6 +62,12 @@ export const RATCHET_CHECKS = {
   "client-api-url-ratchet": {
     commands: [[node, "scripts/audit-client-api-urls.mjs"], vitest("tests/client-api-url-ratchet.test.ts")],
   },
+  "inline-role-check-ratchet": {
+    commands: [[node, "scripts/audit-inline-role-checks.mjs"], vitest("tests/inline-role-check-ratchet.test.ts")],
+  },
+  "balance-recompute-ratchet": {
+    commands: [[node, "scripts/audit-balance-recompute.mjs"], vitest("tests/balance-recompute-ratchet.test.ts")],
+  },
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },

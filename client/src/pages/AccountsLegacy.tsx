@@ -7,6 +7,7 @@
  * under ./accountslegacy. The account table, statement view and the existing
  * AccountDialogs bundle are unchanged.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ChevronDown, Layers, Plus, Wallet } from "lucide-react";
 import {
   DropdownMenu,
@@ -59,7 +60,7 @@ export default function Accounts() {
           </span>
         }
       >
-        {showViewAccounts && !phoneStatementOpen && model.currentUser?.role === "Developer" && (
+        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.developer") && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
@@ -82,7 +83,7 @@ export default function Accounts() {
         )}
         {showViewAccounts &&
           !phoneStatementOpen &&
-          (model.currentUser?.role === "Admin" || model.currentUser?.role === "Developer") && (
+          hasRolePermission(model.currentUser?.role, "system.admin") && (
             <Button
               variant="outline"
               data-testid="button-account-groups"

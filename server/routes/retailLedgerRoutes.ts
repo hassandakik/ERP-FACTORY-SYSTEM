@@ -8,6 +8,7 @@
  *   POST /api/retail/financial/inventory-opening/apply      Owner, { openingDate, planHash, confirm: true }
  *   GET  /api/retail/financial/inventory-reconciliation     RETAIL-INVENTORY against the Retail stock sub-ledger
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 
@@ -83,7 +84,7 @@ async function inventoryLedgerScope(req: Request, res: Response) {
   if (!companyId) return null;
   const scope = await requireRetailLocationScope(req, res, companyId);
   if (!scope) return null;
-  if (scope.locations || scope.role === "POS") {
+  if (scope.locations || hasRolePermission(scope.role, "pos.terminal")) {
     res.status(403).json({ message: "The inventory ledger requires company-wide Retail access." });
     return null;
   }

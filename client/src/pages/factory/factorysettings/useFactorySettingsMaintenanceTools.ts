@@ -1,4 +1,5 @@
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -15,7 +16,7 @@ export function useFactorySettingsMaintenanceTools() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
   const [settings, setSettings] = useState<FactorySettingsData>(defaultSettings);
 
   const [prodWaGroupId, setProdWaGroupId] = useState("");
