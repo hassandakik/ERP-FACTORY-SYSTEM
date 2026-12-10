@@ -33,7 +33,7 @@ interface Props<T> {
 
 function CheckMetrics({ metrics }: Pick<DiagnosticCheckEvidence, "metrics">) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {metrics.map(({ label, value }) => (
         <div key={label} className="rounded-lg border p-3">
           <p className="text-xs text-muted-foreground">{label}</p>

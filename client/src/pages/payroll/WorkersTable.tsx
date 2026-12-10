@@ -197,7 +197,7 @@ export function WorkersTable({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/20 p-3">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/20 p-3 min-[400px]:grid-cols-3">
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Salary</p>
                   <p className="mt-1 font-mono text-sm font-medium">{selectedCurrency === "ZMW" && worker.monthlySalaryZmw != null ? formatTransactionAmount(worker.monthlySalaryZmw, "ZMW") : formatAmount(monthlySalary)}</p>

@@ -136,7 +136,7 @@ export default function BalanceRepair() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table mobileLayout="cards">
+            <Table mobileLayout="cards" data-mobile-card-density="compact">
               <TableHeader>
                 <TableRow>
                   <TableHead>Module</TableHead>
@@ -194,7 +194,7 @@ export default function BalanceRepair() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table mobileLayout="cards">
+            <Table mobileLayout="cards" data-mobile-card-density="compact">
               <TableHeader>
                 <TableRow>
                   <TableHead>From</TableHead>

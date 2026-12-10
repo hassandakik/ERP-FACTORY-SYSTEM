@@ -31,6 +31,11 @@ export interface ErpMobileFiltersProps {
   /** Resets the page filters. The phone sheet offers it as "Clear filters". */
   onClear?: () => void;
   /**
+   * For filters that only take effect when applied (a submit form): runs when the phone sheet's
+   * Apply button is pressed, before the sheet closes. Live filters leave it out.
+   */
+  onApply?: () => void;
+  /**
    * Whether anything can be cleared. Defaults to `activeCount > 0`; pass it when
    * a quick control (such as search) is active but not counted on the trigger.
    */
@@ -57,6 +62,7 @@ export function ErpMobileFilters({
   quick,
   activeCount = 0,
   onClear,
+  onApply,
   canClear,
   className,
   "data-testid": testId = "erp-filters",
@@ -74,6 +80,7 @@ export function ErpMobileFilters({
       quick={quick}
       activeCount={activeCount}
       onClear={onClear}
+      onApply={onApply}
       canClear={canClear}
       className={className}
       testId={testId}
@@ -96,6 +103,7 @@ function PhoneFilters({
   quick,
   activeCount,
   onClear,
+  onApply,
   canClear,
   className,
   testId,
@@ -142,6 +150,7 @@ function PhoneFilters({
         onOpenChange={setOpen}
         label={label}
         onClear={onClear}
+        onApply={onApply}
         canClear={canClear ?? hasActive}
         data-testid={testId}
       >
@@ -158,6 +167,8 @@ export interface ErpFilterSheetProps {
   label: string;
   children: React.ReactNode;
   onClear?: () => void;
+  /** Runs when Apply is pressed, before the sheet closes (submit-style filters). */
+  onApply?: () => void;
   canClear?: boolean;
   /** Test-id prefix; the sheet, clear and apply controls derive their ids from it. */
   "data-testid"?: string;
@@ -174,6 +185,7 @@ export function ErpFilterSheet({
   label,
   children,
   onClear,
+  onApply,
   canClear = false,
   "data-testid": testId = "erp-filters",
 }: ErpFilterSheetProps) {
@@ -213,7 +225,14 @@ export function ErpFilterSheet({
           >
             {t("mobileFilters.clear")}
           </Button>
-          <Button type="button" onClick={() => onOpenChange(false)} data-testid={`${testId}-apply`}>
+          <Button
+            type="button"
+            onClick={() => {
+              onApply?.();
+              onOpenChange(false);
+            }}
+            data-testid={`${testId}-apply`}
+          >
             {t("mobileFilters.apply")}
           </Button>
         </SheetFooter>

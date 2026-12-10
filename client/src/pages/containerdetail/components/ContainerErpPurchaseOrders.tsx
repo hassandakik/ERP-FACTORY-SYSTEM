@@ -100,7 +100,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 {po.items.map((item) => (
                   <div key={item.id} className="px-4 py-3 text-sm" data-testid={`row-item-${item.id}`}>
                     <p className="font-medium mb-1.5">{item.itemName}</p>
-                    <div className="grid grid-cols-3 gap-2 text-muted-foreground text-xs">
+                    <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
                       <div>
                         <span className="block">Qty</span>
                         <span className="font-mono font-medium text-foreground">{v.fmtQty(item.quantity)}</span>

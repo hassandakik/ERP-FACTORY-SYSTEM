@@ -145,7 +145,7 @@ export function UnifiedAccountingBudgetBridge({
                   <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
                 </div>
                 <div className="overflow-x-auto">
-                  <MobileCardsTable className="w-full text-sm">
+                  <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                     <caption className="text-left text-xs text-muted-foreground pb-2">
                       Cost-center allocation, not a reconciliation of all company GL expenses
                     </caption>
@@ -198,7 +198,7 @@ export function UnifiedAccountingBudgetBridge({
                 {data.months.length > 0 && (
                   <div className="overflow-x-auto">
                     <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
-                    <MobileCardsTable className="w-full text-sm">
+                    <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left">
                           <th scope="col" className="p-2">

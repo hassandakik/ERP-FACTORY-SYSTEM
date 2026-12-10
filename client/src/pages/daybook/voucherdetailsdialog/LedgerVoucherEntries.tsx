@@ -214,7 +214,7 @@ export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
         </div>
       )}
       <div className="border rounded-md">
-        <Table mobileLayout="cards">
+        <Table mobileLayout="cards" data-mobile-card-density="compact">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               {isStockEntry ? (

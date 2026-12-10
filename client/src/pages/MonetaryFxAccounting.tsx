@@ -82,7 +82,7 @@ export default function MonetaryFxAccounting() {
           </p>
           {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
           <div className="overflow-x-auto">
-            <MobileCardsTable className="w-full text-sm">
+            <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Currency</th>
@@ -138,7 +138,7 @@ export default function MonetaryFxAccounting() {
           {valuation.data && (
             <>
               <div className="overflow-x-auto">
-                <MobileCardsTable className="w-full text-sm">
+                <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left">
                       <th className="p-2">Currency</th>
