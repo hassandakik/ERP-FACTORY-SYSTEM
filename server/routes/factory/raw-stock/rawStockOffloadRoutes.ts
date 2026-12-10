@@ -8,7 +8,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
 import { validateRequest } from "../../../lib/validateRequest";
-import { sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { planContainerOffload } from "../../../services/factory/rawStockOffload/offloadPlan";
 import type { OffloadActor, OffloadRequestBody } from "../../../services/factory/rawStockOffload/offloadTypes";
 import { offloadContainer } from "../../../services/factory/rawStockOffload/rawStockOffloadService";

@@ -7,7 +7,7 @@ import { ledgerAccounts, locations, bankAccounts } from "@shared/schema";
 import { requireSpCompany, getSpAccount, SP_ACCOUNTS } from "./spHelpers";
 import { getSpSupplierVoucherLinkGapCount } from "./migration-rehearsal/spSupplierVoucherSync";
 import { loadGoldenCoastAccounts, loadGoldenCoastSettings, loadCompanyAccountNames } from "./golden-coast-setup/spGoldenCoastSetupRoutes";
-import { summarizeGoldenCoastAccountSetup } from "../../services/accounting/goldenCoastAccounts";
+import { summarizeGoldenCoastAccountSetup } from "../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { spWriteFields } from "./request-schemas/spRequestSchemas";

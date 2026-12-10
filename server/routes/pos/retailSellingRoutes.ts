@@ -33,7 +33,7 @@ import {
   effectiveManualDiscountPercent,
   hasManualAdjustment,
   priceRetailCart,
-} from "../../services/retail/retailPricing";
+} from "../../services/retail/retail-pricing/retailPricing";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import { currentUserId, requireRetailCompany } from "./retailPosContext";
 

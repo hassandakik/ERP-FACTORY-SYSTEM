@@ -3,14 +3,14 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
-} from "../../../services/accounting/zambiaVoucherRatePolicy";
+} from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { assertNotIntercompanyTransferLeg } from "../../../services/accounting/intercompanyTransferLegGuard";
 import { voucherEntries } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { voucherTypeRequiresBalance } from "../../../services/accounting/voucherEntryReplacement";
+import { voucherTypeRequiresBalance } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
 import { RequestRefusal } from "../../../lib/requestRefusal";
 /** The body fields read here; the route passes its validated body (updateVoucherWithEntriesInput). */

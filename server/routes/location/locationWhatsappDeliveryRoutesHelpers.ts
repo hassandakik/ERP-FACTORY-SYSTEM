@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { recoverStaleLocationStockDeliveries } from "../../services/locationStockWhatsAppDelivery";
+import { recoverStaleLocationStockDeliveries } from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 
 export const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 

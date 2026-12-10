@@ -6,7 +6,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { getHistoricalCurrencyReadiness } from "../../services/accounting/historicalCurrencyReadiness";
-import { unifiedAccountingDashboardTx } from "../../services/accounting/unifiedAccountingDashboard";
+import { unifiedAccountingDashboardTx } from "../../services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard";
 const calendar = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const params = z.object({
   fromDate: calendar.optional(),

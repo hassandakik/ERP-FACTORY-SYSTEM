@@ -14,8 +14,8 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { type DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "./destinationStockMapping";
-import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
-import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
+import { kinshasaEurogulfStockGroupId } from "./payment-core/kinshasaEurogulfCatalog";
+import { loadKinshasaHistoricalStockProofs } from "./payment-core/kinshasaHistoricalStockProof";
 import { logAudit } from "../../routes/helpers/_helpers";
 import {
   assert,
@@ -24,7 +24,7 @@ import {
   TradingImportError,
   validateWorkbookSelections,
   type WorkbookPreview,
-} from "./containerTradingWorkbook";
+} from "./container-trading-workbook/containerTradingWorkbook";
 
 export const IMPORT_LOCK = 741235;
 

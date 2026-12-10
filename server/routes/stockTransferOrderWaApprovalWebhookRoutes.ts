@@ -15,7 +15,7 @@ import type { Express, Request, Response } from "express";
 import { logger } from "../lib/logger";
 import { parseStockTransferOrderWaReply } from "../services/stockTransferOrderWhatsAppReplyParser";
 import { recordStockTransferOrderWaReply } from "../services/stockTransferOrderWhatsAppInbound";
-import { queueStockTransferOrderWaDecision } from "../services/stockTransferOrderWhatsAppApprovalWorker";
+import { queueStockTransferOrderWaDecision } from "../services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../lib/validateRequest";
 

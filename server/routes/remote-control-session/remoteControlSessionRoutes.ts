@@ -1,12 +1,12 @@
 import type { Express } from "express";
 import { requireAuth, requireLogin } from "../../auth";
-import { publishRemoteMouseCommandResult, subscribeRemoteMouseResults } from "../../services/remoteControlCommandService";
+import { publishRemoteMouseCommandResult, subscribeRemoteMouseResults } from "../../services/remote-control-command/remoteControlCommandService";
 import {
   getRemoteControlSession,
   isRemoteControlControllerRole,
   stopRemoteControlSession,
-} from "../../services/remoteControlSessionService";
-import { writeRemoteSupportAudit } from "../../services/remoteSupportAuditService";
+} from "../../services/remote-control-session/remoteControlSessionService";
+import { writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
 import { enqueueRemoteSupportCommandAudit } from "../../services/remoteSupportCommandAuditQueue";
 import {
   COMMAND_HEARTBEAT_MS,

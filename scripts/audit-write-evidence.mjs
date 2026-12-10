@@ -35,10 +35,10 @@ function createsTableRow(source, table, camel) {
 const STOCK_BALANCE_HELPER = /\b(?:adjustInventory|reverseInventoryByExactValue|restoreInventoryByExactValue)\s*\(/;
 const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/inventoryHelper.ts",
-  "server/services/inventory/exactValueInventory.ts",
+  "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
   // Wave 11 value-exact wrappers over the helpers above: like them they move a
   // balance only, and every caller posts the canonical movement journal.
-  "server/services/inventory/valueExactReversal.ts",
+  "server/services/inventory/value-exact-reversal/valueExactReversal.ts",
   "server/services/inventory/conservedStockTransfer.ts",
   "server/services/inventory/creditNoteInventory.ts",
 ]);
@@ -54,7 +54,7 @@ const REQUEST_IDENTITY =
   /\b(?:clientRequestId|resolveStockDocumentRequestId|stockDocumentIdempotencyKey|postBalancedVoucherTx|insertInfrastructureVoucherTx|insertInfrastructureVoucher|withDurableFinancialOperation|resolveFinancialOperationKey|financialOperationFingerprint)\b/;
 
 const IDENTITY_OWNING_VOUCHER_WRITERS = new Set([
-  "server/services/accounting/voucherPostingService.ts",
+  "server/services/accounting/voucher/voucherPostingService.ts",
   "server/services/accounting/infrastructureVoucherIdentity.ts",
 ]);
 
@@ -88,7 +88,7 @@ export const PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
   "server/routes/credit-note/creditNoteRoutes.ts",
   // Offline mode D4: the credit note create moved, unchanged, into this service
   // (called behind the same route boundary, and by the exactly-once PC replay).
-  "server/services/inventory/creditNoteCreate.ts",
+  "server/services/inventory/credit-note-create/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",

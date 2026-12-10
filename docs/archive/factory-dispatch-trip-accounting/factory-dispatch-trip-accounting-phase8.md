@@ -79,7 +79,7 @@ Original order charges already posted as vouchers are included in the final comm
 
 **Existing invoice/statement integrations updated**
 
-- `server/services/factoryInvoiceDocumentModel.ts`, `factoryInvoiceDocumentSource.ts`, `factoryInvoiceDocumentService.ts` — signed trip provenance and combined fees, rendering truck numbers on one PDF/Excel, fail-closed commercial total reconciliation.
+- `server/services/invoice-document/factoryInvoiceDocumentModel.ts`, `factoryInvoiceDocumentSource.ts`, `factoryInvoiceDocumentService.ts` — signed trip provenance and combined fees, rendering truck numbers on one PDF/Excel, fail-closed commercial total reconciliation.
 - `server/services/accounting/balances/unpostedMemo.ts` — prevents a finalized dispatch combined invoice from appearing as a second *unposted invoice memo* when its customer receivable already exists in the original trip vouchers.
 
 ## Deferred SQL — final handoff

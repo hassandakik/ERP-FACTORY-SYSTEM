@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { intercompanyAuditEvents, stockCategories, stockItemCodeAliases, stockItems } from "@shared/schema";
 import type { DbTransaction } from "../server/db";
-import { sourceStockIds } from "../server/services/intercompany/applyHistoricalOtwStockMetadata";
+import { sourceStockIds } from "../server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata";
 import {
   groupHistoricalStockConflicts,
   historicalStockAssignments,
-} from "../server/services/intercompany/historicalOtwStockMapping";
-import { planScopedHistoricalStock } from "../server/services/intercompany/planScopedHistoricalStock";
+} from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
+import { planScopedHistoricalStock } from "../server/services/intercompany/payment-core/planScopedHistoricalStock";
 
 const original = (id: number, companyId: number, name: string, stockGroupId: number) => ({
   id,

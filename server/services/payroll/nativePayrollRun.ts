@@ -3,7 +3,7 @@ import { employees } from "@shared/schema";
 import { nativePayrollAmounts } from "@shared/nativeEmployeeSalary";
 import { db } from "../../db";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
-import { ZambiaVoucherRateError } from "../accounting/zambiaVoucherRatePolicy";
+import { ZambiaVoucherRateError } from "../accounting/zambia/zambiaVoucherRatePolicy";
 import { MoneyDecimal } from "../../lib/money";
 
 type Row = { employeeId: number; employeeName: string; baseSalary: string; netPay: string; deduction: string; payrollDeduction: string };

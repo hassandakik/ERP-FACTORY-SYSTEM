@@ -6,7 +6,7 @@ import type { Request, Response } from "express";
 import { storage } from "../../storage";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
-import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
+import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {

@@ -9,7 +9,7 @@ import * as prettier from "prettier";
 describe("Phase 3 temporary Prettier diagnostic", () => {
   it("prints the exact expected formatting as base64 for correction", async () => {
     for (const path of [
-      "server/services/accounting/manualFxCorrectionPreflight.ts",
+      "server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts",
       "tests/zambia-fx-voucher-preview.database.test.ts",
     ]) {
       const source = await readFile(path, "utf8");

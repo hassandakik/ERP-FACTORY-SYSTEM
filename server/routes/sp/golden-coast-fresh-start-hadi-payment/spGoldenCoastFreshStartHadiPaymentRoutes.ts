@@ -16,7 +16,7 @@ import {
   parseGoldenCoastFreshStartHadiPayment,
   planGoldenCoastFreshStartHadiPayment,
   type GoldenCoastFreshStartHadiPaymentInput,
-} from "../../../services/accounting/goldenCoastFreshStartHadiPayment";
+} from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";

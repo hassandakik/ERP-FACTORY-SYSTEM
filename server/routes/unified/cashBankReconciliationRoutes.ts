@@ -18,7 +18,7 @@ import {
   matchCashBankLineTx,
   voidCashBankMatchTx,
   reviewCashBankLineTx,
-} from "../../services/accounting/cashBankReconciliationService";
+} from "../../services/accounting/cash-bank-reconciliation/cashBankReconciliationService";
 import {
   BankStatementParseError,
   parseCashBankStatement,

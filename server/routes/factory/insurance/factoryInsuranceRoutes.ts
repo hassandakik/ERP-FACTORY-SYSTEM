@@ -8,7 +8,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { generateInput } from "../shared/factoryInsuranceRouteSchemas";
 import { insuranceMemberMonthlyAmounts, insuranceMembers } from "@shared/schema";
 import { postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { infrastructurePostingIdentity } from "../../../services/accounting/infrastructureVoucherIdentity";
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import type Decimal from "decimal.js";

@@ -9,7 +9,7 @@ import {
   deleteStockTransferVoucher,
   isStockTransferVoucherType,
   StockTransferDeletionError,
-} from "../../services/stockTransferDeletion";
+} from "../../services/stock-transfer-deletion/stockTransferDeletion";
 
 function parseVoucherId(value: unknown): number | null {
   const id = Number(value);

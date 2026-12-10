@@ -8,7 +8,7 @@ import { parseId } from "../../../../lib/parseId";
 import {
   buildCanonicalInvoiceExcel,
   getCanonicalInvoiceDocument,
-} from "../../../../services/factoryInvoiceDocumentService";
+} from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
 
 async function exportInvoiceExcel(req: Request, res: Response) {

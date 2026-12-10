@@ -48,7 +48,7 @@ assets, production, cost accounting or existing fiscal closing journals.
 
 ### 2. Source and accounting readiness report
 
-`server/services/accounting/unifiedRolloutService.ts` combines a live
+`server/services/accounting/unified-rollout/unifiedRolloutService.ts` combines a live
 **read-only** company-specific readiness summary:
 
 - Full deployed source SHA, prioritizing the hosting provider's

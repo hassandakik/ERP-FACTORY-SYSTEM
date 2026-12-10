@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { REPLAYED_COSTS, readStaleReplayCosts, seedStaleReplaySupplier } from "./helpers/historicalReplayFixture";
-import { replayPostOffloadHistoricalCosts } from "../server/services/factory/postOffloadHistoricalReplay";
+import { replayPostOffloadHistoricalCosts } from "../server/services/factory/post-offload-historical-replay/postOffloadHistoricalReplay";
 import { runAsSystemAuditActor } from "../server/services/audit/auditActorContext";
 
 const params = (companyId: number, supplierId: number | null | undefined, extra: Record<string, unknown> = {}) => ({

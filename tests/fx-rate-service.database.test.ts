@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { loadNetPositionConfigFx } from "../server/routes/factory/employee-pos/netPositionLedgerBalancesLoadNetPositionConfigFx";
 import { netPositionRecordedThrough } from "../server/services/factory/netPositionAsOf";
-import { datedMonetaryRateTx, translateMonetaryAmount } from "../server/services/accounting/monetaryFxRates";
+import { datedMonetaryRateTx, translateMonetaryAmount } from "../server/services/accounting/monetary-fx/monetaryFxRates";
 import { confirmedFactoryQuote, latestQuote, latestQuotePerCurrency } from "../server/services/fx/exchangeRateService";
 import { convertFromUsd, convertToUsd, documentQuote, unitsPerUsd, usdPerUnit } from "../server/services/fx/fxQuote";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";

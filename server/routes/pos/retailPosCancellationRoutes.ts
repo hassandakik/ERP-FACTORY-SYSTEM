@@ -27,12 +27,12 @@ import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJo
 import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 import { returnSackPosStockTx, restoreLegacyReturnAlongsideSacksTx } from "../../services/retail/retailSackPosReturnTx";
 
-import { loadSaleResponse } from "../../services/retail/retailSaleService";
+import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import {
   postRetailRefundAccountingTx,
   refundRetailPaymentsTx,
   validateRetailShiftTx,
-} from "../../services/retail/retailFinancialService";
+} from "../../services/retail/retail-financial/retailFinancialService";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 

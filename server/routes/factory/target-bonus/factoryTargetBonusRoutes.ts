@@ -12,7 +12,7 @@ import {
   loadTargetBonusRows,
   targetBonusIsValidDate,
   targetBonusValidRange,
-} from "../../../services/factory/targetBonusReview";
+} from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { numberLike, decideInput, parseDecision, totals, type BonusDecision } from "./factoryTargetBonusRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 

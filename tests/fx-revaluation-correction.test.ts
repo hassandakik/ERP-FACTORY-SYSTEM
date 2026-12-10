@@ -12,7 +12,7 @@ vi.mock("../server/db", () => ({
     transaction: (run: (tx: object) => Promise<unknown>) => run({}),
   },
 }));
-vi.mock("../server/services/accounting/monetaryFxValuationService", () => ({
+vi.mock("../server/services/accounting/monetary-fx/monetaryFxValuationService", () => ({
   getMonetaryFxValuation: mocks.getValuation,
 }));
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({
@@ -22,20 +22,20 @@ vi.mock("../server/services/accounting/voucherCorrection", () => ({
   companyClosedThroughTx: mocks.closedThrough,
   reverseVoucherTx: vi.fn(),
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: vi.fn(),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpEntriesTx: vi.fn(),
 }));
-vi.mock("../server/services/accounting/systemAccounts", () => ({
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({
   ensureSystemAccounts: vi.fn(),
 }));
 vi.mock("../server/services/audit", () => ({
   writeAuditEvent: vi.fn(),
 }));
 
-import { previewFxCorrection } from "../server/services/accounting/fxRevaluationCorrection";
+import { previewFxCorrection } from "../server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
 
 const original = {
   id: 130, voucher_number: "JV-9-2026-000009", voucher_date: "2026-11-20",

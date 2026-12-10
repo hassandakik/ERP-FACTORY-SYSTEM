@@ -7,7 +7,7 @@ import { factoryTransporters, factoryTransporterTransactions } from "@shared/sch
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { factorySessionActor, postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { factorySessionActor, postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { PostingValidationError } from "../../../services/accounting/postingValidationError";
 import {
   clientRequestId,

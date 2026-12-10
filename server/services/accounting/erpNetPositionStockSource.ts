@@ -1,5 +1,5 @@
 import { db } from "../../db";
-import { companyStockValue } from "../inventory/stockValuation";
+import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
 
 export type ErpStockSource = "retail-projection" | "ledger" | "erp-location-inventory";
 

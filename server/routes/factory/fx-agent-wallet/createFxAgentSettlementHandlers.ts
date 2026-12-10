@@ -7,12 +7,12 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { toMoney } from "../../../lib/money";
 import { removeFactoryDaybookMirrorTx } from "../../../services/accounting/factoryDaybookMirrorRemoval";
-import { ensureSystemAccounts } from "../../../services/accounting/systemAccounts";
+import { ensureSystemAccounts } from "../../../services/accounting/system-accounts/systemAccounts";
 import {
   postFactoryVoucherTx,
   factorySessionActor,
   type FactoryVoucherLine,
-} from "../../../services/factory/factoryVoucherPosting";
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { getFxAgentWalletSnapshot, loadFxAgentWallets } from "../../../services/factory/fxAgentWalletDb";
 import { settlementPreview } from "../../../services/factory/fxAgentWalletState";
 import { loadFxAgentEurSupplierPayable } from "../../../services/factory/fxAgentEurSupplierPayable";

@@ -3,7 +3,7 @@
  * Authored only; execution is explicitly deferred to Claude.
  */
 import { describe, it, expect } from "vitest";
-import { historicalContainerOtw, orderStageAt } from "../server/services/factory/netPositionHistoricalPipeline";
+import { historicalContainerOtw, orderStageAt } from "../server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline";
 
 describe("Historical order status cutoffs", () => {
   it("never counts a not-yet-created future order", () => {

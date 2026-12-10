@@ -4,7 +4,7 @@ import { factoryContainerCommissions } from "@shared/schema";
 
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { lineAmount, parseMoneyInput, toMoney } from "../../../lib/money";
-import { computeContainerLandedCost } from "../containerLandedCost";
+import { computeContainerLandedCost } from "../costing-engine/containerLandedCost";
 import { getOrCreateLedgerAccount } from "../../../routes/factory/helpers/_helpers";
 import { db } from "../../../db";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../factoryDocumentFxRate";

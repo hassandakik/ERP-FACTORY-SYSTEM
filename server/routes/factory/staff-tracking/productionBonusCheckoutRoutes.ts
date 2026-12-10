@@ -11,13 +11,13 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
 import { errorStatus, translateDatabaseError } from "../../../lib/httpHandlers";
-import { targetBonusValidRange } from "../../../services/factory/targetBonusReview";
+import { targetBonusValidRange } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import {
   parseManualBonusCommand,
   postManualProductionBonuses,
   reverseManualProductionBonus,
-} from "../../../services/factory/manualProductionBonusPaymentService";
+} from "../../../services/factory/manual-production-bonus-payment/manualProductionBonusPaymentService";
 import { isRealBonusDate } from "../../../services/factory/targetBonusPaymentPolicy";
 import { actor, allowed, company, guard, rows } from "./productionBonusCheckoutRoutesCreditedCategories";
 import { calculateOffers } from "./productionBonusCheckoutRoutesCalculateOffers";

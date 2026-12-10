@@ -14,7 +14,7 @@ import {
   getRetailAccountingSettings,
   RetailAccountConflictError,
   saveRetailAccountingSettings,
-} from "../services/retail/retailFinancialService";
+} from "../services/retail/retail-financial/retailFinancialService";
 import {
   getRetailFinancialReconciliation,
   getRetailShiftSummary,

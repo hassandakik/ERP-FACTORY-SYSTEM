@@ -135,7 +135,7 @@ and `res`, wrote the refusal itself, and returned `{ done: true, value }` for th
 
 | Route | Before | After |
 |---|---|---|
-| `POST /api/vouchers/with-entries` | route → `prepareVoucherWithEntriesCreate(req, res)` (277 lines: validation, number/idempotency, insert transaction, audit) → `{ done }` | route parses, authorizes and validates amounts; `createVoucherWithEntries(input): { createdVoucher, createdEntries }` in `server/services/accounting/voucherWithEntriesCreate.ts` owns the transaction; the step file is deleted |
+| `POST /api/vouchers/with-entries` | route → `prepareVoucherWithEntriesCreate(req, res)` (277 lines: validation, number/idempotency, insert transaction, audit) → `{ done }` | route parses, authorizes and validates amounts; `createVoucherWithEntries(input): { createdVoucher, createdEntries }` in `server/services/accounting/voucher/voucherWithEntriesCreate.ts` owns the transaction; the step file is deleted |
 | `PATCH /api/vouchers/:id/journal` | `validateJournalVoucherEdit(uid, cid, req, res)` → `{ done }` | `validateJournalVoucherEdit({ userId, companyId, voucherIdParam, body })` returns the parsed edit or throws |
 | `PUT /api/vouchers/:id/with-entries` | `validateVoucherWithEntriesUpdate(req, res)` → `{ done }`, then `guardVoucherWithEntriesCorrection(…, res, req)` → `{ done, createdEntries }` | `validateVoucherWithEntriesUpdate({ voucherIdParam, companyId, role, body })` and `guardVoucherWithEntriesCorrection({ id, existingVoucher, voucher, username }): void` throw |
 

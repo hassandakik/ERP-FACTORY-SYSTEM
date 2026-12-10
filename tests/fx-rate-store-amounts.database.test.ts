@@ -13,8 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
 import { configRate } from "../server/routes/factory/fx-agent-wallet/fxAgentWalletRoutesHelpers";
-import { getLatestCfaPerUsd } from "../server/services/accounting/latestCfaPerUsd";
-import { datedMonetaryRateTx, translateMonetaryAmount } from "../server/services/accounting/monetaryFxRates";
+import { getLatestCfaPerUsd } from "../server/services/accounting/cash-bank-translation-rates/latestCfaPerUsd";
+import { datedMonetaryRateTx, translateMonetaryAmount } from "../server/services/accounting/monetary-fx/monetaryFxRates";
 import {
   findFactoryFxRateOnOrBefore,
   recordedFactoryFxRateForDate,

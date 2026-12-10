@@ -8,7 +8,7 @@ import { db } from "../../db";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { bankAccounts, companies, ledgerAccounts } from "@shared/schema";
 import { getCashLedgerAccountSummary } from "../../services/accounting/cashLedgerAccountSummaryService";
-import { getCashBankAccountSummary, getCashBankRevaluation } from "../../services/accounting/cashBankRevaluationService";
+import { getCashBankAccountSummary, getCashBankRevaluation } from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
 import { errorStatus } from "../../lib/httpHandlers";
 import {
   OPENING_FIELDS,
@@ -116,8 +116,8 @@ export function registerAccountCurrencyRoutes(app: Express) {
         // Loaded on demand: the posting engine's module graph is far larger
         // than this read-mostly route's and is exercised by its own tests.
         const [{ postZambiaCashTransfer }, { sessionPostingActor }] = await Promise.all([
-          import("../../services/accounting/zambiaCashTransferService"),
-          import("../../services/accounting/erpVoucherPosting"),
+          import("../../services/accounting/zambia/zambiaCashTransferService"),
+          import("../../services/accounting/erp-voucher-posting/erpVoucherPosting"),
         ]);
         const result = await postZambiaCashTransfer(
           req.body,

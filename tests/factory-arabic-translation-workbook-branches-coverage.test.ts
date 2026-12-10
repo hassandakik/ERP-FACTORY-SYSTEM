@@ -1,5 +1,5 @@
 /**
- * Arabic translation workbook edge cases (server/services/factoryArabicTranslationWorkbook.ts):
+ * Arabic translation workbook edge cases (server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook.ts):
  * every cell value shape the parser reads (rich text, formula results,
  * hyperlinks, dates, booleans, numbers, empty objects), missing worksheets and
  * mismatched headers, blank rows, templates for products with missing fields,
@@ -15,7 +15,7 @@ import {
   parseArabicTranslationWorkbook,
   previewArabicTranslationImport,
   type TranslationCatalogProduct,
-} from "../server/services/factoryArabicTranslationWorkbook";
+} from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 
 async function bookWith(rows: ExcelJS.CellValue[][], headers: readonly string[] = ARABIC_TRANSLATION_TEMPLATE_HEADERS) {
   const book = new ExcelJS.Workbook();

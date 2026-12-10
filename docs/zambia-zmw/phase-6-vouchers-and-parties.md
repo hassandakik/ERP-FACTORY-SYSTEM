@@ -14,7 +14,7 @@
 
 ### Approved voucher-date rate enforcement
 
-- New shared \`server/services/accounting/zambiaVoucherRatePolicy.ts\` rejects new ZMW postings without an approved, effective-dated, positive company USD/ZMW rate. It checks the active company, voucher date, future-date refusal, rate and pair, returning a controlled 409 error on mismatches. It never guesses a rate or converts history at a later rate.
+- New shared \`server/services/accounting/zambia/zambiaVoucherRatePolicy.ts\` rejects new ZMW postings without an approved, effective-dated, positive company USD/ZMW rate. It checks the active company, voucher date, future-date refusal, rate and pair, returning a controlled 409 error on mismatches. It never guesses a rate or converts history at a later rate.
 - Applied to \`server/routes/vouchers/centralJournalCreateRoute.ts\`, \`server/routes/vouchers/centralPaymentReceiptCreateRoute.ts\`, \`server/routes/vouchers/voucherJournalRoutes.ts\`, \`server/routes/vouchers/voucherPaymentRoutes.ts\`, and the generic \`server/routes/vouchers/voucherCreateRoutes.ts\`. Existing USD and Mali CFA posting conventions remain unchanged.
 - Standalone ZMW voucher header \`totalAmount\` is converted to historical USD at six-decimal precision, instead of saving Kwacha as USD.
 - The generic voucher-line creator rejects ZMW lines with other transaction currencies and reconstructs original/native amount, historical rate and USD accounting amounts server-side.
@@ -40,7 +40,7 @@
 
 - ZMW credit/debit note handling was implemented in Phase 5 via \`server/routes/credit-note/creditNoteRoutes.ts\` and \`client/src/components/vouchers/CreditNoteTab.tsx\`: historical rate and original ZMW refund amounts are captured for reviewed notes.
 - Customer/supplier/ledger voucher entries already have currency-aware fields. Phase 6 changes ensure ZMW vouchers route to these existing posting structures with native ZMW and historical USD amounts instead of creating separate Zambia ledgers.
-- The current accounting codebase also has open-item allocation and realized FX recognition modules on independently advancing \`main\`: \`server/services/accounting/partyOpenItemService.ts\` and \`server/services/accounting/realizedFxService.ts\`. They were **not cherry-picked, merged, rebased or activated on this feature branch**. At final integration, Claude must reconcile the branch with current \`main\` safely and verify matched ZMW charges/payments, partial allocations, FX gain/loss and double-posting prevention.
+- The current accounting codebase also has open-item allocation and realized FX recognition modules on independently advancing \`main\`: \`server/services/accounting/party-open-item/partyOpenItemService.ts\` and \`server/services/accounting/realized-fx/realizedFxService.ts\`. They were **not cherry-picked, merged, rebased or activated on this feature branch**. At final integration, Claude must reconcile the branch with current \`main\` safely and verify matched ZMW charges/payments, partial allocations, FX gain/loss and double-posting prevention.
 - **Do not claim automated realized FX gains/losses are fully wired for Zambia.** Exact settlement allocation and approved realized-FX recognition must be verified before release. Never create a guessed FX journal solely because invoice and payment rates differ.
 
 ## Accounting invariants

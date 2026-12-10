@@ -30,19 +30,19 @@ vi.mock("../server/lib/traceContext", () => ({
 vi.mock("../server/lib/logger", () => ({
   logger: { info: h.info, warn: h.warn, error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock("../server/services/screenFeedWebSocketTransport", () => ({
+vi.mock("../server/services/screen-feed-web-socket-transport/screenFeedWebSocketTransport", () => ({
   cleanupScreenFeedWebSocket: h.cleanupFeed,
   handleScreenFeedWebSocketMessage: h.screenFeed,
   screenFeedSocketKey: (userId: string, tabId: string) => `${userId}:${tabId}`,
 }));
-vi.mock("../server/services/remoteControlWebSocketTransport", () => ({
+vi.mock("../server/services/remote-control-web-socket-transport/remoteControlWebSocketTransport", () => ({
   cleanupRemoteControlWebSocket: h.cleanupRemote,
   handleRemoteControlWebSocketMessage: h.remoteControl,
 }));
-vi.mock("../server/services/remoteControlSessionService", () => ({
+vi.mock("../server/services/remote-control-session/remoteControlSessionService", () => ({
   isRemoteControlControllerRole: (role: string) => role === "Admin",
 }));
-vi.mock("../server/services/remoteSupportRuntime", () => ({
+vi.mock("../server/services/remote-support-runtime/remoteSupportRuntime", () => ({
   recordRemoteSupportCommandTelemetry: h.telemetry,
 }));
 

@@ -20,7 +20,7 @@ import {
   stockItems,
   vouchers,
 } from "@shared/schema";
-import { readLinkedOffloadDetail } from "../../services/intercompany/linkedOffloadReadModel";
+import { readLinkedOffloadDetail } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { resultRows } from "../../lib/queryResult";
 
 export function registerOffloadDetailRoutes(app: Express) {

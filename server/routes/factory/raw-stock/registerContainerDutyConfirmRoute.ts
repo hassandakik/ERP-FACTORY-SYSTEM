@@ -7,7 +7,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { cascadeContainerCostChange } from "../../../services/factory/rawStockCostCascade";
+import { cascadeContainerCostChange } from "../../../services/factory/raw-stock-cost-cascade/rawStockCostCascade";
 import { computeCorrectContainerCost } from "../../../services/factory/raw-stock-recalc";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import { writeDaybookEntry } from "../helpers/_helpers";

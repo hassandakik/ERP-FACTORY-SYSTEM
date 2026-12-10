@@ -4,12 +4,12 @@ import { moneyFromCents } from "../accounting/payrollAccountingAmounts";
 import { eq, and, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
 import type { findOrCreateLedger } from "../../routes/payroll/core/_helpers";
-import { retireVouchersTx, sessionRetirementActor } from "../accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import {
   postErpVoucherTx,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../accounting/erpVoucherPosting";
+} from "../accounting/erp-voucher-posting/erpVoucherPosting";
 
 /** The exact persisted two-decimal worker values used by accounting. */
 export type PayrollWorkerExpense = { workerId: number; workerName: string; salAmt: string; bonAmt: string };

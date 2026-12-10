@@ -22,7 +22,7 @@ import { writeAuditEvent } from "../../services/audit";
 import {
   assertStoredVoucherLinesValidTx,
   replacementErrorStatus,
-} from "../../services/accounting/voucherEntryReplacement";
+} from "../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 

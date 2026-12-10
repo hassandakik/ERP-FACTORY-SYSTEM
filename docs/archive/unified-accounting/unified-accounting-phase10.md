@@ -27,7 +27,7 @@ invent a past value for a mutable record.
 
 ### A. Historical financial workpaper
 
-Added `server/services/accounting/historicalFinancialWorkpaper.ts`.
+Added `server/services/accounting/historical-financial-workpaper/historicalFinancialWorkpaper.ts`.
 
 For a **single company explicitly selected in the authenticated session**
 and an ISO business date `asOfDate`:

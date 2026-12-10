@@ -20,18 +20,18 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 
 import { pool } from "../server/db";
-import { accountTypeNamesOf } from "../server/services/accounting/accountClassification";
+import { accountTypeNamesOf } from "../server/services/accounting/account/accountClassification";
 import {
   installedOpeningBalanceLockVersion,
   OPENING_BALANCE_LOCK_TABLES,
   OPENING_BALANCE_LOCK_VERSION,
   openingBalanceLockTriggerName,
-} from "../server/services/accounting/openingBalanceLock";
+} from "../server/services/accounting/fiscal-review/openingBalanceLock";
 import {
   installedVoucherBalanceGuardVersion,
   VOUCHER_BALANCE_GUARD_TRIGGERS,
   VOUCHER_BALANCE_GUARD_VERSION,
-} from "../server/services/accounting/voucherBalanceGuard";
+} from "../server/services/accounting/integrity/voucherBalanceGuard";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { hasTrigger } from "./helpers/schemaManifest";
 import { normalizedLineFields } from "./helpers/normalizedVoucherLine";

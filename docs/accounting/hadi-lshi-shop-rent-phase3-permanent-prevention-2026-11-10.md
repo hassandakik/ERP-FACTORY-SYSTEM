@@ -22,7 +22,7 @@ Other linked records: company #1 HADI L'SHI (ERP payer), company #13 Hassan Prop
 
 ### 2. Block the original double-expense accounting pattern at the central posting door
 - `server/services/rental/hadiRentLedgerPolicy.ts` exports `isHadiDuplicateLinkedRentExpenseJournal`.
-- `server/services/accounting/erpVoucherPosting.ts` rejects **new company1 Journal** entries that debit expense ledger #1007 while crediting either HADI owner credit #867 or HADI Transaction Account #1197 (the same pattern as misclassified original #13386/#15110/#16664).
+- `server/services/accounting/erp-voucher-posting/erpVoucherPosting.ts` rejects **new company1 Journal** entries that debit expense ledger #1007 while crediting either HADI owner credit #867 or HADI Transaction Account #1197 (the same pattern as misclassified original #13386/#15110/#16664).
 - Correct Dr Expense #1007 / Cr Payable #1021 monthly accrual, correct Dr Payable #1021 / Cr owner-credit #867 settlement, tenant prepaid recognition Dr Expense / Cr Prepaid, other companies' postings, and historical journals remain permitted. This is intentionally conservative for HADI: where genuinely exceptional expenses need #867/#1197 as counterpart, the operator must review and use the correct existing payable/other accounting pathway rather than silently double-expensing.
 
 ### 3. Prevent old maintenance routes from undoing historic corrections

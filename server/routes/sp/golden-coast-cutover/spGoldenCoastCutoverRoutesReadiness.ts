@@ -3,11 +3,11 @@ import { db } from "../../../db";
 import {
   summarizeGoldenCoastAccountSetup,
   type GoldenCoastAccountRole,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GOLDEN_COAST_PHASE3_CUTOVER_DATE,
   goldenCoastPhase3VoucherNumber,
-} from "../../../services/accounting/goldenCoastCutover";
+} from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
 import { loadGoldenCoastAccounts, loadGoldenCoastSettings } from "../golden-coast-setup/spGoldenCoastSetupRoutes";
 import {
   canonicalPreCutoverBalances,

@@ -6,7 +6,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import * as schema from "@shared/schema";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
-import { setInventoryValuationTx } from "../../services/inventory/inventoryBalanceWrites";
+import { setInventoryValuationTx } from "../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { LOCATION_HOLDS_STOCK_MESSAGE, locationHoldsStock } from "./locationInventoryStorageHelpers";
 export {
   getLocationById,

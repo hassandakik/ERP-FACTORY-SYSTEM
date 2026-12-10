@@ -16,7 +16,7 @@ import { factoryContainers, factorySuppliers } from "../shared/schema/factory";
 import {
   refreshFactoryContainerEta,
   refreshMultipleFactoryContainerEtas,
-} from "../server/services/factoryJsonCargoTrackingService";
+} from "../server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService";
 
 const TEST_PREFIX = "factjcargo";
 

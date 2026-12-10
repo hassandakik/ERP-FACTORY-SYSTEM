@@ -6,7 +6,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deductReceivedInput, updateCostInput } from "./rawStockWriteRouteSchemas";
-import { FACTORY_RAW_COST_UPDATE_RETIRED_MESSAGE } from "../../../services/factory/baleRecost";
+import { FACTORY_RAW_COST_UPDATE_RETIRED_MESSAGE } from "../../../services/factory/bale-recost/baleRecost";
 import { writeDaybookEntry } from "../helpers/_helpers";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";

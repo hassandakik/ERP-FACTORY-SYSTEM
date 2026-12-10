@@ -11,12 +11,12 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { retailReturnRefusal } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { createRetailReturnInTx, loadSaleResponse } from "../../services/retail/retailSaleService";
+import { createRetailReturnInTx, loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import {
   postRetailRefundAccountingTx,
   refundRetailPaymentsTx,
   validateRetailShiftTx,
-} from "../../services/retail/retailFinancialService";
+} from "../../services/retail/retail-financial/retailFinancialService";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { returnInput } from "./registerRetailCartRoutes";
 import { registerRetailSaleCreateRoutes } from "./registerRetailSaleCreateRoutes";

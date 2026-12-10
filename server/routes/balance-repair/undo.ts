@@ -16,7 +16,7 @@ import { eq, and, sql } from "drizzle-orm";
 
 import { resultRows } from "../../lib/queryResult";
 import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
-import { retiredVoucherNumber } from "../../services/accounting/voucherRetirement";
+import { retiredVoucherNumber } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";

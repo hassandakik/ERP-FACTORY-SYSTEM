@@ -1,4 +1,4 @@
-import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { customers, factoryDaybookEntries, factorySettings, ledgerAccounts } from "@shared/schema";
@@ -8,13 +8,13 @@ import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
-import type { VoucherEntryInsertFields } from "../../services/accounting/accountingTypes";
+import type { VoucherEntryInsertFields } from "../../services/accounting/account/accountingTypes";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { buildFactoryDaybookPosting } from "../../services/accounting/daybookConvergence";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
-import { buildPaymentReceiptPostingRequest } from "../../services/accounting/paymentReceiptPosting";
-import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/paymentReceiptPosting";
+import { buildPaymentReceiptPostingRequest } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
+import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
 
 type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,

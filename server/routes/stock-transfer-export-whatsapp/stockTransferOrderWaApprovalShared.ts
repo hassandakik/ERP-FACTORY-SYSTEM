@@ -1,8 +1,8 @@
 // Extracted from ./registerStockTransferOrderWaReadinessRoutes.ts
 import type { Response } from "express";
 import { logger } from "../../lib/logger";
-import { StockTransferOrderDeliveryReconciliationError } from "../../services/stockTransferOrderWaDeliveryReconciliation";
-import { StockTransferOrderApprovalError } from "../../services/stockTransferOrderWhatsAppApprovalBatch";
+import { StockTransferOrderDeliveryReconciliationError } from "../../services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation";
+import { StockTransferOrderApprovalError } from "../../services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 
 export const groupPattern = /^[0-9]{5,25}@g[.]us$/;
 

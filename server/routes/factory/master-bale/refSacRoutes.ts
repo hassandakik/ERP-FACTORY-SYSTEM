@@ -3,7 +3,7 @@ import { registerFactoryRefSacLabelRoutes } from "./refSacLabelRoutes";
 import { requireAuth } from "../../../auth";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
 import { refSacGenerateBody, refSacListQuery, refSacParams, refSacPriceBody, refSacVoidBody } from "@shared/factoryRefSacContracts";
-import { generateRefSacs, listRefSacs, updateRefSacPrice, voidRefSac } from "../../../services/factory/refSacManagement";
+import { generateRefSacs, listRefSacs, updateRefSacPrice, voidRefSac } from "../../../services/factory/ref-sac-management/refSacManagement";
 import { masterBaleRouteContext as context, masterBaleRouteFailure as fail } from "./masterBaleRouteContext";
 
 const listInput = { params: idParams, query: refSacListQuery } satisfies RequestSchemas;

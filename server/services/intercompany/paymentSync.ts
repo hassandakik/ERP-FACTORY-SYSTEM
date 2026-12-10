@@ -9,12 +9,12 @@ import {
   intercompanyPaymentAllocations,
 } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
-import { validCutoverDate } from "./cutoverAuditCore";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { validCutoverDate } from "./payment-core/cutoverAuditCore";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey, withTradeScope } from "./tradeSync";
-import { type PaymentCurrency } from "./paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./paymentAllocationCore";
+import { type PaymentCurrency } from "./payment-core/paymentMoney";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./payment-core/paymentAllocationCore";
 import { accessiblePaymentPair, accountTarget } from "./accessiblePaymentPair";
 import { paymentLines } from "./confirmMirroredPayment";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";

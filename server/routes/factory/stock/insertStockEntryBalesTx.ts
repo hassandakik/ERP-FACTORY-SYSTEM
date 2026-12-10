@@ -19,7 +19,7 @@ import {
   FACTORY_COST_SCALE,
   mixCostForPressing,
   stockEntryBaleCost,
-} from "../../../services/factory/baleCostBasis";
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
 import type { parseStockEntryRequest } from "./parseStockEntryRequest";
 

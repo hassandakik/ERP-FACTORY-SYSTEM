@@ -21,7 +21,7 @@ import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
-import { assert, TradingImportError } from "./containerTradingWorkbook";
+import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { resolveIntercompanyImportLines, type IntercompanyImportTxContext } from "./resolveIntercompanyImportLines";
 export {
   IMPORT_LOCK,

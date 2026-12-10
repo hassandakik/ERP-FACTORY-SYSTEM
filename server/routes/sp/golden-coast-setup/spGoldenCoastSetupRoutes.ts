@@ -11,12 +11,12 @@ import {
   type GoldenCoastSettingsKey,
   planGoldenCoastAccountProvisioning,
   summarizeGoldenCoastAccountSetup,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GoldenCoastPhase13IntercompanyError,
   goldenCoastPhase13IntercompanyDefinitions,
   summarizeGoldenCoastPhase13IntercompanyAccount,
-} from "../../../services/accounting/goldenCoastIntercompany";
+} from "../../../services/accounting/golden-coast/goldenCoastIntercompany";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { requireSpCompany } from "../spHelpers";
 import {

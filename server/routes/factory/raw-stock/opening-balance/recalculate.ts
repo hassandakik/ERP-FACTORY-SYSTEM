@@ -11,7 +11,7 @@ import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { recalculateBaleCostsInput, recalculateUsedInput } from "../rawStockWriteRouteSchemas";
 import { checkFactoryAdmin } from "../../helpers/_helpers";
-import { FACTORY_BALE_RECOST_MOVED_MESSAGE, planBaleRecost } from "../../../../services/factory/baleRecost";
+import { FACTORY_BALE_RECOST_MOVED_MESSAGE, planBaleRecost } from "../../../../services/factory/bale-recost/baleRecost";
 import { recalculateOpeningBalanceUsedKg } from "./recalculateOpeningBalanceUsedKg";
 
 export function registerRawStockRecalculateUsedRoutes(app: Express) {

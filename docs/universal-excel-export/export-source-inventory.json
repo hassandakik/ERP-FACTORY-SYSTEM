@@ -1845,7 +1845,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/services/factoryArabicTranslationWorkbook.ts",
+      "path": "server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1855,7 +1855,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/services/factoryInvoiceDocumentService.ts",
+      "path": "server/services/invoice-document/factoryInvoiceDocumentService.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [

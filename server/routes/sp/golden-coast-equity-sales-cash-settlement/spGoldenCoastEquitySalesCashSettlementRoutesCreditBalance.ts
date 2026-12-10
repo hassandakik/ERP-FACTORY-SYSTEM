@@ -8,17 +8,17 @@ import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
 import type { PostingActor } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../../services/accounting/goldenCoastAccounts";
-import type { GoldenCoastEquitySalesCashAccounts } from "../../../services/accounting/goldenCoastEquitySalesCashSettlement";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
+import type { GoldenCoastEquitySalesCashAccounts } from "../../../services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement";
 import {
   gcSalesCashConservativePayable,
   gcSalesCashPayableBalance,
   gcSalesCashSettleablePayable,
-} from "../../../services/accounting/goldenCoastSalesCashPayable";
+} from "../../../services/accounting/golden-coast/goldenCoastSalesCashPayable";
 import type { DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 
 /**

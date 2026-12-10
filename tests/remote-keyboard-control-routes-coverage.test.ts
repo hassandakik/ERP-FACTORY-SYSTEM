@@ -19,8 +19,8 @@ vi.mock("../server/lib/permissionMiddleware", () => ({
   requireActionAccess: () => (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 const audit = vi.hoisted(() => ({ fail: false, events: [] as string[] }));
-vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/remoteSupportAuditService")>()),
+vi.mock("../server/services/remote-support-audit/remoteSupportAuditService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/remote-support-audit/remoteSupportAuditService")>()),
   writeRemoteSupportAudit: async (input: { event: string }) => {
     audit.events.push(input.event);
     if (audit.fail) throw new Error("audit db down");
@@ -28,13 +28,13 @@ vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) =
 }));
 
 const { registerRemoteKeyboardControlRoutes } = await import("../server/routes/remote-keyboard-control/remoteKeyboardControlRoutes");
-const keyboard = await import("../server/services/remoteKeyboardCommandService");
-const mouse = await import("../server/services/remoteControlCommandService");
-const sessions = await import("../server/services/remoteControlSessionService");
+const keyboard = await import("../server/services/remote-keyboard-command/remoteKeyboardCommandService");
+const mouse = await import("../server/services/remote-control-command/remoteControlCommandService");
+const sessions = await import("../server/services/remote-control-session/remoteControlSessionService");
 const { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } =
   await import("../server/services/remoteSupportRollout");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 const auditQueue = await import("../server/services/remoteSupportCommandAuditQueue");
 
 const CONTROLLER: RouteSession = { userId: "1", username: "dev", currentRole: "Developer", currentCompanyId: 7 };

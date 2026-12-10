@@ -15,7 +15,7 @@
 import { sql } from "drizzle-orm";
 import { db, pool, type DbTransaction } from "../server/db";
 import { MoneyDecimal, toMoney } from "../server/lib/money";
-import { postFactoryVoucherTx } from "../server/services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

@@ -26,7 +26,7 @@ import * as schema from "../shared/schema";
 import {
   getRawMaterialReconciliation,
   detectDoubleReservedDeduction,
-} from "../server/services/factory/rawMaterialReconciliation";
+} from "../server/services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import {
   signRepairToken,
   verifyRepairToken,

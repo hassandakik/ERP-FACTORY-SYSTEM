@@ -7,7 +7,7 @@ import { ledgerAccounts, bankAccounts } from "@shared/schema";
 import { respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
 import { requireSpCompany, getSpAccount } from "../spHelpers";
 import { toMoney } from "../../../lib/money";
-import { type FactoryVoucherLine } from "../../../services/factory/factoryVoucherPosting";
+import { type FactoryVoucherLine } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import { SP_CONTAINER_INVOICE_CHARGE_TYPE } from "@shared/spContainerInvoiceCharges";

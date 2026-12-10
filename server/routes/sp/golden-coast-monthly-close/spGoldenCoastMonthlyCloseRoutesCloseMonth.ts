@@ -13,7 +13,7 @@ import {
   buildGoldenCoastPhase11MonthlyClosePosting,
   goldenCoastPhase11CloseDigest,
   parseGoldenCoastPhase11CloseInput,
-} from "../../../services/accounting/goldenCoastMonthlyClose";
+} from "../../../services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import { Phase11RouteError, actorFromRequest, postingDependencies } from "./salesItemsPeriodActivity";

@@ -38,7 +38,7 @@ function registerReportAutomationCron(): void {
       "reportBuilderAutomation",
       async () => {
         if (!schedulersEnabled()) return;
-        const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
+        const { runConfiguredReportAutomation } = await import("../reportBuilder/automation-runtime/automationRuntime");
         const result = await runConfiguredReportAutomation();
         if (result.errors > 0) {
           logger.warn("Report automation encountered blocked or unavailable work", {
@@ -60,7 +60,7 @@ function registerTicketNotificationsCron(): void {
   const ticketTick = createSchedulerTick(
     "ticketNotifications",
     async () => {
-      const { runTicketNotificationTick } = await import("../ticketNotifications");
+      const { runTicketNotificationTick } = await import("./ticketNotifications");
       await runTicketNotificationTick();
     },
     { quiet: true }
@@ -144,7 +144,7 @@ export function startScheduler(): void {
   // ENABLE_SCHEDULERS=false and the optional feature flag disable this.
   if (process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED !== "false") {
     const mixIntegrityTick = createSchedulerTick("factoryMixIntegrityMonitor", async () => {
-      const { runScheduledFactoryMixIntegrityMonitoring } = await import("../factory/mixIntegrityMonitor");
+      const { runScheduledFactoryMixIntegrityMonitoring } = await import("../factory/mix-integrity-monitor/mixIntegrityMonitor");
       const result = await runScheduledFactoryMixIntegrityMonitoring();
       if (result.failed > 0) {
         throw new Error("Factory mix integrity scan failed for " + result.failed + " company(s)");

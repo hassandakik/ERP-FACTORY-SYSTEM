@@ -21,14 +21,14 @@ import {
 import {
   deterministicPhase6RequestIdentity,
   resolveVoucherPathCompanyId,
-} from "../server/services/accounting/voucherPathto6Boundary";
+} from "../server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 const voucherReview = ratchetsDocument.ratchets["voucher-write-evidence-review"];
 
 const PHASE5_WRITERS = [
   "server/routes/containers/offload/create.ts",
   "server/routes/credit-note/creditNoteRoutes.ts",
-  "server/services/inventory/creditNoteCreate.ts",
+  "server/services/inventory/credit-note-create/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",

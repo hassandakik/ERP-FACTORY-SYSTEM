@@ -4,7 +4,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
 import { webhookTokenIsConfigured } from "../../services/security/stockTransferOrderWaWebhookAuthentication";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { StockTransferOrderApprovalError } from "../../services/stockTransferOrderWhatsAppApprovalBatch";
+import { StockTransferOrderApprovalError } from "../../services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import { getStrictGreenMainWebhookReadiness, getWaSettings } from "../../services/whatsappService";
 import { clean, errorResponse, BATCH_STATE_CHANGED, type RevisionSummary } from "./stockTransferOrderWaApprovalShared";
 export {

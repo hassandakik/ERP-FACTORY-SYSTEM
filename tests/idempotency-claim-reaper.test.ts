@@ -24,7 +24,7 @@ import {
 import {
   claimVoucherPathRequest,
   completeVoucherPathRequest,
-} from "../server/services/accounting/voucherPathto6Boundary";
+} from "../server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "s03reaper";

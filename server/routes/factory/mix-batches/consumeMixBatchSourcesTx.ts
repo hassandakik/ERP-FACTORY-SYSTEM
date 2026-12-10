@@ -4,7 +4,7 @@ import { logAudit } from "../../helpers/auditHelpers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { factoryContainers, factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/baleCostBasis";
+import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { requireMixRawStockCapacity } from "../../../services/factory/mixRawStockQuantityGuard";

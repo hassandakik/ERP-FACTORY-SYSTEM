@@ -6,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { getRetailDashboard, runRetailAudit } from "../services/retail/retailReporting";
+import { getRetailDashboard, runRetailAudit } from "../services/retail/retail/retailReporting";
 import {
   getRetailStockReport,
   getRetailVariantSalesReport,

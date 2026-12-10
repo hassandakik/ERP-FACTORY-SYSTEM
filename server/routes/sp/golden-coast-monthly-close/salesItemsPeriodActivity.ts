@@ -8,13 +8,13 @@ import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
 import type { PostingActor } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../../services/accounting/goldenCoastAccounts";
-import { GOLDEN_COAST_PHASE5_SOURCE_TYPE } from "../../../services/accounting/goldenCoastPosSale";
-import type { GoldenCoastPhase11Accounts } from "../../../services/accounting/goldenCoastMonthlyClose";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
+import { GOLDEN_COAST_PHASE5_SOURCE_TYPE } from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
+import type { GoldenCoastPhase11Accounts } from "../../../services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose";
 import type { DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 
 export const postingDependencies = createDatabasePostingDependencies();

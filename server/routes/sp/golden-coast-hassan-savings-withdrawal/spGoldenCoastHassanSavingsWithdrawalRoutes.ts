@@ -18,7 +18,7 @@ import {
   postBalancedVoucherTx,
   type PostingActor,
 } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   GOLDEN_COAST_PHASE9_SOURCE_TYPE,
   GoldenCoastPhase9WithdrawalError,
@@ -26,7 +26,7 @@ import {
   goldenCoastPhase9WithdrawalDigest,
   parseGoldenCoastPhase9WithdrawalInput,
   planGoldenCoastPhase9Withdrawal,
-} from "../../../services/accounting/goldenCoastHassanSavingsWithdrawal";
+} from "../../../services/accounting/golden-coast/goldenCoastHassanSavingsWithdrawal";
 import { isGoldenCoastCompany, type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import {

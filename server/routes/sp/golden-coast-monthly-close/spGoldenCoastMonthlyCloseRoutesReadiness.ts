@@ -16,7 +16,7 @@ import {
   goldenCoastPhase11IdempotencyKey,
   parseGoldenCoastPhase11CloseInput,
   planGoldenCoastPhase11MonthlyClose,
-} from "../../../services/accounting/goldenCoastMonthlyClose";
+} from "../../../services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose";
 import { type DbLike, isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import {

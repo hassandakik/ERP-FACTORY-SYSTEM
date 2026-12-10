@@ -460,10 +460,10 @@ No further extraction needed.
 
 ## Target Output — Service Layer
 
-### `server/services/accounting/accountingTypes.ts`
+### `server/services/accounting/account/accountingTypes.ts`
 Shared TypeScript types for entry payloads and the voucher+entries insert result.
 
-### `server/services/accounting/voucherPostingService.ts`
+### `server/services/accounting/voucher/voucherPostingService.ts`
 Exports `insertVoucherWithEntriesTx()` — the safe Pattern A extraction.
 Thin wrapper: accepts a Drizzle tx handle, voucher fields, and entry fields. Returns `{ voucher, entries }`.
 No business logic. No balance sync. No audit log. No side effects.

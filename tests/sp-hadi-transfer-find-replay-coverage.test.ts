@@ -11,13 +11,13 @@ import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import type { DatabaseTransaction } from "../server/routes/sp/goldenCoastLegacyHadiRetiredPayload";
 import { findReplay, trackedHadiSalesCash } from "../server/routes/sp/spGoldenCoastHadiTransferGuardFindReplay";
-import { GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE } from "../server/services/accounting/goldenCoastFreshStartHadiPayment";
+import { GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE } from "../server/services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import {
   GOLDEN_COAST_PHASE7_SOURCE_TYPE,
   goldenCoastPhase7IdempotencyKey,
   goldenCoastPhase7SourceId,
   type GoldenCoastPhase7TransferInput,
-} from "../server/services/accounting/goldenCoastHadiTransfer";
+} from "../server/services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const DIGEST = "d".repeat(64);

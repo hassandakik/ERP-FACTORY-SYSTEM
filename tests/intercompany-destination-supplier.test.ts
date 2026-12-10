@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinationContainerGitPostingLines } from "../server/services/intercompany/containerDestinationPosting";
+import { destinationContainerGitPostingLines } from "../server/services/intercompany/container-trading-import/containerDestinationPosting";
 
 describe("Phase 2 destination Properties supplier liability", () => {
   it("books confirmed landed cost to destination GIT and the Properties supplier once", () => {

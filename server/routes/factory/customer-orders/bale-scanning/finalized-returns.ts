@@ -24,7 +24,7 @@ import {
 } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
-import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
+import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import {
   registerFinalizedReturnReadRoutes,

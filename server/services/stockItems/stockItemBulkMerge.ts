@@ -13,7 +13,7 @@ import {
 import { db, type DbTransaction } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { addInventoryValues, inventoryMoney } from "../../lib/inventoryMath";
-import { mergeInventoryItemRowsTx } from "../inventory/inventoryBalanceWrites";
+import { mergeInventoryItemRowsTx } from "../inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { repointMergedItemLinesTx } from "../../routes/stock/merge/repointDocumentLines";
 import { StockItemServiceError } from "./stockItemServiceError";
 

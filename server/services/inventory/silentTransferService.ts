@@ -18,7 +18,7 @@ import { assertNoBaleMirrorMovementTx } from "../accounting/perpetualInventory/c
 import { moveTransferLegConservedTx } from "./conservedStockTransfer";
 import { createDatabaseStockMovementAdapter } from "./databaseStockMovementAdapter";
 import { postStockMovementTx } from "./stockMovementIntegrityService";
-import { sumDecimals } from "./valueExactReversal";
+import { sumDecimals } from "./value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 

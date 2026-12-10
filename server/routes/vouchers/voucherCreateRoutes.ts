@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { infrastructurePostingIdentity } from "../../services/accounting/infrastructureVoucherIdentity";
 import type { Express, Request } from "express";
 import { errorBody, getErrorMessage, errorStatus } from "../../lib/httpHandlers";
@@ -18,9 +18,9 @@ import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherT
 import {
   createVoucherWithEntries,
   type VoucherWithEntriesCreateInput,
-} from "../../services/accounting/voucherWithEntriesCreate";
+} from "../../services/accounting/voucher/voucherWithEntriesCreate";
 import { RequestRefusal, sendRequestRefusal } from "../../lib/requestRefusal";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   validateManualVoucherEntryAmounts,
   type ValidatedManualVoucherTotals,

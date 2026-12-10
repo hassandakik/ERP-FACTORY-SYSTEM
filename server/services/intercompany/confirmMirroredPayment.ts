@@ -5,11 +5,11 @@ import { eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
-import type { PaymentCurrency } from "./paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./paymentAllocationCore";
+import { cents } from "./payment-core/tradeRevisionMath";
+import type { PaymentCurrency } from "./payment-core/paymentMoney";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./payment-core/paymentAllocationCore";
 import {
   accessiblePaymentPair,
   accountTarget,

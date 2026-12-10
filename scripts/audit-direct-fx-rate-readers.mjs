@@ -25,9 +25,9 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 export const RATE_OWNERS = [
   "server/services/fx/exchangeRateService.ts",
-  "server/services/accounting/exchangeRateWrites.ts",
-  "server/services/accounting/saveCompanyExchangeRate.ts",
-  "server/services/accounting/exchangeRateWritesDocumentDatesForCurrency.ts",
+  "server/services/accounting/exchange-rate-writes/exchangeRateWrites.ts",
+  "server/services/accounting/exchange-rate-writes/saveCompanyExchangeRate.ts",
+  "server/services/accounting/exchange-rate-writes/exchangeRateWritesDocumentDatesForCurrency.ts",
 ];
 
 const TABLES = [

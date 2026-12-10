@@ -84,7 +84,7 @@ export const SERVER_MESSAGES = {
     fr: "Quelqu’un d’autre a enregistré ce document après que vous l’avez ouvert. Rechargez-le pour voir ses modifications, puis refaites votre modification.",
   },
   // Ticket notifications sent by e-mail and WhatsApp in the recipient's language
-  // (server/services/ticketNotificationPolicy.ts ticketEventCopy).
+  // (server/services/scheduler/ticketNotificationPolicy.ts ticketEventCopy).
   TICKET_NOTIFICATION_TITLE: { en: "Ticket {ticketNumber}", ar: "التذكرة {ticketNumber}", fr: "Ticket {ticketNumber}" },
   TICKET_CREATED: ticketNotice(
     "Ticket {ticketNumber} assigned to you.",

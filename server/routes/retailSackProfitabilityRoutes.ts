@@ -11,7 +11,7 @@ import {
   readSackProfitability,
   SackProfitEvidenceError,
   sackProfitabilityQuerySchema,
-} from "../services/retail/readSackProfitability";
+} from "../services/retail/read-sack-profitability/readSackProfitability";
 import { buildRetailSackProfitabilityWorkbook } from "../services/retail/retailSackProfitabilityWorkbook";
 import { requireRetailCompany } from "./retailCompanyGuard";
 

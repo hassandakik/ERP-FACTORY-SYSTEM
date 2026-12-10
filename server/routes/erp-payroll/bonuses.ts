@@ -14,7 +14,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
 import { postEmployeeVoucherTx } from "./postEmployeeBatch";
-import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   companies,
   employeeGroupMembers,

@@ -3,7 +3,7 @@ import { factoryPosSaleItems } from "@shared/schema";
 import { takeFactoryBalesTx } from "../factoryStockState";
 import type { DbTransaction } from "../../../db";
 import { postFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
-import { posSaleBalesCostTx, recordPosSaleBalesTx } from "../factoryPosSaleBales";
+import { posSaleBalesCostTx, recordPosSaleBalesTx } from "./factoryPosSaleBales";
 import { postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
 import { writeAuditEvent } from "../../audit/auditService";
 import { claimRefSacForSaleTx, lockRefSacsForSaleTx } from "../refSacPos";

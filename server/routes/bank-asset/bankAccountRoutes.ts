@@ -30,7 +30,7 @@ import {
   countAccountLines,
   lockAccountRow,
   requestRole,
-} from "../../services/accounting/accountHistoryPolicy";
+} from "../../services/accounting/account/accountHistoryPolicy";
 import { logAudit } from "../helpers/_helpers";
 import { registerBankAccountListCreateRoutes, BANK_ACCOUNT_AUDIT_FIELDS } from "./registerBankAccountListCreateRoutes";
 import { deleteBankAccountInput, updateBankAccountInput } from "./bankAccountRoutesSchemas";

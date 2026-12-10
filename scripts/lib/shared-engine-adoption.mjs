@@ -63,7 +63,7 @@ export const canonicalEngines = [
   },
   { key: "accounting-integrity", file: accounting + "integrity/accountingIntegrityDiagnostic.ts" },
   { key: "inventory-movement", file: "server/services/inventory/stockMovementIntegrityService.ts" },
-  { key: "inventory-valuation", file: "server/services/inventory/stockValuation.ts" },
+  { key: "inventory-valuation", file: "server/services/inventory/stock-valuation/stockValuation.ts" },
   { key: "retail-net-position-stock", file: "server/services/retail/retailNetPositionStock.ts" },
   {
     key: "cma-tracking-outcome",

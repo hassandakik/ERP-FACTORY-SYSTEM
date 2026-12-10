@@ -22,9 +22,9 @@ import {
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastLedgerRow,
-} from "../server/services/accounting/getGoldenCoastAccountDefinition";
-import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/goldenCoastCutover";
-import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../server/services/accounting/goldenCoastCutoverMarkers";
+} from "../server/services/accounting/golden-coast-accounts/getGoldenCoastAccountDefinition";
+import { goldenCoastPhase3VoucherNumber } from "../server/services/accounting/golden-coast-cutover/goldenCoastCutover";
+import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../server/services/accounting/golden-coast/goldenCoastCutoverMarkers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const ROLES = [

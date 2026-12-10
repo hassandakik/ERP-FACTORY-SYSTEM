@@ -8,7 +8,7 @@ import {
 import { db } from "../../../../db";
 import { sumMoney, toMoney } from "../../../../lib/money";
 import { hasAnyPhysicalDispatchTx, hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
-import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
+import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";

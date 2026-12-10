@@ -10,7 +10,7 @@ import {
   recordRemoteSupportFrameReceived,
   recordRemoteSupportViewerRendered,
   resetRemoteSupportMetrics,
-} from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 describe("remote support Phase 16 latency measurement", () => {
   beforeEach(() => {

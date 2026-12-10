@@ -47,7 +47,7 @@ vi.mock("../server/helpers/groupNetPosition", async (importOriginal) => ({
   },
 }));
 
-import { consolidatedAccountingReport } from "../server/services/accounting/groupConsolidationService";
+import { consolidatedAccountingReport } from "../server/services/accounting/group-consolidation/groupConsolidationService";
 
 const company = (id: number, over: Record<string, unknown> = {}) => ({
   id,

@@ -17,7 +17,7 @@ import {
 } from "../server/storage/inventory/stockMovementStorage";
 import { updateInventoryTx } from "../server/storage/inventory/locationInventoryStorage";
 import { updateCostPricesByBarcode } from "../server/storage/stock-ops/cost-prices";
-import { mergeInventoryItemRowsTx, restoreInventoryRowsTx } from "../server/services/inventory/inventoryBalanceWrites";
+import { mergeInventoryItemRowsTx, restoreInventoryRowsTx } from "../server/services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { db } from "../server/db";
 
 let seq = 0;

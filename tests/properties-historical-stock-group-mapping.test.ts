@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupHistoricalStockConflicts, type HistoricalStockAssignment } from "../server/services/intercompany/historicalOtwStockMapping";
+import { groupHistoricalStockConflicts, type HistoricalStockAssignment } from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
 const row=(id:number,company:number,code="A",name="Bales",uom="BL",target:number|null=null):HistoricalStockAssignment=>({
   originalPoLineId:id,erpStockItemId:id,erpCompanyId:company,originalItemName:"Original description",historicalNameDiffers:true,
   propertiesStockItemId:target,code,name,uom,aliases:[],group:null

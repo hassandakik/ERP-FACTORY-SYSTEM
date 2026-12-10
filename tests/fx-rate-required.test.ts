@@ -22,8 +22,8 @@ import { pool } from "../server/db";
 import {
   CURRENCY_NORMALIZATION_GUARD_VERSION,
   installedCurrencyNormalizationVersion,
-} from "../server/services/accounting/currencyNormalizationGuard";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+} from "../server/services/accounting/integrity/currencyNormalizationGuard";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import {
   FACTORY_FX_RATE_REQUIRED,
   FactoryFxRateRequiredError,

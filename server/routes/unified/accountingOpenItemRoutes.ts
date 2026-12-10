@@ -15,7 +15,7 @@ import {
   applyPartyOpenItemMatchTx,
   loadPartyOpenItemsTx,
   voidPartyOpenItemMatchTx,
-} from "../../services/accounting/partyOpenItemService";
+} from "../../services/accounting/party-open-item/partyOpenItemService";
 import { loadRentalOpenItemsTx } from "../../services/rental/rentalOpenItemsService";
 
 const domain = z.enum(["customer", "supplier", "factory_supplier"]);

@@ -1,4 +1,4 @@
-import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
+import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import { describe,expect,it } from "vitest";
 import { and,eq,inArray } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
@@ -6,21 +6,21 @@ import { companies,containers,intercompanyImportBatches,intercompanyImportBatchC
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
-import { auditDigest,BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
-import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
-import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "../server/services/intercompany/prepareHistoricalOtwPlan";
-import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest,BASELINE_VERSION } from "../server/services/intercompany/payment-core/cutoverAuditCore";
+import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
+import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
+import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
 import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeTx";
-import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
+import { historicalOtwKey } from "../server/services/intercompany/payment-core/historicalOtwProvenance";
 import { rehearseHistoricalLinkedReceiptTx } from "../server/services/intercompany/receipt";
 import { rehearseHistoricalCancellationTx } from "../server/services/intercompany/cancel";
-import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historicalLinkedTradeEdit";
+import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
 import { rehearseHistoricalMirroredPaymentTx } from "../server/services/intercompany/confirmMirroredPayment";
 import { rehearseHistoricalPaymentReversalTx } from "../server/services/intercompany/paymentSync";
-import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
+import { assertOriginalVoucherEvidence } from "../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{

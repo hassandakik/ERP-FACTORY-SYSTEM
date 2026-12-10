@@ -13,7 +13,7 @@ import {
 } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";
 import { type StockAdjustmentItem } from "@shared/schema";
-import { lineValueMoved } from "../../services/inventory/valueExactReversal";
+import { lineValueMoved } from "../../services/inventory/value-exact-reversal/valueExactReversal";
 import { adjustInventory, receiveInventoryAtValue, reverseInventoryByExactValue } from "../../inventoryHelper";
 import { lockInventoryRow } from "../inventoryRowLock";
 import {

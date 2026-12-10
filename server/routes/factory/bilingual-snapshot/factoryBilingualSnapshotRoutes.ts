@@ -14,7 +14,7 @@ import {
   buildFactoryBilingualSnapshotPlan,
   propagateFactoryArabicCatalogChange,
   type FactoryBilingualSnapshotScope,
-} from "../../../services/factoryBilingualSnapshotService";
+} from "../../../services/bilingual-snapshot/factoryBilingualSnapshotService";
 import { registerFactoryBilingualDocumentRoutes } from "./factoryBilingualDocumentRoutes";
 import { registerFactoryBilingualSurfaceRoutes } from "./factoryBilingualSurfaceRoutes";
 import { registerFactoryFrenchCatalogReadRoutes } from "./factoryFrenchCatalogReadRoutes";

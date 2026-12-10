@@ -7,7 +7,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { toMoney } from "../../lib/money";
-import type { postErpVoucherTx } from "../../services/accounting/erpVoucherPosting";
+import type { postErpVoucherTx } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { validateHistoricalRate } from "../../services/accounting/currencyAmounts";
 import { generateInvoicePdf } from "../../helpers/generateInvoicePdf";
 import { generateStockPdf } from "../../helpers/generateStockPdf";

@@ -4,7 +4,7 @@ import { ContinuousCursorError } from "../../lib/continuousCursor";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { wantsContinuousChunk } from "./daybookPaginationRoutesHelpers";
 import { daybookDateRange } from "./daybookPaginationRoutesRequest";
-import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linkedOffloadReadModel";
+import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import {
   applyDaybookRequestFilters,

@@ -37,7 +37,7 @@ import { HttpError } from "../../lib/httpHandlers";
 import { adjustInventory } from "../../inventoryHelper";
 import { toMoney, type MoneyInput } from "../../lib/money";
 import { firstRow } from "../../lib/queryResult";
-import { lineValueMoved, restoreIssuedValueTx, reverseReceivedValueTx } from "./valueExactReversal";
+import { lineValueMoved, restoreIssuedValueTx, reverseReceivedValueTx } from "./value-exact-reversal/valueExactReversal";
 
 export type NoteType = "Credit Note" | "Debit Note";
 

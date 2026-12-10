@@ -2,7 +2,7 @@
 import { factoryMixBatches, factoryRawStock } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
-import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/baleCostBasis";
+import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";

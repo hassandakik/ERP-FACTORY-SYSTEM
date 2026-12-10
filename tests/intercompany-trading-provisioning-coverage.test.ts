@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { autoProvisionTradingRelationship } from "../server/services/intercompany/tradingAccountProvisioning";
+import { autoProvisionTradingRelationship } from "../server/services/intercompany/trading-provisioning/tradingAccountProvisioning";
 
 type Pair = Awaited<ReturnType<typeof bare>>;
 

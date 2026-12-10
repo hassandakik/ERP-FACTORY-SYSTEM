@@ -4,13 +4,13 @@ import { logger } from "../../lib/logger";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { buildSmartTransferTargetBalancedPreview } from "../../services/smartTransferTargetMix";
+import { buildSmartTransferTargetBalancedPreview } from "../../services/smart-target-mix/smartTransferTargetMix";
 import {
   createSmartTransferPreviewFeedback,
   getSmartTransferFeedbackSummary,
   recordSmartTransferImportFeedback,
   resetSmartTransferFeedback,
-} from "../../services/smartTransferFeedback";
+} from "../../services/smart-transfer-feedback/smartTransferFeedback";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { apiError } from "@shared/i18n/serverMessages";
 

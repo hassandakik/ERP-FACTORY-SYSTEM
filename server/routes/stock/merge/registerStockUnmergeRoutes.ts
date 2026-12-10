@@ -6,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { logAudit } from "../../helpers/_helpers";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { restoreInventoryRowsTx } from "../../../services/inventory/inventoryBalanceWrites";
+import { restoreInventoryRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { inventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { restoreRepointedLinesTx } from "./repointDocumentLines";
 import { z } from "zod";

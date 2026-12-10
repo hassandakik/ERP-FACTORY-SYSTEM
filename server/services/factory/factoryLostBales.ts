@@ -16,7 +16,7 @@ import { HttpError } from "../../lib/httpError";
 import { lockPriorityScanQueueTx } from "../../routes/factory/bales/baleStatusWriteGuards";
 import { sanitizeAuditChanges, writeAuditEvent } from "../audit/auditService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { committedFactoryBaleIds } from "./factoryBaleCommitments";
+import { committedFactoryBaleIds } from "./shared/factoryBaleCommitments";
 import { transitionFactoryBalesTx } from "./factoryStockState";
 import { postFactoryRefTransfer } from "./factoryRefStockTransfer";
 

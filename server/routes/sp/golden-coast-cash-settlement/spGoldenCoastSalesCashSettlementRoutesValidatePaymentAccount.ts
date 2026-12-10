@@ -7,12 +7,12 @@ import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
 import type { PostingActor } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../../services/accounting/goldenCoastAccounts";
-import type { GoldenCoastPhase10CashAccount } from "../../../services/accounting/goldenCoastSalesCashSettlement";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
+import type { GoldenCoastPhase10CashAccount } from "../../../services/accounting/golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import { type DbLike, goldenCoastPhase3VoucherNumber } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 
 export const postingDependencies = createDatabasePostingDependencies();

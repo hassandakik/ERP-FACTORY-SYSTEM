@@ -14,13 +14,13 @@ import {
   type GoldenCoastPhase5SaleInput,
   type GoldenCoastPhase5SalePlan,
   goldenCoastPhase5SourceId,
-} from "../../../services/accounting/goldenCoastPosSale";
+} from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
 import {
   type GoldenCoastPhase6DeductionPlan,
   goldenCoastPhase6IdempotencyKey,
   goldenCoastPhase6SourceId,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "../../../services/accounting/goldenCoastSpecialLocationDeduction";
+} from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
 import { resolveGoldenCoastAutomaticHadiPair } from "./goldenCoastAutoHadi";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";

@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { postFactoryPosReceiptTx } from "../server/services/accounting/factoryPosReceipt";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { postChargeVouchers } from "../server/services/containers/offload-lifecycle/charge-vouchers";
 import {
   buildFactoryVoucherRequest,
@@ -22,7 +22,7 @@ import {
   postFactoryPartyLineVoucherTx,
   postFactoryVoucherTx,
   usdLineAmounts,
-} from "../server/services/factory/factoryVoucherPosting";
+} from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { postOrderChargeVoucherTx } from "../server/routes/factory/customer-orders/shared/orderChargeLedger";
 import { registerRawStockAutoApplyFxRoutes } from "../server/routes/factory/raw-stock/recalc/auto-apply-fx";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";

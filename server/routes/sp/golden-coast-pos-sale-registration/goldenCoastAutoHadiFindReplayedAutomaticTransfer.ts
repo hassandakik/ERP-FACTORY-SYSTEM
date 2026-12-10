@@ -5,7 +5,7 @@ import {
   goldenCoastPhase7IdempotencyKey,
   goldenCoastPhase7SourceId,
   type GoldenCoastPhase7PostingRole,
-} from "../../../services/accounting/goldenCoastHadiTransfer";
+} from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import * as core from "./goldenCoastAutoHadiCore";
 import { findPostedVoucher, type DatabaseTransaction } from "./resolveAutomaticHadiCashAccount";

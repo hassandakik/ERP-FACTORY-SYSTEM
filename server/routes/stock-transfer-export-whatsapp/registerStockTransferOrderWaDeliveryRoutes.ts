@@ -5,8 +5,8 @@ import { pool } from "../../db";
 import {
   queueStockTransferOrderWaDeliveries,
   stockTransferOrderWaDeliveryEnabled,
-} from "../../services/stockTransferOrderWaDeliveryWorker";
-import { reconcileStockTransferOrderWaDelivery } from "../../services/stockTransferOrderWaDeliveryReconciliation";
+} from "../../services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker";
+import { reconcileStockTransferOrderWaDelivery } from "../../services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation";
 import { actor, admins, errorResponse, idOf, senders } from "./registerStockTransferOrderWaReadinessRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";

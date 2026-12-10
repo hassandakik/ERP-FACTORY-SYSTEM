@@ -7,7 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { spContainers, voucherEntries, vouchers } from "@shared/schema";
 import { getSpAccount, parseNum, requireSpCompany } from "../spHelpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { postFactoryPartyLineVoucherTx, usdLineAmounts } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryPartyLineVoucherTx, usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,

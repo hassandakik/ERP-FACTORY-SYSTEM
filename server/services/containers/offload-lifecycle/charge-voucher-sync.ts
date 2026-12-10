@@ -2,7 +2,7 @@ import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { setInventoryValuationTx } from "../../inventory/inventoryBalanceWrites";
+import { setInventoryValuationTx } from "../../inventory/inventory-balance-writes/inventoryBalanceWrites";
 import {
   addInventoryValues,
   divideInventoryValues,

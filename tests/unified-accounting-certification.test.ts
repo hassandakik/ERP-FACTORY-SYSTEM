@@ -24,7 +24,7 @@ import { pool } from "../server/db";
 import { recordedRentalPaymentRate } from "../server/services/rental/rentalPaymentRate";
 import { loadCompanyIntercompanyAccounts } from "../server/helpers/groupIntercompany";
 import { normalizedAccountingPath } from "../server/middleware/unifiedAccountingRolloutBoundary";
-import { METADATA_ENTRY_REFERENCES_BLOCKER } from "../server/services/accounting/unifiedRolloutService";
+import { METADATA_ENTRY_REFERENCES_BLOCKER } from "../server/services/accounting/unified-rollout/unifiedRolloutService";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 

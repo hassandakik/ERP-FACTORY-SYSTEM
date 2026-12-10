@@ -87,7 +87,7 @@ vi.mock("../server/services/accounting/perpetualInventory/factoryPosCogs", () =>
 }));
 // Wave 11: the sale records its bales (factory_pos_sale_bales); covered with a
 // database by tests/factory-cost-basis.test.ts. This harness has no SQL executor.
-vi.mock("../server/services/factory/factoryPosSaleBales", () => ({
+vi.mock("../server/services/factory/factoryPosSale/factoryPosSaleBales", () => ({
   recordPosSaleBalesTx: async () => undefined,
   releasePosSaleBalesTx: async () => ({ legacy: true, restored: [] }),
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),

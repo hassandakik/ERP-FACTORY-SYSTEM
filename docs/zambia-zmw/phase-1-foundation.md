@@ -51,7 +51,7 @@ The Render production PostgreSQL metadata was inspected using read-only queries.
 | client/src/pages/settings/CompaniesTab.tsx | Display Currency selector offers none/CFA/EUR/GBP, not ZMW. Base currency selector is separate. Add ZMW to display currency (do NOT replace base USD). |
 | server/routes/auth/exchangeRateRoutes.ts | Company-aware check-today, latest and save endpoints exist. Ensure query-company authorization and date semantics for ZMW. |
 | server/storage/accounting/exchange-rates.ts | Finds current and date-specific company pair rates. Reuse, do not invent global ZMW rate. |
-| server/services/accounting/exchangeRateWrites.ts | Audited company rate write pathway and Factory-rate pathway exist. Preserve effective dates, company scope and audit behavior. |
+| server/services/accounting/exchange-rate-writes/exchangeRateWrites.ts | Audited company rate write pathway and Factory-rate pathway exist. Preserve effective dates, company scope and audit behavior. |
 | client/src/components/DailyRateModal.tsx | Already reads company baseCurrency/displayCurrency and shows/saves pair-specific daily rate. Validate correct Zambia prompt and historical fallback. |
 | client/src/components/ExchangeRateSettings.tsx | Company currency-pair UI and rate history. Reuse with ZMW currency label. |
 
@@ -80,8 +80,8 @@ The Render production PostgreSQL metadata was inspected using read-only queries.
 | client/src/pages/voucher-edit/VoucherEditSchemas.ts | Voucher edit schema also limits currency to USD/CFA. |
 | server/routes/ledger/voucherEntryCurrencyEditRoutes.ts | Calls historical currency normalizer for voucher-entry edit, currently passes USD base; review company-aware restrictions. |
 | server/services/accounting/openingBalanceCurrency.ts | Conversion explicitly allows CFA/USD only; do not reinterpret Zambia existing opening data or silently use current rate. |
-| server/services/accounting/latestCfaPerUsd.ts | Retrieves only USD/CFA/XOF. Introduce generic company-pair current/historical reader while retaining CFA compatibility. |
-| server/services/accounting/cashBankRevaluationService.ts | Native cash/bank grouping exists, but current translation explicitly handles only USD/CFA; ZMW needs rate lookup and handling. |
+| server/services/accounting/cash-bank-translation-rates/latestCfaPerUsd.ts | Retrieves only USD/CFA/XOF. Introduce generic company-pair current/historical reader while retaining CFA compatibility. |
+| server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts | Native cash/bank grouping exists, but current translation explicitly handles only USD/CFA; ZMW needs rate lookup and handling. |
 | server/services/accounting/netPositionCurrency.ts | Tracks native-currency buckets and historical base; retain current-vs-historical valuation rules. |
 | server/routes/stats/statsMultiCurrencyRoutes.ts | Applies current cash/bank translation in Net Position; preserve historical totals and provisional/unresolved flags. |
 | server/routes/ledger/accountCurrencyRoutes.ts | Account currency summaries and opening normalization; ensure support for ZMW and validation of existing company scoping. |
@@ -99,7 +99,7 @@ The Render production PostgreSQL metadata was inspected using read-only queries.
 | server/services/factory/currencyConversion.ts | Central raw-material USD conversion/confirmed-rate policy; never silently treat a default fxRateToUsd=1 as confirmed non-USD. |
 | server/routes/factory/helpers/_helpers.ts | Factory USD conversion, container offload and posting paths. Check rate convention before every ERP<->Factory crossing. |
 | server/startup-schema/026-po-import-parent-company.ts | Explicitly handles known HMD KINSHASA/MALI parent linking; Zambia already has parent_company_id=1 in production, so don't duplicate links or invent intercompany entries. |
-| server/services/retail/retailLedgerPosting.ts | Uses company base currency in retail ledger. Scope review to any actual Zambia retail usage. |
+| server/services/retail/retail-sack-custody/retailLedgerPosting.ts | Uses company base currency in retail ledger. Scope review to any actual Zambia retail usage. |
 
 ### Existing coverage to hand to Claude (DO NOT run during implementation)
 - tests/ui/currency-context-behavior.test.tsx

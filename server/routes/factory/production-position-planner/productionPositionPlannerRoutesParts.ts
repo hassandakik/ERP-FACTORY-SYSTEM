@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { db, type RawQueryRow } from "../../../db";
 import { sqlArray } from "../../../lib/sqlArray";
 import { calculateProductionBonusPreview } from "../../../services/factory/productionBonusPreview";
-import { loadActiveProductionWorkerLinks } from "../../../services/factory/productionWorkerLinks";
+import { loadActiveProductionWorkerLinks } from "../../../services/factory/production-worker-links/productionWorkerLinks";
 import {
   loadEffectivePositionSnapshots,
   loadSavedPositionSnapshots,

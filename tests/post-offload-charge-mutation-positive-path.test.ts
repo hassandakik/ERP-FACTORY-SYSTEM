@@ -113,7 +113,7 @@ vi.mock("drizzle-orm", async (importOriginal) => {
     isNull: (column: unknown) => ({ column, value: null }),
   };
 });
-vi.mock("../server/services/factory/rawStockCostCascade", () => ({
+vi.mock("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade", () => ({
   cascadeContainerCostChange: harness.cascadeContainerCostChange,
 }));
 vi.mock("../server/services/factory/raw-stock-recalc", () => ({
@@ -138,13 +138,13 @@ vi.mock("../server/services/factory/post-offload-charge/loaders", () => ({
 // Phase 22 (C): the charge voucher is posted through the engine (postFactoryVoucherTx),
 // an in-place edit runs inside editPostedFactoryVoucherTx (audited; 409 when the
 // period is closed) and a reversed charge's voucher is retired.
-vi.mock("../server/services/factory/factoryVoucherPosting", () => ({
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
   postFactoryVoucherTx: harness.postFactoryVoucherTx,
 }));
 vi.mock("../server/services/factory/factoryVoucherCorrection", () => ({
   editPostedFactoryVoucherTx: harness.editPostedFactoryVoucherTx,
 }));
-vi.mock("../server/services/accounting/voucherRetirement", () => ({
+vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", () => ({
   retireVouchersTx: harness.retireVouchersTx,
 }));
 

@@ -2,7 +2,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
-import { loadTargetBonusRows } from "../../../services/factory/targetBonusReview";
+import { loadTargetBonusRows } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { loadProductionTargetsRosterIds } from "../../../services/factory/productionTargetsRoster";
 import { allocateWeeklyExtraBales } from "@shared/productionBonusCheckoutMath";
 import { latestUnpaidWorkerRate } from "@shared/productionBonusUnpaidRatePolicy";

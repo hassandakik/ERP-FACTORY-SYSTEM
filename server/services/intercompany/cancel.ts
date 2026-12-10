@@ -3,7 +3,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeCancellations, intercompanyTrades } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { rejectEdit, type EditIdentity, withTradeScope, isNettedIntercompanyTradeTx } from "./tradeSync";
 import { loadCancellableTrade, validateHistoricalOrOrdinaryCancellation,cancellationFingerprint,type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";

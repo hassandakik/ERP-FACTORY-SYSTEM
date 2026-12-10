@@ -5,7 +5,7 @@ import {
   classifyAccountType,
   expenseCategory,
   isIndirectIncome,
-} from "../../services/accounting/accountClassification";
+} from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney } from "../../lib/money";
 import { statsNetProfitRoutesStep } from "./statsNetProfitRoutesStep";
 import type { Request, Response } from "express";

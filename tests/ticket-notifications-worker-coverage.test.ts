@@ -1,5 +1,5 @@
 /**
- * Ticket notification worker (server/services/ticketNotifications.ts) against
+ * Ticket notification worker (server/services/scheduler/ticketNotifications.ts) against
  * the real database: outbox materialisation, in-app delivery, and the
  * at-most-once email / WhatsApp sends with their refusal paths (feature flag
  * off, no consent, channel not configured, provider failure, stale claims).
@@ -40,8 +40,8 @@ vi.mock("../server/db", async (importOriginal) => {
 });
 
 import { pool } from "../server/db";
-import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/ticketNotifications";
-import { ticketDestinationUrl } from "../server/services/ticketNotificationPolicy";
+import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/scheduler/ticketNotifications";
+import { ticketDestinationUrl } from "../server/services/scheduler/ticketNotificationPolicy";
 
 const TAG = `tnc${Date.now().toString(36)}`;
 const ENV_KEYS = [

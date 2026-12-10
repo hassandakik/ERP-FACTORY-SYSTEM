@@ -12,7 +12,7 @@ import { getWaSettings } from "./whatsappService";
 import {
   assertStockTransferOrderApprovalBatchCurrent,
   StockTransferOrderApprovalError,
-} from "./stockTransferOrderWhatsAppApprovalBatch";
+} from "./stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import {
   type StockTransferOrderWaReply,
 } from "./stockTransferOrderWhatsAppReplyParser";

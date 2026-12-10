@@ -17,8 +17,8 @@ import {
   listScheduleRecipientIds,
   setReportScheduleRecipients,
 } from "../../services/reportBuilder/recipientService";
-import { queueManualReportDelivery } from "../../services/reportBuilder/deliveryQueue";
-import { listReportDeliveries, retryFailedReportDelivery } from "../../services/reportBuilder/deliveryAttempts";
+import { queueManualReportDelivery } from "../../services/reportBuilder/delivery-queue/deliveryQueue";
+import { listReportDeliveries, retryFailedReportDelivery } from "../../services/reportBuilder/delivery-attempts/deliveryAttempts";
 import {
   listSchedulesSchema,
   createScheduleSchema,

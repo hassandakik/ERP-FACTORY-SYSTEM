@@ -4,7 +4,7 @@ import { ledgerAccounts, spContainers, spOffloads, spOffloadCharges, spStockMove
 import { adjustSpInventoryAtomic } from "../../../services/sp/spInventoryIntegrity";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { DbTransaction } from "../../../db";
 import type { readSpOffloadRequest } from "./readSpOffloadRequest";
 import type { lockSpOffloadContainer } from "./lockSpOffloadContainer";

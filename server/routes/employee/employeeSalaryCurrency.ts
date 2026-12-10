@@ -1,5 +1,5 @@
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
-import { assertApprovedZmwVoucherRate, ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate, ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import Decimal from "decimal.js";
 
 export function salaryZmwToUsd(amount: unknown, rate: string): string {

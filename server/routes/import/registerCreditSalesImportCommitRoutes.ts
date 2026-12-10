@@ -12,7 +12,7 @@ import { adjustInventory } from "../../inventoryHelper";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, moneyString, sumMoney, toMoney } from "../../lib/money";
-import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { InvalidExchangeRateError } from "../../services/accounting/currencyAmounts";
 import { inventory, salesItems, stockItemLocationPrices } from "@shared/schema";
 import {

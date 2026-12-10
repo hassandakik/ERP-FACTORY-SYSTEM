@@ -31,7 +31,7 @@ import {
   removeFactoryFxRateById,
   saveFactoryFxRate,
   saveFetchedFactoryFxRate,
-} from "../../../services/accounting/exchangeRateWrites";
+} from "../../../services/accounting/exchange-rate-writes/exchangeRateWrites";
 
 /** Saving or removing a rate (wave 14, owner decision 2); Developer passes requireRole too. */
 const RATE_EDITOR_ROLES = ["Admin", "Owner"] as const;

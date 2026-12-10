@@ -6,7 +6,7 @@ import type { StockTransferItem, StockAdjustmentItem } from "@shared/schema";
 import { getStockItemByCodeOrAlias } from "../inventory";
 import { moneyString, parseMoneyInput, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../inventoryRowLock";
-import { setInventoryValuationTx } from "../../services/inventory/inventoryBalanceWrites";
+import { setInventoryValuationTx } from "../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { writeAuditEvent } from "../../services/audit/auditService";
 import {
   assertNoInventoryCutoverTx,

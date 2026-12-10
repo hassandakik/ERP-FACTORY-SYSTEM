@@ -2,7 +2,7 @@
 import {
   goldenCoastPhase13IntercompanyDefinitions,
   summarizeGoldenCoastPhase13IntercompanyAccount,
-} from "../../../services/accounting/goldenCoastIntercompany";
+} from "../../../services/accounting/golden-coast/goldenCoastIntercompany";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import {
   loadIntercompanyCandidates,

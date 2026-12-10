@@ -14,7 +14,7 @@ import {
   parseTargetBonusPaymentCommand,
   TargetBonusPaymentPolicyError,
 } from "../../services/factory/targetBonusPaymentPolicy";
-import { postTargetBonusPayments, reverseTargetBonusPayment } from "../../services/factory/targetBonusPaymentService";
+import { postTargetBonusPayments, reverseTargetBonusPayment } from "../../services/factory/target-bonus-payment/targetBonusPaymentService";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const requireProductionTargets = requireFactoryTabAccess(

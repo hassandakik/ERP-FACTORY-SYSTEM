@@ -8,7 +8,7 @@ import {
   deliverLocationStockWhatsApp,
   recordLocationStockDeliveryFailure,
   recoverStaleLocationStockDeliveries,
-} from "../locationStockWhatsAppDelivery";
+} from "../location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
 
 interface ScheduleRow {

@@ -12,7 +12,7 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { removeFactoryDaybookMirrorTx } from "../../services/accounting/factoryDaybookMirrorRemoval";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { loadGoldenCoastSettlementForDelete } from "./loadGoldenCoastSettlementForDelete";
 import {

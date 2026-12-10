@@ -4,7 +4,7 @@ import { salesItems } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import type { PosSaleResponseItem, PosSaleVoucher } from "./posSaleTypes";
 import { buildSaleAccountingLines } from "./postSaleAccounting";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { lockAndFindExistingPosSaleTx } from "./posSaleIdempotency";
 import { allocatePhase9PosInvoiceTx } from "../../edge/posOutbox";
 import type { DbTransaction } from "../../db";

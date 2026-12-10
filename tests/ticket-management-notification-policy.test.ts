@@ -4,7 +4,7 @@ import {
   ticketEventCopy,
   ticketEventRecipients,
   TICKET_REMINDER_HOURS,
-} from "../server/services/ticketNotificationPolicy";
+} from "../server/services/scheduler/ticketNotificationPolicy";
 
 const base = { createdBy: "creator", assignedTo: "assignee", participantIds: ["watcher", "creator"], actorId: null };
 

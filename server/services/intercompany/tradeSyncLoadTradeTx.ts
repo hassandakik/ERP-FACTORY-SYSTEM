@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
+import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
@@ -27,9 +27,9 @@ import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
-import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
+import { cents, fullPoCost, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
-import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./historicalOtwProvenance";
+import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
 
 export class IntercompanyEditError extends Error {
   constructor(

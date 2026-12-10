@@ -10,7 +10,7 @@ import {
   PostingValidationError,
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../server/services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "postidem";

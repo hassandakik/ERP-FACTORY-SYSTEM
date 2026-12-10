@@ -5,9 +5,9 @@ import { factoryDaybookEntries, vouchers } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { retireVouchersTx } from "../../accounting/voucherRetirement";
-import type { VoucherRetirementActor } from "../../accounting/voucherRetirementHelpers";
-import { postFactoryVoucherTx } from "../factoryVoucherPosting";
+import { retireVouchersTx } from "../../accounting/voucher-retirement/voucherRetirement";
+import type { VoucherRetirementActor } from "../../accounting/voucher-retirement/voucherRetirementHelpers";
+import { postFactoryVoucherTx } from "../factory-voucher-posting/factoryVoucherPosting";
 import type { OffloadAdditionalChargeRow } from "./offloadStockTx";
 import type { OffloadPlan } from "./offloadTypes";
 

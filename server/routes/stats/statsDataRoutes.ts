@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
 import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { isPerpetualInventoryActive } from "../../services/accounting/perpetualInventory/cutover";
 import { describeInventoryCostBridge } from "../../services/accounting/costBridgeInterpretation";
 import { storage } from "../../storage";

@@ -6,7 +6,7 @@
 import type Decimal from "decimal.js";
 
 import { toMoney } from "../../../lib/money";
-import { defaultOpeningSide as defaultOpeningSideOfType } from "../accountClassification";
+import { defaultOpeningSide as defaultOpeningSideOfType } from "../account/accountClassification";
 
 /** A master record kind of the engine (ledgerBalanceEngine's PartyBalanceKind and its two line-only rows). */
 export type OpeningSideKind =

@@ -13,7 +13,7 @@ vi.mock("../server/storage", () => ({ storage: { getAllSuppliers: async () => []
 // SUM(total_value)), no longer quantity × average_rate from the inventory rows.
 // It is mocked at 0.555 (1.5 units worth 0.37 each) to keep exercising the
 // single rounding of the exact total.
-vi.mock("../server/services/inventory/stockValuation", () => ({ companyStockValue: async () => "0.555" }));
+vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({ companyStockValue: async () => "0.555" }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: unknown) => {

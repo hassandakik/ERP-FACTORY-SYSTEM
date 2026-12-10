@@ -14,7 +14,7 @@ import {
 import {
   listImmutableStockTransferRevisions,
   resolveTransferIdByVoucher,
-} from "../../services/immutableStockTransferRevisionLifecycle";
+} from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import { loadVoucherRelatedData } from "../vouchers/voucherDetailBatching";
 import { sendCanonicalVoucherView } from "../voucher-entries/sendCanonicalVoucherView";
 import type { VoucherViewResponder } from "../voucher-entries/loadVoucherViewEntries";

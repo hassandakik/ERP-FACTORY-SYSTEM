@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { customerBalances, customerOrderCharges, customerOrders } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { recalculateOrderTotals } from "../factory/helpers/_helpers";
 import { toMoney } from "../../lib/money";
 

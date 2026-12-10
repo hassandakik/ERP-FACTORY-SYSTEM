@@ -1,11 +1,11 @@
 // Extracted from ./voucherPaymentRoutes.ts
-import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { erpRequestSourceId } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
@@ -14,7 +14,7 @@ import {
   paymentVoucherTotals,
   postPaymentReceiptVoucherTx,
   writePaymentReceiptDaybookEntry,
-} from "../../services/accounting/paymentReceiptVoucherPosting";
+} from "../../services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { capturePhase9PaymentTx, paymentReceiptEvidence } from "../../edge/paymentOutbox";
 import { z } from "zod";

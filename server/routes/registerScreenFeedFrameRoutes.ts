@@ -21,7 +21,7 @@ import {
   sanitizeScreenFeedViewport,
 } from "../services/screenFeedService";
 import { beginScreenWatch } from "../services/screenWatchAuditService";
-import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remoteSupportRuntime";
+import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remote-support-runtime/remoteSupportRuntime";
 import { screenFeedValidators as validate } from "./screen-feed/screenFeedRoutesSchemas";
 import {
   MAX_FRAME_SIZE,

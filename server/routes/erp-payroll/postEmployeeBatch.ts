@@ -10,7 +10,7 @@ import {
   postErpVoucherTx,
   type ErpPostingResult,
   type ErpVoucherPostingInput,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export async function postEmployeeVoucherTx(
   tx: DbTransaction,

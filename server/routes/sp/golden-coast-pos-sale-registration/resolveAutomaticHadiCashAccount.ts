@@ -5,12 +5,12 @@ import { accountingPostingRequests, bankAccounts, ledgerAccounts, voucherEntries
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import type { CentralPostingResult } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   GOLDEN_COAST_PHASE7_SOURCE_TYPE,
   type GoldenCoastPhase7PostingRole,
   type GoldenCoastPhase7RoleAccounts,
-} from "../../../services/accounting/goldenCoastHadiTransfer";
+} from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { getCompanyRequestRuntimeContext } from "../../../services/security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import * as core from "./goldenCoastAutoHadiCore";

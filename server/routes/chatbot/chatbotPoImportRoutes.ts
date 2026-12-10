@@ -1,4 +1,4 @@
-import { prepareZmwPurchaseCost } from "../../services/accounting/zambiaPurchaseCosting";
+import { prepareZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 import { requiresExplicitImportCurrency } from "../import/poImportCurrency";
 import { HttpError } from "../../lib/httpError";
 /**

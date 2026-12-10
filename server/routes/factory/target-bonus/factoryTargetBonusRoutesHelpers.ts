@@ -1,7 +1,7 @@
 // Extracted from ./factoryTargetBonusRoutes.ts
 import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../../../lib/validateRequest";
-import { targetBonusIsValidDate, type TargetBonusRow } from "../../../services/factory/targetBonusReview";
+import { targetBonusIsValidDate, type TargetBonusRow } from "../../../services/factory/target-bonus-review/targetBonusReview";
 
 // parseDecision and the rate handler keep their own checks and messages; the
 // schemas fix the shape and the JSON types the review screens send.

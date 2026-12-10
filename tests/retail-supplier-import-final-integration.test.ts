@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { parseRetailSupplierSpreadsheetFile } from "../client/src/pages/retail/retailSupplierImportSpreadsheet";
-import { retailSupplierPurchaseSchema } from "../server/services/retail/parseRetailSupplierPurchase";
+import { retailSupplierPurchaseSchema } from "../server/services/retail/retail-supplier-purchase/parseRetailSupplierPurchase";
 import { parseRetailSupplierImportRows, RETAIL_SUPPLIER_TEMPLATE_COLUMNS } from "../client/src/pages/retail/retailSupplierImportDraft";
 import {
   retailSupplierFileMagicMatches,
   RETAIL_SUPPLIER_ALLOWED_IMAGE_TYPES,
   RETAIL_SUPPLIER_ALLOWED_INVOICE_TYPES,
-} from "../server/services/retail/retailSupplierImportFileValidation";
+} from "../server/services/retail/retail-sack-custody/retailSupplierImportFileValidation";
 
 function source(overrides: Record<string, unknown> = {}) {
   return [{

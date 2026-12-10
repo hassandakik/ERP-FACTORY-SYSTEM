@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { DbTransaction } from "../server/db";
 import { priceKitwePaymentWithRealizedFx } from "../server/services/rental/kitweRentPayableSettlement";
 
-vi.mock("../server/services/accounting/systemAccounts", () => ({
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({
   ensureSystemAccounts: vi.fn(async () => [{ state: "ok", accountId: 3 }]),
 }));
 

@@ -13,7 +13,7 @@
       ]
     },
     "ci-ratchet-allowances": {
-      "description": "Reviewed CI ratchet deltas for intentional functionality added before the architecture snapshots were refreshed. Every allowance is exact so unrelated growth or routes still fail. The route-manifest additions were folded into config/route-manifest.json on 2026-09-11, together with the three compact Sales Report routes added by #1379 and the Phase 4 proforma-capacity read added by #1382; the factory agent ledger routes from main (#2119) and its reviewed employee-transactions handler rename were folded into the manifest the same way when main 365cf55 was merged on 2026-10-09, so routeManifestAdditions and routeManifestReplacements are empty again and any new route fails until it is reviewed and folded. config/ratchets.json (source-text-assertion-baseline) was regenerated once audit-source-text-assertions learned to see relative-URL source reads, so every test previously carried here as a reviewed delta now lives in that baseline, which is the canonical list. The source-text allowance covers assertions that landed on main after that baseline was taken, each on a test the baseline already records, led by the #1193 entry in server/routes/sp/spGoldenCoastMonthlyCloseRoutes.test.ts pinning the shared-charge Decimal expression. The three #1196 assertions in tests/supplier-partner-net-position-inclusion.test.ts that this file used to carry were removed by #1200, so the ceiling drops with them. godFileLineCaps records the two exact Retail Wave 2 sizes added on 2026-10-05: client/src/pages/pos/RetailPOS.tsx at 1041 lines (745 on main; the page gained the customer picker, the line-adjustment and manager-approval dialogs and the Subtotal/Discount/Tax/Total ladder) and server/services/retail/retailStockCount.ts at 1021 lines (new stock-count session lifecycle, with its arithmetic and reporting already in retailStockCountMath.ts and retailReporting.ts). Both are exact so any further growth still fails, and both stay in the split backlog under the god-file programme rather than being grandfathered. server/services/immutableStockTransferRevisionLifecycle.ts, the previously capped file, returned below 900 lines on 2026-10-03 when its read side and row helpers moved to immutableStockTransferRevisionQueries.ts. Main certification restore (2026-10-16) records three exact caps for growth that landed with #2299-#2326 (phase3RemainingTranslations.part08 translations, the Stock OTW page and the Golden Coast Phase 8 offload routes) and the two source-coupled tests those PRs added (spProfitReportPresentation and startup-schema-integrity, which reads stage files by design). Main green-up (2026-10-17) records the exact 930-line size of server/routes/factory/bales/balesCrudRoutes.ts after #2345's legacy deleted-bale restoration, and the five scheduled custom WhatsApp message routes added by #2337 as reviewed route additions next to the four stock-transfer export WhatsApp routes. Main green-up (2026-10-19) folds those nine reviewed WhatsApp routes into config/route-manifest.json together with the routes added since by #2352 (protected-correction boundary, with its two pass-through guards now named), #2381, #2386, the account display layout and the FX agent wallet routes of #2384, so routeManifestAdditions is empty again. Main green-up (2026-10-19) records the exact sizes of four files that grew past 900 lines on main: client/src/pages/netprofitdetails/NetProfitDetails.tsx at 910 (account display groups), useFactoryContainerLoadingScanModel.ts at 901 (#2364 remaining-only finalize), server/routes/bale-reprint-and-settings/baleLookupRoutes.ts at 921 (#2383 outbound destination and booking info) and server/routes/factory/bales/balesCrudRoutes.ts at 1177 (#2386 physical bale restore to stock, up from 930). All four stay in the split backlog; the caps are exact so any further growth still fails. Unified accounting certification (2026-10-21) records one exact server cap instead of restructuring posting code only to save lines: server/services/rental/rentalPaymentPostingService.ts at 926 (807 on the merge-base; the stable clientRequestId replay and single-transaction immediate posting added by unified accounting Phase 2, plus passing that transaction to the allocation reads so a payment never waits on a second pool connection). It stays in the split backlog and the cap is exact so any further growth still fails. That cap was retired on 2026-10-23 when the due-scheduled-payment batch runner moved to server/services/rental/rentalDueScheduledPaymentService.ts, bringing the posting service back to 775 lines, so godFileLineCaps is empty again. Main green-up (2026-10-24) records the exact sizes of three Retail files that grew past 900 lines on main: client/src/pages/retail/RetailSupplierImportDialog.tsx at 905 (#2477 supplier stock import with partial deliveries and image ZIP checks), server/routes/pos/retailPosRoutes.ts at 903 (#2463 POS payment-account and shift-ledger-balance reads) and server/routes/retailRoutes.ts at 962 (#2477 supplier import routes and catalog navigation). All three stay in the split backlog; the caps are exact so any further growth still fails. Recorded on 2026-10-27 while restoring main certification after the FX monetary valuation merge (#2526): server/routes/containers/containerFreightWriteRoutes.ts at 913 lines, exact, which landed on main with the posted-inventory cost-basis protection (9994e1a) and already failed this gate on a pristine origin/main worktree; it stays in the split backlog. The Factory Net Position route, which the FX merge had pushed to 908 lines, returned to 879 by moving its current-rate projection to server/routes/factory/employee-pos/netPositionMonetaryFxProjection.ts. Owner-approved on 2026-10-31 (PR #2613 main green-up): the sixteen source-coupled Production Target Bonus and Pressing Machine test files that landed on main with #2559, #2612, #2642, #2647 and their follow-ups are recorded in sourceTextAssertionDelta, and maxAdditionalTextAssertions rises from 913 to 1367, the exact count those files carry (total 3428 against the 2061 baseline), so any further literal assertion still fails. Converting them to behavioural tests stays in the backlog. Retired on 2026-11-03: the RetailSupplierImportDialog.tsx (905), retailRoutes.ts (962) and containerFreightWriteRoutes.ts (913) caps, after their supplier-import preview/spreadsheet helpers, supplier-import routes and own-account freight voucher sync moved to sibling modules and each file returned below 900 lines; only the retailPosRoutes.ts cap remains. Main green-up (2026-11-05, PR #2898) records the exact sizes of four files that are over 900 lines on main: client/src/pages/poimport/POImport.tsx at 1013 and server/routes/import/po-import.ts at 904 (#2873 PO import preview resolution), server/middleware/factoryBackendAccessBoundary.ts at 901, and client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx at 905 (#2901 destination pricing in location-inventory proforma creation). All four stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after the iPhone Duo (#2902) and destination agreed-price (#2907) merges: POImport.tsx moved to 1019 (Safari file-input reset and download link), client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx is recorded at 907 (mobile line editor) and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx at 1040 (per-destination agreed prices). All stay in the split backlog; caps are exact. Offline plan batch 5 (owner-approved 2026-11-05) adds one reviewed route, POST /api/offline/legacy-queue/decisions: it records in the audit log, with the user's name, whether an entry from the old browser offline queues was re-entered or discarded, and writes nothing else. Main green-up (2026-11-06) records the exact sizes of two Properties files that #2922 (internal Factory lease references) pushed past 900 lines: client/src/pages/properties/PropertyRentalPage.tsx at 911 (896 before; internal-reference labels and phone-only note editing) and server/routes/rental/rentalPaymentsAccrualRoutes.ts at 938 (888 before; Factory source-ledger lease detail and duplicate-payment blocking). Both stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after later merges: PropertyRentalPage.tsx moved to 1014 (#2926 internal Factory occupancy leases in Properties Warehouses, and the Properties group rename), then 1029 (#2949 Properties rentals redesign), and 1182 after #2953 and Prettier formatting on main and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx to 1081 (#2935 downloadable agreed-price Excel template). Both stay in the split backlog; caps are exact. Later the same day #2928 (Properties rent payments reconciliation) left server/routes/rental/rentalPaymentsAccrualRoutes.ts unparseable: a $' replacement pattern in the GUAR voucher regex pasted a second copy of the rest of the file, and #2943 restored the reconciliation query but left 514 lines of that copy after the closing brace. #2944 rebuilt the file from its working baseline and removed that tail, leaving 1026 lines; it is the first candidate for a split into sibling route modules, and its cap is exact. Main green-up (2026-11-06, after #2957 Factory MHD custom names and order): client/src/pages/factory/baleshistory/BalesHistory.tsx is recorded at 921, client/src/pages/factory/bales-hub/CustomerLoading.tsx at 907, and server/middleware/factoryBackendAccessBoundary.ts moves from 901 to 917. All stay in the split backlog; caps are exact. Updated the same day after #2973 (All Daybook transaction journal redesign): client/src/pages/daybook/Daybook.tsx is recorded at 910. It stays in the split backlog; the cap is exact. The reviewed POST /api/offline/legacy-queue/decisions addition was folded into config/route-manifest.json with the Christmas Mode route synchronization, so routeManifestAdditions is empty again. Permissions Control Center activation (2026-11-07): the eight reviewed /api/permissions-v2 routes are folded into config/route-manifest.json, so routeManifestAdditions is empty again; the manifest also records the Create Only verified-create guard added to each handler-verified create route. On 2026-11-09 (#3089) godFileLineCaps was re-measured while restoring main certification: client/src/pages/daybook/Daybook.tsx raised from 910 to 921; client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx recorded to 905; client/src/pages/poimport/POImport.tsx raised from 1019 to 1020; client/src/pages/daybook/DaybookTable.tsx recorded to 901; client/src/pages/factory/bales-hub/CustomerLoading.tsx lowered from 907 to 906; client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx raised from 1081 to 1087; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx raised from 905 to 909; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx recorded to 914; client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx recorded to 929; client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx recorded to 908; client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReport.tsx recorded to 946; client/src/pages/properties/PropertyRentalPage.tsx lowered from 1182 to 1167; server/middleware/factoryBackendAccessBoundary.ts raised from 917 to 926; server/routes/rental/rentalPaymentsAccrualRoutes.ts raised from 1026 to 1027. Each of these files grew on main through the Factory unification, Properties unification, loading-dispatch and production-matrix merges without the cap being reviewed; a pristine origin/main worktree measures the same sizes. They are recorded at their exact current size so any further growth still fails, and they are split backlog to be repaid, not accepted sizes. Owner-requested main green-up (2026-11-15) records the exact sizes of two server files that are over their caps on main: server/services/rental/rentalPaymentPostingService.ts raised from 1077 to 1080 and server/services/whatsappService.ts recorded at 955 (Properties WhatsApp account statements and stock-transfer-order WhatsApp approvals). Both stay in the split backlog; caps are exact so any further growth still fails. UI unification (2026-11-14, PR #3202) records exact sizes for four Factory pages that grew with the shared export button and page header migration (mostly Prettier reformatting of previously unformatted files): client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx raised from 907 to 1032, client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx from 929 to 960, client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx from 908 to 910, and client/src/pages/factory/wipersreentry/WipersReEntry.tsx recorded at 928. All stay in the split backlog; caps are exact so any further growth still fails. UI unification phase 6 (2026-11-16, PR #3245) records three exact sizes that grew only through Prettier reformatting of previously unformatted lines while toast titles and labels were renamed: client/src/pages/daybook/DaybookTable.tsx from 901 to 905, client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx from 919 to 925 and client/src/pages/factory/wipersreentry/WipersReEntry.tsx from 928 to 936. All stay in the split backlog; caps are exact so any further growth still fails. Raw SQL audit (PR #3246, 2026-11-17): server/services/rental/rentalPaymentPostingService.ts recorded at 1123 lines. Its two month-id IN lists changed from sql.raw(ids.join(\",\")) to bound sql.join parameters, and the changed-file format gate required a full Prettier pass on a file that was not Prettier-clean on main; the +43 lines are formatting only, no new logic. Drift to be repaid, not an exemplar. Owner-approved main green-up (2026-11-17, after the universal Excel export and intercompany container-trading merges): the reviewed intercompany route additions, the workers import-excel middleware replacement and the two /api/excel-export/appearance routes are folded into config/route-manifest.json, so routeManifestAdditions and routeManifestReplacements are empty again. godFileLineCaps records three exact sizes: client/src/pages/stockotw/CombinedInventory.tsx at 925, client/src/pages/daybook/DaybookTable.tsx from 905 to 907 and server/services/export-excel/workbook.ts at 903; all stay in the split backlog and any further growth still fails. On 2026-11-17 the Mali book-vs-FX balance fix (#3291) raised client/src/pages/daybook/Daybook.tsx from 981 to 983 lines (the voucher cash-balance fetch now requests balanceBasis=book and no longer fits on one line) and tests/monetary-fx-valuation.database.test.ts from 1197 to 1211 lines (a database test proving operational Accounts views keep the posted USD book balance while the live FX report keeps its translation). Full offline mode Phase A (owner-approved 2026-11-17) adds one reviewed route, GET /api/offline/pc-sync/changes: a signed-in PC reads pages of the cloud change feed for the companies its user may open; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1 and reads only through DBA-installed pc_sync functions. Phase A2 adds GET /api/offline/pc-sync/snapshot/start and GET /api/offline/pc-sync/snapshot, the initial full copy, under the same flag, sign-in and authorized-companies rule. Main green-up (2026-11-18, PR #3314) folds those three reviewed pc-sync routes into config/route-manifest.json, together with the two route changes #3320 (Optional direct-EUR FX wallet payments) merged without a snapshot update (a POST /api/vouchers/:id/finalize pass-through for Optional EUR FX drafts, the settle handler now named settleWalletPayment, and the guardFxWalletDraftMutation mounts on /api/vouchers/:id, /:id/optional and /:id/payment-receipt) and the USE /api productionBonusVoucherBoundary mount that locks production bonus vouchers, so routeManifestAdditions and routeManifestMountAdditions are empty again. Full offline mode B2 adds three reviewed routes: POST /api/offline/pc-sync/operations (a PC's offline entries through the browser-sync apply path, negative stock applied and flagged) and the Admin/Developer negative-stock flag list and resolve routes. Full offline mode file uploads add one reviewed route, POST /api/offline/pc-sync/files: a signed-in PC sends the bytes (at most 10 MB) of a file it uploaded offline, kept only when they hash to the declared SHA-256 and only for that delivery device, before the file's record; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1. Write-route input validation (item 6) regenerates config/route-manifest.json to record validateRequest in every write route's chain, which folds the reviewed pc-sync routes (including POST /api/offline/pc-sync/files) and the GET and POST /api/factory/loading-agents routes into the manifest, so routeManifestAdditions is empty again. Recorded on 2026-11-27 for the operational unification Phases 1-6 merge (#3414): four source-coupled suites (retail-sales-history-export-contract, retail-search-backend-consolidation, unification-phase4-party-service-contracts and unification-phase6-certification) pin that the Retail sale search and complete-history CSV export share one filter parser, that party lookups go through the shared party service, and the Phase 6 certification manifest and verifier wiring. maxAdditionalTextAssertions is unchanged. Drift to be repaid, not an exemplar: the export and search filters are reachable through requests and should be asserted there. Individual access (PR #3666) adds two reviewed routes, GET and PUT /api/user-feature-overrides/:userId: an Admin reads and saves one person's grants and denials of pages, tabs, actions, fields and exports, scoped to the session company, with POS users and the Admin's own account refused. Stuck idempotency claims (audit S-03, system audit 2026-12-09 item 1.10) add two reviewed Admin/Owner routes scoped to the session company: GET /api/admin/idempotency-claims lists claims left processing and claims resolved as abandoned (read-only), and POST /api/admin/idempotency-claims/reap resolves this company's stale processing claims as a recorded 409 ACCOUNTING_REQUEST_ABANDONED answer (never a delete), as the 15-minute scheduled sweep does for every company. Write-route role review (2026-12-09, security audit SEC-03) records 70 reviewed routeManifestReplacements: each adds requireNonPOS or requireRole to a write route that any signed-in role could call (company settings and agent ledger notes/adjustments/prepaid to Admin/Owner; business-alert actions to Admin/Owner/Manager; payroll deductions, employee and worker groups, insurance members, dashboard and snapshot account pins, bale catalogue, production bales, bale transfers, mix batches, raw-stock offload, label prints, stock line edits, code aliases, supplier profit-check saves and file folders to every role except POS). Startup bootstrap and web vitals (system audit 2026-12-09 items 2.9 and 2.22) add two reviewed routes: GET /api/bootstrap answers, for the session's active company, the user, companies, language and user preferences, Christmas Mode, company, company settings and ERP page access in one response, each built by the function its own endpoint uses (all of which keep working); POST /api/client-metrics/web-vitals takes a signed-in browser's sampled LCP, INP, CLS and TTFB, rate limited per user, and only logs them.",
+      "description": "Reviewed CI ratchet deltas for intentional functionality added before the architecture snapshots were refreshed. Every allowance is exact so unrelated growth or routes still fail. The route-manifest additions were folded into config/route-manifest.json on 2026-09-11, together with the three compact Sales Report routes added by #1379 and the Phase 4 proforma-capacity read added by #1382; the factory agent ledger routes from main (#2119) and its reviewed employee-transactions handler rename were folded into the manifest the same way when main 365cf55 was merged on 2026-10-09, so routeManifestAdditions and routeManifestReplacements are empty again and any new route fails until it is reviewed and folded. config/ratchets.json (source-text-assertion-baseline) was regenerated once audit-source-text-assertions learned to see relative-URL source reads, so every test previously carried here as a reviewed delta now lives in that baseline, which is the canonical list. The source-text allowance covers assertions that landed on main after that baseline was taken, each on a test the baseline already records, led by the #1193 entry in server/routes/sp/spGoldenCoastMonthlyCloseRoutes.test.ts pinning the shared-charge Decimal expression. The three #1196 assertions in tests/supplier-partner-net-position-inclusion.test.ts that this file used to carry were removed by #1200, so the ceiling drops with them. godFileLineCaps records the two exact Retail Wave 2 sizes added on 2026-10-05: client/src/pages/pos/RetailPOS.tsx at 1041 lines (745 on main; the page gained the customer picker, the line-adjustment and manager-approval dialogs and the Subtotal/Discount/Tax/Total ladder) and server/services/retail/retail-stock-count/retailStockCount.ts at 1021 lines (new stock-count session lifecycle, with its arithmetic and reporting already in retailStockCountMath.ts and retailReporting.ts). Both are exact so any further growth still fails, and both stay in the split backlog under the god-file programme rather than being grandfathered. server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle.ts, the previously capped file, returned below 900 lines on 2026-10-03 when its read side and row helpers moved to immutableStockTransferRevisionQueries.ts. Main certification restore (2026-10-16) records three exact caps for growth that landed with #2299-#2326 (phase3RemainingTranslations.part08 translations, the Stock OTW page and the Golden Coast Phase 8 offload routes) and the two source-coupled tests those PRs added (spProfitReportPresentation and startup-schema-integrity, which reads stage files by design). Main green-up (2026-10-17) records the exact 930-line size of server/routes/factory/bales/balesCrudRoutes.ts after #2345's legacy deleted-bale restoration, and the five scheduled custom WhatsApp message routes added by #2337 as reviewed route additions next to the four stock-transfer export WhatsApp routes. Main green-up (2026-10-19) folds those nine reviewed WhatsApp routes into config/route-manifest.json together with the routes added since by #2352 (protected-correction boundary, with its two pass-through guards now named), #2381, #2386, the account display layout and the FX agent wallet routes of #2384, so routeManifestAdditions is empty again. Main green-up (2026-10-19) records the exact sizes of four files that grew past 900 lines on main: client/src/pages/netprofitdetails/NetProfitDetails.tsx at 910 (account display groups), useFactoryContainerLoadingScanModel.ts at 901 (#2364 remaining-only finalize), server/routes/bale-reprint-and-settings/baleLookupRoutes.ts at 921 (#2383 outbound destination and booking info) and server/routes/factory/bales/balesCrudRoutes.ts at 1177 (#2386 physical bale restore to stock, up from 930). All four stay in the split backlog; the caps are exact so any further growth still fails. Unified accounting certification (2026-10-21) records one exact server cap instead of restructuring posting code only to save lines: server/services/rental/rentalPaymentPostingService.ts at 926 (807 on the merge-base; the stable clientRequestId replay and single-transaction immediate posting added by unified accounting Phase 2, plus passing that transaction to the allocation reads so a payment never waits on a second pool connection). It stays in the split backlog and the cap is exact so any further growth still fails. That cap was retired on 2026-10-23 when the due-scheduled-payment batch runner moved to server/services/rental/rentalDueScheduledPaymentService.ts, bringing the posting service back to 775 lines, so godFileLineCaps is empty again. Main green-up (2026-10-24) records the exact sizes of three Retail files that grew past 900 lines on main: client/src/pages/retail/RetailSupplierImportDialog.tsx at 905 (#2477 supplier stock import with partial deliveries and image ZIP checks), server/routes/pos/retailPosRoutes.ts at 903 (#2463 POS payment-account and shift-ledger-balance reads) and server/routes/retailRoutes.ts at 962 (#2477 supplier import routes and catalog navigation). All three stay in the split backlog; the caps are exact so any further growth still fails. Recorded on 2026-10-27 while restoring main certification after the FX monetary valuation merge (#2526): server/routes/containers/containerFreightWriteRoutes.ts at 913 lines, exact, which landed on main with the posted-inventory cost-basis protection (9994e1a) and already failed this gate on a pristine origin/main worktree; it stays in the split backlog. The Factory Net Position route, which the FX merge had pushed to 908 lines, returned to 879 by moving its current-rate projection to server/routes/factory/employee-pos/netPositionMonetaryFxProjection.ts. Owner-approved on 2026-10-31 (PR #2613 main green-up): the sixteen source-coupled Production Target Bonus and Pressing Machine test files that landed on main with #2559, #2612, #2642, #2647 and their follow-ups are recorded in sourceTextAssertionDelta, and maxAdditionalTextAssertions rises from 913 to 1367, the exact count those files carry (total 3428 against the 2061 baseline), so any further literal assertion still fails. Converting them to behavioural tests stays in the backlog. Retired on 2026-11-03: the RetailSupplierImportDialog.tsx (905), retailRoutes.ts (962) and containerFreightWriteRoutes.ts (913) caps, after their supplier-import preview/spreadsheet helpers, supplier-import routes and own-account freight voucher sync moved to sibling modules and each file returned below 900 lines; only the retailPosRoutes.ts cap remains. Main green-up (2026-11-05, PR #2898) records the exact sizes of four files that are over 900 lines on main: client/src/pages/poimport/POImport.tsx at 1013 and server/routes/import/po-import.ts at 904 (#2873 PO import preview resolution), server/middleware/factoryBackendAccessBoundary.ts at 901, and client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx at 905 (#2901 destination pricing in location-inventory proforma creation). All four stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after the iPhone Duo (#2902) and destination agreed-price (#2907) merges: POImport.tsx moved to 1019 (Safari file-input reset and download link), client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx is recorded at 907 (mobile line editor) and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx at 1040 (per-destination agreed prices). All stay in the split backlog; caps are exact. Offline plan batch 5 (owner-approved 2026-11-05) adds one reviewed route, POST /api/offline/legacy-queue/decisions: it records in the audit log, with the user's name, whether an entry from the old browser offline queues was re-entered or discarded, and writes nothing else. Main green-up (2026-11-06) records the exact sizes of two Properties files that #2922 (internal Factory lease references) pushed past 900 lines: client/src/pages/properties/PropertyRentalPage.tsx at 911 (896 before; internal-reference labels and phone-only note editing) and server/routes/rental/rentalPaymentsAccrualRoutes.ts at 938 (888 before; Factory source-ledger lease detail and duplicate-payment blocking). Both stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after later merges: PropertyRentalPage.tsx moved to 1014 (#2926 internal Factory occupancy leases in Properties Warehouses, and the Properties group rename), then 1029 (#2949 Properties rentals redesign), and 1182 after #2953 and Prettier formatting on main and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx to 1081 (#2935 downloadable agreed-price Excel template). Both stay in the split backlog; caps are exact. Later the same day #2928 (Properties rent payments reconciliation) left server/routes/rental/rentalPaymentsAccrualRoutes.ts unparseable: a $' replacement pattern in the GUAR voucher regex pasted a second copy of the rest of the file, and #2943 restored the reconciliation query but left 514 lines of that copy after the closing brace. #2944 rebuilt the file from its working baseline and removed that tail, leaving 1026 lines; it is the first candidate for a split into sibling route modules, and its cap is exact. Main green-up (2026-11-06, after #2957 Factory MHD custom names and order): client/src/pages/factory/baleshistory/BalesHistory.tsx is recorded at 921, client/src/pages/factory/bales-hub/CustomerLoading.tsx at 907, and server/middleware/factoryBackendAccessBoundary.ts moves from 901 to 917. All stay in the split backlog; caps are exact. Updated the same day after #2973 (All Daybook transaction journal redesign): client/src/pages/daybook/Daybook.tsx is recorded at 910. It stays in the split backlog; the cap is exact. The reviewed POST /api/offline/legacy-queue/decisions addition was folded into config/route-manifest.json with the Christmas Mode route synchronization, so routeManifestAdditions is empty again. Permissions Control Center activation (2026-11-07): the eight reviewed /api/permissions-v2 routes are folded into config/route-manifest.json, so routeManifestAdditions is empty again; the manifest also records the Create Only verified-create guard added to each handler-verified create route. On 2026-11-09 (#3089) godFileLineCaps was re-measured while restoring main certification: client/src/pages/daybook/Daybook.tsx raised from 910 to 921; client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx recorded to 905; client/src/pages/poimport/POImport.tsx raised from 1019 to 1020; client/src/pages/daybook/DaybookTable.tsx recorded to 901; client/src/pages/factory/bales-hub/CustomerLoading.tsx lowered from 907 to 906; client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx raised from 1081 to 1087; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx raised from 905 to 909; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx recorded to 914; client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx recorded to 929; client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx recorded to 908; client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReport.tsx recorded to 946; client/src/pages/properties/PropertyRentalPage.tsx lowered from 1182 to 1167; server/middleware/factoryBackendAccessBoundary.ts raised from 917 to 926; server/routes/rental/rentalPaymentsAccrualRoutes.ts raised from 1026 to 1027. Each of these files grew on main through the Factory unification, Properties unification, loading-dispatch and production-matrix merges without the cap being reviewed; a pristine origin/main worktree measures the same sizes. They are recorded at their exact current size so any further growth still fails, and they are split backlog to be repaid, not accepted sizes. Owner-requested main green-up (2026-11-15) records the exact sizes of two server files that are over their caps on main: server/services/rental/rentalPaymentPostingService.ts raised from 1077 to 1080 and server/services/whatsappService.ts recorded at 955 (Properties WhatsApp account statements and stock-transfer-order WhatsApp approvals). Both stay in the split backlog; caps are exact so any further growth still fails. UI unification (2026-11-14, PR #3202) records exact sizes for four Factory pages that grew with the shared export button and page header migration (mostly Prettier reformatting of previously unformatted files): client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx raised from 907 to 1032, client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx from 929 to 960, client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx from 908 to 910, and client/src/pages/factory/wipersreentry/WipersReEntry.tsx recorded at 928. All stay in the split backlog; caps are exact so any further growth still fails. UI unification phase 6 (2026-11-16, PR #3245) records three exact sizes that grew only through Prettier reformatting of previously unformatted lines while toast titles and labels were renamed: client/src/pages/daybook/DaybookTable.tsx from 901 to 905, client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx from 919 to 925 and client/src/pages/factory/wipersreentry/WipersReEntry.tsx from 928 to 936. All stay in the split backlog; caps are exact so any further growth still fails. Raw SQL audit (PR #3246, 2026-11-17): server/services/rental/rentalPaymentPostingService.ts recorded at 1123 lines. Its two month-id IN lists changed from sql.raw(ids.join(\",\")) to bound sql.join parameters, and the changed-file format gate required a full Prettier pass on a file that was not Prettier-clean on main; the +43 lines are formatting only, no new logic. Drift to be repaid, not an exemplar. Owner-approved main green-up (2026-11-17, after the universal Excel export and intercompany container-trading merges): the reviewed intercompany route additions, the workers import-excel middleware replacement and the two /api/excel-export/appearance routes are folded into config/route-manifest.json, so routeManifestAdditions and routeManifestReplacements are empty again. godFileLineCaps records three exact sizes: client/src/pages/stockotw/CombinedInventory.tsx at 925, client/src/pages/daybook/DaybookTable.tsx from 905 to 907 and server/services/export-excel/workbook.ts at 903; all stay in the split backlog and any further growth still fails. On 2026-11-17 the Mali book-vs-FX balance fix (#3291) raised client/src/pages/daybook/Daybook.tsx from 981 to 983 lines (the voucher cash-balance fetch now requests balanceBasis=book and no longer fits on one line) and tests/monetary-fx-valuation.database.test.ts from 1197 to 1211 lines (a database test proving operational Accounts views keep the posted USD book balance while the live FX report keeps its translation). Full offline mode Phase A (owner-approved 2026-11-17) adds one reviewed route, GET /api/offline/pc-sync/changes: a signed-in PC reads pages of the cloud change feed for the companies its user may open; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1 and reads only through DBA-installed pc_sync functions. Phase A2 adds GET /api/offline/pc-sync/snapshot/start and GET /api/offline/pc-sync/snapshot, the initial full copy, under the same flag, sign-in and authorized-companies rule. Main green-up (2026-11-18, PR #3314) folds those three reviewed pc-sync routes into config/route-manifest.json, together with the two route changes #3320 (Optional direct-EUR FX wallet payments) merged without a snapshot update (a POST /api/vouchers/:id/finalize pass-through for Optional EUR FX drafts, the settle handler now named settleWalletPayment, and the guardFxWalletDraftMutation mounts on /api/vouchers/:id, /:id/optional and /:id/payment-receipt) and the USE /api productionBonusVoucherBoundary mount that locks production bonus vouchers, so routeManifestAdditions and routeManifestMountAdditions are empty again. Full offline mode B2 adds three reviewed routes: POST /api/offline/pc-sync/operations (a PC's offline entries through the browser-sync apply path, negative stock applied and flagged) and the Admin/Developer negative-stock flag list and resolve routes. Full offline mode file uploads add one reviewed route, POST /api/offline/pc-sync/files: a signed-in PC sends the bytes (at most 10 MB) of a file it uploaded offline, kept only when they hash to the declared SHA-256 and only for that delivery device, before the file's record; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1. Write-route input validation (item 6) regenerates config/route-manifest.json to record validateRequest in every write route's chain, which folds the reviewed pc-sync routes (including POST /api/offline/pc-sync/files) and the GET and POST /api/factory/loading-agents routes into the manifest, so routeManifestAdditions is empty again. Recorded on 2026-11-27 for the operational unification Phases 1-6 merge (#3414): four source-coupled suites (retail-sales-history-export-contract, retail-search-backend-consolidation, unification-phase4-party-service-contracts and unification-phase6-certification) pin that the Retail sale search and complete-history CSV export share one filter parser, that party lookups go through the shared party service, and the Phase 6 certification manifest and verifier wiring. maxAdditionalTextAssertions is unchanged. Drift to be repaid, not an exemplar: the export and search filters are reachable through requests and should be asserted there. Individual access (PR #3666) adds two reviewed routes, GET and PUT /api/user-feature-overrides/:userId: an Admin reads and saves one person's grants and denials of pages, tabs, actions, fields and exports, scoped to the session company, with POS users and the Admin's own account refused. Stuck idempotency claims (audit S-03, system audit 2026-12-09 item 1.10) add two reviewed Admin/Owner routes scoped to the session company: GET /api/admin/idempotency-claims lists claims left processing and claims resolved as abandoned (read-only), and POST /api/admin/idempotency-claims/reap resolves this company's stale processing claims as a recorded 409 ACCOUNTING_REQUEST_ABANDONED answer (never a delete), as the 15-minute scheduled sweep does for every company. Write-route role review (2026-12-09, security audit SEC-03) records 70 reviewed routeManifestReplacements: each adds requireNonPOS or requireRole to a write route that any signed-in role could call (company settings and agent ledger notes/adjustments/prepaid to Admin/Owner; business-alert actions to Admin/Owner/Manager; payroll deductions, employee and worker groups, insurance members, dashboard and snapshot account pins, bale catalogue, production bales, bale transfers, mix batches, raw-stock offload, label prints, stock line edits, code aliases, supplier profit-check saves and file folders to every role except POS). Startup bootstrap and web vitals (system audit 2026-12-09 items 2.9 and 2.22) add two reviewed routes: GET /api/bootstrap answers, for the session's active company, the user, companies, language and user preferences, Christmas Mode, company, company settings and ERP page access in one response, each built by the function its own endpoint uses (all of which keep working); POST /api/client-metrics/web-vitals takes a signed-in browser's sampled LCP, INP, CLS and TTFB, rate limited per user, and only logs them.",
       "godFileLineCaps": {
         "client/src/components/EditMixBatchDialog.tsx": 913,
         "client/src/pages/stockotw/CombinedInventory.tsx": 925,
@@ -558,7 +558,7 @@
           "reason": "Bulk entry deletion is guarded by the owning voucher company boundary."
         },
         {
-          "path": "server/services/accounting/accountHistoryPolicy.ts",
+          "path": "server/services/accounting/account/accountHistoryPolicy.ts",
           "reason": "Wave 16 (B): counts the voucher lines naming one account, which the caller has already loaded in the active company; it deliberately counts every company's lines (an account with any line never moves company)."
         },
         {
@@ -582,11 +582,11 @@
           "reason": "Offload lifecycle writes run in the company-scoped inventory transaction."
         },
         {
-          "path": "server/services/factory/postOffloadReconciliation.ts",
+          "path": "server/services/factory/post-offload-reconciliation/postOffloadReconciliation.ts",
           "reason": "Factory reconciliation receives the active factory company from the offload transaction."
         },
         {
-          "path": "server/services/inventory/exactValueInventory.ts",
+          "path": "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
           "reason": "Exact-value inventory restoration for document reversals. The row is resolved by SELECT ... FOR UPDATE filtered on company_id, location_id and stock_item_id, so the follow-up UPDATE ... WHERE id can only reach that already-company-scoped locked row; the insert branch writes company_id explicitly."
         },
         {
@@ -630,7 +630,7 @@
           "reason": "Held-control and link checks look up an account id the handover already loaded with its company filter; they only test whether that id is referenced and return no other company's rows."
         },
         {
-          "path": "server/services/intercompany/linkedReceiptLocalCharges.ts",
+          "path": "server/services/intercompany/receipt/linkedReceiptLocalCharges.ts",
           "reason": "The enrolled-account check runs on ids first selected with the receiving company filter inside assertTransactionCompanyScope; it returns only those ids."
         },
         {
@@ -641,7 +641,7 @@
     },
     "god-file-boundaries": {
       "version": 34,
-      "description": "Version 34: application source-size enforcement is owned by code-line-policy (300 warning / 500 cap with historical no-growth checks). This audit retains the repository-wide 900-line backstop, explicit architectural boundaries, retired paths and historical backlog accounting. Version 33 completes cumulative Wave 8 by decomposing server/chatService.ts into focused deterministic-transfer, voucher/stock-draft, lookup, and stock-transfer modules, eliminating the final grandfathered God file while preserving the stable chatService public gateway. Version 32 completes cumulative Wave 7 by extracting process-level error handlers, startup migration execution, and DB warmup from server/index.ts into focused server/startup modules, permanently retiring server/index.ts from the grandfathered backlog while preserving startup order and behavior. Version 31 reconciles the cumulative God Files branch with current main and completes cumulative Wave 6 by retiring BaleProducts.tsx, ContainerDetail.tsx, and FactoryStockAllocationV5.tsx through focused typed model and presentation extraction. Version 30 reconciles the cumulative God Files branch with current main and completes cumulative Wave 5 by retiring FactoryInvoiceDetail.tsx, BalesHistory.tsx, and FactoryPendingInvoiceVerify.tsx through focused typed model-hook extraction while preserving the existing page render paths. Version 26 salvages the final unique God Files work from superseded PR #675: server/services/factory/postOffloadSafety.ts is permanently retired from the grandfathered backlog behind its stable public import path, with the behavior-preserving Phase 15 implementation moved into postOffloadSafetyImpl.ts and kept below the repository limit. Version 25 reconciles current main Waves 5-9 with the recovered God Files programme, preserves newer main implementations, and permanently retires every grandfathered file that is now at or below the repository limit. Repository-wide god-file architecture boundaries plus a one-way size ratchet. Files already over the repository limit are frozen at their recorded size in repositoryScan.grandfathered: they may shrink but never grow, and any new file crossing the limit fails until it is split or explicitly reviewed. Version 24 merges the Waves 5-9 god-file programme into main: StockItemDetailsDialog.tsx, AccountsLegacy.tsx, StockEntryHistory.tsx, StockItems.tsx, TransactionJournal.tsx, daybook/VoucherDetailsDialog.tsx, FactoryDaybook.tsx, FactoryLocationInventory.tsx, FactoryPOS.tsx, POSImport.tsx, POSPriceList.tsx, StockAdjustmentForm.tsx and StockTransferForm.tsx are all permanently retired from the grandfathered backlog after behavior-preserving splits into typed models, focused views and stable original-path composition shells; ContainerVerification.tsx and FactoryInvoiceLoadingScan.tsx were already retired in Version 21.",
+      "description": "Version 34: application source-size enforcement is owned by code-line-policy (300 warning / 500 cap with historical no-growth checks). This audit retains the repository-wide 900-line backstop, explicit architectural boundaries, retired paths and historical backlog accounting. Version 33 completes cumulative Wave 8 by decomposing server/chatService.ts into focused deterministic-transfer, voucher/stock-draft, lookup, and stock-transfer modules, eliminating the final grandfathered God file while preserving the stable chatService public gateway. Version 32 completes cumulative Wave 7 by extracting process-level error handlers, startup migration execution, and DB warmup from server/index.ts into focused server/startup modules, permanently retiring server/index.ts from the grandfathered backlog while preserving startup order and behavior. Version 31 reconciles the cumulative God Files branch with current main and completes cumulative Wave 6 by retiring BaleProducts.tsx, ContainerDetail.tsx, and FactoryStockAllocationV5.tsx through focused typed model and presentation extraction. Version 30 reconciles the cumulative God Files branch with current main and completes cumulative Wave 5 by retiring FactoryInvoiceDetail.tsx, BalesHistory.tsx, and FactoryPendingInvoiceVerify.tsx through focused typed model-hook extraction while preserving the existing page render paths. Version 26 salvages the final unique God Files work from superseded PR #675: server/services/factory/post-offload-safety/postOffloadSafety.ts is permanently retired from the grandfathered backlog behind its stable public import path, with the behavior-preserving Phase 15 implementation moved into postOffloadSafetyImpl.ts and kept below the repository limit. Version 25 reconciles current main Waves 5-9 with the recovered God Files programme, preserves newer main implementations, and permanently retires every grandfathered file that is now at or below the repository limit. Repository-wide god-file architecture boundaries plus a one-way size ratchet. Files already over the repository limit are frozen at their recorded size in repositoryScan.grandfathered: they may shrink but never grow, and any new file crossing the limit fails until it is split or explicitly reviewed. Version 24 merges the Waves 5-9 god-file programme into main: StockItemDetailsDialog.tsx, AccountsLegacy.tsx, StockEntryHistory.tsx, StockItems.tsx, TransactionJournal.tsx, daybook/VoucherDetailsDialog.tsx, FactoryDaybook.tsx, FactoryLocationInventory.tsx, FactoryPOS.tsx, POSImport.tsx, POSPriceList.tsx, StockAdjustmentForm.tsx and StockTransferForm.tsx are all permanently retired from the grandfathered backlog after behavior-preserving splits into typed models, focused views and stable original-path composition shells; ContainerVerification.tsx and FactoryInvoiceLoadingScan.tsx were already retired in Version 21.",
       "retiredFiles": [
         "server/routesLegacy.ts",
         "server/routes/reportsRoutesLegacy.ts",
@@ -1088,7 +1088,7 @@
       ]
     },
     "source-text-assertion-baseline": {
-      "description": "Triage baseline for tests that assert on source text. structuralGuardTests intentionally constrain repository shape and survive code motion. sourceCoupledTests pin literal code substrings and will fail when code moves even if behaviour is unchanged, so they must be reviewed before splitting the files they pin. This list is a ratchet: it may shrink, never grow. godFileHotspots gained the two Retail Wave 2 files on 2026-10-05: the Wave 2 contract suite pins client/src/pages/pos/RetailPOS.tsx and server/services/retail/retailStockCount.ts, so any split of either must rewrite tests/retail-schema-contract.test.ts first.",
+      "description": "Triage baseline for tests that assert on source text. structuralGuardTests intentionally constrain repository shape and survive code motion. sourceCoupledTests pin literal code substrings and will fail when code moves even if behaviour is unchanged, so they must be reviewed before splitting the files they pin. This list is a ratchet: it may shrink, never grow. godFileHotspots gained the two Retail Wave 2 files on 2026-10-05: the Wave 2 contract suite pins client/src/pages/pos/RetailPOS.tsx and server/services/retail/retail-stock-count/retailStockCount.ts, so any split of either must rewrite tests/retail-schema-contract.test.ts first.",
       "regenerate": "UPDATE_SOURCE_TEXT_BASELINE=1 npm run test:backend -- source-text-assertions",
       "classificationCaveat": "Classification is heuristic: a test that reads source files and also asserts substrings on parsed JSON can be reported as source-coupled. The godFileHotspots reverse index below is exact and is the actionable output.",
       "maxSourceCoupledTests": 0,
@@ -1907,7 +1907,7 @@
           "reason": "These lower-level voucher writers use the durable accounting posting request identity boundary. They require stable business/request source identity, serialize identical concurrent retries, reuse matching vouchers, reject changed payloads under a reused key, and clean identity markers before intentional hard-delete/rebuild operations.",
           "files": [
             "server/routes/payroll/_payrollAccountingHelper.ts",
-            "server/services/accounting/voucherPostingService.ts",
+            "server/services/accounting/voucher/voucherPostingService.ts",
             "server/services/containers/offload-lifecycle/charge-vouchers.ts",
             "server/services/containers/offload-lifecycle/sp-journals.ts",
             "server/services/factory/post-offload-charge/apply.ts",
@@ -1953,7 +1953,7 @@
           "files": [
             "server/routes/containers/offload/create.ts",
             "server/routes/credit-note/creditNoteRoutes.ts",
-            "server/services/inventory/creditNoteCreate.ts",
+            "server/services/inventory/credit-note-create/creditNoteCreate.ts",
             "server/routes/factory/containers/create.ts",
             "server/routes/factory/containers/delete.ts",
             "server/routes/factory/containers/other-charges.ts",
@@ -2013,7 +2013,7 @@
           "verdict": "phase 22 B: the ERP writers' door to the central posting engine",
           "reason": "postErpVoucherTx / postErpEntriesTx post through postBalancedVoucherTx (engine-allocated number, posting identity, balance, company scope). The only direct insert is postManualVoucherTx's OPTIONAL voucher (off the ledger, may be unbalanced, which the engine refuses), numbered by allocateVoucherNumberTx.",
           "files": [
-            "server/services/accounting/erpVoucherPosting.ts"
+            "server/services/accounting/erp-voucher-posting/erpVoucherPosting.ts"
           ]
         },
         "phase-22-engine-writers": {
@@ -15309,11 +15309,11 @@
             "count": 1,
             "max": 201
           },
-          "server/services/accounting/accountingAudit.ts": {
+          "server/services/accounting/accounting-audit/accountingAudit.ts": {
             "count": 1,
             "max": 270
           },
-          "server/services/accounting/assessFiscalCloseReadiness.ts": {
+          "server/services/accounting/fiscal-review/assessFiscalCloseReadiness.ts": {
             "count": 1,
             "max": 195
           },
@@ -15329,15 +15329,15 @@
             "count": 1,
             "max": 135
           },
-          "server/services/accounting/buildFxCorrectionPreview.ts": {
+          "server/services/accounting/fx-revaluation-correction/buildFxCorrectionPreview.ts": {
             "count": 1,
             "max": 143
           },
-          "server/services/accounting/buildPaymentReceiptVoucherEntries.ts": {
+          "server/services/accounting/payment-receipt-voucher-posting/buildPaymentReceiptVoucherEntries.ts": {
             "count": 1,
             "max": 185
           },
-          "server/services/accounting/cashBankRevaluationService.ts": {
+          "server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts": {
             "count": 1,
             "max": 142
           },
@@ -15345,31 +15345,31 @@
             "count": 1,
             "max": 124
           },
-          "server/services/accounting/computeGoldenCoastProvisioningPlan.ts": {
+          "server/services/accounting/golden-coast-accounts/computeGoldenCoastProvisioningPlan.ts": {
             "count": 1,
             "max": 187
           },
-          "server/services/accounting/convergenceReconciliation.ts": {
+          "server/services/accounting/convergence/convergenceReconciliation.ts": {
             "count": 1,
             "max": 190
           },
-          "server/services/accounting/databaseAccountingAudit.ts": {
+          "server/services/accounting/scheduled-convergence-reconciliation/databaseAccountingAudit.ts": {
             "count": 1,
             "max": 213
           },
-          "server/services/accounting/databasePostingDependencies.ts": {
+          "server/services/accounting/database-posting-dependencies/databasePostingDependencies.ts": {
             "count": 1,
             "max": 152
           },
-          "server/services/accounting/deriveBackfillReversalPlanBody.ts": {
+          "server/services/accounting/stock-adjustment-backfill-reversal/deriveBackfillReversalPlanBody.ts": {
             "count": 1,
             "max": 143
           },
-          "server/services/accounting/fiscalReviewReadiness.ts": {
+          "server/services/accounting/fiscal-review/fiscalReviewReadiness.ts": {
             "count": 1,
             "max": 157
           },
-          "server/services/accounting/fxRevaluationCorrection.ts": {
+          "server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection.ts": {
             "count": 2,
             "max": 154
           },
@@ -15377,23 +15377,23 @@
             "count": 1,
             "max": 176
           },
-          "server/services/accounting/goldenCoastCutover.ts": {
+          "server/services/accounting/golden-coast-cutover/goldenCoastCutover.ts": {
             "count": 1,
             "max": 150
           },
-          "server/services/accounting/goldenCoastExistingPositionCarryForward.ts": {
+          "server/services/accounting/golden-coast/goldenCoastExistingPositionCarryForward.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/accounting/goldenCoastHadiTransfer.ts": {
+          "server/services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer.ts": {
             "count": 1,
             "max": 152
           },
-          "server/services/accounting/goldenCoastMonthlyClose.ts": {
+          "server/services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose.ts": {
             "count": 1,
             "max": 197
           },
-          "server/services/accounting/goldenCoastPosting.ts": {
+          "server/services/accounting/golden-coast-posting/goldenCoastPosting.ts": {
             "count": 1,
             "max": 123
           },
@@ -15401,7 +15401,7 @@
             "count": 1,
             "max": 197
           },
-          "server/services/accounting/historicalFinancialWorkpaper.ts": {
+          "server/services/accounting/historical-financial-workpaper/historicalFinancialWorkpaper.ts": {
             "count": 1,
             "max": 156
           },
@@ -15429,15 +15429,15 @@
             "count": 1,
             "max": 151
           },
-          "server/services/accounting/loadDatabaseAccountingAuditRows.ts": {
+          "server/services/accounting/scheduled-convergence-reconciliation/loadDatabaseAccountingAuditRows.ts": {
             "count": 1,
             "max": 154
           },
-          "server/services/accounting/manualFxCorrectionAudit.ts": {
+          "server/services/accounting/manual-fx-correction-verification/manualFxCorrectionAudit.ts": {
             "count": 1,
             "max": 138
           },
-          "server/services/accounting/manualFxCorrectionPreflight.ts": {
+          "server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts": {
             "count": 1,
             "max": 191
           },
@@ -15445,27 +15445,27 @@
             "count": 1,
             "max": 135
           },
-          "server/services/accounting/monetaryFxReportOverlay.ts": {
+          "server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay.ts": {
             "count": 1,
             "max": 243
           },
-          "server/services/accounting/monetaryFxValuation.ts": {
+          "server/services/accounting/monetary-fx/monetaryFxValuation.ts": {
             "count": 1,
             "max": 131
           },
-          "server/services/accounting/monetaryFxValuationServiceResult.ts": {
+          "server/services/accounting/monetary-fx/monetaryFxValuationServiceResult.ts": {
             "count": 1,
             "max": 132
           },
-          "server/services/accounting/netPositionFxActivity.ts": {
+          "server/services/accounting/net-position-fx-activity/netPositionFxActivity.ts": {
             "count": 1,
             "max": 211
           },
-          "server/services/accounting/paymentReceiptPosting.ts": {
+          "server/services/accounting/payment-receipt/paymentReceiptPosting.ts": {
             "count": 1,
             "max": 150
           },
-          "server/services/accounting/paymentReceiptVoucherEdit.ts": {
+          "server/services/accounting/payment-receipt/paymentReceiptVoucherEdit.ts": {
             "count": 1,
             "max": 211
           },
@@ -15497,15 +15497,15 @@
             "count": 1,
             "max": 133
           },
-          "server/services/accounting/planGoldenCoastSale.ts": {
+          "server/services/accounting/golden-coast-pos-sale/planGoldenCoastSale.ts": {
             "count": 1,
             "max": 172
           },
-          "server/services/accounting/postRecurringJournalTx.ts": {
+          "server/services/accounting/recurring-journal/postRecurringJournalTx.ts": {
             "count": 2,
             "max": 206
           },
-          "server/services/accounting/professionalFinancialStatements.ts": {
+          "server/services/accounting/professional-financial-statements/professionalFinancialStatements.ts": {
             "count": 1,
             "max": 186
           },
@@ -15513,11 +15513,11 @@
             "count": 1,
             "max": 155
           },
-          "server/services/accounting/unifiedAccountingDashboard.ts": {
+          "server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard.ts": {
             "count": 1,
             "max": 262
           },
-          "server/services/accounting/unifiedReleaseReadinessTx.ts": {
+          "server/services/accounting/unified-rollout/unifiedReleaseReadinessTx.ts": {
             "count": 1,
             "max": 138
           },
@@ -15525,43 +15525,43 @@
             "count": 1,
             "max": 163
           },
-          "server/services/accounting/zambiaCashTransferService.ts": {
+          "server/services/accounting/zambia/zambiaCashTransferService.ts": {
             "count": 1,
             "max": 123
           },
-          "server/services/accounting/zambiaSalesNetPositionReconciliation.ts": {
+          "server/services/accounting/zambia-sales-net-position-reconciliation/zambiaSalesNetPositionReconciliation.ts": {
             "count": 2,
             "max": 151
           },
-          "server/services/approveImmutableStockTransferRevision.ts": {
+          "server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision.ts": {
             "count": 2,
             "max": 236
           },
-          "server/services/buildCanonicalInvoiceExcel.ts": {
+          "server/services/invoice-document/buildCanonicalInvoiceExcel.ts": {
             "count": 1,
             "max": 264
           },
-          "server/services/buildCanonicalInvoicePdf.ts": {
+          "server/services/invoice-document/buildCanonicalInvoicePdf.ts": {
             "count": 1,
             "max": 196
           },
-          "server/services/buildSmartTransferBusinessRulePreview.ts": {
+          "server/services/smart-target-mix/buildSmartTransferBusinessRulePreview.ts": {
             "count": 1,
             "max": 256
           },
-          "server/services/buildSmartTransferForecastPreview.ts": {
+          "server/services/smart-target-mix/buildSmartTransferForecastPreview.ts": {
             "count": 1,
             "max": 182
           },
-          "server/services/buildSmartTransferPreview.ts": {
+          "server/services/smart-target-mix/buildSmartTransferPreview.ts": {
             "count": 1,
             "max": 185
           },
-          "server/services/buildStockTransferSuggestionContext.ts": {
+          "server/services/stock-transfer-analysis/buildStockTransferSuggestionContext.ts": {
             "count": 1,
             "max": 264
           },
-          "server/services/computeTransferItemPerformance.ts": {
+          "server/services/smart-target-mix/computeTransferItemPerformance.ts": {
             "count": 1,
             "max": 181
           },
@@ -15625,11 +15625,11 @@
             "count": 1,
             "max": 187
           },
-          "server/services/createCanonicalInvoicePdfLayout.ts": {
+          "server/services/invoice-document/createCanonicalInvoicePdfLayout.ts": {
             "count": 1,
             "max": 172
           },
-          "server/services/createImmutableStockTransferRevision.ts": {
+          "server/services/immutable-stock-transfer-revision-lifecycle/createImmutableStockTransferRevision.ts": {
             "count": 2,
             "max": 158
           },
@@ -15661,23 +15661,23 @@
             "count": 1,
             "max": 241
           },
-          "server/services/factory/accumulateSupplierGrossAndPayments.ts": {
+          "server/services/factory/raw-material-reconciliation/accumulateSupplierGrossAndPayments.ts": {
             "count": 1,
             "max": 231
           },
-          "server/services/factory/baleRecost.ts": {
+          "server/services/factory/bale-recost/baleRecost.ts": {
             "count": 2,
             "max": 137
           },
-          "server/services/factory/buildMixMonitorSnapshot.ts": {
+          "server/services/factory/mix-integrity-monitor/buildMixMonitorSnapshot.ts": {
             "count": 1,
             "max": 204
           },
-          "server/services/factory/containerLandedCost.ts": {
+          "server/services/factory/costing-engine/containerLandedCost.ts": {
             "count": 1,
             "max": 229
           },
-          "server/services/factory/dispatchInvoiceIntegrity.ts": {
+          "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": {
             "count": 1,
             "max": 209
           },
@@ -15745,43 +15745,43 @@
             "count": 1,
             "max": 160
           },
-          "server/services/factory/historicalMixBatchEvidence.ts": {
+          "server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidence.ts": {
             "count": 1,
             "max": 255
           },
-          "server/services/factory/loadBaleRecostInputs.ts": {
+          "server/services/factory/bale-recost/loadBaleRecostInputs.ts": {
             "count": 1,
             "max": 135
           },
-          "server/services/factory/manualProductionBonusPaymentService.ts": {
+          "server/services/factory/manual-production-bonus-payment/manualProductionBonusPaymentService.ts": {
             "count": 2,
             "max": 158
           },
-          "server/services/factory/mixBatchCostingIntegrityService.ts": {
+          "server/services/factory/mix-batch-costing-integrity/mixBatchCostingIntegrityService.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/factory/mixBatchEditReview.ts": {
+          "server/services/factory/mix-batch-edit-review/mixBatchEditReview.ts": {
             "count": 1,
             "max": 235
           },
-          "server/services/factory/mixLifecycleAudit.ts": {
+          "server/services/factory/mix-lifecycle-audit/mixLifecycleAudit.ts": {
             "count": 1,
             "max": 121
           },
-          "server/services/factory/mixProvenanceAudit.ts": {
+          "server/services/factory/mix-provenance-audit/mixProvenanceAudit.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/factory/netPositionHistoricalInventory.ts": {
+          "server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory.ts": {
             "count": 1,
             "max": 151
           },
-          "server/services/factory/netPositionHistoricalOrders.ts": {
+          "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOrders.ts": {
             "count": 1,
             "max": 189
           },
-          "server/services/factory/planBaleRecostTx.ts": {
+          "server/services/factory/bale-recost/planBaleRecostTx.ts": {
             "count": 1,
             "max": 145
           },
@@ -15813,31 +15813,31 @@
             "count": 1,
             "max": 162
           },
-          "server/services/factory/postOffloadHistoricalReplay.ts": {
+          "server/services/factory/post-offload-historical-replay/postOffloadHistoricalReplay.ts": {
             "count": 1,
             "max": 229
           },
-          "server/services/factory/postOffloadImpactPreview.ts": {
+          "server/services/factory/post-offload-impact-preview/postOffloadImpactPreview.ts": {
             "count": 1,
             "max": 144
           },
-          "server/services/factory/postOffloadReconciliation.ts": {
+          "server/services/factory/post-offload-reconciliation/postOffloadReconciliation.ts": {
             "count": 1,
             "max": 273
           },
-          "server/services/factory/postOffloadReconciliationReconcileActiveVoucher.ts": {
+          "server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucher.ts": {
             "count": 1,
             "max": 155
           },
-          "server/services/factory/postOffloadSafetyImpl.ts": {
+          "server/services/factory/post-offload-safety/postOffloadSafetyImpl.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/factory/postOffloadSafetyImplBuildSnapshot.ts": {
+          "server/services/factory/post-offload-safety/postOffloadSafetyImplBuildSnapshot.ts": {
             "count": 1,
             "max": 150
           },
-          "server/services/factory/productionWorkerLinks.ts": {
+          "server/services/factory/production-worker-links/productionWorkerLinks.ts": {
             "count": 1,
             "max": 123
           },
@@ -15861,19 +15861,19 @@
             "count": 2,
             "max": 199
           },
-          "server/services/factory/rawMaterialReconciliation.ts": {
+          "server/services/factory/raw-material-reconciliation/rawMaterialReconciliation.ts": {
             "count": 1,
             "max": 216
           },
-          "server/services/factory/rawMaterialReconciliationStep.ts": {
+          "server/services/factory/raw-material-reconciliation/rawMaterialReconciliationStep.ts": {
             "count": 1,
             "max": 222
           },
-          "server/services/factory/rawStockCostCascade.ts": {
+          "server/services/factory/raw-stock-cost-cascade/rawStockCostCascade.ts": {
             "count": 1,
             "max": 186
           },
-          "server/services/factory/replayHistoricalRawEvents.ts": {
+          "server/services/factory/netpositionhistoricalinventory/replayHistoricalRawEvents.ts": {
             "count": 1,
             "max": 234
           },
@@ -15881,39 +15881,39 @@
             "count": 1,
             "max": 128
           },
-          "server/services/factory/targetBonusLivePreview.ts": {
+          "server/services/factory/target-bonus-review/targetBonusLivePreview.ts": {
             "count": 1,
             "max": 149
           },
-          "server/services/factory/targetBonusPaymentService.ts": {
+          "server/services/factory/target-bonus-payment/targetBonusPaymentService.ts": {
             "count": 1,
             "max": 170
           },
-          "server/services/factory/targetBonusReview.ts": {
+          "server/services/factory/target-bonus-review/targetBonusReview.ts": {
             "count": 1,
             "max": 145
           },
-          "server/services/factory/v3LoadInvoice.ts": {
+          "server/services/factory/v3-load-invoice/v3LoadInvoice.ts": {
             "count": 1,
             "max": 208
           },
-          "server/services/factoryArabicTranslationWorkbook.ts": {
+          "server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook.ts": {
             "count": 1,
             "max": 135
           },
-          "server/services/factoryInvoiceDocumentSource.ts": {
+          "server/services/invoice-document/factoryInvoiceDocumentSource.ts": {
             "count": 1,
             "max": 239
           },
-          "server/services/factoryJsonCargoTrackingService.ts": {
+          "server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService.ts": {
             "count": 1,
             "max": 137
           },
-          "server/services/intercompany/analyzeCutoverEvidence.ts": {
+          "server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence.ts": {
             "count": 1,
             "max": 125
           },
-          "server/services/intercompany/applyHistoricalOtwRehearsalTx.ts": {
+          "server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx.ts": {
             "count": 1,
             "max": 165
           },
@@ -15921,7 +15921,7 @@
             "count": 1,
             "max": 171
           },
-          "server/services/intercompany/collectCutoverDocuments.ts": {
+          "server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments.ts": {
             "count": 1,
             "max": 193
           },
@@ -15933,7 +15933,7 @@
             "count": 3,
             "max": 158
           },
-          "server/services/intercompany/containerImportPlan.ts": {
+          "server/services/intercompany/container-trading-workbook/containerImportPlan.ts": {
             "count": 1,
             "max": 143
           },
@@ -15941,7 +15941,7 @@
             "count": 1,
             "max": 252
           },
-          "server/services/intercompany/historicalOtwGroupPreflight.ts": {
+          "server/services/intercompany/capture-cutover-baseline/historicalOtwGroupPreflight.ts": {
             "count": 1,
             "max": 127
           },
@@ -15949,11 +15949,11 @@
             "count": 3,
             "max": 149
           },
-          "server/services/intercompany/linkedTradePhysicalDelete.ts": {
+          "server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDelete.ts": {
             "count": 3,
             "max": 215
           },
-          "server/services/intercompany/listExistingPoReview.ts": {
+          "server/services/intercompany/list-existing-po-review/listExistingPoReview.ts": {
             "count": 1,
             "max": 134
           },
@@ -15973,11 +15973,11 @@
             "count": 1,
             "max": 247
           },
-          "server/services/intercompany/prepareHistoricalOtwPlan.ts": {
+          "server/services/intercompany/payment-core/prepareHistoricalOtwPlan.ts": {
             "count": 1,
             "max": 173
           },
-          "server/services/intercompany/propertiesParentCutoverRehearsal.ts": {
+          "server/services/intercompany/payment-core/propertiesParentCutoverRehearsal.ts": {
             "count": 1,
             "max": 164
           },
@@ -15985,11 +15985,11 @@
             "count": 2,
             "max": 164
           },
-          "server/services/intercompany/provisionTradingRelationshipAccounts.ts": {
+          "server/services/intercompany/trading-provisioning/provisionTradingRelationshipAccounts.ts": {
             "count": 1,
             "max": 126
           },
-          "server/services/intercompany/readLinkedOffloadCharges.ts": {
+          "server/services/intercompany/linked-offload-read-model/readLinkedOffloadCharges.ts": {
             "count": 1,
             "max": 157
           },
@@ -16013,35 +16013,35 @@
             "count": 1,
             "max": 192
           },
-          "server/services/intercompany/tradingAccountProvisioning.ts": {
+          "server/services/intercompany/trading-provisioning/tradingAccountProvisioning.ts": {
             "count": 3,
             "max": 157
           },
-          "server/services/inventory/acceptForwardReplayCandidate.ts": {
+          "server/services/inventory/historical-sales-cost-repair/acceptForwardReplayCandidate.ts": {
             "count": 1,
             "max": 242
           },
-          "server/services/inventory/applyHistoricalSalesCostPartialWithClient.ts": {
+          "server/services/inventory/historical-sales-cost-partial-apply/applyHistoricalSalesCostPartialWithClient.ts": {
             "count": 1,
             "max": 227
           },
-          "server/services/inventory/buildCanonicalSalesReplay.ts": {
+          "server/services/inventory/historical-sales-cost-repair/buildCanonicalSalesReplay.ts": {
             "count": 1,
             "max": 182
           },
-          "server/services/inventory/buildHistoricalSalesCostRepairDryRun.ts": {
+          "server/services/inventory/historical-sales-cost-repair/buildHistoricalSalesCostRepairDryRun.ts": {
             "count": 1,
             "max": 195
           },
-          "server/services/inventory/canonicalRateOnlyRecovery.ts": {
+          "server/services/inventory/historical-sales-cost-repair/canonicalRateOnlyRecovery.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/inventory/collectDryRunCompanyEvidence.ts": {
+          "server/services/inventory/historical-sales-cost-repair/collectDryRunCompanyEvidence.ts": {
             "count": 1,
             "max": 253
           },
-          "server/services/inventory/computeVoucherStockReversalDeltas.ts": {
+          "server/services/inventory/voucher-stock-reversal/computeVoucherStockReversalDeltas.ts": {
             "count": 1,
             "max": 182
           },
@@ -16049,11 +16049,11 @@
             "count": 1,
             "max": 162
           },
-          "server/services/inventory/creditNoteCreate.ts": {
+          "server/services/inventory/credit-note-create/creditNoteCreate.ts": {
             "count": 1,
             "max": 247
           },
-          "server/services/inventory/creditNoteUpdate.ts": {
+          "server/services/inventory/credit-note-update/creditNoteUpdate.ts": {
             "count": 1,
             "max": 168
           },
@@ -16061,63 +16061,63 @@
             "count": 1,
             "max": 167
           },
-          "server/services/inventory/deriveForwardReplayFallbackOpening.ts": {
+          "server/services/inventory/historical-sales-cost-repair/deriveForwardReplayFallbackOpening.ts": {
             "count": 1,
             "max": 182
           },
-          "server/services/inventory/historicalSalesCostPartialApply.ts": {
+          "server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply.ts": {
             "count": 1,
             "max": 179
           },
-          "server/services/inventory/historicalSalesCostRepair.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair.ts": {
             "count": 1,
             "max": 226
           },
-          "server/services/inventory/historicalSalesCostRepairEngineReplay.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay.ts": {
             "count": 1,
             "max": 156
           },
-          "server/services/inventory/historicalSalesCostRepairEngineReverse.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse.ts": {
             "count": 1,
             "max": 160
           },
-          "server/services/inventory/historicalSalesCostRepairEvidence.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidence.ts": {
             "count": 1,
             "max": 133
           },
-          "server/services/inventory/historicalSalesCostRepairForwardReplay.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairForwardReplay.ts": {
             "count": 1,
             "max": 158
           },
-          "server/services/inventory/historicalSalesCostRepairForwardReplayStep.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairForwardReplayStep.ts": {
             "count": 1,
             "max": 159
           },
-          "server/services/inventory/historicalSalesCostRepairLoadersLoadLegacyMovements.ts": {
+          "server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairLoadersLoadLegacyMovements.ts": {
             "count": 1,
             "max": 279
           },
-          "server/services/inventory/historicalSalesCostRepairReanchor.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchor.ts": {
             "count": 1,
             "max": 212
           },
-          "server/services/inventory/historicalSalesCostRepairReanchorHelpers.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchorHelpers.ts": {
             "count": 1,
             "max": 126
           },
-          "server/services/inventory/historicalSalesCostRepairRecovery.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRecovery.ts": {
             "count": 2,
             "max": 187
           },
-          "server/services/inventory/historicalSalesCostRepairRecoveryStep.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRecoveryStep.ts": {
             "count": 1,
             "max": 192
           },
-          "server/services/inventory/historicalSalesCostRepairRewind.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts": {
             "count": 2,
             "max": 242
           },
-          "server/services/inventory/historicalSalesCostRepairSales.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairSales.ts": {
             "count": 1,
             "max": 170
           },
@@ -16125,67 +16125,67 @@
             "count": 1,
             "max": 153
           },
-          "server/services/inventory/inferForwardReplayOpeningStates.ts": {
+          "server/services/inventory/historical-sales-cost-repair/inferForwardReplayOpeningStates.ts": {
             "count": 1,
             "max": 259
           },
-          "server/services/inventory/inventoryReadinessResolution.ts": {
+          "server/services/inventory/inventory-readiness-resolution/inventoryReadinessResolution.ts": {
             "count": 2,
             "max": 148
           },
-          "server/services/inventory/prepareCreditNoteUpdate.ts": {
+          "server/services/inventory/credit-note-update/prepareCreditNoteUpdate.ts": {
             "count": 1,
             "max": 154
           },
-          "server/services/inventory/resolveRewindInverseConflicts.ts": {
+          "server/services/inventory/historical-sales-cost-repair/resolveRewindInverseConflicts.ts": {
             "count": 1,
             "max": 242
           },
-          "server/services/inventory/reverseHistoricalInventoryMovement.ts": {
+          "server/services/inventory/historical-sales-cost-repair/reverseHistoricalInventoryMovement.ts": {
             "count": 1,
             "max": 165
           },
-          "server/services/inventory/rewindMovementState.ts": {
+          "server/services/inventory/historical-sales-cost-repair/rewindMovementState.ts": {
             "count": 1,
             "max": 187
           },
-          "server/services/inventory/splitRecoveredMergeOpenings.ts": {
+          "server/services/inventory/historical-sales-cost-repair/splitRecoveredMergeOpenings.ts": {
             "count": 1,
             "max": 258
           },
-          "server/services/inventory/verifyDryRunCompanyCheckpoint.ts": {
+          "server/services/inventory/historical-sales-cost-repair/verifyDryRunCompanyCheckpoint.ts": {
             "count": 1,
             "max": 258
           },
-          "server/services/jsonCargoTrackingService.ts": {
+          "server/services/json-cargo-tracking/jsonCargoTrackingService.ts": {
             "count": 1,
             "max": 135
           },
-          "server/services/loadBusinessRulePreviewInputs.ts": {
+          "server/services/smart-target-mix/loadBusinessRulePreviewInputs.ts": {
             "count": 1,
             "max": 172
           },
-          "server/services/loadForecastPreviewBaseline.ts": {
+          "server/services/smart-target-mix/loadForecastPreviewBaseline.ts": {
             "count": 1,
             "max": 214
           },
-          "server/services/loadOtwStockByItem.ts": {
+          "server/services/stock-transfer-analysis/loadOtwStockByItem.ts": {
             "count": 1,
             "max": 152
           },
-          "server/services/loadRecentMultiSourceTransferHistory.ts": {
+          "server/services/smart-target-mix/loadRecentMultiSourceTransferHistory.ts": {
             "count": 1,
             "max": 235
           },
-          "server/services/loadSmartTransferPreviewInputs.ts": {
+          "server/services/smart-target-mix/loadSmartTransferPreviewInputs.ts": {
             "count": 1,
             "max": 177
           },
-          "server/services/loadSourceOptimizationInputs.ts": {
+          "server/services/smart-target-mix/loadSourceOptimizationInputs.ts": {
             "count": 1,
             "max": 132
           },
-          "server/services/locationStockWhatsAppDelivery.ts": {
+          "server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery.ts": {
             "count": 1,
             "max": 194
           },
@@ -16229,11 +16229,11 @@
             "count": 1,
             "max": 132
           },
-          "server/services/prepareStockTransferRevisionApproval.ts": {
+          "server/services/immutable-stock-transfer-revision-lifecycle/prepareStockTransferRevisionApproval.ts": {
             "count": 1,
             "max": 180
           },
-          "server/services/recordSmartTransferImportFeedback.ts": {
+          "server/services/smart-transfer-feedback/recordSmartTransferImportFeedback.ts": {
             "count": 1,
             "max": 142
           },
@@ -16301,31 +16301,31 @@
             "count": 1,
             "max": 171
           },
-          "server/services/retail/prepareRetailCartPricing.ts": {
+          "server/services/retail/retail-pricing/prepareRetailCartPricing.ts": {
             "count": 1,
             "max": 144
           },
-          "server/services/retail/refundRetailPaymentsTx.ts": {
+          "server/services/retail/retail-financial/refundRetailPaymentsTx.ts": {
             "count": 1,
             "max": 184
           },
-          "server/services/retail/retailAudit.ts": {
+          "server/services/retail/retail/retailAudit.ts": {
             "count": 1,
             "max": 223
           },
-          "server/services/retail/retailFinancialService.ts": {
+          "server/services/retail/retail-financial/retailFinancialService.ts": {
             "count": 1,
             "max": 131
           },
-          "server/services/retail/retailReporting.ts": {
+          "server/services/retail/retail/retailReporting.ts": {
             "count": 1,
             "max": 268
           },
-          "server/services/retail/retailSaleService.ts": {
+          "server/services/retail/retail-sale/retailSaleService.ts": {
             "count": 1,
             "max": 148
           },
-          "server/services/retail/retailStockCount.ts": {
+          "server/services/retail/retail-stock-count/retailStockCount.ts": {
             "count": 2,
             "max": 167
           },
@@ -16333,7 +16333,7 @@
             "count": 1,
             "max": 146
           },
-          "server/services/retail/retailSupplierPurchaseCostCorrection.ts": {
+          "server/services/retail/retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection.ts": {
             "count": 1,
             "max": 207
           },
@@ -16341,11 +16341,11 @@
             "count": 1,
             "max": 165
           },
-          "server/services/retail/settleRetailSaleTx.ts": {
+          "server/services/retail/retail-financial/settleRetailSaleTx.ts": {
             "count": 1,
             "max": 176
           },
-          "server/services/saveStockTransferLifecycleTx.ts": {
+          "server/services/stock-transfer-lifecycle/saveStockTransferLifecycleTx.ts": {
             "count": 1,
             "max": 127
           },
@@ -16369,23 +16369,23 @@
             "count": 1,
             "max": 122
           },
-          "server/services/selectSmartTransferCandidates.ts": {
+          "server/services/smart-target-mix/selectSmartTransferCandidates.ts": {
             "count": 1,
             "max": 161
           },
-          "server/services/smartTransferFeedback.ts": {
+          "server/services/smart-transfer-feedback/smartTransferFeedback.ts": {
             "count": 1,
             "max": 273
           },
-          "server/services/smartTransferHistoryAnalysis.ts": {
+          "server/services/smart-target-mix/smartTransferHistoryAnalysis.ts": {
             "count": 1,
             "max": 131
           },
-          "server/services/smartTransferSourceOptimization.ts": {
+          "server/services/smart-target-mix/smartTransferSourceOptimization.ts": {
             "count": 1,
             "max": 228
           },
-          "server/services/smartTransferTargetMix.ts": {
+          "server/services/smart-target-mix/smartTransferTargetMix.ts": {
             "count": 1,
             "max": 221
           },
@@ -16425,23 +16425,23 @@
             "count": 2,
             "max": 159
           },
-          "server/services/stockTransferAnalysis.ts": {
+          "server/services/stock-transfer-analysis/stockTransferAnalysis.ts": {
             "count": 1,
             "max": 129
           },
-          "server/services/stockTransferDeletion.ts": {
+          "server/services/stock-transfer-deletion/stockTransferDeletion.ts": {
             "count": 2,
             "max": 225
           },
-          "server/services/stockTransferOrderWaDeliveryReconciliation.ts": {
+          "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts": {
             "count": 1,
             "max": 154
           },
-          "server/services/stockTransferOrderWhatsAppApprovalBatch.ts": {
+          "server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch.ts": {
             "count": 1,
             "max": 124
           },
-          "server/services/stockTransferOrderWhatsAppBatchExecution.ts": {
+          "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution.ts": {
             "count": 1,
             "max": 193
           },
@@ -19379,7 +19379,7 @@
             "count": 1,
             "max": 22
           },
-          "server/services/accounting/accountHistoryPolicy.ts": {
+          "server/services/accounting/account/accountHistoryPolicy.ts": {
             "count": 1,
             "max": 26
           },
@@ -19391,11 +19391,11 @@
             "count": 1,
             "max": 38
           },
-          "server/services/accounting/accountingAudit.ts": {
+          "server/services/accounting/accounting-audit/accountingAudit.ts": {
             "count": 1,
             "max": 43
           },
-          "server/services/accounting/assessFiscalCloseReadiness.ts": {
+          "server/services/accounting/fiscal-review/assessFiscalCloseReadiness.ts": {
             "count": 1,
             "max": 23
           },
@@ -19407,15 +19407,15 @@
             "count": 1,
             "max": 24
           },
-          "server/services/accounting/buildConsolidationEliminations.ts": {
+          "server/services/accounting/group-consolidation/buildConsolidationEliminations.ts": {
             "count": 1,
             "max": 38
           },
-          "server/services/accounting/buildFxCorrectionPreview.ts": {
+          "server/services/accounting/fx-revaluation-correction/buildFxCorrectionPreview.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/accounting/cashBankRevaluationService.ts": {
+          "server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts": {
             "count": 1,
             "max": 30
           },
@@ -19427,23 +19427,23 @@
             "count": 1,
             "max": 28
           },
-          "server/services/accounting/computeGoldenCoastProvisioningPlan.ts": {
+          "server/services/accounting/golden-coast-accounts/computeGoldenCoastProvisioningPlan.ts": {
             "count": 1,
             "max": 32
           },
-          "server/services/accounting/convergenceReconciliation.ts": {
+          "server/services/accounting/convergence/convergenceReconciliation.ts": {
             "count": 1,
             "max": 31
           },
-          "server/services/accounting/deriveBackfillReversalPlanBody.ts": {
+          "server/services/accounting/stock-adjustment-backfill-reversal/deriveBackfillReversalPlanBody.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/accounting/erpVoucherPosting.ts": {
+          "server/services/accounting/erp-voucher-posting/erpVoucherPosting.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/accounting/fxRevaluationCorrection.ts": {
+          "server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection.ts": {
             "count": 1,
             "max": 21
           },
@@ -19459,55 +19459,55 @@
             "count": 1,
             "max": 32
           },
-          "server/services/accounting/loadFxCorrectionSource.ts": {
+          "server/services/accounting/fx-revaluation-correction/loadFxCorrectionSource.ts": {
             "count": 1,
             "max": 30
           },
-          "server/services/accounting/manualFxCorrectionAudit.ts": {
+          "server/services/accounting/manual-fx-correction-verification/manualFxCorrectionAudit.ts": {
             "count": 1,
             "max": 46
           },
-          "server/services/accounting/manualFxCorrectionPreflight.ts": {
+          "server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts": {
             "count": 1,
             "max": 26
           },
-          "server/services/accounting/monetaryFxBalanceSheetOverlay.ts": {
+          "server/services/accounting/monetary-fx-report-overlay/monetaryFxBalanceSheetOverlay.ts": {
             "count": 1,
             "max": 25
           },
-          "server/services/accounting/monetaryFxReportOverlay.ts": {
+          "server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay.ts": {
             "count": 1,
             "max": 56
           },
-          "server/services/accounting/monetaryFxReportOverlayHelpers.ts": {
+          "server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlayHelpers.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/accounting/monetaryFxValuation.ts": {
+          "server/services/accounting/monetary-fx/monetaryFxValuation.ts": {
             "count": 1,
             "max": 36
           },
-          "server/services/accounting/monetaryFxValuationCore.ts": {
+          "server/services/accounting/monetary-fx/monetaryFxValuationCore.ts": {
             "count": 2,
             "max": 22
           },
-          "server/services/accounting/monetaryFxValuationServiceResult.ts": {
+          "server/services/accounting/monetary-fx/monetaryFxValuationServiceResult.ts": {
             "count": 1,
             "max": 33
           },
-          "server/services/accounting/netPositionFxActivity.ts": {
+          "server/services/accounting/net-position-fx-activity/netPositionFxActivity.ts": {
             "count": 1,
             "max": 42
           },
-          "server/services/accounting/partyOpenItemService.ts": {
+          "server/services/accounting/party-open-item/partyOpenItemService.ts": {
             "count": 1,
             "max": 38
           },
-          "server/services/accounting/paymentReceiptPosting.ts": {
+          "server/services/accounting/payment-receipt/paymentReceiptPosting.ts": {
             "count": 1,
             "max": 33
           },
-          "server/services/accounting/paymentReceiptVoucherEdit.ts": {
+          "server/services/accounting/payment-receipt/paymentReceiptVoucherEdit.ts": {
             "count": 1,
             "max": 23
           },
@@ -19527,11 +19527,11 @@
             "count": 1,
             "max": 26
           },
-          "server/services/accounting/professionalFinancialStatements.ts": {
+          "server/services/accounting/professional-financial-statements/professionalFinancialStatements.ts": {
             "count": 1,
             "max": 38
           },
-          "server/services/accounting/propertiesCutoverOtwProjection.ts": {
+          "server/services/accounting/erp-net-position-otw/propertiesCutoverOtwProjection.ts": {
             "count": 1,
             "max": 34
           },
@@ -19539,19 +19539,19 @@
             "count": 1,
             "max": 22
           },
-          "server/services/accounting/realizedFxService.ts": {
+          "server/services/accounting/realized-fx/realizedFxService.ts": {
             "count": 1,
             "max": 45
           },
-          "server/services/accounting/salesNetPositionBridge.ts": {
+          "server/services/accounting/zambia-sales-net-position-reconciliation/salesNetPositionBridge.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/accounting/unifiedAccountingDashboard.ts": {
+          "server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard.ts": {
             "count": 1,
             "max": 46
           },
-          "server/services/accounting/unifiedReleaseReadinessTx.ts": {
+          "server/services/accounting/unified-rollout/unifiedReleaseReadinessTx.ts": {
             "count": 1,
             "max": 23
           },
@@ -19559,7 +19559,7 @@
             "count": 1,
             "max": 45
           },
-          "server/services/approveImmutableStockTransferRevision.ts": {
+          "server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision.ts": {
             "count": 1,
             "max": 29
           },
@@ -19567,15 +19567,15 @@
             "count": 1,
             "max": 26
           },
-          "server/services/buildCanonicalInvoiceExcel.ts": {
+          "server/services/invoice-document/buildCanonicalInvoiceExcel.ts": {
             "count": 1,
             "max": 33
           },
-          "server/services/buildCanonicalInvoicePdf.ts": {
+          "server/services/invoice-document/buildCanonicalInvoicePdf.ts": {
             "count": 1,
             "max": 21
           },
-          "server/services/buildStockTransferSuggestionContext.ts": {
+          "server/services/stock-transfer-analysis/buildStockTransferSuggestionContext.ts": {
             "count": 1,
             "max": 49
           },
@@ -19627,19 +19627,19 @@
             "count": 1,
             "max": 63
           },
-          "server/services/factory/accumulateSupplierGrossAndPayments.ts": {
+          "server/services/factory/raw-material-reconciliation/accumulateSupplierGrossAndPayments.ts": {
             "count": 1,
             "max": 81
           },
-          "server/services/factory/buildMixMonitorSnapshot.ts": {
+          "server/services/factory/mix-integrity-monitor/buildMixMonitorSnapshot.ts": {
             "count": 1,
             "max": 41
           },
-          "server/services/factory/containerLandedCost.ts": {
+          "server/services/factory/costing-engine/containerLandedCost.ts": {
             "count": 1,
             "max": 70
           },
-          "server/services/factory/dispatchInvoiceIntegrity.ts": {
+          "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": {
             "count": 1,
             "max": 25
           },
@@ -19655,7 +19655,7 @@
             "count": 1,
             "max": 22
           },
-          "server/services/factory/factoryFxLegacyRepair.ts": {
+          "server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair.ts": {
             "count": 1,
             "max": 30
           },
@@ -19703,7 +19703,7 @@
             "count": 1,
             "max": 22
           },
-          "server/services/factory/historicalMixBatchEvidence.ts": {
+          "server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidence.ts": {
             "count": 1,
             "max": 58
           },
@@ -19711,27 +19711,27 @@
             "count": 1,
             "max": 21
           },
-          "server/services/factory/mixBatchEditReview.ts": {
+          "server/services/factory/mix-batch-edit-review/mixBatchEditReview.ts": {
             "count": 1,
             "max": 45
           },
-          "server/services/factory/mixLifecycleAudit.ts": {
+          "server/services/factory/mix-lifecycle-audit/mixLifecycleAudit.ts": {
             "count": 1,
             "max": 36
           },
-          "server/services/factory/netPositionHistoricalAssets.ts": {
+          "server/services/factory/netpositionhistoricalassets/netPositionHistoricalAssets.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/factory/netPositionHistoricalAssetsHelpers.ts": {
+          "server/services/factory/netpositionhistoricalassets/netPositionHistoricalAssetsHelpers.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/factory/netPositionHistoricalInventory.ts": {
+          "server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/factory/netPositionHistoricalOtwHelpers.ts": {
+          "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtwHelpers.ts": {
             "count": 2,
             "max": 29
           },
@@ -19739,11 +19739,11 @@
             "count": 1,
             "max": 25
           },
-          "server/services/factory/postOffloadReconciliation.ts": {
+          "server/services/factory/post-offload-reconciliation/postOffloadReconciliation.ts": {
             "count": 1,
             "max": 31
           },
-          "server/services/factory/postOffloadReconciliationReconcileActiveVoucher.ts": {
+          "server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucher.ts": {
             "count": 1,
             "max": 37
           },
@@ -19771,11 +19771,11 @@
             "count": 1,
             "max": 21
           },
-          "server/services/factory/rawMaterialReconciliation.ts": {
+          "server/services/factory/raw-material-reconciliation/rawMaterialReconciliation.ts": {
             "count": 1,
             "max": 28
           },
-          "server/services/factory/replayHistoricalRawEvents.ts": {
+          "server/services/factory/netpositionhistoricalinventory/replayHistoricalRawEvents.ts": {
             "count": 1,
             "max": 23
           },
@@ -19791,7 +19791,7 @@
             "count": 1,
             "max": 55
           },
-          "server/services/factoryArabicTranslationWorkbook.ts": {
+          "server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook.ts": {
             "count": 1,
             "max": 35
           },
@@ -19799,7 +19799,7 @@
             "count": 1,
             "max": 37
           },
-          "server/services/factoryJsonCargoTrackingService.ts": {
+          "server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService.ts": {
             "count": 1,
             "max": 28
           },
@@ -19807,27 +19807,27 @@
             "count": 1,
             "max": 29
           },
-          "server/services/intercompany/analyzeCutoverEvidence.ts": {
+          "server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence.ts": {
             "count": 1,
             "max": 31
           },
-          "server/services/intercompany/applyHistoricalOtwRehearsalTx.ts": {
+          "server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx.ts": {
             "count": 1,
             "max": 57
           },
-          "server/services/intercompany/applyHistoricalOtwStockMetadata.ts": {
+          "server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/intercompany/applySupplierTransferRehearsalTx.ts": {
+          "server/services/intercompany/payment-core/applySupplierTransferRehearsalTx.ts": {
             "count": 1,
             "max": 52
           },
-          "server/services/intercompany/capturePropertiesCutoverBaseline.ts": {
+          "server/services/intercompany/capture-cutover-baseline/capturePropertiesCutoverBaseline.ts": {
             "count": 1,
             "max": 31
           },
-          "server/services/intercompany/containerImportPlan.ts": {
+          "server/services/intercompany/container-trading-workbook/containerImportPlan.ts": {
             "count": 1,
             "max": 35
           },
@@ -19835,31 +19835,31 @@
             "count": 1,
             "max": 74
           },
-          "server/services/intercompany/existingPoReview.ts": {
+          "server/services/intercompany/list-existing-po-review/existingPoReview.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/intercompany/historicalLinkedTradeEdit.ts": {
+          "server/services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit.ts": {
             "count": 1,
             "max": 51
           },
-          "server/services/intercompany/historicalOtwGroupPreflight.ts": {
+          "server/services/intercompany/capture-cutover-baseline/historicalOtwGroupPreflight.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/intercompany/historicalOtwProvenance.ts": {
+          "server/services/intercompany/payment-core/historicalOtwProvenance.ts": {
             "count": 1,
             "max": 30
           },
-          "server/services/intercompany/historicalOtwStockMapping.ts": {
+          "server/services/intercompany/payment-core/historicalOtwStockMapping.ts": {
             "count": 1,
             "max": 41
           },
-          "server/services/intercompany/historicalPeriodicPurchaseEvidence.ts": {
+          "server/services/intercompany/payment-core/historicalPeriodicPurchaseEvidence.ts": {
             "count": 3,
             "max": 110
           },
-          "server/services/intercompany/importVerifiedFactoryPurchase.ts": {
+          "server/services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase.ts": {
             "count": 1,
             "max": 31
           },
@@ -19867,7 +19867,7 @@
             "count": 1,
             "max": 27
           },
-          "server/services/intercompany/linkedTradePhysicalDelete.ts": {
+          "server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDelete.ts": {
             "count": 1,
             "max": 26
           },
@@ -19875,7 +19875,7 @@
             "count": 1,
             "max": 30
           },
-          "server/services/intercompany/parentCutoverTopology.ts": {
+          "server/services/intercompany/prepare-parent-cutover-plan/parentCutoverTopology.ts": {
             "count": 1,
             "max": 22
           },
@@ -19883,7 +19883,7 @@
             "count": 1,
             "max": 32
           },
-          "server/services/intercompany/phase2ReviewEvidence.ts": {
+          "server/services/intercompany/payment-core/phase2ReviewEvidence.ts": {
             "count": 1,
             "max": 70
           },
@@ -19895,31 +19895,31 @@
             "count": 1,
             "max": 21
           },
-          "server/services/intercompany/planPropertiesCreditHandover.ts": {
+          "server/services/intercompany/properties-credit-handover/planPropertiesCreditHandover.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/intercompany/planScopedHistoricalStock.ts": {
+          "server/services/intercompany/payment-core/planScopedHistoricalStock.ts": {
             "count": 1,
             "max": 25
           },
-          "server/services/intercompany/prepareHistoricalOtwPlan.ts": {
+          "server/services/intercompany/payment-core/prepareHistoricalOtwPlan.ts": {
             "count": 2,
             "max": 104
           },
-          "server/services/intercompany/preparePropertiesParentCutoverPlan.ts": {
+          "server/services/intercompany/prepare-parent-cutover-plan/preparePropertiesParentCutoverPlan.ts": {
             "count": 1,
             "max": 35
           },
-          "server/services/intercompany/propertiesCreditHandover.ts": {
+          "server/services/intercompany/properties-credit-handover/propertiesCreditHandover.ts": {
             "count": 2,
             "max": 36
           },
-          "server/services/intercompany/propertiesCutoverConsolidation.ts": {
+          "server/services/intercompany/payment-core/propertiesCutoverConsolidation.ts": {
             "count": 1,
             "max": 31
           },
-          "server/services/intercompany/propertiesCutoverWorkpaper.ts": {
+          "server/services/intercompany/payment-core/propertiesCutoverWorkpaper.ts": {
             "count": 1,
             "max": 36
           },
@@ -19927,15 +19927,15 @@
             "count": 1,
             "max": 28
           },
-          "server/services/intercompany/propertiesParentCutoverRehearsal.ts": {
+          "server/services/intercompany/payment-core/propertiesParentCutoverRehearsal.ts": {
             "count": 2,
             "max": 55
           },
-          "server/services/intercompany/provisionTradingRelationshipAccounts.ts": {
+          "server/services/intercompany/trading-provisioning/provisionTradingRelationshipAccounts.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/intercompany/readCentralizedSupplierHistory.ts": {
+          "server/services/intercompany/read-centralized-supplier-history/readCentralizedSupplierHistory.ts": {
             "count": 1,
             "max": 32
           },
@@ -19943,11 +19943,11 @@
             "count": 1,
             "max": 25
           },
-          "server/services/intercompany/retainedPartnerSuppliers.ts": {
+          "server/services/intercompany/payment-core/retainedPartnerSuppliers.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/intercompany/supplierContinuityStatement.ts": {
+          "server/services/intercompany/read-centralized-supplier-history/supplierContinuityStatement.ts": {
             "count": 1,
             "max": 36
           },
@@ -19963,75 +19963,75 @@
             "count": 1,
             "max": 38
           },
-          "server/services/intercompany/verifiedFactoryPurchasingOrigin.ts": {
+          "server/services/intercompany/import-verified-factory-purchase/verifiedFactoryPurchasingOrigin.ts": {
             "count": 1,
             "max": 35
           },
-          "server/services/inventory/acceptForwardReplayCandidate.ts": {
+          "server/services/inventory/historical-sales-cost-repair/acceptForwardReplayCandidate.ts": {
             "count": 1,
             "max": 25
           },
-          "server/services/inventory/applyHistoricalSalesCostPartialWithClient.ts": {
+          "server/services/inventory/historical-sales-cost-partial-apply/applyHistoricalSalesCostPartialWithClient.ts": {
             "count": 1,
             "max": 36
           },
-          "server/services/inventory/buildCanonicalSalesReplay.ts": {
+          "server/services/inventory/historical-sales-cost-repair/buildCanonicalSalesReplay.ts": {
             "count": 1,
             "max": 21
           },
-          "server/services/inventory/canonicalRateOnlyRecovery.ts": {
+          "server/services/inventory/historical-sales-cost-repair/canonicalRateOnlyRecovery.ts": {
             "count": 1,
             "max": 45
           },
-          "server/services/inventory/canonicalStockTransferEvidence.ts": {
+          "server/services/inventory/database-stock-convergence-snapshots/canonicalStockTransferEvidence.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/inventory/computeVoucherStockReversalDeltas.ts": {
+          "server/services/inventory/voucher-stock-reversal/computeVoucherStockReversalDeltas.ts": {
             "count": 1,
             "max": 32
           },
-          "server/services/inventory/creditNoteCreate.ts": {
+          "server/services/inventory/credit-note-create/creditNoteCreate.ts": {
             "count": 1,
             "max": 48
           },
-          "server/services/inventory/deriveForwardReplayFallbackOpening.ts": {
+          "server/services/inventory/historical-sales-cost-repair/deriveForwardReplayFallbackOpening.ts": {
             "count": 1,
             "max": 26
           },
-          "server/services/inventory/historicalSalesCostRepair.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/inventory/historicalSalesCostRepairEngineReplay.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay.ts": {
             "count": 1,
             "max": 38
           },
-          "server/services/inventory/historicalSalesCostRepairEngineReverse.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse.ts": {
             "count": 1,
             "max": 42
           },
-          "server/services/inventory/historicalSalesCostRepairErasClosed.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairErasClosed.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/inventory/historicalSalesCostRepairErasObserved.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairErasObserved.ts": {
             "count": 1,
             "max": 32
           },
-          "server/services/inventory/historicalSalesCostRepairEvidenceDroppedPosLineMovements.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidenceDroppedPosLineMovements.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/inventory/historicalSalesCostRepairReanchor.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchor.ts": {
             "count": 1,
             "max": 24
           },
-          "server/services/inventory/historicalSalesCostRepairReanchorHelpers.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchorHelpers.ts": {
             "count": 1,
             "max": 25
           },
-          "server/services/inventory/historicalSalesCostRepairRewind.ts": {
+          "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts": {
             "count": 1,
             "max": 34
           },
@@ -20039,27 +20039,27 @@
             "count": 1,
             "max": 29
           },
-          "server/services/inventory/inferForwardReplayOpeningStates.ts": {
+          "server/services/inventory/historical-sales-cost-repair/inferForwardReplayOpeningStates.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/inventory/prepareCreditNoteUpdate.ts": {
+          "server/services/inventory/credit-note-update/prepareCreditNoteUpdate.ts": {
             "count": 1,
             "max": 39
           },
-          "server/services/inventory/resolveRewindInverseConflicts.ts": {
+          "server/services/inventory/historical-sales-cost-repair/resolveRewindInverseConflicts.ts": {
             "count": 1,
             "max": 30
           },
-          "server/services/inventory/reverseHistoricalInventoryMovement.ts": {
+          "server/services/inventory/historical-sales-cost-repair/reverseHistoricalInventoryMovement.ts": {
             "count": 1,
             "max": 37
           },
-          "server/services/inventory/rewindMovementState.ts": {
+          "server/services/inventory/historical-sales-cost-repair/rewindMovementState.ts": {
             "count": 1,
             "max": 59
           },
-          "server/services/inventory/splitRecoveredMergeOpenings.ts": {
+          "server/services/inventory/historical-sales-cost-repair/splitRecoveredMergeOpenings.ts": {
             "count": 1,
             "max": 47
           },
@@ -20067,15 +20067,15 @@
             "count": 1,
             "max": 21
           },
-          "server/services/jsonCargoTrackingService.ts": {
+          "server/services/json-cargo-tracking/jsonCargoTrackingService.ts": {
             "count": 1,
             "max": 28
           },
-          "server/services/loadForecastPreviewBaseline.ts": {
+          "server/services/smart-target-mix/loadForecastPreviewBaseline.ts": {
             "count": 1,
             "max": 30
           },
-          "server/services/loadOtwStockByItem.ts": {
+          "server/services/stock-transfer-analysis/loadOtwStockByItem.ts": {
             "count": 1,
             "max": 36
           },
@@ -20111,15 +20111,15 @@
             "count": 1,
             "max": 21
           },
-          "server/services/prepareStockTransferRevisionApproval.ts": {
+          "server/services/immutable-stock-transfer-revision-lifecycle/prepareStockTransferRevisionApproval.ts": {
             "count": 1,
             "max": 29
           },
-          "server/services/remoteControlCommandService.ts": {
+          "server/services/remote-control-command/remoteControlCommandService.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/remoteSupportRuntime.ts": {
+          "server/services/remote-support-runtime/remoteSupportRuntime.ts": {
             "count": 1,
             "max": 25
           },
@@ -20155,11 +20155,11 @@
             "count": 1,
             "max": 31
           },
-          "server/services/retail/prepareRetailCartPricing.ts": {
+          "server/services/retail/retail-pricing/prepareRetailCartPricing.ts": {
             "count": 1,
             "max": 22
           },
-          "server/services/retail/refundRetailPaymentsTx.ts": {
+          "server/services/retail/retail-financial/refundRetailPaymentsTx.ts": {
             "count": 1,
             "max": 34
           },
@@ -20167,7 +20167,7 @@
             "count": 1,
             "max": 33
           },
-          "server/services/retail/retailStockCount.ts": {
+          "server/services/retail/retail-stock-count/retailStockCount.ts": {
             "count": 1,
             "max": 24
           },
@@ -20175,7 +20175,7 @@
             "count": 1,
             "max": 59
           },
-          "server/services/retail/retailSupplierCatalogWrites.ts": {
+          "server/services/retail/retail-supplier-catalog-batch/retailSupplierCatalogWrites.ts": {
             "count": 1,
             "max": 39
           },
@@ -20183,7 +20183,7 @@
             "count": 1,
             "max": 49
           },
-          "server/services/retail/retailSupplierPurchaseCostCorrection.ts": {
+          "server/services/retail/retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection.ts": {
             "count": 2,
             "max": 89
           },
@@ -20191,7 +20191,7 @@
             "count": 1,
             "max": 23
           },
-          "server/services/retail/retailTransferJournalRetirement.ts": {
+          "server/services/retail/retail-transfer-documents/retailTransferJournalRetirement.ts": {
             "count": 1,
             "max": 27
           },
@@ -20199,7 +20199,7 @@
             "count": 1,
             "max": 65
           },
-          "server/services/retail/settleRetailSaleTx.ts": {
+          "server/services/retail/retail-financial/settleRetailSaleTx.ts": {
             "count": 1,
             "max": 29
           },
@@ -20207,7 +20207,7 @@
             "count": 2,
             "max": 28
           },
-          "server/services/saveStockTransferLifecycleTx.ts": {
+          "server/services/stock-transfer-lifecycle/saveStockTransferLifecycleTx.ts": {
             "count": 1,
             "max": 24
           },
@@ -20243,23 +20243,23 @@
             "count": 1,
             "max": 23
           },
-          "server/services/selectSmartTransferCandidates.ts": {
+          "server/services/smart-target-mix/selectSmartTransferCandidates.ts": {
             "count": 1,
             "max": 26
           },
-          "server/services/smartTransferFeedback.ts": {
+          "server/services/smart-transfer-feedback/smartTransferFeedback.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/smartTransferSourceOptimization.ts": {
+          "server/services/smart-target-mix/smartTransferSourceOptimization.ts": {
             "count": 1,
             "max": 42
           },
-          "server/services/smartTransferTargetMix.ts": {
+          "server/services/smart-target-mix/smartTransferTargetMix.ts": {
             "count": 1,
             "max": 38
           },
-          "server/services/snapshotTargetScopeGuard.ts": {
+          "server/services/bilingual-snapshot/snapshotTargetScopeGuard.ts": {
             "count": 1,
             "max": 24
           },
@@ -20279,27 +20279,27 @@
             "count": 1,
             "max": 21
           },
-          "server/services/stockTransferAnalysis.ts": {
+          "server/services/stock-transfer-analysis/stockTransferAnalysis.ts": {
             "count": 1,
             "max": 25
           },
-          "server/services/stockTransferDeletion.ts": {
+          "server/services/stock-transfer-deletion/stockTransferDeletion.ts": {
             "count": 1,
             "max": 28
           },
-          "server/services/stockTransferOrderApprovedWorkbookSnapshot.ts": {
+          "server/services/shared/stockTransferOrderApprovedWorkbookSnapshot.ts": {
             "count": 1,
             "max": 27
           },
-          "server/services/stockTransferOrderWaDeliveryReconciliation.ts": {
+          "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts": {
             "count": 1,
             "max": 37
           },
-          "server/services/stockTransferOrderWaReconciliationPolicy.ts": {
+          "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaReconciliationPolicy.ts": {
             "count": 1,
             "max": 23
           },
-          "server/services/stockTransferOrderWhatsAppBatchExecution.ts": {
+          "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution.ts": {
             "count": 1,
             "max": 23
           },
@@ -22292,12 +22292,12 @@
         "server/routes/performance/readMicrocache.edge-cases.test.ts": 6,
         "server/routes/performance/readMicrocache.test.ts": 67,
         "server/routes/stats/goldenCoastResidualEquityProjection.test.ts": 47,
-        "server/services/accounting/goldenCoastCutover.test.ts": 3,
-        "server/services/accounting/goldenCoastEquitySalesCashSettlement.test.ts": 1,
+        "server/services/accounting/golden-coast-cutover/goldenCoastCutover.test.ts": 3,
+        "server/services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement.test.ts": 1,
         "server/services/accounting/goldenCoastFinalCertification.test.ts": 47,
         "server/services/accounting/goldenCoastHadiSettlement.test.ts": 6,
-        "server/services/accounting/goldenCoastSalesPayable.test.ts": 2,
-        "server/services/accounting/voucherPostingService.test.ts": 1,
+        "server/services/accounting/golden-coast/goldenCoastSalesPayable.test.ts": 2,
+        "server/services/accounting/voucher/voucherPostingService.test.ts": 1,
         "server/services/audit/auditService.test.ts": 4,
         "tests/access-control-v2-create-only-activation.test.ts": 1,
         "tests/access-control-v2-effective-permissions.test.ts": 1,
@@ -24929,7 +24929,7 @@
     },
     "balance-recompute-ratchet": {
       "version": 1,
-      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines.",
+      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stock-valuation/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines.",
       "total": 282,
       "fileCount": 102,
       "files": {
@@ -24993,13 +24993,13 @@
         "server/routes/stats/supplierProfitReconciliationRoutes.ts": 4,
         "server/routes/supplier-profit-check/analysis-core.ts": 1,
         "server/routes/vouchers/unifiedSupplierLedger.ts": 1,
-        "server/services/accounting/assessFiscalCloseReadiness.ts": 1,
-        "server/services/accounting/databaseAccountingAudit.ts": 7,
+        "server/services/accounting/fiscal-review/assessFiscalCloseReadiness.ts": 1,
+        "server/services/accounting/scheduled-convergence-reconciliation/databaseAccountingAudit.ts": 7,
         "server/services/accounting/engineRounding.ts": 2,
         "server/services/accounting/groupTransferEvidence.ts": 1,
-        "server/services/accounting/historicalFinancialWorkpaperHelpers.ts": 4,
+        "server/services/accounting/historical-financial-workpaper/historicalFinancialWorkpaperHelpers.ts": 4,
         "server/services/accounting/inventoryValuation.ts": 1,
-        "server/services/accounting/loadDatabaseAccountingAuditRows.ts": 4,
+        "server/services/accounting/scheduled-convergence-reconciliation/loadDatabaseAccountingAuditRows.ts": 4,
         "server/services/accounting/netPositionCurrency.ts": 6,
         "server/services/accounting/payrollDaybookRepair.ts": 6,
         "server/services/accounting/perpetualInventory/erpInventoryAccountingAudit.ts": 7,
@@ -25010,28 +25010,28 @@
         "server/services/accounting/perpetualInventory/reconciliation.ts": 1,
         "server/services/accounting/perpetualInventory/stockAdjustments.ts": 2,
         "server/services/accounting/perpetualInventory/stockReceiptsSyncPurchaseOrderGitTx.ts": 5,
-        "server/services/accounting/stockAdjustmentInventorySide.ts": 2,
-        "server/services/accounting/stockAdjustmentInventorySideHelpers.ts": 4,
+        "server/services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySide.ts": 2,
+        "server/services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySideHelpers.ts": 4,
         "server/services/export-excel/workbook.ts": 3,
-        "server/services/factory/dispatchInvoiceIntegrity.ts": 6,
+        "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": 6,
         "server/services/factory/factoryFxWalletRevaluationEvidence.ts": 1,
         "server/services/factory/jnahDispatch27Repair.ts": 2,
         "server/services/factory/productionBonusExpenseReclassification.ts": 4,
-        "server/services/factory/refSacSalesReport.ts": 4,
+        "server/services/factory/ref-sac-report/refSacSalesReport.ts": 4,
         "server/services/factory/reverseOffloadFreight.ts": 1,
         "server/services/factory/supplierFxTransferJournal.ts": 1,
-        "server/services/inventory/valueExactReversal.ts": 2,
+        "server/services/inventory/value-exact-reversal/valueExactReversal.ts": 2,
         "server/services/rental/deriveLegacyPrepaidPlanBody.ts": 1,
         "server/services/rental/hadiLinkedRentProtection.ts": 1,
         "server/services/rental/rentalReconciliationService.ts": 1,
         "server/services/reports/itemMarketAnalysisService.ts": 2,
-        "server/services/retail/factorySackCommercialCreditEvidence.ts": 3,
+        "server/services/retail/retail-sack-custody/factorySackCommercialCreditEvidence.ts": 3,
         "server/services/retail/planRetailInventoryOpeningTx.ts": 1,
-        "server/services/retail/readFactorySackSourceTx.ts": 4,
+        "server/services/retail/retail-sack-custody/readFactorySackSourceTx.ts": 4,
         "server/services/retail/readFactorySackTripReconciliation.ts": 2,
         "server/services/retail/readPendingSackControl.ts": 1,
         "server/services/retail/retailLocationAssetControl.ts": 1,
-        "server/services/retail/verifiedPriorSackCorrectionsTx.ts": 2,
+        "server/services/retail/retail-sack-custody/verifiedPriorSackCorrectionsTx.ts": 2,
         "server/services/sp-sales-form-v2/dataFetchers.ts": 1,
         "server/storage/accounting/fiscal-periods-helpers.ts": 2,
         "server/storage/accounting/vouchers.ts": 5

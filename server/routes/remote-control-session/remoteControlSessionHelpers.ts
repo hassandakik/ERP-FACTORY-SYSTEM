@@ -7,14 +7,14 @@ import {
   type RemoteMouseAuthorization,
   type RemoteMouseCommand,
   type RemoteMouseCommandResult,
-} from "../../services/remoteControlCommandService";
+} from "../../services/remote-control-command/remoteControlCommandService";
 import {
   RemoteControlSessionError,
   isRemoteControlControllerRole,
   type RemoteControlSession,
-} from "../../services/remoteControlSessionService";
-import { type RemoteKeyboardAuthorization } from "../../services/remoteKeyboardCommandService";
-import { writeRemoteSupportAudit } from "../../services/remoteSupportAuditService";
+} from "../../services/remote-control-session/remoteControlSessionService";
+import { type RemoteKeyboardAuthorization } from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
+import { writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
 
 export const STATUS_REFRESH_MS = 5000;
 

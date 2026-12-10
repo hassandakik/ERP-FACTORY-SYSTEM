@@ -10,7 +10,7 @@ import {
   listImmutableStockTransferRevisions,
   rejectImmutableStockTransferRevision,
   resolveTransferIdByVoucher,
-} from "../../services/immutableStockTransferRevisionLifecycle";
+} from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import {
   captureStockTransferRevisionReviewTx,
   captureStockTransferRevisionTx,

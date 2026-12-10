@@ -1,7 +1,7 @@
 // Extracted from ./accountTransactionRoutes.ts
 import { flagFutureDated, serverBusinessDate } from "../helpers/statementWindow";
 import { presentAccountMigrationStatementRow } from "../../lib/accountMigrationStatementNarration";
-import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 
 /**
  * The statement body. Lines dated after the server's business date are

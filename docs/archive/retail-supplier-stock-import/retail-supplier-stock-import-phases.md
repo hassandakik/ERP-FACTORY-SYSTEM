@@ -59,7 +59,7 @@ UI: `client/src/pages/retail/RetailSupplierImportDialog.tsx`
   shown in the preview.
 - `server/services/retail/retailSupplierCatalogPreview.ts` implements a
   pure catalog reconciler with a company-scoped DB snapshot.
-- `server/services/retail/retailSupplierCatalogWrites.ts` provides a
+- `server/services/retail/retail-supplier-catalog-batch/retailSupplierCatalogWrites.ts` provides a
   **transaction-only, currently uncalled** product/variant upsert helper.
   Future confirmed supplier receipt will call it only as part of the same
   transaction that receives stock and posts its payable. It preserves old
@@ -102,7 +102,7 @@ for auto-generation.
 - The existing per-company allocator issues valid GS1 restricted-circulation
   EAN-13 barcodes (prefix 2 and check digit), reserves sequence blocks
   atomically, skips used barcodes, and checks against incoming manual codes.
-- `server/services/retail/retailSupplierCatalogBatch.ts` joins those barcode
+- `server/services/retail/retail-supplier-catalog-batch/retailSupplierCatalogBatch.ts` joins those barcode
   assignments with the Phase 2 product/variant transaction-only upsert.
   It reuses existing variant identities and stored barcodes. The future
   Phase 4 supplier purchase route must call this batch writer inside the
@@ -138,7 +138,7 @@ No CI, tests, merge, rebase, or deployment executed as requested.
   service and reuses those uploaded URLs on an interrupted-request retry.
   **Pictures persist independently of the DB purchase transaction**;
   orphan-photo cleanup is deferred to Phase 6.
-- `server/services/retail/retailSupplierPurchaseService.ts` validates the
+- `server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService.ts` validates the
   supplier and receiving location belong to the active company, picture IDs
   belong to the company, the invoice date is not future, and the inventory
   accounting opening has been applied.

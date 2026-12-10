@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { loadCompanyIntercompanyAccounts } from "../../helpers/groupIntercompany";
 import { getPartyBalances } from "../accounting/balances/ledgerBalanceEngine";
-import { TradingImportError } from "./containerTradingWorkbook";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { eligibleDestinations, withinTrustedPair } from "./getTradingSetup";
 
 const normalized = (value: string | null) => (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");

@@ -7,7 +7,7 @@ import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { currentUserId, requireRetailCompany } from "../pos/retailPosContext";
 import { retailAllowedLocationIds } from "../pos/retailLocationAccess";
-import { deleteRetailTransferDocumentTx, editRetailTransferDocumentTx, readRetailTransferDocumentTx } from "../../services/retail/retailTransferDocuments";
+import { deleteRetailTransferDocumentTx, editRetailTransferDocumentTx, readRetailTransferDocumentTx } from "../../services/retail/retail-transfer-documents/retailTransferDocuments";
 
 const readInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 const editInput = {

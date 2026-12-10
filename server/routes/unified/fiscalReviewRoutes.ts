@@ -17,7 +17,7 @@ import {
   reviewedFiscalCloseHistoryTx,
   fiscalReviewPolicyTx,
   setFiscalReviewPolicyTx,
-} from "../../services/accounting/fiscalReviewService";
+} from "../../services/accounting/fiscal-review/fiscalReviewService";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 import {
   UNIFIED_FINANCIAL_POSTING_LOCKED,

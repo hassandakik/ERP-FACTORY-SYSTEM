@@ -8,7 +8,7 @@ import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
-import { approveImmutableStockTransferRevision } from "../../services/immutableStockTransferRevisionLifecycle";
+import { approveImmutableStockTransferRevision } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import { getWaSettings, sendWhatsAppFileToChatId } from "../../services/whatsappService";
 import { logAudit } from "../helpers/_helpers";
 import { z } from "zod";

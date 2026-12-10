@@ -1,8 +1,8 @@
 // Extracted from ./remoteKeyboardControlRoutes.ts
 import type { Express } from "express";
 import { requireLogin } from "../../auth";
-import { publishRemoteKeyboardCommandResult } from "../../services/remoteKeyboardCommandService";
-import { getRemoteControlSession } from "../../services/remoteControlSessionService";
+import { publishRemoteKeyboardCommandResult } from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
+import { getRemoteControlSession } from "../../services/remote-control-session/remoteControlSessionService";
 import { enqueueRemoteSupportCommandAudit } from "../../services/remoteSupportCommandAuditQueue";
 import { validateRequest } from "../../lib/validateRequest";
 import {

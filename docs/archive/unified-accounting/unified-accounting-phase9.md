@@ -78,7 +78,7 @@ membership/RLS isolation logic.
 
 ### 2. Consolidated USD GL trial balance
 
-New `server/services/accounting/groupConsolidationService.ts`:
+New `server/services/accounting/group-consolidation/groupConsolidationService.ts`:
 
 - Reads the canonical trial balance **independently for each selected
   company** in chronological member order. This avoids a large parallel

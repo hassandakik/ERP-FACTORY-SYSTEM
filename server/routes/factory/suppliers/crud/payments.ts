@@ -10,7 +10,7 @@ import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
-import { removeDaybookEntriesForSource } from "../../../../services/factory/daybookSourceIntegrity";
+import { removeDaybookEntriesForSource } from "../../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { writeDaybookEntry, getOrCreateLedgerAccount } from "../../helpers/_helpers";
@@ -32,9 +32,9 @@ import {
   financialOperationFingerprint,
   withDurableFinancialOperation,
 } from "../../../../services/accounting/durableFinancialOperation";
-import { postFactoryVoucherTx } from "../../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../../services/factory/factoryDocumentFxRate";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {

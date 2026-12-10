@@ -5,10 +5,10 @@ import { templateDefinitionSchema } from "../shared/reportBuilder/templateDefini
 import { importReviewReady, validateStyleSampleWidth } from "../shared/reportBuilder/importReview";
 import { worksheetFormattingSchema } from "../shared/reportBuilder/worksheetFormatting";
 import { applyEditorCommand } from "../client/src/components/report-builder/editorModel";
-import { readBaselineCells, baselineCell } from "../server/services/reportBuilder/baselineWorkbook";
-import { compareBaselineWorkbooks } from "../server/services/reportBuilder/baselineMath";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
+import { readBaselineCells, baselineCell } from "../server/services/reportBuilder/baseline-comparison/baselineWorkbook";
+import { compareBaselineWorkbooks } from "../server/services/reportBuilder/baseline-comparison/baselineMath";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { decodeBaselineEnvelope } from "../server/routes/report-builder/reportBaselineEnvelope";
 const runId = "00000000-0000-4000-8000-000000000001";
 const pair = {

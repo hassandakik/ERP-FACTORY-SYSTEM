@@ -7,7 +7,7 @@ import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissio
 import {
   deliverLocationStockWhatsApp,
   recoverStaleLocationStockDeliveries,
-} from "../../services/locationStockWhatsAppDelivery";
+} from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 import { storage } from "../../storage";
 import { logAudit } from "../helpers/_helpers";
 // pg returns DATE columns as local-midnight Dates; this formats them as YYYY-MM-DD without a timezone shift.

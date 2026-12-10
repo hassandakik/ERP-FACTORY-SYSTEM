@@ -18,7 +18,7 @@ import { and, eq, notLike } from "drizzle-orm";
 
 import * as schema from "../shared/schema";
 import { db, pool } from "../server/db";
-import { postErpVoucherTx } from "../server/services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "w9ledger";

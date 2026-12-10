@@ -88,7 +88,7 @@ vi.mock("../server/routes/factory/customer-orders/priority-auto-allocation/prior
 vi.mock("../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue", () => ({
   PRIORITY_SCAN_LOCK_NAMESPACE: 7712345,
 }));
-vi.mock("../server/services/factoryInvoiceDocumentService", () => ({
+vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () => ({
   freezeCanonicalInvoiceDocument: h.freeze,
 }));
 vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: h.audit }));

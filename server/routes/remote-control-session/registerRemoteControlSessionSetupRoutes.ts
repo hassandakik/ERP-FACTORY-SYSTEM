@@ -2,7 +2,7 @@
 import type { Express } from "express";
 import { requireAuth, requireLogin } from "../../auth";
 import { getSessionCompanyId } from "../../lib/requestContext";
-import { getRemoteMouseAuthorization } from "../../services/remoteControlCommandService";
+import { getRemoteMouseAuthorization } from "../../services/remote-control-command/remoteControlCommandService";
 import {
   getActiveRemoteControlSession,
   getRemoteControlSession,
@@ -13,9 +13,9 @@ import {
   startRemoteControlSession,
   stopRemoteControlSession,
   subscribeRemoteControlTarget,
-} from "../../services/remoteControlSessionService";
-import { getRemoteKeyboardAuthorization } from "../../services/remoteKeyboardCommandService";
-import { isRemoteSupportEnabled } from "../../services/remoteSupportRuntime";
+} from "../../services/remote-control-session/remoteControlSessionService";
+import { getRemoteKeyboardAuthorization } from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
+import { isRemoteSupportEnabled } from "../../services/remote-support-runtime/remoteSupportRuntime";
 import {
   STATUS_REFRESH_MS,
   viewPermission,

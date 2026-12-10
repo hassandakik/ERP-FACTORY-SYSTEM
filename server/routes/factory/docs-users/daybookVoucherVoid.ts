@@ -16,7 +16,7 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { cancelFxAgentSettlementVoucherTx } from "../../../services/factory/fxAgentSettlementCancellation";
 import { EMPLOYEE_CASH_POSTING_SOURCE_TYPES, voucherFxRate } from "./daybookEditPolicy";
 

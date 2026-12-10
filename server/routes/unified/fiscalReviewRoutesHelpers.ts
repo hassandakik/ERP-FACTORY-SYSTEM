@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { FiscalPeriodCloseError } from "../../storage/accounting/fiscal-periods";
-import { FiscalReviewError } from "../../services/accounting/fiscalReviewService";
+import { FiscalReviewError } from "../../services/accounting/fiscal-review/fiscalReviewService";
 
 // Shapes only: the handlers still parse with the schemas above and keep their FISCAL_* errors.
 export const scopeFields = {

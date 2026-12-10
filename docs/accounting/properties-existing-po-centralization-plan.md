@@ -15,7 +15,7 @@
 - `server/services/security/parentCompanyPostingScope.ts`: actual parent is companies.parent_company_id; legacy system parent is a separate setting.
 - `server/routes/containers/containerHelpersStep.ts` and `resolveIntercoParentVoucher.ts`: historical PO edit lookup currently depends on a parent ID. Before parent switch, persist proven original journal IDs and owners, then route edits/reversals through historical provenance or block unsupported edits.
 - `server/helpers/groupIntercompany.ts`: group elimination uses verified links, transfer/POS configuration, and legacy parent credit names; reparenting alone can change elimination results.
-- `server/services/intercompany/technicalProfitNetting.ts` and `containerDestinationPosting.ts`: at-cost resale must not produce external revenue/COGS or duplicate payable GL + supplier.
+- `server/services/intercompany/payment-core/technicalProfitNetting.ts` and `containerDestinationPosting.ts`: at-cost resale must not produce external revenue/COGS or duplicate payable GL + supplier.
 
 ## Phase 1 — discovery (read-only)
 Existing PO review; strict OTW-only operational scope; supplier and parent-account balance discovery; all values signed in exact cents, historical posting dates retained. Classify excluded/held rows separately. Display supplier matching candidates, never merge by name. Inventory current parent/children and candidate intercompany credit accounts. This preview is not a complete snapshot or authorization to write; cross-company postings and native FX, duplicate transactions, closed periods and historical journal links must be audited separately.

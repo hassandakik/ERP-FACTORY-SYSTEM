@@ -18,7 +18,7 @@ import {
   reopenStockTransferAsDraft,
   saveStockTransferLifecycle,
   type StockTransferLifecycleItem,
-} from "../../services/stockTransferLifecycle";
+} from "../../services/stock-transfer-lifecycle/stockTransferLifecycle";
 import {
   finalizeStockTransferWithCapture,
   saveStockTransferWithCapture,

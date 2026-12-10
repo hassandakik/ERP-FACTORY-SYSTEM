@@ -3,14 +3,14 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/auditHelpers";
-import { retireVouchersForRequestTx } from "../../services/accounting/voucherRetirement";
+import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { and, eq, sql } from "drizzle-orm";
-import { postErpVoucherTx } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   factoryAdvanceRepayments,
   factoryWorkerAdvances,

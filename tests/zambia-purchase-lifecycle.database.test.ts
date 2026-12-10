@@ -15,7 +15,7 @@ import request from "supertest";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
-import { valueZmwPurchaseAtLockedRate } from "../server/services/accounting/zambiaPurchaseCosting";
+import { valueZmwPurchaseAtLockedRate } from "../server/services/accounting/zambia/zambiaPurchaseCosting";
 import { executeContainerOffloadLifecycle } from "../server/services/containers/offload-lifecycle/execute";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 

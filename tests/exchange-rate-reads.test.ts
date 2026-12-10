@@ -17,12 +17,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import { pool } from "../server/db";
 import { getOrFetchFxRateToUsd } from "../server/routes/factory/helpers/_helpers";
-import { getLatestCfaPerUsd } from "../server/services/accounting/latestCfaPerUsd";
+import { getLatestCfaPerUsd } from "../server/services/accounting/cash-bank-translation-rates/latestCfaPerUsd";
 import {
   FactoryFxRepairPlanHashRequiredError,
   applyFactoryFxLegacyRepair,
   planFactoryFxLegacyRepair,
-} from "../server/services/factory/factoryFxLegacyRepair";
+} from "../server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { getLatestExchangeRate } from "../server/storage/accounting/exchange-rates";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";

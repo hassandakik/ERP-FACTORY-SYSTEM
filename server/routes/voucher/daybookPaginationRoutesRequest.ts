@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { userLocations } from "@shared/schema";
 import { withLinkedPurchaseNarrations } from "../../services/intercompany/daybookLinkedPurchaseNarration";
-import { withLegacyImportConsolidation } from "../../services/intercompany/daybookLegacyImportConsolidation";
+import { withLegacyImportConsolidation } from "../../services/intercompany/daybook-legacy-import-consolidation/daybookLegacyImportConsolidation";
 import {
   ContinuousCursorError,
   continuousCursorScope,

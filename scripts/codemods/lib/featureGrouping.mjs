@@ -76,6 +76,7 @@ export function planDirectory(dir, files, graph, options = {}) {
     external = [],
     hubs = [],
     place = {},
+    prefixPlace = {},
     subfolderOwners = false,
     stripSuffixes = [],
     reclassifies = () => null,
@@ -285,7 +286,29 @@ export function planDirectory(dir, files, graph, options = {}) {
     const keptAt = kept.indexOf(file);
     if (keptAt >= 0) kept.splice(keptAt, 1);
   }
+  // Files the grouping leaves in place (widely imported singletons have no
+  // import-graph feature) can be gathered by name prefix (options.prefixPlace:
+  // { goldenCoast: "golden-coast" }); the longest matching prefix wins.
+  const prefixes = Object.keys(prefixPlace).sort((a, b) => b.length - a.length);
+  for (const file of [...kept]) {
+    if (pinned.has(file) || TEST_FILE.test(file)) continue;
+    const prefix = prefixes.find((candidate) => posix.basename(file).startsWith(candidate));
+    if (!prefix) continue;
+    const to = `${dir}/${prefixPlace[prefix]}/${posix.basename(file)}`;
+    if (fileSet.has(to) || reclassifies(file, to)) continue;
+    moves[file] = to;
+    kept.splice(kept.indexOf(file), 1);
+  }
   bindSplitFamilies({ dir, direct, inDir, moves, kept, shared, pinned, reclassifies });
+  // A declaration file (x.d.mts) types its module (x.mjs) only beside it.
+  for (const declaration of [...kept]) {
+    const match = /^(.*)\.d\.([mc]?)ts$/.exec(declaration);
+    if (!match || pinned.has(declaration)) continue;
+    const module = `${match[1]}.${match[2]}js`;
+    if (!moves[module]) continue;
+    moves[declaration] = `${posix.dirname(moves[module])}/${posix.basename(declaration)}`;
+    kept.splice(kept.indexOf(declaration), 1);
+  }
   // A co-located test follows the file it is named after.
   for (const test of [...kept]) {
     if (!TEST_FILE.test(test) || pinned.has(test)) continue;

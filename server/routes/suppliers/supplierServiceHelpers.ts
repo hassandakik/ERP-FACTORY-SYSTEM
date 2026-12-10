@@ -8,7 +8,7 @@ import {
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
-} from "../../services/accounting/accountHistoryPolicy";
+} from "../../services/accounting/account/accountHistoryPolicy";
 import { SupplierRouteError } from "./supplierErrors";
 import type { SupplierAuditActor } from "./supplierRequestContext";
 import { parseCreateSupplierInput, parseUpdateSupplierInput } from "./supplierValidation";

@@ -9,7 +9,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { extraChargeInput, importPreviewInput } from "../shared/factoryInsuranceRouteSchemas";
 import { insuranceMembers, ledgerAccounts } from "@shared/schema";
 import { postBalancedVoucherTx, PostingValidationError } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { infrastructurePostingIdentity } from "../../../services/accounting/infrastructureVoucherIdentity";
 import { isCompanyIsolationError, resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";

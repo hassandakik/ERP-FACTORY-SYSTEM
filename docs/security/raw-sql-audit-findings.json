@@ -11544,8 +11544,8 @@
     },
     {
       "findingId": "RSQL-0512",
-      "id": "fbc2252ba25f4f2759aa",
-      "path": "server/services/accounting/accountHistoryPolicy.ts",
+      "id": "279b6d8b471febb30313",
+      "path": "server/services/accounting/account/accountHistoryPolicy.ts",
       "line": 108,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -11553,7 +11553,7 @@
       "dynamicInputs": [
         {
           "expression": "column",
-          "source": "targets[i][0] passed by account-history callers (AccountLineColumn union) — server/services/accounting/accountHistoryPolicy.ts:97-103",
+          "source": "targets[i][0] passed by account-history callers (AccountLineColumn union) — server/services/accounting/account/accountHistoryPolicy.ts:97-103",
           "validation": "LINE_COLUMNS.has(column) membership test at accountHistoryPolicy.ts:104 (7 fixed column names), then quoted by sql.identifier"
         }
       ],
@@ -11568,8 +11568,8 @@
     },
     {
       "findingId": "RSQL-0513",
-      "id": "549897a326154c025de0",
-      "path": "server/services/accounting/accountHistoryPolicy.ts",
+      "id": "31601d0502997030dc7c",
+      "path": "server/services/accounting/account/accountHistoryPolicy.ts",
       "line": 134,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -12025,8 +12025,8 @@
     },
     {
       "findingId": "RSQL-0531",
-      "id": "ed6ff9fbf96e51e4defc",
-      "path": "server/services/accounting/cashBankRevaluationService.ts",
+      "id": "253c0b1e3762cfedc7ce",
+      "path": "server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts",
       "line": 53,
       "category": "query-text",
       "sink": "pool.query",
@@ -12085,44 +12085,32 @@
     },
     {
       "findingId": "RSQL-0534",
-      "id": "cea57a995d9ba7b93105",
-      "path": "server/services/accounting/historicalCurrencyReadiness.ts",
-      "line": 55,
+      "id": "623a5bc8cc6de88267ba",
+      "path": "server/services/accounting/fiscal-review/openingBalanceLock.ts",
+      "line": 58,
       "category": "query-text",
-      "sink": "pool.query",
-      "context": "getHistoricalCurrencyReadiness",
-      "dynamicInputs": [],
+      "sink": "client.query",
+      "context": "installedOpeningBalanceLockVersion",
+      "dynamicInputs": [
+        {
+          "expression": "names",
+          "source": "names = OPENING_BALANCE_LOCK_TABLES mapped to quoted trigger names (openingBalanceLock.ts:154)",
+          "validation": "Constant table list (lines 29-40) of [a-z_] literals"
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Constant table list (lines 29-40) of [a-z_] literals",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The IN list is built from the constant table list; the function takes no caller data besides the client object."
     },
     {
       "findingId": "RSQL-0535",
-      "id": "1462110efdb64b2b6ae2",
-      "path": "server/services/accounting/historicalCurrencyReadiness.ts",
-      "line": 80,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getHistoricalCurrencyReadiness",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0536",
-      "id": "67768216716e7927d0a3",
-      "path": "server/services/accounting/historicalCurrencyRepairCenter.ts",
+      "id": "cc657b383f28a150e95f",
+      "path": "server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter.ts",
       "line": 49,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -12144,9 +12132,9 @@
       "reason": "The alias is always the literal \"target\" or \"s\" from code in the same module; company id is the bound $2 placeholder, so no request data reaches the text."
     },
     {
-      "findingId": "RSQL-0537",
-      "id": "bfcebfe234218cd69919",
-      "path": "server/services/accounting/historicalCurrencyRepairCenter.ts",
+      "findingId": "RSQL-0536",
+      "id": "55c119b8752dcc93080e",
+      "path": "server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter.ts",
       "line": 70,
       "category": "query-text",
       "sink": "client.query",
@@ -12208,9 +12196,9 @@
       "reason": "Request data (kind) only chooses which code-owned OPENING_CONFIG entry is used; column/table text is never copied from the request, and id/companyId are bound as $1/$2. Recommend adding an Object.hasOwn(OPENING_CONFIG, kind) check so bad kinds fail cleanly rather than via SQL error."
     },
     {
-      "findingId": "RSQL-0538",
-      "id": "70bce86e5d5ebcad5ebf",
-      "path": "server/services/accounting/historicalCurrencyRepairCenter.ts",
+      "findingId": "RSQL-0537",
+      "id": "387956ec1d8643183ad1",
+      "path": "server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter.ts",
       "line": 130,
       "category": "query-text",
       "sink": "pool.query",
@@ -12226,9 +12214,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0539",
-      "id": "2eb39e8157604559869e",
-      "path": "server/services/accounting/historicalCurrencyRepairCenter.ts",
+      "findingId": "RSQL-0538",
+      "id": "7b2c97154c6baf8b49da",
+      "path": "server/services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter.ts",
       "line": 247,
       "category": "query-text",
       "sink": "client.query",
@@ -12255,7 +12243,43 @@
       "reason": "Table and column names come from the code-owned OPENING_CONFIG map selected by kind; all request-derived amounts, currency, side and id travel as bound parameters. Only placeholder numbers ($1..$7) are generated as text."
     },
     {
+      "findingId": "RSQL-0539",
+      "id": "cea57a995d9ba7b93105",
+      "path": "server/services/accounting/historicalCurrencyReadiness.ts",
+      "line": 55,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getHistoricalCurrencyReadiness",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
       "findingId": "RSQL-0540",
+      "id": "1462110efdb64b2b6ae2",
+      "path": "server/services/accounting/historicalCurrencyReadiness.ts",
+      "line": 80,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getHistoricalCurrencyReadiness",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0541",
       "id": "091527b5fdf8270189ae",
       "path": "server/services/accounting/integrity/auditTrailChecks.ts",
       "line": 29,
@@ -12279,7 +12303,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0541",
+      "findingId": "RSQL-0542",
       "id": "b855707ae9acc3270796",
       "path": "server/services/accounting/integrity/ledgerShapeChecks.ts",
       "line": 29,
@@ -12303,7 +12327,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/ledgerShapeChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0542",
+      "findingId": "RSQL-0543",
       "id": "32b35848e007437937fe",
       "path": "server/services/accounting/integrity/ledgerShapeChecks.ts",
       "line": 75,
@@ -12327,7 +12351,7 @@
       "reason": "The raw identifier is a compile-time string literal with only [a-z_] characters; nothing from requests or the database supplies it."
     },
     {
-      "findingId": "RSQL-0543",
+      "findingId": "RSQL-0544",
       "id": "ed10942dcb4ada191c44",
       "path": "server/services/accounting/integrity/payrollAdvancePostingChecks.ts",
       "line": 26,
@@ -12351,7 +12375,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/payrollAdvancePostingChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0544",
+      "findingId": "RSQL-0545",
       "id": "11f66c90647d3a27a350",
       "path": "server/services/accounting/integrity/retailLedgerChecks.ts",
       "line": 25,
@@ -12375,7 +12399,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/retailLedgerChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0545",
+      "findingId": "RSQL-0546",
       "id": "c4f90a0ae08251ab81f1",
       "path": "server/services/accounting/integrity/runIntegrityVoucherAndLineChecks.ts",
       "line": 39,
@@ -12399,7 +12423,31 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/accountingIntegrityDiagnostic.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0546",
+      "findingId": "RSQL-0547",
+      "id": "8b3df9de808b5c725520",
+      "path": "server/services/accounting/integrity/voucherBalanceGuard.ts",
+      "line": 88,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "installedVoucherBalanceGuardVersion",
+      "dynamicInputs": [
+        {
+          "expression": "TRIGGER_NAMES_SQL",
+          "source": "TRIGGER_NAMES_SQL built from VOUCHER_BALANCE_GUARD_TRIGGERS const (voucherBalanceGuard.ts:71-77, 267)",
+          "validation": "Fixed list of literal trigger names; table/column checks use bound $1/$2"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Fixed list of literal trigger names; table/column checks use bound $1/$2",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "The IN list is quoted constant trigger names computed at module load; no caller data enters the text."
+    },
+    {
+      "findingId": "RSQL-0548",
       "id": "a69691fc508e5af14f5b",
       "path": "server/services/accounting/internalHistoricalSupplierRoutineVisibility.ts",
       "line": 103,
@@ -12428,9 +12476,9 @@
       "reason": "The fragment is assembled solely from string literals, the numeric constant 12 and a union-typed alias whose only caller passes \"v\"; no request or stored data is spliced in."
     },
     {
-      "findingId": "RSQL-0547",
-      "id": "b3b682e2ef2e19d451ef",
-      "path": "server/services/accounting/monetaryFxValuation.ts",
+      "findingId": "RSQL-0549",
+      "id": "529f6868456ebea46d50",
+      "path": "server/services/accounting/monetary-fx/monetaryFxValuation.ts",
       "line": 119,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -12452,9 +12500,9 @@
       "reason": "The table name is chosen by code between two literals based on the loaded account kind; request input never supplies it, and it is also identifier-quoted."
     },
     {
-      "findingId": "RSQL-0548",
-      "id": "afb61b5e9ad59d5b107a",
-      "path": "server/services/accounting/monetaryFxValuationService.ts",
+      "findingId": "RSQL-0550",
+      "id": "606a7b430968f8aa6308",
+      "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "line": 44,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -12476,9 +12524,9 @@
       "reason": "The fragment is code-built SQL with the literal placeholder $1, which readSql replaces by a bound companyId parameter; no runtime string is inserted."
     },
     {
-      "findingId": "RSQL-0549",
-      "id": "84933cb772fa66c2fbd0",
-      "path": "server/services/accounting/monetaryFxValuationService.ts",
+      "findingId": "RSQL-0551",
+      "id": "e0dfb4f4936d5ecc072f",
+      "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "line": 98,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -12505,9 +12553,9 @@
       "reason": "Both helpers return code-owned SQL from constant column lists and literal aliases/placeholders; companyId and businessDate are bound via readSql, never spliced."
     },
     {
-      "findingId": "RSQL-0550",
-      "id": "6a271016c4e5644a9243",
-      "path": "server/services/accounting/monetaryFxValuationService.ts",
+      "findingId": "RSQL-0552",
+      "id": "a2db8bd585a3ad0fa22c",
+      "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "line": 188,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -12529,7 +12577,7 @@
       "reason": "sql.raw is applied only to slices of two static query texts written in this file; the runtime values companyId and businessDate are always emitted as bound parameters."
     },
     {
-      "findingId": "RSQL-0551",
+      "findingId": "RSQL-0553",
       "id": "a1e8b548f3af1ce03e4b",
       "path": "server/services/accounting/netPositionCurrency.ts",
       "line": 62,
@@ -12547,33 +12595,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0552",
-      "id": "4511ca1d540e551af53c",
-      "path": "server/services/accounting/openingBalanceLock.ts",
-      "line": 58,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "installedOpeningBalanceLockVersion",
-      "dynamicInputs": [
-        {
-          "expression": "names",
-          "source": "names = OPENING_BALANCE_LOCK_TABLES mapped to quoted trigger names (openingBalanceLock.ts:154)",
-          "validation": "Constant table list (lines 29-40) of [a-z_] literals"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Constant table list (lines 29-40) of [a-z_] literals",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The IN list is built from the constant table list; the function takes no caller data besides the client object."
-    },
-    {
-      "findingId": "RSQL-0553",
-      "id": "d87352b35b8a0712c8e1",
-      "path": "server/services/accounting/partyOpenItemServiceValidateOpenItemTarget.ts",
+      "findingId": "RSQL-0554",
+      "id": "31d295ce72fa506707e6",
+      "path": "server/services/accounting/party-open-item/partyOpenItemServiceValidateOpenItemTarget.ts",
       "line": 96,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -12595,9 +12619,9 @@
       "reason": "Party/company ids may originate from requests but are runtime-checked as safe positive integers twice (positiveId and intLiteral) before being written as digits; the rest of the predicate is code-owned SQL."
     },
     {
-      "findingId": "RSQL-0554",
-      "id": "8fb9fc16fab4513ae342",
-      "path": "server/services/accounting/partyOpenItemServiceValidateOpenItemTarget.ts",
+      "findingId": "RSQL-0555",
+      "id": "65e04b65762451886efa",
+      "path": "server/services/accounting/party-open-item/partyOpenItemServiceValidateOpenItemTarget.ts",
       "line": 99,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -12619,9 +12643,9 @@
       "reason": "Arguments are literals and the output consists of constant column names; partyId is bound separately via sql`${partyId}`."
     },
     {
-      "findingId": "RSQL-0555",
-      "id": "8b24b0277bde089ab78d",
-      "path": "server/services/accounting/partyOpenItemServiceValidateOpenItemTarget.ts",
+      "findingId": "RSQL-0556",
+      "id": "a875adfe27b91e9b81da",
+      "path": "server/services/accounting/party-open-item/partyOpenItemServiceValidateOpenItemTarget.ts",
       "line": 101,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -12643,9 +12667,9 @@
       "reason": "Literal arguments produce a predicate made only of constant column names; partyId is bound."
     },
     {
-      "findingId": "RSQL-0556",
-      "id": "2ecd5fe9f6beb423af04",
-      "path": "server/services/accounting/partyOpenItemServiceValidateOpenItemTarget.ts",
+      "findingId": "RSQL-0557",
+      "id": "9505add94357a72f6e1d",
+      "path": "server/services/accounting/party-open-item/partyOpenItemServiceValidateOpenItemTarget.ts",
       "line": 175,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -12667,7 +12691,7 @@
       "reason": "Domain is runtime-checked against a three-value list, and the table name is looked up from a literal map, so request text cannot become the identifier."
     },
     {
-      "findingId": "RSQL-0557",
+      "findingId": "RSQL-0558",
       "id": "acc50ca6c500f8809100",
       "path": "server/services/accounting/perpetualInventory/factoryInvoice.ts",
       "line": 74,
@@ -12691,7 +12715,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryInvoice.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0558",
+      "findingId": "RSQL-0559",
       "id": "be910087d02e9a151ff9",
       "path": "server/services/accounting/perpetualInventory/factoryStockJournal.ts",
       "line": 66,
@@ -12715,7 +12739,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryStockJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0559",
+      "findingId": "RSQL-0560",
       "id": "458b4be0425693ac1836",
       "path": "server/services/accounting/perpetualInventory/factoryValuation.ts",
       "line": 64,
@@ -12739,7 +12763,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryValuation.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0560",
+      "findingId": "RSQL-0561",
       "id": "7ec400957a06cb360387",
       "path": "server/services/accounting/perpetualInventory/planOpeningInventoryJournal.ts",
       "line": 75,
@@ -12763,7 +12787,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/openingJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0561",
+      "findingId": "RSQL-0562",
       "id": "287e3b382a4422718cf7",
       "path": "server/services/accounting/perpetualInventory/reconciliation.ts",
       "line": 86,
@@ -12787,7 +12811,7 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/reconciliation.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0562",
+      "findingId": "RSQL-0563",
       "id": "f9726e062d92f1acd18a",
       "path": "server/services/accounting/perpetualInventory/stockReceiptsSyncPurchaseOrderGitTx.ts",
       "line": 29,
@@ -12809,30 +12833,6 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/stockReceipts.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
-    },
-    {
-      "findingId": "RSQL-0563",
-      "id": "d421c244c5bd5f24afd9",
-      "path": "server/services/accounting/voucherBalanceGuard.ts",
-      "line": 88,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "installedVoucherBalanceGuardVersion",
-      "dynamicInputs": [
-        {
-          "expression": "TRIGGER_NAMES_SQL",
-          "source": "TRIGGER_NAMES_SQL built from VOUCHER_BALANCE_GUARD_TRIGGERS const (voucherBalanceGuard.ts:71-77, 267)",
-          "validation": "Fixed list of literal trigger names; table/column checks use bound $1/$2"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Fixed list of literal trigger names; table/column checks use bound $1/$2",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "The IN list is quoted constant trigger names computed at module load; no caller data enters the text."
     },
     {
       "findingId": "RSQL-0564",
@@ -12902,6 +12902,208 @@
     },
     {
       "findingId": "RSQL-0567",
+      "id": "eeca4103a5e50a0c5abf",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 98,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "configFragment",
+      "dynamicInputs": [
+        {
+          "expression": "expression",
+          "source": "companyExpression / productIdExpression / articleCodeExpression / finalizedExpression fields of FACTORY_BILINGUAL_SNAPSHOT_TARGETS (server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts:56-170) and resolverSql() built only from them",
+          "validation": "The array and each entry are Object.freeze'd literals; no exported function accepts a target; referenced relations are regex-checked by assertIdentifier; ids are bound separately via requirePositiveId"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "The array and each entry are Object.freeze'd literals; no exported function accepts a target; referenced relations are regex-checked by assertIdentifier; ids are bound separately via requirePositiveId",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "configFragment only wraps SQL expression strings written by developers in the frozen, module-owned target table (e.g. 't.company_id', '(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)'); no request, import or stored value is ever placed in these strings, and all company/product/scope ids are bound parameters."
+    },
+    {
+      "findingId": "RSQL-0568",
+      "id": "4f4edc62d98fb7e4319b",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 103,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "resolverSql",
+      "dynamicInputs": [
+        {
+          "expression": "item.companyExpression",
+          "source": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (companyExpression)",
+          "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use"
+        },
+        {
+          "expression": "productId",
+          "source": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
+          "validation": "code-owned literal; no runtime source"
+        },
+        {
+          "expression": "articleCode",
+          "source": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
+          "validation": "code-owned literal; no runtime source"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use / code-owned literal; no runtime source / code-owned literal; no runtime source",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "resolverSql only splices expression strings hard-coded in FACTORY_BILINGUAL_SNAPSHOT_TARGETS; no request, session, or stored value is part of the text. Hardening suggestion: declare the array readonly/Object.freeze since its expressions are raw SQL."
+    },
+    {
+      "findingId": "RSQL-0569",
+      "id": "8ce894e60b61c5ba7102",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 121,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "scalarResolver",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "literal arguments \"name_ar\" | \"category_name_ar\" | \"id\" at factoryBilingualSnapshotService.ts applyTargets (scalarResolver is module-private)",
+          "validation": "TypeScript literal-union parameter, module-private function with three literal call sites; emitted via sql.identifier (double-quoted)"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "TypeScript literal-union parameter, module-private function with three literal call sites; emitted via sql.identifier (double-quoted)",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "scalarResolver is not exported and is only called with three literal column names of the resolver sub-select; the name is quoted as an identifier, so even an unexpected value could not break out of identifier position."
+    },
+    {
+      "findingId": "RSQL-0570",
+      "id": "0c4a81c5ff0dd8e2261f",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 152,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "buildFactoryBilingualSnapshotPlan",
+      "dynamicInputs": [
+        {
+          "expression": "ar",
+          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0571",
+      "id": "0ca1e39b167d3a43ced8",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 160,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "buildFactoryBilingualSnapshotPlan",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "item.table from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0572",
+      "id": "1823971a269961f526bc",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 216,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "applyTargets",
+      "dynamicInputs": [
+        {
+          "expression": "ar",
+          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0573",
+      "id": "841cdb31e0643c1c24fc",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 222,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "applyTargets",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "item.table from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0574",
+      "id": "8ab25f42b66e6b7a0e6b",
+      "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
+      "line": 223,
+      "category": "dynamic-identifier",
+      "sink": "drizzle sql.identifier",
+      "context": "applyTargets",
+      "dynamicInputs": [
+        {
+          "expression": "ar",
+          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
+          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
+      "parameterization": "identifier quoted by sql.identifier",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
+    },
+    {
+      "findingId": "RSQL-0575",
       "id": "9fe999506ba6c4f43488",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 33,
@@ -12919,7 +13121,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0568",
+      "findingId": "RSQL-0576",
       "id": "521107fe13996d1a74b1",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 37,
@@ -12937,7 +13139,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0569",
+      "findingId": "RSQL-0577",
       "id": "097834792c2646cc30f2",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 39,
@@ -12955,7 +13157,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0570",
+      "findingId": "RSQL-0578",
       "id": "f97bfbb2fe82e3a28381",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 42,
@@ -12973,7 +13175,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0571",
+      "findingId": "RSQL-0579",
       "id": "2ddfc19554df041ea9bc",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 46,
@@ -12991,7 +13193,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0572",
+      "findingId": "RSQL-0580",
       "id": "da4c7fbeec191b299cd8",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 49,
@@ -13009,7 +13211,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0573",
+      "findingId": "RSQL-0581",
       "id": "b2aefccc038d27dbeda4",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 53,
@@ -13027,7 +13229,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0574",
+      "findingId": "RSQL-0582",
       "id": "a3b3b556758c366a882c",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 55,
@@ -13045,7 +13247,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0575",
+      "findingId": "RSQL-0583",
       "id": "f18dd87ab5a7a3e6bd32",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 56,
@@ -13063,7 +13265,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0576",
+      "findingId": "RSQL-0584",
       "id": "9023ea5fd31674ead20f",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 59,
@@ -13081,7 +13283,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0577",
+      "findingId": "RSQL-0585",
       "id": "7ed58030f42cbad5997b",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 61,
@@ -13099,7 +13301,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0578",
+      "findingId": "RSQL-0586",
       "id": "17cb6c98937a30f7b5a9",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 64,
@@ -13117,7 +13319,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0579",
+      "findingId": "RSQL-0587",
       "id": "10270a3ff5d8a619f3e3",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 68,
@@ -13135,7 +13337,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0580",
+      "findingId": "RSQL-0588",
       "id": "f8e644d097b1f1556916",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 70,
@@ -13153,7 +13355,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0581",
+      "findingId": "RSQL-0589",
       "id": "876785effea45e0bd41c",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 73,
@@ -13171,7 +13373,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0582",
+      "findingId": "RSQL-0590",
       "id": "9e6702959de883685b03",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 76,
@@ -13189,7 +13391,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0583",
+      "findingId": "RSQL-0591",
       "id": "0dbf087cdb7b451d16ef",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 78,
@@ -13207,7 +13409,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0584",
+      "findingId": "RSQL-0592",
       "id": "1051e87dc06ec7d77ca3",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 81,
@@ -13225,7 +13427,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0585",
+      "findingId": "RSQL-0593",
       "id": "c13746b890d1d6f2c0bf",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 85,
@@ -13243,7 +13445,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0586",
+      "findingId": "RSQL-0594",
       "id": "0211111019367296d73b",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 89,
@@ -13261,7 +13463,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0587",
+      "findingId": "RSQL-0595",
       "id": "d56517084595a170fd33",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 93,
@@ -13279,7 +13481,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0588",
+      "findingId": "RSQL-0596",
       "id": "1cb9c38ed1e91039353d",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 96,
@@ -13297,7 +13499,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0589",
+      "findingId": "RSQL-0597",
       "id": "134c40c9f418e8e526a2",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 100,
@@ -13315,7 +13517,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0590",
+      "findingId": "RSQL-0598",
       "id": "43f5ad5d019e9c913cb3",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 104,
@@ -13333,7 +13535,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0591",
+      "findingId": "RSQL-0599",
       "id": "b345b2bdddbdee25551b",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 108,
@@ -13351,7 +13553,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0592",
+      "findingId": "RSQL-0600",
       "id": "886b13a4ed4bcfa51692",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 112,
@@ -13369,7 +13571,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0593",
+      "findingId": "RSQL-0601",
       "id": "3a1d4541b33de63efbbf",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 116,
@@ -13387,7 +13589,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0594",
+      "findingId": "RSQL-0602",
       "id": "99f4c0dbc90e1597e5d8",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 120,
@@ -13405,7 +13607,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0595",
+      "findingId": "RSQL-0603",
       "id": "a16c1712a9b29581c242",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 124,
@@ -13423,7 +13625,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0596",
+      "findingId": "RSQL-0604",
       "id": "c005b78a73723723e199",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 127,
@@ -13441,7 +13643,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0597",
+      "findingId": "RSQL-0605",
       "id": "7577642cebd549bd0641",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 131,
@@ -13459,7 +13661,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0598",
+      "findingId": "RSQL-0606",
       "id": "e98462f9b5f2ccc01850",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 135,
@@ -13477,7 +13679,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0599",
+      "findingId": "RSQL-0607",
       "id": "372d59ecdb06a3900dd9",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 139,
@@ -13495,7 +13697,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0600",
+      "findingId": "RSQL-0608",
       "id": "aa69a2175fb457d0e780",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 142,
@@ -13513,7 +13715,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0601",
+      "findingId": "RSQL-0609",
       "id": "1d9f9fa4f185ce3bcca5",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 146,
@@ -13531,7 +13733,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0602",
+      "findingId": "RSQL-0610",
       "id": "a190ebaa7a354e518594",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 150,
@@ -13549,7 +13751,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0603",
+      "findingId": "RSQL-0611",
       "id": "ac4b351662040759a7fc",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 156,
@@ -13567,7 +13769,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0604",
+      "findingId": "RSQL-0612",
       "id": "22af47026a35f32c6825",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 158,
@@ -13585,7 +13787,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0605",
+      "findingId": "RSQL-0613",
       "id": "5374333dd6e754ad62ec",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 161,
@@ -13603,7 +13805,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0606",
+      "findingId": "RSQL-0614",
       "id": "535ce287b082a6a499cd",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 163,
@@ -13621,7 +13823,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0607",
+      "findingId": "RSQL-0615",
       "id": "60cb2dd2ead5e1d04b10",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 166,
@@ -13639,7 +13841,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0608",
+      "findingId": "RSQL-0616",
       "id": "81fa0a8d3883efcfb07c",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 168,
@@ -13657,7 +13859,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0609",
+      "findingId": "RSQL-0617",
       "id": "a40b3e565dfb0fd085d1",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 171,
@@ -13675,7 +13877,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0610",
+      "findingId": "RSQL-0618",
       "id": "865eb9ab55862f70b920",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 173,
@@ -13693,7 +13895,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0611",
+      "findingId": "RSQL-0619",
       "id": "f834cf73523ff3aa6a0b",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 176,
@@ -13711,7 +13913,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0612",
+      "findingId": "RSQL-0620",
       "id": "4460e5ee72e5d6461bd8",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 180,
@@ -13729,7 +13931,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0613",
+      "findingId": "RSQL-0621",
       "id": "9d41f5696bc354a27486",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 181,
@@ -13747,7 +13949,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0614",
+      "findingId": "RSQL-0622",
       "id": "4387df93a0d07d8ec1ad",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 182,
@@ -13765,7 +13967,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0615",
+      "findingId": "RSQL-0623",
       "id": "f3adfd555863843af26a",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 185,
@@ -13783,7 +13985,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0616",
+      "findingId": "RSQL-0624",
       "id": "ad7c5bdd24a9575a56ab",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 189,
@@ -13801,7 +14003,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0617",
+      "findingId": "RSQL-0625",
       "id": "8400c9a1ad780186bf90",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 193,
@@ -13819,7 +14021,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0618",
+      "findingId": "RSQL-0626",
       "id": "27249d4bcb74595f7df8",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 197,
@@ -13837,7 +14039,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0619",
+      "findingId": "RSQL-0627",
       "id": "73c7d7ce4e94e0473f54",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 201,
@@ -13855,7 +14057,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0620",
+      "findingId": "RSQL-0628",
       "id": "37025ccdd8c6b55e720e",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 205,
@@ -13873,7 +14075,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0621",
+      "findingId": "RSQL-0629",
       "id": "17fdacda4e82b932b35d",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 209,
@@ -13891,7 +14093,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0622",
+      "findingId": "RSQL-0630",
       "id": "cccf55911c14cb861362",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 213,
@@ -13909,7 +14111,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0623",
+      "findingId": "RSQL-0631",
       "id": "a034adab0a679f0a3ef0",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 217,
@@ -13927,7 +14129,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0624",
+      "findingId": "RSQL-0632",
       "id": "17451c247498bcabe02a",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 221,
@@ -13945,7 +14147,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0625",
+      "findingId": "RSQL-0633",
       "id": "162d4ef4c90dd4b39277",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 225,
@@ -13963,7 +14165,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0626",
+      "findingId": "RSQL-0634",
       "id": "81774d016be055ff5f4b",
       "path": "server/services/export-excel/appendFactoryWorkbookSheets.ts",
       "line": 229,
@@ -13981,7 +14183,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0627",
+      "findingId": "RSQL-0635",
       "id": "5684089494f92b0cfdc6",
       "path": "server/services/export-excel/workbook.ts",
       "line": 51,
@@ -13999,7 +14201,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0628",
+      "findingId": "RSQL-0636",
       "id": "95e9f91cbf9c43852f2d",
       "path": "server/services/export-excel/workbook.ts",
       "line": 76,
@@ -14017,7 +14219,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0629",
+      "findingId": "RSQL-0637",
       "id": "4bd2547b0b34b03e011f",
       "path": "server/services/export-excel/workbook.ts",
       "line": 80,
@@ -14035,7 +14237,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0630",
+      "findingId": "RSQL-0638",
       "id": "03053da053229d673c19",
       "path": "server/services/export-excel/workbook.ts",
       "line": 84,
@@ -14053,7 +14255,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0631",
+      "findingId": "RSQL-0639",
       "id": "9777e25867d9ebeb8886",
       "path": "server/services/export-excel/workbook.ts",
       "line": 88,
@@ -14071,7 +14273,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0632",
+      "findingId": "RSQL-0640",
       "id": "953258884ca4c39e2ae9",
       "path": "server/services/export-excel/workbook.ts",
       "line": 90,
@@ -14089,7 +14291,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0633",
+      "findingId": "RSQL-0641",
       "id": "85492968cd196da688ad",
       "path": "server/services/export-excel/workbook.ts",
       "line": 93,
@@ -14107,7 +14309,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0634",
+      "findingId": "RSQL-0642",
       "id": "0ee207f436de1f52a8ca",
       "path": "server/services/export-excel/workbook.ts",
       "line": 95,
@@ -14125,7 +14327,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0635",
+      "findingId": "RSQL-0643",
       "id": "89d53dd07ac3d672b2f3",
       "path": "server/services/export-excel/workbook.ts",
       "line": 96,
@@ -14143,7 +14345,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0636",
+      "findingId": "RSQL-0644",
       "id": "f4c7a0f4754e7bfc67db",
       "path": "server/services/export-excel/workbook.ts",
       "line": 101,
@@ -14161,7 +14363,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0637",
+      "findingId": "RSQL-0645",
       "id": "db8dd373286dfd95a9c0",
       "path": "server/services/export-excel/workbook.ts",
       "line": 105,
@@ -14179,7 +14381,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0638",
+      "findingId": "RSQL-0646",
       "id": "7ddce4382d40911a1345",
       "path": "server/services/export-excel/workbook.ts",
       "line": 111,
@@ -14197,7 +14399,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0639",
+      "findingId": "RSQL-0647",
       "id": "86adb27a0c4f717d4b07",
       "path": "server/services/export-excel/workbook.ts",
       "line": 115,
@@ -14215,7 +14417,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0640",
+      "findingId": "RSQL-0648",
       "id": "8c87110941989ec97794",
       "path": "server/services/export-excel/workbook.ts",
       "line": 119,
@@ -14233,7 +14435,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0641",
+      "findingId": "RSQL-0649",
       "id": "e291c40b7b09e3c08037",
       "path": "server/services/export-excel/workbook.ts",
       "line": 122,
@@ -14251,7 +14453,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0642",
+      "findingId": "RSQL-0650",
       "id": "1c52c35b0e5948b7f651",
       "path": "server/services/export-excel/workbook.ts",
       "line": 128,
@@ -14269,7 +14471,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0643",
+      "findingId": "RSQL-0651",
       "id": "69a856936b761d6b71f3",
       "path": "server/services/export-excel/workbook.ts",
       "line": 130,
@@ -14287,7 +14489,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0644",
+      "findingId": "RSQL-0652",
       "id": "528f4a225b98e6ae4c80",
       "path": "server/services/export-excel/workbook.ts",
       "line": 133,
@@ -14305,7 +14507,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0645",
+      "findingId": "RSQL-0653",
       "id": "ed6377aca5f3d0442635",
       "path": "server/services/export-excel/workbook.ts",
       "line": 139,
@@ -14323,7 +14525,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0646",
+      "findingId": "RSQL-0654",
       "id": "e71fe5092c9ba2d6d0c4",
       "path": "server/services/export-excel/workbook.ts",
       "line": 143,
@@ -14341,7 +14543,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0647",
+      "findingId": "RSQL-0655",
       "id": "5d8d5e928f2caed99091",
       "path": "server/services/export-excel/workbook.ts",
       "line": 147,
@@ -14359,7 +14561,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0648",
+      "findingId": "RSQL-0656",
       "id": "78d1fc92b0d0bba30601",
       "path": "server/services/export-excel/workbook.ts",
       "line": 151,
@@ -14377,7 +14579,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0649",
+      "findingId": "RSQL-0657",
       "id": "d7472c07fb97d2514f25",
       "path": "server/services/export-excel/workbook.ts",
       "line": 155,
@@ -14395,7 +14597,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0650",
+      "findingId": "RSQL-0658",
       "id": "94a1408df81ccada3a6d",
       "path": "server/services/export-excel/workbook.ts",
       "line": 159,
@@ -14413,7 +14615,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0651",
+      "findingId": "RSQL-0659",
       "id": "0340193538e20ff02888",
       "path": "server/services/export-excel/workbook.ts",
       "line": 163,
@@ -14431,7 +14633,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0652",
+      "findingId": "RSQL-0660",
       "id": "51308d5609eb1e606994",
       "path": "server/services/export-excel/workbook.ts",
       "line": 167,
@@ -14449,7 +14651,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0653",
+      "findingId": "RSQL-0661",
       "id": "fc6a556db6bd920dee51",
       "path": "server/services/export-excel/workbook.ts",
       "line": 173,
@@ -14467,7 +14669,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0654",
+      "findingId": "RSQL-0662",
       "id": "6f2d83e440cebdd63ac0",
       "path": "server/services/export-excel/workbook.ts",
       "line": 177,
@@ -14485,7 +14687,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0655",
+      "findingId": "RSQL-0663",
       "id": "8ee620d866b7798a60e0",
       "path": "server/services/export-excel/workbook.ts",
       "line": 181,
@@ -14503,7 +14705,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0656",
+      "findingId": "RSQL-0664",
       "id": "4b3dd409b2117ce6cbca",
       "path": "server/services/export-excel/workbook.ts",
       "line": 185,
@@ -14521,7 +14723,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0657",
+      "findingId": "RSQL-0665",
       "id": "53a4e1ee701805196aac",
       "path": "server/services/export-excel/workbook.ts",
       "line": 189,
@@ -14539,7 +14741,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0658",
+      "findingId": "RSQL-0666",
       "id": "95df0e2d3eeb0c851a68",
       "path": "server/services/export-excel/workbook.ts",
       "line": 193,
@@ -14557,7 +14759,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0659",
+      "findingId": "RSQL-0667",
       "id": "a6e866776029186ddcb9",
       "path": "server/services/export-excel/workbook.ts",
       "line": 197,
@@ -14575,7 +14777,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0660",
+      "findingId": "RSQL-0668",
       "id": "dd3f165edf939e3b86f7",
       "path": "server/services/export-excel/workbook.ts",
       "line": 201,
@@ -14593,7 +14795,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0661",
+      "findingId": "RSQL-0669",
       "id": "30e018f66b0a5c3706e7",
       "path": "server/services/export-excel/workbook.ts",
       "line": 205,
@@ -14611,7 +14813,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0662",
+      "findingId": "RSQL-0670",
       "id": "e4bda16b649b9e5a8642",
       "path": "server/services/export-excel/workbook.ts",
       "line": 209,
@@ -14629,7 +14831,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0663",
+      "findingId": "RSQL-0671",
       "id": "3999b8230667fa6145e8",
       "path": "server/services/export-excel/workbook.ts",
       "line": 213,
@@ -14647,7 +14849,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0664",
+      "findingId": "RSQL-0672",
       "id": "20ee18816406e05ce885",
       "path": "server/services/export-excel/workbook.ts",
       "line": 218,
@@ -14665,7 +14867,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0665",
+      "findingId": "RSQL-0673",
       "id": "27483fb28fb93f93e868",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 59,
@@ -14683,7 +14885,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0666",
+      "findingId": "RSQL-0674",
       "id": "0743099752de351d078b",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 60,
@@ -14701,7 +14903,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0667",
+      "findingId": "RSQL-0675",
       "id": "7676dd2759e3c770af61",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 61,
@@ -14719,7 +14921,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0668",
+      "findingId": "RSQL-0676",
       "id": "2ea45b01bf1edd01604c",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 66,
@@ -14737,7 +14939,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0669",
+      "findingId": "RSQL-0677",
       "id": "6022474453b3b986d3b5",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 70,
@@ -14755,7 +14957,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0670",
+      "findingId": "RSQL-0678",
       "id": "6770b7297d4ce6815ca0",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 72,
@@ -14773,7 +14975,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0671",
+      "findingId": "RSQL-0679",
       "id": "4dcdd80a02fe59c98728",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 75,
@@ -14791,7 +14993,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0672",
+      "findingId": "RSQL-0680",
       "id": "aef873993fbc9e5b6ed5",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 77,
@@ -14809,7 +15011,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0673",
+      "findingId": "RSQL-0681",
       "id": "2a533f0edabde7e6d6a9",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 78,
@@ -14827,7 +15029,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0674",
+      "findingId": "RSQL-0682",
       "id": "4e4cee540e6bf8e4a80b",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 79,
@@ -14845,7 +15047,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0675",
+      "findingId": "RSQL-0683",
       "id": "3487bbf0d166cd1318e7",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 84,
@@ -14863,7 +15065,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0676",
+      "findingId": "RSQL-0684",
       "id": "ba0df1161436253e2821",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 88,
@@ -14881,7 +15083,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0677",
+      "findingId": "RSQL-0685",
       "id": "21674c049bcb19e3185e",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 94,
@@ -14899,7 +15101,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0678",
+      "findingId": "RSQL-0686",
       "id": "f43519fa9912314c28b0",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 98,
@@ -14917,7 +15119,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0679",
+      "findingId": "RSQL-0687",
       "id": "43fb6c491c9e54ac9bd4",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 100,
@@ -14935,7 +15137,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0680",
+      "findingId": "RSQL-0688",
       "id": "73d31622d147585e2e6a",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 103,
@@ -14953,7 +15155,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0681",
+      "findingId": "RSQL-0689",
       "id": "a1550bd1bc44ffd97beb",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 107,
@@ -14971,7 +15173,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0682",
+      "findingId": "RSQL-0690",
       "id": "643a22a21b53c5c149f4",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 111,
@@ -14989,7 +15191,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0683",
+      "findingId": "RSQL-0691",
       "id": "5288ac5159315b95e4aa",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 117,
@@ -15007,7 +15209,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0684",
+      "findingId": "RSQL-0692",
       "id": "baa764e33a0d665cee63",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 121,
@@ -15025,7 +15227,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0685",
+      "findingId": "RSQL-0693",
       "id": "cc496b3e6f56ba90458a",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 123,
@@ -15043,7 +15245,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0686",
+      "findingId": "RSQL-0694",
       "id": "4ec0343db57f01092eb9",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 126,
@@ -15061,7 +15263,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0687",
+      "findingId": "RSQL-0695",
       "id": "48f7fd739711dfd991f2",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 130,
@@ -15079,7 +15281,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0688",
+      "findingId": "RSQL-0696",
       "id": "c244fadfcf8d7a95dda2",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 134,
@@ -15097,7 +15299,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0689",
+      "findingId": "RSQL-0697",
       "id": "6dea7b931aa6fcb054bd",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 138,
@@ -15115,7 +15317,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0690",
+      "findingId": "RSQL-0698",
       "id": "ed9a8e0d7337039c8b4c",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 140,
@@ -15133,7 +15335,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0691",
+      "findingId": "RSQL-0699",
       "id": "bbdebd2ce338a8f083df",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 143,
@@ -15151,7 +15353,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0692",
+      "findingId": "RSQL-0700",
       "id": "5ee666b47597fcfadf26",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 147,
@@ -15169,7 +15371,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0693",
+      "findingId": "RSQL-0701",
       "id": "7fc2c183fec09a9ca8df",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 153,
@@ -15187,7 +15389,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0694",
+      "findingId": "RSQL-0702",
       "id": "06fcfe0a13d10311a408",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 157,
@@ -15205,7 +15407,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0695",
+      "findingId": "RSQL-0703",
       "id": "4670c0e0405956801d80",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 161,
@@ -15223,7 +15425,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0696",
+      "findingId": "RSQL-0704",
       "id": "564171116b90fad987ea",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 163,
@@ -15241,7 +15443,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0697",
+      "findingId": "RSQL-0705",
       "id": "8d2e8f2f915a90106416",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 166,
@@ -15259,7 +15461,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0698",
+      "findingId": "RSQL-0706",
       "id": "81472c4970d57ea21ed8",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 170,
@@ -15277,7 +15479,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0699",
+      "findingId": "RSQL-0707",
       "id": "6a0c9a05762669bf74b1",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 174,
@@ -15295,7 +15497,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0700",
+      "findingId": "RSQL-0708",
       "id": "ce5cb158ffdc3fdb006d",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 178,
@@ -15313,7 +15515,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0701",
+      "findingId": "RSQL-0709",
       "id": "bd2f38b3c624b4a03281",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 182,
@@ -15331,7 +15533,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0702",
+      "findingId": "RSQL-0710",
       "id": "2d098ddac442c8b47ce5",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 184,
@@ -15349,7 +15551,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0703",
+      "findingId": "RSQL-0711",
       "id": "f4b4fbc49f15e2ab6b83",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 187,
@@ -15367,7 +15569,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0704",
+      "findingId": "RSQL-0712",
       "id": "75a9d8019dc1f4aa20de",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 189,
@@ -15385,7 +15587,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0705",
+      "findingId": "RSQL-0713",
       "id": "9d72482191475516c04e",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 192,
@@ -15403,7 +15605,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0706",
+      "findingId": "RSQL-0714",
       "id": "6a0f839449b9cf595695",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 194,
@@ -15421,7 +15623,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0707",
+      "findingId": "RSQL-0715",
       "id": "8f66b0414fcd0517dd2e",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 197,
@@ -15439,7 +15641,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0708",
+      "findingId": "RSQL-0716",
       "id": "78474124a719ea6e0988",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 200,
@@ -15457,7 +15659,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0709",
+      "findingId": "RSQL-0717",
       "id": "354ed410180d9224b153",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 204,
@@ -15475,7 +15677,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0710",
+      "findingId": "RSQL-0718",
       "id": "de17f34be1dfea94e845",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 208,
@@ -15493,7 +15695,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0711",
+      "findingId": "RSQL-0719",
       "id": "caac2618a52e46b1f432",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 212,
@@ -15511,7 +15713,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0712",
+      "findingId": "RSQL-0720",
       "id": "48333dd7ede6b93aeef1",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 216,
@@ -15529,7 +15731,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0713",
+      "findingId": "RSQL-0721",
       "id": "ed882af7e3248d3e7347",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 220,
@@ -15547,7 +15749,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0714",
+      "findingId": "RSQL-0722",
       "id": "0a89b57846174d31c99c",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 222,
@@ -15565,7 +15767,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0715",
+      "findingId": "RSQL-0723",
       "id": "e67149ed7f963485bd8c",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 225,
@@ -15583,7 +15785,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0716",
+      "findingId": "RSQL-0724",
       "id": "e855495d5afd79c05a7f",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 226,
@@ -15601,7 +15803,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0717",
+      "findingId": "RSQL-0725",
       "id": "020265918971be787e0c",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 229,
@@ -15619,7 +15821,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0718",
+      "findingId": "RSQL-0726",
       "id": "dced574c4bd3a1ca6396",
       "path": "server/services/export-excel/workbookStep.ts",
       "line": 233,
@@ -15637,7 +15839,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0719",
+      "findingId": "RSQL-0727",
       "id": "a9c679ed9eb9ecf3445a",
       "path": "server/services/factory/assertHardenedFinancialSchemaTx.ts",
       "line": 30,
@@ -15661,9 +15863,9 @@
       "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
     },
     {
-      "findingId": "RSQL-0720",
-      "id": "7e31b6b84bf0ad58a26d",
-      "path": "server/services/factory/baleCostBasis.ts",
+      "findingId": "RSQL-0728",
+      "id": "2251fb59bc21fdf5bca8",
+      "path": "server/services/factory/bale-cost-basis/baleCostBasis.ts",
       "line": 90,
       "category": "indirect-query-text",
       "sink": "executor.execute",
@@ -15671,23 +15873,23 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleCostBasis.ts:124); every caller in the same file passes a drizzle sql`...` tagged template (all firstRow<...>(executor, sql`...`) calls in the file)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported"
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/bale-cost-basis/baleCostBasis.ts:124); every caller in the same file passes a drizzle sql`...` tagged template (all firstRow<...>(executor, sql`...`) calls in the file)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/bale-cost-basis/baleCostBasis.ts; helper not exported"
         }
       ],
       "userControlled": "no",
-      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleCostBasis.ts; helper not exported",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/bale-cost-basis/baleCostBasis.ts; helper not exported",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleCostBasis.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/bale-cost-basis/baleCostBasis.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0721",
-      "id": "c88baeb35ad13ddf6d06",
-      "path": "server/services/factory/baleRecostTypes.ts",
+      "findingId": "RSQL-0729",
+      "id": "22f1af6938de65d3aeb1",
+      "path": "server/services/factory/bale-recost/baleRecostTypes.ts",
       "line": 83,
       "category": "indirect-query-text",
       "sink": "tx.execute",
@@ -15695,21 +15897,21 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/baleRecost.ts:137); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 245, 269, 280; sql.join at 265 binds integer ids)",
-          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported"
+          "source": "Private helper parameter typed ReturnType<typeof sql> (server/services/factory/bale-recost/baleRecost.ts:137); every caller in the same file passes a drizzle sql`...` tagged template (callers at lines 245, 269, 280; sql.join at 265 binds integer ids)",
+          "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/bale-recost/baleRecost.ts; helper not exported"
         }
       ],
       "userControlled": "no",
-      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/baleRecost.ts; helper not exported",
+      "validation": "drizzle sql tag binds every ${} as a $n parameter; no sql.raw in server/services/factory/bale-recost/baleRecost.ts; helper not exported",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/baleRecost.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+      "reason": "The only argument is a drizzle sql template literal written in server/services/factory/bale-recost/baleRecost.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0722",
+      "findingId": "RSQL-0730",
       "id": "8dcbb973999fe97797f1",
       "path": "server/services/factory/containerCommissionJournal.ts",
       "line": 102,
@@ -15733,9 +15935,9 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/factory/containerCommissionJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "findingId": "RSQL-0723",
-      "id": "e8ebb636a41b473a0fef",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0731",
+      "id": "226fe66d30457656937b",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 63,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -15743,17 +15945,17 @@
       "dynamicInputs": [
         {
           "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         },
         {
           "expression": "txList",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160",
           "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
         }
       ],
       "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15762,9 +15964,9 @@
       "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
     },
     {
-      "findingId": "RSQL-0724",
-      "id": "46e52fb9b2629550586d",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0732",
+      "id": "2bd3769a97b61608402f",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 64,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -15772,17 +15974,17 @@
       "dynamicInputs": [
         {
           "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         },
         {
           "expression": "txList",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160",
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:229 built from group.txTypes, string literals in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160",
           "validation": "fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters"
         }
       ],
       "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS / fixed tx_type literals (uppercase A-Z_ constants) in SOURCE_GROUPS; no request data enters",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15791,9 +15993,9 @@
       "reason": "Both the table name and the tx_type list are literals from the code-owned SOURCE_GROUPS registry; the only caller (factoryDaybookPaginationRoutes.ts:204) passes just a \"$n\" placeholder for companyParam, so no request value reaches the text."
     },
     {
-      "findingId": "RSQL-0725",
-      "id": "2a8662ea8ca0415ee851",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0733",
+      "id": "badd55f355dd6c4f15a6",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 66,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -15801,12 +16003,12 @@
       "dynamicInputs": [
         {
           "expression": "group.sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:228",
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         }
       ],
       "userControlled": "no",
-      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS",
+      "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15815,9 +16017,9 @@
       "reason": "group.sourceTable is one of the literal table names in SOURCE_GROUPS (daybookSourceIntegrity.ts:52-160); the appended company/deleted columns are also literals and the company value is a bound \"$n\" placeholder from bind() at factoryDaybookPaginationRoutes.ts:182."
     },
     {
-      "findingId": "RSQL-0726",
-      "id": "e2d48fdfec1a50b9dd18",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0734",
+      "id": "4ec85ef8f54b498d78a2",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 75,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -15825,17 +16027,17 @@
       "dynamicInputs": [
         {
           "expression": "typeCheck",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:230-233 typeCheck assembled from SOURCE_GROUPS literals",
-          "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:230-233 typeCheck assembled from SOURCE_GROUPS literals",
+          "validation": "only sourceTable/txTypes literals from server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160"
         },
         {
           "expression": "existsClause",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:235-237 existsClause from group.sourceTable/companyCol/deletedAtCol literals plus companyParam",
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:235-237 existsClause from group.sourceTable/companyCol/deletedAtCol literals plus companyParam",
           "validation": "companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound"
         }
       ],
       "userControlled": "no",
-      "validation": "only sourceTable/txTypes literals from server/services/factory/daybookSourceIntegrity.ts:52-160 / companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound",
+      "validation": "only sourceTable/txTypes literals from server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160 / companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15844,9 +16046,9 @@
       "reason": "Both fragments are composed by this module purely from SOURCE_GROUPS literals and a \"$n\" placeholder; the company id value travels in the params array, so request data never becomes SQL text."
     },
     {
-      "findingId": "RSQL-0727",
-      "id": "56d96a19fbaed9bcf23e",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0735",
+      "id": "041eb23efc83f1023220",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 116,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -15854,12 +16056,12 @@
       "dynamicInputs": [
         {
           "expression": "sourceTable",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:268-274 tableIds keys set only to group.sourceTable where group = REGISTRY_BY_TXTYPE.get(row.txType); rows come from factoryDaybookRoutes.ts:272",
-          "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:268-274 tableIds keys set only to group.sourceTable where group = REGISTRY_BY_TXTYPE.get(row.txType); rows come from factoryDaybookRoutes.ts:272",
+          "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160)"
         }
       ],
       "userControlled": "no",
-      "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybookSourceIntegrity.ts:52-160)",
+      "validation": "DB-derived txType is used only as a Map lookup key; unregistered txTypes are skipped (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:269), so the key is always one of the SOURCE_GROUPS literal table names (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:52-160)",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15868,9 +16070,9 @@
       "reason": "Although rows are database-derived (stored tx_type), the stored value never reaches SQL: it only selects a registry entry, and the interpolated table name is the registry's code-owned literal. ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0728",
-      "id": "b576c728509bcce579fc",
-      "path": "server/services/factory/daybookSourceIntegrity.ts",
+      "findingId": "RSQL-0736",
+      "id": "004abb54b89a4224287b",
+      "path": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
       "line": 126,
       "category": "indirect-query-text",
       "sink": "pool.query",
@@ -15878,12 +16080,12 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "server/services/factory/daybookSourceIntegrity.ts:285-293 query assembled from REGISTRY sourceTable/companyCol/deletedAtCol literals",
-          "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)"
+          "source": "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:285-293 query assembled from REGISTRY sourceTable/companyCol/deletedAtCol literals",
+          "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:286-289)"
         }
       ],
       "userControlled": "no",
-      "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybookSourceIntegrity.ts:286-289)",
+      "validation": "table key restricted to SOURCE_GROUPS literals via REGISTRY_BY_TXTYPE (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:268-269); values bound via params [idArray, companyId] (server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts:286-289)",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -15892,9 +16094,9 @@
       "reason": "The query text consists solely of registry literals and $1/$2 placeholders; stored txType and referenceId values are only map keys or bound parameters."
     },
     {
-      "findingId": "RSQL-0729",
-      "id": "4a546c710b8a9e858d35",
-      "path": "server/services/factory/dispatchInvoiceIntegrity.ts",
+      "findingId": "RSQL-0737",
+      "id": "6de799a080534e5f3268",
+      "path": "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts",
       "line": 29,
       "category": "indirect-query-text",
       "sink": "tx.execute",
@@ -15902,7 +16104,7 @@
       "dynamicInputs": [
         {
           "expression": "q",
-          "source": "server/services/factory/dispatchInvoiceIntegrity.ts:29 (callers :42,:61,:93,:107,:142,:162,:188,:208; voucher ids additionally regex-checked /^[1-9][0-9]{0,15}$/ at :207 and bound via sql.join at :211) q is a drizzle sql`` template built at each call site in the same file",
+          "source": "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts:29 (callers :42,:61,:93,:107,:142,:162,:188,:208; voucher ids additionally regex-checked /^[1-9][0-9]{0,15}$/ at :207 and bound via sql.join at :211) q is a drizzle sql`` template built at each call site in the same file",
           "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
         }
       ],
@@ -15916,9 +16118,9 @@
       "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
     },
     {
-      "findingId": "RSQL-0730",
-      "id": "7e0726dcc0e649d29c30",
-      "path": "server/services/factory/factoryPosSaleBales.ts",
+      "findingId": "RSQL-0738",
+      "id": "453125ebc1bf70042ee0",
+      "path": "server/services/factory/factoryPosSale/factoryPosSaleBales.ts",
       "line": 23,
       "category": "indirect-query-text",
       "sink": "tx.execute",
@@ -15926,7 +16128,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "server/services/factory/factoryPosSaleBales.ts:21 (callers :44,:62,:77) q is a drizzle sql`` template built at each call site in the same file",
+          "source": "server/services/factory/factoryPosSale/factoryPosSaleBales.ts:21 (callers :44,:62,:77) q is a drizzle sql`` template built at each call site in the same file",
           "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
         }
       ],
@@ -15940,7 +16142,61 @@
       "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
     },
     {
-      "findingId": "RSQL-0731",
+      "findingId": "RSQL-0739",
+      "id": "c3d2c106779263c634ea",
+      "path": "server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation.ts",
+      "line": 71,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0740",
+      "id": "b8fc261a33469c960beb",
+      "path": "server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation.ts",
+      "line": 79,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0741",
+      "id": "ec54caf8daa500d74950",
+      "path": "server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation.ts",
+      "line": 104,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "getHistoricalMixBatchReconciliation",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0742",
       "id": "80c30c2b7dc486484e74",
       "path": "server/services/factory/historical-replay/authoritativeLocks.ts",
       "line": 61,
@@ -15958,7 +16214,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0732",
+      "findingId": "RSQL-0743",
       "id": "a684ebba8f4271038b64",
       "path": "server/services/factory/historical-replay/baleClassification.ts",
       "line": 39,
@@ -15987,7 +16243,7 @@
       "reason": "The status list comes from an \"as const\" literal array and the selector is one of two hard-coded fragments chosen by private wrappers; company and id arrays are bound parameters."
     },
     {
-      "findingId": "RSQL-0733",
+      "findingId": "RSQL-0744",
       "id": "62550895a027d5345340",
       "path": "server/services/factory/historical-replay/baleFinalizationSql.ts",
       "line": 9,
@@ -16011,7 +16267,7 @@
       "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
     },
     {
-      "findingId": "RSQL-0734",
+      "findingId": "RSQL-0745",
       "id": "25f50b06b9c4a0e3692f",
       "path": "server/services/factory/historical-replay/fingerprint.ts",
       "line": 48,
@@ -16040,7 +16296,7 @@
       "reason": "digestSql is a private helper whose inputs are all hard-coded SELECT/ORDER BY literals in the same function; values go through the params array at fingerprint.ts:196."
     },
     {
-      "findingId": "RSQL-0735",
+      "findingId": "RSQL-0746",
       "id": "f771f9baf51bda1c97f9",
       "path": "server/services/factory/historical-replay/read-model/corrections.ts",
       "line": 206,
@@ -16064,7 +16320,7 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0736",
+      "findingId": "RSQL-0747",
       "id": "09aab962320c583076d3",
       "path": "server/services/factory/historical-replay/scope.ts",
       "line": 192,
@@ -16088,7 +16344,7 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0737",
+      "findingId": "RSQL-0748",
       "id": "93a16c9ff6adcb37ca54",
       "path": "server/services/factory/historical-replay/scope.ts",
       "line": 263,
@@ -16112,7 +16368,7 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0738",
+      "findingId": "RSQL-0749",
       "id": "6c4fb193e11985e88089",
       "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
       "line": 102,
@@ -16136,7 +16392,7 @@
       "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
     },
     {
-      "findingId": "RSQL-0739",
+      "findingId": "RSQL-0750",
       "id": "72dbc6792fe81843b39d",
       "path": "server/services/factory/historical-replay/scopeCaptureReplaySnapshot.ts",
       "line": 278,
@@ -16160,7 +16416,7 @@
       "reason": "The clause is a code-owned constant fragment (selected by a boolean); batch ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0740",
+      "findingId": "RSQL-0751",
       "id": "99c772eea72250d0f942",
       "path": "server/services/factory/historical-replay/selectedScope.ts",
       "line": 20,
@@ -16184,7 +16440,7 @@
       "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
     },
     {
-      "findingId": "RSQL-0741",
+      "findingId": "RSQL-0752",
       "id": "173eb665e7c72c6e112a",
       "path": "server/services/factory/historical-replay/selectedScope.ts",
       "line": 192,
@@ -16208,63 +16464,9 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0742",
-      "id": "c866d64a93b76da67a0e",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 71,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0743",
-      "id": "63579f5be833b6f29603",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 79,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0744",
-      "id": "8dac9ef962db2875f592",
-      "path": "server/services/factory/historicalMixBatchReconciliation.ts",
-      "line": 104,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "getHistoricalMixBatchReconciliation",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0745",
-      "id": "c1e27d6c4b2551dae70d",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "findingId": "RSQL-0753",
+      "id": "3c69ee3778be97cb9a27",
+      "path": "server/services/factory/mix-downstream-audit/mixDownstreamAudit.ts",
       "line": 138,
       "category": "query-text",
       "sink": "client.query",
@@ -16280,9 +16482,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0746",
-      "id": "fd698a240e0c83fa16d3",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "findingId": "RSQL-0754",
+      "id": "f0e52d5c81834810eb56",
+      "path": "server/services/factory/mix-downstream-audit/mixDownstreamAudit.ts",
       "line": 159,
       "category": "query-text",
       "sink": "client.query",
@@ -16298,9 +16500,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0747",
-      "id": "bb67cb6d6aec15aa8c0e",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "findingId": "RSQL-0755",
+      "id": "275eaf9d4ed8fdfe174f",
+      "path": "server/services/factory/mix-downstream-audit/mixDownstreamAudit.ts",
       "line": 183,
       "category": "query-text",
       "sink": "client.query",
@@ -16316,9 +16518,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0748",
-      "id": "899137ec95167dde6562",
-      "path": "server/services/factory/mixDownstreamAudit.ts",
+      "findingId": "RSQL-0756",
+      "id": "205762cbcd0dfc3b9ab5",
+      "path": "server/services/factory/mix-downstream-audit/mixDownstreamAudit.ts",
       "line": 195,
       "category": "query-text",
       "sink": "client.query",
@@ -16334,9 +16536,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0749",
-      "id": "c727738ff87735bc2ec1",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0757",
+      "id": "280fd62b7b602f08a1b7",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 66,
       "category": "query-text",
       "sink": "client.query",
@@ -16352,9 +16554,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0750",
-      "id": "f7d6f770d0cc690b2c77",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0758",
+      "id": "24ae419f70ca4196f82a",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 80,
       "category": "query-text",
       "sink": "client.query",
@@ -16370,9 +16572,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0751",
-      "id": "4445d9b563525db9447c",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0759",
+      "id": "1fdc77fe5a88686a1dbc",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 98,
       "category": "query-text",
       "sink": "client.query",
@@ -16388,9 +16590,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0752",
-      "id": "b743be8ed4fc504f4454",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0760",
+      "id": "5638c17e8e16ab8af60e",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 124,
       "category": "query-text",
       "sink": "client.query",
@@ -16406,9 +16608,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0753",
-      "id": "4b27461a40f84000bcc7",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0761",
+      "id": "f68d71d3854c9a2c3c12",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 150,
       "category": "query-text",
       "sink": "pool.query",
@@ -16424,9 +16626,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0754",
-      "id": "ffe9824c2c574bb16aff",
-      "path": "server/services/factory/mixIntegrityMonitor.ts",
+      "findingId": "RSQL-0762",
+      "id": "3b5d73417b4818540f84",
+      "path": "server/services/factory/mix-integrity-monitor/mixIntegrityMonitor.ts",
       "line": 187,
       "category": "query-text",
       "sink": "client.query",
@@ -16442,9 +16644,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0755",
-      "id": "2ecb9e7add9be4e70daa",
-      "path": "server/services/factory/mixLifecycleAudit.ts",
+      "findingId": "RSQL-0763",
+      "id": "1f012bb832e7da24e724",
+      "path": "server/services/factory/mix-lifecycle-audit/mixLifecycleAudit.ts",
       "line": 205,
       "category": "query-text",
       "sink": "client.query",
@@ -16460,9 +16662,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0756",
-      "id": "ea4ebf936763897d865a",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "findingId": "RSQL-0764",
+      "id": "dd34e73f526183fcbd14",
+      "path": "server/services/factory/mix-provenance-audit/mixProvenanceAudit.ts",
       "line": 229,
       "category": "query-text",
       "sink": "client.query",
@@ -16478,9 +16680,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0757",
-      "id": "44937a4b53451c2270f6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "findingId": "RSQL-0765",
+      "id": "a0b9ff8d8dc7028402e0",
+      "path": "server/services/factory/mix-provenance-audit/mixProvenanceAudit.ts",
       "line": 240,
       "category": "query-text",
       "sink": "client.query",
@@ -16496,9 +16698,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0758",
-      "id": "89cd05d6853408ec5dc6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "findingId": "RSQL-0766",
+      "id": "e1321cf46ff26f58c777",
+      "path": "server/services/factory/mix-provenance-audit/mixProvenanceAudit.ts",
       "line": 256,
       "category": "query-text",
       "sink": "client.query",
@@ -16514,9 +16716,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0759",
-      "id": "fc69c8fb14b8b6c83da6",
-      "path": "server/services/factory/mixProvenanceAudit.ts",
+      "findingId": "RSQL-0767",
+      "id": "312472e14871a131d5ec",
+      "path": "server/services/factory/mix-provenance-audit/mixProvenanceAudit.ts",
       "line": 266,
       "category": "query-text",
       "sink": "client.query",
@@ -16532,7 +16734,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0760",
+      "findingId": "RSQL-0768",
       "id": "1dcaafb6dbfab29db9f6",
       "path": "server/services/factory/netPositionAsOf.ts",
       "line": 103,
@@ -16556,7 +16758,7 @@
       "reason": "sql.identifier emits a quoted identifier, so even a hostile value could not inject syntax; in practice every caller passes the literal alias \"cob\"."
     },
     {
-      "findingId": "RSQL-0761",
+      "findingId": "RSQL-0769",
       "id": "dcb23361548ce9f93ee1",
       "path": "server/services/factory/netPositionAsOf.ts",
       "line": 104,
@@ -16580,9 +16782,33 @@
       "reason": "Quoted via sql.identifier and supplied only as literals \"co\"/\"o\" by the three in-repo callers."
     },
     {
-      "findingId": "RSQL-0762",
-      "id": "078a37d0209b9c0fddb3",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "findingId": "RSQL-0770",
+      "id": "8f4b105a17b9eee70230",
+      "path": "server/services/factory/netpositionhistoricalinventory/replayHistoricalRawEvents.ts",
+      "line": 21,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "nextCutoff",
+      "dynamicInputs": [
+        {
+          "expression": "column",
+          "source": "server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory.ts:39-40 nextCutoff(scope, column) module-private; callers :163-:479 pass literals like \"cr.created_at\", \"b.deleted_at\"",
+          "validation": "module-private const arrow; every call site passes an alias.column string literal"
+        }
+      ],
+      "userControlled": "no",
+      "validation": "module-private const arrow; every call site passes an alias.column string literal",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:allowlisted-identifier",
+      "reason": "nextCutoff is not exported and all ~30 calls pass hard-coded \"alias.column\" literals; the cutoff timestamp in scope is bound inside netPositionRecordedThrough."
+    },
+    {
+      "findingId": "RSQL-0771",
+      "id": "bb568f9118e179a9980d",
+      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
       "line": 38,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -16590,7 +16816,7 @@
       "dynamicInputs": [
         {
           "expression": "fragment",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:20-24 isBefore(scope, fragment) module-private; callers :35-:588 pass literals (\"r.created_at\", \"o.updated_at\", ...) or `${alias}.created_at` with alias \"nv\"/\"rv\" from voucherKnownBy",
+          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:20-24 isBefore(scope, fragment) module-private; callers :35-:588 pass literals (\"r.created_at\", \"o.updated_at\", ...) or `${alias}.created_at` with alias \"nv\"/\"rv\" from voucherKnownBy",
           "validation": "not exported; only literal alias.column values"
         }
       ],
@@ -16604,9 +16830,9 @@
       "reason": "isBefore is private to the module and every fragment is a literal column reference (or built from the literal aliases nv/rv); no request input reaches it."
     },
     {
-      "findingId": "RSQL-0763",
-      "id": "060855704d4907b437b2",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "findingId": "RSQL-0772",
+      "id": "196519a238747e675a7f",
+      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
       "line": 48,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -16614,7 +16840,7 @@
       "dynamicInputs": [
         {
           "expression": "alias",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
+          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
           "validation": "closure-local helper; alias fixed to the two literals"
         }
       ],
@@ -16628,9 +16854,9 @@
       "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
     },
     {
-      "findingId": "RSQL-0764",
-      "id": "e208378254da1c41f94b",
-      "path": "server/services/factory/netPositionHistoricalOtw.ts",
+      "findingId": "RSQL-0773",
+      "id": "0ff70e743ffb51bf322e",
+      "path": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtw.ts",
       "line": 50,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -16638,7 +16864,7 @@
       "dynamicInputs": [
         {
           "expression": "alias",
-          "source": "server/services/factory/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
+          "source": "server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts:33 known(alias) inside voucherKnownBy; called only with \"nv\" and \"rv\" (:37-:38)",
           "validation": "closure-local helper; alias fixed to the two literals"
         }
       ],
@@ -16652,7 +16878,7 @@
       "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
     },
     {
-      "findingId": "RSQL-0765",
+      "findingId": "RSQL-0774",
       "id": "3db00eba5c1a5d506048",
       "path": "server/services/factory/productionBalanceOnTable.ts",
       "line": 23,
@@ -16676,7 +16902,7 @@
       "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
     },
     {
-      "findingId": "RSQL-0766",
+      "findingId": "RSQL-0775",
       "id": "df965eff1350109409d3",
       "path": "server/services/factory/productionBalanceOnTable.ts",
       "line": 25,
@@ -16700,7 +16926,7 @@
       "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
     },
     {
-      "findingId": "RSQL-0767",
+      "findingId": "RSQL-0776",
       "id": "b32158572606a4cb200b",
       "path": "server/services/factory/productionBalanceOnTable.ts",
       "line": 25,
@@ -16724,7 +16950,7 @@
       "reason": "The column strings are hard-coded literals within the same function; companyId/throughDate/knownAt cutoff are bound parameters."
     },
     {
-      "findingId": "RSQL-0768",
+      "findingId": "RSQL-0777",
       "id": "ebd04f4e1ee817aa4c84",
       "path": "server/services/factory/productionBaleScope.ts",
       "line": 17,
@@ -16753,7 +16979,7 @@
       "reason": "The eligibility predicate is assembled from a typed table-alias literal and a frozen tuple of status constants; no request or database value is interpolated."
     },
     {
-      "findingId": "RSQL-0769",
+      "findingId": "RSQL-0778",
       "id": "025a810304db1aa88a94",
       "path": "server/services/factory/productionBaleScope.ts",
       "line": 25,
@@ -16782,232 +17008,6 @@
       "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
     },
     {
-      "findingId": "RSQL-0770",
-      "id": "dfaa6a6ee8fdca5c0634",
-      "path": "server/services/factory/replayHistoricalRawEvents.ts",
-      "line": 21,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "nextCutoff",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "server/services/factory/netPositionHistoricalInventory.ts:39-40 nextCutoff(scope, column) module-private; callers :163-:479 pass literals like \"cr.created_at\", \"b.deleted_at\"",
-          "validation": "module-private const arrow; every call site passes an alias.column string literal"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "module-private const arrow; every call site passes an alias.column string literal",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "nextCutoff is not exported and all ~30 calls pass hard-coded \"alias.column\" literals; the cutoff timestamp in scope is bound inside netPositionRecordedThrough."
-    },
-    {
-      "findingId": "RSQL-0771",
-      "id": "86715f645344bbc33c14",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 98,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "configFragment",
-      "dynamicInputs": [
-        {
-          "expression": "expression",
-          "source": "companyExpression / productIdExpression / articleCodeExpression / finalizedExpression fields of FACTORY_BILINGUAL_SNAPSHOT_TARGETS (server/services/factoryBilingualSnapshotService.ts:56-170) and resolverSql() built only from them",
-          "validation": "The array and each entry are Object.freeze'd literals; no exported function accepts a target; referenced relations are regex-checked by assertIdentifier; ids are bound separately via requirePositiveId"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "The array and each entry are Object.freeze'd literals; no exported function accepts a target; referenced relations are regex-checked by assertIdentifier; ids are bound separately via requirePositiveId",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "configFragment only wraps SQL expression strings written by developers in the frozen, module-owned target table (e.g. 't.company_id', '(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)'); no request, import or stored value is ever placed in these strings, and all company/product/scope ids are bound parameters."
-    },
-    {
-      "findingId": "RSQL-0772",
-      "id": "2e7d866107506a59b561",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 103,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "resolverSql",
-      "dynamicInputs": [
-        {
-          "expression": "item.companyExpression",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (companyExpression)",
-          "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use"
-        },
-        {
-          "expression": "productId",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (productIdExpression, default \"NULL\" at :51)",
-          "validation": "code-owned literal; no runtime source"
-        },
-        {
-          "expression": "articleCode",
-          "source": "server/services/factoryBilingualSnapshotService.ts:56-165 FACTORY_BILINGUAL_SNAPSHOT_TARGETS literal target() entries; applyTargets/buildFactoryBilingualSnapshotPlan iterate only this array (:353,:408); no exported API accepts a caller-supplied target; only other importer is tests/factory-bilingual-snapshots.test.ts (read-only) (articleCodeExpression, default \"NULL\" at :52)",
-          "validation": "code-owned literal; no runtime source"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "code-owned literal SQL expressions; relations they reference are additionally regex-validated by referencedTables (:172-189) before use / code-owned literal; no runtime source / code-owned literal; no runtime source",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "resolverSql only splices expression strings hard-coded in FACTORY_BILINGUAL_SNAPSHOT_TARGETS; no request, session, or stored value is part of the text. Hardening suggestion: declare the array readonly/Object.freeze since its expressions are raw SQL."
-    },
-    {
-      "findingId": "RSQL-0773",
-      "id": "5576a4e9dcc2eff03a04",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 121,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "scalarResolver",
-      "dynamicInputs": [
-        {
-          "expression": "column",
-          "source": "literal arguments \"name_ar\" | \"category_name_ar\" | \"id\" at factoryBilingualSnapshotService.ts applyTargets (scalarResolver is module-private)",
-          "validation": "TypeScript literal-union parameter, module-private function with three literal call sites; emitted via sql.identifier (double-quoted)"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "TypeScript literal-union parameter, module-private function with three literal call sites; emitted via sql.identifier (double-quoted)",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "scalarResolver is not exported and is only called with three literal column names of the resolver sub-select; the name is quoted as an identifier, so even an unexpected value could not break out of identifier position."
-    },
-    {
-      "findingId": "RSQL-0774",
-      "id": "5403ec14b3a538a1bbed",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 152,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "buildFactoryBilingualSnapshotPlan",
-      "dynamicInputs": [
-        {
-          "expression": "ar",
-          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
-          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
-    },
-    {
-      "findingId": "RSQL-0775",
-      "id": "eedd6b3e082a81e4faf9",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 160,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "buildFactoryBilingualSnapshotPlan",
-      "dynamicInputs": [
-        {
-          "expression": "table",
-          "source": "item.table from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
-          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
-    },
-    {
-      "findingId": "RSQL-0776",
-      "id": "cc32379b357e2cdf8770",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 216,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "applyTargets",
-      "dynamicInputs": [
-        {
-          "expression": "ar",
-          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
-          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
-    },
-    {
-      "findingId": "RSQL-0777",
-      "id": "f8fd414bd2f668325766",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 222,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "applyTargets",
-      "dynamicInputs": [
-        {
-          "expression": "table",
-          "source": "item.table from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
-          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ and the information_schema availability check, then sql.identifier quoting",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
-    },
-    {
-      "findingId": "RSQL-0778",
-      "id": "c5bcab9627e6ca43a728",
-      "path": "server/services/factoryBilingualSnapshotService.ts",
-      "line": 223,
-      "category": "dynamic-identifier",
-      "sink": "drizzle sql.identifier",
-      "context": "applyTargets",
-      "dynamicInputs": [
-        {
-          "expression": "ar",
-          "source": "item.arabicColumn from the frozen FACTORY_BILINGUAL_SNAPSHOT_TARGETS table (factoryBilingualSnapshotService.ts:56-170)",
-          "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "assertIdentifier /^[a-z_][a-z0-9_]*$/ immediately before use, then sql.identifier quoting",
-      "parameterization": "identifier quoted by sql.identifier",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:allowlisted-identifier",
-      "reason": "Table and Arabic-column names come only from the frozen, code-owned target table, are validated against a strict lower-case identifier pattern and emitted as quoted identifiers; company, product and scope ids are bound parameters (requirePositiveId / positiveScopeId)."
-    },
-    {
       "findingId": "RSQL-0779",
       "id": "4fbc6eadcb97e1dfeb67",
       "path": "server/services/intercompany/cancel.ts",
@@ -17027,8 +17027,8 @@
     },
     {
       "findingId": "RSQL-0780",
-      "id": "a1d61c6088291cfb6a2f",
-      "path": "server/services/intercompany/importVerifiedFactoryPurchase.ts",
+      "id": "cc05adb710ff96f908f5",
+      "path": "server/services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase.ts",
       "line": 98,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17045,8 +17045,8 @@
     },
     {
       "findingId": "RSQL-0781",
-      "id": "1ef3bc2cdfbe5424e05a",
-      "path": "server/services/intercompany/importVerifiedFactoryPurchase.ts",
+      "id": "28c9a6a8579d8a1359ed",
+      "path": "server/services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase.ts",
       "line": 99,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17063,6 +17063,42 @@
     },
     {
       "findingId": "RSQL-0782",
+      "id": "9dc68c2d4663ff71c74d",
+      "path": "server/services/intercompany/payment-core/propertiesParentCutoverRehearsal.ts",
+      "line": 229,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "rehearsePropertiesParentCutover",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0783",
+      "id": "610aaad64160b651dc03",
+      "path": "server/services/intercompany/payment-core/propertiesParentCutoverRehearsal.ts",
+      "line": 312,
+      "category": "sql.raw",
+      "sink": "drizzle sql.raw",
+      "context": "applyPropertiesCutoverWithProvisioningTx",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0784",
       "id": "abc17efb12d50376e7a6",
       "path": "server/services/intercompany/paymentSync.ts",
       "line": 184,
@@ -17080,49 +17116,13 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0783",
-      "id": "a73a4635468c7a4c0ee3",
-      "path": "server/services/intercompany/propertiesCreditHandover.ts",
+      "findingId": "RSQL-0785",
+      "id": "ea7a5eaf27b956c1a562",
+      "path": "server/services/intercompany/properties-credit-handover/propertiesCreditHandover.ts",
       "line": 174,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "apply",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0784",
-      "id": "d5855c96731c6edc9367",
-      "path": "server/services/intercompany/propertiesParentCutoverRehearsal.ts",
-      "line": 229,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "rehearsePropertiesParentCutover",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0785",
-      "id": "048893857ad1183a5b2c",
-      "path": "server/services/intercompany/propertiesParentCutoverRehearsal.ts",
-      "line": 312,
-      "category": "sql.raw",
-      "sink": "drizzle sql.raw",
-      "context": "applyPropertiesCutoverWithProvisioningTx",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -17189,8 +17189,8 @@
     },
     {
       "findingId": "RSQL-0789",
-      "id": "ed2719507c893d5f75b9",
-      "path": "server/services/inventory/applyHistoricalSalesCostPartialWithClient.ts",
+      "id": "701a7c30c2fb108bbdd5",
+      "path": "server/services/inventory/historical-sales-cost-partial-apply/applyHistoricalSalesCostPartialWithClient.ts",
       "line": 53,
       "category": "query-text",
       "sink": "client.query",
@@ -17198,7 +17198,7 @@
       "dynamicInputs": [
         {
           "expression": "RUN_SQL",
-          "source": "server/services/inventory/historicalSalesCostPartialApplyGuards.ts:135-138 RUN_SQL constant",
+          "source": "server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards.ts:135-138 RUN_SQL constant",
           "validation": "static SELECT literal with $1 placeholder; runId bound"
         }
       ],
@@ -17213,8 +17213,8 @@
     },
     {
       "findingId": "RSQL-0790",
-      "id": "eb117ee4104c7cedc5b2",
-      "path": "server/services/inventory/historicalSalesCostPartialApplyGuards.ts",
+      "id": "14fb39238197d6fc6eb3",
+      "path": "server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards.ts",
       "line": 124,
       "category": "query-text",
       "sink": "client.query",
@@ -17231,8 +17231,8 @@
     },
     {
       "findingId": "RSQL-0791",
-      "id": "7a0199991b16739ef907",
-      "path": "server/services/inventory/historicalSalesCostPartialApplyGuards.ts",
+      "id": "57f844c572d7e08fff9a",
+      "path": "server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards.ts",
       "line": 129,
       "category": "query-text",
       "sink": "client.query",
@@ -17249,8 +17249,8 @@
     },
     {
       "findingId": "RSQL-0792",
-      "id": "f168f994bf2bdb497c1d",
-      "path": "server/services/inventory/historicalSalesCostPartialApplyGuards.ts",
+      "id": "0859d4aaa0257af2e420",
+      "path": "server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards.ts",
       "line": 137,
       "category": "query-text",
       "sink": "client.query",
@@ -17267,8 +17267,8 @@
     },
     {
       "findingId": "RSQL-0793",
-      "id": "68700014da0a1fd2c6e1",
-      "path": "server/services/inventory/historicalSalesCostRepairLoadersLoadCanonicalMovementsHelpers.ts",
+      "id": "97955d3ede6ac1e1b3f5",
+      "path": "server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairLoadersLoadCanonicalMovementsHelpers.ts",
       "line": 20,
       "category": "query-text",
       "sink": "client.query",
@@ -17285,8 +17285,8 @@
     },
     {
       "findingId": "RSQL-0794",
-      "id": "2746171435b22d64abc5",
-      "path": "server/services/inventory/historicalSalesCostRepairPersistProposalRows.ts",
+      "id": "7757f5ef8d5c6812c588",
+      "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairPersistProposalRows.ts",
       "line": 70,
       "category": "query-text",
       "sink": "client.query",
@@ -17294,7 +17294,7 @@
       "dynamicInputs": [
         {
           "expression": "placeholders.join(\",\")",
-          "source": "server/services/inventory/historicalSalesCostRepair.ts:~84-108 placeholders = \"($n,...)\" groups from Array.from index arithmetic",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair.ts:~84-108 placeholders = \"($n,...)\" groups from Array.from index arithmetic",
           "validation": "only \"$\"+integer tokens; all 20 values per row pushed into values[] and bound"
         }
       ],
@@ -17309,8 +17309,8 @@
     },
     {
       "findingId": "RSQL-0795",
-      "id": "6ea34e2f85a49a5390d2",
-      "path": "server/services/inventory/historicalSalesCostRepairPersistProposalRows.ts",
+      "id": "296e5dcae77557be471a",
+      "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairPersistProposalRows.ts",
       "line": 103,
       "category": "query-text",
       "sink": "client.query",
@@ -17318,7 +17318,7 @@
       "dynamicInputs": [
         {
           "expression": "placeholders.join(\",\")",
-          "source": "server/services/inventory/historicalSalesCostRepair.ts:126-140 placeholders from Array.from({length:9}) index arithmetic",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair.ts:126-140 placeholders from Array.from({length:9}) index arithmetic",
           "validation": "only $n tokens; check fields pushed into values[] (:129-139)"
         }
       ],
@@ -17333,8 +17333,8 @@
     },
     {
       "findingId": "RSQL-0796",
-      "id": "0df6ab8bedc4e70be110",
-      "path": "server/services/inventory/historicalSalesCostRepairRewind.ts",
+      "id": "35209f2a579c22ecc9ca",
+      "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
       "line": 212,
       "category": "assembled-sql-text",
       "sink": "string assembly",
@@ -17342,7 +17342,7 @@
       "dynamicInputs": [
         {
           "expression": "nextMovement?.movementId ?? movement.movementId",
-          "source": "server/services/inventory/historicalSalesCostRepairRewind.ts:621-623 movement ids from in-memory replay",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621-623 movement ids from in-memory replay",
           "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepair.ts:139 check.detail ?? null)"
         },
         {
@@ -17357,12 +17357,12 @@
         },
         {
           "expression": "recorded.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historicalSalesCostRepairRewind.ts:621)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "inferred.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historicalSalesCostRepairRewind.ts:621)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:621)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         }
       ],
@@ -17377,8 +17377,8 @@
     },
     {
       "findingId": "RSQL-0797",
-      "id": "343c237b44debafbeac2",
-      "path": "server/services/inventory/inventoryReadinessPlan.ts",
+      "id": "e39c23e75acb7a406f82",
+      "path": "server/services/inventory/inventory-readiness-resolution/inventoryReadinessPlan.ts",
       "line": 142,
       "category": "indirect-query-text",
       "sink": "executor.execute",
@@ -17386,7 +17386,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "server/services/inventory/inventoryReadinessResolution.ts:155 (callers :196,:234,:296) q is a drizzle sql`` template built at each call site in the same file",
+          "source": "server/services/inventory/inventory-readiness-resolution/inventoryReadinessResolution.ts:155 (callers :196,:234,:296) q is a drizzle sql`` template built at each call site in the same file",
           "validation": "all call sites pass sql`...` templates whose ${} values are bound parameters; grep finds no sql.raw/sql.identifier in the file; list values use sql.join(ids.map(i=>sql`${i}`)) (bound)"
         }
       ],
@@ -17531,8 +17531,8 @@
     },
     {
       "findingId": "RSQL-0803",
-      "id": "98d9848b7cc6b2e8f033",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "2c5afff7d72f705b304e",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 111,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17540,7 +17540,7 @@
       "dynamicInputs": [
         {
           "expression": "master.name",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name column expression)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name column expression)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17555,8 +17555,8 @@
     },
     {
       "findingId": "RSQL-0804",
-      "id": "cb37219490ba4258ea44",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "a9ae6da600c2a280e8aa",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 111,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17564,7 +17564,7 @@
       "dynamicInputs": [
         {
           "expression": "master.code",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code column expression)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code column expression)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17579,8 +17579,8 @@
     },
     {
       "findingId": "RSQL-0805",
-      "id": "761046661beb7d1abe02",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "e7a74db7745b5d1cf3f4",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 112,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17588,7 +17588,7 @@
       "dynamicInputs": [
         {
           "expression": "master.type",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (account type column or literal label)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (account type column or literal label)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17603,8 +17603,8 @@
     },
     {
       "findingId": "RSQL-0806",
-      "id": "444351960d4f720a0866",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "0ae2a7195eccecfa414c",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 112,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17612,7 +17612,7 @@
       "dynamicInputs": [
         {
           "expression": "master.active",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17627,8 +17627,8 @@
     },
     {
       "findingId": "RSQL-0807",
-      "id": "a379143bde77da7d7090",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "ac1f2798aaa1e5a8edf1",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 113,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17636,7 +17636,7 @@
       "dynamicInputs": [
         {
           "expression": "master.link",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (linked ledger expression)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (linked ledger expression)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17651,8 +17651,8 @@
     },
     {
       "findingId": "RSQL-0808",
-      "id": "42088f27e9ab48f42b14",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "b2b7ea8b30a86d5fef48",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 114,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -17660,7 +17660,7 @@
       "dynamicInputs": [
         {
           "expression": "master.table",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (master table name)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (master table name)",
           "validation": "One of seven literal table names in MASTERS chosen by the zod-validated account kind; emitted through sql.identifier quoting."
         }
       ],
@@ -17675,8 +17675,8 @@
     },
     {
       "findingId": "RSQL-0809",
-      "id": "48f7a12ba76b9dd391e6",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "0442d3001af4c1be32c5",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 115,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17684,7 +17684,7 @@
       "dynamicInputs": [
         {
           "expression": "master.visible",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (visibility predicate)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (visibility predicate)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17699,8 +17699,8 @@
     },
     {
       "findingId": "RSQL-0810",
-      "id": "51bf51656ece83af0a70",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "b4ae17dc5f90e73d329d",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 116,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17708,7 +17708,7 @@
       "dynamicInputs": [
         {
           "expression": "master.active",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column in the active-only filter)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (active flag column in the active-only filter)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17723,8 +17723,8 @@
     },
     {
       "findingId": "RSQL-0811",
-      "id": "c9f06ae96b29173047eb",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "7562891093624c10edbd",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 127,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17732,7 +17732,7 @@
       "dynamicInputs": [
         {
           "expression": "master.name",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name in the search filter)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (display name in the search filter)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17747,8 +17747,8 @@
     },
     {
       "findingId": "RSQL-0812",
-      "id": "6898b51d0a4b72807a8b",
-      "path": "server/services/reportBuilder/accountPickerCatalog.ts",
+      "id": "febaf08ec8a041e0b770",
+      "path": "server/services/reportBuilder/shared/accountPickerCatalog.ts",
       "line": 128,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17756,7 +17756,7 @@
       "dynamicInputs": [
         {
           "expression": "master.code",
-          "source": "MASTERS constant at server/services/reportBuilder/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code in the search filter)",
+          "source": "MASTERS constant at server/services/reportBuilder/shared/accountPickerCatalog.ts:10-25, keyed by ReportAccountKind (code in the search filter)",
           "validation": "accountKind is validated by the zod REPORT_ACCOUNT_KINDS enum (shared/reportBuilder/dataSources.ts) and unknown keys throw at :32; every value is a literal string in the module."
         }
       ],
@@ -17771,8 +17771,8 @@
     },
     {
       "findingId": "RSQL-0813",
-      "id": "495ef9d24b6d70b35f19",
-      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "id": "0331de606104c811a933",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
       "line": 68,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17795,8 +17795,8 @@
     },
     {
       "findingId": "RSQL-0814",
-      "id": "ef0caa6b0ccb19792c06",
-      "path": "server/services/reportBuilder/accountStatementSource.ts",
+      "id": "e442f8929e022b9a1ab7",
+      "path": "server/services/reportBuilder/source-engine/accountStatementSource.ts",
       "line": 69,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17819,8 +17819,8 @@
     },
     {
       "findingId": "RSQL-0815",
-      "id": "e422b14ce62ad959b316",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "ca9b532d3c1053d82e3e",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 68,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17828,7 +17828,7 @@
       "dynamicInputs": [
         {
           "expression": "source.company",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (company column, always t.company_id)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (company column, always t.company_id)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17843,8 +17843,8 @@
     },
     {
       "findingId": "RSQL-0816",
-      "id": "f6c5da68129e094456a3",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "b44c29cbbbb9ddccbb0a",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 69,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17852,7 +17852,7 @@
       "dynamicInputs": [
         {
           "expression": "source.predicate",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (fixed row predicate such as t.deleted_at IS NULL)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (fixed row predicate such as t.deleted_at IS NULL)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17867,8 +17867,8 @@
     },
     {
       "findingId": "RSQL-0817",
-      "id": "89435cec469abc6e20ee",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "f01596cff60eb759698f",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 72,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17876,7 +17876,7 @@
       "dynamicInputs": [
         {
           "expression": "source.id",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (record id column, always t.id)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (record id column, always t.id)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17891,8 +17891,8 @@
     },
     {
       "findingId": "RSQL-0818",
-      "id": "6c2e8adfa432bb0eb11c",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "92d0f87776d57ef294b0",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 78,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17900,7 +17900,7 @@
       "dynamicInputs": [
         {
           "expression": "source.dateExpression",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (as-of date expression)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (as-of date expression)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17915,8 +17915,8 @@
     },
     {
       "findingId": "RSQL-0819",
-      "id": "5a35de3e59196e180ec2",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "e4799213403d97fbc3ca",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 79,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17924,7 +17924,7 @@
       "dynamicInputs": [
         {
           "expression": "source.dateExpression",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (from date expression)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (from date expression)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17939,8 +17939,8 @@
     },
     {
       "findingId": "RSQL-0820",
-      "id": "081bddbf58e3a9f1e39f",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "5a09a98532d365b524e7",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 91,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17948,7 +17948,7 @@
       "dynamicInputs": [
         {
           "expression": "source.fromSql",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (FROM clause with fixed joins)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (FROM clause with fixed joins)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17963,8 +17963,8 @@
     },
     {
       "findingId": "RSQL-0821",
-      "id": "3a038cb98af041499d1c",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "d859ba5123d4ff9364ad",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 92,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17972,7 +17972,7 @@
       "dynamicInputs": [
         {
           "expression": "source.id",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (keyset cursor column)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (keyset cursor column)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -17987,8 +17987,8 @@
     },
     {
       "findingId": "RSQL-0822",
-      "id": "2bc10581ba1fd1cc166b",
-      "path": "server/services/reportBuilder/readRecordSource.ts",
+      "id": "fdf2fb84aef276526a53",
+      "path": "server/services/reportBuilder/source-engine/readRecordSource.ts",
       "line": 93,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -17996,7 +17996,7 @@
       "dynamicInputs": [
         {
           "expression": "source.id",
-          "source": "RECORD_SOURCES constants in server/services/reportBuilder/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (ORDER BY column)",
+          "source": "RECORD_SOURCES constants in server/services/reportBuilder/source-engine/sourceCatalog.ts and operationalSourceCatalog.ts, looked up via RECORD_SOURCE_BY_ID in sourceEngine.ts:89 (ORDER BY column)",
           "validation": "request.source is a zod REPORT_SOURCE_IDS enum value; only the code-owned RecordSource object for that id is passed, never request or stored text."
         }
       ],
@@ -18011,8 +18011,8 @@
     },
     {
       "findingId": "RSQL-0823",
-      "id": "b7933f09b9d2fa7bd667",
-      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "id": "3439a8d76eb5eca73b74",
+      "path": "server/services/reportBuilder/source-engine/sourceCatalog.ts",
       "line": 145,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
@@ -18035,8 +18035,8 @@
     },
     {
       "findingId": "RSQL-0824",
-      "id": "73a6b0cd9756cc74a370",
-      "path": "server/services/reportBuilder/sourceCatalog.ts",
+      "id": "4b891fc9e4d288815504",
+      "path": "server/services/reportBuilder/source-engine/sourceCatalog.ts",
       "line": 145,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
@@ -18245,6 +18245,114 @@
     },
     {
       "findingId": "RSQL-0834",
+      "id": "5fa1966b7b446fc948d3",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 45,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0835",
+      "id": "ed0912509b59431c4037",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 95,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0836",
+      "id": "6d8a613ab0174ec27047",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 130,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0837",
+      "id": "d6f58cd31eacac70439f",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 207,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0838",
+      "id": "d004864f4dc51fdd642e",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 235,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0839",
+      "id": "8ee1f8bbc1035095d1d1",
+      "path": "server/services/retail/retail/retailReporting.ts",
+      "line": 261,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "getRetailDashboard",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0840",
       "id": "da83e3f12977da838325",
       "path": "server/services/retail/retailCatalogHeaderQuery.ts",
       "line": 17,
@@ -18268,7 +18376,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "findingId": "RSQL-0835",
+      "findingId": "RSQL-0841",
       "id": "e1502416e4f48b0ac11f",
       "path": "server/services/retail/retailCatalogHeaderQuery.ts",
       "line": 19,
@@ -18292,7 +18400,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "findingId": "RSQL-0836",
+      "findingId": "RSQL-0842",
       "id": "5dc1bdab95e6c0c9beb0",
       "path": "server/services/retail/retailCatalogHeaderQuery.ts",
       "line": 20,
@@ -18321,7 +18429,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "findingId": "RSQL-0837",
+      "findingId": "RSQL-0843",
       "id": "33fdbbbafd799da1a2f9",
       "path": "server/services/retail/retailCatalogHeaderQuery.ts",
       "line": 22,
@@ -18345,7 +18453,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "findingId": "RSQL-0838",
+      "findingId": "RSQL-0844",
       "id": "c24ec03c921841344682",
       "path": "server/services/retail/retailCatalogHeaderQuery.ts",
       "line": 23,
@@ -18374,7 +18482,7 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "findingId": "RSQL-0839",
+      "findingId": "RSQL-0845",
       "id": "fe9c8e14656fd378c7de",
       "path": "server/services/retail/retailFinancialQueries.ts",
       "line": 180,
@@ -18392,7 +18500,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0840",
+      "findingId": "RSQL-0846",
       "id": "a811a46f2a49288ec09c",
       "path": "server/services/retail/retailReceiptFilters.ts",
       "line": 51,
@@ -18416,7 +18524,7 @@
       "reason": "The sack-reference comparison interpolates only the `$n` placeholder; the sack text itself is a bound parameter."
     },
     {
-      "findingId": "RSQL-0841",
+      "findingId": "RSQL-0847",
       "id": "6820db62fc2eeee0b8af",
       "path": "server/services/retail/retailReceiptFilters.ts",
       "line": 53,
@@ -18438,114 +18546,6 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
       "reason": "terms holds only literal SQL and `$n` placeholders returned by add(); no request text is concatenated."
-    },
-    {
-      "findingId": "RSQL-0842",
-      "id": "d253e0c43483ca30100b",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 45,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0843",
-      "id": "6578a8ab3ee06c034911",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 95,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0844",
-      "id": "8a586bb3a7165d0a7f93",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 130,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0845",
-      "id": "3dbd22eaeffde221191f",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 207,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0846",
-      "id": "ddeb1be712190d349e0e",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 235,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0847",
-      "id": "0aa710e6b617dbd1f784",
-      "path": "server/services/retail/retailReporting.ts",
-      "line": 261,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "getRetailDashboard",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
     },
     {
       "findingId": "RSQL-0848",
@@ -19098,6 +19098,78 @@
     },
     {
       "findingId": "RSQL-0874",
+      "id": "5a0828116d43e79b854c",
+      "path": "server/services/scheduler/ticketNotifications.ts",
+      "line": 24,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "<module>",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0875",
+      "id": "1d1765ece200a57d98b3",
+      "path": "server/services/scheduler/ticketNotifications.ts",
+      "line": 97,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "materializeOneEvent",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0876",
+      "id": "927e984433891b1cb04a",
+      "path": "server/services/scheduler/ticketNotifications.ts",
+      "line": 138,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "claimDelivery",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0877",
+      "id": "b26adf48a0a1127dccf9",
+      "path": "server/services/scheduler/ticketNotifications.ts",
+      "line": 223,
+      "category": "query-text",
+      "sink": "client.query",
+      "context": "deliverInApp",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0878",
       "id": "7f464d019348fae6ff86",
       "path": "server/services/sp-sales-form/generate.ts",
       "line": 99,
@@ -19121,9 +19193,9 @@
       "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
     },
     {
-      "findingId": "RSQL-0875",
-      "id": "0442f9e2134386bbe3ff",
-      "path": "server/services/stockTransferOrderWaDeliveryReconciliation.ts",
+      "findingId": "RSQL-0879",
+      "id": "20e088e566df72e3c586",
+      "path": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
       "line": 41,
       "category": "query-text",
       "sink": "client.query",
@@ -19139,9 +19211,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0876",
-      "id": "51e9bf2b4f3eab9c0e2f",
-      "path": "server/services/stockTransferOrderWaDeliveryReconciliation.ts",
+      "findingId": "RSQL-0880",
+      "id": "ba2486220f666120d08c",
+      "path": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
       "line": 54,
       "category": "query-text",
       "sink": "client.query",
@@ -19157,9 +19229,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0877",
-      "id": "f02fb23611b76d786243",
-      "path": "server/services/stockTransferOrderWaDeliveryReconciliation.ts",
+      "findingId": "RSQL-0881",
+      "id": "2ad6fdc59ba430a6aa6c",
+      "path": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
       "line": 84,
       "category": "query-text",
       "sink": "client.query",
@@ -19175,9 +19247,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0878",
-      "id": "35e50a687334e3068a7f",
-      "path": "server/services/stockTransferOrderWaDeliveryReconciliation.ts",
+      "findingId": "RSQL-0882",
+      "id": "b4dd1c15e57a40ec7489",
+      "path": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
       "line": 125,
       "category": "query-text",
       "sink": "client.query",
@@ -19193,9 +19265,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0879",
-      "id": "19e27808022bc89fbecb",
-      "path": "server/services/stockTransferOrderWaDeliveryReconciliation.ts",
+      "findingId": "RSQL-0883",
+      "id": "2735b71728f9ffcd01c6",
+      "path": "server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts",
       "line": 152,
       "category": "query-text",
       "sink": "client.query",
@@ -19211,9 +19283,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0880",
-      "id": "26b65e22d995cc68ae9d",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0884",
+      "id": "73849b0630aa50da7a50",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 40,
       "category": "query-text",
       "sink": "pool.query",
@@ -19229,9 +19301,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0881",
-      "id": "1491db211beccbcb5fa8",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0885",
+      "id": "e3c9411949fc32449d4c",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 60,
       "category": "query-text",
       "sink": "pool.query",
@@ -19247,9 +19319,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0882",
-      "id": "b619a55c0511ec392c5d",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0886",
+      "id": "29afa31d880bcde7c2c7",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 68,
       "category": "query-text",
       "sink": "pool.query",
@@ -19265,9 +19337,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0883",
-      "id": "75ce5aec53e7af0d2123",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0887",
+      "id": "267fec8230d4fc11cc13",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 83,
       "category": "query-text",
       "sink": "pool.query",
@@ -19283,9 +19355,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0884",
-      "id": "f8c8f2a92ba413d64f49",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0888",
+      "id": "d02d85374d0c88e2af8c",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 98,
       "category": "query-text",
       "sink": "pool.query",
@@ -19301,9 +19373,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0885",
-      "id": "e45a928e80d48d7c35c4",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0889",
+      "id": "33950f652a2b5c9702ee",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 116,
       "category": "query-text",
       "sink": "pool.query",
@@ -19319,9 +19391,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0886",
-      "id": "1a3ba07a9eecdc01a908",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0890",
+      "id": "a64366dd985e817ed6b3",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 133,
       "category": "query-text",
       "sink": "pool.query",
@@ -19337,9 +19409,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0887",
-      "id": "2317ede916bb292b2305",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0891",
+      "id": "48ea6267f097159f8bfa",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 150,
       "category": "query-text",
       "sink": "pool.query",
@@ -19355,9 +19427,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0888",
-      "id": "ebfb91879afe84397562",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0892",
+      "id": "3b34e84270c709a1328f",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 172,
       "category": "query-text",
       "sink": "pool.query",
@@ -19373,9 +19445,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0889",
-      "id": "55ea879473e1f35a1688",
-      "path": "server/services/stockTransferOrderWaDeliveryWorker.ts",
+      "findingId": "RSQL-0893",
+      "id": "6570219029c90d9dbe21",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker.ts",
       "line": 214,
       "category": "query-text",
       "sink": "pool.query",
@@ -19391,9 +19463,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0890",
-      "id": "6d20c6e4837793c931b2",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0894",
+      "id": "69a2cdc4f286f3139553",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 53,
       "category": "query-text",
       "sink": "pool.query",
@@ -19409,9 +19481,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0891",
-      "id": "0c21f081de272f2d5505",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0895",
+      "id": "443efe2de63f29801f3d",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 89,
       "category": "query-text",
       "sink": "pool.query",
@@ -19427,9 +19499,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0892",
-      "id": "17847b3c2fa63d297041",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0896",
+      "id": "fe71698aaaffb40460e6",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 101,
       "category": "query-text",
       "sink": "pool.query",
@@ -19445,9 +19517,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0893",
-      "id": "25f72b76b2e1f01698f3",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0897",
+      "id": "501dcc49865ed6708a53",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 122,
       "category": "query-text",
       "sink": "pool.query",
@@ -19463,9 +19535,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0894",
-      "id": "30669183ff305938feed",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0898",
+      "id": "49a17c467afc1305b2ef",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 163,
       "category": "query-text",
       "sink": "client.query",
@@ -19481,9 +19553,9 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0895",
-      "id": "f9083d1fb1daceba73c4",
-      "path": "server/services/stockTransferOrderWaDeliveryWorkerHelpers.ts",
+      "findingId": "RSQL-0899",
+      "id": "0911b5bca4c864a9fce8",
+      "path": "server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorkerHelpers.ts",
       "line": 176,
       "category": "query-text",
       "sink": "client.query",
@@ -19499,85 +19571,13 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0896",
-      "id": "1ea0690e92d03f7881e3",
-      "path": "server/services/stockTransferOrderWhatsAppApprovalWorker.ts",
+      "findingId": "RSQL-0900",
+      "id": "b738f6839256b281b3df",
+      "path": "server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker.ts",
       "line": 75,
       "category": "query-text",
       "sink": "pool.query",
       "context": "sweepStockTransferOrderWaDecisions",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0897",
-      "id": "3b8894af8b813c21b882",
-      "path": "server/services/ticketNotifications.ts",
-      "line": 24,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "<module>",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0898",
-      "id": "70cbde6d6d73684a07e8",
-      "path": "server/services/ticketNotifications.ts",
-      "line": 97,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "materializeOneEvent",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0899",
-      "id": "7506c40ad9685de09e67",
-      "path": "server/services/ticketNotifications.ts",
-      "line": 138,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "claimDelivery",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0900",
-      "id": "d768d364dcc0c158bd56",
-      "path": "server/services/ticketNotifications.ts",
-      "line": 223,
-      "category": "query-text",
-      "sink": "client.query",
-      "context": "deliverInApp",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -21974,7 +21974,7 @@
       "dynamicInputs": [
         {
           "expression": "CURRENCY_NORMALIZATION_GUARD_VERSION",
-          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/currencyNormalizationGuard.ts:14), used at tests/currency-normalization.test.ts:136",
+          "source": "Imported constant CURRENCY_NORMALIZATION_GUARD_VERSION = \"2026-10-09-001-currency-normalization-v2\" (server/services/accounting/integrity/currencyNormalizationGuard.ts:14), used at tests/currency-normalization.test.ts:136",
           "validation": "Exported string literal containing no quote characters; restores the function comment after the test sets it to 'outdated'"
         }
       ],

@@ -17,7 +17,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
-import { cascadeContainerCostChange } from "../server/services/factory/rawStockCostCascade";
+import { cascadeContainerCostChange } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
 
 const TEST_PREFIX = "lcrtest";
 

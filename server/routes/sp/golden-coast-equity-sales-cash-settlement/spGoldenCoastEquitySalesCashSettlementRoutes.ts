@@ -19,7 +19,7 @@ import {
   planGoldenCoastEquitySalesCashSettlement,
   type GoldenCoastEquitySalesCashAccounts,
   type GoldenCoastEquitySalesCashInput,
-} from "../../../services/accounting/goldenCoastEquitySalesCashSettlement";
+} from "../../../services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement";
 import { isGoldenCoastCompany, type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import {

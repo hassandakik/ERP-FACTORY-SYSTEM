@@ -7,7 +7,7 @@ import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { factoryTransporters, factoryTransporterTransactions, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { registerTransporterWriteRoutes, getCompanyId } from "./registerTransporterWriteRoutes";
 import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 import {

@@ -6,7 +6,7 @@ import { db, type DbTransaction } from "../server/db";
 import { resultRows } from "../server/lib/queryResult";
 import { MoneyDecimal } from "../server/lib/money";
 import { loadRefSacStockRows } from "../server/services/factory/refSacStockReport";
-import { loadRefSacSales } from "../server/services/factory/refSacSalesReport";
+import { loadRefSacSales } from "../server/services/factory/ref-sac-report/refSacSalesReport";
 import { postFactoryPosReceiptTx } from "../server/services/accounting/factoryPosReceipt";
 import { reverseFactoryPosSaleFinancialsTx } from "../server/services/factory/factoryPosSale/factoryPosSaleFinancials";
 

@@ -258,7 +258,7 @@ export type CustomerInvoiceSequence = typeof customerInvoiceSequences.$inferSele
 // ─── Frozen invoice documents ─────────────────────────────────────────────────
 // One canonical invoice document per finalized order, so every later Excel/PDF
 // export reproduces what was finalized. Written by
-// server/services/factoryInvoiceDocumentService.ts, which also creates the table
+// server/services/invoice-document/factoryInvoiceDocumentService.ts, which also creates the table
 // at startup.
 export const factoryInvoiceDocumentSnapshots = pgTable(
   "factory_invoice_document_snapshots",

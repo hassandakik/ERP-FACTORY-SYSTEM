@@ -7,7 +7,7 @@ import { writeAuditEvent } from "../../../services/audit/auditService";
 import type {
   TranslationImportMode,
   TranslationPreviewEnvelope,
-} from "../../../services/factoryArabicTranslationWorkbook";
+} from "../../../services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import {
   TranslationRouteError,
   previewSummary,

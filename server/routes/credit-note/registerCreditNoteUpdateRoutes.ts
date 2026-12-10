@@ -7,7 +7,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { CreditNoteRefusal, updateCreditNoteTx } from "../../services/inventory/creditNoteUpdate";
+import { CreditNoteRefusal, updateCreditNoteTx } from "../../services/inventory/credit-note-update/creditNoteUpdate";
 import { capturePcCreditNoteEditTx, pcCreditNoteEditSnapshotTx } from "../../services/inventory/creditNotePcCapture";
 import { validateRequest } from "../../lib/validateRequest";
 import { updateCreditNoteInput } from "./creditNoteRouteSchemas";

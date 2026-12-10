@@ -33,14 +33,14 @@ export const OWNED_TABLES = {
       "server/inventoryHelperHelpers.ts",
       "server/inventoryHelperReceiptOutcome.ts",
       "server/inventoryHelperCreateNegativeLayer.ts",
-      "server/services/inventory/exactValueInventory.ts",
-      "server/services/inventory/inventoryBalanceWrites.ts",
+      "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
+      "server/services/inventory/inventory-balance-writes/inventoryBalanceWrites.ts",
     ],
   },
   voucher_entries: {
     camel: "voucherEntries",
     owners: [
-      "server/services/accounting/voucherPostingService.ts",
+      "server/services/accounting/voucher/voucherPostingService.ts",
       "server/services/accounting/replaceVoucherEntriesTx.ts",
       "server/services/accounting/engineRounding.ts",
     ],

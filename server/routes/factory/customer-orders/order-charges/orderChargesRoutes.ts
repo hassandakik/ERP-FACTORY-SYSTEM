@@ -6,7 +6,7 @@ import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,

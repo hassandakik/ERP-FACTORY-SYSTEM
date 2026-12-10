@@ -9,6 +9,7 @@
  *                     "external": ["<sub-folder that is its own domain>", ...],
  *                     "hubs": ["<composition root whose imports are entries>", ...],
  *                     "place": { "<file name>": "<folder>" },
+ *                     "prefixPlace": { "<file name prefix>": "<folder>" },  // for files that would stay
  *                     "subfolderOwners": true,  // files only a sub-folder uses join it
  *                     "stripSuffixes": ["Routes"] }  // dropped from new folder names
  *     Groups the direct files of <dir> into feature folders using the import
@@ -93,6 +94,7 @@ function plan(args) {
     external: extra.external ?? [],
     hubs: extra.hubs ?? [],
     place: extra.place ?? {},
+    prefixPlace: extra.prefixPlace ?? {},
     subfolderOwners: Boolean(extra.subfolderOwners),
     stripSuffixes: extra.stripSuffixes ?? [],
     reclassifies: createClassifier(),

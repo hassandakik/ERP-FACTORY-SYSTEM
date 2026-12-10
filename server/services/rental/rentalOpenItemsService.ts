@@ -17,7 +17,7 @@ import {
   type RentalBillingTerms,
 } from "./rentalPeriodService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { OpenItemError } from "../accounting/partyOpenItemService";
+import { OpenItemError } from "../accounting/party-open-item/partyOpenItemService";
 
 type RentalOrigin = "ERP" | "FACTORY" | "PROPERTIES";
 interface ContractRow extends Record<string, unknown> {

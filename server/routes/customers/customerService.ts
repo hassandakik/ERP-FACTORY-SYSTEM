@@ -11,7 +11,7 @@ import {
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
-} from "../../services/accounting/accountHistoryPolicy";
+} from "../../services/accounting/account/accountHistoryPolicy";
 import type { CustomerAuditActor } from "./customerRequestContext";
 import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "./customerPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";

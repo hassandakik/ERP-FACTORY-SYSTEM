@@ -14,9 +14,9 @@ import { MoneyDecimal } from "../../lib/money";
 import { accessiblePaymentPair } from "./paymentSync";
 import { canAccessPairedCash, pairedCashMemberships } from "./pairedPaymentAuthorization";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./paymentAllocationCore";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./payment-core/paymentAllocationCore";
 
 export async function listPaymentRelationships(actor: EditIdentity) {
   return withTradeScope(actor, [], async () => {

@@ -1,5 +1,5 @@
 // Extracted from ./_helpers.ts
-import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import type { NotInLedgerSection } from "../../services/accounting/balances/customerLedgerStatement";
 
 export type AccountKind = "ledger" | "bank" | "fixed-asset" | "supplier" | "employee";

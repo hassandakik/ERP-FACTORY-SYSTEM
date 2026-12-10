@@ -42,7 +42,7 @@ import {
   type FactoryVoucherEditActor,
 } from "../../../../services/factory/factoryVoucherCorrection";
 import { normFactoryEntry } from "../../../../services/factory/factoryVoucherEntryAmounts";
-import { postFactoryVoucherTx } from "../../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 /** Charge-only changes must never rebuild finalized goods lines using today's proforma rates.
  * The caller holds the order lock; the journal and charge voucher sync remain in the same transaction.

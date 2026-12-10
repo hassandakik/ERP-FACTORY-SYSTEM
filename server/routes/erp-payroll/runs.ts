@@ -15,7 +15,7 @@ import { createPayrollRunInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { moneyString, sumMoney } from "../../lib/money";
 import { snapshotNativePayrollRows } from "../../services/payroll/nativePayrollRun";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { payrollItemRows, payrollDeductionOf } from "../../services/payroll/payrollRunItems";
 import { registerPayrollRunUpdateRoutes } from "./registerPayrollRunUpdateRoutes";
 

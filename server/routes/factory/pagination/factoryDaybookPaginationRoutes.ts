@@ -6,7 +6,7 @@ import { pool } from "../../../db";
 import { daybookRowFilters, factoryDaybookResultSql } from "./factoryDaybookResultSql";
 import { buildProductionDaybookCtes } from "./factoryProductionDaybookProjection";
 import { BONUS_VOUCHER_EXCLUSIONS_SQL_TEXT } from "../shared/bonusDaybookVoucherExclusion";
-import { buildPaginationIntegrityConditions } from "../../../services/factory/daybookSourceIntegrity";
+import { buildPaginationIntegrityConditions } from "../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { LIST_PAGE_DEFAULT_LIMIT, sendLegacyListPage } from "../../../lib/sqlListPage";
 import { operationalHistoricalSupplierExclusionSql } from "../../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import {

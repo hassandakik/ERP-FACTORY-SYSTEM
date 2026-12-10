@@ -5,7 +5,7 @@ import { db } from "../../../db";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 import { requireAttendanceEditApproval } from "../attendanceEditPolicy";
 import { employees, factoryAttendance, factoryWorkers } from "@shared/schema";
-import { loadActiveProductionWorkerLinks } from "../../../services/factory/productionWorkerLinks";
+import { loadActiveProductionWorkerLinks } from "../../../services/factory/production-worker-links/productionWorkerLinks";
 import {
   isNew,
   type NormalizedTrackingRow,

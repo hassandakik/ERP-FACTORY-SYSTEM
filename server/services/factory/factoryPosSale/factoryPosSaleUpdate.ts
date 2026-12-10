@@ -8,7 +8,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { takeFactoryBalesTx } from "../factoryStockState";
 import { toMoney } from "../../../lib/money";
 import { postFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
-import { posSaleBalesCostTx, recordPosSaleBalesTx, releasePosSaleBalesTx } from "../factoryPosSaleBales";
+import { posSaleBalesCostTx, recordPosSaleBalesTx, releasePosSaleBalesTx } from "./factoryPosSaleBales";
 import { FactoryPosSaleRefusalError, postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
 import { removeFactoryPosCustomerBalancesTx } from "./factoryPosSaleFinancials";
 import {

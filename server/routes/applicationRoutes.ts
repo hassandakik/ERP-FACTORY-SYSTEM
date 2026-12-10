@@ -55,7 +55,7 @@ import { registerRemoteKeyboardControlRoutes } from "./remote-keyboard-control/r
 import { registerRemoteSupportAuditRoutes } from "./remoteSupportAuditRoutes";
 import { registerRemoteSupportRolloutRoutes } from "./remoteSupportRolloutRoutes";
 import { phase4LazyRoutes } from "./render-lazy/renderLazyRoutes";
-import { installRemoteSupportSessionStopAudit } from "../services/remoteSupportAuditService";
+import { installRemoteSupportSessionStopAudit } from "../services/remote-support-audit/remoteSupportAuditService";
 import { registerReportsRoutes } from "./reports/reportsRoutes";
 import { registerScreenFeedRoutes } from "./screenFeedRoutes";
 import { registerScreenFeedTransportHardening } from "./screenFeedTransportHardening";

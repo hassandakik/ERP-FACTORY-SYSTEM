@@ -17,7 +17,7 @@ import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
 import { inventory, salesItems, stockItemLocationPrices, type Voucher } from "@shared/schema";
 import { MoneyDecimal } from "../../../lib/money";
-import { postErpVoucherTx, type sessionPostingActor } from "../../accounting/erpVoucherPosting";
+import { postErpVoucherTx, type sessionPostingActor } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { postSaleCogsTx, relievedValue } from "../../accounting/perpetualInventory/saleCogs";
 import { assertNoBaleMirrorMovementTx } from "../../accounting/perpetualInventory/cutoverRefusal";
 import { canonicalStockMovementAdapter } from "../../../routes/import/posImportRoutesTypes";

@@ -15,7 +15,7 @@ import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry } from "../../helpers/_helpers";
 import { factoryBales, customerOrders, customerOrderBales, locations, factoryDaybookEntries } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
-import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
+import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { toMoney } from "../../../../lib/money";
 import { sendVoucherCorrectionRefusal } from "../../../../services/factory/factoryVoucherCorrection";

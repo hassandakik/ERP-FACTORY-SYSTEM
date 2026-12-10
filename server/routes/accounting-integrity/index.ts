@@ -21,7 +21,7 @@ import { logAudit } from "../helpers/_helpers";
 import {
   FactoryFxRepairPlanChangedError,
   applyFactoryFxLegacyRepair,
-} from "../../services/factory/factoryFxLegacyRepair";
+} from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import {
   OpeningJournalRefusal,
   applyOpeningInventoryJournal,

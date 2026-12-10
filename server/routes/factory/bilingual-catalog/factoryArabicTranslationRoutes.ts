@@ -6,7 +6,7 @@ import { requireActionAccess, requireExportAccess } from "../../../lib/permissio
 import {
   createArabicTranslationErrorWorkbook,
   createArabicTranslationTemplate,
-} from "../../../services/factoryArabicTranslationWorkbook";
+} from "../../../services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import {
   TranslationRouteError,
   uploadArabicWorkbook,

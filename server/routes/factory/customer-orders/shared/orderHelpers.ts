@@ -2,7 +2,7 @@ import { buildSafeFilename as buildExportFilename } from "../../../../lib/conten
 import {
   buildCanonicalInvoiceExcel,
   getCanonicalInvoiceDocument,
-} from "../../../../services/factoryInvoiceDocumentService";
+} from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 
 export { buildExportFilename };
 

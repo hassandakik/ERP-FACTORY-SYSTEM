@@ -18,7 +18,7 @@ import {
 } from "./_helpers";
 import { runVoucherEntryStatement } from "./voucherEntryStatement";
 import { runCustomerBalanceStatement } from "./customerBalanceStatement";
-import { readPropertiesFreightStatement } from "../../services/intercompany/readPropertiesFreightStatement";
+import { readPropertiesFreightStatement } from "../../services/intercompany/read-freight-statement/readPropertiesFreightStatement";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
 
 export function registerAccountTransactionPaginationRoutes(app: Express): void {

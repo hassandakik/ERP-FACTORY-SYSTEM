@@ -12,11 +12,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { toMoney } from "../server/lib/money";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
-import { postFactoryVoucherTx } from "../server/services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { loadFactorySupplierLedgerViews } from "../server/routes/factory/suppliers/balance/factorySupplierLedger";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
-import { FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "../server/services/accounting/fxAgentVoucherLock";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
+import { FX_AGENT_VOUCHER_LOCKED_MESSAGE } from "../server/services/accounting/shared/fxAgentVoucherLock";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "fxagentwallet";

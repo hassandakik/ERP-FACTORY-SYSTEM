@@ -35,7 +35,7 @@ Existing source files preserved and reused:
   — CHARGE voucher writer refuses a non-FINALIZED order, preventing
   early Freight/Charges from being posted to customers. Financial amounts
   update under its existing transaction and permissions.
-- `server/services/factory/baleCostBasis.ts` — USD-only source rates, locked
+- `server/services/factory/bale-cost-basis/baleCostBasis.ts` — USD-only source rates, locked
   supplier moving average or container USD landed cost, and pressing cost.
   Missing cost is a refusal after cutover, not arbitrary zero/native cost.
 - `server/services/accounting/perpetualInventory/cutover.ts`

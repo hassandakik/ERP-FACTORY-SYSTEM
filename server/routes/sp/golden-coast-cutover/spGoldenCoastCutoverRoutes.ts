@@ -8,12 +8,12 @@ import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import { PostingValidationError, postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../../../services/accounting/genericVoucherPosting";
-import { summarizeGoldenCoastAccountSetup } from "../../../services/accounting/goldenCoastAccounts";
+import { summarizeGoldenCoastAccountSetup } from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GOLDEN_COAST_PHASE3_CUTOVER_DATE,
   GoldenCoastPhase3CutoverError,
   buildGoldenCoastPhase3CutoverPlan,
-} from "../../../services/accounting/goldenCoastCutover";
+} from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
 import { requireSpCompany } from "../spHelpers";
 import { loadGoldenCoastAccounts, loadGoldenCoastSettings } from "../golden-coast-setup/spGoldenCoastSetupRoutes";
 import {

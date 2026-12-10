@@ -12,8 +12,8 @@ import { retailLocationRefusal, requireRetailLocationScope } from "./retailLocat
 import { currentUserId, ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
-import { ensureRetailVariant } from "../../services/retail/retailSaleService";
-import { createRetailTransferDocumentTx } from "../../services/retail/retailTransferDocuments";
+import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSaleService";
+import { createRetailTransferDocumentTx } from "../../services/retail/retail-transfer-documents/retailTransferDocuments";
 import { registerRetailPosCancellationRoute } from "./retailPosCancellationRoutes";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { adjustmentInput, registerRetailCartRoutes, transferInput } from "./registerRetailCartRoutes";

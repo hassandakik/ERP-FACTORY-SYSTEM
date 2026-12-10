@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { adjustInventory } from "../server/inventoryHelper";
-import { classifyAccountType } from "../server/services/accounting/accountClassification";
+import { classifyAccountType } from "../server/services/accounting/account/accountClassification";
 import {
   assertNoInventoryCutoverTx,
   InventoryCutoverRefusalError,
@@ -33,14 +33,14 @@ import {
   postInventoryMovementJournalTx,
   removeInventoryMovementJournalTx,
 } from "../server/services/accounting/perpetualInventory/inventoryMovementJournal";
-import { ensureSystemAccounts, systemAccountDefinition } from "../server/services/accounting/systemAccounts";
+import { ensureSystemAccounts, systemAccountDefinition } from "../server/services/accounting/system-accounts/systemAccounts";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { columnDefinition } from "./helpers/schemaManifest";
 import {
   companyStockValuation,
   companyStockValuationAsOf,
   locationStockValuation,
-} from "../server/services/inventory/stockValuation";
+} from "../server/services/inventory/stock-valuation/stockValuation";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 
 const PREFIX = `w11${Date.now().toString(36)}`;

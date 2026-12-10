@@ -13,13 +13,13 @@ vi.mock("../server/lib/permissionMiddleware", () => ({
 
 const { registerRemoteControlSessionRoutes } = await import("../server/routes/remote-control-session/remoteControlSessionRoutes");
 const { authorizeRemoteMouseControl, resetRemoteMouseCommandStateForTests, subscribeRemoteMouseCommands } =
-  await import("../server/services/remoteControlCommandService");
+  await import("../server/services/remote-control-command/remoteControlCommandService");
 const { registerRemoteControlTab, resetRemoteControlSessionStateForTests, startRemoteControlSession } =
-  await import("../server/services/remoteControlSessionService");
+  await import("../server/services/remote-control-session/remoteControlSessionService");
 const { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } =
   await import("../server/services/remoteSupportRollout");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 const {
   flushRemoteSupportCommandAudits,
   getRemoteSupportCommandAuditHealth,

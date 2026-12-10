@@ -3,7 +3,7 @@ import { auditDigest } from "../server/services/intercompany/cutoverAuditJson";
 import {
   previewQuickPropertiesCutover,
   quickCutoverPreviewDeps,
-} from "../server/services/intercompany/historicalOtwConversionService";
+} from "../server/services/intercompany/historical-otw-conversion/historicalOtwConversionService";
 
 type Input = Parameters<typeof previewQuickPropertiesCutover>[0];
 type Deps = typeof quickCutoverPreviewDeps;

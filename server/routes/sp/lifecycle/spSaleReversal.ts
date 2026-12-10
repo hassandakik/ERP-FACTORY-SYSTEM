@@ -12,7 +12,7 @@ import {
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
-import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { firstRow } from "../../../lib/queryResult";
 
 type SpSaleLine = typeof spSaleLines.$inferSelect;

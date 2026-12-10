@@ -16,7 +16,7 @@ import { MoneyDecimal, sumMoney } from "../../../../lib/money";
 import { customerLedgerAccountTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { isPerpetualInventoryActive } from "../../../../services/accounting/perpetualInventory/cutover";
 import { ledgerAccountByCodeTx, systemAccountIdsTx } from "../../../../services/accounting/perpetualInventory/linkedJournal";
-import { postFactoryVoucherTx } from "../../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { writeDaybookEntry } from "../../helpers/_helpers";
 import { customerOrderLines, customerOrders, factoryBales, customerOrderCharges } from "@shared/schema";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";

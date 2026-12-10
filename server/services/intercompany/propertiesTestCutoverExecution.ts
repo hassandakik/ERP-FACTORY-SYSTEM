@@ -4,11 +4,11 @@ import { intercompanyAuditEvents } from "@shared/schema";
 import { db, pool, type DbTransaction } from "../../db";
 import { pinnedDbClient, runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { withPropertiesCutoverAuditScope, type AuditInput } from "./capturePropertiesCutoverBaseline";
-import { applyPropertiesCutoverWithProvisioningTx, type ProvisionedCutoverInput } from "./propertiesParentCutoverRehearsal";
-import { auditDigest } from "./cutoverAuditCore";
+import { withPropertiesCutoverAuditScope, type AuditInput } from "./capture-cutover-baseline/capturePropertiesCutoverBaseline";
+import { applyPropertiesCutoverWithProvisioningTx, type ProvisionedCutoverInput } from "./payment-core/propertiesParentCutoverRehearsal";
+import { auditDigest } from "./payment-core/cutoverAuditCore";
 import { checkpointCutoverAudit } from "./cutoverAuditResources";
-import { TradingImportError } from "./containerTradingWorkbook";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import {
   assertTestCutoverDatabase, testCutoverTarget, TEST_CUTOVER_CONFIRMATION, withAuthorizedTestCutoverWriter,
 } from "./propertiesTestCutoverAuthority";

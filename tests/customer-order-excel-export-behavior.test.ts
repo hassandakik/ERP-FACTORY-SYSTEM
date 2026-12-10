@@ -26,7 +26,7 @@ vi.mock("../server/lib/parseId", () => ({
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   },
 }));
-vi.mock("../server/services/factoryInvoiceDocumentService", () => ({
+vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () => ({
   getCanonicalInvoiceDocument: harness.getCanonicalInvoiceDocument,
   buildCanonicalInvoiceExcel: harness.buildCanonicalInvoiceExcel,
 }));

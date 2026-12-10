@@ -13,7 +13,7 @@ import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import Decimal from "decimal.js";
-import { recomputeBatchAndCascadeBales } from "../server/services/factory/rawStockCostCascade";
+import { recomputeBatchAndCascadeBales } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
 
 const TEST_PREFIX = "issuefixreg";
 
@@ -246,7 +246,7 @@ describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer p
   });
 
   it("weightKgFromContainer reflects only THIS container's contribution, not the full batch weight", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/rawStockCostCascade");
+    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
 
     const result = await db.transaction(async (tx) => {
       return cascadeContainerCostChange(

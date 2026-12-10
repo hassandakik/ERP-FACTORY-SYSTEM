@@ -17,12 +17,12 @@ import {
   phase9PaymentVoucherRefTx,
 } from "../../edge/paymentOutbox";
 import { assertPcLocalCaptured } from "../../offline/pcLocal/pcCapture";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/paymentReceiptVoucherEdit";
+import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import { registerVoucherPaymentCreateRoutes } from "./registerVoucherPaymentCreateRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
-import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 
 const updatePaymentReceiptInput = {
   params: z.strictObject({ id: stringParam }),

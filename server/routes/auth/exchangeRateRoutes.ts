@@ -18,9 +18,9 @@ import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { insertExchangeRateSchema } from "@shared/schema";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { companyRateValueSchema, companyRateDateSchema } from "@shared/companyRatePolicy";
-import { saveCompanyExchangeRate } from "../../services/accounting/exchangeRateWrites";
+import { saveCompanyExchangeRate } from "../../services/accounting/exchange-rate-writes/exchangeRateWrites";
 import { invalidateCompanyFxRateCachesEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
-import { MonetaryFxError } from "../../services/accounting/monetaryFxRates";
+import { MonetaryFxError } from "../../services/accounting/monetary-fx/monetaryFxRates";
 import { rateSaveAccess, rateSaveRefusal, revalueAfterRateSave } from "./exchangeRateSaveSteps";
 import { apiError } from "@shared/i18n/serverMessages";
 

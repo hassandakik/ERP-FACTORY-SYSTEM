@@ -24,7 +24,7 @@ import {
   linkCustomerLedgerTargets,
   replacementErrorStatus,
   storedEntriesAsAmountInput,
-} from "../../services/accounting/voucherEntryReplacement";
+} from "../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
 import { logAudit } from "../helpers/_helpers";

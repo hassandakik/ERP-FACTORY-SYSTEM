@@ -9,7 +9,7 @@ import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
-import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
+import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { dispatchNotification } from "../../../../lib/notificationService";
 import { OrderReconciliationError } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 import {

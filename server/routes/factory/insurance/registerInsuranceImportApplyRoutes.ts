@@ -13,7 +13,7 @@ import {
   privilegedMutationRateLimit,
 } from "../../../middleware/privilegedEndpointSecurity";
 import type { InsuranceImportRow } from "../../../services/factory/insuranceWorkbookImport";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   CLEAR_CONFIRMATION,
   findOrCreateLedgerTx,

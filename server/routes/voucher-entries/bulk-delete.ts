@@ -27,10 +27,10 @@ import {
 import { eq, and, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
 

@@ -9,17 +9,17 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
-import { datedMonetaryRateTx, fxDay, MonetaryFxError } from "../../services/accounting/monetaryFxRates";
-import { monetaryAccountValuationTx } from "../../services/accounting/monetaryFxValuation";
-import { getManualFxCorrectionPreflight } from "../../services/accounting/manualFxCorrectionPreflight";
+import { datedMonetaryRateTx, fxDay, MonetaryFxError } from "../../services/accounting/monetary-fx/monetaryFxRates";
+import { monetaryAccountValuationTx } from "../../services/accounting/monetary-fx/monetaryFxValuation";
+import { getManualFxCorrectionPreflight } from "../../services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight";
 import {
   applyFxCorrection,
   previewFxCorrection,
   FxCorrectionError,
-} from "../../services/accounting/fxRevaluationCorrection";
-import { verifyManualFxCorrection } from "../../services/accounting/manualFxCorrectionVerification";
-import { getZambiaSalesNetPositionReconciliation } from "../../services/accounting/zambiaSalesNetPositionReconciliation";
-import { previewRealizedFxTx, listRealizedFxTx, recognizeRealizedFxTx } from "../../services/accounting/realizedFxService";
+} from "../../services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
+import { verifyManualFxCorrection } from "../../services/accounting/manual-fx-correction-verification/manualFxCorrectionVerification";
+import { getZambiaSalesNetPositionReconciliation } from "../../services/accounting/zambia-sales-net-position-reconciliation/zambiaSalesNetPositionReconciliation";
+import { previewRealizedFxTx, listRealizedFxTx, recognizeRealizedFxTx } from "../../services/accounting/realized-fx/realizedFxService";
 import {
   UNIFIED_FINANCIAL_POSTING_LOCKED,
   UNIFIED_FINANCIAL_POSTING_RELEASED,

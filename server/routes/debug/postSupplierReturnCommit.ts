@@ -5,7 +5,7 @@ import { resultRows } from "../../lib/queryResult";
 import { adjustInventory } from "../../inventoryHelper";
 import { getOrCreateInventoryControlAccount } from "../../services/accounting/inventoryControlAccount";
 import { ledgerAccountByCodeTx } from "../../services/accounting/perpetualInventory/linkedJournal";
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
 import {

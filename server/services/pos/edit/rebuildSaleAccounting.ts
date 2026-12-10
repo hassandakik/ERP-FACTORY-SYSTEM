@@ -17,7 +17,7 @@ import type { DbTransaction } from "../../../db";
 import type { VoucherEntryRow } from "./posEditSaleTypes";
 import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesTx";
 import { toMoney } from "../../../lib/money";
-import { buildErpVoucherEntries } from "../../accounting/erpVoucherPosting";
+import { buildErpVoucherEntries } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { posSaleLines, type PosLineTarget } from "../saleAccountingLines";
 
 /**

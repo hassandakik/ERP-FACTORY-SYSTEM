@@ -82,7 +82,7 @@ The report uses the actual posted bank/cash account journal entries in the selec
 
 New services/routes/UI:
 
-- `server/services/accounting/professionalFinancialStatements.ts`: standalone financial statement engine and conservative cash-flow classification.
+- `server/services/accounting/professional-financial-statements/professionalFinancialStatements.ts`: standalone financial statement engine and conservative cash-flow classification.
 - `server/routes/unified/professionalFinancialStatementRoutes.ts`:
   `GET /api/accounting/statements/professional?fromDate=YYYY-MM-DD&asOfDate=YYYY-MM-DD&compare=true|false`.
   Protected by Admin/Owner/Developer, the company selected in the authenticated session and a **transaction-level company scope check**. Dates are calendar-validated, fromDate must not exceed asOfDate, and future dates beyond the company's business day are rejected.

@@ -7,7 +7,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spContainerLines, spContainers } from "@shared/schema";
 import { getSpAccount, parseNum, requireSpCompany } from "../spHelpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { postFactoryPartyLineVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryPartyLineVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryVoucherCorrection";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { storage } from "../../../storage";

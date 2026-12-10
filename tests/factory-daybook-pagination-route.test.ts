@@ -32,7 +32,7 @@ vi.mock("../server/db", () => ({
   },
   pool: { query: harness.poolQuery },
 }));
-vi.mock("../server/services/factory/daybookSourceIntegrity", () => ({
+vi.mock("../server/services/factory/daybook-source-integrity/daybookSourceIntegrity", () => ({
   buildPaginationIntegrityConditions: harness.buildPaginationIntegrityConditions,
 }));
 vi.mock("@shared/schema", () => ({

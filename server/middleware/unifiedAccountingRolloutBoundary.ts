@@ -8,7 +8,7 @@
  */
 import type { Request, Response, NextFunction } from "express";
 import { db } from "../db";
-import { currentPilotEligibilityTx } from "../services/accounting/unifiedRolloutService";
+import { currentPilotEligibilityTx } from "../services/accounting/unified-rollout/unifiedRolloutService";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { apiError } from "@shared/i18n/serverMessages";
 

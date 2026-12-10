@@ -11,7 +11,7 @@ import {
   recordUnifiedReleaseReviewTx,
   revokeUnifiedReleaseReviewTx,
   setUnifiedReleaseModeTx,
-} from "../../services/accounting/unifiedRolloutService";
+} from "../../services/accounting/unified-rollout/unifiedRolloutService";
 
 const review = z.object({
   kind: z.enum(["TECHNICAL", "SECURITY", "FINANCE"]),

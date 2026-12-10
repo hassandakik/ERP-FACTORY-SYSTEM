@@ -10,7 +10,7 @@ import {
 } from "@shared/schema";
 import { getStableSupplierCost } from "./rawStockStableCost";
 import { db as sharedDb } from "../../db";
-import { calculateCostLine, calculateMovingAverageRate, formatFactoryLockedRate } from "./factoryCostingEngine";
+import { calculateCostLine, calculateMovingAverageRate, formatFactoryLockedRate } from "./costing-engine/factoryCostingEngine";
 import type { DatabaseOrTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 

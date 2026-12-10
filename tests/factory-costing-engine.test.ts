@@ -12,7 +12,7 @@ import {
   formatFactoryQuantity,
   formatFactoryRate,
   formatFactoryTotal,
-} from "../server/services/factory/factoryCostingEngine";
+} from "../server/services/factory/costing-engine/factoryCostingEngine";
 
 describe("factory costing engine", () => {
   it("uses authoritative remaining quantity for a new-receipt moving average", () => {

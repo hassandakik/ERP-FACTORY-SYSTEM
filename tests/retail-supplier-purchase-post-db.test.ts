@@ -10,7 +10,7 @@ import { parseRetailSupplierImportRows } from "../client/src/pages/retail/retail
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;

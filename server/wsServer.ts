@@ -17,8 +17,8 @@ import {
   shouldDeliverBroadcastToCompanies,
   shouldDeliverBroadcastToUser,
 } from "./lib/broadcastScope";
-import { cleanupScreenFeedWebSocket, type ScreenFeedSocketContext } from "./services/screenFeedWebSocketTransport";
-import { cleanupRemoteControlWebSocket } from "./services/remoteControlWebSocketTransport";
+import { cleanupScreenFeedWebSocket, type ScreenFeedSocketContext } from "./services/screen-feed-web-socket-transport/screenFeedWebSocketTransport";
+import { cleanupRemoteControlWebSocket } from "./services/remote-control-web-socket-transport/remoteControlWebSocketTransport";
 import {
   cleanSessionText,
   rawDataBuffer,

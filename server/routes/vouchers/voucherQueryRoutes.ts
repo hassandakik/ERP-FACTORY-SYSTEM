@@ -18,7 +18,7 @@ import {
 } from "../../services/pos/posDaybookTransferAccess";
 import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
 import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
-import { readVoucherEditVersionForClient } from "../../services/accounting/voucherEditVersion";
+import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,

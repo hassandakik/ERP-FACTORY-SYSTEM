@@ -1,5 +1,5 @@
 // Extracted from ./factoryDaybookRoutes.ts
-import { isRowIntegrityValid } from "../../../services/factory/daybookSourceIntegrity";
+import { isRowIntegrityValid } from "../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import type { factoryDaybookRoutesStep } from "./factoryDaybookRoutesStep";
 
 type FactoryDaybookStepValues = Extract<Awaited<ReturnType<typeof factoryDaybookRoutesStep>>, { done: false }>;

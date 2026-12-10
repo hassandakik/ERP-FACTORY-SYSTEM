@@ -4,14 +4,14 @@ import {
   applyHistoricalSalesCostRepair,
   buildHistoricalSalesCostRepairDryRun,
   getHistoricalSalesCostRepairRun,
-} from "./historicalSalesCostRepair";
+} from "./historical-sales-cost-repair/historicalSalesCostRepair";
 import {
   HISTORICAL_SALES_COST_PARTIAL_APPLY_MODE,
   applyHistoricalSalesCostPartial,
   previewHistoricalSalesCostPartialApply,
   rollbackHistoricalSalesCostPartial,
   verifyHistoricalSalesCostPartialApply,
-} from "./historicalSalesCostPartialApply";
+} from "./historical-sales-cost-partial-apply/historicalSalesCostPartialApply";
 
 const ENV_MODE = "HISTORICAL_SALES_COST_REPAIR_MODE";
 const ENV_RUN_ID = "HISTORICAL_SALES_COST_REPAIR_RUN_ID";

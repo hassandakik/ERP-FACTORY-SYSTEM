@@ -46,7 +46,7 @@ import {
 } from "../server/services/accounting/perpetualInventory/factoryCutoverBlockers";
 import { perpetualReadinessReport } from "../server/services/accounting/perpetualInventory/readiness";
 import { syncContainerStockInTx } from "../server/services/accounting/perpetualInventory/stockReceipts";
-import { assertStockEntryHasCostedMixTx } from "../server/services/factory/baleCostBasis";
+import { assertStockEntryHasCostedMixTx } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { createStockAdjustment } from "../server/storage/stock-ops/transfers-create";

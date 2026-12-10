@@ -14,7 +14,7 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
-import { allocateByWeights, cents } from "./tradeRevisionMath";
+import { allocateByWeights, cents } from "./payment-core/tradeRevisionMath";
 
 export type ChargeField = "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
 

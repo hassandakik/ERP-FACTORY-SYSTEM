@@ -7,7 +7,7 @@ import { db } from "../../../db";
 import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth } from "../../../auth";
 import { eq, and, desc, sql, inArray, count } from "drizzle-orm";
-import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledgerAccounts } from "@shared/schema";
 import { getFactoryCompanyId, writeDaybookEntry } from "./helpers";
 import { parseMoneyInput } from "../../../lib/money";

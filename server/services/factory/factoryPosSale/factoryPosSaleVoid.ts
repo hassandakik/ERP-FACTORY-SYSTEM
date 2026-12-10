@@ -7,7 +7,7 @@ import { factoryPosSales, factoryPosSaleItems } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { takeFactoryBalesTx } from "../factoryStockState";
 import { removeFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
-import { releasePosSaleBalesTx } from "../factoryPosSaleBales";
+import { releasePosSaleBalesTx } from "./factoryPosSaleBales";
 import { reverseFactoryPosSaleFinancialsTx } from "./factoryPosSaleFinancials";
 import { writeAuditEvent } from "../../audit/auditService";
 import type { ActiveCompanyPermissionContext } from "../../security/activeCompanyPermissionContext";

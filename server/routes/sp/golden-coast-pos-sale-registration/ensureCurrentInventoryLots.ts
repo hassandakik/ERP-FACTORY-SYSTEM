@@ -5,17 +5,17 @@ import { inventory, ledgerAccounts, locations, spStockMovements, stockItems } fr
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
   type GoldenCoastLedgerRow,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GOLDEN_COAST_CURRENT_INVENTORY_FIFO_SOURCE,
   GOLDEN_COAST_POST_CUTOVER_FIFO_SOURCES,
   type GoldenCoastFifoLot,
-} from "../../../services/accounting/goldenCoastPosSale";
+} from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
 import { loadGoldenCoastAccounts } from "../golden-coast-setup/spGoldenCoastSetupRoutes";
 import {
   SALES_REVENUE_SUBTYPE,

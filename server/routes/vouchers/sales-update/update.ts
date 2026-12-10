@@ -35,7 +35,7 @@ import {
   storedEntriesAsAmountInput,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
 import {

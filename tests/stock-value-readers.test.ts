@@ -27,7 +27,7 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
   companyStockValue,
-} from "../server/services/inventory/stockValuation";
+} from "../server/services/inventory/stock-valuation/stockValuation";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 

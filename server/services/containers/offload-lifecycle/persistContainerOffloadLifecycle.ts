@@ -11,7 +11,7 @@ import { ContainerOffloadLifecycleInput } from "./types";
 import { firstRow } from "../../../lib/queryResult";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { postInventoryMovementJournalTx } from "../../accounting/perpetualInventory/inventoryMovementJournal";
-import { setInventoryValuationTx } from "../../inventory/inventoryBalanceWrites";
+import { setInventoryValuationTx } from "../../inventory/inventory-balance-writes/inventoryBalanceWrites";
 import {
   isPreCutoverOffloadChangeTx,
   postPreCutoverOffloadMovementTx,

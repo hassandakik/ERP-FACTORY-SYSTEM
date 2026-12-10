@@ -8,7 +8,7 @@ import { requireAuth } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { FactoryInvoiceRateRefusalError } from "../../../services/accounting/perpetualInventory/factoryInvoice";
-import { V3LoadFinalizeRefusalError, finalizeV3LoadTx } from "../../../services/factory/v3LoadInvoice";
+import { V3LoadFinalizeRefusalError, finalizeV3LoadTx } from "../../../services/factory/v3-load-invoice/v3LoadInvoice";
 import {
   getCompanyId,
   getUserInfo,

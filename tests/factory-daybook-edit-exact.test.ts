@@ -15,7 +15,7 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
 }));
 // Phase 19 (A): the void retires the voucher through the retirement service
 // (lines kept, audited); its own suite covers it against the database.
-vi.mock("../server/services/accounting/voucherRetirement", () => ({
+vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", () => ({
   retireVouchersTx: async (_tx: unknown, options: { voucherIds: number[] }) => {
     h.writes.push(["retire", options.voucherIds]);
     return [];

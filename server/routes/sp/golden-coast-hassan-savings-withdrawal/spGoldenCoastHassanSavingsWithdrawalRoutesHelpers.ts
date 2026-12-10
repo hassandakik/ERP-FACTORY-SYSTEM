@@ -8,13 +8,13 @@ import { resultRows } from "../../../lib/queryResult";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   goldenCoastPhase9IdempotencyKey,
   goldenCoastPhase9SourceId,
   type GoldenCoastPhase9CashAccount,
   type GoldenCoastPhase9WithdrawalInput,
-} from "../../../services/accounting/goldenCoastHassanSavingsWithdrawal";
+} from "../../../services/accounting/golden-coast/goldenCoastHassanSavingsWithdrawal";
 import { type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 
 const PHASE9_ROLE = "hassan_savings" as const satisfies GoldenCoastAccountRole;

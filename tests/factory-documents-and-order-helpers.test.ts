@@ -36,7 +36,7 @@ vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));
 vi.mock("../server/services/audit/auditService", () => ({ writeAuditEvent: harness.writeAuditEvent }));
-vi.mock("../server/services/factoryInvoiceDocumentService", () => ({
+vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () => ({
   getCanonicalInvoiceDocument: harness.getCanonicalInvoiceDocument,
   buildCanonicalInvoiceExcel: harness.buildCanonicalInvoiceExcel,
   buildCanonicalInvoicePdf: harness.buildCanonicalInvoicePdf,

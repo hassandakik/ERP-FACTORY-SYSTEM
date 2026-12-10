@@ -15,11 +15,11 @@ import {
   goldenCoastPhase10SettlementDigest,
   parseGoldenCoastPhase10SettlementInput,
   planGoldenCoastPhase10Settlement,
-} from "../../../services/accounting/goldenCoastSalesCashSettlement";
+} from "../../../services/accounting/golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import {
   gcSalesCashPayableBalance,
   gcSalesCashSettleablePayable,
-} from "../../../services/accounting/goldenCoastSalesCashPayable";
+} from "../../../services/accounting/golden-coast/goldenCoastSalesCashPayable";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import {

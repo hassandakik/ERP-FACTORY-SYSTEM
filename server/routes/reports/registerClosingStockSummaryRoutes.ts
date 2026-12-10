@@ -8,7 +8,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { factoryBaleMirrorStockItemIds } from "../../services/accounting/perpetualInventory/factoryValuation";
-import { countedStockRowValue } from "../../services/inventory/stockValuation";
+import { countedStockRowValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { inventory, locations } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";

@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { addInventoryValues, inventoryMoney } from "../../../lib/inventoryMath";
-import { mergeInventoryItemRowsTx } from "../../../services/inventory/inventoryBalanceWrites";
+import { mergeInventoryItemRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import {

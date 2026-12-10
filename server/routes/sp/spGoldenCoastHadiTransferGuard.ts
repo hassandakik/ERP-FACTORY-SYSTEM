@@ -15,7 +15,7 @@ import {
   parseGoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
   type GoldenCoastPhase7PostingRole,
-} from "../../services/accounting/goldenCoastHadiTransfer";
+} from "../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 import { getCurrentExchangeRate } from "../helpers/exchangeRateHelpers";
 import { isGoldenCoastCompany } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";

@@ -3,8 +3,8 @@ import { sql } from "drizzle-orm";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { closeBooks,dispatchBase,loadingWithBales,postedTrip } from "./helpers/dispatchFlowFixture";
-import { importVerifiedFactoryPurchase,type VerifiedFactoryPurchaseInput } from "../server/services/intercompany/importVerifiedFactoryPurchase";
-import { withVerifiedFactoryOriginForEnrollment } from "../server/services/intercompany/verifiedFactoryPurchasingOrigin";
+import { importVerifiedFactoryPurchase,type VerifiedFactoryPurchaseInput } from "../server/services/intercompany/import-verified-factory-purchase/importVerifiedFactoryPurchase";
+import { withVerifiedFactoryOriginForEnrollment } from "../server/services/intercompany/import-verified-factory-purchase/verifiedFactoryPurchasingOrigin";
 import { reserveVerifiedFactoryTripPoReceiptTx,canonicalFactoryTripPayloadFingerprint } from "../server/routes/import/factoryDispatchPoImportReceipt";
 
 function binary(res:{on:(e:string,cb:(chunk?:Buffer)=>void)=>void},cb:(e:Error|null,b:Buffer)=>void){

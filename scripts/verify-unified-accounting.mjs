@@ -93,7 +93,7 @@ has("server/middleware/unifiedAccountingRolloutBoundary.ts",[
  "currentPilotEligibilityTx","/api/accounting/monetary-fx/realized",
  "/api/accounting/fiscal-review/close"
 ]);
-has("server/services/accounting/fiscalReviewService.ts",[
+has("server/services/accounting/fiscal-review/fiscalReviewService.ts",[
  "jsonb_build_array(voucher_id",
  "base_debit_amount IS NULL",
  "base_credit_amount IS NULL",
@@ -117,7 +117,7 @@ has("server/services/accounting/ensureUnifiedAccountingRolloutSchema.ts",[
  "accounting_unified_rollout_policy","accounting_unified_release_reviews",
  "FORCE ROW LEVEL SECURITY","unified_release_review_immutable"
 ]);
-has("server/services/accounting/unifiedRolloutService.ts",[
+has("server/services/accounting/unified-rollout/unifiedRolloutService.ts",[
  "buildTrialBalance","getHistoricalCurrencyReadiness",
  "eligibleForExternalReview","PERPETUAL_INVENTORY_POSTING_READY",
  "deployedUnifiedReleaseSha",
@@ -125,7 +125,7 @@ has("server/services/accounting/unifiedRolloutService.ts",[
  "if (!METADATA_ENTRY_REFERENCES_COMPATIBLE)",
  "reviewMetadataCompanyRlsInstalled" // retained independently by fiscal review stage
 ].filter(x=>x!=="reviewMetadataCompanyRlsInstalled"));
-has("server/services/accounting/unifiedRolloutService.ts",[
+has("server/services/accounting/unified-rollout/unifiedRolloutService.ts",[
  "accounting_unified_rollout_policy",
  "cost_centers",
  "cost_center_allocations",
@@ -179,10 +179,10 @@ has("server/routes/cost-center-reporting/costCenterReportingRoutes.ts",[
 // Phase 14: the financial-position gap is displayed before and after
 // unclassified account balances. Past-date ERP/Factory stock must never
 // form a mixed-date management total or masquerade as booked GL assets.
-has("server/services/accounting/professionalFinancialStatements.ts",[
+has("server/services/accounting/professional-financial-statements/professionalFinancialStatements.ts",[
  "reportedBalanceSheetDifferenceUsd"
 ]);
-has("server/services/accounting/unifiedAccountingDashboard.ts",[
+has("server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard.ts",[
  "position.reportedBalanceSheetDifferenceUsd",
  "managementCostCandidateBasis",
  "WITHHELD_MIXED_DATES",

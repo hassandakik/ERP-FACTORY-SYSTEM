@@ -17,7 +17,7 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { createDatabasePostingDependencies } from "../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { createDatabaseVoucherReversalLoader } from "../services/accounting/databaseVoucherReversalLoader";
 import { reverseVoucherTx } from "../services/accounting/voucherCorrection";
 import { assertExactReversalAllowedTx, reverseVoucherExactlyTx } from "../services/accounting/voucherReversal";

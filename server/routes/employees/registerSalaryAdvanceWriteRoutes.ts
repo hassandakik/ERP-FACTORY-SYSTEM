@@ -30,7 +30,7 @@ import {
   pairLines,
   postErpVoucherTx,
   sessionPostingActor,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 export function registerSalaryAdvanceWriteRoutes(app: Express) {

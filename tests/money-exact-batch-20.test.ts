@@ -12,7 +12,7 @@ import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
 import { pool } from "../server/db";
-import { baleCostFromMix } from "../server/services/factory/baleCostBasis";
+import { baleCostFromMix } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "mexact20";

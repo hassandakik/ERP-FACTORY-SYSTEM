@@ -6,7 +6,7 @@ import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { storage } from "../../storage";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { consolidatedAccountingReport } from "../../services/accounting/groupConsolidationService";
+import { consolidatedAccountingReport } from "../../services/accounting/group-consolidation/groupConsolidationService";
 import { intercompanyTransferEvidence } from "../../services/accounting/groupTransferEvidence";
 
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

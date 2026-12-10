@@ -10,7 +10,7 @@ import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
-import { createStockTransferOrderApprovalDraft } from "../server/services/stockTransferOrderWhatsAppApprovalBatch";
+import { createStockTransferOrderApprovalDraft } from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import { createStoWaFixture, type StoWaFixture } from "./helpers/stockTransferOrderWaFixture";
 
 let fx: StoWaFixture;

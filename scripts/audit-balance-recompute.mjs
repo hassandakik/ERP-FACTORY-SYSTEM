@@ -4,7 +4,7 @@
  *
  * Audit 3.8: balances come from the balance engine
  * (server/services/accounting/balances/, ledgerBalanceEngine.ts) and stock
- * values from the stock engine (server/services/inventory/stockValuation*.ts).
+ * values from the stock engine (server/services/inventory/stock-valuation/stockValuation*.ts).
  * This ratchet counts, per server file, the SQL aggregates that recompute them
  * anywhere else:
  *
@@ -40,7 +40,7 @@ const SERVER_ROOT = "server";
 /** The engines, and diagnostics that must recompute independently. */
 export const ENGINE_PATHS = [
   "server/services/accounting/balances/",
-  "server/services/inventory/stockValuation",
+  "server/services/inventory/stock-valuation/stockValuation",
   "server/services/accounting/integrity/",
 ];
 

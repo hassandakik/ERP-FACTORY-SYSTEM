@@ -19,7 +19,7 @@ import {
   defaultOpeningSide,
   expenseCategory,
   isIndirectIncome,
-} from "../server/services/accounting/accountClassification";
+} from "../server/services/accounting/account/accountClassification";
 import { classifyNetPositionAccounts, getAccountNetBalance } from "../server/netPositionHelper";
 import { getProfitLoss } from "../server/services/reports/financialReportsService";
 import { calculateIncomeStatementForPeriod } from "../server/helpers/calculateIncomeStatementForPeriod";

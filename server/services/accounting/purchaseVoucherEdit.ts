@@ -16,7 +16,7 @@ import { HttpError } from "../../lib/httpHandlers";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import { buildItemLevelChanges } from "../../routes/helpers/_helpers";
 import { syncPurchaseOrderGitTx } from "./perpetualInventory/stockReceipts";
-import { assertHistoricalUsdPurchaseCost } from "./zambiaPurchaseCurrencyGuard";
+import { assertHistoricalUsdPurchaseCost } from "./zambia/zambiaPurchaseCurrencyGuard";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "./voucherCorrection";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */

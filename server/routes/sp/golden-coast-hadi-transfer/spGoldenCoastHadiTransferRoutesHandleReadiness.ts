@@ -4,7 +4,7 @@ import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { gcSalesCashPayableBalance } from "../../../services/accounting/goldenCoastSalesCashPayable";
+import { gcSalesCashPayableBalance } from "../../../services/accounting/golden-coast/goldenCoastSalesCashPayable";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";

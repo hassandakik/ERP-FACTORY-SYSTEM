@@ -16,7 +16,7 @@ import { topUpMixBatchInput } from "./mixBatchWriteSchemas";
 import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { MixCostAccumulator, sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
+import { MixCostAccumulator, sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";

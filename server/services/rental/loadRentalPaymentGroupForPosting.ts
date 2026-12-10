@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { type RentalModule } from "../../routes/rental/shared";
-import { type ErpVoucherLine, postErpVoucherTx, postErpEntriesTx } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine, postErpVoucherTx, postErpEntriesTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { priceKitwePaymentWithRealizedFx } from "./kitweRentPayableSettlement";
 import type { RentalContractRef, RentalPostingError, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 

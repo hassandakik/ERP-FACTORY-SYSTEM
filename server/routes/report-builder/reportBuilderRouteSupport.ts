@@ -1,6 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
 import { z } from "zod";
-import { makeReportApiGrant, reportUseGranted, type ReportApiGrant } from "../../services/reportBuilder/reportGrant";
+import { makeReportApiGrant, reportUseGranted, type ReportApiGrant } from "../../services/reportBuilder/report-grant/reportGrant";
 import { TemplateError } from "../../services/reportBuilder/templateAccess";
 import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";

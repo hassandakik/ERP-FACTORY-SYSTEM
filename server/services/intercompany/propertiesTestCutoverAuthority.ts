@@ -1,9 +1,9 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import type { CutoverActor } from "./applySupplierTransferRehearsalTx";
-import { TradingImportError } from "./containerTradingWorkbook";
-import { productionOtwDatabase, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
+import type { CutoverActor } from "./payment-core/applySupplierTransferRehearsalTx";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
+import { productionOtwDatabase, type ProductionDatabaseIdentity } from "./historical-receipt/propertiesProductionCutoverApproval";
 
 export const TEST_CUTOVER_CONFIRMATION = "TRANSFER OTW ON TEST DATABASE";
 export const TEST_CUTOVER_ENABLE = "COMMIT_ISOLATED_TEST_ONLY";

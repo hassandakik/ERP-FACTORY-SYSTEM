@@ -13,11 +13,11 @@ import {
   purchaseOrders,
 } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
-import { destinationContainerGitPostingLines } from "./containerDestinationPosting";
-import { destinationPurchaseNarration } from "./destinationPurchaseNarration";
-import { autoAllocateNewTradeCreditTx } from "./paymentAllocationCore";
-import { assert, generatedPoNumber, money } from "./containerTradingWorkbook";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { destinationContainerGitPostingLines } from "./container-trading-import/containerDestinationPosting";
+import { destinationPurchaseNarration } from "./shared/destinationPurchaseNarration";
+import { autoAllocateNewTradeCreditTx } from "./payment-core/paymentAllocationCore";
+import { assert, generatedPoNumber, money } from "./container-trading-workbook/containerTradingWorkbook";
 import {
   sourceCombinedPurchaseVoucherLines,
   sourcePoLineValues,

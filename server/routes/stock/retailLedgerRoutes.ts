@@ -24,14 +24,14 @@ import {
   RETAIL_CASH_REASONS,
   listRetailCashReasonTargetsTx,
   saveRetailCashReasonAccountsTx,
-} from "../../services/retail/retailCashJournal";
+} from "../../services/retail/retail-cash-journal/retailCashJournal";
 import {
   RetailInventoryOpeningRefusal,
   applyRetailInventoryOpening,
   previewRetailInventoryOpening,
   retailInventoryReconciliationTx,
 } from "../../services/retail/retailInventoryJournal";
-import { RetailAccountConflictError } from "../../services/retail/retailFinancialService";
+import { RetailAccountConflictError } from "../../services/retail/retail-financial/retailFinancialService";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PLAN_HASH = /^[0-9a-f]{64}$/;

@@ -10,7 +10,7 @@ import { factoryWorkers } from "@shared/schema";
 import {
   indexProductionWorkerLinks,
   loadActiveProductionWorkerLinks,
-} from "../../../services/factory/productionWorkerLinks";
+} from "../../../services/factory/production-worker-links/productionWorkerLinks";
 import { joinedByPeriodEnd, type SavedTrackingRow } from "./factoryStaffTrackingValueHelpers";
 import {
   canAccessTrackingPage,

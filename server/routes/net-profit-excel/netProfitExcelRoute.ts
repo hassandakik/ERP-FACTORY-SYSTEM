@@ -16,7 +16,7 @@ import {
   type NetProfitSheetContext,
 } from "../net-profit-excel-sheets/netProfitExcelSheets";
 import { sumMoney, toMoney } from "../../lib/money";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
 
 export function registerNetProfitExcelRoute(app: Express) {

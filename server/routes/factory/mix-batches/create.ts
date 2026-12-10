@@ -12,7 +12,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { writeDaybookEntry } from "../helpers/_helpers";
-import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";
+import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";
 import { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";

@@ -33,7 +33,7 @@ const { registerScreenFeedRoutes } = await import("../server/routes/screenFeedRo
 const { screenFeedCursorStore, screenFeedFailureStore, screenFeedStore, screenFeedStoreKey, watcherPollStore } =
   await import("../server/screenFeedStore");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 
 const WATCHED_USER_ID = "employee-42";
 // Fallback HTTP state is tab-addressed, and a request that names no tab

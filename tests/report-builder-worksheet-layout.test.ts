@@ -7,9 +7,9 @@ import {
 } from "../shared/reportBuilder/templateDefinition";
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderPlannedWorkbook } from "../server/services/reportBuilder/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 const columns = [
   { key: "companyId", type: "integer", nullable: false },

@@ -7,7 +7,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
-import { deliverLocationStockWhatsApp } from "../../services/locationStockWhatsAppDelivery";
+import { deliverLocationStockWhatsApp } from "../../services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logAudit } from "../helpers/_helpers";

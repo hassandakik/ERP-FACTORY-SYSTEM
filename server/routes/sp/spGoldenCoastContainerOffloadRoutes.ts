@@ -14,7 +14,7 @@ import {
   buildGoldenCoastPhase8OffloadPosting,
   parseGoldenCoastPhase8OffloadInput,
   planGoldenCoastPhase8Offload,
-} from "../../services/accounting/goldenCoastContainerOffload";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
 import { requireSpCompany } from "./spHelpers";
 import {

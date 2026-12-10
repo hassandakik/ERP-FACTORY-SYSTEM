@@ -6,7 +6,7 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 const files = {
   registration: "server/routes/factory/factoryRoutes.ts",
   daybook: "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
-  daybookIntegrity: "server/services/factory/daybookSourceIntegrity.ts",
+  daybookIntegrity: "server/services/factory/daybook-source-integrity/daybookSourceIntegrity.ts",
   stockEntry: "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
   productionScope: "server/services/factory/productionBaleScope.ts",
   allocation: "server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts",

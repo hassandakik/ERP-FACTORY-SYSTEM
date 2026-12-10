@@ -12,7 +12,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
-import { approveImmutableStockTransferRevision } from "../../services/immutableStockTransferRevisionLifecycle";
+import { approveImmutableStockTransferRevision } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import {
   fetchGreenApiChats,
   getGreenInstanceState,

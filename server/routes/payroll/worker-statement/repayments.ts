@@ -20,7 +20,7 @@ import { logAudit } from "../../helpers/auditHelpers";
 
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 // The handler reads an optional ?companyId and parses the id itself.
 const deleteRepaymentInput = {

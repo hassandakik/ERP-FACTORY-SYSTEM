@@ -18,9 +18,9 @@ import {
 } from "../../routes/vouchers/syncJournalToOrderCharge";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import type { PostingActor } from "./centralPostingEngine";
-import { postManualVoucherTx } from "./erpVoucherPosting";
-import { isVoucherAccountType, voucherEntryAccountLink } from "./voucherEntryAccountLink";
-import { assertApprovedZmwVoucherRate } from "./zambiaVoucherRatePolicy";
+import { postManualVoucherTx } from "./erp-voucher-posting/erpVoucherPosting";
+import { isVoucherAccountType, voucherEntryAccountLink } from "./voucher/voucherEntryAccountLink";
+import { assertApprovedZmwVoucherRate } from "./zambia/zambiaVoucherRatePolicy";
 
 export interface JournalVoucherEntryInput {
   type: "DR" | "CR";

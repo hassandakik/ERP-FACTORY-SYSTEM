@@ -9,14 +9,14 @@ import {
   goldenCoastPhase5SaleDigest,
   parseGoldenCoastPhase5SaleInput,
   planGoldenCoastPhase5Sale,
-} from "../../../services/accounting/goldenCoastPosSale";
+} from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
 import {
   buildGoldenCoastPhase6SpecialLocationDeductionPosting,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "../../../services/accounting/goldenCoastSpecialLocationDeduction";
+} from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
 import { adjustSpInventoryAtomic } from "../../../services/sp/spInventoryIntegrity";
 import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
-import { GOLDEN_COAST_CUTOVER_DATE } from "../../../services/accounting/goldenCoastCutoverFifo";
+import { GOLDEN_COAST_CUTOVER_DATE } from "../../../services/accounting/golden-coast/goldenCoastCutoverFifo";
 import { postGoldenCoastAutomaticHadiCollectionTx } from "./goldenCoastAutoHadi";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import {

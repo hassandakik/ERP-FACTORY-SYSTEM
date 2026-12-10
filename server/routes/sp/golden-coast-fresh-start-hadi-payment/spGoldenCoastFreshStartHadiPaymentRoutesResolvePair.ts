@@ -3,13 +3,13 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE,
   type GoldenCoastFreshStartHadiCashAccount,
   type GoldenCoastFreshStartHadiPaymentAccounts,
-} from "../../../services/accounting/goldenCoastFreshStartHadiPayment";
-import { GOLDEN_COAST_PHASE7_SOURCE_TYPE } from "../../../services/accounting/goldenCoastHadiTransfer";
+} from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
+import { GOLDEN_COAST_PHASE7_SOURCE_TYPE } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { getCompanyRequestRuntimeContext } from "../../../services/security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import type {

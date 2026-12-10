@@ -8,16 +8,16 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logAudit } from "../helpers/_helpers";
-import { canonicalAccountType } from "../../services/accounting/accountClassification";
+import { canonicalAccountType } from "../../services/accounting/account/accountClassification";
 import {
   SYSTEM_ACCOUNTS,
   diagnoseSystemAccounts,
   ensureSystemAccounts,
-} from "../../services/accounting/systemAccounts";
+} from "../../services/accounting/system-accounts/systemAccounts";
 import { runAccountingIntegrityDiagnostic } from "../../services/accounting/integrity/accountingIntegrityDiagnostic";
 import { buildAccountingIntegritySummary } from "../../services/accounting/integrity/accountingIntegritySummary";
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
-import { planFactoryFxLegacyRepair } from "../../services/factory/factoryFxLegacyRepair";
+import { planFactoryFxLegacyRepair } from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 
 /** Accounts whose type differs from a recognised type only by case or spaces. */
 async function miscasedAccounts(companyId: number) {

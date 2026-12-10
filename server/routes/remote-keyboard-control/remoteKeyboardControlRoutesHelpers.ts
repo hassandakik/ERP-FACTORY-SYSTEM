@@ -7,9 +7,9 @@ import {
   type RemoteKeyboardAuthorization,
   type RemoteKeyboardCommand,
   type RemoteKeyboardCommandResult,
-} from "../../services/remoteKeyboardCommandService";
-import { isRemoteControlControllerRole } from "../../services/remoteControlSessionService";
-import { writeRemoteSupportAudit } from "../../services/remoteSupportAuditService";
+} from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
+import { isRemoteControlControllerRole } from "../../services/remote-control-session/remoteControlSessionService";
+import { writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
 
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../lib/validateRequest";

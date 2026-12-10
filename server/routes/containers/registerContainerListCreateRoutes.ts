@@ -1,6 +1,6 @@
 // Extracted from ./containerCrudRoutes.ts
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
-import { systemAccountDefinition } from "../../services/accounting/systemAccounts";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { systemAccountDefinition } from "../../services/accounting/system-accounts/systemAccounts";
 import { moneyString, parseMoneyInput, toMoney } from "../../lib/money";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { getClientDate } from "../../lib/dateUtils";

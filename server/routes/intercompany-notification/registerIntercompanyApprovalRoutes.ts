@@ -8,7 +8,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
   withAuthorizedPostingCompany,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { requireAuth } from "../../auth";
 import {
   companies,

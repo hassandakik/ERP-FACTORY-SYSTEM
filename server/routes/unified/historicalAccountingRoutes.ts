@@ -7,7 +7,7 @@ import { companyBusinessDate } from "../../services/accounting/companyBusinessDa
 import {
   historicalFinancialWorkpaperTx,
   historicalErpStockAtCostTx,
-} from "../../services/accounting/historicalFinancialWorkpaper";
+} from "../../services/accounting/historical-financial-workpaper/historicalFinancialWorkpaper";
 import { getHistoricalCurrencyReadiness } from "../../services/accounting/historicalCurrencyReadiness";
 import { getErrorMessage } from "../../lib/httpHandlers";
 

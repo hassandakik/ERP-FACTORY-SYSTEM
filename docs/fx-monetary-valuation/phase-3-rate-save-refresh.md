@@ -20,7 +20,7 @@ Phase 3 makes every successful saved rate refresh the shared **read-only monetar
 4. **Two forms, one behavior:** `ExchangeRateSettings.tsx` and `DailyRateModal.tsx` use that single helper after the server confirms the POST; they capture the saved company/date so a later switch cannot mark the wrong company/day as updated. The daily modal retains its server-date and localStorage rule.
 5. **Other tabs/devices:** `shared/realtimeInvalidation.ts` classifies a successful POST to `/api/exchange-rates` as the tenant-scoped `fx` invalidation topic. `client/src/hooks/use-ws-invalidation.ts` refreshes precisely the FX-dependent currently mounted views, including `/api/stats/net-profit` and `/api/balance-sheet` which usually suppress ordinary realtime refresh. All other stable queries retain their old policy. It clears browser response caches for FX messages.
 6. **Cross-worker API read microcache:** `server/routes/performance/readMicrocache.ts` adds the FX topic to read scopes whose paths are FX-dependent (e.g. accounts, customers, bank accounts, factory customers). Its existing transactional invalidation coordinator publishes a company-scoped invalidation across workers. Unrelated inventory / reference caches are not invalidated server-side for this rate change.
-7. **Phase 2 preflight fix:** `server/services/accounting/monetaryFxValuationService.ts` no longer shadows the approved monetary-asset policy argument with a local variable in its eligibility loop.
+7. **Phase 2 preflight fix:** `server/services/accounting/monetary-fx/monetaryFxValuationService.ts` no longer shadows the approved monetary-asset policy argument with a local variable in its eligibility loop.
 
 ## Behavior contract
 

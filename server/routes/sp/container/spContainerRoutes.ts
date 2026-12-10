@@ -7,7 +7,7 @@ import { ledgerAccounts, bankAccounts, spPrepaidCharges } from "@shared/schema";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireSpCompany, getSpAccount } from "../spHelpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { postFactoryVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryVoucherCorrection";
 import { PostingValidationError } from "../../../services/accounting/centralPostingEngine";
 import { registerSpContainerImportValidateRoutes } from "./registerSpContainerImportValidateRoutes";

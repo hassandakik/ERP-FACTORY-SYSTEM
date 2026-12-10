@@ -34,7 +34,7 @@ vi.mock("drizzle-orm", () => ({
 vi.mock("../server/services/accounting/openingBalanceCurrency", () => ({
   normalizeOpeningBalanceCurrency: harness.normalizeOpeningBalanceCurrency,
 }));
-vi.mock("../server/services/accounting/cashBankRevaluationService", () => ({
+vi.mock("../server/services/accounting/cash-bank-revaluation/cashBankRevaluationService", () => ({
   getCashBankAccountSummary: harness.getCashBankAccountSummary,
   getCashBankRevaluation: harness.getCashBankRevaluation,
 }));

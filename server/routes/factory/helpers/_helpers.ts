@@ -14,7 +14,7 @@ import { verifyPasswordBcryptOnly } from "../../helpers/passwordHelpers";
 import type { DbTransaction, DatabaseOrTransaction } from "../../../db";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
-import { systemAccountDefinition } from "../../../services/accounting/systemAccounts";
+import { systemAccountDefinition } from "../../../services/accounting/system-accounts/systemAccounts";
 import { syncFactoryInvoiceTx } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { resolveFactoryFxRateToUsd } from "../../../services/factory/factoryFxRateReadOnly";

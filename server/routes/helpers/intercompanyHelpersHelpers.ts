@@ -16,7 +16,7 @@ import {
   getDatabaseScopeRuntimeContext,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { pairLines, postErpVoucherTx } from "../../services/accounting/erpVoucherPosting";
+import { pairLines, postErpVoucherTx } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,

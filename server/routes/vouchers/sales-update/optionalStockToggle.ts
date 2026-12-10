@@ -42,7 +42,7 @@ import {
   saleCogsInventoryCreditTx,
   saleLineValuesTx,
   sumDecimals,
-} from "../../../services/inventory/valueExactReversal";
+} from "../../../services/inventory/value-exact-reversal/valueExactReversal";
 import { prepareVoucherStockToggle, type OptionalToggleVoucher, type ToggleContext } from "./prepareVoucherStockToggle";
 export type { OptionalToggleVoucher } from "./prepareVoucherStockToggle";
 

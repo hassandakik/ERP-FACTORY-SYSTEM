@@ -8,9 +8,9 @@ import {
   revokeRemoteKeyboardControl,
   subscribeRemoteKeyboardCommands,
   subscribeRemoteKeyboardResults,
-} from "../../services/remoteKeyboardCommandService";
-import { getRemoteControlSession } from "../../services/remoteControlSessionService";
-import { remoteSupportCommandAuditDetails, writeRemoteSupportAudit } from "../../services/remoteSupportAuditService";
+} from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
+import { getRemoteControlSession } from "../../services/remote-control-session/remoteControlSessionService";
+import { remoteSupportCommandAuditDetails, writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
 import {
   enqueueRemoteSupportCommandAudit,
   isRemoteSupportCommandAuditAccepting,

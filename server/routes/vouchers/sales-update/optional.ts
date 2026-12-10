@@ -36,7 +36,7 @@ import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../
 import {
   assertStoredVoucherLinesValidTx,
   replacementErrorStatus,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 
 const toggleOptionalInput = {
   params: z.strictObject({ id: stringParam }),

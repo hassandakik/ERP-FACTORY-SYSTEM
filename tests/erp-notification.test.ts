@@ -58,7 +58,7 @@ vi.mock("../server/routes/intercompany-notification/intercompanyNotificationRout
   triggerIntercompanyNotifications: async () => {},
 }));
 vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => {} }));
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: async () => null,
 }));
 vi.mock("../server/storage/stock-ops/transfers-create", () => ({
@@ -68,13 +68,13 @@ vi.mock("../server/services/accounting/centralPostingEngine", async () => ({
   PostingValidationError: (await import("../server/services/accounting/postingValidationError")).PostingValidationError,
   postBalancedVoucherTx: h.postBalancedVoucher,
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: () => ({}),
 }));
 vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
   applyEmployeeBalanceDeltasTx: async () => {},
 }));
-vi.mock("../server/services/accounting/goldenCoastOwnerWithdrawalJournal", () => ({
+vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal", () => ({
   matchGoldenCoastOwnerWithdrawalJournal: async () => null,
 }));
 vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
@@ -84,7 +84,7 @@ vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
   writeFactoryDaybook: async () => {},
   postingStatus: () => 400,
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   erpRequestSourceId: () => "request-91",
   sessionPostingActor: () => ({ userId: "operator-1", username: "operator" }),
 }));
@@ -98,7 +98,7 @@ vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
 }));
 // These dependencies own the accounting transactions. The real route still
 // decides which event to send, whether a replay is eligible, and when to send it.
-vi.mock("../server/services/accounting/voucherWithEntriesCreate", () => ({
+vi.mock("../server/services/accounting/voucher/voucherWithEntriesCreate", () => ({
   createVoucherWithEntries: h.createWithEntries,
 }));
 vi.mock("../server/services/accounting/centralGenericVoucherCreate", () => ({

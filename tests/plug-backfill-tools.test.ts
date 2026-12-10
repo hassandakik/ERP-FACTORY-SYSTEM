@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 import { syncStockAdjustmentInventoryTx } from "../server/services/accounting/perpetualInventory/stockAdjustments";
-import { ensureSystemAccounts } from "../server/services/accounting/systemAccounts";
+import { ensureSystemAccounts } from "../server/services/accounting/system-accounts/systemAccounts";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

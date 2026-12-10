@@ -1,7 +1,7 @@
 import type { Response } from "express";
 
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { accountHistoryErrorResponse } from "../../services/accounting/accountHistoryPolicy";
+import { accountHistoryErrorResponse } from "../../services/accounting/account/accountHistoryPolicy";
 
 export class CustomerRouteError extends Error {
   constructor(

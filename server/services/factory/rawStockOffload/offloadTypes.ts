@@ -1,7 +1,7 @@
 import type Decimal from "decimal.js";
 import type { factoryContainerCommissions, factoryContainers, factoryRawStock } from "@shared/schema";
 
-import type { VoucherRetirementActor } from "../../accounting/voucherRetirementHelpers";
+import type { VoucherRetirementActor } from "../../accounting/voucher-retirement/voucherRetirementHelpers";
 import type { OffloadAdditionalChargeInput, OffloadCommissionInput, OffloadCosting } from "./offloadCostingTypes";
 import type { MixBatchAllocationInput } from "./subsequentReceipt";
 

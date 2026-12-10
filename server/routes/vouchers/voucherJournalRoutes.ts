@@ -1,7 +1,7 @@
 import {
   assertLockedZmwVoucherEdit,
   assertResolvedZmwVoucherEntriesTx,
-} from "../../services/accounting/zambiaVoucherRatePolicy";
+} from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -10,7 +10,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
-import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -24,7 +24,7 @@ import {
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
-import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucherEntryAccountLink";
+import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucher/voucherEntryAccountLink";
 import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
 import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";

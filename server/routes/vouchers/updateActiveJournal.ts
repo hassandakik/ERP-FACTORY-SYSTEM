@@ -18,7 +18,7 @@ import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { updateActiveJournalTx } from "./updateActiveJournalTx";
-import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 

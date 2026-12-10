@@ -17,7 +17,7 @@ import {
   type TranslationImportMode,
   type TranslationPreview,
   type TranslationPreviewEnvelope,
-} from "../../../services/factoryArabicTranslationWorkbook";
+} from "../../../services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 

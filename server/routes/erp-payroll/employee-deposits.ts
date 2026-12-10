@@ -23,7 +23,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export function registerPayrollEmployeeDepositRoutes(app: Express) {
   // Payroll - Employee Balance Deposit

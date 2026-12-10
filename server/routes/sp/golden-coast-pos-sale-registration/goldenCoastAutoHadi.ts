@@ -6,13 +6,13 @@ import { postBalancedVoucherTx, type PostingActor } from "../../../services/acco
 import {
   buildGoldenCoastPhase15SalesPayablePosting,
   goldenCoastPhase15SalesPayableDigest,
-} from "../../../services/accounting/goldenCoastSalesPayable";
-import { gcSalesCashPayableBalance } from "../../../services/accounting/goldenCoastSalesCashPayable";
+} from "../../../services/accounting/golden-coast/goldenCoastSalesPayable";
+import { gcSalesCashPayableBalance } from "../../../services/accounting/golden-coast/goldenCoastSalesCashPayable";
 import {
   buildGoldenCoastPhase7TransferPostings,
   goldenCoastPhase7TransferDigest,
   parseGoldenCoastPhase7TransferInput,
-} from "../../../services/accounting/goldenCoastHadiTransfer";
+} from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
 import * as core from "./goldenCoastAutoHadiCore";

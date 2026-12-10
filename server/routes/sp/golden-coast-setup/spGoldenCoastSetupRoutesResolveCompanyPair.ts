@@ -8,12 +8,12 @@ import {
   type GoldenCoastLedgerRow,
   type GoldenCoastSettingsKey,
   type GoldenCoastSettingsSnapshot,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   type GoldenCoastPhase13IntercompanyDefinition,
   type GoldenCoastPhase13LedgerRow,
   planGoldenCoastPhase13IntercompanyAccount,
-} from "../../../services/accounting/goldenCoastIntercompany";
+} from "../../../services/accounting/golden-coast/goldenCoastIntercompany";
 import { getCompanyRequestRuntimeContext } from "../../../services/security/companyRequestRuntimeContext";
 
 // ── Golden Coast account + readiness provisioning ────────────────────────────

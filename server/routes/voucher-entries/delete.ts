@@ -8,9 +8,9 @@ import {
   phase9PaymentSnapshotTx,
   phase9PaymentVoucherRefTx,
 } from "../../edge/paymentOutbox";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { capturePosSaleCancelOfflineTx } from "../../services/pos/posSaleCancelOfflineCapture";
 import { getClientDate } from "../../lib/dateUtils";
@@ -38,7 +38,7 @@ import {
   intercompanyPaymentRequests,
 } from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
 import { assertPcLocalCaptured, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";

@@ -1,6 +1,6 @@
 /**
  * Post-offload reconciliation checks
- * (server/services/factory/postOffloadReconciliationReconcileActiveVoucher.ts):
+ * (server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucher.ts):
  * the parse/metadata helpers, every original-daybook mismatch, and every
  * refusal and normalization outcome of reconcileActiveVoucher. The query
  * client is a scripted stand-in for the transaction client the caller passes.
@@ -18,7 +18,7 @@ import {
   verifyOriginalDaybook,
   type ChargeRow,
   type ReconciliationQueryClient,
-} from "../server/services/factory/postOffloadReconciliationReconcileActiveVoucher";
+} from "../server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucher";
 
 interface Script {
   voucher?: Record<string, unknown> | null;

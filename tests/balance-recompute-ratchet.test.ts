@@ -22,7 +22,7 @@ describe("balance recompute ratchet (audit 3.8)", () => {
 
   it("leaves the engines and integrity diagnostics out", () => {
     expect(isEngineFile("server/services/accounting/balances/ledgerBalanceEngine.ts")).toBe(true);
-    expect(isEngineFile("server/services/inventory/stockValuation.ts")).toBe(true);
+    expect(isEngineFile("server/services/inventory/stock-valuation/stockValuation.ts")).toBe(true);
     expect(isEngineFile("server/routes/stats/netProfitDataLoad.ts")).toBe(false);
   });
 

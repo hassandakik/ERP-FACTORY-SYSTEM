@@ -6,7 +6,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { getHistoricalCurrencyReadiness } from "../../services/accounting/historicalCurrencyReadiness";
-import { professionalFinancialStatementsTx } from "../../services/accounting/professionalFinancialStatements";
+import { professionalFinancialStatementsTx } from "../../services/accounting/professional-financial-statements/professionalFinancialStatements";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const params = z.object({

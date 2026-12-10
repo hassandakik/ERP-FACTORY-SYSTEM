@@ -4,19 +4,19 @@ import { bankAccounts, ledgerAccounts, voucherEntries, vouchers } from "@shared/
 import { db } from "../../../db";
 import { privilegedRequestBudget } from "../../../middleware/privilegedEndpointSecurity";
 import type { CentralPostingResult } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
   type GoldenCoastLedgerRow,
-} from "../../../services/accounting/goldenCoastAccounts";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GOLDEN_COAST_PHASE3_CUTOVER_DATE,
   type GoldenCoastPhase3CashAccount,
   type GoldenCoastPhase3RoleAccounts,
   goldenCoastPhase3VoucherNumber,
-} from "../../../services/accounting/goldenCoastCutover";
-import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../../services/accounting/goldenCoastCutoverMarkers";
+} from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
+import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../../services/accounting/golden-coast/goldenCoastCutoverMarkers";
 
 export const postingDependencies = createDatabasePostingDependencies();
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { retailProductVariants } from "../shared/schema";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import { writeVariantInventoryWithMovement } from "../server/services/retail/retailProductStockWrites";
 import {
   trackRetailStockValueTx,
@@ -13,8 +13,8 @@ import {
 } from "../server/services/retail/retailInventoryJournal";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../server/services/retail/retailStockLedger";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
-import { createRetailSaleInTx } from "../server/services/retail/createRetailSaleInTx";
-import { deleteRetailSystemVoucherTx } from "../server/services/retail/retailVoucherDeletion";
+import { createRetailSaleInTx } from "../server/services/retail/retail-sale/createRetailSaleInTx";
+import { deleteRetailSystemVoucherTx } from "../server/services/retail/retail-voucher-deletion/retailVoucherDeletion";
 
 let seq = 0;
 async function seed(client: PoolClient, singleItem = false) {

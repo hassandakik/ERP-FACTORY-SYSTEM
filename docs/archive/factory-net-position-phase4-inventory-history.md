@@ -11,7 +11,7 @@ Phase 4 covers Raw Materials, Stock in Hand and Balance on Table. Factory Stock 
 
 ## Changes and source mapping
 
-1. **New dated inventory projection:** `server/services/factory/netPositionHistoricalInventory.ts` exports `computeHistoricalFactoryInventory(companyId, scope, valuationMode)`.
+1. **New dated inventory projection:** `server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory.ts` exports `computeHistoricalFactoryInventory(companyId, scope, valuationMode)`.
 2. **Receipt-based raw stock:** prefer immutable `factory_container_receipts` rows (each receipt's received kg, business date, actual creation time and stored USD unit cost). Containers/receipts created later are excluded; a row deleted later remains visible on the earlier date.
 3. **Legacy fallback:** when a container has no receipt history, use `factory_raw_stock` received kg and offload/created timestamp only if it was already recorded by that date. Emit `HISTORICAL_RAW_LEGACY_RECEIPT_FALLBACK`; the cumulative row may have been overwritten by adjustments, so exact earlier balances cannot be guaranteed. Do not mistake current `used_kg` for its historical value.
 4. **Date mix events individually:** `factory_mix_batch_sources` joined with batches, source created timestamp, batch created timestamp and batch effective date; only material-owning sources (not BATCH-to-BATCH transfer) consume raw stock. Prefer explicit inventory_supplier_id, then supplier or container supplier; flag unresolved owner.

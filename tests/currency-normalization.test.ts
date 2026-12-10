@@ -24,13 +24,13 @@ import {
   CURRENCY_NORMALIZATION_GUARD_VERSION,
   CURRENCY_NORMALIZATION_TRIGGER,
   installedCurrencyNormalizationVersion,
-} from "../server/services/accounting/currencyNormalizationGuard";
+} from "../server/services/accounting/integrity/currencyNormalizationGuard";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import {
   FactoryFxRepairPlanChangedError,
   applyFactoryFxLegacyRepair,
   planFactoryFxLegacyRepair,
-} from "../server/services/factory/factoryFxLegacyRepair";
+} from "../server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { functionDefinition, triggerDefinition } from "./helpers/schemaManifest";

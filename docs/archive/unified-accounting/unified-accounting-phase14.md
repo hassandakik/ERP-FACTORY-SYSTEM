@@ -18,7 +18,7 @@ The legacy `GET /api/factory/net-position` resolver can pin a `factoryCompanyId`
 
 ## New backend
 
-`server/services/accounting/unifiedAccountingDashboard.ts`
+`server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard.ts`
 
 - Calls `professionalFinancialStatementsTx(tx,{companyId,fromDate,asOfDate,compare:false})` — **reuses** the Phase 11 booked financial position, income statement and cash-flow source reconciliations, rather than creating a parallel Net Position formula or new voucher query.
 - Uses `assertTransactionCompanyScope` under one selected-company transaction.

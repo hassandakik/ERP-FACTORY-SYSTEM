@@ -1,6 +1,6 @@
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 // Extracted from ./with-entries.ts
-import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambiaVoucherRatePolicy";
+import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
@@ -27,7 +27,7 @@ import {
   replacementErrorStatus,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
 import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";

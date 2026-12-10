@@ -5,7 +5,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import * as schema from "../shared/schema";
-import { ARABIC_TRANSLATION_TEMPLATE_HEADERS } from "../server/services/factoryArabicTranslationWorkbook";
+import { ARABIC_TRANSLATION_TEMPLATE_HEADERS } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import { isXlsxCellLocked } from "./helpers/xlsxProtection";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 

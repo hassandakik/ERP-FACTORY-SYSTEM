@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrectionHelpers";
 import { dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";

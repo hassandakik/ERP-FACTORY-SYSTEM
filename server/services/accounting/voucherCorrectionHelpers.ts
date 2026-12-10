@@ -6,7 +6,7 @@ import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { logger } from "../../lib/logger";
-import { STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, readVoucherEditVersion } from "./voucherEditVersion";
+import { STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, readVoucherEditVersion } from "./voucher/voucherEditVersion";
 import {
   isIntercompanyPairedVoucher,
   INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
@@ -14,8 +14,8 @@ import {
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
-import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
-import { exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
+import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
+import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
 import { isAutomaticFxRevaluationVoucherTx } from "./automaticFxVoucherGuard";
 import {
   readVoucherAuditState,
@@ -31,7 +31,7 @@ import {
   isFxAgentSettlementVoucherTx,
   FX_AGENT_VOUCHER_LOCKED,
   FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "./fxAgentVoucherLock";
+} from "./shared/fxAgentVoucherLock";
 
 export const VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD = "VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD";
 

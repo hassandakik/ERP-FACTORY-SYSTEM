@@ -18,7 +18,7 @@ import type { DatabaseTransaction } from "../server/routes/sp/golden-coast-cash-
 import {
   goldenCoastPhase10IdempotencyKey,
   type GoldenCoastPhase10SettlementInput,
-} from "../server/services/accounting/goldenCoastSalesCashSettlement";
+} from "../server/services/accounting/golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const DIGEST = "a".repeat(64);

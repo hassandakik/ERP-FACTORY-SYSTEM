@@ -1,5 +1,5 @@
 // Extracted from ./delete.ts
-import { type VoucherRetirementActor } from "../../services/accounting/voucherRetirement";
+import { type VoucherRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { type DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
 import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";

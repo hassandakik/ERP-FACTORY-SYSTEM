@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getRemoteSupportRuntimeSnapshot } from "./remoteSupportRuntime";
+import { getRemoteSupportRuntimeSnapshot } from "./remote-support-runtime/remoteSupportRuntime";
 
 export type RemoteSupportRolloutStage = "disabled" | "internal" | "canary" | "general";
 

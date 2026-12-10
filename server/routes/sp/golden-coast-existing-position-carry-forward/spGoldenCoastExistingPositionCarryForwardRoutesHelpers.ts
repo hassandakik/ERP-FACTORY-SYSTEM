@@ -5,13 +5,13 @@ import { spStockMovements, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { type CentralPostingResult } from "../../../services/accounting/centralPostingEngine";
-import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../../services/accounting/goldenCoastCutoverMarkers";
-import { goldenCoastPhase3VoucherNumber } from "../../../services/accounting/goldenCoastCutover";
+import { goldenCoastExistingPositionCarryForwardVoucherNumber } from "../../../services/accounting/golden-coast/goldenCoastCutoverMarkers";
+import { goldenCoastPhase3VoucherNumber } from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
 import {
   type ExistingPositionInventoryRow,
   type ExistingPositionOtwContainerRow,
-} from "../../../services/accounting/goldenCoastExistingPositionCarryForward";
-import { GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "../../../services/accounting/goldenCoastCutoverFifo";
+} from "../../../services/accounting/golden-coast/goldenCoastExistingPositionCarryForward";
+import { GOLDEN_COAST_CUTOVER_FIFO_SOURCE } from "../../../services/accounting/golden-coast/goldenCoastCutoverFifo";
 
 export type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

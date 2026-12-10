@@ -4,7 +4,7 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { summarizeAccountStatementCurrency } from "../../services/accounting/accountStatementCurrency";
+import { summarizeAccountStatementCurrency } from "../../services/accounting/account/accountStatementCurrency";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import { authorizeCompanyIdParam, getSupplierBalanceForContext } from "../helpers/supplierBalanceHelpers";
 import { flagFutureDated, statementWindow } from "../helpers/statementWindow";

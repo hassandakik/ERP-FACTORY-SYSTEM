@@ -19,7 +19,7 @@ import {
 } from "@shared/schema";
 import { eq, and, or, inArray, ilike, isNull } from "drizzle-orm";
 import { removeContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
 import {
   emptyQuery,

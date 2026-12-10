@@ -13,7 +13,7 @@
  */
 import { sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { CANONICAL_ACCOUNT_TYPES } from "../accountClassification";
+import { CANONICAL_ACCOUNT_TYPES } from "../account/accountClassification";
 import { payrollAdvancePostingChecks } from "./payrollAdvancePostingChecks";
 import { retailLedgerChecks } from "./retailLedgerChecks";
 import { ledgerShapeChecks } from "./ledgerShapeChecks";

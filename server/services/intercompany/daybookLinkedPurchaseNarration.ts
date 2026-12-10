@@ -5,7 +5,7 @@ import { db } from "../../db";
 import {
   isLegacyLinkedPurchase,
   projectLegacyLinkedPurchases,
-} from "./destinationPurchaseNarration";
+} from "./shared/destinationPurchaseNarration";
 
 /** Display-only correction for an already posted voucher. All candidate
  * voucher IDs are taken from the authorized destination daybook page. */

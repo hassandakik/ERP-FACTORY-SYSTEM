@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRecipientSchema } from "../shared/reportBuilder/deliveryCommands";
-import { approvedRecipient, readAutomationPolicy } from "../server/services/reportBuilder/automationPolicy";
-import { sendReportWorkbook } from "../server/services/reportBuilder/reportWhatsAppTransport";
-import { readReportDeliveryReceipt } from "../server/services/reportBuilder/deliveryStatusTransport";
-import { artifactDigest } from "../server/services/reportBuilder/generatedArtifact";
+import { approvedRecipient, readAutomationPolicy } from "../server/services/reportBuilder/automation-grant/automationPolicy";
+import { sendReportWorkbook } from "../server/services/reportBuilder/automation-grant/reportWhatsAppTransport";
+import { readReportDeliveryReceipt } from "../server/services/reportBuilder/automation-runtime/deliveryStatusTransport";
+import { artifactDigest } from "../server/services/reportBuilder/automation-grant/generatedArtifact";
 import { requestGreenApiUpload } from "../server/services/whatsappGreenApiTransport";
 
 vi.mock("../server/services/whatsappGreenApiTransport", () => ({

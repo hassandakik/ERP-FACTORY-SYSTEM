@@ -3,7 +3,7 @@ import { auditLog, historicalPoFreightAdjustments } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import { companyBusinessDate } from "../companyBusinessDate";
-import { postErpVoucherTx } from "../erpVoucherPosting";
+import { postErpVoucherTx } from "../erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
 import { handoverDigest } from "./statementHandoverPlan";

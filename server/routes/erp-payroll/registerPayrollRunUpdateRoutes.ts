@@ -6,8 +6,8 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { updatePayrollRunInput } from "./payrollWriteSchemas";
 import { triggerAccountWhatsAppStatement } from "../factoryWhatsappRoutes";
-import { sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import {
   loadErpPayrollRun,
   payErpPayrollRun,

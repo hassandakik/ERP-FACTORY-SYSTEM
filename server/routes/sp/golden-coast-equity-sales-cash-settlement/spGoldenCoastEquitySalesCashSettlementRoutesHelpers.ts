@@ -10,7 +10,7 @@ import { PostingValidationError } from "../../../services/accounting/centralPost
 import {
   GOLDEN_COAST_EQUITY_SALES_CASH_SOURCE_TYPE,
   GoldenCoastEquitySalesCashError,
-} from "../../../services/accounting/goldenCoastEquitySalesCashSettlement";
+} from "../../../services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlement";
 import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "../spHelpers";
 import {

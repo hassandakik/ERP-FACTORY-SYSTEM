@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import type { LedgerAccount } from "@shared/schema";
 import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { classifyAccountType, expenseCategory, isIndirectIncome } from "../../services/accounting/accountClassification";
+import { classifyAccountType, expenseCategory, isIndirectIncome } from "../../services/accounting/account/accountClassification";
 
 /**
  * Statistics and ExcelJS sheet rendering for the net-profit workbook.

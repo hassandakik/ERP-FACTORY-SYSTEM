@@ -18,7 +18,7 @@ import { toMoney } from "../../lib/money";
 import {
   postPaymentReceiptVoucherTx,
   writePaymentReceiptDaybookEntry,
-} from "../../services/accounting/paymentReceiptVoucherPosting";
+} from "../../services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { createFxAgentSettlementHandlers } from "./fx-agent-wallet/createFxAgentSettlementHandlers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";

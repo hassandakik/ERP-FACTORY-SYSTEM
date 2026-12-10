@@ -20,7 +20,7 @@ import {
   buildCanonicalInvoiceExcel,
   buildCanonicalInvoicePdf,
   getCanonicalInvoiceDocument,
-} from "../../../services/factoryInvoiceDocumentService";
+} from "../../../services/invoice-document/factoryInvoiceDocumentService";
 import {
   FACTORY_DOCUMENT_LABELS,
   configureFactoryArabicWorksheet,

@@ -8,7 +8,7 @@ import { parseId } from "../../../../lib/parseId";
 import {
   buildCanonicalInvoicePdf,
   getCanonicalInvoiceDocument,
-} from "../../../../services/factoryInvoiceDocumentService";
+} from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
 
 export function registerOrderPdfRoutes(app: Express) {

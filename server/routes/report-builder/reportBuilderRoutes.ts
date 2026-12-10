@@ -15,7 +15,7 @@ import {
   uploadBodySchema,
   searchSchema,
 } from "./reportBuilderRouteSupport";
-import { listReportSourceDescriptors } from "../../services/reportBuilder/sourceEngine";
+import { listReportSourceDescriptors } from "../../services/reportBuilder/source-engine/sourceEngine";
 import { listAccountPickerCompanies } from "../../services/reportBuilder/accountPicker";
 import {
   listReportTemplates,
@@ -30,21 +30,21 @@ import {
   restoreReportTemplateVersion,
   changeReportTemplateMetadata,
   archiveReportTemplate,
-} from "../../services/reportBuilder/templateLifecycle";
-import { importReportTemplateDraft } from "../../services/reportBuilder/importTemplateDraft";
+} from "../../services/reportBuilder/template-lifecycle/templateLifecycle";
+import { importReportTemplateDraft } from "../../services/reportBuilder/import-template-draft/importTemplateDraft";
 import {
   listReportAccountGroups,
   readReportAccountGroup,
   createReportAccountGroup,
   updateReportAccountGroup,
   archiveReportAccountGroup,
-} from "../../services/reportBuilder/accountGroupService";
+} from "../../services/reportBuilder/account-group/accountGroupService";
 import { appendReportManualInput } from "../../services/reportBuilder/manualInputService";
-import { generateReport } from "../../services/reportBuilder/reportGeneration";
-import { readReportPreviewPage, downloadGeneratedReport } from "../../services/reportBuilder/reportRunRead";
+import { generateReport } from "../../services/reportBuilder/report-generation/reportGeneration";
+import { readReportPreviewPage, downloadGeneratedReport } from "../../services/reportBuilder/report-run-read/reportRunRead";
 import { listReportHistory, readReportHistory } from "../../services/reportBuilder/reportHistory";
 import { reportApiStore } from "../../services/reportBuilder/reportApiStorage";
-import { compareOriginalReport } from "../../services/reportBuilder/baselineComparison";
+import { compareOriginalReport } from "../../services/reportBuilder/baseline-comparison/baselineComparison";
 import { baselineEnvelopeSchema, decodeBaselineEnvelope } from "./reportBaselineEnvelope";
 import { BASELINE_METADATA_BYTES } from "@shared/reportBuilder/baselineCommands";
 import {

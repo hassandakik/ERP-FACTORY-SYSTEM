@@ -3,12 +3,12 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { spStockMovements, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";
 import type { CentralPostingResult } from "../../../services/accounting/centralPostingEngine";
-import { type GoldenCoastAccountRole } from "../../../services/accounting/goldenCoastAccounts";
+import { type GoldenCoastAccountRole } from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
   GOLDEN_COAST_POST_CUTOVER_FIFO_SOURCES,
   type GoldenCoastFifoLot,
   type GoldenCoastPhase5RoleAccounts,
-} from "../../../services/accounting/goldenCoastPosSale";
+} from "../../../services/accounting/golden-coast-pos-sale/goldenCoastPosSale";
 
 export const PHASE6_MAX_SALE_LINES = 50;
 

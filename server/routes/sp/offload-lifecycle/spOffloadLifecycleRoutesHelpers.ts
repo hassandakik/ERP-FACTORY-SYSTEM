@@ -4,7 +4,7 @@ import { spStockMovements, voucherEntries } from "@shared/schema";
 import { db, type RawQueryRow } from "../../../db";
 import { SpLifecycleError } from "../../../services/sp/spLifecyclePolicy";
 import { SP_RELEASE_CURRENCY, SP_RELEASE_EXCHANGE_RATE } from "../../../services/sp/spReleasePolicy";
-import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factoryVoucherPosting";
+import { mirroredUsdLines, postFactoryPartyLineVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 type SpLifecycleTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

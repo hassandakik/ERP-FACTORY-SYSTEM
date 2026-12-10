@@ -14,7 +14,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { userPresence } from "@shared/schema";
 import { db } from "../db";
-import { listRemoteControlTabs } from "./remoteControlSessionService";
+import { listRemoteControlTabs } from "./remote-control-session/remoteControlSessionService";
 
 const PRESENCE_TTL_MS = 3 * 60 * 1000;
 

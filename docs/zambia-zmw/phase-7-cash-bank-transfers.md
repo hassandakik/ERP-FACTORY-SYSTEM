@@ -15,14 +15,14 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 
 ### Current cash/bank translation — display/report only
 
-- New `server/services/accounting/cashBankTranslationRates.ts` retrieves the company-scoped, effective-dated USD/ZMW rate only when USD/ZMW is configured; missing/invalid rate is null, not rate=1. It retains the existing Mali CFA/XOF lookup.
-- `server/services/accounting/cashBankRevaluationService.ts` and `cashLedgerAccountSummaryService.ts` track *native balances by currency*: USD, CFA and ZMW are never added as if they were all USD. Translate ZMW using `ZMW / ZMW-per-USD` at the selected current snapshot rate. Keep `historicalBaseBalance` unchanged. Report null/provisional translated total when a native currency cannot be translated.
+- New `server/services/accounting/cash-bank-translation-rates/cashBankTranslationRates.ts` retrieves the company-scoped, effective-dated USD/ZMW rate only when USD/ZMW is configured; missing/invalid rate is null, not rate=1. It retains the existing Mali CFA/XOF lookup.
+- `server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts` and `cashLedgerAccountSummaryService.ts` track *native balances by currency*: USD, CFA and ZMW are never added as if they were all USD. Translate ZMW using `ZMW / ZMW-per-USD` at the selected current snapshot rate. Keep `historicalBaseBalance` unchanged. Report null/provisional translated total when a native currency cannot be translated.
 - Added `currentZmwPerUsd` to the cash/bank summary and current Net Position translation response (`server/routes/stats/statsMultiCurrencyRoutes.ts`). Retained `currentCfaPerUsd` for Mali compatibility.
 - **IMPORTANT:** `asOf` in these cash/bank functions selects the currency-translation rate cutoff; it does NOT date-cut ledger entries. Any historically dated report must use its dedicated historical aggregation rather than calling this current-state cash/bank function. Phase 10 must verify this boundary.
 
 ### Same-company USD / ZMW conversion voucher
 
-- New `server/services/accounting/zambiaCashTransferService.ts` creates a single journal with:
+- New `server/services/accounting/zambia/zambiaCashTransferService.ts` creates a single journal with:
   - One USD-accounting-base credit to the source cash/bank account
   - One USD-accounting-base debit to the destination cash/bank account
   - An explicitly stored original currency amount per line: source/destination USD or ZMW

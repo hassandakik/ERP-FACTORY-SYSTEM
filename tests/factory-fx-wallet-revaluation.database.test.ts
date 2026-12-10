@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { FACTORY_WALLET_REVALUATION_SOURCE } from "../server/services/factory/factoryFxWalletRevaluationPlan";
+import { FACTORY_WALLET_REVALUATION_SOURCE } from "../server/services/factory/factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 

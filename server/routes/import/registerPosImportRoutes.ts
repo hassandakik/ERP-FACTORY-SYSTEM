@@ -27,7 +27,7 @@ import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetu
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
 import { postPosImport } from "../../services/pos/posImport/postPosImport";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(

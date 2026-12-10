@@ -5,7 +5,7 @@ import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
 import { canAccess } from "../lib/permissionHelpers";
 import { loadUserPermissionMap } from "../services/security/userFeatureOverrideStore";
-import { saveStockTransferLifecycleTx } from "../services/stockTransferLifecycle";
+import { saveStockTransferLifecycleTx } from "../services/stock-transfer-lifecycle/stockTransferLifecycle";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_STOCK_TRANSFER_CHANGED_CONFLICT,

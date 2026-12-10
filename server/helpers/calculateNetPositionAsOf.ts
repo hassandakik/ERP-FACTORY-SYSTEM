@@ -9,7 +9,7 @@
 import { storage } from "../storage";
 import { round2 } from "../netPositionHelper";
 import { resolveErpNetPositionStock } from "../services/accounting/erpNetPositionStockSource";
-import { readErpNetPositionOtw } from "../services/accounting/erpNetPositionOtw";
+import { readErpNetPositionOtw } from "../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { loadNetPositionParties, type NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
 import { loadNetPositionLedgerBalances } from "../services/accounting/balances/netPositionLedgerBalances";
 import { erpNetPositionPartyOptions, isSupplierPartnerCompany } from "../services/accounting/netPositionRules";

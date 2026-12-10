@@ -11,7 +11,7 @@ Phase 3 adds opt-in, company-scoped ERP lifecycle events to the existing in-app 
 | `ERP_VOUCHER_DELETED` | Central or legacy voucher deletion completed | `server/routes/vouchers/centralJournalLifecycleRoute.ts`, `server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts`, `server/routes/voucher-entries/delete.ts` |
 | `ERP_PAYMENT_POSTED` / `ERP_RECEIPT_POSTED` | Central ERP Payment/Receipt posting committed, excluding replays | `server/routes/vouchers/centralPaymentReceiptCreateRoute.ts` |
 | `ERP_INVOICE_OVERDUE` | Customer has a positive canonical balance and even its newest posted debit is past payment terms (customer-level, not a claim about a particular invoice) | `server/services/scheduler/erpOverdueNotifications.ts` |
-| `ERP_RECONCILIATION_ISSUE` | Daily read-only convergence reconciliation finds discrepancies | `server/services/accounting/scheduledConvergenceReconciliation.ts` |
+| `ERP_RECONCILIATION_ISSUE` | Daily read-only convergence reconciliation finds discrepancies | `server/services/accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation.ts` |
 | `ERP_FX_REVALUATION_POSTED` | An automatic FX revaluation journal actually posts | `server/routes/auth/exchangeRateRoutes.ts` |
 | `ERP_INTERCOMPANY_PAYMENT_POSTED` | Confirmed paired intercompany payment, excluding replay | `server/routes/import/intercompany-payments.ts` |
 | `ERP_VOUCHER_POSTED` | Non-optional ERP voucher with entries committed | `server/routes/vouchers/voucherCreateRoutes.ts`, `server/routes/vouchers/centralGenericVoucherCreateRoute.ts`, `server/routes/vouchers/centralJournalCreateRoute.ts`, `server/routes/vouchers/registerVoucherJournalRoutesPart1.ts` |

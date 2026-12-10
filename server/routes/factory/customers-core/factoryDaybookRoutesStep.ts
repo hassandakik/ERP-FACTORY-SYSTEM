@@ -1,6 +1,6 @@
 // Extracted from ./factoryDaybookRoutes.ts: a stage of factoryDaybookRoutes.
 import { db } from "../../../db";
-import { buildLegacyValidSourceIds } from "../../../services/factory/daybookSourceIntegrity";
+import { buildLegacyValidSourceIds } from "../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import {
   factoryDaybookEntries,
   factoryUserProfiles,

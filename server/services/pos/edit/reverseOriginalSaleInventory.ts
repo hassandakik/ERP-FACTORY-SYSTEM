@@ -13,7 +13,7 @@ import { firstRow, resultRows } from "../../../lib/queryResult";
 import { inventoryQuantity, inventoryUnitCost, toInventoryDecimal } from "../../../lib/inventoryMath";
 import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
-import { saleLineValuesTx } from "../../inventory/valueExactReversal";
+import { saleLineValuesTx } from "../../inventory/value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 const ZERO = new Decimal(0);

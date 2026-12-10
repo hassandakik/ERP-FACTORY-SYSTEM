@@ -56,10 +56,10 @@ import { sql } from "drizzle-orm";
 
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { retireVouchersTx } from "../accounting/voucherRetirement";
+import { retireVouchersTx } from "../accounting/voucher-retirement/voucherRetirement";
 import { systemAccountIdsTx } from "../accounting/perpetualInventory/linkedJournal";
 import { resolveStoredFxRate } from "./currencyConversion";
-import { postFactoryVoucherTx } from "./factoryVoucherPosting";
+import { postFactoryVoucherTx } from "./factory-voucher-posting/factoryVoucherPosting";
 
 export const CONTAINER_COMMISSION_SOURCE = "factory-container-commission";
 

@@ -16,7 +16,7 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
     return { FACTORY_CHARGES_PAYABLE: 10, FACTORY_FREIGHT_EXPENSE: 20, FACTORY_OC_EXPENSE: 30 }[code] ?? 99;
   },
 }));
-vi.mock("../server/services/factory/containerLandedCost", () => ({
+vi.mock("../server/services/factory/costing-engine/containerLandedCost", () => ({
   computeContainerLandedCost: () => ({
     fxUnresolved: false,
     costPerKg: "1",

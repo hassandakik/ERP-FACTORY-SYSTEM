@@ -25,7 +25,7 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import { syncFactoryInvoiceTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
 import {
   emptyBody,

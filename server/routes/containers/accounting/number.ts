@@ -20,7 +20,7 @@ import { requireAuth, requireRole } from "../../../auth";
 import { containers, voucherEntries, vouchers } from "@shared/schema";
 import { and, eq, exists, inArray, like, or, sql } from "drizzle-orm";
 import { writeAuditEvent } from "../../../services/audit";
-import { sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
 
 // The handler converts containerNumber with String() and trims it.

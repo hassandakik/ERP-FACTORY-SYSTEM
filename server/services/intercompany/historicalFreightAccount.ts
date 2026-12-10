@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, ledgerAccounts } from "@shared/schema";
 import type { DatabaseOrTransaction } from "../../db";
-import { auditDigest, exactAmount } from "./cutoverAuditCore";
+import { auditDigest, exactAmount } from "./payment-core/cutoverAuditCore";
 
 export const FREIGHT_HANDOVER_EVENT = "properties-historical-freight-account-handover";
 export const freightHandoverKey = (propertiesId: number, accountId: number) =>

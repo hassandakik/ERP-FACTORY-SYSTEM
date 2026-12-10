@@ -15,7 +15,7 @@ import { eq, and, isNull, sql, type SQL } from "drizzle-orm";
 import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 // The client sends {}; the handler also reads an optional body companyId.

@@ -20,11 +20,11 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
 }));
 vi.mock("../server/db", () => ({ db: { transaction: mocks.transaction } }));
-vi.mock("../server/services/reportBuilder/sourceEngine", () => ({
+vi.mock("../server/services/reportBuilder/source-engine/sourceEngine", () => ({
   assertIndependentReportTransaction: vi.fn(),
   listReportSourceDescriptors: () => [],
 }));
-vi.mock("../server/services/reportBuilder/templateRepository", () => ({
+vi.mock("../server/services/reportBuilder/automation-grant/templateRepository", () => ({
   TemplateRepository: class {
     getTemplate = mocks.getTemplate;
     latest = mocks.latest;
@@ -41,7 +41,7 @@ vi.mock("../server/services/reportBuilder/templateRepository", () => ({
   assertDefinitionSize: vi.fn(),
   summarizeVersion: ({ definition: _d, sourceArtifactId: _a, ...rest }: Record<string, unknown>) => rest,
 }));
-vi.mock("../server/services/reportBuilder/publicationQuality", () => ({
+vi.mock("../server/services/reportBuilder/template-lifecycle/publicationQuality", () => ({
   readPublicationEvidence: vi.fn(async () => ({
     runId: "preview",
     artifactId: "artifact",
@@ -56,7 +56,7 @@ import {
   publishReportTemplate,
   restoreReportTemplateVersion,
   saveReportTemplateDraft,
-} from "../server/services/reportBuilder/templateLifecycle";
+} from "../server/services/reportBuilder/template-lifecycle/templateLifecycle";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const versionId = "00000000-0000-4000-8000-000000000002";

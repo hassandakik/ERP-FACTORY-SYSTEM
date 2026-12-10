@@ -7,7 +7,7 @@ import {
   goldenCoastPhase10IdempotencyKey,
   type GoldenCoastPhase10SettlementInput,
   goldenCoastPhase10SourceId,
-} from "../../../services/accounting/goldenCoastSalesCashSettlement";
+} from "../../../services/accounting/golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import type { DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import {
   GoldenCoastPhase10RouteError,

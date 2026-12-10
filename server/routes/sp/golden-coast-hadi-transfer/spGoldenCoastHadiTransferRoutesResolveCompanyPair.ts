@@ -7,8 +7,8 @@ import {
   getGoldenCoastAccountDefinition,
   type GoldenCoastAccountRole,
   type GoldenCoastLedgerRow,
-} from "../../../services/accounting/goldenCoastAccounts";
-import type { GoldenCoastPhase7RoleAccounts } from "../../../services/accounting/goldenCoastHadiTransfer";
+} from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
+import type { GoldenCoastPhase7RoleAccounts } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { getCompanyRequestRuntimeContext } from "../../../services/security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { loadGoldenCoastAccounts } from "../golden-coast-setup/spGoldenCoastSetupRoutes";

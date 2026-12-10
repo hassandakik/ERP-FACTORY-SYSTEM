@@ -27,7 +27,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { reconcilePerpetualInventory } from "../server/services/accounting/perpetualInventory/reconciliation";
-import { companyStockValuation } from "../server/services/inventory/stockValuation";
+import { companyStockValuation } from "../server/services/inventory/stock-valuation/stockValuation";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
