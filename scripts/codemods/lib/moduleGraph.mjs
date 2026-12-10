@@ -15,6 +15,8 @@ export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname)
 const posix = path.posix;
 
 export const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
+/** Files whose specifiers are scanned and rewritten: code plus CSS (relative @import and url() targets). */
+export const SCANNED_FILE = /\.(?:[cm]?[jt]sx?|css)$/;
 export const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const RESOLVE_EXTS = [".ts", ".tsx", ".d.ts", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".json"];
 const JS_TO_TS = { ".js": [".ts", ".tsx"], ".jsx": [".tsx"], ".mjs": [".mts"] };
@@ -129,7 +131,7 @@ export function buildImportGraph(files, roots) {
   const imports = new Map();
   const importedBy = new Map();
   for (const file of files) {
-    if (!CODE_FILE.test(file) || !inRoots(file, roots)) continue;
+    if (!SCANNED_FILE.test(file) || !inRoots(file, roots)) continue;
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
     const targets = new Set();
     for (const { resolution } of scanSpecifiers(file, source, resolve)) {
@@ -149,3 +151,28 @@ export function inRoots(file, roots) {
 }
 
 export const GRAPH_ROOTS = ["client/", "server/", "shared/", "tests/", "scripts/", "training/", "desktop/", "build/", "deploy/", "migrations/", ".agents/"];
+
+const EXTRACTED_MARKER = /Extracted from \.\/([\w.@-]+\.(?:ts|tsx|js|mjs|jsx|css))\b/;
+
+/**
+ * The original a split fragment names in its `// Extracted from ./X` marker
+ * (first 600 bytes, as scripts/lib/readModuleFamily.mjs reads it), as a
+ * repo-relative path in the fragment's folder, or null. Families are only
+ * found within one folder, so a fragment must stay next to its original.
+ */
+export function extractedFrom(file) {
+  let head;
+  try {
+    const fd = fs.openSync(path.join(ROOT, file), "r");
+    try {
+      const buffer = Buffer.alloc(600);
+      head = buffer.subarray(0, fs.readSync(fd, buffer, 0, 600, 0)).toString("utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+  const match = EXTRACTED_MARKER.exec(head);
+  return match ? posix.join(posix.dirname(file), match[1]) : null;
+}

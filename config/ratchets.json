@@ -24159,7 +24159,7 @@
         "client/src/pages/accounts/propertiesLedger.css",
         "client/src/pages/accounts/propertiesLedgerLightTheme.css",
         "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryRedesign.css",
-        "client/src/pages/factory/shared/FactoryLocationInventoryRedesignBase.css",
+        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryRedesignBase.css",
         "client/src/pages/factory/bale-stock-entry/baleStockEntryDailyScan.css",
         "client/src/pages/factory/bale-stock-entry/baleStockEntryGroundScan.css",
         "client/src/pages/factory/bale-stock-entry/baleStockEntryModern.css",

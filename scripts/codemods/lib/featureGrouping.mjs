@@ -10,7 +10,7 @@
  * is named after the feature's main entry in kebab-case.
  */
 import path from "node:path";
-import { CODE_FILE, TEST_FILE, stripExt } from "./moduleGraph.mjs";
+import { CODE_FILE, TEST_FILE, extractedFrom, stripExt } from "./moduleGraph.mjs";
 
 const posix = path.posix;
 
@@ -285,5 +285,52 @@ export function planDirectory(dir, files, graph, options = {}) {
     const keptAt = kept.indexOf(file);
     if (keptAt >= 0) kept.splice(keptAt, 1);
   }
+  bindSplitFamilies({ dir, direct, inDir, moves, kept, shared, pinned, reclassifies });
   return { moves, features, shared, kept };
+}
+
+/**
+ * Split families (an original plus the fragments whose `// Extracted from ./X`
+ * marker names it, recursively) are read by scripts/lib/readModuleFamily.mjs
+ * within one folder, so a family moves as a unit: to where its original goes,
+ * or nowhere if any member must stay (named in .github, or the move would
+ * change a path-keyed classification).
+ */
+function bindSplitFamilies({ dir, direct, inDir, moves, kept, shared, pinned, reclassifies }) {
+  const parent = new Map();
+  for (const file of direct) {
+    const original = extractedFrom(file);
+    if (original && inDir.has(original)) parent.set(file, original);
+  }
+  const rootOf = (file) => {
+    let current = file;
+    const seen = new Set();
+    while (parent.has(current) && !seen.has(current)) {
+      seen.add(current);
+      current = parent.get(current);
+    }
+    return current;
+  };
+  const families = new Map();
+  for (const file of direct) {
+    const root = rootOf(file);
+    if (!families.has(root)) families.set(root, []);
+    families.get(root).push(file);
+  }
+  for (const [root, members] of families) {
+    if (members.length < 2) continue;
+    const targetDir = moves[root] ? posix.dirname(moves[root]) : dir;
+    const destination = (file) => `${targetDir}/${posix.basename(file)}`;
+    const stay = targetDir === dir || members.some((file) => pinned.has(file) || reclassifies(file, destination(file)));
+    for (const file of members) {
+      const sharedAt = shared.indexOf(file);
+      if (sharedAt >= 0) shared.splice(sharedAt, 1);
+      const keptAt = kept.indexOf(file);
+      if (keptAt >= 0) kept.splice(keptAt, 1);
+      if (stay) {
+        delete moves[file];
+        kept.push(file);
+      } else moves[file] = destination(file);
+    }
+  }
 }

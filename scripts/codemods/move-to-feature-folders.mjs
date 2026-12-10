@@ -25,6 +25,8 @@
  *       - repo-path keys in data and docs (config/ratchets.json,
  *         coverage-thresholds.json, manifests, allowlists, tests/*.json,
  *         scripts/audit-* path lists, docs links...).
+ *     Folder-bucketed baselines (i18n-raw-literals) carry each moved file's
+ *     count to its new bucket (lib/ratchetBuckets.mjs).
  *     Refuses moves that change a path-keyed classification (i18n module
  *     patterns, pages/components/routes audit scopes; lib/pathClassifiers.mjs).
  *     .github/ and artifacts/ are not edited, so files named in .github are
@@ -32,8 +34,9 @@
  *
  *   node scripts/codemods/move-to-feature-folders.mjs check
  *     Lists import/require/vi.mock specifiers (relative or aliased) that do not
- *     resolve to a tracked file. Run before and after a batch: the list must
- *     not grow.
+ *     resolve to a tracked file, and split fragments (`// Extracted from ./X`)
+ *     whose original is not in their folder. Run before and after a batch:
+ *     neither list may grow.
  *
  * After `apply`, regenerate the raw-SQL register:
  *   node scripts/verify-raw-sql-allowlist.mjs --write-register
@@ -43,18 +46,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { planDirectory } from "./lib/featureGrouping.mjs";
 import {
-  CODE_FILE,
   GRAPH_ROOTS,
   ROOT,
+  SCANNED_FILE,
   buildImportGraph,
   buildSpecifier,
   createResolver,
+  extractedFrom,
   inRoots,
   listTrackedFiles,
   scanSpecifiers,
 } from "./lib/moduleGraph.mjs";
 import { classificationChanges, createClassifier } from "./lib/pathClassifiers.mjs";
 import { buildPathKeyMap, isPathKeyFile, rewritePathKeys } from "./lib/pathKeyRewrite.mjs";
+import { applyI18nTransfers, measureI18nTransfers } from "./lib/ratchetBuckets.mjs";
 
 const posix = path.posix;
 
@@ -80,7 +85,7 @@ function plan(args) {
   const extra = optionsFile ? JSON.parse(fs.readFileSync(optionsFile, "utf8")) : {};
   const result = planDirectory(dir, files, graph, {
     pinned: pinnedByGithub(files),
-    stripPrefixes: (arg(args, "--strip-prefix", "") || "").split(",").filter(Boolean),
+    stripPrefixes: [...(arg(args, "--strip-prefix", "") || "").split(",").filter(Boolean), ...(extra.stripPrefixes ?? [])],
     keepSingletons: !args.includes("--move-singletons"),
     names: extra.names ?? {},
     merge: extra.merge ?? [],
@@ -138,7 +143,7 @@ function apply(args) {
   let specifierEdits = 0;
   let keyEdits = 0;
   for (const file of files) {
-    const isCode = CODE_FILE.test(file) && inRoots(file, GRAPH_ROOTS);
+    const isCode = SCANNED_FILE.test(file) && inRoots(file, GRAPH_ROOTS);
     if (!isCode && !isPathKeyFile(file)) continue;
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
     if (source.includes("\0")) continue;
@@ -169,6 +174,7 @@ function apply(args) {
     for (const file of [...edits.keys()].sort()) console.log(`  edit ${file}`);
     return;
   }
+  const i18nTransfers = measureI18nTransfers(moves);
   for (const [from, to] of Object.entries(moves)) {
     fs.mkdirSync(path.join(ROOT, posix.dirname(to)), { recursive: true });
     execFileSync("git", ["mv", from, to], { cwd: ROOT });
@@ -177,17 +183,19 @@ function apply(args) {
     const target = moved(file);
     fs.writeFileSync(path.join(ROOT, target), text);
   }
-  execFileSync("git", ["add", "-A", "--", ...new Set([...edits.keys()].map(moved))], { cwd: ROOT });
+  const carried = applyI18nTransfers(i18nTransfers);
+  if (carried) console.log(`i18n-raw-literals: carried ${carried} literal(s) to their files' new buckets`);
+  execFileSync("git", ["add", "-A", "--", ...new Set([...edits.keys()].map(moved)), "config/ratchets.json"], { cwd: ROOT });
 }
 
-const IMPORT_POSITION = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bvi\.(?:mock|doMock|unmock|importActual)\s*\(\s*)(["'])((?:\.\.?\/|@\/|@shared\/)[^"'\n]*)\1/g;
+const IMPORT_POSITION = /(?:@import\s+(?:url\()?|\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bvi\.(?:mock|doMock|unmock|importActual)\s*\(\s*)(["'])((?:\.\.?\/|@\/|@shared\/)[^"'\n]*)\1/g;
 
 function check() {
   const files = listTrackedFiles();
   const resolve = createResolver(new Set(files));
   const broken = [];
   for (const file of files) {
-    if (!CODE_FILE.test(file) || !inRoots(file, GRAPH_ROOTS)) continue;
+    if (!SCANNED_FILE.test(file) || !inRoots(file, GRAPH_ROOTS)) continue;
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
     for (const match of source.matchAll(IMPORT_POSITION)) {
       if (!resolve(file, match[2])) broken.push(`${file}: ${match[2]}`);
@@ -195,6 +203,10 @@ function check() {
   }
   for (const line of broken.sort()) console.log(line);
   console.error(`${broken.length} unresolved specifiers`);
+  const fileSet = new Set(files);
+  const orphans = files.filter((file) => /\.(?:[cm]?[jt]sx?|css)$/.test(file) && extractedFrom(file) && !fileSet.has(extractedFrom(file)));
+  for (const file of orphans) console.log(`${file}: extracted from ${extractedFrom(file)} (not in this folder)`);
+  console.error(`${orphans.length} split fragments whose original is not in their folder`);
 }
 
 const [mode, ...rest] = process.argv.slice(2);
