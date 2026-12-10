@@ -8,64 +8,33 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { Edit, Package } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
-import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsViewState";
+import type { StockItemsListProps } from "./stockItemsFeatureTypes";
 import { PaginationBar } from "@/components/PaginationBar";
 
 export function StockItemsViewErpListTableSection({
-  aliasMap,
-  headerModel,
-  allPageSelected,
-  currentPage,
-  debouncedSearch,
-  displayItems,
-  getCategoryName,
-  getGradeName,
-  getStockGroupName,
-  handleEditClick,
-  handleSelectAll,
-  handleSelectItem,
-  handleStockItemClick,
-  recordChangeReason,
+  page,
+  filters,
+  lookups,
+  selection,
+  rowActions,
   recordChanges,
-  selectedCompany,
-  selectedIds,
-  setCurrentPage,
-  stockCategories,
-  stockGrades,
-  totalItems,
-  totalPages,
-}: Pick<
-  ReturnType<typeof useStockItemsViewState>,
-  | "aliasMap"
-  | "allPageSelected"
-  | "currentPage"
-  | "debouncedSearch"
-  | "displayItems"
-  | "getCategoryName"
-  | "getGradeName"
-  | "getStockGroupName"
-  | "handleEditClick"
-  | "handleSelectAll"
-  | "handleSelectItem"
-  | "handleStockItemClick"
-  | "recordChangeReason"
-  | "recordChanges"
-  | "selectedCompany"
-  | "selectedIds"
-  | "setCurrentPage"
-  | "stockCategories"
-  | "stockGrades"
-  | "totalItems"
-  | "totalPages"
-> & { headerModel: StockItemsModel }) {
-  const sort = parseStockItemHeaders(headerModel.headerFilterQuery || undefined)?.sort;
+  companyId,
+}: StockItemsListProps & { companyId: number | undefined }) {
+  const { displayItems, totalItems, totalPages, aliasMap } = page;
+  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
+  const { stockGrades, stockCategories } = lookups;
+  const { groupName: getStockGroupName, gradeName: getGradeName, categoryName: getCategoryName } = lookups;
+  const sort = parseStockItemHeaders(filters.headerFilterQuery || undefined)?.sort;
   const sortState = (field: StockItemHeaderField) =>
     sort?.field === field ? (sort.direction === "asc" ? ("ascending" as const) : ("descending" as const)) : undefined;
   return (
     <>
       <ErpListTable
         pageKey="stock-items"
-        companyId={selectedCompany?.id}
+        companyId={companyId}
         scrollLabel="Stock items"
         wrapperClassName="stock-items-table-shell hidden md:block phone-land:hidden rounded-xl"
         minimumWidth="800px"
@@ -81,31 +50,62 @@ export function StockItemsViewErpListTableSection({
               />
             </TableHead>
             <TableHead className="text-start px-3 font-medium" aria-sort={sortState("name")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="name" model={headerModel} surface="table" />
+              <StockItemsHeaderFilter
+                key={companyId}
+                field="name"
+                companyId={companyId}
+                filters={filters}
+                surface="table"
+              />
             </TableHead>
             <TableHead className="text-start px-3 font-medium" aria-sort={sortState("group")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="group" model={headerModel} surface="table" />
+              <StockItemsHeaderFilter
+                key={companyId}
+                field="group"
+                companyId={companyId}
+                filters={filters}
+                surface="table"
+              />
             </TableHead>
             {stockGrades.length > 0 && (
               <TableHead className="text-start px-3 font-medium" aria-sort={sortState("grade")}>
-                <StockItemsHeaderFilter key={selectedCompany?.id} field="grade" model={headerModel} surface="table" />
+                <StockItemsHeaderFilter
+                  key={companyId}
+                  field="grade"
+                  companyId={companyId}
+                  filters={filters}
+                  surface="table"
+                />
               </TableHead>
             )}
             {stockCategories.length > 0 && (
               <TableHead className="text-start px-3 font-medium" aria-sort={sortState("category")}>
                 <StockItemsHeaderFilter
-                  key={selectedCompany?.id}
+                  key={companyId}
                   field="category"
-                  model={headerModel}
+                  companyId={companyId}
+                  filters={filters}
                   surface="table"
                 />
               </TableHead>
             )}
             <TableHead className="text-start px-3 font-medium" aria-sort={sortState("aliases")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="aliases" model={headerModel} surface="table" />
+              <StockItemsHeaderFilter
+                key={companyId}
+                field="aliases"
+                companyId={companyId}
+                filters={filters}
+                surface="table"
+              />
             </TableHead>
             <TableHead className="text-start px-3 font-medium" aria-sort={sortState("status")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="status" model={headerModel} surface="table" />
+              <StockItemsHeaderFilter
+                key={companyId}
+                field="status"
+                companyId={companyId}
+                filters={filters}
+                surface="table"
+              />
             </TableHead>
             <TableHead className="w-20 px-3 text-end font-medium">Actions</TableHead>
           </TableRow>
@@ -117,9 +117,7 @@ export function StockItemsViewErpListTableSection({
                 colSpan={6 + (stockGrades.length > 0 ? 1 : 0) + (stockCategories.length > 0 ? 1 : 0)}
                 className="text-center py-12 text-muted-foreground"
               >
-                {debouncedSearch || headerModel.hasActiveFilters
-                  ? "No items match your filters"
-                  : "No stock items found"}
+                {debouncedSearch || filters.hasActiveFilters ? "No items match your filters" : "No stock items found"}
               </TableCell>
             </TableRow>
           ) : (

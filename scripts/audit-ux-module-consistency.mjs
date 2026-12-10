@@ -131,9 +131,9 @@ const protectedFilterModules = [
     controls: "client/src/components/daybook/DaybookFilterBar.tsx",
   },
   {
-    file: "client/src/pages/stockitems/useStockItems.ts",
+    file: "client/src/pages/StockItems.tsx",
     token: "useStockItemsFilters",
-    controls: "client/src/pages/stockitems/StockItemsView.tsx",
+    controls: "client/src/pages/stockitems/StockItemsFilterBar.tsx",
   },
   {
     file: "client/src/pages/Customers.tsx",

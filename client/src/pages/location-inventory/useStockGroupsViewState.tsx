@@ -15,39 +15,52 @@ import type { InventoryLocation as Location, StockGroupSummary } from "./locatio
 import type { AuthMe } from "@shared/apiTypes";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { SearchField } from "@/components/ui/search-field";
+import type {
+  LocationPeriod,
+  LocationRecordActions,
+  LocationStockFilters,
+  StockCategory,
+} from "./locationInventoryFeatureTypes";
+import type { LocationStock } from "./useLocationStock";
+
+/** Stock-group totals and rows of the open location (from useLocationStock). */
+export type StockGroupsViewStock = Pick<
+  LocationStock,
+  | "canViewCost"
+  | "activeInventoryLoading"
+  | "showMovement"
+  | "stockGroups"
+  | "filteredStockGroups"
+  | "totalItems"
+  | "totalQty"
+  | "totalValue"
+>;
+
+export interface StockGroupsViewExports {
+  handleExportInventory: () => void;
+  handlePrintWithOption: (withCost: boolean) => void;
+  handlePrintGroup: (group: { groupId: number | null; groupName: string }, withCost: boolean) => void;
+}
 
 export interface StockGroupsViewProps {
   selectedLocationLocal: Location;
   posUser?: AuthMe;
-  canViewCost: boolean;
-  canManageWhatsapp: boolean;
-  /** False for read-only roles: hides rename, WhatsApp settings and delete. */
-  canChangeExistingRecords?: boolean;
-  openRenameDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
-  openWaGroupDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
-  activeInventoryLoading: boolean;
-  showMovement?: boolean;
-  stockGroups: StockGroupSummary[];
-  totalItems: number;
-  totalQty: number;
-  totalValue: number;
+  stock: StockGroupsViewStock;
+  filters: Pick<
+    LocationStockFilters,
+    "groupSearchTerm" | "setGroupSearchTerm" | "groupCategoryFilter" | "setGroupCategoryFilter" | "setItemSearchTerm"
+  > & { setItemCategoryFilter: (cats: string[]) => void };
+  period: Pick<LocationPeriod, "showZeroStock" | "setShowZeroStock">;
+  /** canChangeExistingRecords false (read-only roles) hides rename, WhatsApp settings and delete. */
+  actions: Pick<
+    LocationRecordActions,
+    "canManageWhatsapp" | "canChangeExistingRecords" | "openRenameDialog" | "openWaGroupDialog" | "openDeleteDialog"
+  >;
+  exports: StockGroupsViewExports;
   formatAmount: (n: number) => string;
-  handleExportInventory: () => void;
-  handlePrintWithOption: (withCost: boolean) => void;
-  handlePrintGroup: (group: { groupId: number | null; groupName: string }, withCost: boolean) => void;
+  categoriesList: StockCategory[];
   setViewAllItems: (v: boolean) => void;
-  setItemSearchTerm: (s: string) => void;
-  showZeroStock: boolean;
-  setShowZeroStock: (v: boolean) => void;
-  setDeleteDialogOpen: (v: boolean) => void;
-  groupSearchTerm: string;
-  setGroupSearchTerm: (s: string) => void;
-  groupCategoryFilter: string;
-  setGroupCategoryFilter: (s: string) => void;
-  categoriesList: { id: number; name: string; active: boolean }[];
-  filteredStockGroups: StockGroupSummary[];
   setSelectedGroup: (g: StockGroupSummary | null) => void;
-  setItemCategoryFilter: (cats: string[]) => void;
 }
 
 const DESKTOP_CATEGORY_TRIGGER_CLASS =
@@ -56,35 +69,34 @@ const DESKTOP_CATEGORY_TRIGGER_CLASS =
 export function useStockGroupsViewState({
   selectedLocationLocal,
   posUser,
-  canViewCost,
-  canManageWhatsapp,
-  canChangeExistingRecords = true,
-  openRenameDialog,
-  openWaGroupDialog,
-  activeInventoryLoading,
-  showMovement = false,
-  stockGroups,
-  totalItems,
-  totalQty,
-  totalValue,
+  stock,
+  filters,
+  period,
+  actions,
+  exports,
   formatAmount,
-  handleExportInventory,
-  handlePrintWithOption,
-  handlePrintGroup,
-  setViewAllItems,
-  setItemSearchTerm,
-  showZeroStock,
-  setShowZeroStock,
-  setDeleteDialogOpen,
-  groupSearchTerm,
-  setGroupSearchTerm,
-  groupCategoryFilter,
-  setGroupCategoryFilter,
   categoriesList,
-  filteredStockGroups: baseGroups,
+  setViewAllItems,
   setSelectedGroup,
-  setItemCategoryFilter,
 }: StockGroupsViewProps) {
+  const {
+    canViewCost,
+    activeInventoryLoading,
+    showMovement,
+    stockGroups,
+    filteredStockGroups: baseGroups,
+    totalItems,
+    totalQty,
+    totalValue,
+  } = stock;
+  const { groupSearchTerm, setGroupSearchTerm, groupCategoryFilter, setGroupCategoryFilter } = filters;
+  const { setItemSearchTerm, setItemCategoryFilter } = filters;
+  const { showZeroStock, setShowZeroStock } = period;
+  const { canManageWhatsapp, canChangeExistingRecords, openRenameDialog, openWaGroupDialog } = actions;
+  const { handleExportInventory, handlePrintWithOption, handlePrintGroup } = exports;
+  const setDeleteDialogOpen = (open: boolean) => {
+    if (open) actions.openDeleteDialog();
+  };
   const canManageLocation = !posUser && canChangeExistingRecords;
   const whatsappTitle =
     selectedLocationLocal.whatsappGroupChatId && selectedLocationLocal.whatsappStockReportsEnabled

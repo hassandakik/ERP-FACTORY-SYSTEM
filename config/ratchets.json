@@ -1551,7 +1551,6 @@
           "client/src/pages/LedgerMonthlySummaryTable.tsx": 1,
           "client/src/pages/location-inventory/CombinedStockViewContent.tsx": 1,
           "client/src/pages/location-inventory/InventoryTable.tsx": 1,
-          "client/src/pages/location-inventory/LocationInventoryDialogs.tsx": 1,
           "client/src/pages/location-inventory/StockGroupsViewContent.tsx": 1,
           "client/src/pages/location-inventory/StockMovementDialogContent.tsx": 1,
           "client/src/pages/location-inventory/StockMovementMonthlyTable.tsx": 1,
@@ -1667,7 +1666,8 @@
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ApproveRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
-          "client/src/pages/vouchers/StockTransferRevisionHistory.tsx": 1
+          "client/src/pages/vouchers/StockTransferRevisionHistory.tsx": 1,
+          "client/src/pages/location-inventory/NegativeStockDialog.tsx": 1
         },
         "ad-hoc-dialog-form": {
           "client/src/components/CombinedImportDialog.tsx": 1,
@@ -1808,9 +1808,6 @@
           "client/src/pages/IntercompanyRequests.tsx": 1,
           "client/src/pages/LegacyAccountGroupsDialog.tsx": 1,
           "client/src/pages/LiveSheets.tsx": 1,
-          "client/src/pages/location-inventory/LocationDialogsContent.tsx": 1,
-          "client/src/pages/location-inventory/LocationDialogsView.tsx": 1,
-          "client/src/pages/location-inventory/LocationInventoryDialogs.tsx": 1,
           "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": 1,
           "client/src/pages/MixBatchesDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
@@ -1854,7 +1851,6 @@
           "client/src/pages/stock-transfer-order/StockTransferOrderHeader.tsx": 1,
           "client/src/pages/stockitems/ManageCategoriesDialog.tsx": 1,
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
-          "client/src/pages/stockitems/StockItemsDialogs.tsx": 1,
           "client/src/pages/supplierprofitcheck/AddItemDialogForm.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
           "client/src/pages/SupplierProformasSection.tsx": 1,
@@ -1863,7 +1859,11 @@
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
-          "client/src/pages/settings/FileStorageFileDialogs.tsx": 1
+          "client/src/pages/settings/FileStorageFileDialogs.tsx": 1,
+          "client/src/pages/location-inventory/WhatsappGroupDialog.tsx": 1,
+          "client/src/pages/location-inventory/RenameLocationDialog.tsx": 1,
+          "client/src/pages/location-inventory/CreateLocationDialog.tsx": 1,
+          "client/src/pages/stockitems/StockItemFormDialogs.tsx": 1
         }
       }
     },
@@ -2357,9 +2357,7 @@
           "client/src/pages/intercompany/useIntercompanyLifecycleContentState.ts": 1,
           "client/src/pages/intercompany/useIntercompanyLifecycleContentStateHelpers.ts": 1,
           "client/src/pages/intercompany/useLinkedTradesEditorContentStateHelpers.ts": 1,
-          "client/src/pages/location-inventory/useLocationDialogsState.ts": 1,
           "client/src/pages/location-inventory/useLocationInventoryHeaderState.ts": 2,
-          "client/src/pages/location-inventory/useLocationInventoryQueries.ts": 7,
           "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": 1,
           "client/src/pages/location-inventory/useLocationWhatsappScheduleState.ts": 3,
           "client/src/pages/location-inventory/useStockMovementDialogState.tsx": 2,
@@ -2419,10 +2417,6 @@
           "client/src/pages/stock-transfer-order/useStockTransferOrderFormState.ts": 3,
           "client/src/pages/stock-transfer-order/useStockTransferOrderQueries.ts": 3,
           "client/src/pages/stockentryhistory/utils.tsx": 1,
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 1,
-          "client/src/pages/stockitems/useStockItemsExport.ts": 3,
-          "client/src/pages/stockitems/useStockItemsQueries.ts": 1,
-          "client/src/pages/stockitems/useStockItemsUiState.ts": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 5,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckOverrides.ts": 1,
           "client/src/pages/tickets/TicketConversationApi.ts": 2,
@@ -3308,16 +3302,11 @@
           "server/routes/loadGlobalVoucherViewEntries.ts": 1,
           "server/routes/loadStockItemMonthOpening.ts": 1,
           "server/routes/location/commonInventoryPerformanceRoutes.ts": 1,
-          "server/routes/location/locationDeleteRoutes.ts": 1,
-          "server/routes/location/locationDetailWrites.ts": 1,
           "server/routes/location/locationInventoryRoutes.ts": 1,
           "server/routes/location/locationReportRoutes.ts": 1,
-          "server/routes/location/locationWhatsAppSettingsWrite.ts": 1,
           "server/routes/location/locationWhatsappDeliveryHistory.ts": 1,
           "server/routes/location/locationWhatsappDeliveryRoutesHelpers.ts": 1,
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": 1,
           "server/routes/location/locationWhatsappScheduleRoutes.ts": 1,
-          "server/routes/location/registerLocationDetailRoutes.ts": 1,
           "server/routes/location/registerLocationInventoryListRoutes.ts": 1,
           "server/routes/lockSupplierReturnInventoryDemand.ts": 1,
           "server/routes/lookupBaleByReference.ts": 1,
@@ -3663,19 +3652,14 @@
           "server/routes/stock-summary-location/monthly-detail.ts": 1,
           "server/routes/stock-summary-location/monthly-summary.ts": 1,
           "server/routes/stock-summary-location/posInventoryCostBoundary.ts": 1,
-          "server/routes/stock/groups-items/bulk-ops.ts": 1,
-          "server/routes/stock/groups-items/categories.ts": 1,
-          "server/routes/stock/groups-items/grades.ts": 1,
           "server/routes/stock/groups-items/items.ts": 1,
           "server/routes/stock/groups-items/location-prices.ts": 1,
           "server/routes/stock/groups-items/lookups.ts": 1,
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
           "server/routes/stock/merge/item-edits.ts": 1,
           "server/routes/stock/merge/merge-logs.ts": 1,
           "server/routes/stock/merge/merge.ts": 1,
           "server/routes/stock/merge/query.ts": 1,
-          "server/routes/stock/merge/readBulkMergeRequest.ts": 1,
           "server/routes/stock/merge/reconcile.ts": 1,
           "server/routes/stock/merge/registerStockItemMergeCommitRoutes.ts": 1,
           "server/routes/stock/merge/registerStockUnmergeRoutes.ts": 1,
@@ -4792,8 +4776,6 @@
           "server/routes/stock-summary-location/monthly-summary.ts": 1,
           "server/routes/stock-summary-location/monthly-vouchers.ts": 1,
           "server/routes/stock-summary-location/transactions.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
-          "server/routes/stock/merge/readBulkMergeRequest.ts": 1,
           "server/routes/stockSummaryRoutes.ts": 1,
           "server/routes/voucher-entries/loadVoucherViewEntries.ts": 1,
           "server/routes/voucher-entries/loadVoucherViewLineItems.ts": 1,
@@ -5218,10 +5200,6 @@
           "server/routes/ledger/registerLedgerAccountWriteRoutes.ts": 1,
           "server/routes/ledger/zero-balances.ts": 1,
           "server/routes/legacyMissingBaleRecovery.ts": 1,
-          "server/routes/location/locationDeleteRoutes.ts": 1,
-          "server/routes/location/locationDetailWrites.ts": 1,
-          "server/routes/location/locationWhatsAppSettingsWrite.ts": 1,
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": 1,
           "server/routes/location/locationWhatsappScheduleRoutes.ts": 1,
           "server/routes/mixBatchCreation.ts": 1,
           "server/routes/monetaryFxRoutes.ts": 1,
@@ -5367,12 +5345,8 @@
           "server/routes/sp/spSalesRoutes.ts": 1,
           "server/routes/sp/spSetupRoutes.ts": 1,
           "server/routes/sp/spSupplierVoucherSync.ts": 1,
-          "server/routes/stock/groups-items/bulk-ops.ts": 1,
-          "server/routes/stock/groups-items/categories.ts": 1,
-          "server/routes/stock/groups-items/grades.ts": 1,
           "server/routes/stock/groups-items/items.ts": 1,
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
           "server/routes/stock/merge/item-edits.ts": 1,
           "server/routes/stock/merge/merge-logs.ts": 1,
           "server/routes/stock/merge/reconcile.ts": 1,
@@ -5749,7 +5723,6 @@
         "client/src/pages/stockentryhistory/reports.ts": 3,
         "client/src/pages/stockentryhistory/utils.tsx": 2,
         "client/src/pages/stockitems/StockItemsView.tsx": 1,
-        "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 1,
         "client/src/pages/stockotw/exportStockOtwExcel.ts": 2,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetupOtwContainerPicker.tsx": 2,
@@ -5785,7 +5758,8 @@
         "client/src/pages/vouchers/useVoucherFxWalletPayment.ts": 1,
         "client/src/pages/vouchers/useVoucherSaveMutation.ts": 2,
         "client/src/pages/vouchers/voucherActions.ts": 2,
-        "client/src/properties/config/rentalPaymentPresentation.ts": 1
+        "client/src/properties/config/rentalPaymentPresentation.ts": 1,
+        "client/src/pages/stockitems/useStockItemsExports.ts": 1
       }
     },
     "code-shape-ratchet": {
@@ -6766,22 +6740,6 @@
           "client/src/pages/LocationInventory.tsx": {
             "count": 1,
             "max": 288
-          },
-          "client/src/pages/LocationInventoryContent.tsx": {
-            "count": 1,
-            "max": 235
-          },
-          "client/src/pages/LocationInventoryLocationDialogs.tsx": {
-            "count": 1,
-            "max": 125
-          },
-          "client/src/pages/LocationInventoryLocationDialogsHost.tsx": {
-            "count": 1,
-            "max": 125
-          },
-          "client/src/pages/LocationInventoryLocationList.tsx": {
-            "count": 1,
-            "max": 293
           },
           "client/src/pages/LocationMonthlySummary.tsx": {
             "count": 1,
@@ -10071,14 +10029,6 @@
             "count": 1,
             "max": 132
           },
-          "client/src/pages/location-inventory/LocationDialogsContent.tsx": {
-            "count": 1,
-            "max": 227
-          },
-          "client/src/pages/location-inventory/LocationDialogsView.tsx": {
-            "count": 1,
-            "max": 202
-          },
           "client/src/pages/location-inventory/LocationGrid.tsx": {
             "count": 1,
             "max": 203
@@ -10126,14 +10076,6 @@
           "client/src/pages/location-inventory/useLocationInventoryHeaderState.ts": {
             "count": 1,
             "max": 139
-          },
-          "client/src/pages/location-inventory/useLocationInventoryQueries.ts": {
-            "count": 1,
-            "max": 209
-          },
-          "client/src/pages/location-inventory/useLocationInventoryState.ts": {
-            "count": 1,
-            "max": 216
           },
           "client/src/pages/location-inventory/useLocationWhatsappScheduleState.ts": {
             "count": 1,
@@ -11203,61 +11145,9 @@
             "count": 1,
             "max": 142
           },
-          "client/src/pages/stockitems/StockItemsDialogs.tsx": {
-            "count": 1,
-            "max": 264
-          },
-          "client/src/pages/stockitems/StockItemsMobileList.tsx": {
-            "count": 1,
-            "max": 121
-          },
-          "client/src/pages/stockitems/StockItemsToolbar.tsx": {
-            "count": 1,
-            "max": 163
-          },
-          "client/src/pages/stockitems/StockItemsView.tsx": {
-            "count": 1,
-            "max": 279
-          },
           "client/src/pages/stockitems/StockItemsViewErpListTableSection.tsx": {
             "count": 1,
-            "max": 228
-          },
-          "client/src/pages/stockitems/StockItemsViewSection.tsx": {
-            "count": 1,
-            "max": 127
-          },
-          "client/src/pages/stockitems/useStockItems.ts": {
-            "count": 1,
-            "max": 253
-          },
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": {
-            "count": 1,
-            "max": 221
-          },
-          "client/src/pages/stockitems/useStockItemsCoreState.ts": {
-            "count": 1,
-            "max": 192
-          },
-          "client/src/pages/stockitems/useStockItemsExport.ts": {
-            "count": 1,
-            "max": 133
-          },
-          "client/src/pages/stockitems/useStockItemsPageState.ts": {
-            "count": 1,
-            "max": 210
-          },
-          "client/src/pages/stockitems/useStockItemsQueries.ts": {
-            "count": 1,
-            "max": 184
-          },
-          "client/src/pages/stockitems/useStockItemsUiState.ts": {
-            "count": 1,
-            "max": 167
-          },
-          "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-            "count": 1,
-            "max": 187
+            "max": 197
           },
           "client/src/pages/stockotw/exportStockOtwExcel.ts": {
             "count": 1,
@@ -11458,14 +11348,6 @@
           "client/src/pages/useLegacyAccountGroupsState.ts": {
             "count": 1,
             "max": 242
-          },
-          "client/src/pages/useLocationInventoryData.ts": {
-            "count": 1,
-            "max": 263
-          },
-          "client/src/pages/useLocationInventoryModel.ts": {
-            "count": 1,
-            "max": 263
           },
           "client/src/pages/useLocationMonthlySummaryState.ts": {
             "count": 1,
@@ -14239,10 +14121,6 @@
             "count": 1,
             "max": 238
           },
-          "server/routes/location/locationCrudRoutes.ts": {
-            "count": 1,
-            "max": 152
-          },
           "server/routes/location/locationInventoryRoutes.ts": {
             "count": 1,
             "max": 181
@@ -14250,10 +14128,6 @@
           "server/routes/location/locationReportRoutes.ts": {
             "count": 1,
             "max": 139
-          },
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": {
-            "count": 1,
-            "max": 132
           },
           "server/routes/location/locationWhatsappScheduleRoutes.ts": {
             "count": 2,
@@ -15131,18 +15005,6 @@
             "count": 2,
             "max": 159
           },
-          "server/routes/stock/groups-items/bulk-ops.ts": {
-            "count": 1,
-            "max": 213
-          },
-          "server/routes/stock/groups-items/categories.ts": {
-            "count": 1,
-            "max": 147
-          },
-          "server/routes/stock/groups-items/grades.ts": {
-            "count": 1,
-            "max": 149
-          },
           "server/routes/stock/groups-items/items.ts": {
             "count": 1,
             "max": 289
@@ -15154,10 +15016,6 @@
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": {
             "count": 1,
             "max": 241
-          },
-          "server/routes/stock/merge/bulk-merge-parts.ts": {
-            "count": 2,
-            "max": 260
           },
           "server/routes/stock/merge/merge-logs.ts": {
             "count": 1,
@@ -16654,6 +16512,10 @@
           "server/services/factory/rawStockOffload/subsequentReceipt.ts": {
             "count": 1,
             "max": 171
+          },
+          "client/src/pages/location-inventory/WhatsappGroupDialog.tsx": {
+            "count": 1,
+            "max": 180
           }
         },
         "complex-functions": {
@@ -17569,10 +17431,6 @@
             "count": 1,
             "max": 32
           },
-          "client/src/pages/location-inventory/useLocationInventoryQueries.ts": {
-            "count": 1,
-            "max": 36
-          },
           "client/src/pages/location-inventory/useStockGroupsViewState.tsx": {
             "count": 1,
             "max": 23
@@ -17848,10 +17706,6 @@
           "client/src/pages/stockitems/stockItemsExport.ts": {
             "count": 1,
             "max": 22
-          },
-          "client/src/pages/stockitems/useStockItemsExport.ts": {
-            "count": 1,
-            "max": 21
           },
           "client/src/pages/stockotw/exportStockOtwExcel.ts": {
             "count": 1,
@@ -20711,22 +20565,6 @@
             "count": 1,
             "max": 20
           },
-          "client/src/pages/LocationInventoryContent.tsx": {
-            "count": 2,
-            "max": 54
-          },
-          "client/src/pages/LocationInventoryLocationDialogs.tsx": {
-            "count": 1,
-            "max": 39
-          },
-          "client/src/pages/LocationInventoryLocationDialogsHost.tsx": {
-            "count": 1,
-            "max": 39
-          },
-          "client/src/pages/LocationInventoryLocationList.tsx": {
-            "count": 3,
-            "max": 31
-          },
           "client/src/pages/LocationMonthlySummary.tsx": {
             "count": 1,
             "max": 17
@@ -21075,10 +20913,6 @@
             "count": 1,
             "max": 17
           },
-          "client/src/pages/location-inventory/LocationDialogsView.tsx": {
-            "count": 1,
-            "max": 17
-          },
           "client/src/pages/location-inventory/StockGroupsView.tsx": {
             "count": 1,
             "max": 27
@@ -21182,10 +21016,6 @@
           "client/src/pages/stock-transfer-order/StockTransferOrderView.tsx": {
             "count": 1,
             "max": 16
-          },
-          "client/src/pages/stockitems/StockItemsView.tsx": {
-            "count": 4,
-            "max": 22
           },
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": {
             "count": 1,
@@ -22053,10 +21883,6 @@
             "count": 1,
             "max": 48
           },
-          "client/src/pages/location-inventory/useLocationInventoryState.ts": {
-            "count": 1,
-            "max": 80
-          },
           "client/src/pages/location-inventory/useLocationWhatsappScheduleState.ts": {
             "count": 1,
             "max": 28
@@ -22213,26 +22039,6 @@
             "count": 1,
             "max": 80
           },
-          "client/src/pages/stockitems/useStockItems.ts": {
-            "count": 1,
-            "max": 101
-          },
-          "client/src/pages/stockitems/useStockItemsCoreState.ts": {
-            "count": 1,
-            "max": 93
-          },
-          "client/src/pages/stockitems/useStockItemsPageState.ts": {
-            "count": 1,
-            "max": 92
-          },
-          "client/src/pages/stockitems/useStockItemsUiState.ts": {
-            "count": 1,
-            "max": 75
-          },
-          "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-            "count": 1,
-            "max": 51
-          },
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckBaseModel.ts": {
             "count": 1,
             "max": 94
@@ -22332,14 +22138,6 @@
           "client/src/pages/useLegacyAccountGroupsState.ts": {
             "count": 1,
             "max": 37
-          },
-          "client/src/pages/useLocationInventoryData.ts": {
-            "count": 1,
-            "max": 108
-          },
-          "client/src/pages/useLocationInventoryModel.ts": {
-            "count": 1,
-            "max": 114
           },
           "client/src/pages/useLocationMonthlySummaryState.ts": {
             "count": 1,
@@ -22967,8 +22765,6 @@
           "client/src/pages/intercompany/useIntercompanyLifecycleContentState.ts": 10,
           "client/src/pages/intercompany/useLinkedTradesEditorContentState.ts": 9,
           "client/src/pages/LiveSheets.tsx": 2,
-          "client/src/pages/location-inventory/useLocationInventoryMutations.ts": 3,
-          "client/src/pages/location-inventory/useLocationInventoryState.ts": 4,
           "client/src/pages/MonetaryFxAccounting.tsx": 3,
           "client/src/pages/NotificationSettings.tsx": 1,
           "client/src/pages/optional-vouchers/OptionalVoucherDetailsDialog.tsx": 1,
@@ -23055,9 +22851,6 @@
           "client/src/pages/stock-transfer-order/useStockTransferOrderProcessing.ts": 4,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 5,
           "client/src/pages/stockentryhistory/useStockEntryHistoryMutations.ts": 11,
-          "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 4,
-          "client/src/pages/stockitems/useStockItemsPageState.ts": 1,
-          "client/src/pages/stockitems/useStockItemsQueries.ts": 12,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": 2,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 1,
@@ -23285,8 +23078,6 @@
           "client/src/pages/location-inventory/LocationInventoryHeader.tsx": 2,
           "client/src/pages/location-inventory/LocationWhatsappDeliveryHistoryDialog.tsx": 2,
           "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": 1,
-          "client/src/pages/LocationInventoryLocationDialogs.tsx": 2,
-          "client/src/pages/LocationInventoryLocationList.tsx": 3,
           "client/src/pages/Login.tsx": 4,
           "client/src/pages/LoginLoginSection.tsx": 2,
           "client/src/pages/MixBatchesHeader.tsx": 1,
@@ -23436,7 +23227,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3482,
+      "total": 3437,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -24033,12 +23824,8 @@
         "client/src/pages/intercompany/useLinkedTradesEditorContentStateHelpers.ts": 1,
         "client/src/pages/itemMarketAnalysisParts.tsx": 1,
         "client/src/pages/itemMarketAnalysisSalePrices.ts": 1,
-        "client/src/pages/location-inventory/useLocationDialogsState.ts": 2,
         "client/src/pages/location-inventory/useLocationInventoryExports.ts": 3,
         "client/src/pages/location-inventory/useLocationInventoryHeaderState.ts": 5,
-        "client/src/pages/location-inventory/useLocationInventoryMutations.ts": 3,
-        "client/src/pages/location-inventory/useLocationInventoryQueries.ts": 12,
-        "client/src/pages/location-inventory/useLocationInventoryState.ts": 4,
         "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": 2,
         "client/src/pages/location-inventory/useLocationWhatsappScheduleState.ts": 4,
         "client/src/pages/location-inventory/useStockMovementDialogState.tsx": 4,
@@ -24249,11 +24036,6 @@
         "client/src/pages/stockentryhistory/utils.tsx": 1,
         "client/src/pages/stockitems/StockItemsHeaderFilter.tsx": 1,
         "client/src/pages/stockitems/stockItemsExport.ts": 1,
-        "client/src/pages/stockitems/useStockItemsCategoryActions.ts": 5,
-        "client/src/pages/stockitems/useStockItemsExport.ts": 3,
-        "client/src/pages/stockitems/useStockItemsPageState.ts": 2,
-        "client/src/pages/stockitems/useStockItemsQueries.ts": 13,
-        "client/src/pages/stockitems/useStockItemsUiState.ts": 1,
         "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 2,
         "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": 3,
         "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 12,
@@ -24461,7 +24243,7 @@
           "client/src/pages/GITContainersToolbar.tsx": 6,
           "client/src/pages/ImportCycleDiagnosticsIssuesCard.tsx": 1,
           "client/src/pages/ImportStockItems.tsx": 1,
-          "client/src/pages/LocationInventoryLocationList.tsx": 11,
+          "client/src/pages/LocationInventoryOverview.tsx": 11,
           "client/src/pages/LocationMonthlySummaryTransactionsDialog.tsx": 8,
           "client/src/pages/NetProfitDetails.tsx": 12,
           "client/src/pages/NetProfitFormulaCard.tsx": 6,
@@ -24868,7 +24650,7 @@
     },
     "unbounded-list-endpoints": {
       "description": "GET handlers under server/routes that return an array read with select() and no LIMIT (system audit BP-05). The list may only shrink: answer a list through sendBoundedList (server/lib/sqlListPage.ts), then npm run audit:unbounded-lists -- --update.",
-      "total": 134,
+      "total": 132,
       "endpoints": {
         "/api/accounts/payables  server/routes/accounts/payables.ts": 1,
         "/api/freight-accounts  server/routes/admin/import-export/accounts.ts": 1,
@@ -24995,8 +24777,6 @@
         "/api/sp/prepaid  server/routes/sp/spContainerRoutes.ts": 1,
         "/api/sp/sales-form/export  server/routes/sp/spExportRoutes.ts": 1,
         "/api/sp/sales-form/export-v2  server/routes/sp/spExportRoutes.ts": 1,
-        "/api/stock-categories  server/routes/stock/groups-items/categories.ts": 1,
-        "/api/stock-grades  server/routes/stock/groups-items/grades.ts": 1,
         "/api/stock-items/export-grade-category-template  server/routes/stock/groups-items/lookups.ts": 1,
         "/api/stock-query  server/routes/stock/merge/query.ts": 1,
         "/api/stock-items/light  server/routes/stock/stockLightRoutes.ts": 1,
@@ -25009,7 +24789,7 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 20327,
+      "total": 20321,
       "modules": {
         "(root)": 3,
         "app": 31,
@@ -25062,7 +24842,7 @@
         "pages/sp": 79,
         "pages/stock-transfer-order": 251,
         "pages/stockentryhistory": 21,
-        "pages/stockitems": 120,
+        "pages/stockitems": 114,
         "pages/supplierprofitcheck": 156,
         "pages/suppliers": 62,
         "pages/transactionjournal": 114,
