@@ -1,3 +1,5 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import type { StockInSalesRow } from "./StockInSalesReportSummaryModel";
 // Extracted from ./StockInSalesReport.tsx
 import { ChevronRight, TrendingDown } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
@@ -8,6 +10,19 @@ import { formatNumber } from "@/lib/formatNumber";
 import type { useStockInSalesReportSummaryModel } from "./StockInSalesReportSummaryModel";
 
 export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useStockInSalesReportSummaryModel> }) {
+  const definitions: StockReportColumn<StockInSalesRow>[] = [
+    { id: "period", label: m.periodColumnLabel, kind: "text", value: (r) => r.periodKey },
+    { id: "opening", label: "Opening", kind: "number", value: (r) => r.openingStockQty },
+    { id: "in", label: "Stock In", kind: "number", value: (r) => r.stockInQty },
+    { id: "out", label: "Stock Out", kind: "number", value: (r) => r.stockOutQty },
+    { id: "closing", label: "Stock in Hand", kind: "number", value: (r) => r.closingStockQty },
+    { id: "value", label: "Stock Value", kind: "number", value: (r) => r.closingStockValue },
+    { id: "sales", label: "Sales", kind: "number", value: (r) => r.totalSales },
+    { id: "profit", label: "Gross Profit", kind: "number", value: (r) => r.costProfit },
+  ];
+  const complete = m.reportRowsComplete && !m.isLoading && !m.isFetching && !m.isError;
+  const menus = useStockReportColumnMenus(complete ? m.rows : [], definitions, JSON.stringify([m.filterScope, complete]), "stock-flow-period");
+  const visible = complete ? menus.filteredRows : m.rows;
   return (
     <div>
       <p className="mb-3 text-xs text-muted-foreground">
@@ -17,6 +32,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
             ? "Yearly stock movement and profitability · Click a year for full details"
             : "Monthly stock movement and profitability · Click a month for full details"}
       </p>
+      {complete && <StockReportColumnControls menus={menus} />}
       <div className="overflow-hidden rounded-xl border max-sm:overflow-visible max-sm:border-0">
         <div className="overflow-x-auto">
           <ErpListTable
@@ -28,14 +44,14 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
           >
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead>{m.periodColumnLabel}</TableHead>
-                <TableHead className="text-end">Opening</TableHead>
-                <TableHead className="text-end">Stock In</TableHead>
-                <TableHead className="text-end">Stock Out</TableHead>
-                <TableHead className="text-end">Stock in Hand</TableHead>
-                <TableHead className="text-end">Stock Value</TableHead>
-                <TableHead className="text-end">Sales</TableHead>
-                <TableHead className="text-end">Gross Profit</TableHead>
+                <TableHead>{complete ? menus.render("period", "desktop") : m.periodColumnLabel}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("opening", "desktop") : "Opening"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("in", "desktop") : "Stock In"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("out", "desktop") : "Stock Out"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("closing", "desktop") : "Stock in Hand"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("value", "desktop") : "Stock Value"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("sales", "desktop") : "Sales"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("profit", "desktop") : "Gross Profit"}</TableHead>
                 <TableHead className="w-8" />
               </TableRow>
             </TableHeader>
@@ -71,7 +87,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                 </TableRow>
               ) : (
                 <>
-                  {m.rows.map((row) => {
+                  {visible.map((row) => {
                     const profitClass =
                       row.costProfit > 0
                         ? "text-success-soft-foreground"
@@ -102,6 +118,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                       </TableRow>
                     );
                   })}
+                  {visible.length === 0 && <TableRow><TableCell colSpan={9} className="py-6 text-center text-muted-foreground">No periods match the column filters.</TableCell></TableRow>}
                   <TableRow className="bg-muted/40 font-semibold hover:bg-muted/40">
                     <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(m.summary.openingStockQty, 0)}</TableCell>

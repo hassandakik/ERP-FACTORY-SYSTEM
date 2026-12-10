@@ -254,6 +254,8 @@ export function useStockInSalesReportSummaryModel() {
     refetch,
     summary,
     rows,
+    reportRowsComplete: !!data && data.rowCount === rows.length,
+    filterScope: queryUrl,
     formatSignedAmount,
     formatRoundedAmount,
     formatSignedRoundedAmount,

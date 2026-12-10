@@ -1,3 +1,6 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import { completeStockFlowRows } from "./stockFlowColumnScope";
+import type { GroupedStockInRow } from "./StockInSalesReportDetailModel";
 // Extracted from ./StockInSalesReportDetail.tsx
 import { PackagePlus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +9,20 @@ import { formatNumber } from "@/lib/formatNumber";
 import { breakdownTitle } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 
+const COLUMNS: StockReportColumn<GroupedStockInRow>[] = [
+  { id: "date", label: "Date(s)", kind: "text", value: (r) => r.dates.map((d) => d.slice(0, 10)).join(", ") || null },
+  { id: "container", label: "Container(s)", kind: "text", value: (r) => r.containers.map((c) => c.name).join(", ") || null },
+  { id: "location", label: "Location(s)", kind: "text", value: (r) => r.locations.map((c) => c.name).join(", ") || null },
+  { id: "item", label: "Item", kind: "text", value: (r) => r.stockItemName },
+  { id: "qty", label: "Qty", kind: "number", value: (r) => r.quantity },
+  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.avgRate },
+  { id: "value", label: "Value", kind: "number", value: (r) => r.totalValue },
+];
+
 export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const complete = completeStockFlowRows(m.data?.stockIn) && !m.isLoading && !m.isFetching && !m.isError;
+  const menus = useStockReportColumnMenus(complete ? m.groupedStockIn : [], COLUMNS, JSON.stringify([m.filterScope, complete]), "stock-flow-in");
+  const visible = complete ? menus.filteredRows : m.groupedStockIn;
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
@@ -16,18 +32,19 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
           {formatNumber(m.groupedStockIn.length, 0)} items · merged across all offloads
         </span>
       </div>
+      {complete ? <StockReportColumnControls menus={menus} note="Grouped values use the original report scope; full report totals and exports are unchanged." /> : !m.isLoading && <p className="text-xs text-muted-foreground">Column filters are unavailable until all detail rows have loaded.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[900px]" mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead>Date</TableHead>
-                <TableHead>Container</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-end">Qty</TableHead>
-                <TableHead className="text-end">Avg Rate</TableHead>
-                <TableHead className="text-end">Value</TableHead>
+                <TableHead>{complete ? menus.render("date", "desktop") : "Date"}</TableHead>
+                <TableHead>{complete ? menus.render("container", "desktop") : "Container"}</TableHead>
+                <TableHead>{complete ? menus.render("location", "desktop") : "Location"}</TableHead>
+                <TableHead>{complete ? menus.render("item", "desktop") : "Item"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("qty", "desktop") : "Qty"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("rate", "desktop") : "Avg Rate"}</TableHead>
+                <TableHead className="text-end">{complete ? menus.render("value", "desktop") : "Value"}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -47,7 +64,7 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                 </TableRow>
               ) : (
                 <>
-                  {m.groupedStockIn.map((row) => (
+                  {visible.map((row) => (
                     <TableRow key={row.key}>
                       <TableCell
                         title={
@@ -82,6 +99,7 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                       <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
                     </TableRow>
                   ))}
+                  {visible.length === 0 && <TableRow><TableCell colSpan={7} className="py-6 text-center text-muted-foreground">No rows match the column filters.</TableCell></TableRow>}
                   <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
                     <TableCell colSpan={4} className="uppercase tracking-wide">
                       Total

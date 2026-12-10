@@ -270,6 +270,7 @@ export function useStockInSalesReportDetailModel() {
 
   return {
     selectedCompany,
+    filterScope: queryUrl,
     formatAmount,
     isExporting,
     startDate,
