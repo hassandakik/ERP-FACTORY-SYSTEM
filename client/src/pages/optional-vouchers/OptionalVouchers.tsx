@@ -17,6 +17,7 @@ export default function OptionalVouchers() {
     clearFilters,
     deleteMutation,
     deleteVoucherId,
+    columnRules,
     endDate,
     error,
     finalizeMutation,
@@ -28,7 +29,6 @@ export default function OptionalVouchers() {
     hasFilters,
     isError,
     isLoading,
-    orderedVouchers,
     search,
     selectedCompany,
     setDeleteVoucherId,
@@ -38,6 +38,8 @@ export default function OptionalVouchers() {
     setStartDate,
     setTypeFilter,
     setViewVoucher,
+    shownTotal,
+    shownVouchers,
     startDate,
     typeFilter,
     viewVoucher,
@@ -163,18 +165,27 @@ export default function OptionalVouchers() {
           data-testid="text-no-optional-vouchers"
         />
       ) : (
-        <OptionalVouchersContent
-          formatShortDate={formatShortDate}
-          getTypeBadgeVariant={getTypeBadgeVariant}
-          grandTotal={grandTotal}
-          handleEdit={handleEdit}
-          orderedVouchers={orderedVouchers}
-          selectedCompany={selectedCompany}
-          setDeleteVoucherId={setDeleteVoucherId}
-          setFinalizeVoucherId={setFinalizeVoucherId}
-          setViewVoucher={setViewVoucher}
-          vouchers={vouchers}
-        />
+        <>
+          {columnRules.controls}
+          {columnRules.noMatches ? (
+            <p className="py-10 text-center text-sm text-muted-foreground" data-testid="optional-vouchers-no-matches">
+              No vouchers match the column filters.
+            </p>
+          ) : (
+            <OptionalVouchersContent
+              formatShortDate={formatShortDate}
+              getTypeBadgeVariant={getTypeBadgeVariant}
+              grandTotal={shownTotal}
+              handleEdit={handleEdit}
+              orderedVouchers={shownVouchers}
+              selectedCompany={selectedCompany}
+              setDeleteVoucherId={setDeleteVoucherId}
+              setFinalizeVoucherId={setFinalizeVoucherId}
+              setViewVoucher={setViewVoucher}
+              vouchers={shownVouchers}
+            />
+          )}
+        </>
       )}
 
       <OptionalVoucherDetailsDialog

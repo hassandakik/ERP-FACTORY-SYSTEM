@@ -481,3 +481,19 @@ A focused check covers a Status rule with no money pickers.
 - `/factory/pos` Sales History: `/api/factory/pos/sales` is scoped to the session's Factory company. Without paging parameters it returns a legacy array cut at the server ceiling, and the only sign of a cut is the `X-Has-More` header, which the shared reader does not expose. The history now reads structured pages of 250 through the shared reader until a page reports `hasMore: false`, and drops rows repeated across pages (a sale recorded between two reads shifts later rows). Sale #, Date, Customer and Status rules apply only when every page arrived; past 40 pages (10,000 sales) the list is shown without rules. Total is not a facet because each sale carries its own currency. Void actions stay on the rows a rule keeps, rules reset with the company, and mutations still invalidate the history. The empty actions header now has an accessible name.
 
 Focused checks cover page reading with a repeated row, the page cap marking a history incomplete, a Customer rule that keeps the Void action, and no rules on an incomplete history.
+
+## Accounts auxiliaries and optional vouchers
+
+`/properties/accounts` renders the same Accounts page as `/accounts`. The account directory, account statement, ledger monthly table and native EUR statement are already qualified (see above). The remaining surfaces:
+
+- Find Voucher tab: `/api/vouchers/search` returns at most 100 newest matches for the typed words, as a list of navigation buttons. A capped search result, not a table; excluded.
+- Account search results: a command-palette list over the already-qualified directory rows, shown while the search box has text. Excluded.
+- `NotInLedgerSection`: not rendered. Historical factory invoice rows from the `notInLedger` section are merged into the qualified statement as display rows.
+- Properties original freight statement: a Developer-only, display-only reconciliation of a freight handover, like the Properties cutover audit panels. Excluded.
+- Historical opening resolver: each row has amount inputs and a resolve action. Repair workflow; excluded.
+- Zambia cash currency transfer and the opening-balance, edit and confirmation dialogs: forms. Excluded.
+- Properties WhatsApp statement: chat picker and schedule form; its Recent deliveries list shows at most 8 sends. Excluded.
+- Rent allocated by service month (ledger monthly summary): a short read-only reconciliation schedule where the allocated amount is the content, with an unchanged total. Excluded.
+- `/optional-vouchers` and `/factory/optional-vouchers` (same page): `/api/vouchers/optional` (non-POS, active company access) returns every optional draft for the type, date and search toolbar with no row limit, and the pagination bridge does not slice it. Date, Type and Description rules run after that toolbar. The table, phone cards and table footer follow the visible rows; the Drafts and Grand Total pills keep the toolbar scope. Total is not a facet. Finalize, edit and delete stay per-row actions. State is keyed by company and the request.
+
+A focused check covers a Type rule with the unchanged Grand Total pill, the footer following the visible rows, and the Finalize action on the kept row.

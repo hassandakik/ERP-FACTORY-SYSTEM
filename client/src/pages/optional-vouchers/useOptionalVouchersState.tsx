@@ -17,6 +17,8 @@ import type { Voucher } from "../daybook/types";
 import { resolveVoucherEditDestination } from "../daybook/voucherEditRoute";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { optionalVoucherColumns } from "./optionalVoucherColumns";
 export function useOptionalVouchersState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -149,6 +151,17 @@ export function useOptionalVouchersState() {
   );
 
   const grandTotal = orderedVouchers.reduce((sum, v) => sum + parseFloat(v.totalAmount || "0"), 0);
+  // Column rules run after the server toolbar. The stat pills keep the toolbar
+  // scope; the table, phone cards and table footer follow the visible rows.
+  const columnRules = useToolbarColumnRules(
+    orderedVouchers,
+    optionalVoucherColumns,
+    `optional-vouchers:${selectedCompany?.id ?? "none"}:${queryUrl}`,
+    "optional-vouchers",
+    "Optional vouchers"
+  );
+  const shownVouchers = columnRules.filteredRows;
+  const shownTotal = shownVouchers.reduce((sum, v) => sum + parseFloat(v.totalAmount || "0"), 0);
 
   const handleEdit = (v: Voucher) => {
     const voucherTypeMap: Record<string, string> = {
@@ -173,6 +186,9 @@ export function useOptionalVouchersState() {
   };
   return {
     clearFilters,
+    columnRules,
+    shownTotal,
+    shownVouchers,
     deleteMutation,
     deleteVoucherId,
     endDate,

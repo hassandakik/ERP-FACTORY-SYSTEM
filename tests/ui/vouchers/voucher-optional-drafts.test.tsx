@@ -134,4 +134,23 @@ describe("Optional voucher drafts", () => {
     expect(screen.queryByTestId("text-optional-grand-total")).toBeNull();
     expect(screen.queryByTestId("text-no-optional-vouchers")).toBeNull();
   });
+
+  it("filters drafts by Type; the stat pills keep the toolbar scope and the footer follows the rows", async () => {
+    const page = openDrafts();
+    await screen.findByTestId("row-voucher-41");
+    expect(screen.queryByTestId("optional-vouchers-desktop-total")).toBeNull();
+
+    await page.user.click(screen.getByTestId("optional-vouchers-desktop-type"));
+    const filter = await screen.findByRole("dialog", { name: "Type column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Payment" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("row-voucher-41")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-voucher-42")).toBeNull();
+    expect(screen.getByTestId("text-optional-grand-total")).toHaveTextContent("1,550.5");
+    expect(screen.getByTestId("text-optional-grand-total-footer")).toHaveTextContent("1,250.5");
+    expect(screen.getByTestId("optional-vouchers-filtered")).toHaveTextContent(/1.*2/);
+    expect(screen.getByTestId("button-finalize-voucher-41")).toBeInTheDocument();
+  });
 });
