@@ -11,6 +11,7 @@ import {
 import { Package, MapPin, X, Calendar, ChevronDown } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
+import { useCompany } from "@/contexts/CompanyContext";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 import {
   PRESET_LABELS,
@@ -69,6 +70,7 @@ export default function StockItemDetail() {
     stockItemsQuery,
     toDate,
   } = useStockItemDetailState();
+  const { selectedCompany } = useCompany();
 
   if (!itemId || itemDetails === null) {
     return (
@@ -262,6 +264,7 @@ export default function StockItemDetail() {
           handleSaleClick={handleSaleClick}
           formatDisplayDate={formatDisplayDate}
           filteredInventoryLocations={filteredInventoryLocations}
+          filterScope={[selectedCompany?.id ?? "none", itemId, fromDate, toDate, selectedLocation].join("|")}
         />
       )}
     </div>

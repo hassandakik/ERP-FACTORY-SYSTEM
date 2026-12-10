@@ -331,3 +331,15 @@ The transfer-order endpoint returns the complete authorized company/date window 
 The POS container-detail endpoint rechecks the active company, assigned location and active-container state, then returns every PO line without costs. Item Name and Qty rules apply after the existing item search. The total quantity card/footer and the established No Cost / No Freight workbook remain the full authorized container, so a column rule cannot create a misleading partial dispatch document.
 
 Focused tests cover phone/desktop controls, cancelling an invisible price draft without a write, unchanged price summary scope, transfer summary cards, view-only posted transfer totals, container posted quantity, and the still-complete no-cost workbook after hiding a line. The POS role-workspace discovery entry is accepted for its distinct read tables; its forms, imports, approval actions and audit-only grids remain documented exclusions. Retail is still open as the remaining half of the broader operational family.
+
+## ERP and Properties Stock Query item detail
+
+`/stock-query/:id` and `/properties/stock-query/:id` read `/api/stock-items/:id/details`, which checks the active company and returns every purchase, sale and inventory-location row for the item without a limit. Header rules apply after the existing period and location toolbar, and their state is keyed by company, item, period and location, so a toolbar change starts with no rules.
+
+- Purchases: Container (container number, or supplier when there is none) and Qty.
+- Sales: Date, Location, Qty and Rate (selling price, which every caller of the page already sees in the sale row).
+- Current Inventory Locations: Location and Qty.
+
+Purchase Rate/Amount and location Avg Rate/Total Value are cost fields. The endpoint returns them to every caller of the page, so they are deliberately not facets until it carries an explicit non-POS/cost-role contract. When rules hide rows, each table shows "Showing X of Y", a Clear column filters button and a labeled "Shown" subtotal; the existing Total row and the Excel export still cover every row in toolbar scope. Desktop headers and the phone filter strip share one rule state.
+
+Focused checks cover the Location rule with unchanged totals and a three-sale export, Qty/Date conditions with the Shown subtotal, the location sort, the absence of cost-column filters and the reset on a toolbar location change.

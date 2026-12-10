@@ -2,9 +2,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
@@ -191,78 +188,4 @@ export function useStockItemDetailState() {
     stockItemsQuery,
     toDate,
   };
-}
-
-export function StockItemDetailCardSection({
-  filteredInventoryLocations,
-  formatAmount,
-}: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount">) {
-  return (
-    <Card className="lg:col-span-2 flex flex-col">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <MapPin className="h-4 w-4" />
-          Current Inventory Locations
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex-1 overflow-hidden">
-        {filteredInventoryLocations.length ? (
-          <div className="h-64 overflow-y-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 bg-background">
-                <TableRow>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Avg Rate</TableHead>
-                  <TableHead className="text-right">Total Value</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredInventoryLocations.map((location) => (
-                  <TableRow key={location.locationId}>
-                    <TableCell className="text-sm">{location.locationName}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {formatSmartNumber(location.quantity)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {formatAmount(parseFloat(location.averageRate))}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {formatAmount(parseFloat(location.totalValue))}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow className="font-semibold">
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-right font-mono">
-                    {formatSmartNumber(
-                      filteredInventoryLocations.reduce(
-                        (sum, location) => sum + parseFloat(location.quantity || "0"),
-                        0
-                      )
-                    )}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell className="text-right font-mono">
-                    {formatAmount(
-                      filteredInventoryLocations.reduce(
-                        (sum, location) => sum + parseFloat(location.totalValue || "0"),
-                        0
-                      )
-                    )}
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
-        ) : (
-          <div className="h-64 flex items-center justify-center text-muted-foreground">
-            No inventory at this location
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
 }
