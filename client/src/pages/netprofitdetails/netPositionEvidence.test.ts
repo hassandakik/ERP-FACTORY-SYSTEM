@@ -67,3 +67,52 @@ describe("net-position calculation evidence", () => {
     });
   });
 });
+
+describe("Net Position period explanation", () => {
+  const amounts = { totalSales: 30005, totalCost: 25869.22, costProfit: 4135.78 };
+  const dated = () =>
+    report({
+      periodBalances: { opening: 0, closing: 40860.5 },
+      expensesTotal: 3296,
+      netPosition: 40860.5,
+      forUs: {
+        total: 42585.75,
+        breakdown: [],
+        accounts: [
+          { name: "Stock In Hand / Stock on Floor", category: "Inventory", code: "COMPUTED", value: 102426 },
+          { name: "Stock On The Way", category: "Stock OTW", code: "STOCK_OTW", value: -37949.25 },
+        ],
+      },
+    });
+
+  it("bridges a dated change with signed stock values and an explicitly unallocated remainder", () => {
+    expect(buildNetPositionEvidence(dated(), amounts)).toMatchObject({
+      movement: {
+        costProfit: 4135.78,
+        expenses: -3296,
+        afterExpenses: 839.78,
+        stockInHandChange: 102426,
+        stockBeyondSales: 128295.22,
+        stockOtwChange: -37949.25,
+        remainingMovement: -50325.25,
+        opening: 0,
+        closing: 40860.5,
+        change: 40860.5,
+      },
+    });
+  });
+
+  it("does not treat an as-of balance, failed sales fetch, or provisional currency as a verified bridge", () => {
+    const snapshot = report();
+    expect(buildNetPositionEvidence(snapshot, amounts).movement).toBeNull();
+    expect(buildNetPositionEvidence(dated()).movement).toBeNull();
+    const data = dated();
+    expect(buildNetPositionEvidence(data, { ...amounts, totalCost: NaN }).movement).toBeNull();
+    expect(
+      buildNetPositionEvidence({ ...data, currency: { totalsProvisional: true } } as NetProfitData, amounts).movement
+    ).toBeNull();
+    expect(
+      buildNetPositionEvidence({ ...data, periodBalances: { opening: 10, closing: 40860.5 } }, amounts).movement
+    ).toBeNull();
+  });
+});

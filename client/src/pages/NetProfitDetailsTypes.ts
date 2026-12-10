@@ -17,6 +17,8 @@ export interface NetProfitData {
   income: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   expenses: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   netPosition: number;
+  /** Client-only metadata present when two dated snapshots were compared. */
+  periodBalances?: { opening: number; closing: number; provisional?: boolean };
   erpReconciliation?: ErpNetPositionReconciliation;
   /** Signed stock adjustment movement since the reporting start; already in stock. */
   stockAdjustmentNet?: number;
