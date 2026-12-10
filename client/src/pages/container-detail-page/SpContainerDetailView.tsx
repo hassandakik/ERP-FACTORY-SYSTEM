@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./ContainerDetailPage.tsx to keep that module under the source-size cap.
 import { queryClient } from "@/lib/queryClient";
@@ -151,31 +152,7 @@ export function SpContainerDetailView() {
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountFactor={discountFactor}
         />
-        {invoiceCharges.length > 0 && (
-          <div className="rounded-lg border bg-card overflow-hidden">
-            <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">Extra Charges</div>
-            <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Misc Type</TableHead>
-                  <TableHead className="text-end">Amount</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoiceCharges.map((charge) => (
-                  <TableRow key={charge.kind}>
-                    <TableCell>{charge.description}</TableCell>
-                    <TableCell className="text-end tabular-nums">{fmt2(charge.amountUsd)}</TableCell>
-                  </TableRow>
-                ))}
-                <TableRow className="bg-muted/20 font-semibold">
-                  <TableCell>Total Charges</TableCell>
-                  <TableCell className="text-end tabular-nums">{fmt2(chargesTotal)}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        {invoiceCharges.length > 0 && <SpInvoiceChargeTable invoiceCharges={invoiceCharges} chargesTotal={chargesTotal} scope={String(spc.id)} />}
         <SpContainerDetailCostSummary
           baseCostAfterDiscount={baseCostAfterDiscount}
           discountTotal={discountTotal}
@@ -233,5 +210,39 @@ export function SpContainerDetailView() {
         suppliers={suppliers}
       />
     </div>
+  );
+}
+
+function SpInvoiceChargeTable({ invoiceCharges, chargesTotal, scope }: { invoiceCharges: ReturnType<typeof spContainerInvoiceChargeLines>; chargesTotal: number; scope: string }) {
+  const menus = useStockReportColumnMenus(invoiceCharges, [
+    { id: "type", label: "Misc Type", kind: "text", value: (row) => row.description },
+    { id: "amount", label: "Amount", kind: "number", value: (row) => row.amountUsd },
+  ], scope, "sp-extra-charges");
+  return (
+          <div className="rounded-lg border bg-card overflow-hidden">
+            <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">Extra Charges</div>
+            <StockReportColumnControls menus={menus} allSurfaces />
+            <Table mobileLayout="cards">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Misc Type</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {menus.filteredRows.map((charge) => (
+                  <TableRow key={charge.kind}>
+                    <TableCell>{charge.description}</TableCell>
+                    <TableCell className="text-end tabular-nums">{fmt2(charge.amountUsd)}</TableCell>
+                  </TableRow>
+                ))}
+                {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No matching charges</TableCell></TableRow>}
+                <TableRow className="bg-muted/20 font-semibold">
+                  <TableCell>Total Charges</TableCell>
+                  <TableCell className="text-end tabular-nums">{fmt2(chargesTotal)}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
   );
 }
