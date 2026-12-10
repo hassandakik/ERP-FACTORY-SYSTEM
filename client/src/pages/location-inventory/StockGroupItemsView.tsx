@@ -6,8 +6,10 @@ import { Boxes, DollarSign, Gauge, Layers, Package, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InventoryTable } from "./InventoryTable";
-import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import type { StockGroupSummary } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
+import type { LocationStock } from "./useLocationStock";
+import type { LocationItemFilters } from "./AllItemsView";
 import { SearchField } from "@/components/ui/search-field";
 
 interface StockGroupItemsViewProps {
@@ -16,23 +18,20 @@ interface StockGroupItemsViewProps {
   locationId: number;
   locationName: string;
   posUser?: AuthMe;
-  canViewCost: boolean;
+  stock: Pick<
+    LocationStock,
+    "canViewCost" | "filteredStockItems" | "showMovement" | "openingInventoryMap" | "inventory"
+  >;
+  filters: LocationItemFilters & {
+    itemCategoryFilter: string[];
+    setItemCategoryFilter: (v: string[]) => void;
+  };
   formatAmount: (v: number) => string;
   setArchiveDialogOpen: (v: boolean) => void;
   /** False for read-only roles: hides Archive Group. */
   canChangeExistingRecords?: boolean;
-  itemSearchTerm: string;
-  setItemSearchTerm: (v: string) => void;
-  itemCategoryFilter: string[];
-  setItemCategoryFilter: (v: string[]) => void;
   categoriesList: { id: number; name: string; active: boolean }[];
-  filteredStockItems: InventoryItem[];
-  showMovement: boolean;
-  openingInventoryMap: Map<number, number>;
-  selectedRowIndex: number;
-  setSelectedRowIndex: (v: number) => void;
   navigate: (path: string) => void;
-  inventory: InventoryItem[];
 }
 
 const CATEGORY_TRIGGER_CLASS = "h-10 w-full rounded-xl border-border/70 bg-background/80 shadow-sm sm:w-56";
@@ -43,23 +42,17 @@ export function StockGroupItemsView({
   locationId,
   locationName,
   posUser,
-  canViewCost,
+  stock,
+  filters,
   formatAmount,
   setArchiveDialogOpen,
   canChangeExistingRecords = true,
-  itemSearchTerm,
-  setItemSearchTerm,
-  itemCategoryFilter,
-  setItemCategoryFilter,
   categoriesList,
-  filteredStockItems,
-  showMovement,
-  openingInventoryMap,
-  selectedRowIndex,
-  setSelectedRowIndex,
   navigate,
-  inventory,
 }: StockGroupItemsViewProps) {
+  const { canViewCost, filteredStockItems, showMovement, openingInventoryMap, inventory } = stock;
+  const { itemSearchTerm, setItemSearchTerm, itemCategoryFilter, setItemCategoryFilter } = filters;
+  const { selectedRowIndex, setSelectedRowIndex } = filters;
   const resetSelection = () => setSelectedRowIndex(0);
   const headers = useLocationItemHeaderFilters(filteredStockItems, locationId, resetSelection);
   const visibleItems = showMovement ? filteredStockItems : headers.filtered;

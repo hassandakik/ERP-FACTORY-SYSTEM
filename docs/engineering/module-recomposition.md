@@ -109,3 +109,65 @@ themselves (advances, repayments, deposits/withdrawals, bonuses, run lifecycle, 
 Services still import a few route-level helpers (`routes/payroll/core/_helpers`,
 `routes/payroll/_payrollAccountingHelper`, `routes/helpers/auditHelpers`, `routes/helpers/companyOwnership`);
 moving those is the next step.
+
+## Location Inventory (client)
+
+Paths: `client/src/pages/LocationInventory*.tsx`, `client/src/pages/location-inventory/**`,
+`client/src/lib/api/locationInventoryReads.ts` (before: the same globs plus `pages/useLocationInventoryData.ts` and
+`pages/useLocationInventoryModel.ts`).
+
+| Metric                    | Before (20451ea8)                                | After                                                    |
+| ------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| files                     | 69                                               | 70                                                       |
+| lines                     | 9,788                                            | 8,520                                                    |
+| largest hook return       | 114 (`useLocationInventoryModel`)                | 34 (`useStockMovementDialogState`, untouched)<sup>1</sup> |
+| cross-file props          | 665                                              | 339                                                      |
+| largest element           | 72 (`<LocationInventoryContent>` in the page)    | 27 (`<StockGroupsViewContent>`, untouched)               |
+| largest Props interface   | 39 (`LocationDialogsProps`)                      | 20 (`CombinedStockViewProps`, untouched)                 |
+| pass-through model layers | 4 (State → Data → Model → page, then Content → LocationList and DialogsHost → LocationDialogs → LocationDialogsView) | 0 |
+| raw `fetch(` in pages     | 8                                                | 0 (reads in `lib/api/locationInventoryReads.ts`)         |
+
+<sup>1</sup> Among the hooks written in this step the largest return is 15 keys (`useLocationSelection`,
+`useAllStockView`, and the WhatsApp dialog's `dialogProps`); every new hook is under the code-shape thresholds.
+
+### Before
+
+`LocationInventory.tsx` → `useLocationInventoryModel` → `useLocationInventoryData` → `useLocationInventoryState`
+(all page and dialog state, 80-key return) + `useLocationInventoryQueries` + `useLocationInventoryMutations`.
+The page destructured 114 values and re-forwarded them: 72 props to `LocationInventoryContent`, which passed 54 to
+`LocationInventoryLocationList`; 39 to `LocationInventoryLocationDialogsHost` → `LocationInventoryLocationDialogs`
+→ `LocationDialogs` (re-export) → `LocationDialogsView`. The WhatsApp group list was read in two places (the
+page-level loader and a disabled observer in the dialog for its error and retry).
+
+### After
+
+`LocationInventory.tsx` is the composition root:
+
+```
+useLocationStockFilters()   group/item search and category filters, selected row     (LocationStockFilters)
+useLocationPeriod()         from/as-of dates and the zero-stock toggle               (LocationPeriod)
+useLocationSelection(companyId, filters)  open location/group, all-stock/negative toggles, company reset,
+                            selectLocation / backToLocation / replaceLocation / clearLocation (LocationSelection)
+useLocationDirectory(...)   locations, categories, WhatsApp capability, negative stock (LocationDirectory)
+useLocationStock(...)       current/opening/closing reads + group summaries + canViewCost
+useAllStockView(companyId, showAllStock)  all-stock filters, full read, combined rows
+useCreateLocationDialog / useRenameLocationDialog / useWhatsappGroupDialog /
+useDeleteLocationDialog / useArchiveGroupDialog / useStockMovementDrill   → { open, dialogProps }
+LocationInventoryBrowser    overview | LocationGroupsPane | LocationGroupItemsPane | LocationAllItemsPane
+```
+
+Views take typed slices (`selection`, `filters`, `period`, `stock`, `directory`, `actions`) from
+`location-inventory/locationInventoryFeatureTypes.ts`; `StockGroupsView`, `StockGroupItemsView` and `AllItemsView`
+take the same slices instead of 31/22/18 loose props. Each dialog hook owns its state, request and toast; dialogs
+render from one `dialogProps` spread. Navigation and currency formatting are read where they are used. Page reads
+moved to `lib/api/locationInventoryReads.ts` with the same semantics (plain `fetch` with the session cookie, same
+error texts); the page's API paths live there too (`LOCATION_INVENTORY_PATHS`).
+
+Tests: `tests/ui/location-inventory-feature-hooks.test.tsx` (new: selection resets, company reset, WhatsApp
+dialog read gating/preset/save, rename PATCH body, delete), plus the existing `tests/ui/inventory/*`
+(page, groups, all-stock, dialogs, WhatsApp, phone), `location-inventory-current-group`,
+`stock-group-overview-headers`, `inventory-stock-query-link` and the page-mount suites.
+
+Behaviour notes: no intended change. The WhatsApp group list now has one query observer (same key, options and
+error text) instead of two; invalidations after writes are explicitly fire-and-forget (`void`), as they were.
+Dialog mount order is unchanged.
