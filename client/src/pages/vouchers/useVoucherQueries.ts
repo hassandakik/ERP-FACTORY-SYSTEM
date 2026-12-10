@@ -92,8 +92,9 @@ export function useVoucherQueries({
   } = useQuery<Account[]>({
     queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
     enabled: loadVoucherAccountData && !!selectedCompany?.id,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    // Live supplier balances: refetch on every focus without a staleTime of 0,
+    // which the realtime audit (scripts/audit-realtime.mjs) keeps out of this surface.
+    refetchOnWindowFocus: "always",
   });
 
   const { data: voucherToEdit, isLoading: loadingVoucher } = useQuery({

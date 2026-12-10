@@ -22,9 +22,10 @@ describe("Phase 3 shared interface translations", () => {
     // 667 -> 669 for the Help & Training tab list and Quick access group (2026-11-06);
     // 669 -> 696 for the FX revaluation correction screens (#3380 +17, #3381 +10).
     // Notification Phases 1–4 and the latest-main catalog bring the total to 785;
-    // 13 preference and history phrases from Phases 5–6 bring it to 798.
-    expect(reviewedPhase3SharedUiTranslations).toHaveLength(798);
-    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(798);
+    // 13 preference and history phrases from Phases 5–6 bring it to 798;
+    // 798 -> 800 for the query error toast title and its fallback (d4a80e33).
+    expect(reviewedPhase3SharedUiTranslations).toHaveLength(800);
+    expect(new Set(reviewedPhase3SharedUiTranslations.map((entry) => entry.en)).size).toBe(800);
 
     for (const entry of reviewedPhase3SharedUiTranslations) {
       expect(entry.en.trim()).not.toBe("");
