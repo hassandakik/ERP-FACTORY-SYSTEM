@@ -598,6 +598,7 @@
     "docs/engineering/bandwidth-cache-hardening.md": "reference",
     "docs/engineering/code-file-line-policy-phase1.md": "reference",
     "docs/engineering/code-shape-baseline-exception-20261210.md": "reference",
+    "docs/engineering/code-shape-baseline-main-merge-20261210.md": "reference",
     "docs/engineering/contributing.md": "reference",
     "docs/engineering/coverage-program.md": "reference",
     "docs/engineering/database-migrations.md": "reference",
