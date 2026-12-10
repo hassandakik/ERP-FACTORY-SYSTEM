@@ -1,0 +1,201 @@
+/**
+ * Dispatch follow-up measurement harness (temporary; archived under
+ * docs/archive/performance/system-performance-phases7-10/harness/).
+ * - Dispatch batch ride scanner: per-keystroke time in the scan field with
+ *   SCANS bales on the ride and ARTICLES proforma lines.
+ * - Dispatch batch detail: opening the Scanned Bales section with SCANS
+ *   audit rows, and per-keystroke time in the Add Truck Ride dialog while
+ *   that section is open.
+ * - Pending Loadings: page mount with 250 loadings (median of 5).
+ */
+import React from "react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { vi } from "vitest";
+import { renderPage } from "./pageHarness";
+import FactoryDispatchBatchScan from "@/pages/factory/FactoryDispatchBatchScan";
+import FactoryDispatchBatchDetail from "@/pages/factory/FactoryDispatchBatchDetail";
+import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
+
+/** Only the chunk rendered at mount is on screen, as in a browser on a long page. */
+class OffscreenIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
+          isIntersecting: target.hasAttribute("data-rendered"),
+          target,
+          boundingClientRect: { height: 0 },
+        } as unknown as IntersectionObserverEntry,
+      ],
+      this as unknown as IntersectionObserver
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
+afterEach(() => vi.unstubAllGlobals());
+
+const results: Record<string, unknown> = {};
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+const p95 = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length * 0.95)];
+afterAll(() => {
+  require("node:fs").writeFileSync(process.env.HARNESS_OUT ?? "/dev/stdout", JSON.stringify(results, null, 1));
+});
+const typeTimed = (input: HTMLElement, text: string) => {
+  const times: number[] = [];
+  let value = "";
+  for (const ch of text) {
+    value += ch;
+    const t0 = performance.now();
+    act(() => {
+      fireEvent.change(input, { target: { value } });
+    });
+    times.push(performance.now() - t0);
+  }
+  return { median: median(times), p95: p95(times) };
+};
+
+const SCANS = 800;
+const ARTICLES = 40;
+const BATCH = "/api/factory/dispatch-batches/3";
+const audit = Array.from({ length: SCANS + 50 }, (_, i) => ({
+  id: 1 + i,
+  truckRideId: i < SCANS ? 5 : 6,
+  rideNumber: i < SCANS ? 1 : 2,
+  baleId: 10_000 + i,
+  baleReference: `BL-${String(i + 1).padStart(5, "0")}`,
+  articleCode: `A${i % ARTICLES}`,
+  productName: `Article ${i % ARTICLES}`,
+  weightKg: i % 3 ? "50.25" : "48.5",
+  priceUsed: "40",
+  amount: "40",
+  scannedBy: "loader",
+  scannedAt: "2026-12-01T08:00:00Z",
+  removedAt: i % 97 === 5 ? "2026-12-01T09:00:00Z" : null,
+}));
+const ride = (id: number, rideNumber: number, status: string) => ({
+  id,
+  rideNumber,
+  truckPlate: `ABZ ${id}`,
+  driverName: "Mwila",
+  destination: null,
+  notes: null,
+  status,
+  loadedAt: null,
+  dispatchedAt: null,
+  reopenedAt: null,
+  reopenReason: null,
+  createdBy: "loader",
+  createdAt: "2026-12-01T08:00:00Z",
+  baleCount: String(SCANS),
+  totalWeightKg: "40000",
+  totalAmount: "32000",
+});
+const detail = {
+  batch: {
+    id: 3,
+    batchNumber: "DB-0003",
+    batchDate: "2026-12-01",
+    status: "OPEN",
+    currency: "USD",
+    priceMode: "PROFORMA",
+    destination: "Ndola",
+    notes: null,
+    customerId: 8,
+    proformaId: 9,
+    finalOrderId: null,
+  },
+  customerName: "Lusaka Traders",
+  proforma: { id: 9, name: "PF-9 Lusaka", status: "ACTIVE" },
+  proformaLines: Array.from({ length: ARTICLES }, (_, i) => ({
+    id: 1 + i,
+    articleCode: `A${i}`,
+    productName: `Article ${i}`,
+    quantity: 25,
+    pricePerBale: "40",
+  })),
+  rides: [ride(5, 1, "LOADING"), ride(6, 2, "DISPATCHED")],
+  articleTotals: Array.from({ length: ARTICLES }, (_, i) => ({
+    articleCode: `A${i}`,
+    productName: `Article ${i}`,
+    scannedQty: "20",
+    scannedWeightKg: "1000",
+    scannedAmount: "800",
+  })),
+  finalInvoice: null,
+};
+
+const LOADS = 250;
+const loads = Array.from({ length: LOADS }, (_, i) => ({
+  id: 1000 + i,
+  customerId: i % 25,
+  customerName: `Customer ${i % 25}`,
+  orderDate: "2026-11-30",
+  totalQtyBales: 300 + i,
+  totalWeightKg: "15000",
+  proformaIdUsed: null,
+  proformaName: null,
+  locationId: 1,
+  loadingStartedAt: "2026-11-30T08:00:00Z",
+  status: "LOADING",
+  containerNotes: null,
+}));
+
+describe("dispatch follow-up harness", () => {
+  it("ride scanner keystrokes", async () => {
+    const t0 = performance.now();
+    renderPage(<FactoryDispatchBatchScan />, {
+      appMode: "factory",
+      route: "/factory/dispatch-batches/3/rides/5/scan",
+      api: (api) => {
+        api.get(BATCH, detail);
+        api.get(`${BATCH}/audit`, audit);
+      },
+    });
+    await screen.findByTestId("row-scan-1", undefined, { timeout: 60000 });
+    results.scanMountMs = performance.now() - t0;
+    results.scanRowsMounted = document.querySelectorAll('[data-testid^="row-scan-"]').length;
+    results.scanKeystroke = typeTimed(screen.getByTestId("input-scan-barcode"), "BL-99999-XYZ-ABCDEFG");
+  }, 180000);
+
+  it("batch detail: open scanned bales, type in Add Truck Ride", async () => {
+    const page = renderPage(<FactoryDispatchBatchDetail />, {
+      appMode: "factory",
+      route: "/factory/dispatch-batches/3",
+      user: { role: "Developer" },
+      api: (api) => {
+        api.get(BATCH, detail);
+        api.get(`${BATCH}/audit`, audit);
+      },
+    });
+    const toggle = await screen.findByTestId("button-toggle-bales", undefined, { timeout: 60000 });
+    const t0 = performance.now();
+    await page.user.click(toggle);
+    await screen.findByTestId("row-scan-1", undefined, { timeout: 60000 });
+    results.detailOpenBalesMs = performance.now() - t0;
+    results.detailRowsMounted = document.querySelectorAll('[data-testid^="row-scan-"]').length;
+    await page.user.click(screen.getByTestId("button-add-truck-ride"));
+    const plate = await screen.findByTestId("input-truck-plate");
+    results.detailDialogKeystroke = typeTimed(plate, "ABZ 1234 TRAILER NORTH");
+  }, 180000);
+
+  for (let run = 0; run < 5; run++) {
+    it(`Pending loadings mount #${run}`, async () => {
+      const t0 = performance.now();
+      renderPage(<FactoryPendingLoadings />, {
+        appMode: "factory",
+        api: (api) => api.get("/api/factory/customer-orders", loads),
+      });
+      // Wait for the page's first screen of cards (every card before chunking; the nearby chunk after).
+      await screen.findAllByTestId(/^button-resume-/, undefined, { timeout: 60000 });
+      ((results.pendingMount ??= []) as number[]).push(performance.now() - t0);
+      results.pendingMountMedian = median(results.pendingMount as number[]);
+      results.pendingCardsMounted = document.querySelectorAll('[data-testid^="card-load-"]').length;
+    }, 180000);
+  }
+});

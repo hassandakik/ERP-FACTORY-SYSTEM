@@ -1,0 +1,23 @@
+{
+ "scanMountMs": 227.72466199999963,
+ "scanRowsMounted": 40,
+ "scanKeystroke": {
+  "median": 3.6604030000007697,
+  "p95": 7.710860000000139
+ },
+ "detailOpenBalesMs": 70.80040899999949,
+ "detailRowsMounted": 40,
+ "detailDialogKeystroke": {
+  "median": 10.35374899999988,
+  "p95": 12.411145000000033
+ },
+ "pendingMount": [
+  192.55907300000035,
+  215.45684400000027,
+  232.76973399999952,
+  155.0998839999993,
+  219.07369000000108
+ ],
+ "pendingMountMedian": 215.45684400000027,
+ "pendingCardsMounted": 40
+}
