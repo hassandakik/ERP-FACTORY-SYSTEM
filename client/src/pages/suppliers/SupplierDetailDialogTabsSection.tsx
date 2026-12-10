@@ -10,6 +10,8 @@ import { type SupplierPurchaseOrder } from "./supplierDisplay";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { supplierLedgerColumns } from "./supplierColumns";
 
 const supplierPoColumns = defineLoadedTableColumns(
   ["container", "importDate", "company", "destination"] as const,
@@ -81,6 +83,14 @@ export function SupplierDetailDialogTabsSection({
     "supplier-pos"
   );
   const displayedPOs = poHeaders.filteredRows;
+  const ledgerRules = useToolbarColumnRules(
+    displayedRows,
+    supplierLedgerColumns,
+    `supplier-ledger:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}:${hidePayments}`,
+    "supplier-ledger",
+    "Supplier transactions"
+  );
+  const shownLedgerRows = ledgerRules.filteredRows;
   return (
     <Tabs
       value={dialogTab}
@@ -149,6 +159,7 @@ export function SupplierDetailDialogTabsSection({
                 <span className="font-mono font-semibold text-sm">{formatAmount(openingEntry.balance)}</span>
               </div>
             )}
+            {ledgerRules.controls}
             <Table wrapperClassName="max-h-[calc(90vh-390px)]" mobileLayout="cards">
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -165,7 +176,13 @@ export function SupplierDetailDialogTabsSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {displayedRows.length === 0 ? (
+                {ledgerRules.noMatches ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
+                      No transactions match the column filters.
+                    </TableCell>
+                  </TableRow>
+                ) : displayedRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
                       {hidePayments && filteredLedgerRows.length > 0
@@ -174,7 +191,7 @@ export function SupplierDetailDialogTabsSection({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  displayedRows.map((txn, idx: number) => {
+                  shownLedgerRows.map((txn, idx: number) => {
                     const isPayment = txn.voucherType === "Payment" || txn.debit > 0;
                     return (
                       <TableRow key={`${txn.type}-${txn.docNumber}-${idx}`} className="text-xs">

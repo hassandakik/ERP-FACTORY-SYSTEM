@@ -59,7 +59,7 @@ Already qualified: primary Account Directory, opened ERP/Properties statements, 
 
 Already qualified: Factory Transporters directory; shared ERP/Properties customer/supplier statement; Factory supplier-intelligence and broker container tables; POS customer directory/statement.
 
-- [ ] `/suppliers`, `/properties/suppliers`: main directory plus supplier Ledger, Returns, settlements and remaining dialog tables. The Purchase Orders tab is already qualified; do not rework it.
+- [x] `/suppliers`, `/properties/suppliers`: main directory plus supplier Ledger, Returns, settlements and remaining dialog tables. The Purchase Orders tab is already qualified; do not rework it. Directory and Transactions tab qualified; the Developer archive and returns batch breakdown are excluded, and the 200-batch returns history stays a gap. See the [register](erp-column-filter-rollout.md#erp-and-properties-supplier-directory-and-ledger).
 - [ ] `/customers`, `/agents`, `/parties`, `/factory/customers`, `/factory/agents`, `/factory/parties`, `/factory/contacts`: enumerate directories and statement/payment tabs. Treat each currency wallet separately.
 - [ ] `/factory/transporters/:id` or opened transporter statement/payments where rendered: preserve full charged/paid/outstanding balances and no-cost role behavior.
 - [ ] `/factory/supplier-report`, `/factory/supplier-statement`: qualify settlement/commission/payment tables by native currency; never mix USD, ZMW or EUR facets/totals.

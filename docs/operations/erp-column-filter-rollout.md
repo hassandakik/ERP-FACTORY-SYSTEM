@@ -505,3 +505,12 @@ A focused check covers a Type rule with the unchanged Grand Total pill, the foot
 - `/transaction-journal` (All Daybook): `/api/global/transactions` is read one server page at a time (at most 200 rows) across the authorized companies, so loaded-row rules would describe only the current page. It needs allowlisted header predicates in the server query, applied before the page and count, with an explicit native-currency field for amounts. Open. Its detail dialog panels show one voucher's lines and are excluded like the Ledger Entries table.
 
 A focused check covers an item rule on a purchase with unchanged document totals and no Rate or Amount pickers.
+
+## ERP and Properties supplier directory and ledger
+
+- `/suppliers` and `/properties/suppliers` (same page): `/api/suppliers/stats` returns every supplier of the active company with no row limit. Supplier, Status and Containers rules run after the search and hide-zero-balance controls; the list and its export follow the visible suppliers, as they followed the search before. The summary cards keep every supplier. Balance is not a facet: it is a posted value, can be hidden by role and is summed across currencies.
+- Opened supplier, Transactions tab: `/api/suppliers/:id/unified-ledger` returns every line for the authorized companies with no row limit. Date, Company, Destination, Type and Ref rules run after the company, destination, date and hide-payments controls. Each row's Balance comes from the server, and the destination Net is computed before any rule, so neither changes. Debit, Credit and Balance are not facets. The opening balance and the ledger Excel export keep their existing scope. The Purchase Orders tab was already qualified.
+- Centralized supplier history: a Developer-only, display-only archive for Properties cutovers. Excluded, like the freight reconciliation.
+- `/supplier-returns` history: `/api/erp/supplier-returns/history` returns at most the 200 newest batches with no truncation signal, so it gets no rules until the read is complete or paged on the server. The selected batch breakdown is one posted batch with compound allocation cells that feeds the posted Excel; excluded. The return entry and allocation grids are workflow. There is no separate supplier settlements table on these routes.
+
+Focused checks cover a Status rule on the directory and a Type rule on the ledger with unchanged row balances and no amount pickers.

@@ -9,6 +9,8 @@ import { type SupplierDateFilter } from "./ledgerSummaries";
 import { SupplierDetailDialog } from "./SupplierDetailDialog";
 import { SuppliersSection, useSuppliersState } from "./useSuppliersState";
 import { SuppliersContent } from "./SuppliersContent";
+import { supplierDirectoryColumns } from "./supplierColumns";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
   const {
@@ -59,6 +61,14 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     tradingCopy,
     unifiedLedger,
   } = useSuppliersState();
+  const supplierRules = useToolbarColumnRules(
+    sortedSuppliers,
+    supplierDirectoryColumns,
+    `suppliers:${selectedCompany?.id ?? "none"}`,
+    "suppliers",
+    "Suppliers"
+  );
+  const shownSuppliers = supplierRules.filteredRows;
 
   const headerActions = (
     <>
@@ -74,7 +84,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       )}
       <RowsExportMenu
         title="Suppliers"
-        rows={sortedSuppliers}
+        rows={shownSuppliers}
         columns={[
           { header: "Supplier", value: (supplier) => supplier.legalName },
           { header: "Status", value: (supplier) => (supplier.active ? "Active" : "Inactive") },
@@ -148,6 +158,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       />
 
       {/* Supplier list */}
+      {!isLoading && supplierRules.controls}
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((i) => (
@@ -174,7 +185,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           }
           className="py-16"
         />
-      ) : sortedSuppliers.length === 0 ? (
+      ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
         <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
             <Search className="w-5 h-5 text-muted-foreground" />
@@ -191,7 +202,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           isProperties={isProperties}
           navigate={navigate}
           recordChanges={recordChanges}
-          sortedSuppliers={sortedSuppliers}
+          sortedSuppliers={shownSuppliers}
         />
       )}
 
