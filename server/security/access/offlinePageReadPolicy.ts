@@ -56,10 +56,16 @@ export function markOfflinePageRead(
   if (coreRequested && CORE_READ_PATHS.has(path) &&
       Object.entries(req.query ?? {}).every(([key, value]) =>
         ["page", "pageSize", "limit"].includes(key) && typeof value === "string" && /^[1-9][0-9]{0,6}$/.test(value))) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.vary("Cookie");
+    res.vary("X-ERP-Offline-Core-Read");
     res.setHeader("X-ERP-Offline-Core-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
   }
   if (!pageRequested) return;
   if (!BUSINESS_ROOTS.has(path.split("/")[2] ?? "") || DENIED_PATH.test(path)) return;
   if (Object.keys(req.query ?? {}).some((key) => DENIED_QUERY.test(key))) return;
+  res.setHeader("Cache-Control", "private, no-store");
+  res.vary("Cookie");
+  res.vary("X-ERP-Offline-Read");
   res.setHeader("X-ERP-Offline-Read-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
 }
