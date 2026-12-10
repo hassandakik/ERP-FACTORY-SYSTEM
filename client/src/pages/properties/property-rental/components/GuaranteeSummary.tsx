@@ -45,7 +45,7 @@ export function GuaranteeSummary({
         )}
       </div>
       {usedAmount > 0 && (
-        <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40 text-xs">
+        <div className="grid grid-cols-1 gap-2 pt-1 border-t border-border/40 text-xs min-[400px]:grid-cols-3 [&_p]:wrap-anywhere">
           <div>
             <p className="text-muted-foreground">Total</p>
             <p className="font-semibold tabular-nums">{fmtMoneyCurrency(totalGuarantee, contract.currency)}</p>

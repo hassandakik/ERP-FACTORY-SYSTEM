@@ -32,7 +32,7 @@ export function LedgerViewSection({
 >) {
   return (
     <div className="border rounded-md overflow-hidden">
-      <MobileCardsTable className="w-full text-sm" {...ledgerCards.tableProps}>
+      <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm" {...ledgerCards.tableProps}>
         <thead className="bg-muted/50 text-xs uppercase">
           <tr>
             <th className="text-left px-3 py-2">Month</th>
