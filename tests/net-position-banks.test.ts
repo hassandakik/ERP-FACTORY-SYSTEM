@@ -38,9 +38,23 @@ import { registerStatsMultiCurrencyRoutes } from "../server/routes/stats/statsMu
 import { registerStatsNetPositionRoutes } from "../server/routes/stats/statsNetPositionRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../server/services/security/databaseScopeRuntimeContext";
 
 const PREFIX = "w10npb";
 const AS_OF = "2026-09-30";
+
+/**
+ * Reads run in the company's tenant database scope, as a signed-in request does
+ * (schedulers use the maintenance scope): the Properties cut-over OTW read
+ * (readPropertiesCutoverOtw) refuses an unscoped caller, even when the test
+ * connects as a superuser that row security would otherwise let through.
+ */
+function asCompany<T>(companyId: number, read: () => Promise<T>): Promise<T> {
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), read);
+}
 
 type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
 const routes = new Map<string, Handler>();
@@ -57,21 +71,41 @@ const fakeApp = new Proxy(
   }
 ) as never;
 
+type AccountRow = { name: string; value: number };
+/** The JSON fields of the net position responses these tests read. */
+type NetPositionBody = {
+  message?: string;
+  forUs: { accounts: AccountRow[]; breakdown: unknown[] };
+  onUs: { accounts: AccountRow[] };
+  forUsTotal: number;
+  onUsTotal: number;
+  netPosition: number;
+  currency: { currentCashBankTranslationApplied: boolean };
+  currencyRevaluation: { currentTranslatedBankAccountIds: number[] };
+};
+type FakeResponse = {
+  status(code: number): FakeResponse;
+  json(value: unknown): FakeResponse;
+  end(value: Buffer): FakeResponse;
+  set(): FakeResponse;
+  setHeader(): FakeResponse;
+};
+
 /** Calls a route through the registered app-level middleware (the live cash/bank translation). */
 async function call(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
+  let body!: NetPositionBody;
   let ended: Buffer | undefined;
-  const res: Record<string, any> = {
+  const res: FakeResponse = {
     status(code: number) {
       statusCode = code;
       return res;
     },
     json(value: unknown) {
-      body = value;
+      body = value as NetPositionBody;
       return res;
     },
     end(value: Buffer) {
@@ -91,7 +125,8 @@ async function call(route: string, req: Record<string, unknown>) {
     }
     await handler(request, res);
   };
-  await dispatch(0);
+  const { currentCompanyId } = request.session as { currentCompanyId: number };
+  await asCompany(currentCompanyId, () => dispatch(0));
   return { statusCode, body, ended };
 }
 
@@ -307,7 +342,7 @@ describe("banks in every dated net position", () => {
   });
 
   it("the dated snapshot (monthly Excel, schedulers, WhatsApp)", async () => {
-    const snapshot = await calculateNetPositionAsOf(erp, AS_OF);
+    const snapshot = await asCompany(erp, () => calculateNetPositionAsOf(erp, AS_OF));
     expect(snapshot.forUsLines.filter((line) => line.label === `${PREFIX} bank MAIN`)).toEqual([
       expect.objectContaining({ value: 1250, category: "Bank" }),
     ]);
