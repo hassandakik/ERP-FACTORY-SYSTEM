@@ -109,17 +109,19 @@ export function registerBrowserSyncRoutes(app: Express): void {
       if (!actor) return;
       const parsed = operationSchema.safeParse(req.body);
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
+      const posCashOnly = posCashSyncEnabled();
       if (
-        posCashSyncEnabled() &&
+        posCashOnly &&
         (parsed.data.kind !== OFFLINE_POS_SALE_KIND ||
           !isOfflinePosCashInput(parsed.data.input) ||
-          parsed.data.operationId !== parsed.data.input.clientSaleId ||
-          parsed.data.input.voucherDate !== getClientDate(req))
+          parsed.data.operationId !== parsed.data.input.clientSaleId)
       ) {
         return res.status(422).json({ code: "OFFLINE_BROWSER_KIND_NOT_SUPPORTED" });
       }
       try {
-        const result = await applyBrowserOperation(actor, parsed.data, { restrictToPosCash: posCashSyncEnabled() });
+        const result = await applyBrowserOperation(actor, parsed.data, {
+          posCashBusinessDate: posCashOnly ? getClientDate(req) : undefined,
+        });
         if (result.status === "applied") {
           if (result.receipt.kind === "pos.sale.v1" && result.receipt.outcome !== "rejected-conflict") {
             // This route is registered before the standard write middleware.

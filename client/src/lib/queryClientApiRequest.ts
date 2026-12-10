@@ -56,7 +56,7 @@ export async function apiRequest(
   ) {
     if (
       queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role !== "POS" ||
-      !isOfflinePosCashInput(data)
+      !isOfflinePosCashInput(data, getAppDate())
     ) {
       throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
     }

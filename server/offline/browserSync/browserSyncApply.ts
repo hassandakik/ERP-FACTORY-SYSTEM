@@ -152,7 +152,12 @@ export async function applyBrowserOperation(
       const prior = await priorReceipt(client, actor, deviceId, prepared);
       if (prior) return { status: "applied" as const, receipt: prior };
 
-      if (options.restrictToPosCash) {
+      // An exact, device-bound receipt can be recovered after midnight. A
+      // new posting still has to match the server-validated business date.
+      if (options.posCashBusinessDate !== undefined) {
+        if (request.input.voucherDate !== options.posCashBusinessDate) {
+          throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
+        }
         await checkPosCashReplayAccess(
           client,
           actor,

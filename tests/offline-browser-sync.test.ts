@@ -353,6 +353,19 @@ describe("Production browser POS cash pilot", () => {
       const first = await call(operation, cashier);
       expect(first.status, JSON.stringify(first.body)).toBe(200);
       expect((await call(operation, cashier)).body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
+
+      const tomorrow = new Date(Date.parse(input.voucherDate) + 86_400_000).toISOString().slice(0, 10);
+      const nextDay = (body: typeof operation) =>
+        cashier.post("/api/offline/browser-sync/operations").set("X-Client-Date", tomorrow).send(body);
+      const recovered = await nextDay(operation);
+      expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
+      expect(recovered.body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
+      expect(
+        (await nextDay({ ...operation, input: { ...input, items: [{ ...input.items[0], rate: 30 }] } })).status
+      ).toBe(409);
+      const freshId = randomUUID();
+      const stale = await nextDay(op("pos.sale.v1", { ...input, clientSaleId: freshId }, { operationId: freshId }));
+      expect(stale.status).toBe(422);
       expect(await quantity(ctx.stockItemIds[0])).toBe(before - 1);
     } finally {
       delete process.env.OFFLINE_BROWSER_POS_CASH_ENABLED;
