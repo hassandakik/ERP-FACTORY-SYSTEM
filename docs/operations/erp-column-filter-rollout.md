@@ -343,3 +343,15 @@ Focused tests cover phone/desktop controls, cancelling an invisible price draft 
 Purchase Rate/Amount and location Avg Rate/Total Value are cost fields. The endpoint returns them to every caller of the page, so they are deliberately not facets until it carries an explicit non-POS/cost-role contract. When rules hide rows, each table shows "Showing X of Y", a Clear column filters button and a labeled "Shown" subtotal; the existing Total row and the Excel export still cover every row in toolbar scope. Desktop headers and the phone filter strip share one rule state.
 
 Focused checks cover the Location rule with unchanged totals and a three-sale export, Qty/Date conditions with the Shown subtotal, the location sort, the absence of cost-column filters and the reset on a toolbar location change.
+
+## ERP Stock Item monthly summary and month vouchers
+
+`/stock-items/:id/history` reads `/api/stock-items/:id/monthly-summary` and `/stock-items/:id/history/:year/:month` reads `/api/stock-items/:id/vouchers/:year/:month`. Both check that the item belongs to the active company, have no row limit and return the whole year (twelve month buckets) or the whole month. Closing quantity, rate and value are running balances computed on the server over the original chronological rows.
+
+- Monthly summary: Month plus Inwards, Outwards and Closing Qty/Value.
+- Month vouchers: Date, Particulars, Vch Type plus Inwards, Outwards and Closing Qty/Rate/Value. Outwards Rate/Value use the displayed value, so a POS sale filters on its selling price exactly as the cell shows it.
+
+Rules only hide rows. The Opening Balance row stays pinned above the rules, each remaining row keeps its server running balance, and the Grand Total/Totals rows and Excel exports keep the complete year or month. No filtered subtotal is shown, because closing balances are not additive. The value columns are filterable because this route is ERP-only (the `stock_items` page permission, with no POS variant) and the same table already renders those values to every user who can open it. Rule state is keyed by company, item, year/month and period; desktop headers and the phone filter strip share it.
+
+Focused checks cover an Outwards Qty condition with an unchanged Grand Total and a two-month export, a reset on year change, a Vch Type rule that keeps the Opening Balance, the POS row's server balance and the Totals row, and a displayed POS selling-rate condition with a complete three-row export.
+

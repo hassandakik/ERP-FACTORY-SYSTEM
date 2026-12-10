@@ -17,6 +17,9 @@ import {
 } from "@/components/ui/responsive-data-list";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useStockItemHistoryState } from "./useStockItemHistoryState";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { stockItemMonthColumns } from "./stockItemHistoryColumnHeaders";
+import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
 
 // Phone month cards open through a real button in the title (a list item cannot take role="button").
 export function StockItemHistoryCardContent({
@@ -24,9 +27,29 @@ export function StockItemHistoryCardContent({
   formatAmount,
   formatNumber,
   handleMonthClick,
-}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "formatNumber" | "handleMonthClick">) {
+  filterScope,
+}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "formatNumber" | "handleMonthClick"> & {
+  /** Company, item, year and period; a change starts with no header rules. */
+  filterScope: string;
+}) {
+  const allMonths = data?.monthlyData ?? [];
+  const months = useLoadedTableColumnMenus(allMonths, stockItemMonthColumns, filterScope, "stock-history-months");
+  const shownMonths = months.filteredRows;
   return (
     <CardContent>
+      <MobileFilters testId="stock-history-months-mobile-filters" className="md:hidden phone-land:flex">
+        {stockItemMonthColumns.fields.map((field) => (
+          <span key={field}>{months.render(field, "mobile")}</span>
+        ))}
+      </MobileFilters>
+      {months.active && (
+        <FilteredNote
+          shown={shownMonths.length}
+          total={allMonths.length}
+          clear={months.clear}
+          testId="stock-history-months-filtered"
+        />
+      )}
       <div className="hidden md:block phone-land:hidden">
         <ErpListTable
           pageKey="stock-item-monthly-history"
@@ -36,7 +59,7 @@ export function StockItemHistoryCardContent({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead rowSpan={2} className="align-bottom border-r">
-                Particulars
+                Particulars {months.render("month", "desktop")}
               </TableHead>
               <TableHead colSpan={2} className="border-r text-center">
                 Inwards
@@ -49,16 +72,17 @@ export function StockItemHistoryCardContent({
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="border-r text-right">Value</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="border-r text-right">Value</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Value</TableHead>
+              <TableHead className="text-right">Quantity {months.render("inwardQty", "desktop")}</TableHead>
+              <TableHead className="border-r text-right">Value {months.render("inwardValue", "desktop")}</TableHead>
+              <TableHead className="text-right">Quantity {months.render("outwardQty", "desktop")}</TableHead>
+              <TableHead className="border-r text-right">Value {months.render("outwardValue", "desktop")}</TableHead>
+              <TableHead className="text-right">Quantity {months.render("closingQty", "desktop")}</TableHead>
+              <TableHead className="text-right">Value {months.render("closingValue", "desktop")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.monthlyData.map((month) => {
+            {months.active && shownMonths.length === 0 && <NoMatches colSpan={7} />}
+            {shownMonths.map((month) => {
               const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
               return (
                 <TableRow
@@ -117,7 +141,10 @@ export function StockItemHistoryCardContent({
 
       <div className="space-y-3 md:hidden phone-land:block">
         <ResponsiveDataList>
-          {data?.monthlyData.map((month) => {
+          {months.active && shownMonths.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+          )}
+          {shownMonths.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
             return (
               <ResponsiveDataListItem

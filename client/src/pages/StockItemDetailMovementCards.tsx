@@ -1,7 +1,5 @@
 // Extracted from ./StockItemDetail.tsx
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/page-state";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MapPin, Package, TrendingUp } from "lucide-react";
@@ -10,42 +8,11 @@ import { formatSmartNumber, type InventoryLocation, type Sale } from "./useStock
 import type { StockItemDetails } from "@/pages/useStockItemDetailStateTypes";
 import type { useStockItemDetailState } from "./useStockItemDetailState";
 import { locationColumns, purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
+import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
 
 type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
 const sum = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
   rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
-
-/** Shown only while header rules are active. Toolbar totals and exports keep the full scope. */
-function FilteredNote({ shown, total, clear, testId }: { shown: number; total: number; clear: () => void; testId: string }) {
-  return (
-    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid={testId}>
-      <span>
-        Showing {shown} of {total}. Totals and exports still cover every row above the column filters.
-      </span>
-      <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={clear}>
-        Clear column filters
-      </Button>
-    </div>
-  );
-}
-
-function MobileFilters({ testId, children }: { testId: string; children: ReactNode }) {
-  return (
-    <div className="mb-2 flex flex-wrap gap-1 sm:hidden" data-testid={testId}>
-      {children}
-    </div>
-  );
-}
-
-function NoMatches({ colSpan }: { colSpan: number }) {
-  return (
-    <TableRow>
-      <TableCell colSpan={colSpan} className="py-6 text-center text-sm text-muted-foreground">
-        No rows match the column filters
-      </TableCell>
-    </TableRow>
-  );
-}
 
 export function StockItemDetailMovementCards({
   itemDetails,
