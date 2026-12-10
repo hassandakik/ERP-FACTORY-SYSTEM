@@ -28,7 +28,7 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
       {showCategories && (
         <TabsContent value="categories" className="mt-0">
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-gradient-to-r from-primary/5 to-transparent p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-primary/5 p-4">
               <p className="text-sm text-muted-foreground">
                 Group workers into categories to quickly filter them during stock entry and history.
               </p>

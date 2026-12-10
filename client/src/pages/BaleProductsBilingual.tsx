@@ -167,14 +167,14 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       dir={language === "ar" ? "rtl" : "ltr"}
     >
       <div className="container mx-auto max-w-none px-3 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-blue-50/60 px-4 py-3 shadow-sm dark:border-blue-400/20 dark:from-[#141e30] dark:via-[#151f32] dark:to-[#172847]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 shadow-sm dark:border-blue-400/20 dark:bg-card  ">
           <div className="flex items-center gap-2 flex-wrap">
             <Select
               value={translationFilter}
               onValueChange={(value) => setTranslationFilter(value as TranslationFilter)}
             >
               <SelectTrigger
-                className="h-10 w-56 rounded-xl border-slate-300 bg-white/90 dark:border-blue-300/20 dark:bg-[#0d192c]"
+                className="h-10 w-56 rounded-xl border-slate-300 bg-white/90 dark:border-blue-300/20 dark:bg-card"
                 data-testid="select-translation-status"
               >
                 <SelectValue />
@@ -199,7 +199,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                     : "Search English, Arabic, or article code..."
               }
               wrapperClassName="min-w-[220px] flex-1 sm:w-80 sm:flex-none"
-              className="h-10 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-10 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               dir="auto"
             />
             {isAdmin && recordChanges.canCreate("POST", "/api/factory/categories") && (
@@ -207,7 +207,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-10 rounded-xl border-slate-300 bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+                className="h-10 rounded-xl border-slate-300 bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-card"
                 onClick={() => setCategoryDialogOpen(true)}
               >
                 <Plus className="h-3.5 w-3.5 mr-1.5" />

@@ -108,8 +108,7 @@ export function TabDetail() {
                 variant={view === "workbook" ? "default" : "outline"}
                 className={cn(
                   "gap-1.5 rounded-lg text-xs",
-                  view === "workbook" &&
-                    "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+                  view === "workbook" && " bg-blue-600 text-white hover:bg-blue-700 "
                 )}
                 onClick={() => setView("workbook")}
                 data-testid="button-view-workbook"
@@ -122,8 +121,7 @@ export function TabDetail() {
                 variant={view === "flat" ? "default" : "outline"}
                 className={cn(
                   "gap-1.5 rounded-lg text-xs",
-                  view === "flat" &&
-                    "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+                  view === "flat" && " bg-blue-600 text-white hover:bg-blue-700 "
                 )}
                 onClick={() => setView("flat")}
                 data-testid="button-view-flat"
@@ -150,7 +148,7 @@ export function TabDetail() {
                 );
               })}
               {filtered.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-gradient-to-r from-violet-600 to-indigo-700 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-blue-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
                   <span>TOTAL — ALL COMPANIES ({filtered.length} containers)</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     <span>CTR COST: {formatUsd(totals.amount, 2)}</span>

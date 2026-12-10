@@ -71,7 +71,7 @@ export default function FactoryContainers() {
 
   return (
     <div className="space-y-5 pb-5 sm:space-y-6" data-testid="factory-containers-screen">
-      <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-background via-background to-blue-500/5 p-4 shadow-sm dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/60 sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-background p-4 shadow-sm dark:bg-slate-950 sm:p-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-blue-500/10 blur-3xl dark:bg-indigo-500/15"
@@ -82,7 +82,7 @@ export default function FactoryContainers() {
             subtitle="Track incoming containers (separate from ERP containers)"
             backTarget="/factory/production-report"
             icon={
-              <span className="flex size-11 items-center justify-center rounded-xl border border-violet-400/25 bg-gradient-to-br from-violet-500/20 to-blue-500/15 text-violet-600 shadow-sm dark:text-violet-300">
+              <span className="flex size-11 items-center justify-center rounded-xl border border-violet-400/25 bg-blue-500/20 text-violet-600 shadow-sm dark:text-violet-300">
                 <Container className="h-6 w-6" />
               </span>
             }

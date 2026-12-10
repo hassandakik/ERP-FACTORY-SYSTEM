@@ -174,7 +174,7 @@ export function LocationInventoryLocationList({
                 {canCreate("POST", "/api/locations") && (
                   <Button
                     size="sm"
-                    className="h-9 gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 font-semibold text-white shadow-[0_5px_18px_-8px_rgba(51,121,234,.85)] hover:from-violet-700 hover:to-fuchsia-700"
+                    className="h-9 gap-2 rounded-xl bg-blue-600 font-semibold text-white shadow-[0_5px_18px_-8px_rgba(51,121,234,.85)] hover:bg-blue-700 "
                     onClick={() => setCreateLocationOpen(true)}
                     data-testid="button-create-location"
                   >

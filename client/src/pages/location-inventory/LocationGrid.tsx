@@ -43,14 +43,14 @@ export function LocationGrid({
   if (selectedLocationLocal) return null;
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-violet-200/65 bg-white/95 shadow-[0_12px_38px_-24px_rgba(34,70,127,.24)] dark:border-violet-400/20 dark:bg-[#101329]/95 dark:shadow-[0_25px_70px_-40px_rgba(73,143,255,.45)]">
-      <div className="relative flex flex-col gap-4 overflow-hidden border-b border-violet-200/60 bg-gradient-to-r from-violet-50 via-white to-indigo-50/70 px-4 py-4 dark:border-violet-400/15 dark:from-[#27204b] dark:via-[#191b3a] dark:to-[#10162e] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <section className="overflow-hidden rounded-[24px] border border-violet-200/65 bg-white/95 shadow-[0_12px_38px_-24px_rgba(34,70,127,.24)] dark:border-violet-400/20 dark:bg-card/95 dark:shadow-[0_25px_70px_-40px_rgba(73,143,255,.45)]">
+      <div className="relative flex flex-col gap-4 overflow-hidden border-b border-violet-200/60 bg-blue-50 px-4 py-4 dark:border-violet-400/15 dark:bg-card sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div
           className="pointer-events-none absolute -left-8 -top-12 h-32 w-44 rounded-full bg-fuchsia-300/15 blur-3xl dark:bg-fuchsia-500/25"
           aria-hidden="true"
         />
         <div className="relative flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-200/80 bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700 shadow-sm dark:border-violet-300/20 dark:from-violet-600 dark:to-fuchsia-700 dark:text-white dark:shadow-[0_3px_16px_rgba(51,121,234,.3)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-200/80 bg-blue-100 text-violet-700 shadow-sm dark:border-violet-300/20 dark:bg-blue-600 dark:text-white dark:shadow-[0_3px_16px_rgba(51,121,234,.3)]">
             <Warehouse className="h-5 w-5" />
           </div>
           <div>
@@ -65,7 +65,7 @@ export function LocationGrid({
         <div className="relative flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <SearchField
             wrapperClassName="min-w-0 flex-1 sm:w-72 lg:w-80"
-            className="h-10 rounded-xl border-violet-200/90 bg-white/90 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-violet-500 dark:border-violet-300/25 dark:bg-[#11152b]/80"
+            className="h-10 rounded-xl border-violet-200/90 bg-white/90 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-violet-500 dark:border-violet-300/25 dark:bg-card/80"
             placeholder="Search locations..."
             aria-label="Search inventory locations"
             value={locationSearchTerm}
@@ -118,7 +118,7 @@ export function LocationGrid({
               key={loc.id}
               {...activationProps(() => setSelectedLocationLocal(loc), { role: null })}
               className={cn(
-                "group relative isolate flex min-h-[122px] cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] border border-violet-200/90 bg-gradient-to-br from-white via-violet-50/55 to-indigo-100/60 p-4 shadow-[0_7px_18px_-15px_rgba(45,86,153,.7)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/65 hover:shadow-[0_14px_30px_-16px_rgba(66,120,206,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-300/20 dark:from-[#212445] dark:via-[#191d38] dark:to-[#14152b] dark:shadow-[0_10px_25px_-19px_rgba(103,161,255,.4)] dark:hover:border-violet-400/65 dark:hover:shadow-[0_14px_30px_-15px_rgba(51,121,234,.5)]",
+                "group relative isolate flex min-h-[122px] cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] border border-violet-200/90 bg-white p-4 shadow-[0_7px_18px_-15px_rgba(45,86,153,.7)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/65 hover:shadow-[0_14px_30px_-16px_rgba(66,120,206,.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-300/20 dark:bg-card dark:shadow-[0_10px_25px_-19px_rgba(103,161,255,.4)] dark:hover:border-violet-400/65 dark:hover:shadow-[0_14px_30px_-15px_rgba(51,121,234,.5)]",
                 layout === "list" && "sm:min-h-[98px]"
               )}
               data-testid={`card-location-${loc.id}`}
@@ -129,13 +129,10 @@ export function LocationGrid({
               >
                 <WarehouseScene compact />
               </div>
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/90 via-white/40 to-transparent dark:from-[#181a34]/90 dark:via-[#181a34]/30 dark:to-transparent"
-                aria-hidden="true"
-              />
+              <div className="pointer-events-none absolute inset-0 bg-white/90 dark:bg-card/90  " aria-hidden="true" />
               <div className="relative flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-violet-200/75 bg-gradient-to-br from-violet-100 via-purple-100 to-fuchsia-100 text-violet-700 shadow-sm dark:border-violet-300/25 dark:from-violet-500/80 dark:via-violet-700 dark:to-fuchsia-800 dark:text-violet-50 dark:shadow-[0_3px_17px_rgba(65,132,241,.24)]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-violet-200/75 bg-blue-100 text-violet-700 shadow-sm dark:border-violet-300/25 dark:bg-blue-500/80 dark:text-violet-50 dark:shadow-[0_3px_17px_rgba(65,132,241,.24)]">
                     <Warehouse className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">

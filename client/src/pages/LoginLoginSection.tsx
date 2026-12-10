@@ -51,7 +51,7 @@ export function LoginSection({
   | "username"
 >) {
   return (
-    <div className="flex flex-1 flex-col relative overflow-hidden bg-[#F8F3E7] dark:bg-[#090909]">
+    <div className="flex flex-1 flex-col relative overflow-hidden bg-card dark:bg-card">
       {/* Light mode: warm champagne center radial */}
       <div
         className="pointer-events-none absolute inset-0 dark:hidden"

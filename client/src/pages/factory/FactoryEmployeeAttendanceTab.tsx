@@ -44,13 +44,13 @@ export default function FactoryEmployeeAttendanceTab() {
   } = useFactoryEmployeeAttendanceTabState();
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50/80 to-white p-3 shadow-sm sm:p-5 dark:border-blue-400/10 dark:from-[hsl(var(--factory-hue)_62%_12%)] dark:via-[hsl(var(--factory-hue)_60%_12%)] dark:to-[hsl(var(--factory-hue)_59%_10%)]">
+    <div className="space-y-5 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-3 shadow-sm sm:p-5 dark:border-blue-400/10 dark:bg-[hsl(var(--factory-hue)_62%_12%)]  ">
       <div className="inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
           className={
             mode === "daily"
-              ? "rounded-lg border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
+              ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
               : "rounded-lg border-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           }
           onClick={() => setMode("daily")}
@@ -63,7 +63,7 @@ export default function FactoryEmployeeAttendanceTab() {
           variant={mode === "perEmployee" ? "default" : "outline"}
           className={
             mode === "perEmployee"
-              ? "rounded-lg border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
+              ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
               : "rounded-lg border-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           }
           onClick={() => setMode("perEmployee")}
@@ -102,7 +102,7 @@ export default function FactoryEmployeeAttendanceTab() {
                   />
                   {recordChanges.allowed && (
                     <Button
-                      className="rounded-xl border border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 px-5 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
+                      className="rounded-xl border border-blue-500 bg-blue-500 px-5 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
                       onClick={handleSave}
                       disabled={!emps.length || saveMutation.isPending || selectedDate > attendanceToday()}
                       data-testid="button-save-attendance"

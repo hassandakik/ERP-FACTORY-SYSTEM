@@ -75,7 +75,7 @@ export function AccountsTabs({
                 value={model.searchTerm}
                 onValueChange={model.setSearchTerm}
                 placeholder="Search accounts by name or code…"
-                className="h-12 rounded-2xl border-slate-200 bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-slate-700/80 dark:bg-[#111e31] dark:focus-visible:border-blue-500"
+                className="h-12 rounded-2xl border-slate-200 bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-slate-700/80 dark:bg-card dark:focus-visible:border-blue-500"
                 data-testid="input-accounts-search"
                 clearTestId="button-accounts-search-clear"
               />

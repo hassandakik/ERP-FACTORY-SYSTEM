@@ -24,7 +24,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
   return (
     <div
       data-testid="factory-suppliers-directory"
-      className="relative isolate space-y-5 rounded-3xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-blue-50/50 p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:from-[hsl(var(--factory-hue)_73%_10%)] dark:via-[hsl(var(--factory-hue)_64%_10%)] dark:to-[hsl(var(--factory-hue)_70%_8%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
+      className="relative isolate space-y-5 rounded-3xl border border-slate-200/80 bg-slate-50 p-4 shadow-sm sm:p-6 dark:border-[hsl(var(--factory-hue)_50%_22%)] dark:bg-[hsl(var(--factory-hue)_73%_10%)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.22)]"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Parties hub "Suppliers" tab: the hub PageHeader titles the page, so no second page title here. */}
@@ -48,7 +48,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           </div>
           {model.canCreateSupplier && (
             <Button
-              className="h-10 shrink-0 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:from-blue-500 hover:to-blue-600"
+              className="h-10 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:bg-blue-500 "
               onClick={() => {
                 model.resetForm();
                 model.setCreateOpen(true);
@@ -75,7 +75,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           icon={<Package className="h-5 w-5" />}
           tone="violet"
         />
-        <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm dark:border-amber-500/35 dark:from-[#382c1c] dark:to-[#211d1b]">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-500/35 dark:bg-card ">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
               <Wallet className="h-5 w-5" aria-hidden="true" />

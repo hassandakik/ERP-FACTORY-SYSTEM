@@ -132,7 +132,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
               ? "bg-green-50 dark:bg-green-950/40"
               : scanFlash === "error"
                 ? "bg-red-50 dark:bg-red-950/30"
-                : "bg-gradient-to-r from-blue-50/90 via-white to-white dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:via-[hsl(var(--factory-hue)_57%_15%)] dark:to-[hsl(var(--factory-hue)_50%_13%)]"
+                : " "
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -207,7 +207,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gradient-to-b from-white to-slate-50/40 p-3 dark:from-[hsl(var(--factory-hue)_55%_12%)] dark:to-[hsl(var(--factory-hue)_57%_10%)] sm:p-4">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white p-3 dark:bg-[hsl(var(--factory-hue)_55%_12%)] sm:p-4">
           <ScanControls model={model} />
 
           {viewMode === "detailed" && lastScannedRef && (

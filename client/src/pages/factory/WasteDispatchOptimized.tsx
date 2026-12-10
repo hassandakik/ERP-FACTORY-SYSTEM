@@ -1,4 +1,14 @@
-import { Boxes, CalendarDays, CheckSquare, DollarSign, MessageSquareText, ScanLine, Trash2, Weight, X } from "lucide-react";
+import {
+  Boxes,
+  CalendarDays,
+  CheckSquare,
+  DollarSign,
+  MessageSquareText,
+  ScanLine,
+  Trash2,
+  Weight,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,12 +51,18 @@ export default function WasteDispatchOptimized() {
       <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:p-5 lg:p-6">
         <FactorySalesDispatchSwitcher />
         {/* Presentation only: all dispatch state, permissions, scanning, and accounting remain in the existing model. */}
-        <section className="relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-slate-50 to-orange-50/70 shadow-sm dark:border-slate-700/70 dark:from-card dark:via-blue-950/25 dark:to-card">
-          <div className="pointer-events-none absolute -right-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-orange-400/20 bg-gradient-to-br from-orange-400/15 via-sky-400/5 to-transparent text-orange-500/15 dark:text-orange-300/10 md:flex" aria-hidden="true">
+        <section className="relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-card  ">
+          <div
+            className="pointer-events-none absolute -right-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-orange-400/20 bg-orange-400/15 text-orange-500/15 dark:text-orange-300/10 md:flex"
+            aria-hidden="true"
+          >
             <Boxes className="h-40 w-40 stroke-[0.7]" />
           </div>
           <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/25 bg-orange-500/10 text-orange-600 shadow-sm dark:bg-orange-500/15 dark:text-orange-400 sm:flex" aria-hidden="true">
+            <div
+              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-orange-400/25 bg-orange-500/10 text-orange-600 shadow-sm dark:bg-orange-500/15 dark:text-orange-400 sm:flex"
+              aria-hidden="true"
+            >
               <Trash2 className="h-6 w-6" />
             </div>
             <div className="min-w-0 flex-1 [&_[data-testid=page-header]]:mb-0 [&_[data-testid=page-header]]:border-0 [&_[data-testid=page-header]]:pb-0 [&_[data-testid=text-page-title]]:text-xl sm:[&_[data-testid=text-page-title]]:text-2xl">
@@ -59,9 +75,15 @@ export default function WasteDispatchOptimized() {
           </div>
         </section>
 
-        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0" aria-label="Waste dispatch details">
+        <section
+          className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
+          aria-label="Waste dispatch details"
+        >
           <div className="flex flex-col gap-2 lg:pr-5">
-            <label htmlFor="waste-dispatch-date" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <label
+              htmlFor="waste-dispatch-date"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+            >
               <CalendarDays className="h-4 w-4 text-orange-500" /> Dispatch Date
             </label>
             <Input
@@ -74,7 +96,10 @@ export default function WasteDispatchOptimized() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2 lg:border-x lg:border-slate-200 lg:px-5 dark:lg:border-slate-700">
-            <label htmlFor="waste-dispatch-notes" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <label
+              htmlFor="waste-dispatch-notes"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+            >
               <MessageSquareText className="h-4 w-4 text-orange-500" /> Notes (optional)
             </label>
             <Textarea
@@ -88,7 +113,10 @@ export default function WasteDispatchOptimized() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2 lg:pl-5">
-            <label htmlFor="waste-dispatch-scan" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <label
+              htmlFor="waste-dispatch-scan"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+            >
               <ScanLine className="h-4 w-4 text-orange-500" /> Scan / Enter Ref
             </label>
             <div className="flex min-w-0 items-center gap-2">
@@ -121,7 +149,10 @@ export default function WasteDispatchOptimized() {
                 <div className="flex flex-wrap items-center gap-5">
                   <div className="flex items-center gap-2">
                     <CheckSquare className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                    <span className="text-sm font-semibold text-orange-800 dark:text-orange-300" data-testid="text-selected-count">
+                    <span
+                      className="text-sm font-semibold text-orange-800 dark:text-orange-300"
+                      data-testid="text-selected-count"
+                    >
                       {selected.size} bale{selected.size !== 1 ? "s" : ""} selected
                     </span>
                   </div>

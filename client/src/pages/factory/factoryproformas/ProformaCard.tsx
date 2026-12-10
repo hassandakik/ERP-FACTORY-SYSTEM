@@ -124,7 +124,7 @@ export function ProformaCard(props: ProformaCardProps) {
       className={`overflow-hidden rounded-2xl border border-violet-500/15 bg-card shadow-sm transition-shadow dark:border-violet-400/20 ${isExpanded ? "shadow-md shadow-violet-500/5" : "hover:shadow-md"} ${!proforma.isActive ? "opacity-60" : ""}`}
     >
       {/* Card header row */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-gradient-to-r from-violet-500/[0.10] via-indigo-500/[0.04] to-transparent px-4 py-3.5 dark:from-violet-600/25 dark:via-indigo-500/10 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-violet-500/10 bg-blue-500/[0.10] px-4 py-3.5 dark:bg-blue-600/25 sm:px-5">
         {/* Expand toggle */}
         <button
           className="flex min-w-[170px] flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"

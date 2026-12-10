@@ -41,7 +41,7 @@ export function CustomerLoadingCardSection({
   | "setProformaName"
 >) {
   return (
-    <Card className="overflow-hidden rounded-2xl border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 shadow-sm dark:border-indigo-400/35 dark:from-[hsl(var(--factory-hue)_55%_22%)] dark:via-[hsl(var(--factory-hue)_49%_21%)] dark:to-[hsl(var(--factory-hue)_35%_22%)]">
+    <Card className="overflow-hidden rounded-2xl border-indigo-200 bg-blue-50 shadow-sm dark:border-indigo-400/35 dark:bg-[hsl(var(--factory-hue)_55%_22%)]  ">
       <CardContent className="flex flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200 sm:flex">

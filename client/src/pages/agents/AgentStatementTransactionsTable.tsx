@@ -34,10 +34,10 @@ export function AgentStatementTransactionsTable({
   closingBalance: number;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-blue-400/25 dark:bg-[#0a1a33] print:rounded-none print:border-0 print:shadow-none">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-blue-400/25 dark:bg-card print:rounded-none print:border-0 print:shadow-none">
       <Table mobileLayout="cards">
         <TableHeader>
-          <TableRow className="border-b border-slate-200 bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-[#142b4d] dark:hover:bg-[#142b4d]">
+          <TableRow className="border-b border-slate-200 bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
             <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 w-[120px]">
               Date
             </TableHead>
@@ -61,7 +61,7 @@ export function AgentStatementTransactionsTable({
         <TableBody>
           {/* Opening Balance row */}
           <TableRow
-            className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-[#10243e] dark:hover:bg-[#10243e]"
+            className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-card dark:hover:bg-card"
             data-testid="row-opening-balance"
           >
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
@@ -106,7 +106,7 @@ export function AgentStatementTransactionsTable({
               return (
                 <TableRow
                   key={v.voucherId}
-                  className={`border-slate-100 transition-colors hover:bg-blue-50/70 dark:border-blue-400/10 dark:hover:bg-blue-500/10 ${idx % 2 === 1 ? "bg-slate-50/60 dark:bg-[#0e203b]" : ""}`}
+                  className={`border-slate-100 transition-colors hover:bg-blue-50/70 dark:border-blue-400/10 dark:hover:bg-blue-500/10 ${idx % 2 === 1 ? "bg-slate-50/60 dark:bg-card" : ""}`}
                   data-testid={`row-voucher-${v.voucherId}`}
                 >
                   <TableCell className="py-3 font-mono text-sm whitespace-nowrap text-muted-foreground">
@@ -155,7 +155,7 @@ export function AgentStatementTransactionsTable({
           {/* Closing Balance row */}
           {vouchersWithBalance.length > 0 && (
             <TableRow
-              className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-[#142b4d] dark:hover:bg-[#142b4d]"
+              className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-card dark:hover:bg-card"
               data-testid="row-closing-balance"
             >
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">

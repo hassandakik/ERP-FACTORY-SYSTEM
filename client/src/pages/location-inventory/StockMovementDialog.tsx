@@ -55,7 +55,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
           }
         }}
       >
-        <DialogHeader className="shrink-0 border-b border-border/60 bg-linear-to-b from-muted/30 to-card px-5 py-5 pr-14 md:px-7 md:py-6 md:pr-16">
+        <DialogHeader className="shrink-0 border-b border-border/60 bg-muted/30 px-5 py-5 pr-14 md:px-7 md:py-6 md:pr-16">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">

@@ -24,9 +24,11 @@ export function LocationInventoryMovementFilter({
 
   return (
     // Phones: label row, then From | To side by side (the inline labels become field labels).
-    <div className="mx-2 mt-2 grid shrink-0 grid-cols-2 items-center gap-2 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/80 to-background p-3 shadow-sm dark:border-violet-500/20 dark:from-[#10182f] dark:to-[#0d152b] sm:mx-6 sm:flex sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
+    <div className="mx-2 mt-2 grid shrink-0 grid-cols-2 items-center gap-2 rounded-2xl border border-violet-200/80 bg-blue-50/80 p-3 shadow-sm dark:border-violet-500/20 dark:bg-card sm:mx-6 sm:flex sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
       <div className="col-span-2 flex shrink-0 items-center gap-2 sm:col-span-1 sm:mr-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300"><ArrowUpDown className="h-4 w-4" /></span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300">
+          <ArrowUpDown className="h-4 w-4" />
+        </span>
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">MOVEMENT</span>
       </div>
       <span className="text-xs text-muted-foreground max-sm:hidden">From</span>

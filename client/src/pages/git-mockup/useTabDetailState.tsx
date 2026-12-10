@@ -78,32 +78,28 @@ export function useTabDetailState() {
       label: "Total Containers",
       value: filtered.length,
       icon: Boxes,
-      style:
-        "border-violet-300/50 bg-gradient-to-br from-violet-100 to-violet-50 dark:border-violet-500/40 dark:from-violet-500/25 dark:to-violet-950/20",
+      style: "border-violet-300/50 bg-blue-100 dark:border-violet-500/40 dark:bg-blue-500/25 ",
       iconStyle: "bg-violet-500/15 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200",
     },
     {
       label: "In Transit",
       value: statusSummary.inTransit,
       icon: Truck,
-      style:
-        "border-emerald-300/60 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-500/35 dark:from-emerald-500/20 dark:to-teal-950/20",
+      style: "border-emerald-300/60 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/20 ",
       iconStyle: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
     },
     {
       label: "At Port / Docs Missing",
       value: statusSummary.portDocsPending,
       icon: Anchor,
-      style:
-        "border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:border-amber-500/35 dark:from-amber-500/20 dark:to-orange-950/20",
+      style: "border-amber-300/60 bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/20 ",
       iconStyle: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
     },
     {
       label: "Docs Received",
       value: statusSummary.docsReceived,
       icon: FileCheck2,
-      style:
-        "border-sky-300/60 bg-gradient-to-br from-blue-50 to-sky-50 dark:border-blue-500/35 dark:from-blue-500/20 dark:to-sky-950/20",
+      style: "border-sky-300/60 bg-blue-50 dark:border-blue-500/35 dark:bg-blue-500/20 ",
       iconStyle: "bg-sky-500/15 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
     },
   ];
@@ -120,8 +116,7 @@ export function useTabDetailState() {
         variant={companyMode === "session" ? "default" : "outline"}
         className={cn(
           "gap-1.5 rounded-lg text-xs font-semibold",
-          companyMode === "session" &&
-            "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+          companyMode === "session" && " bg-blue-600 text-white hover:bg-blue-700 "
         )}
         onClick={() => setCompanyMode("session")}
         data-testid="button-detail-my-company"
@@ -134,8 +129,7 @@ export function useTabDetailState() {
           variant={companyMode === "all" ? "default" : "outline"}
           className={cn(
             "gap-1.5 rounded-lg text-xs font-semibold",
-            companyMode === "all" &&
-              "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+            companyMode === "all" && " bg-blue-600 text-white hover:bg-blue-700 "
           )}
           onClick={() => setCompanyMode("all")}
           data-testid="button-detail-all-companies"

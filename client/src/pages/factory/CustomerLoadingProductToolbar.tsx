@@ -138,7 +138,7 @@ export function CustomerLoadingProductToolbar({
     />
   );
   return (
-    <div className="border-b border-slate-200 bg-gradient-to-r from-slate-50 to-indigo-50/60 p-4 dark:border-slate-700/70 dark:from-[hsl(var(--factory-hue)_45%_17%)] dark:to-[hsl(var(--factory-hue)_46%_18%)] sm:p-5">
+    <div className="border-b border-slate-200 bg-slate-50 p-4 dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_45%_17%)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-200">

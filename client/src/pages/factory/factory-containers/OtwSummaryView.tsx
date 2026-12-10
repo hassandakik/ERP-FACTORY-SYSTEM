@@ -157,10 +157,7 @@ export function OtwSummaryView({
             className="sticky bottom-0 z-20 overflow-hidden rounded-2xl border border-blue-500/20 bg-card/95 shadow-lg shadow-blue-950/5 backdrop-blur-xl dark:border-blue-300/15 dark:bg-slate-900/95"
             data-testid="div-otw-grand-total"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-500 to-violet-500"
-            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-blue-500 " />
             <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] sm:gap-0 sm:p-5">
               <div className="flex items-center gap-3 sm:border-r sm:border-border/70 sm:pr-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300">

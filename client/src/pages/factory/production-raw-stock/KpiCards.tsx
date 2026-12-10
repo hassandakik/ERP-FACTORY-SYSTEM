@@ -24,7 +24,7 @@ export function KpiCards({
 }: KpiCardsProps) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4" data-testid="raw-production-kpis">
-      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-blue-200/80 bg-linear-to-br from-blue-50 via-card to-slate-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-blue-400/20 dark:from-[hsl(var(--factory-hue)_40%_14%)] dark:via-[hsl(var(--factory-hue)_28%_12%)] dark:to-[hsl(var(--factory-hue)_49%_19%)] sm:p-5">
+      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-blue-200/80 bg-blue-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_40%_14%)] sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-blue-400/10 blur-3xl dark:bg-blue-400/15"
@@ -53,7 +53,7 @@ export function KpiCards({
         </div>
       </div>
 
-      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-amber-200/80 bg-linear-to-br from-amber-50 via-card to-orange-50/60 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-amber-400/20 dark:from-[#29251e] dark:via-[#211f1c] dark:to-[#382715] sm:p-5">
+      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-amber-200/80 bg-amber-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-amber-400/20 dark:bg-card sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-amber-400/10 blur-3xl dark:bg-amber-400/15"
@@ -82,7 +82,7 @@ export function KpiCards({
         </div>
       </div>
 
-      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-linear-to-br from-emerald-50 via-card to-teal-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-emerald-400/25 dark:from-[#102b25] dark:via-[#15231f] dark:to-[#074532] sm:p-5">
+      <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-emerald-400/25 dark:bg-card sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 -right-14 -z-10 h-40 w-56 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/20"

@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { Plus, Package, Upload, Download, ChevronDown, Layers3, Archive, Tags, FileSpreadsheet, Palette } from "lucide-react";
+import {
+  Plus,
+  Package,
+  Upload,
+  Download,
+  ChevronDown,
+  Layers3,
+  Archive,
+  Tags,
+  FileSpreadsheet,
+  Palette,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,7 +85,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="border-slate-300 bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-[#172a4e]/80"
+              className="border-slate-300 bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-card/80"
               data-testid="button-actions-menu"
             >
               Actions
@@ -83,7 +94,10 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel className="text-xs text-muted-foreground">Display</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => setShowColors((visible) => !visible)} data-testid="menu-toggle-product-colors">
+            <DropdownMenuItem
+              onClick={() => setShowColors((visible) => !visible)}
+              data-testid="menu-toggle-product-colors"
+            >
               <Palette className="h-4 w-4 mr-2" />
               {showColors ? "Hide Label Colors" : "Show Label Colors"}
             </DropdownMenuItem>

@@ -48,7 +48,7 @@ export function LocationInventoryHeader({
       <div
         className={
           landing
-            ? "relative isolate overflow-hidden rounded-[24px] border border-violet-200/80 bg-gradient-to-r from-violet-50 via-white to-indigo-100/90 shadow-[0_16px_40px_-32px_rgba(45,97,180,.5)] dark:border-violet-300/20 dark:from-[#191333] dark:via-[#17152f] dark:to-[#101a34]"
+            ? "relative isolate overflow-hidden rounded-[24px] border border-violet-200/80 bg-blue-50 shadow-[0_16px_40px_-32px_rgba(45,97,180,.5)] dark:border-violet-300/20 dark:bg-card  "
             : undefined
         }
       >
@@ -60,10 +60,7 @@ export function LocationInventoryHeader({
             >
               <WarehouseScene />
             </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/75 via-white/40 to-transparent dark:from-[#15142d]/90 dark:via-[#15142d]/45 dark:to-transparent"
-            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/75 dark:bg-card/90  " />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -left-16 -top-16 h-52 w-60 rounded-full bg-purple-400/15 blur-3xl dark:bg-fuchsia-600/20"
@@ -81,7 +78,7 @@ export function LocationInventoryHeader({
             title="Location Inventory"
             icon={
               landing ? (
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-violet-500/20">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-violet-500/20">
                   <Warehouse className="h-5 w-5" />
                 </span>
               ) : (

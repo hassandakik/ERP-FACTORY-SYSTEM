@@ -15,7 +15,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
       <div className="w-full overflow-x-auto">
         <MobileCardsTable className="w-full min-w-[860px] border-collapse text-xs">
           <thead>
-            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-[#20223c] dark:text-slate-200">
+            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-card dark:text-slate-200">
               <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
               <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
@@ -33,9 +33,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                     <div
                       className={cn(
                         "relative flex min-h-10 items-center rounded-lg border px-3 py-2 text-white shadow-sm",
-                        shopIndex % 2 === 0
-                          ? "border-violet-500/40 bg-gradient-to-r from-violet-800 via-purple-700 to-violet-700"
-                          : "border-blue-500/40 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700"
+                        shopIndex % 2 === 0 ? "border-violet-500/40 bg-blue-800  " : "border-blue-500/40 bg-blue-800  "
                       )}
                     >
                       <Warehouse className="absolute left-3 h-4 w-4 opacity-85" aria-hidden="true" />

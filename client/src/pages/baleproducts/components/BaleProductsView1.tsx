@@ -58,7 +58,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     toggleSelectId,
   } = useBaleProductsView1State(props);
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-[#111c2e]">
+    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
       {/* Toolbar */}
       <BaleProductsView1Section
         bulkToggleActiveMutation={bulkToggleActiveMutation}
@@ -167,8 +167,8 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
               wrapperClassName="max-h-[400px] overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
               className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
             >
-              <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-[#1b2c4d]">
-                <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+              <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-card">
+                <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
                   <TableHead className="w-8">
                     <Checkbox
                       checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
@@ -178,17 +178,13 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                     />
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">
-                      {hiddenHeaders.render("articleCode", "desktop")}
-                    </span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("articleCode", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">
-                      {hiddenHeaders.render("category", "desktop")}
-                    </span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("category", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>

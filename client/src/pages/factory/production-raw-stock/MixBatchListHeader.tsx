@@ -57,7 +57,7 @@ export function MixBatchListHeader({
   reportSuppliers: MixBatchSupplierCategoryLink[];
 }) {
   return (
-    <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-linear-to-r from-amber-50/55 via-card to-card p-4 dark:from-amber-500/5 dark:via-card dark:to-card sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+    <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-amber-50/55 p-4 dark:bg-amber-500/5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0 space-y-1">
         <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
           <Layers className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />

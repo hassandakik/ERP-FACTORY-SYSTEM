@@ -187,7 +187,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
               Switch workspace
             </div>
             <div
-              className="rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-[0_3px_9px_rgba(86,99,230,.2)]"
+              className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-[0_3px_9px_rgba(86,99,230,.2)]"
               aria-label={`${companies.length} workspaces`}
             >
               {companies.length}
@@ -253,7 +253,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
                 aria-current={isActive ? "true" : undefined}
                 className={`relative min-h-[48px] cursor-pointer gap-2.5 rounded-[13px] border px-2.5 py-1.5 outline-none transition-[background-color,border-color,box-shadow] duration-150 focus:bg-blue-100/85 focus:text-slate-950 dark:focus:bg-white/15 dark:focus:text-white ${
                   isActive
-                    ? "border-blue-500/75 bg-gradient-to-r from-blue-100/90 via-indigo-100/85 to-violet-100/85 text-slate-950 shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(54,91,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
+                    ? "border-blue-500/75 text-slate-950 shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(54,91,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
                     : "border-slate-200/75 bg-white/45 text-slate-900 hover:border-blue-300/80 hover:bg-blue-50/85 dark:border-white/10 dark:bg-white/[.045] dark:text-slate-100 dark:hover:border-blue-400/35 dark:hover:bg-white/[.09]"
                 }`}
               >
@@ -268,7 +268,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
                 </div>
                 {isActive && (
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_2px_8px_rgba(59,102,234,.25)] ring-1 ring-white/65 dark:ring-white/20"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white shadow-[0_2px_8px_rgba(59,102,234,.25)] ring-1 ring-white/65 dark:ring-white/20"
                     aria-label="Current workspace"
                   >
                     <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />

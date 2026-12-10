@@ -48,7 +48,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
 
   return (
     <>
-      <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-gradient-to-r from-violet-100 via-indigo-50 to-violet-100 dark:border-violet-500/35 dark:from-violet-950/80 dark:via-indigo-950/70 dark:to-violet-950/80">
+      <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-blue-100 dark:border-violet-500/35 dark:bg-blue-950/80  ">
         <button
           onClick={() => setShowActive((v) => !v)}
           className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2 px-3 py-2 text-left text-xs transition-colors hover:text-violet-700 dark:hover:text-violet-200"

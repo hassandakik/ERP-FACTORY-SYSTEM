@@ -59,7 +59,7 @@ export function renderAccountTableParent(
         if (key && target) onMove?.(key, target);
         setDragging(null);
       }}
-      className="group/row cursor-pointer border-b border-border/60 bg-white transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-[#101b30] dark:hover:bg-[#1a3354]"
+      className="group/row cursor-pointer border-b border-border/60 bg-white transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-card dark:hover:bg-card"
       onClick={() => {
         if (hasKids) toggleParent(account.id);
         else handleAccountChange(account.id);
@@ -176,7 +176,7 @@ export function renderAccountTableChild(
         if (key && target) onMove?.(key, target);
         setDragging(null);
       }}
-      className="group/child cursor-pointer border-b border-border/50 bg-slate-50/40 transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-[#0b1629] dark:hover:bg-[#1a3354]"
+      className="group/child cursor-pointer border-b border-border/50 bg-slate-50/40 transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-card dark:hover:bg-card"
       onClick={() => handleAccountChange(child.id)}
       data-testid={`row-account-${child.id}`}
     >

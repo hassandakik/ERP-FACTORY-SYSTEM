@@ -125,7 +125,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
               </Button>
               {model.canChangeExistingRecords && (
                 <Button
-                  className="h-11 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 font-semibold text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-800"
+                  className="h-11 w-full rounded-xl bg-blue-500 font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
                   onClick={() => model.setShowFinalizeDialog(true)}
                   disabled={model.bales.length === 0 || model.finalizeMutation.isPending}
                   data-testid="button-finalize-loading"

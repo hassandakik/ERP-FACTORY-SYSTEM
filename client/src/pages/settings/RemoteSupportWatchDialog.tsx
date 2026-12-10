@@ -55,13 +55,13 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-[#07111f] p-0! text-slate-100 [&>button.absolute]:hidden"
+        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-slate-100 [&>button.absolute]:hidden"
         data-testid="dialog-watch-user"
         data-watched-user-id={userId}
         data-watched-tab-id={selectedTabId}
         data-screenfeed-ignore="true"
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 bg-[#0a1628] px-4 py-3 lg:px-6">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 bg-card px-4 py-3 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-300">
               <Monitor className="h-5 w-5" aria-hidden="true" />
@@ -115,7 +115,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
         </header>
 
         <nav
-          className="flex min-w-0 shrink-0 items-center gap-2 border-b border-slate-800/80 bg-[#081525] px-3 py-2.5 lg:px-5"
+          className="flex min-w-0 shrink-0 items-center gap-2 border-b border-slate-800/80 bg-card px-3 py-2.5 lg:px-5"
           aria-label={t("ERP tab")}
         >
           <div className="hidden shrink-0 items-center gap-2 pr-2 text-sm font-semibold text-slate-200 sm:flex">

@@ -47,7 +47,7 @@ export function StatusBuilderToolbar({
     }
   };
   return (
-    <div className="flex items-center gap-2 border-b border-border/60 bg-gradient-to-r from-muted/70 via-card to-card px-4 py-3 flex-wrap">
+    <div className="flex items-center gap-2 border-b border-border/60 bg-muted/70 px-4 py-3 flex-wrap">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 ring-1 ring-blue-500/20 dark:bg-blue-500/15 dark:text-blue-400">
         <LayoutGrid className="h-4 w-4" />
       </span>

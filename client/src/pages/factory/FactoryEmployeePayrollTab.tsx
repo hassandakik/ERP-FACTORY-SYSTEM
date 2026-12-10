@@ -59,7 +59,7 @@ export default function FactoryEmployeePayrollTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-gradient-to-r from-blue-500/[0.07] via-card to-card px-4 py-4 shadow-sm dark:border-slate-700/80 dark:from-blue-950/40 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
@@ -77,7 +77,7 @@ export default function FactoryEmployeePayrollTab() {
             onClick={openPayroll}
             disabled={previewLoading}
             data-testid="button-run-payroll"
-            className="h-11 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:from-blue-700 hover:to-blue-600 hover:shadow-lg hover:shadow-blue-500/25"
+            className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
           >
             {previewLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
             Run Payroll
@@ -95,7 +95,7 @@ export default function FactoryEmployeePayrollTab() {
             return (
               <Card
                 key={dept}
-                className={`overflow-hidden rounded-2xl border bg-gradient-to-r from-card to-muted/20 shadow-sm transition-colors dark:from-slate-900/80 dark:to-slate-900/45 ${isExpanded ? "border-blue-500/45 ring-1 ring-blue-500/15" : "border-border/80 hover:border-blue-400/35"}`}
+                className={`overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors dark:bg-slate-900/80 ${isExpanded ? "border-blue-500/45 ring-1 ring-blue-500/15" : "border-border/80 hover:border-blue-400/35"}`}
               >
                 <button
                   type="button"

@@ -67,7 +67,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
       {/* The same server-provided proforma summaries, without changing any saved values. */}
       {customerId && (
         <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:px-6 lg:grid-cols-4" aria-label="Active proforma overview">
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/[0.12] to-fuchsia-500/[0.04] p-3.5 shadow-sm dark:border-violet-400/25 dark:from-violet-500/25 dark:to-fuchsia-600/[0.07]">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-violet-400/25 dark:bg-blue-500/25 ">
             <span className="rounded-xl bg-violet-500/15 p-2.5 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200">
               <FileText className="h-5 w-5" />
             </span>
@@ -78,7 +78,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">Total Lines</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.12] to-teal-500/[0.04] p-3.5 shadow-sm dark:border-emerald-400/25 dark:from-emerald-500/20 dark:to-teal-500/[0.06]">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.12] p-3.5 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-500/20 ">
             <span className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200">
               <Boxes className="h-5 w-5" />
             </span>
@@ -89,7 +89,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">Total Bales</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500/[0.12] to-cyan-500/[0.04] p-3.5 shadow-sm dark:border-blue-400/25 dark:from-blue-500/20 dark:to-cyan-500/[0.06]">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-500/20 bg-blue-500/[0.12] p-3.5 shadow-sm dark:border-blue-400/25 dark:bg-blue-500/20 ">
             <span className="rounded-xl bg-blue-500/15 p-2.5 text-blue-700 dark:bg-blue-400/20 dark:text-blue-200">
               <Weight className="h-5 w-5" />
             </span>
@@ -101,7 +101,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </div>
           </div>
           {!hideProformaPrice && (
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.12] to-orange-500/[0.04] p-3.5 shadow-sm dark:border-amber-400/25 dark:from-amber-500/20 dark:to-orange-500/[0.06]">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.12] p-3.5 shadow-sm dark:border-amber-400/25 dark:bg-amber-500/20 ">
               <span className="rounded-xl bg-amber-500/15 p-2.5 text-amber-700 dark:bg-amber-400/20 dark:text-amber-200">
                 <Wallet className="h-5 w-5" />
               </span>
@@ -137,7 +137,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </Button>
             <Button
               size="sm"
-              className="h-9 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 text-white shadow-md shadow-violet-500/15 hover:from-violet-500 hover:to-indigo-500"
+              className="h-9 rounded-xl bg-blue-600 px-4 text-white shadow-md shadow-violet-500/15 hover:bg-blue-500 "
               data-testid="button-create-proforma"
               onClick={() => setIsCreateOpen(true)}
             >

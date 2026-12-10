@@ -19,7 +19,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
 
   if (!result.labelPrint && !result.baleInfo) {
     return (
-      <div className="rounded-2xl border border-blue-200/70 bg-linear-to-br from-blue-50 to-white p-8 text-center text-muted-foreground shadow-sm dark:border-blue-400/25 dark:from-slate-900 dark:to-slate-950">
+      <div className="rounded-2xl border border-blue-200/70 bg-blue-50 p-8 text-center text-muted-foreground shadow-sm dark:border-blue-400/25 dark:bg-slate-900 ">
         <Hash className="h-10 w-10 mx-auto mb-3 opacity-25" />
         <p className="text-sm">
           No record found for reference "<span className="font-mono">{model.searchValue}</span>"
@@ -33,7 +33,10 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
   // V5 stores the bale as IN_STOCK until finalization, but a live order
   // assignment makes its effective status LOADING in Bale Explorer.
   const isOpenLoading = ["DRAFT", "LOADING"].includes(result.loadedOnOrder?.status ?? "");
-  const canReturnToStock = baleInfo?.status !== "LOST" && !baleInfo?.archivedRecord && (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
+  const canReturnToStock =
+    baleInfo?.status !== "LOST" &&
+    !baleInfo?.archivedRecord &&
+    (isOpenLoading || ["RESERVED_FOR_ORDER", "RESERVED", "SOLD"].includes(baleInfo?.status ?? ""));
   const openSwap = () => {
     model.setSwapRef("");
     model.setSwapPreview(null);
@@ -47,8 +50,8 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
 
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:border-indigo-400/25 dark:bg-[#111b31] dark:shadow-[0_16px_44px_-25px_rgba(79,70,229,0.45)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-linear-to-r from-indigo-50 via-blue-50/65 to-white px-4 py-4 dark:border-indigo-300/20 dark:from-[#202b52] dark:via-[#172447] dark:to-[#111b31] sm:px-5">
+      <section className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:border-indigo-400/25 dark:bg-card dark:shadow-[0_16px_44px_-25px_rgba(79,70,229,0.45)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-blue-50 px-4 py-4 dark:border-indigo-300/20 dark:bg-card sm:px-5">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
               <Layers className="h-5 w-5" aria-hidden="true" />
@@ -59,9 +62,13 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
           {model.isAdmin && model.canChangeExistingRecords && (
             <div className="flex flex-wrap items-center gap-2">
               {baleInfo && result.locationInfo && ["IN_STOCK", "LOST"].includes(baleInfo.status) && !isOpenLoading && (
-                <BarcodeBaleStockActions key={baleInfo.id + ":" + baleInfo.status + ":" + result.locationInfo.id}
-                  bale={baleInfo} reference={reference} location={result.locationInfo}
-                  onUpdated={ref => model.referenceLookup.mutate(ref)} />
+                <BarcodeBaleStockActions
+                  key={baleInfo.id + ":" + baleInfo.status + ":" + result.locationInfo.id}
+                  bale={baleInfo}
+                  reference={reference}
+                  location={result.locationInfo}
+                  onUpdated={(ref) => model.referenceLookup.mutate(ref)}
+                />
               )}
               {(result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
                 <Button
@@ -73,7 +80,13 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   data-testid="button-restore-deleted"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
-                  {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
+                  {model.restoreDeletedMutation.isPending
+                    ? "Restoring…"
+                    : result.legacyMissingRecord
+                      ? "Recover Missing Bale"
+                      : baleInfo?.archivedRecord
+                        ? "Recover Deleted Record"
+                        : "Restore to Stock"}
                 </Button>
               )}
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||
@@ -129,7 +142,11 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
         </div>
 
         <BarcodeReferenceSummaryCard labelPrint={labelPrint} model={model} baleInfo={baleInfo} result={result} />
-        {baleInfo?.status === "LOST" && <p className="mx-4 mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">Lost physical stock — still included in Net Position. Recover it only when the bale is found.</p>}
+        {baleInfo?.status === "LOST" && (
+          <p className="mx-4 mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            Lost physical stock — still included in Net Position. Recover it only when the bale is found.
+          </p>
+        )}
       </section>
 
       {result.auditHistory.length > 0 && (

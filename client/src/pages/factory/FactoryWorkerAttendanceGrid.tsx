@@ -48,7 +48,7 @@ export function FactoryWorkerAttendanceGrid({
                 className={cn(
                   "sticky top-0 z-20 w-8 min-w-[32px] border-b border-r border-slate-200 px-0 py-2 text-center font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)]",
                   isWeekend
-                    ? "bg-amber-50/80 text-amber-600 dark:bg-[#3d301f] dark:text-amber-300"
+                    ? "bg-amber-50/80 text-amber-600 dark:bg-card dark:text-amber-300"
                     : "bg-slate-100 dark:bg-[hsl(var(--factory-hue)_52%_19%)]"
                 )}
               >
