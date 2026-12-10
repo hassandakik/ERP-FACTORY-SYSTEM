@@ -1,5 +1,5 @@
 import { computeFactoryDefaultPage, computeFactoryGuardRedirect } from "./factoryAccessGuard";
-import { retailWorkspaceLandingPath } from "@shared/erpNavigationPolicy";
+import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import type { FactoryAccess } from "./useAuthenticatedAppData";
 
 const SUPPLIER_PARTNER_PATHS = new Set([
