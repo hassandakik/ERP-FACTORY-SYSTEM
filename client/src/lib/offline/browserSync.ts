@@ -162,6 +162,16 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
             lastError: null,
             attempts: record.attempts + 1,
           });
+          if (record.kind === "pos.sale.v1") {
+            const locationId = Number(input.locationId);
+            if (Number.isSafeInteger(locationId) && locationId > 0) {
+              window.dispatchEvent(
+                new CustomEvent("erp:browser-pos-sale-synced", {
+                  detail: { companyId: actor.companyId, locationId },
+                })
+              );
+            }
+          }
           summary.synced += 1;
         } else if (body.operationId === record.id && body.outcome === "rejected-conflict") {
           await updateBrowserOperation(actor, record.id, {

@@ -21,6 +21,9 @@ import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
+import { broadcast } from "../../wsServer";
+import { invalidateCommittedReadCaches } from "../performance/readMicrocache";
+import type { RealtimeInvalidationTopic } from "@shared/realtimeInvalidation";
 import {
   BrowserSyncRefusal,
   applyBrowserOperation,
@@ -102,7 +105,17 @@ export function registerBrowserSyncRoutes(app: Express): void {
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
       try {
         const result = await applyBrowserOperation(actor, parsed.data);
-        if (result.status === "applied") return res.status(200).json(result.receipt);
+        if (result.status === "applied") {
+          if (result.receipt.kind === "pos.sale.v1" && result.receipt.outcome !== "rejected-conflict") {
+            // This route is registered before the standard write middleware.
+            // Invalidate only this session's company, after the sale commits
+            // but before this device can refetch upon seeing its receipt.
+            const topics: RealtimeInvalidationTopic[] = ["pos", "inventory", "accounting"];
+            invalidateCommittedReadCaches({ companyIds: [actor.companyId], topics });
+            broadcast({ type: "invalidate", topics }, { companyId: actor.companyId });
+          }
+          return res.status(200).json(result.receipt);
+        }
         if (result.status === "conflict") {
           return res.status(409).json({ code: result.code, overridable: result.overridable, detail: result.detail });
         }

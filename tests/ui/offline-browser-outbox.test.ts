@@ -183,6 +183,20 @@ describe("Browser offline delivery", () => {
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({ state: "synced", cloudRef: 91 });
   });
 
+  it("signals the POS stock refresh only after a matching committed sale receipt", async () => {
+    const box = await outbox();
+    const input = { locationId: 3, cashAccountId: 1, items: [{ stockItemId: 5, quantity: 1, rate: 25 }] };
+    const { record } = await box.saveBrowserOperation(actor, "pos.sale.v1", input);
+    const signal = vi.spyOn(window, "dispatchEvent");
+    try {
+      signal.mockClear();
+      await (await sync()).syncBrowserOperations(cloud([receipt(record)]).transport);
+      expect(signal.mock.calls.some(([event]) => event.type === "erp:browser-pos-sale-synced")).toBe(true);
+    } finally {
+      signal.mockRestore();
+    }
+  });
+
   it("never treats an unrelated 2xx as proof", async () => {
     const box = await outbox();
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);

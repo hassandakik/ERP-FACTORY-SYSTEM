@@ -7,10 +7,11 @@
  * report conflicts without writing, let only an Admin/Developer approve an
  * overridable conflict, and resolve records the browser itself created offline.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { pool } from "../server/db";
+import * as microcache from "../server/routes/performance/readMicrocache";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "brwsync";
@@ -280,7 +281,8 @@ describe("Browser offline sync: money and sales", () => {
     expect(Number(vouchers.rows[0].total)).toBe(37.5);
   });
 
-  it("records a POS cash sale saved offline once, and refuses one that names no payment account", async () => {
+  it("records a POS cash sale once, clears the verified company cache, and refuses one with no account", async () => {
+    using invalidate = vi.spyOn(microcache, "invalidateCommittedReadCaches");
     const before = await quantity(ctx.stockItemIds[0]);
     const body = op("pos.sale.v1", {
       locationId: ctx.locationId,
@@ -292,6 +294,10 @@ describe("Browser offline sync: money and sales", () => {
     const again = await agent.post("/api/offline/browser-sync/operations").send(body);
     expect(again.body).toMatchObject({ cloudRef: first.body.cloudRef, replayed: true });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before - 2);
+    expect(invalidate.mock.calls).toEqual(
+      Array.from({ length: 2 }, () => [{ companyIds: [ctx.companyId], topics: ["pos", "inventory", "accounting"] }])
+    );
+    invalidate.mockClear();
 
     const noAccount = await agent.post("/api/offline/browser-sync/operations").send(
       op("pos.sale.v1", {
@@ -301,6 +307,7 @@ describe("Browser offline sync: money and sales", () => {
     );
     expect(noAccount.status).toBe(422);
     expect(noAccount.body.code).toBe("OFFLINE_POS_ACCOUNT_REQUIRED");
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });
 
