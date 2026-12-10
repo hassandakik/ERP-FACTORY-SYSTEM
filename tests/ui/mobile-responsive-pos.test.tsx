@@ -1,4 +1,4 @@
-import React, { createRef } from "react";
+import React from "react";
 import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POSHeader } from "@/pages/pos/pos-components/POSHeader";
 import { PosMobileLayout } from "@/pages/pos/pos-components/PosMobileLayout";
 import { renderWithProviders } from "./helpers";
+import { posMobileLayoutProps, type PosMobileLayoutFixture } from "./pos/posMobileLayoutProps";
 import { resetPageState, stubFetchRoutes } from "./pageMocks";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
@@ -47,7 +48,6 @@ function posShell(role: string) {
   );
 }
 
-const location = { id: 1, name: "Main Shop" } as any;
 const item = (id: number, name: string) =>
   ({
     id,
@@ -61,48 +61,8 @@ const item = (id: number, name: string) =>
     barcode: `B${id}`,
   }) as any;
 
-function mobileProps(overrides: Partial<React.ComponentProps<typeof PosMobileLayout>> = {}) {
-  return {
-    posUser: null,
-    activeLocation: location,
-    allLocations: [location],
-    posAssignedLocations: [location],
-    posSelectedLocation: location,
-    setPosSelectedLocation: vi.fn(),
-    setSelectedLocation: vi.fn(),
-    saleDate: "2026-10-11",
-    setSaleDate: vi.fn(),
-    paymentAccountType: "cash",
-    setPaymentAccountType: vi.fn(),
-    paymentAccountId: null,
-    setPaymentAccountId: vi.fn(),
-    bankAccounts: [],
-    cashLedgerAccounts: [],
-    isCreditSale: false,
-    setIsCreditSale: vi.fn(),
-    mobileCustomerComboOpen: false,
-    setMobileCustomerComboOpen: vi.fn(),
-    selectedCustomerId: "",
-    setSelectedCustomerId: vi.fn(),
-    customerAccounts: [],
-    searchTerm: "",
-    setSearchTerm: vi.fn(),
-    mobileSearchInputRef: createRef<HTMLInputElement>(),
-    inventory: [item(1, "Blue Shirt"), item(2, "Red Shirt")],
-    selectItem: vi.fn(),
-    ensureItemSellable: () => true,
-    resolveItemRate: () => ({ rate: 10, referenceRate: 10 }) as any,
-    rows: [],
-    setRows: vi.fn(),
-    updateRow: vi.fn(),
-    notes: "",
-    setNotes: vi.fn(),
-    saveMutation: { isPending: false } as any,
-    hasValidItems: false,
-    handleSaveSale: vi.fn(),
-    formatDisplayAmount: (v: number) => v.toFixed(2),
-    ...overrides,
-  } as React.ComponentProps<typeof PosMobileLayout>;
+function mobileProps(overrides: PosMobileLayoutFixture = {}) {
+  return posMobileLayoutProps({ inventory: [item(1, "Blue Shirt"), item(2, "Red Shirt")], ...overrides });
 }
 
 beforeEach(async () => {
@@ -141,12 +101,10 @@ describe("Mobile responsiveness Phase 8 POS", () => {
   it("renders one desktop header that only shows from lg", () => {
     renderWithProviders(
       <POSHeader
-        activeLocation={location}
         showPosImport={false}
-        onExportInventory={vi.fn()}
+        exports={{ onInventory: vi.fn() }}
         onImportClick={vi.fn()}
         onShowStockReport={vi.fn()}
-        navigate={vi.fn()}
       />
     );
     const header = document.querySelector("[data-pos-desktop-header]") as HTMLElement;
@@ -187,7 +145,9 @@ describe("Mobile responsiveness Phase 8 POS", () => {
       { stockItemId: 1, itemName: "Blue Shirt", quantity: 2, rate: 10, amount: 20 },
       { stockItemId: 2, itemName: "Red Shirt", quantity: 1, rate: 15, amount: 15 },
     ] as any[];
-    renderWithProviders(<PosMobileLayout {...mobileProps({ rows, updateRow, handleSaveSale, hasValidItems: true })} />);
+    renderWithProviders(
+      <PosMobileLayout {...mobileProps({ rows, updateRow, onSave: handleSaveSale, hasValidItems: true })} />
+    );
 
     const qty = screen.getByTestId("input-mobile-qty-0") as HTMLInputElement;
     fireEvent.change(qty, { target: { value: "3" } });
@@ -246,7 +206,9 @@ describe("Mobile responsiveness Phase 8 POS", () => {
     const updateRow = vi.fn();
     const handleSaveSale = vi.fn();
     const rows = [{ stockItemId: 1, itemName: "Blue Shirt", quantity: 2, rate: 10, amount: 20 }] as never[];
-    renderWithProviders(<PosMobileLayout {...mobileProps({ rows, updateRow, handleSaveSale, hasValidItems: true })} />);
+    renderWithProviders(
+      <PosMobileLayout {...mobileProps({ rows, updateRow, onSave: handleSaveSale, hasValidItems: true })} />
+    );
     fetchSpy.mockClear();
     fireEvent.change(screen.getByTestId("input-mobile-qty-0"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Blue Shirt" }));

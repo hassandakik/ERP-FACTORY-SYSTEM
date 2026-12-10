@@ -2,7 +2,7 @@
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { getErrorDetails } from "@shared/errorUtils";
-import type { usePOSState } from "./POSUsePOSState";
+import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
 import { posText } from "@/i18n/catalog/pos";
 
 export async function exportPosTransaction({
@@ -11,10 +11,10 @@ export async function exportPosTransaction({
   editVoucher,
   editVoucherId,
 }: {
-  rows: ReturnType<typeof usePOSState>["rows"];
-  toast: ReturnType<typeof usePOSState>["toast"];
-  editVoucher: ReturnType<typeof usePOSState>["editVoucher"];
-  editVoucherId: ReturnType<typeof usePOSState>["editVoucherId"];
+  rows: SaleRow[];
+  toast: PosToast;
+  editVoucher?: PosEditVoucher | null;
+  editVoucherId?: string;
 }) {
   const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
   if (validRows.length === 0) {

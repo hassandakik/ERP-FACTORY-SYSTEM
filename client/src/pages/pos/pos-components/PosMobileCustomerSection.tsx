@@ -7,62 +7,46 @@ import { Label } from "@/components/ui/label";
 import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import type { PosMobileLayoutProps } from "./PosMobileLayout";
+import { useState } from "react";
+import type { PosLocationChoice, PosSaleUser, PosSettlementController } from "../sale/posSaleContracts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+/** Phone sale settings: shop, date, settlement account and credit customer. */
 export function PosMobileCustomerSection({
-  posUser,
+  sale: { posUser, isSpCompany },
   lockedPosEdit,
-  activeLocation,
-  allLocations,
-  setSelectedLocation,
-  posAssignedLocations,
-  posSelectedLocation,
-  setPosSelectedLocation,
-  saleDate,
-  setSaleDate,
-  isSpCompany,
-  isCreditSale,
-  setIsCreditSale,
-  mobileCustomerComboOpen,
-  setMobileCustomerComboOpen,
-  selectedCustomerId,
-  customerAccounts,
-  setSelectedCustomerId,
-  paymentAccountType,
-  setPaymentAccountType,
-  paymentAccountId,
-  setPaymentAccountId,
-  bankAccounts,
-  cashLedgerAccounts,
+  location: {
+    active: activeLocation,
+    all: allLocations,
+    selectForAdmin: setSelectedLocation,
+    assigned: posAssignedLocations,
+    posSelected: posSelectedLocation,
+    selectForPos: setPosSelectedLocation,
+  },
+  settlement: {
+    saleDate,
+    setSaleDate,
+    isCreditSale,
+    setIsCreditSale,
+    selectedCustomerId,
+    customerAccounts,
+    setSelectedCustomerId,
+    paymentAccountType,
+    setPaymentAccountType,
+    paymentAccountId,
+    setPaymentAccountId,
+    bankAccounts,
+    cashLedgerAccounts,
+  },
 }: {
-  posUser: PosMobileLayoutProps["posUser"];
+  sale: PosSaleUser;
   lockedPosEdit: boolean;
-  activeLocation: PosMobileLayoutProps["activeLocation"];
-  allLocations: PosMobileLayoutProps["allLocations"];
-  setSelectedLocation: PosMobileLayoutProps["setSelectedLocation"];
-  posAssignedLocations: PosMobileLayoutProps["posAssignedLocations"];
-  posSelectedLocation: PosMobileLayoutProps["posSelectedLocation"];
-  setPosSelectedLocation: PosMobileLayoutProps["setPosSelectedLocation"];
-  saleDate: PosMobileLayoutProps["saleDate"];
-  setSaleDate: PosMobileLayoutProps["setSaleDate"];
-  isSpCompany: PosMobileLayoutProps["isSpCompany"];
-  isCreditSale: PosMobileLayoutProps["isCreditSale"];
-  setIsCreditSale: PosMobileLayoutProps["setIsCreditSale"];
-  mobileCustomerComboOpen: PosMobileLayoutProps["mobileCustomerComboOpen"];
-  setMobileCustomerComboOpen: PosMobileLayoutProps["setMobileCustomerComboOpen"];
-  selectedCustomerId: PosMobileLayoutProps["selectedCustomerId"];
-  customerAccounts: PosMobileLayoutProps["customerAccounts"];
-  setSelectedCustomerId: PosMobileLayoutProps["setSelectedCustomerId"];
-  paymentAccountType: PosMobileLayoutProps["paymentAccountType"];
-  setPaymentAccountType: PosMobileLayoutProps["setPaymentAccountType"];
-  paymentAccountId: PosMobileLayoutProps["paymentAccountId"];
-  setPaymentAccountId: PosMobileLayoutProps["setPaymentAccountId"];
-  bankAccounts: PosMobileLayoutProps["bankAccounts"];
-  cashLedgerAccounts: PosMobileLayoutProps["cashLedgerAccounts"];
+  location: PosLocationChoice;
+  settlement: PosSettlementController;
 }) {
   const { t } = useModuleTranslation(posCatalog);
+  const [mobileCustomerComboOpen, setMobileCustomerComboOpen] = useState(false);
 
   return (
     <section

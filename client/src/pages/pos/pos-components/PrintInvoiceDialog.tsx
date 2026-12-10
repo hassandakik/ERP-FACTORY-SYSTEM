@@ -1,4 +1,4 @@
-// Extracted from ./POSDialogs.tsx
+// Receipt dialog shown after a POS sale is saved (print, WhatsApp, new sale).
 import {
   AlertDialog,
   AlertDialogContent,
@@ -11,40 +11,37 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Send, Plus } from "lucide-react";
 import type { Location } from "./posTypes";
+import type { PosWhatsAppSend } from "../hooks/usePosWhatsApp";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+export interface PrintInvoiceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Set while an existing receipt is edited: closing returns to the daybook instead of a new sale. */
+  editVoucherId: string | undefined;
+  onNewSale: () => void;
+  navigate: (path: string) => void;
+  activeLocation: Location | null;
+  /** False for read-only roles: WhatsApp send buttons are hidden. */
+  canSendWhatsApp: boolean;
+  invoice: PosWhatsAppSend<string>;
+  stock: PosWhatsAppSend<string>;
+  onPrint: () => void;
+}
+
 export function PrintInvoiceDialog({
-  showPrintDialog,
+  open: showPrintDialog,
+  onOpenChange: setShowPrintDialog,
   editVoucherId,
-  setShowPrintDialog,
-  handleNewSale,
+  onNewSale: handleNewSale,
   navigate,
   canSendWhatsApp,
   activeLocation,
-  invoiceWaStatus,
-  handleSendInvoiceWhatsApp,
-  sendingInvoiceWhatsApp,
-  stockWaStatus,
-  handleSendStockWhatsApp,
-  sendingWhatsApp,
-  handlePrint,
-}: {
-  showPrintDialog: boolean;
-  editVoucherId: string | undefined;
-  setShowPrintDialog: (open: boolean) => void;
-  handleNewSale: () => void;
-  navigate: (path: string) => void;
-  canSendWhatsApp: boolean;
-  activeLocation: Location | null;
-  invoiceWaStatus: string;
-  handleSendInvoiceWhatsApp: () => void;
-  sendingInvoiceWhatsApp: boolean;
-  stockWaStatus: string;
-  handleSendStockWhatsApp: () => void;
-  sendingWhatsApp: boolean;
-  handlePrint: () => void;
-}) {
+  invoice: { status: invoiceWaStatus, send: handleSendInvoiceWhatsApp, sending: sendingInvoiceWhatsApp },
+  stock: { status: stockWaStatus, send: handleSendStockWhatsApp, sending: sendingWhatsApp },
+  onPrint: handlePrint,
+}: PrintInvoiceDialogProps) {
   const { t } = useModuleTranslation(posCatalog);
 
   return (

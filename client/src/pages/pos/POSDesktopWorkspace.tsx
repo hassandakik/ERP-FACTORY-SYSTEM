@@ -1,53 +1,30 @@
-// Extracted from ./POS.tsx
+// Desktop half of the ERP POS sale screen (composed in ./POS.tsx).
 import { ShoppingCart } from "lucide-react";
-import { SaleGrid } from "./pos-components/SaleGrid";
-import { InventoryPicker } from "./pos-components/InventoryPicker";
+import { SaleGrid, type SaleGridProps } from "./pos-components/SaleGrid";
+import { InventoryPicker, type InventoryPickerProps } from "./pos-components/InventoryPicker";
 import { PosWorkspaceColumns } from "./pos-components/PosWorkspaceColumns";
 import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/PosSaleLayout";
-import { POS_COLUMNS } from "./utils/posCalculations";
-import { POS_PICKER_LIST_ID } from "./usePOSSaleState";
-import type { usePOSState } from "./POSUsePOSState";
+import type { PosCart } from "./sale/posSaleContracts";
+import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
-type POSState = ReturnType<typeof usePOSState>;
+export interface POSDesktopWorkspaceProps {
+  gridProps: SaleGridProps;
+  pickerProps: InventoryPickerProps;
+  inventoryLoading: boolean;
+  cart: Pick<PosCart, "rows" | "notes" | "setNotes">;
+}
 
-export function POSDesktopWorkspace({ state }: { state: POSState }) {
+/** Desktop sale workspace: the line grid with the note, and the inventory picker beside it. */
+export function POSDesktopWorkspace({
+  gridProps,
+  pickerProps,
+  inventoryLoading,
+  cart: { rows, notes, setNotes },
+}: POSDesktopWorkspaceProps) {
   const { t: mt } = useModuleTranslation(posCatalog);
-
-  const {
-    activeCurrency,
-    activeRow,
-    canSellNegativeStock,
-    clearActiveRowTimerRef,
-    editVoucherId,
-    exchangeRate,
-    fmtAmount,
-    focusCell,
-    handleKeyDown,
-    highlightedIndex,
-    inputRefs,
-    inventory,
-    inventoryLoading,
-    inventoryPickerSearchRef,
-    itemListRef,
-    matchingItemCount,
-    notes,
-    rows,
-    searchTerm,
-    selectItem,
-    selectedCell,
-    selectedItemIndex,
-    setActiveRow,
-    setHighlightedIndex,
-    setNotes,
-    setRows,
-    setSearchTerm,
-    setSelectedCell,
-    t,
-    toast,
-    updateRow,
-  } = state;
+  const { t } = useApplicationLanguage();
 
   return (
     <PosWorkspaceColumns layout="erp">
@@ -58,30 +35,7 @@ export function POSDesktopWorkspace({ state }: { state: POSState }) {
               {mt("pos.pOSDesktopWorkspace.loadingInventory")}
             </div>
           ) : (
-            <SaleGrid
-              rows={rows}
-              columns={POS_COLUMNS}
-              selectedCell={selectedCell}
-              highlightedIndex={selectedItemIndex}
-              matchingItemCount={matchingItemCount}
-              pickerListId={POS_PICKER_LIST_ID}
-              setSelectedCell={setSelectedCell}
-              updateRow={updateRow}
-              handleDeleteRow={(i) => setRows(rows.filter((_, idx) => idx !== i))}
-              handleKeyDown={handleKeyDown}
-              setActiveRow={setActiveRow}
-              setSearchTerm={setSearchTerm}
-              setHighlightedIndex={setHighlightedIndex}
-              getStockWarning={() => null}
-              formatDisplayAmount={fmtAmount}
-              activeCurrency={activeCurrency}
-              exchangeRate={exchangeRate}
-              inputRefs={inputRefs}
-              clearActiveRowTimerRef={clearActiveRowTimerRef}
-              focusCell={focusCell}
-              toast={toast}
-              isEditMode={!!editVoucherId}
-            />
+            <SaleGrid {...gridProps} />
           )}
         </PosSaleGridWrap>
         <PosSaleNotes
@@ -106,21 +60,7 @@ export function POSDesktopWorkspace({ state }: { state: POSState }) {
           </div>
         )}
       </PosSalePanel>
-      <InventoryPicker
-        inventory={inventory}
-        // Preserve the row the cashier was typing into. The item-name input
-        // blurs when the sidebar is clicked, so activeRow can clear before
-        // the click completes; selectedCell is the stable row fallback.
-        selectItem={(item) => selectItem(item, activeRow ?? selectedCell.row)}
-        onSearchTermChange={setSearchTerm}
-        searchInputRef={inventoryPickerSearchRef}
-        listId={POS_PICKER_LIST_ID}
-        itemListRef={itemListRef}
-        highlightedIndex={highlightedIndex}
-        setHighlightedIndex={setHighlightedIndex}
-        canSellNegativeStock={canSellNegativeStock}
-        syncTerm={searchTerm}
-      />
+      <InventoryPicker {...pickerProps} />
     </PosWorkspaceColumns>
   );
 }

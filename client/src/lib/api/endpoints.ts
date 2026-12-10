@@ -54,6 +54,9 @@ export const API = {
   companies: {
     list: endpoint<ApiRow<Company>[]>()("/api/companies"),
   },
+  companySettings: {
+    current: resource("/api/company-settings"),
+  },
   containers: {
     list: list("/api/containers"),
   },
@@ -74,6 +77,20 @@ export const API = {
   locations: {
     /** Locations of the session company, each with its WhatsApp schedule settings. */
     list: endpoint<ApiRow<Location>[]>()("/api/locations"),
+    /** The POS user's assigned shops. */
+    mine: endpoint<ApiRow<Location>[]>()("/api/my-locations"),
+  },
+  pos: {
+    customers: list("/api/pos/customers"),
+    drafts: resource("/api/pos/drafts"),
+    lastSoldPrices: resource("/api/pos/last-sold-prices"),
+    currentShift: resource("/api/pos/shifts/current"),
+  },
+  sp: {
+    stock: resource("/api/sp/stock"),
+    profitReport: resource("/api/sp/report/profit"),
+    goldenCoastPosReadiness: resource("/api/sp/golden-coast/phase6/pos-sale/readiness"),
+    goldenCoastCashTransferReadiness: resource("/api/sp/golden-coast/phase7/sales-cash-transfer/readiness"),
   },
   stockGroups: {
     list: list("/api/stock-groups"),

@@ -1,4 +1,4 @@
-// Extracted from ./POSDialogs.tsx
+// The shop stock-level report dialog (view, print, send to WhatsApp).
 import {
   AlertDialog,
   AlertDialogContent,
@@ -14,6 +14,18 @@ import type { Location, PosStockPrintRow } from "./posTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+export interface LocationStockReportDialogProps {
+  showStockPrompt: boolean;
+  setShowStockPrompt: (open: boolean) => void;
+  activeLocation: Location | null;
+  stockInventoryLoading: boolean;
+  stockInventory: PosStockPrintRow[];
+  canSendWhatsApp: boolean;
+  handleSendWhatsAppReport: () => void;
+  sendingWhatsApp: boolean;
+  handleStockPrint: () => void;
+}
+
 export function LocationStockReportDialog({
   showStockPrompt,
   setShowStockPrompt,
@@ -24,17 +36,7 @@ export function LocationStockReportDialog({
   handleSendWhatsAppReport,
   sendingWhatsApp,
   handleStockPrint,
-}: {
-  showStockPrompt: boolean;
-  setShowStockPrompt: (open: boolean) => void;
-  activeLocation: Location | null;
-  stockInventoryLoading: boolean;
-  stockInventory: PosStockPrintRow[];
-  canSendWhatsApp: boolean;
-  handleSendWhatsAppReport: () => void;
-  sendingWhatsApp: boolean;
-  handleStockPrint: () => void;
-}) {
+}: LocationStockReportDialogProps) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
   return (
