@@ -2,6 +2,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterX } from "lucide-react";
@@ -55,6 +56,12 @@ export default function FactoryStockQueryWorkspace() {
     visible,
   } = useFactoryStockQueryWorkspaceState();
 
+  const periodFilter = (
+    <div className="sm:col-span-2">
+      <span className={label}>Sales period</span>
+      <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
+    </div>
+  );
   return (
     <main className="space-y-5 p-3 sm:p-5 lg:p-6" data-testid="factory-stock-query-workspace">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -68,76 +75,83 @@ export default function FactoryStockQueryWorkspace() {
       </div>
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label="Stock query filters">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <div className="sm:col-span-2">
-            <span className={label}>Sales period</span>
-            <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
-          </div>
-          <label>
-            <span className={label}>Category</span>
-            <Select value={category || "__all__"} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
-              <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Category">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All categories</SelectItem>
-                {data?.categories.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label>
-            <span className={label}>Location</span>
-            <Select value={location || "__all__"} onValueChange={(v) => setLocation(v === "__all__" ? "" : v)}>
-              <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Location">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All locations</SelectItem>
-                {data?.locations.map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label>
-            <span className={label}>Customer (sales)</span>
-            <Select value={customer || "__all__"} onValueChange={(v) => setCustomer(v === "__all__" ? "" : v)}>
-              <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Customer (sales)">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All customers</SelectItem>
-                {data?.customers.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label>
-            <span className={label}>Container (sales)</span>
-            <Select value={container || "__all__"} onValueChange={(v) => setContainer(v === "__all__" ? "" : v)}>
-              <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Container (sales)">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All containers</SelectItem>
-                {data?.containers.map((c) => (
-                  <SelectItem key={c} value={String(c)}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-        </div>
+        <MobileFilters
+          label="Stock query filters"
+          primary={periodFilter}
+          activeCount={[category, location, customer, container].filter(Boolean).length}
+          onClear={clear}
+          data-testid="stock-query-filters"
+        >
+          {(layout) => (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {layout === "inline" && periodFilter}
+              <label>
+                <span className={label}>Category</span>
+                <Select value={category || "__all__"} onValueChange={(v) => setCategory(v === "__all__" ? "" : v)}>
+                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All categories</SelectItem>
+                    {data?.categories.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label>
+                <span className={label}>Location</span>
+                <Select value={location || "__all__"} onValueChange={(v) => setLocation(v === "__all__" ? "" : v)}>
+                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Location">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All locations</SelectItem>
+                    {data?.locations.map((l) => (
+                      <SelectItem key={l.id} value={String(l.id)}>
+                        {l.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label>
+                <span className={label}>Customer (sales)</span>
+                <Select value={customer || "__all__"} onValueChange={(v) => setCustomer(v === "__all__" ? "" : v)}>
+                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Customer (sales)">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All customers</SelectItem>
+                    {data?.customers.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label>
+                <span className={label}>Container (sales)</span>
+                <Select value={container || "__all__"} onValueChange={(v) => setContainer(v === "__all__" ? "" : v)}>
+                  <SelectTrigger className="h-10 w-full min-w-0 rounded-lg shadow-sm" aria-label="Container (sales)">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All containers</SelectItem>
+                    {data?.containers.map((c) => (
+                      <SelectItem key={c} value={String(c)}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+            </div>
+          )}
+        </MobileFilters>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={clear} size="sm">
             <FilterX className="mr-1.5 h-4 w-4" /> Clear filters

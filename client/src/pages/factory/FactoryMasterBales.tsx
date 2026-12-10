@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { SearchField } from "@/components/ui/search-field";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -145,6 +146,19 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       />
     );
   }
+  const searchFilter = (
+    <div className="space-y-1">
+      <Label htmlFor="master-search">Search</Label>
+      <SearchField
+        id="master-search"
+        aria-label="Search"
+        placeholder="Reference or product"
+        maxLength={120}
+        value={search}
+        onValueChange={(value) => changeFilter(setSearch, value)}
+      />
+    </div>
+  );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-master-bales">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -273,69 +287,72 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
           </div>
         </form>
       )}
-      <div className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="space-y-1">
-          <Label htmlFor="master-search">Search</Label>
-          <SearchField
-            id="master-search"
-            aria-label="Search"
-            placeholder="Reference or product"
-            maxLength={120}
-            value={search}
-            onValueChange={(value) => changeFilter(setSearch, value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="master-filter-product">Product</Label>
-          <Select
-            value={product || "all"}
-            onValueChange={(value) => changeFilter(setProduct, value === "all" ? "" : value)}
-          >
-            <SelectTrigger id="master-filter-product" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All products</SelectItem>
-              {options.data?.products.map((p) => (
-                <SelectItem key={p.id} value={String(p.id)}>
-                  {p.code} — {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="master-filter-location">Location</Label>
-          <Select
-            value={location || "all"}
-            onValueChange={(value) => changeFilter(setLocation, value === "all" ? "" : value)}
-          >
-            <SelectTrigger id="master-filter-location" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All locations</SelectItem>
-              {options.data?.locations.map((l) => (
-                <SelectItem key={l.id} value={String(l.id)}>
-                  {l.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <span className="text-sm font-medium">Period</span>
-          <PeriodFilter value={period} onChange={changePeriod} />
-        </div>
-        <Button
-          variant="outline"
-          className="min-h-11 justify-self-start sm:min-h-9"
-          disabled={!search && !product && !location && !from && !to}
-          onClick={clearFilters}
-        >
-          Clear filters
-        </Button>
-      </div>
+      <MobileFilters
+        label="Master bale filters"
+        quick={searchFilter}
+        activeCount={[product, location, from || to].filter(Boolean).length}
+        canClear={Boolean(search || product || location || from || to)}
+        onClear={clearFilters}
+        data-testid="master-bales-filters"
+      >
+        {(layout) => (
+          <div className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-5">
+            {layout === "inline" && searchFilter}
+            <div className="space-y-1">
+              <Label htmlFor="master-filter-product">Product</Label>
+              <Select
+                value={product || "all"}
+                onValueChange={(value) => changeFilter(setProduct, value === "all" ? "" : value)}
+              >
+                <SelectTrigger id="master-filter-product" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All products</SelectItem>
+                  {options.data?.products.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>
+                      {p.code} — {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="master-filter-location">Location</Label>
+              <Select
+                value={location || "all"}
+                onValueChange={(value) => changeFilter(setLocation, value === "all" ? "" : value)}
+              >
+                <SelectTrigger id="master-filter-location" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All locations</SelectItem>
+                  {options.data?.locations.map((l) => (
+                    <SelectItem key={l.id} value={String(l.id)}>
+                      {l.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <span className="text-sm font-medium">Period</span>
+              <PeriodFilter value={period} onChange={changePeriod} />
+            </div>
+            {layout === "inline" && (
+              <Button
+                variant="outline"
+                className="min-h-11 justify-self-start sm:min-h-9"
+                disabled={!search && !product && !location && !from && !to}
+                onClick={clearFilters}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+      </MobileFilters>
       {invalidDates && <p role="alert">From date must be before or equal to To date.</p>}
       {!invalidDates && list.isPending && <LoadingState title="Loading master bales…" />}
       {!invalidDates && list.isError && (

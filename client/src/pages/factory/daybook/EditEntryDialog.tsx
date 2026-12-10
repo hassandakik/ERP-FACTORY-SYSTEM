@@ -60,7 +60,7 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
                   />
                 </div>
                 {!isVoucherBacked && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                     <div>
                       <Label className="text-sm font-medium">Amount ({editEntry.currencyCode})</Label>
                       <Input

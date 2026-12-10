@@ -150,7 +150,7 @@ export default function FactoryEmployeeAdvancesTab() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div>
                 <Label>Date</Label>
                 <Input

@@ -70,7 +70,11 @@ export function StockOTWContentSection({
       {categoryOptions.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="w-[170px] justify-between gap-2" data-testid="select-category-filter">
+            <Button
+              variant="outline"
+              className="w-full sm:w-[170px] justify-between gap-2"
+              data-testid="select-category-filter"
+            >
               <span className="truncate">
                 {selectedCategory.length === 0
                   ? "All Categories"
@@ -120,7 +124,11 @@ export function StockOTWContentSection({
       {supplierOptions.length > 1 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="w-[180px] justify-between gap-2" data-testid="select-supplier-filter">
+            <Button
+              variant="outline"
+              className="w-full sm:w-[180px] justify-between gap-2"
+              data-testid="select-supplier-filter"
+            >
               <span className="truncate">
                 {selectedSupplier.length === 0
                   ? "All Suppliers"

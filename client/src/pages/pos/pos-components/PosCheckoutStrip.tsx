@@ -80,7 +80,7 @@ export function PosCheckoutStrip({
             onChange={setSelectedLocation}
             label={t("pos.modern.location")}
             testId="select-admin-location"
-            className="w-[180px]"
+            className="w-full sm:w-[180px]"
             iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
           />
         ) : posAssignedLocations.length > 1 ? (
@@ -91,7 +91,7 @@ export function PosCheckoutStrip({
             disabled={lockedPosEdit}
             label={t("pos.modern.location")}
             testId="select-pos-location-strip"
-            className="w-[180px]"
+            className="w-full sm:w-[180px]"
             iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
           />
         ) : (
@@ -152,7 +152,7 @@ export function PosCheckoutStrip({
                 disabled={!!posUser}
                 placeholder={paymentAccountType === "bank" ? "Select Bank" : "Select Cash"}
                 testId="select-payment-account"
-                className="w-[180px]"
+                className="w-full sm:w-[180px]"
               />
             </PosCheckoutField>
           </>

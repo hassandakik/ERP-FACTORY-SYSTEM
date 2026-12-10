@@ -37,7 +37,7 @@ export function ContainerDetailFreightDialog({
               data-testid="input-freight-vendor"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
             <div>
               <label className="text-sm font-medium">Amount</label>
               <Input

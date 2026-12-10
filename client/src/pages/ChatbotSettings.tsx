@@ -94,7 +94,7 @@ export default function ChatbotSettings() {
                 onValueChange={(value) => providerMutation.mutate(value)}
                 disabled={providerMutation.isPending}
               >
-                <SelectTrigger className="w-[200px]" data-testid="select-ai-provider">
+                <SelectTrigger className="w-full sm:w-[200px]" data-testid="select-ai-provider">
                   <SelectValue placeholder="Select AI Provider" />
                 </SelectTrigger>
                 <SelectContent>

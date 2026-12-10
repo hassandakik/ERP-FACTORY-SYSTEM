@@ -74,7 +74,7 @@ export function FactoryInsuranceDialogSection({
           <DialogTitle>Add Extra Charges</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Date</Label>
               <Input type="date" value={ecDate} onChange={(e) => setEcDate(e.target.value)} />

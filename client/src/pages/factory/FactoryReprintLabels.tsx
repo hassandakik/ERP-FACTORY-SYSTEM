@@ -80,7 +80,7 @@ export default function FactoryReprintLabels() {
             }}
             data-testid="select-location"
           >
-            <SelectTrigger className="w-[240px]" data-testid="select-location-trigger">
+            <SelectTrigger className="w-full sm:w-[240px]" data-testid="select-location-trigger">
               <SelectValue placeholder="Choose a location…" />
             </SelectTrigger>
             <SelectContent>

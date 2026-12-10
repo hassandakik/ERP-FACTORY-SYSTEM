@@ -144,7 +144,7 @@ export function ContainerDrawerForm({
       </div>
 
       {/* ── Truck + Location ── */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label className="text-xs">Truck / Number Plate</Label>
           <Input
@@ -181,7 +181,7 @@ export function ContainerDrawerForm({
       </div>
 
       {/* ── Declarant + Duty Fee ── */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label className="text-xs">Declarant / Agent</Label>
           <Input

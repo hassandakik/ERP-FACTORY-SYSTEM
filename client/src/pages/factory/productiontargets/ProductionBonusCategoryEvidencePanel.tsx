@@ -133,7 +133,7 @@ export function ProductionBonusCategoryEvidencePanel({ initialDate }: { initialD
           Finalized production date
           <Input
             aria-label="Category evidence date"
-            className="w-[175px]"
+            className="w-full sm:w-[175px]"
             type="date"
             value={date}
             onChange={(e) => {

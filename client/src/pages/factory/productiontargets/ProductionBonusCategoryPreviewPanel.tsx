@@ -171,7 +171,7 @@ export function ProductionBonusCategoryPreviewPanel({ initialDate }: { initialDa
           <Input
             type="date"
             aria-label="Bonus category preview date"
-            className="w-[170px]"
+            className="w-full sm:w-[170px]"
             value={date}
             onChange={(e) => {
               setDate(e.target.value);
