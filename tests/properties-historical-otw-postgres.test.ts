@@ -1,3 +1,5 @@
+import { adjustInventory } from "../server/inventoryHelper";
+import { loadLinkedPeriodicSuspensionPlanTx } from "../server/services/intercompany/loadLinkedPeriodicSuspensionPlanTx";
 import { applyInitialLinkedReceiptCorrectionTx } from "../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
 import { bindLinkedReceiptCorrectionAdapters } from "../server/services/intercompany/linkedReceiptCorrectionAdapters";
 import { restoreLinkedReceiptTx } from "../server/services/intercompany/restoreLinkedReceiptTx";
@@ -33,7 +35,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
     ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
     ["periodic-supplier","payment-reverse"],["periodic-supplier","identity-receive"],
-    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
+    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],["periodic-supplier","shortage-plan"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -298,6 +300,21 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
           ...(localAccount===null?{}:{localCharges:[{kind:"duties" as const,description:"Duties",amount:"8.50",creditAccountId:localAccount},{kind:"transport" as const,description:"Transport",amount:"11.50",creditAccountId:localAccount}]})};
         const receiver=w.identity(erp,"Developer");
+        if(operation==="shortage-plan") {
+          await assertTransactionCompanyScope(tx,erp);
+          await adjustInventory(tx,locationId,expectedStockItemId,-1,erp,25,"disposable-shortage-plan");
+          const [pre]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+            eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
+          expect(pre).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+          const posted=await rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,allowStockVariance:true},receiver,verifiedTrade);
+          await assertTransactionCompanyScope(tx,erp);
+          const { plan }=await loadLinkedPeriodicSuspensionPlanTx(tx,{companyId:erp,receiptId:posted.receiptId});
+          expect(plan).toMatchObject([{stockItemId:expectedStockItemId,quantity:"1.000",grossValue:"100.00",
+            inventoryValue:"25.00",settlementVariance:"75.00",shortageAdded:"1.000",
+            after:{quantity:"-1.000",totalValue:"-25.00",costMemory:"25.0000000"}}]);
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
         expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,localChargeTotal:localCharge,inventoryValue:finalInventory,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
@@ -368,6 +385,13 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
         expect(Number(receivedStock.quantity)).toBe(expectedQty);
         expect(Number(receivedStock.totalValue)).toBe(Number(finalInventory));
+        if (mode !== "direct-git") {
+          const { plan } = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId: erp, receiptId: receipt.id });
+          expect(plan).toMatchObject([{ stockItemId: expectedStockItemId, quantity: expectedQty.toFixed(3),
+            inventoryValue: finalInventory, after: { quantity: "0.000", totalValue: "0.00" } }]);
+          const [unchanged] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+          expect(unchanged).toEqual(receivedStock);
+        }
         await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
         const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
         const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
