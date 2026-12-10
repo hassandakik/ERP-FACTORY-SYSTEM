@@ -84,10 +84,10 @@ describe("migrated pages keep no local voucher-type colour map", () => {
   it.each([
     "pages/agents/AgentStatementPanelTypes.ts",
     "pages/transactionjournal/utils.tsx",
-    "pages/useCompanyCustomersState.tsx",
+    "pages/parties-hub/useCompanyCustomersState.tsx",
     "pages/suppliers/supplierDisplay.ts",
-    "pages/LedgerVouchersHelpers.ts",
-    "pages/VoucherDetailParts.tsx",
+    "pages/ledger-vouchers/LedgerVouchersHelpers.ts",
+    "pages/voucher-detail/VoucherDetailParts.tsx",
   ])("%s", (file) => {
     const source = readFileSync(path.join(root, file), "utf8");
     expect(source).not.toMatch(/\bPayment:\s*"bg-/);
