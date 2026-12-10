@@ -148,7 +148,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                     <>
                       <div className="overflow-y-auto flex-1 min-h-0">
                         <div className="hidden md:block">
-                          <Table>
+                          <Table mobileLayout="cards">
                             <TableHeader className="sticky top-0 z-30 bg-background">
                               <TableRow>
                                 <TableHead>Date</TableHead>
@@ -226,7 +226,8 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   Customer: {transaction.customerName || "—"}
                                 </div>
                                 <div className="text-sm text-muted-foreground">
-                                  Payment Account: {transaction.paymentAccountName || transaction.cashAccountName || "—"}
+                                  Payment Account:{" "}
+                                  {transaction.paymentAccountName || transaction.cashAccountName || "—"}
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
                                   <span className="text-muted-foreground">

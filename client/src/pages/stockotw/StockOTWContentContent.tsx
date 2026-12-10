@@ -30,7 +30,7 @@ export function StockOTWContentContent({
     <>
       {/* Desktop table — borderless card, full-width */}
       <div className="hidden md:block phone-land:hidden">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="bg-muted">
             <TableRow>
               <TableHead className="w-10 ps-4">

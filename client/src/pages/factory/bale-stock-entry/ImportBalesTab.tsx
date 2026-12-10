@@ -35,7 +35,11 @@ export function ImportBalesTab() {
   const modeApiRequest = getApiRequest(appMode);
 
   const { data: locations } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
-  const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
+  const { options: activeLocations } = useFactoryOperationalLocations(
+    locations,
+    selectedLocationId,
+    setSelectedLocationId
+  );
 
   const downloadTemplate = async () => {
     const XLSX = await import("@/lib/excelHelper");
@@ -184,7 +188,11 @@ export function ImportBalesTab() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <p className="text-sm text-muted-foreground mb-1.5">Warehouse Location</p>
-          <Select value={selectedLocationId} onValueChange={setSelectedLocationId} disabled={activeLocations.length <= 1}>
+          <Select
+            value={selectedLocationId}
+            onValueChange={setSelectedLocationId}
+            disabled={activeLocations.length <= 1}
+          >
             <SelectTrigger {...IMPORT_LOCATION_TRIGGER}>
               <SelectValue placeholder="Select Location..." />
             </SelectTrigger>
@@ -235,7 +243,7 @@ export function ImportBalesTab() {
           </CardHeader>
           <CardContent>
             <div className="max-h-96 overflow-y-auto">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>#</TableHead>

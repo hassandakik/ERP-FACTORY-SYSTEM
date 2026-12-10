@@ -3,6 +3,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
+import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
@@ -73,7 +74,7 @@ export function RetailLabelSelectionBar({ count, printDisabled, onClear, onPrint
 
   if (count === 0) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur-sm">
+    <div data-phone-action-bar="true" className={phoneActionBarClasses}>
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-sm" data-i18n-ui>
           {tNode("retail.retailInventoryActions.selectedForLabels", { count })}

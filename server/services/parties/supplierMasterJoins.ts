@@ -1,6 +1,6 @@
 /**
  * Voucher-entry supplier lookups through the one supplier master
- * (supplier_masters, migration 0067; docs/engineering/single-masters.md).
+ * (supplier_masters, migration 0072; docs/engineering/single-masters.md).
  *
  * A voucher entry names its supplier through one of two fork columns:
  * `supplier_id` (ERP `suppliers`) or `factory_supplier_id` (`factory_suppliers`).

@@ -45,31 +45,6 @@
   border-bottom: 0;
   padding-top: 0.25rem;
 }
-.bales-explorer-nav [role="tablist"] {
-  gap: 0.3rem;
-  border: 1px solid var(--bales-line);
-  background: hsl(var(--card) / 0.72);
-  box-shadow: 0 6px 25px hsl(var(--factory-hue) 65% 25% / 0.05);
-  border-radius: 0.9rem;
-  padding: 0.3rem;
-}
-.bales-explorer-page .bales-explorer-tab {
-  border-radius: 0.65rem;
-  padding-inline: 1rem;
-  font-weight: 600;
-  gap: 0.55rem;
-  background: transparent;
-  box-shadow: none;
-  white-space: nowrap;
-}
-.bales-explorer-page .bales-explorer-tab[data-state="active"] {
-  color: white;
-  background: linear-gradient(120deg, hsl(var(--factory-hue) 77% 58%), hsl(var(--factory-hue) 87% 64%));
-  box-shadow: 0 3px 12px hsl(var(--factory-hue) 80% 59% / 0.28);
-}
-.bales-explorer-tab svg {
-  flex-shrink: 0;
-}
 .bales-explorer-body {
   min-width: 0;
 }

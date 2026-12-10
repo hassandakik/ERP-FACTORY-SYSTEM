@@ -25,6 +25,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cashCents } from "../paymentsReceiptMath";
 import { MONTH_NAMES, type PaymentsPeriod, type Props } from "./PropertiesPaymentsPremiumModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { PaymentsPeriod } from "./PropertiesPaymentsPremiumModel";
 
 type PaymentRow = Props["payments"][number];
@@ -102,12 +103,12 @@ function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?: Delet
       </td>
       <td data-label="Notes" className="properties-payments-notes">
         {p.sourceModule === "ERP" && (
-          <Badge variant="outline" className="me-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[11px]">
             ERP source
           </Badge>
         )}
         {p.readOnly && (
-          <Badge variant="outline" className="me-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[11px]">
             Voucher-only guarantee receipt
           </Badge>
         )}
@@ -257,7 +258,11 @@ export function PropertiesPaymentsPremium({
               title={totalRecords === 0 ? "No payments recorded yet." : "No payments match the current filters."}
             />
           ) : (
-            <table className="properties-payments-table" data-testid="table-prop-rental-payments">
+            <MobileCardsTable
+              data-mobile-card-density="compact"
+              className="properties-payments-table"
+              data-testid="table-prop-rental-payments"
+            >
               <thead>
                 <tr>
                   <th scope="col">Date</th>
@@ -282,7 +287,7 @@ export function PropertiesPaymentsPremium({
                   payments.slice(start, end).map((p) => <PropertiesPaymentRow key={p.id} p={p} onDelete={onDelete} />)
                 }
               />
-            </table>
+            </MobileCardsTable>
           )}
         </div>
         <div className="properties-payments-footer" role="status" aria-live="polite">

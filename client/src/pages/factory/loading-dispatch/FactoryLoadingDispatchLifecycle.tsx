@@ -20,6 +20,7 @@ import { FactoryLoadingDispatchLifecycleDispatchLifecycle } from "./FactoryLoadi
 import { LoadingState } from "@/components/ui/page-state";
 import { FactoryDispatchCloseExcelDialog } from "./FactoryDispatchCloseExcelDialog";
 import { FactoryLoadingDispatchLifecycleDialog } from "./FactoryLoadingDispatchLifecycleDialog";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function FactoryLoadingDispatchLifecycle(props: Props & { compact?: boolean }) {
   const {
@@ -198,8 +199,8 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                   Supervisor approval: {frozen.data.discrepancyReason}
                 </p>
               )}
-              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
-                <table className="w-full min-w-[500px] text-start text-xs">
+              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
+                <MobileCardsTable className="w-full min-w-[500px] text-start text-xs">
                   <thead className="bg-muted">
                     <tr>
                       <th className="px-3 py-2">Article</th>
@@ -220,7 +221,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
               {(
                 [

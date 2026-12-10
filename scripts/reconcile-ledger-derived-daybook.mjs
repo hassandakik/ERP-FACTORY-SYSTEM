@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Read-only: compares the ledger-derived Factory daybook and customer balance
- * models (migration 0068) with the rows the old writers stored, on the
+ * models (migration 0073) with the rows the old writers stored, on the
  * database in DATABASE_URL, and lists every difference.
  *
  *   node scripts/reconcile-ledger-derived-daybook.mjs [--company <id>] [--json] [--limit <n>]

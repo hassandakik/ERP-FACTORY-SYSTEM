@@ -32,19 +32,17 @@ export default function GITMockup({ embedded = false }: { embedded?: boolean } =
 
       <div className="flex-1 overflow-y-auto px-3 pb-5 pt-2 sm:px-4">
         <Tabs value={tab} onValueChange={(value) => setTab(value as GitTab)} className="min-w-0">
-          <div className="erp-mobile-scroll-tabs pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="GIT tracking sections">
-              <TabsTrigger value="detail" data-testid="tab-git-detail">
-                Detail
-              </TabsTrigger>
-              <TabsTrigger value="trucks" data-testid="tab-git-trucks">
-                Truck / Location
-              </TabsTrigger>
-              <TabsTrigger value="agents" data-testid="tab-git-agents">
-                Agent / Duty
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList aria-label="GIT tracking sections">
+            <TabsTrigger value="detail" data-testid="tab-git-detail">
+              Detail
+            </TabsTrigger>
+            <TabsTrigger value="trucks" data-testid="tab-git-trucks">
+              Truck / Location
+            </TabsTrigger>
+            <TabsTrigger value="agents" data-testid="tab-git-agents">
+              Agent / Duty
+            </TabsTrigger>
+          </TabsList>
 
           <TabsContent value="detail" className="mt-4 min-w-0">
             <TabDetail />

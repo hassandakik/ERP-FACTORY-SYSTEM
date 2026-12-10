@@ -60,7 +60,7 @@ export function POSContainerTrackingSection({
           </div>
         </div>
       ) : (
-        <Table className="min-w-[1120px]">
+        <Table mobileLayout="cards" data-mobile-card-density="compact" className="md:min-w-[1120px]">
           <TableHeader className="sticky top-0 z-10">
             <TableRow>
               {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (

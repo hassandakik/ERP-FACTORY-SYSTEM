@@ -64,7 +64,7 @@ export function GroupConsolidationScopeCard({
             Clear selection
           </Button>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-[220px] overflow-y-auto">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-[220px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           {available.map((c) => (
             <label key={c.id} className="flex gap-2 items-start text-sm rounded border p-2">
               <input

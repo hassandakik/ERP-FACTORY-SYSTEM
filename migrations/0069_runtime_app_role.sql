@@ -10,7 +10,7 @@
 --
 -- erp_app may read and write rows and use sequences. It owns nothing, cannot
 -- run DDL, is not a superuser and does not bypass row security, so every
--- company-scope policy (FORCE'd or merely ENABLE'd, see 0063) applies to it.
+-- company-scope policy (FORCE'd or merely ENABLE'd, see 0068) applies to it.
 -- It can read the migration history (the startup schema gate does) but not
 -- change it.
 --

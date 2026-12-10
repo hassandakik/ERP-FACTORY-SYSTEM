@@ -54,7 +54,7 @@ export function ManualEntryCard<T>({
       </CardHeader>
       <CardContent>
         <div className="border rounded-md overflow-auto">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 {columns.map((col) => (

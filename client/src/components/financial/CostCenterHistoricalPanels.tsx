@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ClipboardCheck, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { err, fmt } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function CostCenterHistoricalReconciliation({
   reconError,
@@ -64,7 +65,7 @@ export function CostCenterHistoricalReconciliation({
       {reconciliation && reconciliation.nativeCurrencies.length > 0 && (
         <div className="overflow-x-auto border rounded-md">
           <p className="px-2 pt-2 text-xs font-semibold">Original-currency control totals (no FX revaluation)</p>
-          <table className="text-xs w-full min-w-[480px]">
+          <MobileCardsTable className="text-xs w-full min-w-[480px]">
             <thead>
               <tr className="text-start">
                 <th className="p-2">Currency</th>
@@ -88,7 +89,7 @@ export function CostCenterHistoricalReconciliation({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
     </div>

@@ -30,7 +30,7 @@ export function DailyScanFeedback({ lastScan, onDismiss }: { lastScan: LastScan;
   const Icon = lastScan.type === "success" ? CheckCircle2 : AlertCircle;
   return (
     <div
-      className={`fixed bottom-6 end-6 z-50 flex items-start gap-3 rounded-md border px-4 py-3 shadow-lg w-72 ${tone.panel}`}
+      className={`fixed bottom-6 start-6 end-6 z-50 flex items-start gap-3 rounded-md border px-4 py-3 shadow-lg sm:start-auto sm:w-72 ${tone.panel}`}
       data-testid="panel-scan-feedback"
     >
       <div className="mt-0.5 shrink-0">

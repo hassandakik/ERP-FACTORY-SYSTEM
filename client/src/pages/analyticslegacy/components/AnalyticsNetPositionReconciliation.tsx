@@ -28,7 +28,10 @@ async function snapshot(date: string | null): Promise<NetProfitData> {
 /** Reuse Net Position's actual reporting basis. The expense table is a
  * management view, not the authority for total assets minus liabilities. */
 export function AnalyticsNetPositionReconciliation({
-  companyId, startDate, endDate, analyticsOperatingExpenses,
+  companyId,
+  startDate,
+  endDate,
+  analyticsOperatingExpenses,
 }: {
   companyId: number;
   startDate: string | null;
@@ -41,9 +44,10 @@ export function AnalyticsNetPositionReconciliation({
       const closing = await snapshot(endDate);
       if (!startDate) return closing;
       const opening = await snapshot(previousDay(startDate));
-      const settlement = (report: NetProfitData) => report.expenses.accounts
-        .filter(account => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
-        .reduce((sum, account) => new Decimal(sum).plus(account.value).toNumber(), 0);
+      const settlement = (report: NetProfitData) =>
+        report.expenses.accounts
+          .filter((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
+          .reduce((sum, account) => new Decimal(sum).plus(account.value).toNumber(), 0);
       // Only the fields consumed by the reconciliation panel are period-diffed.
       return {
         ...closing,
@@ -51,10 +55,17 @@ export function AnalyticsNetPositionReconciliation({
         expensesTotal: diff(closing.expensesTotal, opening.expensesTotal),
         netPosition: diff(closing.netPosition, opening.netPosition),
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
-        expenses: { ...closing.expenses, accounts: [{
-          name: "Supplier Settlement / Invoice Variance", code: "SUPPLIER_SETTLEMENT_VARIANCE",
-          category: "Indirect Expense", value: diff(settlement(closing), settlement(opening)),
-        }] },
+        expenses: {
+          ...closing.expenses,
+          accounts: [
+            {
+              name: "Supplier Settlement / Invoice Variance",
+              code: "SUPPLIER_SETTLEMENT_VARIANCE",
+              category: "Indirect Expense",
+              value: diff(settlement(closing), settlement(opening)),
+            },
+          ],
+        },
       };
     },
     staleTime: 0,
@@ -63,20 +74,27 @@ export function AnalyticsNetPositionReconciliation({
   });
 
   const source = data?.erpReconciliation;
-  if (isLoading) return <Card className="p-4"><Skeleton className="h-24 w-full" /></Card>;
-  if (isError || !data || !source) return (
-    <Card className="p-4 text-sm text-destructive" role="alert">
-      Net Position reconciliation unavailable. Refresh to retry.
-    </Card>
-  );
-  if (!source.periodicInventory) return (
-    <Card className="p-4 text-sm text-muted-foreground">
-      This company uses a different inventory accounting basis. Use the balance sheet for Net Position.
-    </Card>
-  );
+  if (isLoading)
+    return (
+      <Card className="p-4">
+        <Skeleton className="h-24 w-full" />
+      </Card>
+    );
+  if (isError || !data || !source)
+    return (
+      <Card className="p-4 text-sm text-destructive" role="alert">
+        Net Position reconciliation unavailable. Refresh to retry.
+      </Card>
+    );
+  if (!source.periodicInventory)
+    return (
+      <Card className="p-4 text-sm text-muted-foreground">
+        This company uses a different inventory accounting basis. Use the balance sheet for Net Position.
+      </Card>
+    );
   const bridge = calculateErpOperatingBridge(source, data);
   const settlement = data.expenses.accounts
-    .filter(account => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
+    .filter((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
     .reduce((sum, account) => new Decimal(sum).plus(account.value).toNumber(), 0);
   // Explain the difference between the expense table and the actual Net
   // Position report basis explicitly rather than silently adjusting the total.
@@ -86,7 +104,9 @@ export function AnalyticsNetPositionReconciliation({
     { label: "Cost Profit", value: bridge.costProfit },
     { label: "Operating Expenses", value: -operatingWithoutSettlement },
     { label: "Supplier Settlement Difference (posted)", value: -settlement },
-    ...(expenseBasisDifference !== 0 ? [{ label: "Expense Report Basis Difference", value: expenseBasisDifference }] : []),
+    ...(expenseBasisDifference !== 0
+      ? [{ label: "Expense Report Basis Difference", value: expenseBasisDifference }]
+      : []),
     { label: "Stock Mixing Adjustment", value: source.stockMixingAdjustment },
     { label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference ?? null },
     { label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference ?? null },
@@ -96,9 +116,12 @@ export function AnalyticsNetPositionReconciliation({
   ];
   const dated = !!(startDate || endDate);
   const stale = (data as NetProfitData & { _dashboardData?: { status?: string } })._dashboardData?.status === "stale";
-  const provisional = stale || data.currency?.totalsProvisional === true ||
+  const provisional =
+    stale ||
+    data.currency?.totalsProvisional === true ||
     source.inventoryCostBasisDifference == null ||
-    source.legacyMixingLineCount > 0 || source.missingMixingDocumentCount > 0;
+    source.legacyMixingLineCount > 0 ||
+    source.missingMixingDocumentCount > 0;
   return (
     <Card className="p-5 space-y-3" data-testid="analytics-net-position-reconciliation">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -111,7 +134,7 @@ export function AnalyticsNetPositionReconciliation({
         <RowsExportMenu
           title="Net Position Reconciliation"
           period={{ from: startDate ?? undefined, to: endDate ?? undefined }}
-          rows={rows.filter(row => !row.total)}
+          rows={rows.filter((row) => !row.total)}
           columns={[
             { header: "Component", value: (row) => row.label },
             { header: "Amount", value: (row) => row.value ?? null, type: "number" },
@@ -121,12 +144,14 @@ export function AnalyticsNetPositionReconciliation({
           data-testid="button-export-net-position-reconciliation"
         />
       </div>
-      <Table>
+      <Table mobileLayout="cards">
         <TableBody>
-          {rows.map(row => (
+          {rows.map((row) => (
             <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
               <TableCell className="text-sm">{row.label}</TableCell>
-              <TableCell className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}>
+              <TableCell
+                className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
+              >
                 {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
               </TableCell>
             </TableRow>
@@ -145,14 +170,18 @@ export function AnalyticsNetPositionReconciliation({
           {source.legacyMixingLineCount > 0 ? "Legacy mixing lines use stored document cost. " : ""}
           {source.missingMixingDocumentCount > 0 ? "Some mixing vouchers lack stock lines. " : ""}
           {data.currency?.totalsProvisional ? "Historical currency evidence is provisional. " : ""}
-          {source.inventoryQuantityMismatchCount ? "Inventory quantities require review. " : ""}
-          A dash means the source is unavailable or not applicable, not a zero expense.
+          {source.inventoryQuantityMismatchCount ? "Inventory quantities require review. " : ""}A dash means the source
+          is unavailable or not applicable, not a zero expense.
         </p>
       )}
       {source.unpostedSupplierOpeningDifference != null && (
-        <p className="text-xs text-muted-foreground">Supplier opening difference is identified but has not been posted as an expense.</p>
+        <p className="text-xs text-muted-foreground">
+          Supplier opening difference is identified but has not been posted as an expense.
+        </p>
       )}
-      <p className="text-xs text-muted-foreground">Reconciliation only; inventory and posted expenses are not deducted twice.</p>
+      <p className="text-xs text-muted-foreground">
+        Reconciliation only; inventory and posted expenses are not deducted twice.
+      </p>
     </Card>
   );
 }

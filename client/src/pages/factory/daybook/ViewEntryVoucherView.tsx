@@ -8,6 +8,7 @@ import { apiNumber } from "./entry-views/types";
 import { formatDaybookDescription } from "./daybookUtils";
 
 import type { ViewEntryModalModel } from "./ViewEntryModalModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function ViewEntryVoucherView({
   m,
@@ -121,7 +122,7 @@ export function ViewEntryVoucherView({
             <EmptyState title="No entries found" className="min-h-0 py-4 sm:py-4" />
           ) : (
             <div className="rounded-md border overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40">
                     <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -197,7 +198,7 @@ export function ViewEntryVoucherView({
                     )}
                   </tr>
                 </tfoot>
-              </table>
+              </MobileCardsTable>
             </div>
           )}
         </div>

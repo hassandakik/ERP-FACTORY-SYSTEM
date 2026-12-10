@@ -11,6 +11,7 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { UpdateCategoriesTab } from "./import-stock-items/UpdateCategoriesTab";
 import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
 type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
@@ -124,7 +125,7 @@ function BarcodesTab() {
           </CardHeader>
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-96">
-              <table className="w-full">
+              <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
                     <th className="text-start p-2 text-sm font-medium w-8">#</th>
@@ -155,7 +156,7 @@ function BarcodesTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
               {rows.length > 200 && (
                 <div className="p-2 text-center text-sm text-muted-foreground border-t">
                   Showing first 200 of {rows.length} rows
@@ -214,22 +215,20 @@ export default function ImportStockItems() {
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as StockImportTab)}>
-        <div className="erp-mobile-scroll-tabs pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Stock import sections">
-            <TabsTrigger value="items" data-testid="tab-new-items">
-              <Package className="h-4 w-4 me-2" />
-              New Items
-            </TabsTrigger>
-            <TabsTrigger value="barcodes" data-testid="tab-barcodes">
-              <Barcode className="h-4 w-4 me-2" />
-              Barcodes
-            </TabsTrigger>
-            <TabsTrigger value="categories" data-testid="tab-categories">
-              <Tag className="h-4 w-4 me-2" />
-              Update Categories
-            </TabsTrigger>
-          </TabsList>
-        </div>
+        <TabsList aria-label="Stock import sections">
+          <TabsTrigger value="items" data-testid="tab-new-items">
+            <Package className="h-4 w-4 me-2" />
+            New Items
+          </TabsTrigger>
+          <TabsTrigger value="barcodes" data-testid="tab-barcodes">
+            <Barcode className="h-4 w-4 me-2" />
+            Barcodes
+          </TabsTrigger>
+          <TabsTrigger value="categories" data-testid="tab-categories">
+            <Tag className="h-4 w-4 me-2" />
+            Update Categories
+          </TabsTrigger>
+        </TabsList>
 
         <TabsContent value="items" className="mt-4">
           <NewItemsTab />

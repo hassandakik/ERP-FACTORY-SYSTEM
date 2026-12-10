@@ -1,7 +1,6 @@
 import { useId } from "react";
-import { Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_PRODUCT_IMAGES } from "./retailInventoryTypes";
@@ -21,7 +20,6 @@ function ProductImageThumb({
   setDraft: EditorState["setDraft"];
 }) {
   const { t } = useModuleTranslation(retailCatalog);
-
   return (
     <div className="group relative h-28 w-28 overflow-hidden rounded-lg border bg-muted">
       <img
@@ -79,24 +77,44 @@ export function ProductImagesField({
 
   const inputId = useId();
   return (
-    <div className="space-y-3 md:col-span-2">
-      <div>
-        <Label htmlFor={inputId}>{t("retail.productImagesField.productImages")}</Label>
-        <p className="mt-1 text-xs text-muted-foreground">{t("retail.productImagesField.uploadJpgPngWebpOrGif")}</p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">
+            {t("retail.productImagesField.productImages")}{" "}
+            <span className="ms-1 text-xs font-normal text-muted-foreground">
+              {draft.imageUrls.length}/{MAX_PRODUCT_IMAGES}
+            </span>
+          </p>
+          <p className="text-xs text-muted-foreground">{t("retail.productImagesField.optionalFirstPhotoIsTheCover")}</p>
+        </div>
+        <div className="relative shrink-0">
+          <input
+            id={inputId}
+            aria-label={t("retail.productImagesField.productImages")}
+            className="peer sr-only"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            disabled={uploadingImages || draft.imageUrls.length >= MAX_PRODUCT_IMAGES}
+            onChange={(e) => {
+              void uploadImages(e.target.files);
+              e.currentTarget.value = "";
+            }}
+          />
+          <Label
+            htmlFor={inputId}
+            className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+          >
+            <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+            {uploadingImages ? "Uploading…" : "Add product photos"}
+          </Label>
+        </div>
       </div>
-      <Input
-        id={inputId}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        disabled={uploadingImages || draft.imageUrls.length >= MAX_PRODUCT_IMAGES}
-        onChange={(e) => {
-          void uploadImages(e.target.files);
-          e.currentTarget.value = "";
-        }}
-      />
       {uploadingImages && (
-        <p className="text-sm text-muted-foreground">{t("retail.productImagesField.uploadingImage")}</p>
+        <p role="status" className="sr-only">
+          {t("retail.productImagesField.uploadingImage")}
+        </p>
       )}
       {draft.imageUrls.length > 0 && (
         <div className="flex flex-wrap gap-3">

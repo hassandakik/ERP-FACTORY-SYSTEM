@@ -52,7 +52,12 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
             </div>
           </div>
 
-          <Table mobileLayout="cards" className="text-xs" wrapperClassName="overflow-x-auto">
+          <Table
+            mobileLayout="cards"
+            data-mobile-card-density="compact"
+            className="text-xs"
+            wrapperClassName="overflow-x-auto"
+          >
             <TableHeader>
               <TableRow className="bg-slate-100/80 hover:bg-slate-100/80 dark:bg-[hsl(var(--factory-hue)_44%_17%)] dark:hover:bg-[hsl(var(--factory-hue)_44%_17%)]">
                 <TableHead className="w-9">#</TableHead>
@@ -215,7 +220,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                 Per-day breakdown ({m.dailyBreakdown.length} rows)
               </summary>
               <div className="overflow-x-auto">
-                <Table mobileLayout="cards">
+                <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[110px]">Date</TableHead>

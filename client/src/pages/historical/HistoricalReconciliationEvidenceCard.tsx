@@ -2,6 +2,7 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Workpaper } from "@/pages/historical/useHistoricalAccountingStateTypes";
 import { prettify } from "./HistoricalAccountingHeader";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function HistoricalReconciliationEvidenceCard({ selected }: { selected: Workpaper }) {
   return (
@@ -15,7 +16,7 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
           timestamps need not equal the source accounting business date.
         </p>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-start">
                 <th className="p-2">Source</th>
@@ -37,7 +38,7 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         <p className="text-sm">
           Historical currency readiness:{" "}

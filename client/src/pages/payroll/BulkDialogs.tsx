@@ -78,8 +78,8 @@ export function BulkDialogs({
             </div>
 
             <div className="border rounded-md flex-1 overflow-hidden">
-              <div className="max-h-[360px] overflow-y-auto">
-                <Table>
+              <div className="max-h-[360px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>
                       <TableHead className="w-10">

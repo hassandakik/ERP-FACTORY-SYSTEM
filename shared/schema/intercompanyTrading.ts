@@ -37,7 +37,7 @@ import {
   intercompanyTrades,
 } from "./intercompanyRelationshipPolicies";
 import { intercompanyDestinationReceipts, intercompanyTradeCancellations } from "./intercompanyTradingHelpers";
-export { intercompanyDestinationReceipts, intercompanyTradeCancellations } from "./intercompanyTradingHelpers";
+export { intercompanyDestinationReceipts, intercompanyTradeCancellations, intercompanyReceiptLocalChargeVouchers } from "./intercompanyTradingHelpers";
 export {
   intercompanyAuditEvents,
   intercompanyImportBatchContainers,

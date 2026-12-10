@@ -130,7 +130,7 @@ export default function FactoryLoadingDispatchReport() {
                 ))}
               </div>
             )}
-            <div className="dispatch-print-block grid grid-cols-3 gap-2 md:grid-cols-6">
+            <div className="dispatch-print-block grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 md:grid-cols-6">
               {lines.map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-border p-2.5">
                   <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>

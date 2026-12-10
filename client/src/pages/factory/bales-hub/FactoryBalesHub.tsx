@@ -105,40 +105,38 @@ function FactoryBalesTabs({ visibleTabs, companyId }: { visibleTabs: readonly Ba
           />
         </div>
         <div className="bales-explorer-nav flex min-w-0 shrink-0 items-center gap-2 px-4 pb-3">
-          <div className="erp-mobile-scroll-tabs min-w-0 flex-1 pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Bale explorer sections">
-              {show("history") && (
-                <TabsTrigger value="history" className="bales-explorer-tab" data-testid="tab-bales-history">
-                  <Package className="h-4 w-4" aria-hidden="true" />
-                  Bales
-                </TabsTrigger>
-              )}
-              {show("barcode") && (
-                <TabsTrigger value="barcode" className="bales-explorer-tab" data-testid="tab-barcode-lookup">
-                  <ScanBarcode className="h-4 w-4" aria-hidden="true" />
-                  Barcode Lookup
-                </TabsTrigger>
-              )}
-              {show("products") && (
-                <TabsTrigger value="products" className="bales-explorer-tab" data-testid="tab-bale-products">
-                  <Boxes className="h-4 w-4" aria-hidden="true" />
-                  Bale Products
-                </TabsTrigger>
-              )}
-              {show("customer-loading") && (
-                <TabsTrigger value="customer-loading" className="bales-explorer-tab" data-testid="tab-customer-loading">
-                  <Truck className="h-4 w-4" aria-hidden="true" />
-                  Customer Loading
-                </TabsTrigger>
-              )}
-              {show("master-bales") && (
-                <TabsTrigger value="master-bales" className="bales-explorer-tab" data-testid="tab-master-bales">
-                  <Package className="h-4 w-4" aria-hidden="true" />
-                  Master Bales &amp; REF SACs
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
+          <TabsList className="min-w-0 flex-1" aria-label="Bale explorer sections">
+            {show("history") && (
+              <TabsTrigger value="history" data-testid="tab-bales-history">
+                <Package className="h-4 w-4" aria-hidden="true" />
+                Bales
+              </TabsTrigger>
+            )}
+            {show("barcode") && (
+              <TabsTrigger value="barcode" data-testid="tab-barcode-lookup">
+                <ScanBarcode className="h-4 w-4" aria-hidden="true" />
+                Barcode Lookup
+              </TabsTrigger>
+            )}
+            {show("products") && (
+              <TabsTrigger value="products" data-testid="tab-bale-products">
+                <Boxes className="h-4 w-4" aria-hidden="true" />
+                Bale Products
+              </TabsTrigger>
+            )}
+            {show("customer-loading") && (
+              <TabsTrigger value="customer-loading" data-testid="tab-customer-loading">
+                <Truck className="h-4 w-4" aria-hidden="true" />
+                Customer Loading
+              </TabsTrigger>
+            )}
+            {show("master-bales") && (
+              <TabsTrigger value="master-bales" data-testid="tab-master-bales">
+                <Package className="h-4 w-4" aria-hidden="true" />
+                Master Bales &amp; REF SACs
+              </TabsTrigger>
+            )}
+          </TabsList>
           {activeTab === "products" && <FactoryArabicTranslationActions className="pb-1" />}
         </div>
 

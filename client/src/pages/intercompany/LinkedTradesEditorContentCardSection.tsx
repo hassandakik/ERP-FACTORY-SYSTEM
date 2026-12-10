@@ -95,7 +95,7 @@ export function LinkedTradesEditorContentCardSection({
               <strong>{detail.data.containerNumber}</strong> · Revision {detail.data.version} · Confirmed landed cost{" "}
               {formatUsd(detail.data.landedCost || 0)} · Status {detail.data.physicalStatus}
             </div>
-            <Table scrollLabel="Linked purchase-order lines">
+            <Table mobileLayout="cards" scrollLabel="Linked purchase-order lines">
               <TableHeader>
                 <TableRow>
                   <TableHead>Original PO</TableHead>

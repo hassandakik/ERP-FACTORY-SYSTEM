@@ -1,12 +1,12 @@
 # Runtime database role and tenant row security
 
 Audit items SEC-10 and DATA-02 (plan item 3.12). Migrations
-[`0063_tenant_row_security_extension.sql`](../../migrations/0063_tenant_row_security_extension.sql)
-and [`0064_runtime_app_role.sql`](../../migrations/0064_runtime_app_role.sql).
+[`0068_tenant_row_security_extension.sql`](../../migrations/0068_tenant_row_security_extension.sql)
+and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
 
 ## What the migrations change
 
-- **0063** enables company-scope row security on 312 more tenant tables, with the
+- **0068** enables company-scope row security on 312 more tenant tables, with the
   policy every protected table already uses: `erp_company_scope_matches(company_id)`
   on `USING` and `WITH CHECK`. Three tables that a second company legitimately reads
   also match on that company (`supplier_proformas.destination_company_id`,
@@ -28,7 +28,7 @@ and [`0064_runtime_app_role.sql`](../../migrations/0064_runtime_app_role.sql).
   would make every code path that touches them without a scope fail at the next
   deploy. With ENABLE, the owner (today's application connection and the migration
   runner) is unaffected; the policies bind any role that does not own the tables.
-- **0064** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+- **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
   objects later migrations create, and read-only access to `schema_migrations`. It
@@ -48,11 +48,11 @@ release the startup log shows a WARN that the runtime role is not restricted.
 
 ## Production switch (owner applies; nothing in render.yaml was changed)
 
-1. **Deploy the release** as usual. The release step applies 0063 and 0064 as the
+1. **Deploy the release** as usual. The release step applies 0068 and 0069 as the
    current owner (`erp_user`). Check the deploy log for
    `erp_app role not created: ... lacks CREATEROLE`.
 2. **If erp_app was not created**, a database administrator runs, as a role with
-   `CREATEROLE`, then re-runs 0064's grants as the owner:
+   `CREATEROLE`, then re-runs 0069's grants as the owner:
    ```sql
    CREATE ROLE erp_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
    -- as the owner (erp_user):
@@ -102,9 +102,9 @@ Other clients: backups (`pg_dump`), restore and adoption tooling, and the
 `db:*` scripts must keep using the owner URL. The LAN edge has its own restricted
 role preparation (`deploy/lan/prepare-restricted-role.sql`, `erp_edge_runtime`).
 If a later migration is ever run by a different owner role, the default privileges
-from 0064 do not apply to its objects: re-run the grants in step 2.
+from 0069 do not apply to its objects: re-run the grants in step 2.
 
-## Not covered by 0063 (deferred, with the reason)
+## Not covered by 0068 (deferred, with the reason)
 
 - **Nullable `company_id`** (NULL marks a shared/global row that this policy would
   hide; each needs a `company_id IS NULL OR ...` read rule and a write rule decided

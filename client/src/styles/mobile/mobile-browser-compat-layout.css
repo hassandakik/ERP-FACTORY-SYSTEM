@@ -139,6 +139,26 @@
       min-height: var(--mobile-control-min-height);
     }
 
+    /*
+     * Dialogs, alert dialogs and sheets portal outside #main-content, so the rules above miss
+     * them: a 12px input inside a dialog made iOS zoom the page on focus, and 24px icon buttons
+     * were hard to hit. The doubled attribute out-ranks a single utility class (text-xs, h-7).
+     */
+    :is([role="dialog"][role="dialog"], [role="alertdialog"][role="alertdialog"])
+      :where(
+        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+        select,
+        textarea
+      ) {
+      min-height: var(--mobile-control-min-height);
+      font-size: 16px;
+    }
+
+    :is([role="dialog"][role="dialog"], [role="alertdialog"][role="alertdialog"])
+      :where(button:not([data-compact-control="true"]), [role="button"]:not([data-compact-control="true"])) {
+      min-height: var(--mobile-control-min-height);
+    }
+
     #main-content {
       scroll-padding-bottom: max(1rem, var(--safe-area-bottom));
     }

@@ -179,7 +179,7 @@ export function MixBatchList({
             </div>
 
             <div className="hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="bg-slate-100/80 dark:bg-slate-800/70">
                   <TableRow>
                     <TableHead className="min-w-40">Batch Code</TableHead>

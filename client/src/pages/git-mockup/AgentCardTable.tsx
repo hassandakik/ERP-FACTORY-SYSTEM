@@ -6,6 +6,7 @@ import { fmtD } from "./helpers";
 import type { AgentCardTableProps } from "./AgentCardTableTypes";
 import { useAgentCardTableState } from "./useAgentCardTableState";
 import { AgentCardTableContent } from "./AgentCardTableContent";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function AgentCardTable(props: AgentCardTableProps) {
   const {
@@ -36,7 +37,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
 
   return (
     <div className="mx-3 my-2 overflow-x-auto rounded-xl border border-border/70 shadow-sm dark:border-violet-500/20">
-      <table
+      <MobileCardsTable
         className="w-full border-collapse whitespace-nowrap text-xs [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:brightness-[0.97] dark:[&_tbody_tr:hover]:brightness-110"
         {...tableProps}
       >
@@ -258,7 +259,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
             />
           )}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

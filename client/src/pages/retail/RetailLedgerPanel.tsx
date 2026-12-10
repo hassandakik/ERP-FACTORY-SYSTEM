@@ -338,7 +338,7 @@ function InventoryBalanceSummary({ reconciliation }: { reconciliation: Inventory
   const { t } = useModuleTranslation(retailCatalog);
 
   return reconciliation ? (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2">
       <div className="rounded-md border p-2">
         <div className="text-xs text-muted-foreground">{t("retail.retailLedgerPanel.ledger")}</div>
         <strong>{reconciliation.ledger}</strong>

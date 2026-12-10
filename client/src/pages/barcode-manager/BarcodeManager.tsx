@@ -111,7 +111,7 @@ export default function BarcodeManager() {
         ) : (
           <>
             <div className="hidden md:block phone-land:hidden">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="w-12">
@@ -223,7 +223,7 @@ export default function BarcodeManager() {
         <Card className="p-4 md:p-6">
           <h2 className="text-lg font-semibold mb-4">Used Barcodes ({usedBarcodes.length})</h2>
           <p className="text-sm text-muted-foreground mb-4">These barcodes have been scanned and added to inventory</p>
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Barcode</TableHead>

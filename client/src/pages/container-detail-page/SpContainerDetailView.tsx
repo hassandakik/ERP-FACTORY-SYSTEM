@@ -154,7 +154,7 @@ export function SpContainerDetailView() {
         {invoiceCharges.length > 0 && (
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="bg-muted/40 px-4 py-3 text-sm font-semibold">Extra Charges</div>
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Misc Type</TableHead>

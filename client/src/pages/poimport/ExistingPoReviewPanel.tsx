@@ -78,7 +78,8 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
       {open && (
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Only OTW containers may be considered for transfer. Offloaded containers remain in their original company; their supplier history can be consolidated separately. No row is approved for transfer.
+            Only OTW containers may be considered for transfer. Offloaded containers remain in their original company;
+            their supplier history can be consolidated separately. No row is approved for transfer.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm">
@@ -107,17 +108,31 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
             <SupplierParentCutoverReview key={destination} companyId={companyId} erpCompanyId={Number(destination)} />
           )}
           {query.isPending && <p className="text-sm text-muted-foreground">Loading purchase orders…</p>}
-          {query.isError && <p role="alert" className="text-destructive">{query.error.message}</p>}
+          {query.isError && (
+            <p role="alert" className="text-destructive">
+              {query.error.message}
+            </p>
+          )}
           {query.data && (
             <details className="rounded-md border p-3 space-y-3">
               <summary className="cursor-pointer font-medium text-sm">Detailed historical PO list (optional)</summary>
               <div className="overflow-x-auto max-h-96">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
-                      {["Company", "PO", "Container / status", "Supplier", "Voucher date", "Currency", "PO cost (USD basis)", "Voucher amount", "Review"].map(
-                        (label) => <TableHead key={label}>{label}</TableHead>
-                      )}
+                      {[
+                        "Company",
+                        "PO",
+                        "Container / status",
+                        "Supplier",
+                        "Voucher date",
+                        "Currency",
+                        "PO cost (USD basis)",
+                        "Voucher amount",
+                        "Review",
+                      ].map((label) => (
+                        <TableHead key={label}>{label}</TableHead>
+                      ))}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -137,18 +152,24 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
                         <TableCell>{row.baseCost ?? "—"}</TableCell>
                         <TableCell>{row.voucherTotal ?? "—"}</TableCell>
                         <TableCell>
-                          {row.transferScope === "history-only" ? "Keep in original company" : labels[row.reviewCategory] ?? "Review required"}
+                          {row.transferScope === "history-only"
+                            ? "Keep in original company"
+                            : (labels[row.reviewCategory] ?? "Review required")}
                         </TableCell>
                       </TableRow>
                     ))}
                     {query.data.rows.length === 0 && (
-                      <TableRow><TableCell colSpan={9}>No purchase orders on this page.</TableCell></TableRow>
+                      <TableRow>
+                        <TableCell colSpan={9}>No purchase orders on this page.</TableCell>
+                      </TableRow>
                     )}
                   </TableBody>
                 </Table>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">Page {cursors.length} · {query.data.rows.length} PO(s)</span>
+                <span className="text-sm text-muted-foreground">
+                  Page {cursors.length} · {query.data.rows.length} PO(s)
+                </span>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"

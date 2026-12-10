@@ -193,10 +193,7 @@ export function RetailPaymentPanel({
         );
       })}
 
-      <div
-        className="grid grid-cols-4 gap-2 border-t pt-2 text-sm"
-        aria-label={t("pos.retailPaymentPanel.paymentTotals")}
-      >
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-t pt-2 text-sm" aria-label="Payment totals">
         <div>
           <div className="text-xs text-muted-foreground">{t("pos.retailPaymentPanel.due")}</div>
           <div className="font-semibold">{money(total)}</div>

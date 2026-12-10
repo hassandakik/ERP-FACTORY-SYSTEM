@@ -14,7 +14,7 @@ describe("Retail product editor: create", () => {
   it("creates a product with two variants and stock at two locations", async () => {
     const page = openEditor({ api: (api) => api.post("/api/retail/products", respond(201, { id: 5 })) });
     expect(screen.getByRole("dialog", { name: "Add Retail Product" })).toBeTruthy();
-    await setField(page, "Item name *", "  Classic Tee ");
+    expect(screen.queryByLabelText("Item name *")).toBeNull();
     await choose(page, screen.getByRole("combobox", { name: "Brand" }), "Zara");
     await setField(page, "Category", "Tops");
     await setField(page, "Color *", "Blue");
@@ -47,8 +47,8 @@ describe("Retail product editor: create", () => {
         method: "POST",
         path: "/api/retail/products",
         body: {
-          code: "RTL-zara-classic-tee",
-          name: "Classic Tee",
+          code: expect.stringMatching(/^RTL-[0-9a-f-]{36}$/),
+          name: "Tops",
           brandId: 7,
           category: "Tops",
           description: null,
@@ -83,6 +83,20 @@ describe("Retail product editor: create", () => {
     expect(await screen.findByText("Product created")).toBeTruthy();
   });
 
+  it("assigns different hidden codes to unnamed products in the same category", async () => {
+    const page = openEditor({ api: (api) => api.post("/api/retail/products", { id: 5 }) });
+    for (let n = 1; n <= 2; n++) {
+      await setField(page, "Category", "Tops");
+      await setField(page, "Size *", "M");
+      await page.user.click(screen.getByRole("button", { name: SAVE.name }));
+      await waitFor(() => expect(page.onOpenChange).toHaveBeenCalledTimes(n));
+      if (n === 1) page.reopen();
+    }
+    const sent = page.sent("POST", "/api/retail/products") as { code: string; name: string }[];
+    expect(sent.map((row) => row.name)).toEqual(["Tops", "Tops"]);
+    expect(new Set(sent.map((row) => row.code)).size).toBe(2);
+  });
+
   it("removes an unsaved extra variant before saving", async () => {
     const page = openEditor({ api: (api) => api.post("/api/retail/products", { id: 5 }) });
     await page.user.click(screen.getByRole("button", { name: "Add variant" }));
@@ -99,45 +113,49 @@ describe("Retail product editor: create", () => {
         api.post("/api/retail/products", { id: 5 });
       },
     });
-    await page.user.click(screen.getByRole("button", { name: "Add brand" }));
-    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
-    await page.user.type(screen.getByRole("textbox", { name: "New brand name" }), " Mango {Enter}");
+    await page.user.click(screen.getByRole("combobox", { name: "Brand" }));
+    await page.user.type(screen.getByRole("combobox", { name: "Search brands" }), " Mango {Enter}");
     expect(await screen.findByText("Brand added")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "New brand name" })).toBeNull();
-    await setField(page, "Item name *", "Scarf");
+    expect(screen.queryByRole("combobox", { name: "Search brands" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Brand" })).toHaveTextContent("Mango");
     await setField(page, "Size *", "One");
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     await waitFor(() => expect(page.api.callsTo("POST", "/api/retail/products")).toHaveLength(1));
     expect(page.sent("POST", "/api/retail/brands")).toEqual([{ name: "Mango" }]);
     expect(page.sent("POST", "/api/retail/products")[0]).toMatchObject({
       brandId: 31,
-      code: "RTL-other-no-brand-scarf",
+      name: "Mango",
+      code: expect.stringMatching(/^RTL-[0-9a-f-]{36}$/),
     });
+  });
+
+  it("selects an existing normalized brand by Enter without creating a duplicate", async () => {
+    const page = openEditor();
+    await page.user.click(screen.getByRole("combobox", { name: "Brand" }));
+    await page.user.type(screen.getByRole("combobox", { name: "Search brands" }), " zArA {Enter}");
+    expect(screen.getByRole("combobox", { name: "Brand" })).toHaveTextContent("Zara");
+    expect(page.sent("POST", "/api/retail/brands")).toEqual([]);
   });
 
   it("reports a brand the server refuses", async () => {
     const page = openEditor({
       api: (api) => api.post("/api/retail/brands", respond(409, { message: "Brand exists" })),
     });
-    await page.user.click(screen.getByRole("button", { name: "Add brand" }));
-    await page.user.type(screen.getByRole("textbox", { name: "New brand name" }), "Zara");
-    await page.user.click(screen.getByRole("button", { name: "Save" }));
+    await page.user.click(screen.getByRole("combobox", { name: "Brand" }));
+    await page.user.type(screen.getByRole("combobox", { name: "Search brands" }), "Refused{Enter}");
     expect(await screen.findByText("Could not add brand")).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "New brand name" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Search brands" })).toBeTruthy();
   });
 
   it.each([
-    ["no item name", async () => undefined, "Item name is required"],
     [
       "a variant without a size",
-      async (page: ReturnType<typeof openEditor>) => setField(page, "Item name *", "Tee"),
+      async () => undefined,
       "Every variant needs a color and size",
     ],
     [
       "a variant without a colour",
       async (page: ReturnType<typeof openEditor>) => {
-        await setField(page, "Item name *", "Tee");
         await setField(page, "Size *", "M");
         await setField(page, "Color *", "  ");
       },
@@ -157,36 +175,36 @@ describe("Retail product editor: create", () => {
     const page = openEditor({
       api: (api) => api.post("/api/retail/products", respond(409, { message: "Barcode already used" })),
     });
-    await setField(page, "Item name *", "Tee");
     await setField(page, "Size *", "M");
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     expect(await screen.findByText("Could not save product")).toBeTruthy();
     expect(screen.getByText(/Barcode already used/)).toBeTruthy();
     expect(page.onOpenChange).not.toHaveBeenCalled();
-    expect(field("Item name *").value).toBe("Tee");
+    expect(field("Size *").value).toBe("M");
   });
 
   it("lets Create Only add a product without opening stock or new brands", async () => {
     const page = openEditor({ role: "Create Only", api: (api) => api.post("/api/retail/products", { id: 5 }) });
-    expect(screen.queryByRole("button", { name: "Add brand" })).toBeNull();
+    await page.user.click(screen.getByRole("combobox", { name: "Brand" }));
+    await page.user.type(screen.getByRole("combobox", { name: "Search brands" }), "Zara{Enter}");
+    expect(page.sent("POST", "/api/retail/brands")).toHaveLength(0);
     expect(screen.queryByText("Stock by location")).toBeNull();
-    await setField(page, "Item name *", "Tee");
     await setField(page, "Size *", "S");
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     await waitFor(() => expect(page.api.callsTo("POST", "/api/retail/products")).toHaveLength(1));
     expect(page.sent("POST", "/api/retail/products")[0]).toMatchObject({
-      brandName: "Other / No Brand",
+      brandId: 7,
       variants: [{ color: "Default", size: "S", stocks: [] }],
     });
   });
 
   it("starts empty again after being closed with unsaved changes", async () => {
     const page = openEditor();
-    await setField(page, "Item name *", "Draft name");
+    await setField(page, "Category", "Draft category");
     await page.user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(page.onOpenChange).toHaveBeenCalledWith(false);
     page.reopen();
-    expect(field("Item name *").value).toBe("");
+    expect(field("Category").value).toBe("");
     expect(field("Color *").value).toBe("Default");
   });
 });

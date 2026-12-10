@@ -120,7 +120,7 @@ export function SendStockTransferWhatsAppDialog({
         </div>
         {mode === "approval" ? (
           <>
-            <div className="max-h-[65vh] overflow-y-auto pe-1">
+            <div className="max-h-[65vh] overflow-y-auto pe-1 max-sm:max-h-none max-sm:overflow-visible">
               <StockTransferOrderApprovalRequestPanel model={model} open={open} />
             </div>
             <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Close</Button></DialogFooter>

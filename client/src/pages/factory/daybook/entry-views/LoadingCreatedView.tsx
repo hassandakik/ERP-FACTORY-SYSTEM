@@ -20,6 +20,7 @@ import type {
 } from "./types";
 import { apiNumber } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function LoadingCreatedView({
   entry,
@@ -134,7 +135,7 @@ export function LoadingCreatedView({
                   Order Lines ({lines.length})
                 </p>
                 <div className="rounded-md border overflow-hidden">
-                  <table className="w-full text-sm">
+                  <MobileCardsTable className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/40 border-b">
                         <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -185,7 +186,7 @@ export function LoadingCreatedView({
                         </tr>
                       </tfoot>
                     )}
-                  </table>
+                  </MobileCardsTable>
                 </div>
               </div>
             )}
@@ -197,7 +198,7 @@ export function LoadingCreatedView({
                   Scanned Bales by Item ({balesList.length} total)
                 </p>
                 <div className="rounded-md border overflow-hidden">
-                  <table className="w-full text-sm">
+                  <MobileCardsTable className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/40 border-b">
                         <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -243,7 +244,7 @@ export function LoadingCreatedView({
                         </td>
                       </tr>
                     </tfoot>
-                  </table>
+                  </MobileCardsTable>
                 </div>
               </div>
             )}
@@ -251,7 +252,7 @@ export function LoadingCreatedView({
             {/* Financial summary */}
             {(grandTotal > 0 || freightAmount > 0) && (
               <div className="rounded-md border overflow-x-auto">
-                <table className="w-full text-sm">
+                <MobileCardsTable className="w-full text-sm">
                   <tbody>
                     {subtotalBales > 0 && (
                       <tr className="border-b">
@@ -272,7 +273,7 @@ export function LoadingCreatedView({
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               </div>
             )}
           </>

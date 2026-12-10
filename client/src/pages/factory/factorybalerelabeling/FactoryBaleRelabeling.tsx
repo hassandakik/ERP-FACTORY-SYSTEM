@@ -58,22 +58,20 @@ export default function FactoryBaleRelabeling() {
   return (
     <div className="flex h-full min-w-0 flex-col" data-testid="factory-bale-relabeling-page">
       {/* Sub-nav tabs */}
-      <div className="erp-mobile-scroll-tabs shrink-0 px-3 pt-3 pb-1 sm:px-6 sm:pt-4">
-        <TabsList aria-label="Bale relabeling sections" className="w-max min-w-full sm:min-w-0 sm:w-fit">
-          <PillTabButton selected data-testid="tab-relabeling">
-            Bale Relabeling
+      <TabsList aria-label="Bale relabeling sections" className="shrink-0 px-3 pt-3 sm:px-6 sm:pt-4">
+        <PillTabButton selected data-testid="tab-relabeling">
+          Bale Relabeling
+        </PillTabButton>
+        {showWipersReEntry && (
+          <PillTabButton
+            selected={false}
+            onClick={() => navigate("/factory/bale-relabeling/wipers-re-entry")}
+            data-testid="tab-wipers-re-entry"
+          >
+            Wipers Re-Entry by Date
           </PillTabButton>
-          {showWipersReEntry && (
-            <PillTabButton
-              selected={false}
-              onClick={() => navigate("/factory/bale-relabeling/wipers-re-entry")}
-              data-testid="tab-wipers-re-entry"
-            >
-              Wipers Re-Entry by Date
-            </PillTabButton>
-          )}
-        </TabsList>
-      </div>
+        )}
+      </TabsList>
 
       <div className="flex-1 min-w-0 space-y-4 overflow-y-auto p-3 sm:space-y-6 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,7 +169,7 @@ export default function FactoryBaleRelabeling() {
                 <EmptyState title="No sessions yet" className="min-h-0 py-6" />
               ) : (
                 <div className="max-w-full overflow-x-auto">
-                  <Table>
+                  <Table mobileLayout="cards">
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
                         <TableHead>Date</TableHead>

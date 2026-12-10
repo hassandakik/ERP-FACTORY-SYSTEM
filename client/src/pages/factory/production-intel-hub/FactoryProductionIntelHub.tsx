@@ -71,34 +71,32 @@ function FactoryProductionIntelTabs({ hidden }: { hidden: readonly string[] }) {
         <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
           <PageHeader title="Production Intel" icon={<Beaker className="h-5 w-5" />} showBackButton={false} />
         </div>
-        <div className="erp-mobile-scroll-tabs border-b px-4 pt-3 pb-1 shrink-0">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Production intelligence sections">
-            {sections.includes("production-summary") && (
-              <TabsTrigger value="production-summary" data-testid="tab-production-intel-summary">
-                <BarChart3 className="h-4 w-4 me-2" />
-                Production Summary
-              </TabsTrigger>
-            )}
-            {sections.includes("waste") && (
-              <TabsTrigger value="waste" data-testid="tab-production-intel-waste">
-                <Trash2 className="h-4 w-4 me-2" />
-                Waste Tracking
-              </TabsTrigger>
-            )}
-            {sections.includes("mix-optimizer") && (
-              <TabsTrigger value="mix-optimizer" data-testid="tab-production-intel-mix">
-                <Beaker className="h-4 w-4 me-2" />
-                Mix Optimizer
-              </TabsTrigger>
-            )}
-            {sections.includes("container-tracking") && (
-              <TabsTrigger value="container-tracking" data-testid="tab-production-intel-container-tracking">
-                <Ship className="h-4 w-4 me-2" />
-                Container Tracking
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Production intelligence sections">
+          {sections.includes("production-summary") && (
+            <TabsTrigger value="production-summary" data-testid="tab-production-intel-summary">
+              <BarChart3 className="h-4 w-4 me-2" />
+              Production Summary
+            </TabsTrigger>
+          )}
+          {sections.includes("waste") && (
+            <TabsTrigger value="waste" data-testid="tab-production-intel-waste">
+              <Trash2 className="h-4 w-4 me-2" />
+              Waste Tracking
+            </TabsTrigger>
+          )}
+          {sections.includes("mix-optimizer") && (
+            <TabsTrigger value="mix-optimizer" data-testid="tab-production-intel-mix">
+              <Beaker className="h-4 w-4 me-2" />
+              Mix Optimizer
+            </TabsTrigger>
+          )}
+          {sections.includes("container-tracking") && (
+            <TabsTrigger value="container-tracking" data-testid="tab-production-intel-container-tracking">
+              <Ship className="h-4 w-4 me-2" />
+              Container Tracking
+            </TabsTrigger>
+          )}
+        </TabsList>
         {sections.includes("production-summary") && (
           <TabsContent value="production-summary" className="flex-1 overflow-auto mt-0 p-4">
             <ProductionSummary />

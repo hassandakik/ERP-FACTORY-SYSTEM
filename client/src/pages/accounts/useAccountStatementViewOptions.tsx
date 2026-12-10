@@ -101,7 +101,7 @@ export function useAccountStatementViewOptions({
       }}
     >
       <SelectTrigger
-        className="w-[190px] h-9"
+        className="w-full sm:w-[190px] h-9"
         aria-label="Filter customer ledger by destination"
         data-testid="filter-customer-destination"
       >

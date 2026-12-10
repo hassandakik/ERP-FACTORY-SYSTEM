@@ -159,7 +159,7 @@ export default function ImportCycleDiagnostics() {
                     {m.formatAmount(catTotal)}
                   </span>
                 </div>
-                <Table>
+                <Table mobileLayout="cards">
                   <TableBody>
                     {rows.map((config) => {
                       const value = components[config.key as keyof typeof components] || 0;
@@ -218,7 +218,7 @@ export default function ImportCycleDiagnostics() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <Table mobileLayout="cards">
               <TableBody>
                 {excludedComponents.map((config) => {
                   const value = components[config.key as keyof typeof components] || 0;

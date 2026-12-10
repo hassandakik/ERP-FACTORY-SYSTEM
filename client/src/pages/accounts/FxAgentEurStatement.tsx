@@ -145,7 +145,7 @@ export function FxAgentEurStatement(props: {
         className="rounded-xl border overflow-auto max-h-[70vh] hidden md:block"
         data-testid="fx-agent-eur-scroll-region"
       >
-        <Table>
+        <Table mobileLayout="cards">
           <FxAgentEurStatementTableHeader
             recordChanges={recordChanges}
             allSelected={visibleAllSelected}

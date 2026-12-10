@@ -177,7 +177,7 @@ export function AuditLog({
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30">
                 <TableHead className="w-[150px] h-10 ps-5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

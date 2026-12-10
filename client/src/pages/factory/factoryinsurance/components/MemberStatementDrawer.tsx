@@ -92,7 +92,7 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
             <EmptyState icon={FileText} title="No entries posted yet for this member." className="py-12" />
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3">
                 <Card>
                   <CardContent className="pt-3 pb-3">
                     <p className="text-xs text-muted-foreground">Total Credited</p>

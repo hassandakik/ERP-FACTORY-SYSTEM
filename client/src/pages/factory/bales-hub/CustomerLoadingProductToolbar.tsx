@@ -8,6 +8,7 @@ import type { AvailableNegativeFilter, AvailableZeroFilter, LoadingFilter } from
 import { PAGE_SIZE } from "./customerLoadingHelpers";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { SearchField } from "@/components/ui/search-field";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { PaginationBar } from "@/components/PaginationBar";
 
 const FILTER_TRIGGER_CLASS =
@@ -123,6 +124,19 @@ export function CustomerLoadingProductToolbar({
   | "weightFilter"
   | "weights"
 >) {
+  const searchField = (
+    <SearchField
+      value={search}
+      onValueChange={(v) => {
+        setSearch(v);
+        setPage(1);
+      }}
+      placeholder="Search name, Arabic, or code..."
+      wrapperClassName="sm:col-span-2 lg:col-span-3 2xl:col-span-1"
+      className="h-10 border-border bg-white shadow-sm dark:bg-slate-900/60"
+      data-testid="customer-loading-search"
+    />
+  );
   return (
     <div className="border-b border-border bg-gradient-to-r from-slate-50 to-indigo-50/60 p-4 dark:from-[hsl(var(--factory-hue)_45%_17%)] dark:to-[hsl(var(--factory-hue)_46%_18%)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -155,103 +169,118 @@ export function CustomerLoadingProductToolbar({
       <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <SlidersHorizontal className="h-3.5 w-3.5" /> Search & filters
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(16rem,1.6fr)_repeat(5,minmax(8rem,1fr))]">
-        <SearchField
-          value={search}
-          onValueChange={(v) => {
-            setSearch(v);
-            setPage(1);
-          }}
-          placeholder="Search name, Arabic, or code..."
-          wrapperClassName="sm:col-span-2 lg:col-span-3 2xl:col-span-1"
-          className="h-10 border-border bg-white shadow-sm dark:bg-slate-900/60"
-          data-testid="customer-loading-search"
-        />
-        <Select
-          value={loadingFilter}
-          onValueChange={(v) => {
-            setLoadingFilter(v as LoadingFilter);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger {...STATUS_TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            <SelectItem value="LOADED">Loaded</SelectItem>
-            <SelectItem value="NEVER_LOADED">Never loaded</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={categoryFilter}
-          onValueChange={(v) => {
-            setCategoryFilter(v);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger {...CATEGORY_TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All categories</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category} value={category}>
-                {category}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={weightFilter}
-          onValueChange={(v) => {
-            setWeightFilter(v);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger {...WEIGHT_TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All weights</SelectItem>
-            {weights.map((weight) => (
-              <SelectItem key={weight} value={weight}>
-                {formatNumber(Number(weight), 2)} kg
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={availableZeroFilter}
-          onValueChange={(v) => {
-            setAvailableZeroFilter(v as AvailableZeroFilter);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger {...ZERO_STOCK_TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="SHOW_ZERO">Show 0</SelectItem>
-            <SelectItem value="HIDE_ZERO">Hide 0</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={availableNegativeFilter}
-          onValueChange={(v) => {
-            setAvailableNegativeFilter(v as AvailableNegativeFilter);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger {...NEGATIVE_STOCK_TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="SHOW_NEGATIVE">Show Negative</SelectItem>
-            <SelectItem value="HIDE_NEGATIVE">Hide Negative</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <MobileFilters
+        label="Search & filters"
+        quick={searchField}
+        activeCount={
+          [
+            loadingFilter !== "ALL",
+            categoryFilter !== "ALL",
+            weightFilter !== "ALL",
+            availableZeroFilter !== "SHOW_ZERO",
+            availableNegativeFilter !== "SHOW_NEGATIVE",
+          ].filter(Boolean).length
+        }
+        onClear={() => {
+          setLoadingFilter("ALL");
+          setCategoryFilter("ALL");
+          setWeightFilter("ALL");
+          setAvailableZeroFilter("SHOW_ZERO");
+          setAvailableNegativeFilter("SHOW_NEGATIVE");
+          setPage(1);
+        }}
+        data-testid="customer-loading-filters"
+      >
+        {(layout) => (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(16rem,1.6fr)_repeat(5,minmax(8rem,1fr))]">
+            {layout === "inline" && searchField}
+            <Select
+              value={loadingFilter}
+              onValueChange={(v) => {
+                setLoadingFilter(v as LoadingFilter);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger {...STATUS_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                <SelectItem value="LOADED">Loaded</SelectItem>
+                <SelectItem value="NEVER_LOADED">Never loaded</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={categoryFilter}
+              onValueChange={(v) => {
+                setCategoryFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger {...CATEGORY_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All categories</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={weightFilter}
+              onValueChange={(v) => {
+                setWeightFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger {...WEIGHT_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All weights</SelectItem>
+                {weights.map((weight) => (
+                  <SelectItem key={weight} value={weight}>
+                    {formatNumber(Number(weight), 2)} kg
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={availableZeroFilter}
+              onValueChange={(v) => {
+                setAvailableZeroFilter(v as AvailableZeroFilter);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger {...ZERO_STOCK_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="SHOW_ZERO">Show 0</SelectItem>
+                <SelectItem value="HIDE_ZERO">Hide 0</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={availableNegativeFilter}
+              onValueChange={(v) => {
+                setAvailableNegativeFilter(v as AvailableNegativeFilter);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger {...NEGATIVE_STOCK_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="SHOW_NEGATIVE">Show Negative</SelectItem>
+                <SelectItem value="HIDE_NEGATIVE">Hide Negative</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </MobileFilters>
     </div>
   );
 }

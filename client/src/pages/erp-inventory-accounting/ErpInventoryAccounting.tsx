@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { sourceLabel, type Kind, type Status } from "./ErpInventoryAccountingHelpers";
 import { useErpInventoryAccountingState } from "./useErpInventoryAccountingState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function ErpInventoryAccounting() {
   const { asOf, setAsOf, kind, setKind, status, setStatus, audit, readiness, current, rows } =
@@ -228,8 +229,8 @@ export default function ErpInventoryAccounting() {
                 and transfers. Older documents are not certified by this preview.
               </p>
             )}
-            <div className="max-h-[650px] overflow-auto">
-              <table className="w-full text-sm">
+            <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-start">
                     <th className="p-2">Source</th>
@@ -268,7 +269,7 @@ export default function ErpInventoryAccounting() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
               {rows.length === 0 && (
                 <p className="p-3 text-sm text-muted-foreground">No source documents match this filter.</p>
               )}

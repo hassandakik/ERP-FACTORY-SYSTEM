@@ -1,7 +1,6 @@
 import { Children, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { WorkspaceActions } from "@/components/ui/workspace-layout";
 import { ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
@@ -109,7 +108,6 @@ export function PageHeader({
 
   const hasBack = showBackButton && !hasNearbyManualBack && (!!onBack || !!resolvedBackTarget || hasTrackedErpBack);
   const hasNav = hasBack || (showCursorNavButtons && !!config);
-  const isErp = mode === "erp";
   // Permission-gated actions render `false`/`null`; only reserve the action row
   // when at least one action is actually visible.
   const hasActions = Children.toArray(children).length > 0;
@@ -159,15 +157,12 @@ export function PageHeader({
     </>
   ) : null;
 
-  // ERP phones hide explanatory copy; `meta` carries anything that must stay visible.
-  const subtitleLayout = cn("max-w-3xl", isErp && "hidden sm:block");
+  // Phones hide explanatory copy in every shell; `meta` carries anything that must stay visible.
+  const subtitleLayout = "max-w-3xl hidden sm:block";
   const titleContent = (
     <>
       <h1
-        className={cn(
-          "flex min-w-0 items-center gap-2 font-bold tracking-tight sm:text-2xl",
-          isErp ? "text-lg" : "text-xl"
-        )}
+        className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-2xl"
         data-testid="text-page-title"
       >
         {icon && <span className="inline-flex shrink-0 text-muted-foreground">{icon}</span>}
@@ -189,34 +184,7 @@ export function PageHeader({
     </>
   );
 
-  if (!isErp) {
-    // Factory / Properties / POS headers keep their established layout.
-    return (
-      <header
-        ref={headerRef}
-        className="mb-5 flex min-w-0 flex-col gap-3 border-b border-border pb-4"
-        data-testid="page-header"
-      >
-        {hasNav && (
-          <nav className="-ms-2 flex flex-wrap items-center gap-1" aria-label="Page navigation">
-            {navContent}
-          </nav>
-        )}
-        {/* Actions sit beside the title when they fit; a long action row wraps under it
-            instead of pushing the workspace sideways (e.g. tablet-width Properties rentals). */}
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
-          <div className="min-w-0 flex-1 border-s-[3px] border-primary ps-3">{titleContent}</div>
-          {hasActions && (
-            <WorkspaceActions className="min-w-0 max-w-full" data-testid="page-header-actions">
-              {children}
-            </WorkspaceActions>
-          )}
-        </div>
-      </header>
-    );
-  }
-
-  // ERP mobile contract. One grid serves every width:
+  // Phone header contract, shared by ERP, Factory, Properties and POS. One grid serves every width:
   //  - phones: a lone Back control sits inline before the title (no separate
   //    navigation row) and actions wrap into shared, evenly filled rows below;
   //  - sm and up: navigation keeps its own row above a title/actions row whose

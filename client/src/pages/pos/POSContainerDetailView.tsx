@@ -233,7 +233,7 @@ export function POSContainerDetailView({
         >
           {containerItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
         </div>
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>
               <TableHead className="w-16 text-center">{t("pos.pOSContainerDetailView.no")}</TableHead>

@@ -6,11 +6,12 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import type { EditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 import { SrTh } from "../shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }) {
   return (
     <div className="mx-3 hidden min-w-0 overflow-x-auto rounded-b-xl border border-t-0 bg-card shadow-sm md:block phone-land:hidden sm:mx-5">
-      <table className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
+      <MobileCardsTable className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
         <colgroup>
           <col style={{ width: "27%" }} />
           <col style={{ width: "10%" }} />
@@ -240,7 +241,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
             </td>
           </tr>
         </tfoot>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

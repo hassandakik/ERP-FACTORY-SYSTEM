@@ -1,6 +1,7 @@
 // Extracted from ./UnifiedAccountingRollout.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Readiness } from "@/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
   return (
@@ -59,7 +60,7 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
         ))}
         <h3 className="font-semibold">Scoped metadata schema verification</h3>
         <div className="overflow-x-auto max-h-[420px]">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="text-start border-b">
                 <th className="p-2">Table</th>
@@ -80,7 +81,7 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         <p className="text-sm font-medium">
           Perpetual inventory activation: Not available through Phase 15. Global writer-ready:{" "}

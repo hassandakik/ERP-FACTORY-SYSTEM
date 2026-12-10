@@ -3,6 +3,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Input } from "@/components/ui/input";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fmt, strictMoney, useCostCenterReportsState } from "./useCostCenterReportsState";
@@ -215,79 +216,94 @@ export function CostCenterReportsFilters({
   | "treatment"
 >) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-      <div className="space-y-1">
-        <Label htmlFor="cc-report-from">From</Label>
-        <Input id="cc-report-from" type="date" value={from} onChange={(e) => changeFilter(setFrom, e.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="cc-report-to">To</Label>
-        <Input id="cc-report-to" type="date" value={to} onChange={(e) => changeFilter(setTo, e.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <Label>Cost Center</Label>
-        <Select value={centerFilter} onValueChange={(v) => changeFilter(setCenterFilter, v)} disabled={consolidated}>
-          <SelectTrigger>
-            <SelectValue placeholder="All centers" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Centers</SelectItem>
-            {centers.map((c) => (
-              <SelectItem value={String(c.id)} key={c.id}>
-                {c.code} — {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <Label>Cost Treatment</Label>
-        <Select value={treatment} onValueChange={(v) => changeFilter(setTreatment, v)}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All (separate totals)</SelectItem>
-            <SelectItem value="EXPENSE">Recognized expense only</SelectItem>
-            <SelectItem value="INVENTORY_COST">Capitalized inventory only</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <Label>Expense Account</Label>
-        <UnifiedAccountPicker
-          options={[
-            { value: "all", name: "All Accounts" },
-            ...(accounts?.accounts || []).map((a) => ({ value: String(a.id), name: a.name })),
-          ]}
-          value={accountFilter}
-          onChange={(v) => changeFilter(setAccountFilter, v)}
-          placeholder={"All Accounts"}
-          disabled={consolidated}
-        />
-      </div>
-      {isEditor && (
+    <MobileFilters
+      label="Cost center report filters"
+      activeCount={
+        [centerFilter !== "all", treatment !== "ALL", accountFilter !== "all", consolidated].filter(Boolean).length
+      }
+      onClear={() => {
+        setCenterFilter("all");
+        setTreatment("ALL");
+        setAccountFilter("all");
+        setConsolidated(false);
+        setOffset(0);
+      }}
+      data-testid="cost-center-report-filters"
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <div className="space-y-1">
-          <Label>Company Scope</Label>
-          <Select
-            value={consolidated ? "consolidated" : "current"}
-            onValueChange={(v) => {
-              setConsolidated(v === "consolidated");
-              setCenterFilter("all");
-              setAccountFilter("all");
-              setOffset(0);
-            }}
-          >
+          <Label htmlFor="cc-report-from">From</Label>
+          <Input id="cc-report-from" type="date" value={from} onChange={(e) => changeFilter(setFrom, e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="cc-report-to">To</Label>
+          <Input id="cc-report-to" type="date" value={to} onChange={(e) => changeFilter(setTo, e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label>Cost Center</Label>
+          <Select value={centerFilter} onValueChange={(v) => changeFilter(setCenterFilter, v)} disabled={consolidated}>
+            <SelectTrigger>
+              <SelectValue placeholder="All centers" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Centers</SelectItem>
+              {centers.map((c) => (
+                <SelectItem value={String(c.id)} key={c.id}>
+                  {c.code} — {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label>Cost Treatment</Label>
+          <Select value={treatment} onValueChange={(v) => changeFilter(setTreatment, v)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="current">Current Company</SelectItem>
-              <SelectItem value="consolidated">Authorized Companies (consolidated)</SelectItem>
+              <SelectItem value="ALL">All (separate totals)</SelectItem>
+              <SelectItem value="EXPENSE">Recognized expense only</SelectItem>
+              <SelectItem value="INVENTORY_COST">Capitalized inventory only</SelectItem>
             </SelectContent>
           </Select>
         </div>
-      )}
-    </div>
+        <div className="space-y-1">
+          <Label>Expense Account</Label>
+          <UnifiedAccountPicker
+            options={[
+              { value: "all", name: "All Accounts" },
+              ...(accounts?.accounts || []).map((a) => ({ value: String(a.id), name: a.name })),
+            ]}
+            value={accountFilter}
+            onChange={(v) => changeFilter(setAccountFilter, v)}
+            placeholder={"All Accounts"}
+            disabled={consolidated}
+          />
+        </div>
+        {isEditor && (
+          <div className="space-y-1">
+            <Label>Company Scope</Label>
+            <Select
+              value={consolidated ? "consolidated" : "current"}
+              onValueChange={(v) => {
+                setConsolidated(v === "consolidated");
+                setCenterFilter("all");
+                setAccountFilter("all");
+                setOffset(0);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="current">Current Company</SelectItem>
+                <SelectItem value="consolidated">Authorized Companies (consolidated)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+    </MobileFilters>
   );
 }

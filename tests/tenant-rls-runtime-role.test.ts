@@ -1,6 +1,6 @@
 /**
  * Company-scope row security as the restricted runtime role erp_app
- * (migrations 0063 and 0064, audit item 3.12).
+ * (migrations 0068 and 0069, audit item 3.12).
  *
  * Everything runs in one transaction on the migrated database that is rolled
  * back at the end; failing statements are wrapped in savepoints. The
@@ -171,7 +171,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
     await asOwner();
   });
 
-  it("refuses a foreign-company insert on every table 0063 covers", async () => {
+  it("refuses a foreign-company insert on every table 0068 covers", async () => {
     const covered = await client.query<{ table_name: string; company_type: string }>(
       `SELECT c.relname AS table_name, format_type(a.atttypid, a.atttypmod) AS company_type
          FROM pg_class c
@@ -180,7 +180,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND NOT c.relforcerowsecurity
         ORDER BY 1`
     );
-    // 312 from 0063, plus supplier_masters (0067) created with the same policy.
+    // 312 from 0068, plus supplier_masters (0072) created with the same policy.
     expect(covered.rows.length).toBe(313);
     await asRuntime();
     await scope({ companyId: companyA });

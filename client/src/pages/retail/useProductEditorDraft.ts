@@ -41,8 +41,7 @@ export function useProductEditorDraft(
   const { isCreateOnly } = useExistingRecordChangeAccess();
   const hideInitialStock = isCreateOnly && !product;
   const [draft, setDraft] = useState<ProductDraft>(() => blankDraft());
-  const [addingBrand, setAddingBrand] = useState(false);
-  const [newBrandName, setNewBrandName] = useState("");
+  const [createdBrands, setCreatedBrands] = useState<Brand[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingVariantIndex, setUploadingVariantIndex] = useState<number | null>(null);
   const [unlockedBarcodes, setUnlockedBarcodes] = useState<Set<number>>(new Set());
@@ -81,8 +80,7 @@ export function useProductEditorDraft(
           }
         : blankDraft()
     );
-    setAddingBrand(false);
-    setNewBrandName("");
+    setCreatedBrands([]);
     setUnlockedBarcodes(new Set());
   }, [open, product]);
 
@@ -94,8 +92,7 @@ export function useProductEditorDraft(
     onSuccess: (brand) => {
       queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
       setDraft((current) => ({ ...current, brandId: brand.id }));
-      setNewBrandName("");
-      setAddingBrand(false);
+      setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
       toast({ title: t("retail.useProductEditorDraft.brandAdded"), description: brand.name });
     },
     onError: (error: Error) =>
@@ -175,16 +172,13 @@ export function useProductEditorDraft(
     hideInitialStock,
     draft,
     setDraft,
-    addingBrand,
-    setAddingBrand,
-    newBrandName,
-    setNewBrandName,
     uploadingImages,
     uploadingVariantIndex,
     setUploadingVariantIndex,
     unlockedBarcodes,
     setUnlockedBarcodes,
     createBrandMutation,
+    createdBrands,
     uploadImages,
   };
 }

@@ -5,7 +5,7 @@
  * Every app instance registers the same cron schedules and interval workers.
  * During a rolling deploy two instances overlap, and with a second instance
  * every job would run twice. A job tick now takes a lease row in
- * scheduler_job_leases (migration 0066) before it runs:
+ * scheduler_job_leases (migration 0071) before it runs:
  *
  *   - no other instance holds an unexpired lease (no overlap across instances;
  *     the per-process guard in schedulerTickGuard still covers one process);

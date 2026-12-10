@@ -8,7 +8,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
   return (
     <CardContent className="p-0">
       {(spc.offloadCharges ?? []).length > 0 ? (
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>

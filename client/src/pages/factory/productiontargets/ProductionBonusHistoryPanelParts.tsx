@@ -178,7 +178,7 @@ function HistoryAwardRow({ row }: { row: Report["rows"][number] }) {
 export function ProductionBonusHistoryAwards({ rows }: { rows: Report["rows"] }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <Table>
+      <Table mobileLayout="cards">
         <HistoryHead columns={awardColumns} />
         <TableBody>
           {rows.map((row) => (
@@ -202,7 +202,7 @@ const workerColumns = ["Worker statement", "Currency", "Accepted", "Unpaid", "Pa
 export function ProductionBonusHistoryWorkers({ workers }: { workers: Report["workers"] }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <Table>
+      <Table mobileLayout="cards">
         <HistoryHead columns={workerColumns} />
         <TableBody>
           {workers.map((row) => (

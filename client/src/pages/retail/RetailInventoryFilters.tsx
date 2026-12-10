@@ -196,34 +196,39 @@ export function RetailInventoryFilters({
           <CatalogViewToggle view={view} onView={onView} />
         </div>
       </div>
-      <div className={cn("grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4", mobileOpen ? "grid" : "hidden", "lg:grid")}>
-        {filters.map((filter) => (
+      <div
+        className={cn("space-y-3", mobileOpen ? "block" : "hidden", "lg:block")}
+        data-testid="retail-inventory-filter-panel"
+      >
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {filters.map((filter) => (
+            <FilterSelect
+              key={filter.label}
+              label={filter.label}
+              value={filter.value}
+              options={filter.options}
+              onChange={(value) => apply(() => filter.change(value))}
+            />
+          ))}
           <FilterSelect
-            key={filter.label}
-            label={filter.label}
-            value={filter.value}
-            options={filter.options}
-            onChange={(value) => apply(() => filter.change(value))}
+            label={t("retail.retailInventoryFilters.sortBy")}
+            value={state.sort}
+            options={sortOptions}
+            onChange={(value) => apply(() => state.setSort(value as RetailCatalogSort))}
           />
-        ))}
-        <FilterSelect
-          label={t("retail.retailInventoryFilters.sortBy")}
-          value={state.sort}
-          options={sortOptions}
-          onChange={(value) => apply(() => state.setSort(value as RetailCatalogSort))}
+          <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm">
+            <Checkbox
+              checked={state.showArchived}
+              onCheckedChange={(value) => apply(() => state.setShowArchived(value === true))}
+            />
+            {t("retail.retailInventoryFilters.showArchivedItems")}
+          </label>
+        </div>
+        <RetailReceiptFilterFields
+          value={receiptFilters}
+          onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
         />
-        <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm">
-          <Checkbox
-            checked={state.showArchived}
-            onCheckedChange={(value) => apply(() => state.setShowArchived(value === true))}
-          />
-          {t("retail.retailInventoryFilters.showArchivedItems")}
-        </label>
       </div>
-      <RetailReceiptFilterFields
-        value={receiptFilters}
-        onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
-      />
       {hasReceiptFilters && (
         <p className="text-xs text-muted-foreground">
           {t("retail.retailInventoryFilters.showingCurrentStockOfVariantsReceived")}

@@ -73,7 +73,7 @@ export function StockEntryCartTable({
 }) {
   return (
     <div className="stock-entry-desktop-table hidden overflow-hidden rounded-2xl border bg-card/50 md:block phone-land:hidden">
-      <Table scrollLabel="Bales ready for stock entry" minimumWidth="56rem" stickyFirstColumn>
+      <Table mobileLayout="cards" scrollLabel="Bales ready for stock entry" minimumWidth="56rem" stickyFirstColumn>
         <TableHeader>
           <TableRow className="stock-entry-table-header bg-muted/30">
             <TableHead className="w-[40%]">Product</TableHead>

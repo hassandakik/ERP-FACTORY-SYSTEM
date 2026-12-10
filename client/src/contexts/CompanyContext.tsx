@@ -19,6 +19,8 @@ interface CompanyContextType {
   isLoading: boolean;
   /** True while verifying another tab's switch, without discarding unchanged forms. */
   isCheckingCompanySession: boolean;
+  /** True while the server session is being moved to another company. */
+  isSyncingCompany?: boolean;
   error: Error | null;
   selectCompany: (company: Company, options?: CompanySelectionOptions) => Promise<boolean>;
 }
@@ -198,8 +200,8 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const error = companyAssignmentsError instanceof Error ? companyAssignmentsError : null;
   // 329 files consume this context; publish a new object only when a field changes.
   const value = useMemo<CompanyContextType>(
-    () => ({ selectedCompany, companies, isLoading: contextIsLoading, isCheckingCompanySession, error, selectCompany }),
-    [selectedCompany, companies, contextIsLoading, isCheckingCompanySession, error, selectCompany]
+    () => ({ selectedCompany, companies, isLoading: contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany }),
+    [selectedCompany, companies, contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany]
   );
 
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;

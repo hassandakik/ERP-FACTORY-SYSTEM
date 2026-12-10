@@ -104,7 +104,7 @@ export function CustomerOrderAnalyticsTable({
         <p className="text-sm text-muted-foreground text-center py-8">No customer invoices for this period</p>
       ) : (
         <div className="table-responsive">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Customer / Container</TableHead>

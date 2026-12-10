@@ -1,5 +1,5 @@
 /**
- * Migration 0062 validates the 24 constraints the baseline added NOT VALID.
+ * Migration 0067 validates the 24 constraints the baseline added NOT VALID.
  *
  * The first test pins the result on the migrated test database: nothing is
  * left NOT VALID except the recorded exceptions (none today). The other tests
@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import { withRollback } from "./helpers/dbGuardHarness";
 
-const MIGRATION = path.join(process.cwd(), "migrations/0062_validate_historical_constraints.sql");
+const MIGRATION = path.join(process.cwd(), "migrations/0067_validate_historical_constraints.sql");
 /** Constraints allowed to remain NOT VALID, with the reason. Keep empty unless reviewed. */
 const ALLOWED_NOT_VALID: string[] = [];
 /** Created by the offline-sync DBA installer, not by the migrations. */
@@ -67,7 +67,7 @@ describe("historical NOT VALID constraints", () => {
       await client.query("SET LOCAL session_replication_role = replica");
       // Foreign keys are off while seeding, so the company need not exist either.
       const role = await client.query(
-        "INSERT INTO user_company_roles (user_id, company_id, role) VALUES ('ghost-user-0062', -62, 'Staff') RETURNING id"
+        "INSERT INTO user_company_roles (user_id, company_id, role) VALUES ('ghost-user-0067', -62, 'Staff') RETURNING id"
       );
       const log = await client.query(
         "INSERT INTO import_logs (container_id, file_hash, file_name, row_count, status) VALUES (-62, 'h', 'f.xlsx', 1, 'ok') RETURNING id"

@@ -78,13 +78,13 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
               onChange={setAccountId}
               placeholder="Select paying account"
               ariaLabel="Manual bonus paying account"
-              className="w-[245px]"
+              className="w-full sm:w-[245px]"
             />
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
             Payment date
             <Input
-              className="w-[170px]"
+              className="w-full sm:w-[170px]"
               type="date"
               aria-label="Manual bonus payment date"
               value={paymentDate}

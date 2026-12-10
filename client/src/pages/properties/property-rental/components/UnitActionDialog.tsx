@@ -91,26 +91,24 @@ function UnitActionDialog({
             <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
           ) : (
             <Tabs defaultValue="contract" className="w-full">
-              <div className="erp-mobile-scroll-tabs pb-1">
-                <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Rental unit actions">
-                  <TabsTrigger
-                    value="info"
-                    disabled={!recordChanges.allowed}
-                    title={recordChangeReason}
-                    data-testid={`tab-${testIdPrefix}-unit-info`}
-                  >
-                    <UserCog className="h-4 w-4 me-1" />
-                    Edit Info
-                  </TabsTrigger>
-                  <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
-                    <Plus className="h-4 w-4 me-1" />
-                    New Contract
-                  </TabsTrigger>
-                  <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                    Documents
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+              <TabsList aria-label="Rental unit actions">
+                <TabsTrigger
+                  value="info"
+                  disabled={!recordChanges.allowed}
+                  title={recordChangeReason}
+                  data-testid={`tab-${testIdPrefix}-unit-info`}
+                >
+                  <UserCog className="h-4 w-4 me-1" />
+                  Edit Info
+                </TabsTrigger>
+                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
+                  <Plus className="h-4 w-4 me-1" />
+                  New Contract
+                </TabsTrigger>
+                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+                  Documents
+                </TabsTrigger>
+              </TabsList>
               <TabsContent value="documents">
                 <RentalUnitDocuments
                   key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
@@ -145,19 +143,17 @@ function UnitActionDialog({
           </div>
         ) : isShared ? (
           <Tabs defaultValue={contractTabDefault} className="w-full">
-            <div className="erp-mobile-scroll-tabs pb-1">
-              <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Rental unit actions">
-                {showPaymentTab && (
-                  <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-                    <DollarSign className="h-4 w-4 me-1" />
-                    Payment
-                  </TabsTrigger>
-                )}
-                <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
-                  Statement
+            <TabsList aria-label="Rental unit actions">
+              {showPaymentTab && (
+                <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
+                  <DollarSign className="h-4 w-4 me-1" />
+                  Payment
                 </TabsTrigger>
-              </TabsList>
-            </div>
+              )}
+              <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
+                Statement
+              </TabsTrigger>
+            </TabsList>
             {showPaymentTab && (
               <TabsContent value="payment">
                 <PaymentForm

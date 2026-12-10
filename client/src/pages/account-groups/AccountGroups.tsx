@@ -71,7 +71,7 @@ function LegacyAccountGroups() {
   } = useLegacyAccountGroupsState();
 
   return (
-    <div className="min-h-screen bg-background max-md:min-h-full">
+    <div className="min-h-dvh bg-background max-md:min-h-full">
       <div className={isErp ? "border-b border-transparent px-6 pt-4 max-md:px-3" : "border-b px-6 py-4 max-md:px-3"}>
         {isErp ? (
           <PageHeader

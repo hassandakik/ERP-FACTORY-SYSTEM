@@ -34,7 +34,7 @@ export function CustomerLoadingColumnsDialog({
             Choose which columns to show. Your preferences are saved in this browser.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid max-h-[55vh] gap-2 overflow-y-auto px-5 py-4 sm:grid-cols-2">
+        <div className="grid max-h-[55vh] gap-2 overflow-y-auto px-5 py-4 sm:grid-cols-2 max-sm:max-h-none max-sm:overflow-visible">
           {COLUMN_OPTIONS.map((column) => (
             <label
               key={column.key}

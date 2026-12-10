@@ -1,6 +1,6 @@
 /**
  * Coordination state shared by every app instance (audit item 4.8, migration
- * 0066, docs/engineering/multi-instance.md). Not tenant data.
+ * 0071, docs/engineering/multi-instance.md). Not tenant data.
  */
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 

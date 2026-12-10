@@ -109,7 +109,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
 
         {expanded && (
           <div className="overflow-x-auto bg-background">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow className="bg-muted/10 hover:bg-muted/10">
                   <TableHead className="w-12"></TableHead>
@@ -151,7 +151,11 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{worker.department || "—"}</TableCell>
                       <TableCell className="text-end text-sm font-medium tabular-nums">
-                        {worker.monthlySalaryZmw != null ? <NativeSalaryDisplay employee={worker} /> : formatAmount(salary)}
+                        {worker.monthlySalaryZmw != null ? (
+                          <NativeSalaryDisplay employee={worker} />
+                        ) : (
+                          formatAmount(salary)
+                        )}
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums">
                         {advanceBalance > 0 ? (

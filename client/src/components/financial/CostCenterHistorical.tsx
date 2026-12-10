@@ -8,6 +8,7 @@ import { fmt } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
 import { CostCenterHistoricalReconciliation, CostCenterHistoricalPanels } from "./CostCenterHistoricalPanels";
 import { CostCenterHistoricalContent } from "./CostCenterHistoricalContent";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 /** Rows drawn in the preview table; totals and Apply always cover the whole batch. */
 const PREVIEW_ROWS_SHOWN = 500;
 
@@ -118,7 +119,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
               is all-or-nothing.
             </p>
             <div className="max-h-64 overflow-auto rounded border">
-              <table className="text-xs w-full min-w-[560px]">
+              <MobileCardsTable className="text-xs w-full min-w-[560px]">
                 <thead className="bg-muted/40 sticky top-0">
                   <tr>
                     <th className="text-start p-2">Date / Source</th>
@@ -146,7 +147,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             {preview.rows.length > PREVIEW_ROWS_SHOWN && (
               <p className="text-xs text-muted-foreground">

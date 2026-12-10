@@ -98,7 +98,7 @@ export function RentalPaymentsLogRow({
       </td>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {p.readOnly && (
-          <Badge variant="outline" className="me-2 text-[10px]">
+          <Badge variant="outline" className="me-2 text-[11px]">
             Voucher-only guarantee receipt
           </Badge>
         )}

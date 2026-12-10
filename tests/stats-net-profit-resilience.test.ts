@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
 
 type FakeResponse = EventEmitter & {
   statusCode: number;
@@ -8,7 +9,7 @@ type FakeResponse = EventEmitter & {
   setHeader: (name: string, value: string) => void;
   status: (code: number) => FakeResponse;
   json: (body: unknown) => FakeResponse;
-  once: (event: string, listener: (...args: any[]) => void) => FakeResponse;
+  once: (event: string, listener: (...args: unknown[]) => void) => FakeResponse;
 };
 
 function response(): FakeResponse {
@@ -33,19 +34,19 @@ function request(companyId?: number, toDate = "2026-01-01") {
   return {
     session: { currentCompanyId: companyId },
     query: { toDate },
-  } as any;
+  } as unknown as Request;
 }
 
 async function registeredMiddleware() {
   const { registerStatsNetProfitResilience } = await import("../server/routes/stats/statsNetProfitResilience");
-  let handler: any;
+  let handler: unknown;
   const app = {
-    get: (_path: string, callback: any) => {
+    get: (_path: string, callback: unknown) => {
       handler = callback;
     },
-  } as any;
+  } as unknown as Parameters<typeof registerStatsNetProfitResilience>[0];
   registerStatsNetProfitResilience(app);
-  return handler as (req: any, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
+  return handler as (req: Request, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
 }
 
 describe("net-profit resilience middleware", () => {
@@ -156,6 +157,36 @@ describe("net-profit resilience middleware", () => {
     const cached = response();
     await middleware(request(109), cached, vi.fn());
     expect(cached.body).toEqual({ totalIncome: 12, netPosition: 8 });
+  });
+
+  it("recalculates explicit stock-adjustment reads without serving a cached balance", async () => {
+    const middleware = await registeredMiddleware();
+    const first = response();
+    await middleware(request(110), first, () => first.json({ totalIncome: 100, netPosition: 100 }));
+
+    for (const netPosition of [125, 50]) {
+      const req = request(110);
+      req.query.stockAdjustments = "1";
+      const res = response();
+      const downstream = vi.fn(() => {
+        res.json({ totalIncome: 100, netPosition });
+        res.emit("finish");
+      });
+      await middleware(req, res, downstream);
+      expect(downstream).toHaveBeenCalledOnce();
+      expect(res.body).toEqual({ totalIncome: 100, netPosition });
+      expect(res.headers["Cache-Control"]).toBe("private, no-store");
+    }
+
+    const req = request(110);
+    req.query.stockAdjustments = "1";
+    const failed = response();
+    await middleware(req, failed, () => {
+      failed.status(503).json({ message: "unavailable" });
+      failed.emit("finish");
+    });
+    expect(failed.statusCode).toBe(503);
+    expect(failed.body).toEqual({ message: "unavailable" });
   });
 
   it("does not fabricate a payload when the first calculation fails without a cache", async () => {

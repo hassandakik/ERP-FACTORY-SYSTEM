@@ -144,7 +144,7 @@ export function OffloadDialog({
                 <Info className="h-4 w-4" />
                 Subsequent Receipt — Partial Container
               </div>
-              <div className="grid grid-cols-3 gap-2 text-sm text-blue-800">
+              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-3">
                 <span>
                   Declared: <strong>{formatNumber(partialReceiptInfo.declared)} kg</strong>
                 </span>
@@ -155,7 +155,7 @@ export function OffloadDialog({
                   Remaining: <strong>{formatNumber(partialReceiptInfo.remaining)} kg</strong>
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-sm text-blue-800">
+              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-2">
                 <span>
                   Fixed Landed Cost/KG (USD):{" "}
                   <strong>

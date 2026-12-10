@@ -77,7 +77,7 @@ export function PurchaseOrderEditCharges({
             className="text-end"
             data-testid="input-freight"
           />
-          {linkedMode&&<p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Parent freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — original payer retained.":"Linked freight payer is protected."}</p>}
+          {linkedMode&&<p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Properties freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — effective creditor.":"Linked freight payer is protected."}</p>}
           {!linkedMode&&parseFloat(freight) > 0 && (
             <div className="space-y-1.5">
               <div className="flex gap-1 flex-wrap">

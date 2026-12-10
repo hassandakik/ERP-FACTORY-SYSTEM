@@ -20,14 +20,15 @@ import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import { ArrowLeft, Search, ShoppingCart, TreePine } from "lucide-react";
 import { PosSidebar } from "./PosSidebar";
+import { PosMobileNav } from "./PosMobileNav";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { useChristmasMode } from "@/hooks/useChristmasMode";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
+import "@/styles/palette/shell.css";
+import "@/styles/erp-unified-theme.css";
 import "@/styles/palette/pos.css";
-import "@/styles/pos-sidebar-modern.css";
-import "@/styles/pos-sidebar-premium-palette.css";
-import "@/styles/pos-sidebar-top-bar-refresh.css";
+import "@/styles/pos-shell.css";
 
 interface PosShellProps {
   user: ShellUser;
@@ -194,7 +195,7 @@ export function PosShell({
                   {currentLocation === "/pos-containers" && (
                     <button
                       type="button"
-                      className="pos-top-search hidden min-w-0 items-center gap-2 lg:flex"
+                      className="pos-top-search flex shrink-0 items-center justify-center gap-2 lg:min-w-0 lg:shrink lg:justify-start"
                       onClick={() =>
                         document.querySelector<HTMLInputElement>('[data-testid="input-pos-container-search"]')?.focus()
                       }
@@ -202,10 +203,10 @@ export function PosShell({
                       data-testid="button-pos-focus-container-search"
                     >
                       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate text-start">
+                      <span className="hidden min-w-0 flex-1 truncate text-start lg:block">
                         Search containers, suppliers, trucks...
                       </span>
-                      <kbd className="pos-top-search-key">Search</kbd>
+                      <kbd className="pos-top-search-key hidden lg:inline">Search</kbd>
                     </button>
                   )}
                 </span>
@@ -234,6 +235,7 @@ export function PosShell({
                 <Router user={user} posImportEnabled={posImportEnabled} />
               </WorkspaceRouteBoundary>
             </main>
+            <PosMobileNav user={user} posImportEnabled={posImportEnabled} chatUnread={chatUnread} />
           </div>
         </div>
       </SidebarProvider>

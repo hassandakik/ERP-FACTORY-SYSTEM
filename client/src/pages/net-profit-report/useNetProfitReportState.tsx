@@ -10,6 +10,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ApiListRow, AuthMe } from "@shared/apiTypes";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { API } from "@/lib/api/endpoints";
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
@@ -111,7 +112,7 @@ export function AccountSection({
           {filteredAccounts.length === 0 ? (
             <p className="text-xs text-muted-foreground italic p-3">No accounts with transactions in this category.</p>
           ) : (
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="bg-muted/50">
                   <th className="text-start px-3 py-2 font-medium text-muted-foreground">Account</th>
@@ -132,7 +133,7 @@ export function AccountSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           )}
         </div>
       </CollapsibleContent>

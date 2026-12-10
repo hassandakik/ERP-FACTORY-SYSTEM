@@ -162,7 +162,7 @@
     {
       "findingId": "RSQL-0007",
       "id": "5db3102c90a0b5b73fbd",
-      "path": "migrations/0062_validate_historical_constraints.sql",
+      "path": "migrations/0067_validate_historical_constraints.sql",
       "line": 74,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",
@@ -186,7 +186,7 @@
     {
       "findingId": "RSQL-0008",
       "id": "24933d7600c33a096ecf",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "line": 160,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",
@@ -204,7 +204,7 @@
     {
       "findingId": "RSQL-0009",
       "id": "19fc115ca63d1986b71e",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "line": 163,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",
@@ -228,7 +228,7 @@
     {
       "findingId": "RSQL-0010",
       "id": "21a245c7512fa1e89941",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "line": 185,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",
@@ -246,7 +246,7 @@
     {
       "findingId": "RSQL-0011",
       "id": "18ffffcf6b1c97b3a7ba",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "line": 189,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",
@@ -270,7 +270,7 @@
     {
       "findingId": "RSQL-0012",
       "id": "b91d37132125c3b237e6",
-      "path": "migrations/0064_runtime_app_role.sql",
+      "path": "migrations/0069_runtime_app_role.sql",
       "line": 43,
       "category": "plpgsql-execute",
       "sink": "PL/pgSQL EXECUTE",

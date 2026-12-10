@@ -28,6 +28,11 @@ export function buildFreightStatementContinuity(input: {
   oldRows: FreightStatementVoucher[];
   newRows: FreightStatementVoucher[];
 }) {
+  const all = [...input.oldRows, ...input.newRows];
+  if (new Set(all.map((row) => row.id)).size !== all.length ||
+      input.oldRows.some((row) => row.origin !== "original") ||
+      input.newRows.some((row) => row.origin !== "properties"))
+    throw new Error("Freight history has duplicate or inconsistent voucher identities");
   if (!net(input.oldRows, input.opening).eq(input.transferred))
     throw new Error("Original freight balance does not match the handover");
   const bridges = input.newRows.filter((row) => row.id === input.bridgeId);

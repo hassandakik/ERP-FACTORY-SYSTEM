@@ -2,7 +2,7 @@
  * The one exchange-rate read service (audit item 4.5,
  * docs/engineering/exchange-rate-store.md).
  *
- * Every saved rate is read from the fx_rate_quotes view (migration 0065), which
+ * Every saved rate is read from the fx_rate_quotes view (migration 0070), which
  * presents exchange_rates (ERP, Rentals) and factory_fx_rates (Factory) as one
  * store with an explicit direction, and comes back as an FxQuote (./fxQuote.ts)
  * whose conversions are exact in the stored direction.

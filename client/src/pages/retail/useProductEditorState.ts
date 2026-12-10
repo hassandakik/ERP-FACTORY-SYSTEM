@@ -1,10 +1,12 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
+import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import {
   type Brand,
   type DraftVariant,
   type Location,
+  getDefaultRetailStockLocationId,
   MAX_VARIANT_IMAGES,
   type RetailProduct,
 } from "./retailInventoryTypes";
@@ -114,21 +116,42 @@ export function useProductEditorState({
     hideInitialStock,
     draft,
     setDraft,
-    addingBrand,
-    setAddingBrand,
-    newBrandName,
-    setNewBrandName,
     uploadingImages,
     uploadingVariantIndex,
     unlockedBarcodes,
     setUnlockedBarcodes,
     createBrandMutation,
+    createdBrands,
     uploadImages,
   } = draftState;
 
+  const mainLocationId = getDefaultRetailStockLocationId(locations);
+
+  // Also handles the locations query resolving after the editor opens.
+  // Only initialize new variants; do not rewrite persisted stock or a chosen location.
+  useEffect(() => {
+    if (!open || hideInitialStock || mainLocationId === "") return;
+    setDraft((current) => {
+      let changed = false;
+      const variants = current.variants.map((variant) => {
+        if (variant.id !== undefined || variant.stocks[0]?.locationId !== "" ||
+            variant.stocks.some((stock) => stock.locationId === mainLocationId)) return variant;
+        changed = true;
+        return {
+          ...variant,
+          stocks: variant.stocks.map((stock, index) =>
+            index === 0 ? { ...stock, locationId: mainLocationId } : stock
+          ),
+        };
+      });
+      return changed ? { ...current, variants } : current;
+    });
+  }, [open, product, hideInitialStock, mainLocationId, setDraft]);
+
   const uploadVariantImages = variantImageUploader(draftState);
 
-  const saveMutation = useSaveProductMutation({ draft, brands, hideInitialStock, product, toast, onOpenChange });
+  const brandOptions = [...new Map([...createdBrands, ...brands].map((brand) => [brand.id, brand])).values()];
+  const saveMutation = useSaveProductMutation({ draft, brands: brandOptions, hideInitialStock, product, toast, onOpenChange });
 
   const updateVariant = (index: number, patch: Partial<DraftVariant>) => {
     setDraft((current) => ({
@@ -137,21 +160,17 @@ export function useProductEditorState({
     }));
   };
   return {
-    addingBrand,
-    brands,
+    brands: brandOptions,
     createBrandMutation,
     draft,
     hideInitialStock,
     isCreateOnly,
     locations,
-    newBrandName,
     onOpenChange,
     open,
     product,
     saveMutation,
-    setAddingBrand,
     setDraft,
-    setNewBrandName,
     setUnlockedBarcodes,
     unlockedBarcodes,
     updateVariant,

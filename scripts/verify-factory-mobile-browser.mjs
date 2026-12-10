@@ -486,7 +486,8 @@ async function readState(page, route, viewport) {
         ? controls
             .filter((element) => {
               if (element instanceof HTMLInputElement && ["checkbox", "radio", "range", "hidden", "file"].includes(element.type)) return false;
-              if (element.getAttribute("role") === "checkbox" || element.getAttribute("role") === "switch") return false;
+              // Radix checkboxes and switches carry a 44px hit area (mobile-touch-controls.css) around a smaller drawn box.
+              if (element.getAttribute("data-compact-control") === "true") return false;
               if (element.closest("[data-mobile-matrix], table:not([data-mobile-cards])")) return false;
               return element.getBoundingClientRect().height < 43.5;
             })

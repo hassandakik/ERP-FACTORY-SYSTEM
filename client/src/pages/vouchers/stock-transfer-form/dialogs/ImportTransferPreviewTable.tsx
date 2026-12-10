@@ -22,7 +22,7 @@ export function ImportTransferPreviewTable({
         <p className="font-medium">Preview ({importPreview.items.length} items)</p>
       </div>
       <div className="hidden sm:block max-h-60 overflow-y-auto overflow-x-auto">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-20 bg-background">
             <TableRow>
               <TableHead className="sticky start-0 bg-muted z-10">Source Location</TableHead>

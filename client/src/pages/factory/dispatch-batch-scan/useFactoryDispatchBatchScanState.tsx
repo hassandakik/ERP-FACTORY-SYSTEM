@@ -1,18 +1,13 @@
 // Extracted from ./FactoryDispatchBatchScan.tsx to keep that module under the source-size cap.
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
-import { Button } from "@/components/ui/button";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ScanLine, Trash2 } from "lucide-react";
-import { EmptyState } from "@/components/ui/page-state";
+import { ScanLine } from "lucide-react";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -20,6 +15,34 @@ export function fmt(n: number | string, decimals = 2) {
   const v = typeof n === "string" ? parseFloat(n) : n;
   if (isNaN(v)) return "0";
   return formatNumber(v, { maximumFractionDigits: decimals });
+}
+
+const NO_SCANS: AuditScan[] = [];
+
+/**
+ * The ride's live scans, their totals and the proforma progress, derived once
+ * per server response rather than on every keystroke in the scan field.
+ */
+export function deriveDispatchRideScanView(auditScans: AuditScan[], rideId: number | null, batchData?: BatchDetail) {
+  const rideScans = auditScans.filter((s) => s.truckRideId === rideId && !s.removedAt);
+  const totalWeight = rideScans.reduce((s, sc) => s + parseFloat(sc.weightKg || "0"), 0);
+  const totalAmount = rideScans.reduce((s, sc) => s + parseFloat(sc.amount || "0"), 0);
+  const scannedByArticle = new Map<string, number | string>();
+  for (const at of batchData?.articleTotals || []) {
+    if (!scannedByArticle.has(at.articleCode)) scannedByArticle.set(at.articleCode, at.scannedQty);
+  }
+  const proformaProgress = (batchData?.proformaLines || []).map((pl) => {
+    const scanned = parseInt(String(scannedByArticle.get(pl.articleCode) || 0));
+    return {
+      articleCode: pl.articleCode,
+      productName: pl.productName,
+      proformaQty: pl.quantity,
+      scannedQty: scanned,
+      remaining: pl.quantity - scanned,
+      isOver: scanned > pl.quantity,
+    };
+  });
+  return { rideScans, totalWeight, totalAmount, proformaProgress };
 }
 
 export function useFactoryDispatchBatchScanState() {
@@ -47,7 +70,7 @@ export function useFactoryDispatchBatchScanState() {
     refetchInterval: visibleTabInterval(15_000),
   });
 
-  const { data: auditScans = [] } = useQuery<AuditScan[]>({
+  const { data: auditScans = NO_SCANS } = useQuery<AuditScan[]>({
     queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`],
     queryFn: async () => {
       const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
@@ -58,7 +81,10 @@ export function useFactoryDispatchBatchScanState() {
     refetchInterval: visibleTabInterval(10_000),
   });
 
-  const rideScans = auditScans.filter((s) => s.truckRideId === rideId && !s.removedAt);
+  const { rideScans, totalWeight, totalAmount, proformaProgress } = useMemo(
+    () => deriveDispatchRideScanView(auditScans, rideId, batchData),
+    [auditScans, rideId, batchData]
+  );
   const thisRide = batchData?.rides.find((r) => r.id === rideId);
   const batch = batchData?.batch;
   const isDispatched = thisRide?.status === "DISPATCHED";
@@ -160,6 +186,7 @@ export function useFactoryDispatchBatchScanState() {
     isCancelled,
     isDispatched,
     navigate,
+    proformaProgress,
     removeMutation,
     removeScanId,
     rideScans,
@@ -170,6 +197,8 @@ export function useFactoryDispatchBatchScanState() {
     setRemoveScanId,
     setScanInput,
     thisRide,
+    totalAmount,
+    totalWeight,
   };
 }
 
@@ -209,72 +238,6 @@ export function FactoryDispatchBatchScanSection({
         disabled={scanMutation.isPending}
         className="h-12 w-12 shrink-0"
       />
-    </div>
-  );
-}
-
-export function FactoryDispatchBatchScannedBales({
-  canScan,
-  rideScans,
-  setRemoveScanId,
-}: Pick<ReturnType<typeof useFactoryDispatchBatchScanState>, "canScan" | "rideScans" | "setRemoveScanId">) {
-  return (
-    <div className="flex-1 min-w-0 overflow-auto px-3 pb-3 sm:px-4 sm:pb-4">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Scanned Bales ({rideScans.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {rideScans.length === 0 ? (
-            <EmptyState
-              icon={ScanLine}
-              title="No bales scanned yet"
-              description={canScan ? "Scan a barcode above to get started" : undefined}
-              className="border-0"
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Article</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-end">Weight (kg)</TableHead>
-                  <TableHead className="text-end">Price</TableHead>
-                  <TableHead className="text-end">Amount</TableHead>
-                  {canScan && <ActionsTableHead />}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rideScans.map((sc) => (
-                  <TableRow key={sc.id} data-testid={`row-scan-${sc.id}`}>
-                    <TableCell className="font-mono text-sm">{sc.baleReference}</TableCell>
-                    <TableCell className="font-mono text-sm">{sc.articleCode || "—"}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{sc.productName || "—"}</TableCell>
-                    <TableCell className="text-end">{fmt(sc.weightKg)}</TableCell>
-                    <TableCell className="text-end">{fmt(sc.priceUsed)}</TableCell>
-                    <TableCell className="text-end font-medium">{fmt(sc.amount)}</TableCell>
-                    {canScan && (
-                      <TableCell>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="text-muted-foreground"
-                          onClick={() => setRemoveScanId(sc.id)}
-                          data-testid={`button-remove-scan-${sc.id}`}
-                          aria-label="Remove"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

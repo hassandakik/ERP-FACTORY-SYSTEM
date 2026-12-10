@@ -127,12 +127,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
               ) : (
                 filteredTransitRows.map((r) => {
                   const canDesignate =
-                    prepaidBudget > 0 && designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
+                    !r.trackingOnly &&
+                    prepaidBudget > 0 &&
+                    designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
                   return (
                     <tr key={r.id} className="border-b bg-sky-50/30 dark:bg-sky-950/10 text-muted-foreground">
                       <td className="py-0.5 px-2 font-mono text-center">{r.containerNumber}</td>
                       <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
-                      <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate ?? "—"}</td>
+                      <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate?.trim() || "—"}</td>
                       <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                       <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                       <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>

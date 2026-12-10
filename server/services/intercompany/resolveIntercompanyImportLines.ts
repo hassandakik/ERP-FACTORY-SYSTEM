@@ -69,6 +69,33 @@ export type IntercompanyImportTxContext = {
   policies: (typeof intercompanyRelationshipPolicies.$inferSelect)[];
 };
 
+/** A renamed partner needs a previously confirmed, engine-posted import
+ * proving the same relationship, two companies, and exact credited supplier.
+ * A new or repointed mapping still needs the normal setup/name validation. */
+async function hasPreviouslyPostedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
+  const result = await tx.execute<{ verified: boolean }>(sql`
+    SELECT EXISTS (
+      SELECT 1
+      FROM public.intercompany_trades t
+      JOIN public.intercompany_import_batch_containers item ON item.trade_id=t.id
+        AND item.physical_container_id=t.physical_container_id AND item.destination_company_id=t.destination_company_id
+      JOIN public.intercompany_import_batches b ON b.id=item.batch_id AND b.source_company_id=t.source_company_id
+        AND b.origin_kind='excel' AND b.state='confirmed'
+      JOIN public.purchase_orders d ON d.id=t.destination_po_id AND d.company_id=t.destination_company_id
+        AND d.container_id=t.physical_container_id AND d.supplier_id=${supplierId}
+      JOIN public.vouchers v ON v.id=d.voucher_id AND v.company_id=d.company_id
+        AND v.voucher_type='Purchase' AND v.posted_by_engine AND NOT v.optional AND v.deleted_at IS NULL
+      JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
+        AND p.source_type='ic-container-destination' AND p.source_id=b.id::text||':'||t.physical_container_id::text
+      WHERE t.relationship_id=${policy.id} AND t.source_company_id=${policy.sourceCompanyId}
+        AND t.destination_company_id=${policy.destinationCompanyId} AND t.state='active'
+        AND EXISTS (SELECT 1 FROM public.voucher_entries ve WHERE ve.voucher_id=v.id AND ve.company_id=v.company_id
+          AND ve.supplier_id=${supplierId} AND ve.credit_amount>0)
+    ) AS verified
+  `);
+  return result.rows[0]?.verified === true;
+}
+
 export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
   const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
@@ -180,7 +207,8 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
     );
     assert(
-      partner && normalizedName(partner.legalName) === normalizedName(source.name),
+      partner && (normalizedName(partner.legalName) === normalizedName(source.name) ||
+        await hasPreviouslyPostedPartnerLink(tx, p, partner.id)),
       "Destination supplier must be the source Properties company"
     );
   }

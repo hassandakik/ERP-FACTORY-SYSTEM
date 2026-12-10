@@ -63,24 +63,22 @@ function FactoryImportTabs({ tabs }: { tabs: typeof IMPORT_TABS }) {
     <div className="min-w-0 space-y-4" data-testid="factory-import-page">
       {/* Page title: the navigation label of /factory/import. */}
       <PageHeader title="Import" />
-      <div className="erp-mobile-scroll-tabs pb-1" data-testid="factory-import-tabs">
-        <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory import sections">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <PillTabButton
-                key={tab.key}
-                selected={activeTab === tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                data-testid={`tab-import-${tab.key}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {tab.label}
-              </PillTabButton>
-            );
-          })}
-        </TabsList>
-      </div>
+      <TabsList data-testid="factory-import-tabs" aria-label="Factory import sections">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <PillTabButton
+              key={tab.key}
+              selected={activeTab === tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              data-testid={`tab-import-${tab.key}`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {tab.label}
+            </PillTabButton>
+          );
+        })}
+      </TabsList>
 
       <div className="min-w-0">
         {activeTab === "suppliers" && <SupplierImport />}

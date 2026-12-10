@@ -81,7 +81,7 @@ export function RedistributeInvoiceCard({
               <strong>{invoice.data.externalInvoiceKey}</strong> · Version {invoice.data.version} · Original face amount{" "}
               {formatUsd(invoice.data.faceAmount || 0)}
             </p>
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Container</TableHead>

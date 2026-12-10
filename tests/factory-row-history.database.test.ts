@@ -231,7 +231,7 @@ databaseDescribe("factory row history", () => {
         ["app.company_scope_maintenance", "off"],
         ["app.current_company_id", ""],
       ];
-      // factory_suppliers has its own company policy since 0063: an unscoped
+      // factory_suppliers has its own company policy since 0068: an unscoped
       // write by a non-owner role fails closed, and a write in the company's
       // scope is recorded with that company.
       await expect(

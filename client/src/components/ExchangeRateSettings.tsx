@@ -174,7 +174,7 @@ export function ExchangeRateSettings() {
         {exchangeRates.length > 0 && (
           <div>
             <h4 className="font-medium mb-2">Rate History</h4>
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>

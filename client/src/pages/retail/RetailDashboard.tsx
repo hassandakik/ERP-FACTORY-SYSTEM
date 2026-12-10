@@ -191,7 +191,7 @@ export default function RetailDashboard() {
         </Card>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryCard
           title={t("retail.retailDashboard.revenue")}
           value={money(summary?.revenue)}
@@ -218,7 +218,7 @@ export default function RetailDashboard() {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryCard
           title={t("retail.retailDashboard.products")}
           value={quantity(summary?.product_count)}

@@ -1,8 +1,7 @@
 // Extracted from ./ProductVariantCard.tsx: the photo upload and ordering of one variant.
 import { useId } from "react";
-import { Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_VARIANT_IMAGES } from "./retailInventoryTypes";
@@ -19,7 +18,6 @@ function VariantImageThumb({
   imageIndex,
 }: VariantProps & { src: string; imageIndex: number }) {
   const { t } = useModuleTranslation(retailCatalog);
-
   return (
     <div className="relative h-24 w-24 overflow-hidden rounded-md border bg-muted">
       <img
@@ -69,31 +67,51 @@ export function VariantImages({
   uploadingVariantIndex,
   ...props
 }: VariantProps & Pick<EditorState, "uploadVariantImages" | "uploadingVariantIndex">) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { variant, variantIndex } = props;
   const inputId = useId();
   return (
-    <div className="space-y-2">
-      <div>
-        <Label htmlFor={inputId}>{t("retail.productVariantImages.variantImages")}</Label>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {tNode("retail.productVariantImages.optionalPhotosForThisExactColor", { MAX_VARIANT_IMAGES })}
-        </p>
+    <div className="space-y-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">
+            {t("retail.productVariantImages.variantImages")}{" "}
+            <span className="ms-1 text-xs font-normal text-muted-foreground">
+              {variant.imageUrls.length}/{MAX_VARIANT_IMAGES}
+            </span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {t("retail.productVariantImages.optionalForThisColorAndSize")}
+          </p>
+        </div>
+        <div className="relative shrink-0">
+          <input
+            id={inputId}
+            aria-label={t("retail.productVariantImages.variantImages")}
+            className="peer sr-only"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            disabled={uploadingVariantIndex !== null || variant.imageUrls.length >= MAX_VARIANT_IMAGES}
+            onChange={(e) => {
+              void uploadVariantImages(variantIndex, e.target.files);
+              e.currentTarget.value = "";
+            }}
+          />
+          <Label
+            htmlFor={inputId}
+            className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+          >
+            <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+            {uploadingVariantIndex === variantIndex ? "Uploading…" : "Add variant photos"}
+          </Label>
+        </div>
       </div>
-      <Input
-        id={inputId}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        disabled={uploadingVariantIndex !== null || variant.imageUrls.length >= MAX_VARIANT_IMAGES}
-        onChange={(e) => {
-          void uploadVariantImages(variantIndex, e.target.files);
-          e.currentTarget.value = "";
-        }}
-      />
       {uploadingVariantIndex === variantIndex && (
-        <p className="text-sm text-muted-foreground">{t("retail.productVariantImages.uploadingVariantImage")}</p>
+        <p role="status" className="sr-only">
+          {t("retail.productVariantImages.uploadingVariantImage")}
+        </p>
       )}
       {variant.imageUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">

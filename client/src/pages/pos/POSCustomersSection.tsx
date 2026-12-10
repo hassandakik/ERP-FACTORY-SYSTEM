@@ -2,6 +2,7 @@
 import { SafeStyle } from "@/components/SafeStyle";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -88,7 +89,7 @@ export function POSCustomersSection({
             <strong>{statementCustomer?.balanceSide || "Dr"}</strong>
           </span>
         </div>
-        <table>
+        <MobileCardsTable>
           <thead>
             <tr>
               <th>{mt("pos.pOSCustomersSection.date")}</th>
@@ -146,7 +147,7 @@ export function POSCustomersSection({
               </td>
             </tr>
           </tfoot>
-        </table>
+        </MobileCardsTable>
       </div>
     </div>
   );

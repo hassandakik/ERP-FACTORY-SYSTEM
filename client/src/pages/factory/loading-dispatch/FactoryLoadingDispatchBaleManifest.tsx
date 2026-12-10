@@ -8,6 +8,7 @@ import {
   FactoryDispatchReportPrintRows,
 } from "./FactoryDispatchReportTableFilters";
 import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryLoadingDispatchBaleManifest({
   report,
@@ -50,7 +51,7 @@ export function FactoryLoadingDispatchBaleManifest({
       )}
       {report.manifestAvailable ? (
         <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-          <table className="w-full min-w-[690px] text-start text-xs">
+          <MobileCardsTable className="w-full min-w-[690px] text-start text-xs">
             <thead className="bg-muted">
               <tr>
                 {!report.trip && (
@@ -90,7 +91,7 @@ export function FactoryLoadingDispatchBaleManifest({
               )}
             </tbody>
             {separatePrintRows && <FactoryDispatchReportPrintRows rows={renderRows(rows)} />}
-          </table>
+          </MobileCardsTable>
         </div>
       ) : (
         <p className="rounded-lg border p-3 text-xs">

@@ -75,7 +75,7 @@ export default function StockItemVouchers() {
         </CardHeader>
         <CardContent>
           <div className="hidden md:block phone-land:hidden overflow-x-auto">
-            <Table className="text-sm">
+            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-sm">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead rowSpan={2} className="align-bottom border-e w-[80px]">
@@ -216,7 +216,7 @@ export default function StockItemVouchers() {
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
                   {(txn.inwardQty > 0 || txn.isOpeningBalance) && (
                     <div>
                       <div className="text-muted-foreground">In</div>
@@ -246,7 +246,7 @@ export default function StockItemVouchers() {
             {data && data.transactions.length > 0 && (
               <div className="p-3 rounded-md border bg-muted/50 text-sm font-bold">
                 <div className="mb-2">Totals</div>
-                <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
                   <div>
                     <div className="text-muted-foreground font-normal">Inward</div>
                     <div className="font-mono">{formatNumber(data.totals.inwardQty, 0)}</div>

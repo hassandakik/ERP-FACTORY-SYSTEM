@@ -14,6 +14,7 @@ import { useLocationVouchersState } from "./useLocationVouchersState";
 import { LocationVouchersSection, LocationVouchersTotalsRow } from "./LocationVouchersTotals";
 import { LocationVouchersContent } from "./LocationVouchersContent";
 import { LocationVoucherColumnFilters } from "./LocationVoucherColumnFilters";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function LocationVouchers(props: { posUser?: unknown }) {
   const {
@@ -155,7 +156,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-auto flex-1 p-0" ref={tableScrollContainer}>
-          <table {...mobileCards.tableProps} className="w-full text-sm border-collapse">
+          <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
             <LocationVouchersTotalsRow posUser={posUser} />
             <tbody>
               {displayRows.map((txn: DisplayRow, idx: number) => {
@@ -265,7 +266,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                 />
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </CardContent>
       </Card>
     </div>

@@ -47,7 +47,7 @@ export function PropertyRentalUnitsTable({
   }
 
   return (
-    <Table minimumWidth="64rem" scrollLabel="Rental units">
+    <Table mobileLayout="cards" minimumWidth="64rem" scrollLabel="Rental units">
       <PropertyRentalUnitsTableHead
         isPropertiesRental={isPropertiesRental}
         contractedUnits={contractedUnits}

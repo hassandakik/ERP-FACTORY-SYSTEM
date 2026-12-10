@@ -215,7 +215,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               <span className="text-xs text-muted-foreground">{removedVisible ? "Hide" : "Show"}</span>
             </button>
             {removedVisible && (
-              <div className="max-h-[420px] space-y-2 overflow-y-auto border-t p-3 dark:border-slate-700">
+              <div className="max-h-[420px] space-y-2 overflow-y-auto border-t p-3 dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
                 {corrected.map((scan) => (
                   <div
                     key={String(scan.id)}

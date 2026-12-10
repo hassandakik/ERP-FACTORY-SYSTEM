@@ -2,7 +2,7 @@
  * Where the Factory daybook reader takes its rows from (audit item 4.6,
  * docs/engineering/ledger-derived-daybook.md).
  *
- *   ledger             factory_daybook_entries_ledger (migration 0068): the
+ *   ledger             factory_daybook_entries_ledger (migration 0073): the
  *                      families derived from the ledger (Factory POS sales)
  *                      come from their vouchers; every other family still
  *                      from its stored rows.

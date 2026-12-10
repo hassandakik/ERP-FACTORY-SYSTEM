@@ -32,7 +32,10 @@ export function WorkbookLegend() {
   );
 }
 
-const WORKBOOK_COLS = 14;
+// Shared widths keep columns aligned across every company and destination table.
+const WORKBOOK_COLUMN_WIDTHS = [120, 72, 106, 76, 90, 144, 86, 106, 96, 110, 90, 70, 90, 124];
+const WORKBOOK_COLS = WORKBOOK_COLUMN_WIDTHS.length;
+const WORKBOOK_TOTAL_WIDTH = WORKBOOK_COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0);
 
 function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
   return (
@@ -43,11 +46,11 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
       )}
     >
       <td className="py-0.5 px-2 font-mono font-bold">{r.containerNumber}</td>
-      <td className="py-0.5 px-2">{r.supplierCode ?? "—"}</td>
-      <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.supplierCode ?? "—"}</td>
+      <td className="py-0.5 px-2 font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
       <td className="py-0.5 px-2">{fmtD(r.eta)}</td>
       <td className="py-0.5 px-2 font-mono">{r.numberPlate ?? "—"}</td>
-      <td className="py-0.5 px-2">{r.trackingLocation ?? "—"}</td>
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.trackingLocation ?? "—"}</td>
       <td className="py-0.5 px-2">{fmtD(r.borderDate)}</td>
       <td className={cn("py-0.5 px-2", r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
         {fmtD(r.maxOffloadDate)}
@@ -60,25 +63,35 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
           <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" />
         )}
       </td>
-      <td className="py-0.5 px-2">{r.transporter ?? "—"}</td>
-      <td className="py-0.5 px-2 text-end">
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.transporter ?? "—"}</td>
+      <td className="py-0.5 px-2">
         {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
       </td>
-      <td className="py-0.5 px-2">{r.agent ?? "—"}</td>
-      <td className="py-0.5 px-2 text-end">{parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}</td>
-      <td className="py-0.5 px-2 max-w-40 truncate text-muted-foreground italic">{r.trackingDescription ?? "—"}</td>
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.agent ?? "—"}</td>
+      <td className="py-0.5 px-2">{parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}</td>
+      <td className="py-0.5 px-2 max-w-40 truncate text-muted-foreground italic" title={r.trackingDescription ?? undefined}>{r.trackingDescription ?? "—"}</td>
     </tr>
   );
 }
 
 /** Workbook grid; on ERP phones each container row reads as a card. */
 function WorkbookTable({ children }: { children: React.ReactNode }) {
-  const { tableProps } = useMobileCardTable();
+  const { cards, tableProps } = useMobileCardTable();
   return (
     <table
       {...tableProps}
-      className="w-full border-collapse whitespace-nowrap text-xs [&_th]:sticky [&_th]:top-0 [&_th]:z-10"
+      className={cn(
+        "w-full border-collapse whitespace-nowrap text-xs [&_th]:sticky [&_th]:top-0 [&_th]:z-10",
+        !cards && "min-w-[1280px] table-fixed [&_td]:text-center [&_td]:align-middle [&_th]:align-middle"
+      )}
     >
+      {!cards && (
+        <colgroup>
+          {WORKBOOK_COLUMN_WIDTHS.map((width, index) => (
+            <col key={index} style={{ width: `${(width / WORKBOOK_TOTAL_WIDTH) * 100}%` }} />
+          ))}
+        </colgroup>
+      )}
       {children}
     </table>
   );
@@ -101,7 +114,7 @@ function SupplierGroupedRows({ rows }: { rows: EnrichedContainerApi[] }) {
           <tr className="border-t border-violet-200/50 bg-violet-50/70 dark:border-violet-500/20 dark:bg-violet-400/10">
             <td
               colSpan={WORKBOOK_COLS}
-              className="px-3 py-2 text-start text-[10px] font-bold uppercase tracking-widest text-violet-800 dark:text-violet-200"
+              className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-widest text-violet-800 dark:text-violet-200"
             >
               {name} — {sRows.length}
             </td>
@@ -164,13 +177,13 @@ export function RealWorkbookBlock({
   return (
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:shadow-black/20">
       <div
-        className={cn("flex flex-wrap items-center justify-between gap-2 px-4 py-3 shadow-sm", headerBg, headerText)}
+        className={cn("grid grid-cols-1 items-center justify-items-center gap-2 px-4 py-3 text-center shadow-sm lg:grid-cols-3", headerBg, headerText)}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-center gap-2 lg:col-start-2">
           <Building2 className="h-4 w-4 opacity-80" aria-hidden="true" />
           <span className="text-sm font-bold tracking-wide">{companyName}</span>
         </div>
-        <span className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold tabular-nums dark:bg-white/10">
+        <span className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold tabular-nums dark:bg-white/10 lg:col-start-3 lg:justify-self-end">
           {rows.length} containers — {formatUsd(total.amount, 2)}
         </span>
       </div>
@@ -185,12 +198,12 @@ export function RealWorkbookBlock({
             };
             return (
               <div key={name}>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-200/75 bg-violet-50 px-4 py-2.5 dark:border-violet-500/25 dark:bg-violet-500/15">
-                  <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-violet-900 dark:text-violet-200">
+                <div className="grid grid-cols-1 items-center justify-items-center gap-2 border-b border-violet-200/75 bg-violet-50 px-4 py-2.5 text-center dark:border-violet-500/25 dark:bg-violet-500/15 lg:grid-cols-3">
+                  <span className="flex min-w-0 items-center justify-center gap-2 text-xs font-bold uppercase tracking-wide text-violet-900 dark:text-violet-200 lg:col-start-2">
                     <Layers3 className="h-3.5 w-3.5" aria-hidden="true" />
                     {name}
                   </span>
-                  <span className="rounded-full border border-violet-200/70 bg-background/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-violet-800 dark:border-violet-400/20 dark:text-violet-200">
+                  <span className="rounded-full border border-violet-200/70 bg-background/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-violet-800 dark:border-violet-400/20 dark:text-violet-200 lg:col-start-3 lg:justify-self-end">
                     {shopRows.length} container{shopRows.length !== 1 ? "s" : ""} — {formatUsd(st.amount, 2)}
                   </span>
                 </div>
@@ -200,13 +213,12 @@ export function RealWorkbookBlock({
                     <tbody>
                       <SupplierGroupedRows rows={shopRows} />
                       <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
-                        <td className="py-1 px-2">SUB-TOTAL — {shopRows.length} CTR</td>
-                        <td />
-                        <td className="py-1 px-2 text-end">{formatUsd(st.amount, 2)}</td>
+                        <td colSpan={2} className="py-1 px-2">SUB-TOTAL — {shopRows.length} CTR</td>
+                        <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
                         <td colSpan={7} />
-                        <td className="py-1 px-2 text-end">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
+                        <td className="py-1 px-2">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
                         <td />
-                        <td className="py-1 px-2 text-end">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
+                        <td className="py-1 px-2">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
                         <td colSpan={1} />
                       </tr>
                     </tbody>
@@ -217,13 +229,13 @@ export function RealWorkbookBlock({
           })}
           <div
             className={cn(
-              "flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs font-bold",
+              "flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-2.5 text-center text-xs font-bold",
               headerBg,
               headerText
             )}
           >
             <span>TOTAL — {rows.length} CTR</span>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
               <span>{formatUsd(total.amount, 2)}</span>
               {total.fee > 0 && <span>TRANSPORT: {formatUsd(total.fee, 0)}</span>}
               {total.duty > 0 && <span>DUTY: {formatUsd(total.duty, 0)}</span>}
@@ -246,13 +258,12 @@ export function RealWorkbookBlock({
               )}
               {rows.length > 0 && (
                 <tr className={cn("border-t-2 text-xs font-bold", headerBg, headerText)}>
-                  <td className="py-1 px-2">TOTAL — {rows.length} CTR</td>
-                  <td />
-                  <td className="py-1 px-2 text-end">{formatUsd(total.amount, 2)}</td>
+                  <td colSpan={2} className="py-1 px-2">TOTAL — {rows.length} CTR</td>
+                  <td className="py-1 px-2">{formatUsd(total.amount, 2)}</td>
                   <td colSpan={7} />
-                  <td className="py-1 px-2 text-end">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>
+                  <td className="py-1 px-2">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>
                   <td />
-                  <td className="py-1 px-2 text-end">{total.duty > 0 ? formatUsd(total.duty, 0) : "—"}</td>
+                  <td className="py-1 px-2">{total.duty > 0 ? formatUsd(total.duty, 0) : "—"}</td>
                   <td colSpan={1} />
                 </tr>
               )}

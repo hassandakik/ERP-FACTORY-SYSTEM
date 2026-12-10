@@ -118,7 +118,7 @@ export default function HelpTraining({ mode, topics }: Props) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
         <nav
           aria-label="Training topics"
-          className="max-h-[620px] space-y-2 overflow-y-auto rounded-xl border bg-card p-3"
+          className="max-h-[620px] max-sm:max-h-none max-sm:overflow-visible space-y-2 overflow-y-auto rounded-xl border bg-card p-3"
         >
           {filtered.length === 0 && <p className="p-4 text-sm text-muted-foreground">No guides match this search.</p>}
           {filtered.map((topic) => (

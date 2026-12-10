@@ -110,7 +110,7 @@ export function StatementHandoverCard({
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <UnifiedAccountPicker
-            className="w-96"
+            className="w-full sm:w-96"
             testId="select-handover-account"
             placeholder="Choose one account"
             options={accounts.map((account) => ({ value: String(account.id), name: account.name }))}

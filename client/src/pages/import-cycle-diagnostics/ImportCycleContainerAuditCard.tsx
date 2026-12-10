@@ -28,7 +28,7 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
             <CardDescription>Voucher debits vs credits per offloaded container</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead className="ps-4">Container</TableHead>

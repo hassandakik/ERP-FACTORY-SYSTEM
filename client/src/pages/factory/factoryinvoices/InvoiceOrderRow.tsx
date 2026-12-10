@@ -8,6 +8,7 @@
  */
 
 import { GripVertical } from "lucide-react";
+import { MoveButtons } from "@/components/ui/move-buttons";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { getLoadedBalesColorClass } from "./invoiceCalculations";
 import { EditableShippingCell } from "./EditableShippingCell";
@@ -32,6 +33,8 @@ export function InvoiceOrderRow({
   onDragOver,
   onDrop,
   onDragEnd,
+  onMoveUp,
+  onMoveDown,
   isColumnVisible,
   formatDisplayDate,
   getStatusBadge,
@@ -67,7 +70,10 @@ export function InvoiceOrderRow({
       {/* Drag handle — only for top-level (non-indented) rows */}
       <TableCell className="w-7 px-1" onClick={(e) => e.stopPropagation()}>
         {!indented && (
-          <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing" />
+          <>
+            <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
+            <MoveButtons label={order.customerName ?? "loading"} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
+          </>
         )}
       </TableCell>
       <TableCell data-testid={`text-customer-name-${order.id}`}>

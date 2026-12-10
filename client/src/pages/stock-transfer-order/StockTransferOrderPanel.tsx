@@ -205,7 +205,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
             </div>
           ) : (
             <>
-              <ScrollArea className="h-[300px]">
+              <ScrollArea className="h-[300px] max-sm:h-auto">
                 <div className="space-y-2">
                   {orderItems.map((item, index) => (
                     <div

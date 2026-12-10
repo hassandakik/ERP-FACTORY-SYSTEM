@@ -5,7 +5,7 @@ already overlap during every rolling deploy, and a second instance should be a c
 change, not a code change. This page lists every single-instance assumption found in the server
 and what was done about it. Status: **fixed**, **safe as is**, or **remaining**.
 
-## Shared coordination state (migration 0066)
+## Shared coordination state (migration 0071)
 
 | Table | Used by |
 |---|---|

@@ -1,7 +1,7 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { blankVariant } from "./retailInventoryTypes";
+import { blankVariant, getDefaultRetailStockLocationId } from "./retailInventoryTypes";
 import type { useProductEditorState } from "./useProductEditorState";
 import { ProductVariantCard } from "./ProductVariantCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -23,20 +23,32 @@ export function ProductEditorSection(
 ) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { draft, setDraft } = editor;
+  const { draft, setDraft, locations, hideInitialStock } = editor;
+  const mainLocationId = hideInitialStock ? "" : getDefaultRetailStockLocationId(locations);
   return (
-    <div className="space-y-3 border-t pt-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold">{t("retail.productEditorSection.colorsSizesVariants")}</h3>
-          <p className="text-xs text-muted-foreground">
-            {t("retail.productEditorSection.eachColorAndSizeCombinationHas")}
-          </p>
+    <section aria-label="Product variants" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+            02
+          </span>
+          <div>
+            <h3 className="font-semibold">
+              {t("retail.productEditorSection.colorsSizesVariants")}{" "}
+              <span className="ms-1 text-xs font-normal text-muted-foreground">({draft.variants.length})</span>
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {t("retail.productEditorSection.eachColorAndSizeCombinationHas")}
+            </p>
+          </div>
         </div>
         <Button
           type="button"
           variant="outline"
-          onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant()] }))}
+          className="border-primary/30 text-primary"
+          onClick={() =>
+            setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant(mainLocationId)] }))
+          }
         >
           <Plus className="me-1 h-4 w-4" /> {t("retail.productEditorSection.addVariant")}
         </Button>
@@ -50,6 +62,6 @@ export function ProductEditorSection(
           editor={editor}
         />
       ))}
-    </div>
+    </section>
   );
 }

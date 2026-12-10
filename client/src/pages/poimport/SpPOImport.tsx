@@ -135,7 +135,7 @@ export default function SpPOImport() {
               </span>
             </div>
             <div className="rounded-md border overflow-x-auto">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>{copy.poNumber}</TableHead>

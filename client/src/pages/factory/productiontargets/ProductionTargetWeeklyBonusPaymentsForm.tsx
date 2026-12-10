@@ -91,7 +91,7 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
           <Input
             type="date"
             aria-label="Weekly bonus from Monday"
-            className="w-[168px]"
+            className="w-full sm:w-[168px]"
             value={start}
             onChange={(e) => {
               setStart(e.target.value);
@@ -105,7 +105,7 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
           <Input
             type="date"
             aria-label="Weekly bonus to Monday"
-            className="w-[168px]"
+            className="w-full sm:w-[168px]"
             value={end}
             onChange={(e) => {
               setEnd(e.target.value);
@@ -119,7 +119,7 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
           <Input
             type="date"
             aria-label="Weekly bonus payment date"
-            className="w-[168px]"
+            className="w-full sm:w-[168px]"
             value={paymentDate}
             onChange={(e) => setPaymentDate(e.target.value)}
           />

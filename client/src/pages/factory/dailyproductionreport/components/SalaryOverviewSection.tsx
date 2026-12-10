@@ -102,7 +102,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                     <div className="border-t px-4 pb-3 pt-2 space-y-1">
                       {salaryKpi && salaryKpi.perWorker.length > 0 ? (
                         <>
-                          <div className="grid grid-cols-4 gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
+                          <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
                             <span>Worker</span>
                             <span className="text-end">Salary</span>
                             <span className="text-end">Transport/d</span>
@@ -112,7 +112,10 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                             const dailyTransport = ms && ms.daysInMonth > 0 ? w.transport / ms.daysInMonth : 0;
                             const daily = ms && ms.daysInMonth > 0 ? (w.baseSalary + w.transport) / ms.daysInMonth : 0;
                             return (
-                              <div key={w.code} className="grid grid-cols-4 gap-1 text-xs py-0.5">
+                              <div
+                                key={w.code}
+                                className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs py-0.5"
+                              >
                                 <span className="truncate text-foreground/90">{w.name}</span>
                                 <span className="text-end tabular-nums text-foreground">
                                   {fmtSalary(w.attendanceSalary)}
@@ -126,7 +129,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                               </div>
                             );
                           })}
-                          <div className="grid grid-cols-4 gap-1 text-xs pt-1.5 border-t mt-1">
+                          <div className="grid grid-cols-[minmax(0,1.3fr)_1fr_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
                             <span className="font-medium text-muted-foreground">Total</span>
                             <span className="text-end tabular-nums font-semibold text-foreground">
                               {fmtSalary(attSalaryTotal ?? 0)}

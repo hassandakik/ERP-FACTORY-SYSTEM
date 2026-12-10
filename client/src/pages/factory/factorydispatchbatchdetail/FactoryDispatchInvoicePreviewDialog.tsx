@@ -56,7 +56,7 @@ export function FactoryDispatchInvoicePreviewDialog({
             {bd.preview.proformaProgress.length > 0 && (
               <div>
                 <p className="text-sm font-medium mb-2">Proforma Progress</p>
-                <Table mobileLayout="cards">
+                <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Article</TableHead>
@@ -95,7 +95,7 @@ export function FactoryDispatchInvoicePreviewDialog({
 
             <div>
               <p className="text-sm font-medium mb-2">Article Breakdown</p>
-              <Table mobileLayout="cards">
+              <Table mobileLayout="cards" data-mobile-card-density="compact">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Article</TableHead>

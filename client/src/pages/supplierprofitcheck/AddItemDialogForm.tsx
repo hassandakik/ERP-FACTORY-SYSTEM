@@ -66,7 +66,7 @@ export function AddItemDialogForm({ model, reset }: { model: { model: ProfitMode
           <p className="text-xs text-muted-foreground">
             Create a new stock item that will immediately appear in this supplier's analysis.
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <Field label="Code *">
               <Input
                 placeholder="e.g. ITEM-001"

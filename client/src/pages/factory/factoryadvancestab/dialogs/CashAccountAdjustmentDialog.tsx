@@ -129,12 +129,12 @@ export function CashAccountAdjustmentDialog({
               const isCredit = cashAdjForm.direction === "credit";
               return (
                 <div className="rounded-md border overflow-hidden text-sm">
-                  <div className="grid grid-cols-3 px-3 py-1.5 bg-muted/20 text-xs font-medium text-muted-foreground">
+                  <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-1.5 bg-muted/20 text-xs font-medium text-muted-foreground">
                     <span>Account</span>
                     <span className="text-end text-blue-600 dark:text-blue-400">DR</span>
                     <span className="text-end text-warning-soft-foreground">CR</span>
                   </div>
-                  <div className="grid grid-cols-3 px-3 py-2 border-t">
+                  <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
                     <span className="text-muted-foreground">Advance Adjustments</span>
                     <span className="text-end font-mono text-blue-700 dark:text-blue-400">
                       {isCredit ? fmt(cashAdjForm.amount) : "—"}
@@ -143,7 +143,7 @@ export function CashAccountAdjustmentDialog({
                       {isCredit ? "—" : fmt(cashAdjForm.amount)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 px-3 py-2 border-t">
+                  <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
                     <span className="text-muted-foreground">{acct?.name ?? "Cash Account"}</span>
                     <span className="text-end font-mono text-blue-700 dark:text-blue-400">
                       {isCredit ? "—" : fmt(cashAdjForm.amount)}

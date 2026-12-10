@@ -80,7 +80,7 @@ export function ProductionTargetDefaultsDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <Table wrapperClassName="overflow-visible rounded-none border-0">
+          <Table mobileLayout="cards" wrapperClassName="overflow-visible rounded-none border-0">
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
                 <TableHead className="min-w-[230px]">{tr("person")}</TableHead>

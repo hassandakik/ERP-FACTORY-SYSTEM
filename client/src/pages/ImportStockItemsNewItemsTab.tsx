@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { AlertCircle, CheckCircle2, Download, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useNewItemsTabState } from "./useNewItemsTabState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // New Items tab
@@ -88,7 +89,7 @@ export function NewItemsTab() {
           </CardHeader>
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-96">
-              <table className="w-full">
+              <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
                     <th className="text-start p-2 text-sm font-medium">Code</th>
@@ -107,7 +108,7 @@ export function NewItemsTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
               {previewData.length > 50 && (
                 <div className="p-2 text-center text-sm text-muted-foreground border-t">
                   ... and {previewData.length - 50} more items

@@ -13,6 +13,7 @@ import {
   type PressingReportResponse,
 } from "../pressing-scanner/pressingReportClient";
 import { ROOT, dateTime, type CorrectionEvent } from "./PressingCorrectionReviewHelpers";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 function explanation(error: unknown): string {
   return error instanceof Error ? error.message : "Could not update pressing scan";
@@ -158,7 +159,7 @@ export default function PressingCorrectionReview({
           </Button>
         </div>
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[540px] text-sm">
+          <MobileCardsTable className="w-full min-w-[540px] text-sm">
             <thead className="bg-muted text-start">
               <tr>
                 <th className="p-2">Reference</th>
@@ -213,7 +214,7 @@ export default function PressingCorrectionReview({
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         {(active.isLoading || voided.isLoading) && (
           <p className="text-xs text-muted-foreground">Loading recent bales…</p>

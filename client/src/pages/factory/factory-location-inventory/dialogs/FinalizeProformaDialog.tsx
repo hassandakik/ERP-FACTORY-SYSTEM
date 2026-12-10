@@ -147,7 +147,7 @@ export function FinalizeProformaDialog({
                 Items ({selectedItems.length} selected, {totalSelectedBales} bales)
               </label>
               <div className="rounded-md border overflow-hidden">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Article</TableHead>

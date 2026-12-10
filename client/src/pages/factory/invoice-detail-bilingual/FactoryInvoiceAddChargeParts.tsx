@@ -16,7 +16,7 @@ export function FactoryInvoiceAddChargeFields({
 }) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         <Input
           placeholder="Charge name"
           value={m.newChargeName}

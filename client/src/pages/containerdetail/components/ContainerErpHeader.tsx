@@ -103,7 +103,7 @@ export function ContainerErpHeader({
             <FileText className="w-4 h-4 me-2" />
             Verify
           </DropdownMenuItem>
-          {!m.isPropertiesContainer && !m.linkedTrade && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
+          {!m.isPropertiesContainer && (!m.linkedTrade || (m.linkedTrade.destinationView && m.linkedTrade.saleAvailable && v.container.status === "OFFLOADED")) && !m.containerSale && m.canCreate("POST", "/api/container-sales") && (
             <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
               <HandCoins className="w-4 h-4 me-2" />
               Sell Container
@@ -113,6 +113,11 @@ export function ContainerErpHeader({
             <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
               <Truck className="w-4 h-4 me-2" />
               Offload Container
+            </DropdownMenuItem>
+          )}
+          {!m.isPropertiesContainer && m.linkedTrade?.destinationView && m.linkedTrade.correctionAvailable && m.canChangeExistingRecords && v.container.status==="OFFLOADED" && (
+            <DropdownMenuItem onClick={()=>m.setShowOffloadDialog(true)} data-testid="button-correct-linked-offload">
+              <Edit className="w-4 h-4 mr-2" /> Edit / Reverse Linked Offload
             </DropdownMenuItem>
           )}
           {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (

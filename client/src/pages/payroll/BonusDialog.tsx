@@ -69,11 +69,11 @@ export function BonusDialog({
           }}
         >
           <TabsList className="w-full" aria-label="Bonus calculation method">
-            <TabsTrigger value="sales" className="flex-1" data-testid="tab-sales-bonus">
+            <TabsTrigger value="sales" data-testid="tab-sales-bonus">
               <Percent className="h-4 w-4 me-1" />
               Sales %
             </TabsTrigger>
-            <TabsTrigger value="bales" className="flex-1" data-testid="tab-bales-bonus">
+            <TabsTrigger value="bales" data-testid="tab-bales-bonus">
               <Package className="h-4 w-4 me-1" />
               Bales / Units
             </TabsTrigger>

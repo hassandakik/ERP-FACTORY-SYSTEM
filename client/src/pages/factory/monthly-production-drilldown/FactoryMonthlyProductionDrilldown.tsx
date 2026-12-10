@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DrilldownBack, format, kg, monthText, validMonths } from "./FactoryMonthlyProductionWorkers";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export { FactoryMonthlyProductionWorkers } from "./FactoryMonthlyProductionWorkers";
 const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : "—");
 
@@ -154,7 +155,11 @@ export function FactoryMonthlyProductionBales() {
             </section>
             <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
               {view === "condensed" ? (
-                <table className="w-full min-w-[420px] text-sm tabular-nums" data-testid="bales-condensed-table">
+                <MobileCardsTable
+                  data-mobile-card-density="compact"
+                  className="w-full min-w-[420px] text-sm tabular-nums"
+                  data-testid="bales-condensed-table"
+                >
                   <thead className="bg-muted">
                     <tr>
                       <th className="p-2.5 text-start">Date</th>
@@ -173,9 +178,13 @@ export function FactoryMonthlyProductionBales() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               ) : (
-                <table className="w-full min-w-[1000px] text-sm tabular-nums" data-testid="bales-detailed-table">
+                <MobileCardsTable
+                  data-mobile-card-density="compact"
+                  className="w-full min-w-[1000px] text-sm tabular-nums"
+                  data-testid="bales-detailed-table"
+                >
                   <thead className="bg-muted">
                     <tr>
                       <th className="p-3 text-start">Reference number</th>
@@ -209,7 +218,7 @@ export function FactoryMonthlyProductionBales() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
               )}
               {data.totalRows === 0 && (
                 <p className="p-6 text-center text-muted-foreground">

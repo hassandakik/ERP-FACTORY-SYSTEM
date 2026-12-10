@@ -8,6 +8,7 @@ import {
   FactoryDispatchReportPrintRows,
 } from "./FactoryDispatchReportTableFilters";
 import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryLoadingDispatchArticleComparison({
   report,
@@ -36,7 +37,7 @@ export function FactoryLoadingDispatchArticleComparison({
         />
       )}
       <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-        <table className="w-full min-w-[750px] text-start text-xs">
+        <MobileCardsTable className="w-full min-w-[750px] text-start text-xs">
           <thead className="bg-muted">
             <tr>
               <th className="px-2 py-2">
@@ -84,7 +85,7 @@ export function FactoryLoadingDispatchArticleComparison({
               ))}
             />
           )}
-        </table>
+        </MobileCardsTable>
       </div>
     </section>
   );

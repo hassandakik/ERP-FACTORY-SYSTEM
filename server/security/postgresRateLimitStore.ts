@@ -5,7 +5,7 @@
  * express-rate-limit's default store is a per-process Map: with two instances
  * (and during every rolling deploy) a limit of 10 login attempts became 10 per
  * instance, and a restart reset it. This store keeps the fixed-window counters
- * in rate_limit_counters (migration 0066): one atomic upsert per counted
+ * in rate_limit_counters (migration 0071): one atomic upsert per counted
  * request, on the database clock, so the window and the count are the same
  * whichever instance answers.
  *

@@ -9,6 +9,8 @@ import { formatNumber, formatQty } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 
 export default function OpeningStockDetail() {
   const {
@@ -29,6 +31,7 @@ export default function OpeningStockDetail() {
     handleItemClick,
     selectedItem,
   } = useOpeningStockDetailState();
+  const isPhone = useErpPhoneLayout();
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -74,91 +77,147 @@ export default function OpeningStockDetail() {
         />
       </PageHeader>
 
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          {/* Header */}
-          <div className="bg-primary text-primary-foreground min-w-[560px]">
-            <div className="grid grid-cols-7 p-3 font-semibold text-sm">
-              <div className="col-span-1">Particulars</div>
-              <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
-              <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
-            </div>
-            <div className="grid grid-cols-7 px-3 pb-2 text-xs">
-              <div></div>
-              <div className="text-end">Quantity</div>
-              <div className="text-end">Rate</div>
-              <div className="text-end">Value</div>
-              <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
-              <div className="text-end">Rate</div>
-              <div className="text-end">Value</div>
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="divide-y">
-            {isLoading ? (
-              <div className="p-4 space-y-3">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            ) : isError && !data ? (
-              <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-            ) : data?.items && data.items.length > 0 ? (
-              <>
-                {data.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
-                    {...activationProps(() => handleItemClick(item.id))}
-                    data-testid={`row-stock-item-${item.id}`}
-                  >
-                    <div className="font-medium truncate flex items-center gap-1" title={item.name}>
-                      <Search className="h-3 w-3 text-muted-foreground" />
-                      {item.name}
-                    </div>
-                    {/* Opening Balance */}
-                    <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
-                    <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
-                    <div className="text-end font-mono text-sm">
-                      {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
-                    </div>
-                    {/* Closing Balance */}
-                    <div className="text-end font-mono text-sm border-s ps-2">
-                      {formatQty(item.closing.quantity, item.uom)}
-                    </div>
-                    <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
-                    <div className="text-end font-mono text-sm">
-                      {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : (
-              <EmptyState title="No items in this stock group." className="m-4" />
-            )}
-          </div>
-
-          {/* Grand Total */}
+      {isPhone ? (
+        <div className="space-y-3" data-testid="opening-stock-detail-phone">
           {data?.grandTotal && (
-            <div className="bg-muted/50 border-t-2 border-primary min-w-[560px]">
-              <div className="grid grid-cols-7 p-3 font-bold">
-                <div>Grand Total</div>
-                {/* Opening Total */}
-                <div className="text-end font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
-                <div className="text-end font-mono">{formatNumber(openingRate)}</div>
-                <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
-                {/* Closing Total */}
-                <div className="text-end font-mono border-s ps-2">
-                  {formatNumber(data.grandTotal.closing.quantity)} BL
-                </div>
-                <div className="text-end font-mono">{formatNumber(closingRate)}</div>
-                <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
-              </div>
+            <ErpMobileSummaryGrid
+              items={[
+                { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
+                { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
+                { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
+                { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
+              ]}
+            />
+          )}
+          {isLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
             </div>
+          ) : isError && !data ? (
+            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+          ) : (
+            <ErpMobileRecordList
+              isEmpty={!data?.items?.length}
+              empty={<EmptyState title="No items in this stock group." />}
+            >
+              {data?.items?.map((item) => (
+                <ErpMobileRecordCard
+                  key={item.id}
+                  data-testid={`card-stock-item-${item.id}`}
+                  title={item.name}
+                  value={item.closing.value === 0 ? undefined : formatAmount(item.closing.value)}
+                  onOpen={() => handleItemClick(item.id)}
+                  openLabel={item.name}
+                  fields={[
+                    { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
+                    { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
+                    { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
+                    { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
+                    {
+                      label: "Opening value",
+                      value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
+                      numeric: true,
+                    },
+                    {
+                      label: "Closing value",
+                      value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
+                      numeric: true,
+                    },
+                  ]}
+                />
+              ))}
+            </ErpMobileRecordList>
           )}
         </div>
-      </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            {/* Header */}
+            <div className="bg-primary text-primary-foreground min-w-[560px]">
+              <div className="grid grid-cols-7 p-3 font-semibold text-sm">
+                <div className="col-span-1">Particulars</div>
+                <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
+                <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
+              </div>
+              <div className="grid grid-cols-7 px-3 pb-2 text-xs">
+                <div></div>
+                <div className="text-end">Quantity</div>
+                <div className="text-end">Rate</div>
+                <div className="text-end">Value</div>
+                <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
+                <div className="text-end">Rate</div>
+                <div className="text-end">Value</div>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="divide-y min-w-[560px]">
+              {isLoading ? (
+                <div className="p-4 space-y-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : isError && !data ? (
+                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+              ) : data?.items && data.items.length > 0 ? (
+                <>
+                  {data.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
+                      {...activationProps(() => handleItemClick(item.id))}
+                      data-testid={`row-stock-item-${item.id}`}
+                    >
+                      <div className="font-medium truncate flex items-center gap-1" title={item.name}>
+                        <Search className="h-3 w-3 text-muted-foreground" />
+                        {item.name}
+                      </div>
+                      {/* Opening Balance */}
+                      <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
+                      <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
+                      <div className="text-end font-mono text-sm">
+                        {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
+                      </div>
+                      {/* Closing Balance */}
+                      <div className="text-end font-mono text-sm border-s ps-2">
+                        {formatQty(item.closing.quantity, item.uom)}
+                      </div>
+                      <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
+                      <div className="text-end font-mono text-sm">
+                        {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
+                      </div>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <EmptyState title="No items in this stock group." className="m-4" />
+              )}
+            </div>
+
+            {/* Grand Total */}
+            {data?.grandTotal && (
+              <div className="bg-muted/50 border-t-2 border-primary min-w-[560px]">
+                <div className="grid grid-cols-7 p-3 font-bold">
+                  <div>Grand Total</div>
+                  {/* Opening Total */}
+                  <div className="text-end font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
+                  <div className="text-end font-mono">{formatNumber(openingRate)}</div>
+                  <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
+                  {/* Closing Total */}
+                  <div className="text-end font-mono border-s ps-2">
+                    {formatNumber(data.grandTotal.closing.quantity)} BL
+                  </div>
+                  <div className="text-end font-mono">{formatNumber(closingRate)}</div>
+                  <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* Debug Dialog */}
       <Dialog open={!!selectedItemId} onOpenChange={(open) => !open && setSelectedItemId(null)}>

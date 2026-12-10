@@ -15,6 +15,12 @@ import { AlertTriangle, Truck, ArrowLeft } from "lucide-react";
 import { fmt, useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import { FactoryDispatchBatchScanSummary } from "./FactoryDispatchBatchScanSummary";
 
+const FLASH_COLORS = {
+  success: "bg-success-soft border-success text-success-soft-foreground",
+  error: "bg-destructive-soft border-destructive text-destructive-soft-foreground",
+  warn: "bg-warning-soft border-warning text-warning-soft-foreground",
+};
+
 const BACK_BUTTON = { variant: "ghost", size: "icon", "data-testid": "button-back", "aria-label": "Back" } as const;
 
 export default function FactoryDispatchBatchScan() {
@@ -32,6 +38,7 @@ export default function FactoryDispatchBatchScan() {
     isCancelled,
     isDispatched,
     navigate,
+    proformaProgress,
     removeMutation,
     removeScanId,
     rideScans,
@@ -42,6 +49,8 @@ export default function FactoryDispatchBatchScan() {
     setRemoveScanId,
     setScanInput,
     thisRide,
+    totalAmount,
+    totalWeight,
   } = useFactoryDispatchBatchScanState();
 
   if (batchLoading) {
@@ -72,28 +81,6 @@ export default function FactoryDispatchBatchScan() {
       </div>
     );
   }
-
-  const totalWeight = rideScans.reduce((s, sc) => s + parseFloat(sc.weightKg || "0"), 0);
-  const totalAmount = rideScans.reduce((s, sc) => s + parseFloat(sc.amount || "0"), 0);
-
-  const proformaProgress = (batchData?.proformaLines || []).map((pl) => {
-    const at = batchData?.articleTotals.find((a) => a.articleCode === pl.articleCode);
-    const scanned = parseInt(String(at?.scannedQty || 0));
-    return {
-      articleCode: pl.articleCode,
-      productName: pl.productName,
-      proformaQty: pl.quantity,
-      scannedQty: scanned,
-      remaining: pl.quantity - scanned,
-      isOver: scanned > pl.quantity,
-    };
-  });
-
-  const flashColors = {
-    success: "bg-success-soft border-success text-success-soft-foreground",
-    error: "bg-destructive-soft border-destructive text-destructive-soft-foreground",
-    warn: "bg-warning-soft border-warning text-warning-soft-foreground",
-  };
 
   return (
     <div className="flex h-full min-w-0 flex-col" data-testid="factory-dispatch-batch-scan-page">
@@ -149,7 +136,7 @@ export default function FactoryDispatchBatchScan() {
         scanRef={scanRef}
         setScanInput={setScanInput}
         flash={flash}
-        flashColors={flashColors}
+        flashColors={FLASH_COLORS}
         flashMsg={flashMsg}
         isDispatched={isDispatched}
         isCancelled={isCancelled}

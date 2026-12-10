@@ -93,3 +93,47 @@ describe("Pending loadings with 250 loadings", () => {
     expect(box).toHaveValue("Seal 55");
   });
 });
+
+class OffscreenIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
+          isIntersecting: target.hasAttribute("data-rendered"),
+          target,
+          boundingClientRect: { height: 0 },
+        } as unknown as IntersectionObserverEntry,
+      ],
+      this as unknown as IntersectionObserver
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
+describe("Pending loadings mount on a long page", () => {
+  beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("mounts only the nearby customer groups, whole, and Show all mounts every card", async () => {
+    const page = openPending();
+    await screen.findAllByTestId(/^card-load-/);
+    const cards = () => document.querySelectorAll('[data-testid^="card-load-"]');
+    expect(cards().length).toBeLessThan(COUNT);
+    expect(renders.cards).toBeLessThan(COUNT);
+    // Each mounted customer group shows all ten of its loadings.
+    const groups = document.querySelectorAll('[data-testid^="card-group-"]');
+    expect(groups.length).toBeGreaterThan(0);
+    expect(cards()).toHaveLength(groups.length * 10);
+    // Totals still cover every pending loading.
+    const totalBales = loads.reduce((s, l) => s + l.totalQtyBales, 0);
+    expect(screen.getByText(totalBales.toLocaleString("en-US"))).toBeInTheDocument();
+
+    await page.user.click(screen.getByRole("button", { name: /^Show all \d+ rows$/ }));
+    expect(cards()).toHaveLength(COUNT);
+  });
+});

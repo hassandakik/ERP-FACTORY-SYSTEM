@@ -87,7 +87,7 @@ export function WipersReEntryCleanupCard({
                 </Button>
               </div>
               <div className="overflow-x-auto max-h-64 overflow-y-auto">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead className="w-10"></TableHead>

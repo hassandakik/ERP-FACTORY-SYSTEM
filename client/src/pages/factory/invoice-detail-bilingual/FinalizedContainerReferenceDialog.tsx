@@ -146,7 +146,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
           label="Bale reference / barcode"
           onValueChange={unconfirm}
           description={matched ? `${matched.baleName} · ${matched.weight} kg · ${matched.priceUsed}` : undefined}
-          inputProps={{ autoFocus: true, maxLength: 100, placeholder: "Scan or enter exact REF" }}
+          inputProps={{ autoFocus: true, keepAutoFocusOnPhone: true, maxLength: 100, placeholder: "Scan or enter exact REF" }}
         />
         {action === "add" && (
           <FormTextField

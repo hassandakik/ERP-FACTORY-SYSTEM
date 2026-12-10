@@ -44,7 +44,7 @@ export function ContainerDetailDialog1({ model }: { model: Model }) {
       submitTestId="button-submit-payment"
       cancelTestId="button-cancel-payment"
     >
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         <FormTextField
           control={paymentForm.control}
           name="paymentDate"
@@ -62,7 +62,7 @@ export function ContainerDetailDialog1({ model }: { model: Model }) {
           inputProps={{ step: "0.01", placeholder: "0.00" }}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         <FormSelectField
           control={paymentForm.control}
           name="method"

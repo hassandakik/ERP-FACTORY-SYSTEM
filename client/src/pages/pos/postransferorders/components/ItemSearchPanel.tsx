@@ -99,7 +99,9 @@ function ItemSearchPanel({
                 type="button"
                 data-active={i === activeIdx}
                 onClick={() => onPick(item)}
-                onMouseEnter={() => onActiveChange(i)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") onActiveChange(i);
+                }}
                 className={cn(
                   "flex w-full items-center justify-between gap-3 border-b px-3 py-2.5 text-sm transition-none last:border-b-0",
                   isRtl ? "text-end" : "text-start",

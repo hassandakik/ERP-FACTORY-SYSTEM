@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import type { Domain } from "./monetaryFxAccountingTypes";
 import { UNIFIED_FINANCIAL_POSTING_CERTIFIED } from "./MonetaryFxAccountingHelpers";
 import { useMonetaryFxAccountingState } from "./useMonetaryFxAccountingState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function MonetaryFxAccountingCard({
   asOfDate,
@@ -88,7 +89,7 @@ export function MonetaryFxAccountingCard({
         {realized.isError && <p className="text-sm text-destructive">{(realized.error as Error).message}</p>}
         {realized.data && (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-start">
                   <th className="p-2">Match / party</th>
@@ -149,7 +150,7 @@ export function MonetaryFxAccountingCard({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         )}
       </CardContent>

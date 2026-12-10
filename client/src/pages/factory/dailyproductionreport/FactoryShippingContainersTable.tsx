@@ -22,9 +22,9 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
   return (
     <Table
       mobileLayout="cards"
-      className="text-xs [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:h-9 [&_th]:px-2.5 [&_th]:py-1.5"
+      data-mobile-card-density="compact"
+      className="text-xs md:min-w-[1100px] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:h-9 [&_th]:px-2.5 [&_th]:py-1.5"
       wrapperClassName="overflow-x-auto"
-      style={{ minWidth: "1100px" }}
     >
       <TableHeader className="sticky top-0 z-20">
         <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 dark:bg-muted dark:hover:bg-muted">

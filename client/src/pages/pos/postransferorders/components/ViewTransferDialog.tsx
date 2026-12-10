@@ -146,7 +146,7 @@ function ViewTransferDialog({
               >
                 {detailItemColumns.fields.map((field) => detailHeaders.render(field, "mobile"))}
               </div>
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8 text-xs py-2">#</TableHead>
@@ -236,7 +236,7 @@ function ViewTransferDialog({
                               return (
                                 <div
                                   key={i}
-                                  className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-4 bg-card border-b last:border-b-0"
+                                  className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-2 sm:gap-x-4 bg-card border-b last:border-b-0"
                                 >
                                   <span className="font-medium">{ri.stockItemName}</span>
                                   <span className="font-mono text-end text-muted-foreground">

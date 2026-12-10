@@ -202,7 +202,7 @@ describe("the set of company-isolated tables", () => {
           ORDER BY c.relname`
       );
 
-      // 0063 added ENABLE-only policies (binding the non-owner runtime role,
+      // 0068 added ENABLE-only policies (binding the non-owner runtime role,
       // not the owner); tests/tenant-rls-runtime-role.test.ts covers that set.
       const forced = rows.filter((row) => row.forced);
       expect(forced.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);

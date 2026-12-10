@@ -110,12 +110,12 @@ export default function PropertiesIntercompanyPOImport() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-lg font-semibold">Container: {container.containerNumber}</h3>
-                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                    <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:w-auto">
                       <span className="text-muted-foreground">{container.itemsCount} items</span>
                       <span className="text-muted-foreground">{container.posCount} PO(s)</span>
                       <select
                         aria-label={`Destination: ${container.containerNumber}`}
-                        className="flex h-9 min-w-[200px] rounded-md border border-input bg-background px-3 text-sm"
+                        className="flex h-11 w-full rounded-md sm:h-9 sm:w-auto sm:min-w-[200px] border border-input bg-background px-3 text-sm"
                         value={selected?.overridden ? selected.destinationCompanyId : "__default"}
                         disabled={importMutation.isPending}
                         data-testid={`select-destination-${container.containerNumber}`}

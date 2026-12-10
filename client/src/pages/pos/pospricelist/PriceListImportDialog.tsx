@@ -60,7 +60,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
               {t("pos.priceListImportDialog.reviewTheChangesBelowBeforeConfirming")}
             </p>
             <ScrollArea className="h-72 rounded-md border">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-28">{t("pos.priceListImportDialog.code")}</TableHead>

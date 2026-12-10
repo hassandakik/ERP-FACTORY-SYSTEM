@@ -1,4 +1,5 @@
 // Extracted from ./DashboardFinancePanelSection.tsx
+import { MoveButtons } from "@/components/ui/move-buttons";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -173,7 +174,7 @@ export function DashboardFinancePanelSectionContent({
         <EmptyState title="No accounts added yet" className="min-h-0 py-6" />
       ) : (
         <div className="space-y-1">
-          {displayedCashAccounts.map((dca) => {
+          {displayedCashAccounts.map((dca, index, list) => {
             const balance = parseFloat(String(dca.account.balance || dca.account.currentBalance || 0));
             return (
               <div
@@ -188,8 +189,29 @@ export function DashboardFinancePanelSectionContent({
                 className="flex items-center gap-2 py-2 px-2 rounded-sm hover-elevate group cursor-grab active:cursor-grabbing"
                 data-testid={`cash-account-row-${dca.id}`}
               >
-                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0 max-sm:hidden pointer-coarse:hidden" />
                 <span className="flex-1 text-sm font-medium truncate">{dca.account.name}</span>
+                {!isViewer && (
+                  <MoveButtons
+                    label={dca.account.name}
+                    onMoveUp={
+                      index > 0
+                        ? () => {
+                            dragCashRef.current = dca.id;
+                            handleCashDrop(list[index - 1].id);
+                          }
+                        : undefined
+                    }
+                    onMoveDown={
+                      index < list.length - 1
+                        ? () => {
+                            dragCashRef.current = dca.id;
+                            handleCashDrop(list[index + 1].id);
+                          }
+                        : undefined
+                    }
+                  />
+                )}
                 <span
                   className="text-sm font-bold font-mono text-chart-2 shrink-0"
                   data-testid={`text-balance-${dca.id}`}

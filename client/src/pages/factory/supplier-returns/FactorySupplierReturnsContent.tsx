@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { money } from "./useFactorySupplierReturns";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactorySupplierReturnsContent({
   addAllocation,
@@ -19,7 +20,7 @@ export function FactorySupplierReturnsContent({
   "addAllocation" | "busy" | "changeAllocation" | "combined" | "copy" | "preview" | "receipt" | "removeAllocation"
 >) {
   return (
-    <table className="w-full text-sm">
+    <MobileCardsTable className="w-full text-sm">
       <thead className="bg-muted">
         <tr>
           {[
@@ -63,7 +64,7 @@ export function FactorySupplierReturnsContent({
                 <div className="text-muted-foreground">{first?.name}</div>
               </td>
               <td className="p-2 font-mono">{row.quantity}</td>
-              <td className="p-2 min-w-80 space-y-2">
+              <td className="p-2 sm:min-w-80 space-y-2">
                 {entry.lines.map(({ allocation, candidate }, index) => (
                   <div key={index} className="rounded border p-2 space-y-1">
                     <div className="flex flex-wrap gap-1 items-center">
@@ -183,6 +184,6 @@ export function FactorySupplierReturnsContent({
           );
         })}
       </tbody>
-    </table>
+    </MobileCardsTable>
   );
 }

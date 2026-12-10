@@ -1,6 +1,6 @@
 /**
  * Audit item 4.6: the Factory daybook and customer balances derived from the
- * ledger (migration 0068, docs/engineering/ledger-derived-daybook.md), on
+ * ledger (migration 0073, docs/engineering/ledger-derived-daybook.md), on
  * real PostgreSQL, for the Factory POS sale family.
  *
  * Sales are written through the real routes (cash, credit, deposits,

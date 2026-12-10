@@ -144,7 +144,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:min-w-[330px]">
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
             <div className="rounded-xl border border-border/60 bg-background/70 p-3">
               <p className="text-2xl font-semibold tabular-nums">{visibleCards.length}</p>
               <p className="mt-1 text-xs text-muted-foreground">Tools</p>

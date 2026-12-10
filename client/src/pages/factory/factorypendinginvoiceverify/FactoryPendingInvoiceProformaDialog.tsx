@@ -44,7 +44,7 @@ export function FactoryPendingInvoiceProformaDialog({
             This proforma has no lines.
           </p>
         ) : (
-          <div className="overflow-auto max-h-[60vh]">
+          <div className="overflow-auto max-h-[60vh] max-sm:max-h-none max-sm:overflow-visible">
             <Table mobileLayout="cards" data-testid="table-view-proforma">
               <TableHeader>
                 <TableRow>

@@ -148,7 +148,7 @@ export function FactoryAllContainersReport() {
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
                   <TableHead>Container #</TableHead>

@@ -24,7 +24,7 @@ and `server/services/accounting/factoryPosReceipt.ts`):
 
 Each copy stores its own currency, amount and USD amount, so they can drift.
 
-## The read models (migration 0068)
+## The read models (migration 0073)
 
 All are views with `security_invoker = true`, so the company-scope row security of the tables they
 read applies unchanged.

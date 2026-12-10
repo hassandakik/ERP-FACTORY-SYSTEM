@@ -86,7 +86,7 @@ export function WasteDispatchCardSection({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead className="w-8 py-2 px-3"></TableHead>

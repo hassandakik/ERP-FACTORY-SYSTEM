@@ -1,5 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { computeFactoryDefaultPage, computeFactoryGuardRedirect } from "./factoryAccessGuard";
+import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import type { FactoryAccess } from "./useAuthenticatedAppData";
 
 const SUPPLIER_PARTNER_PATHS = new Set([
@@ -100,9 +101,9 @@ export function resolveAuthenticatedAppRoute({
   } else if (isPropertiesCompany && !isPropertiesRoute) {
     decision = { kind: "redirect", to: "/properties/daybook" };
   } else if (isPropertiesRoute && !isPropertiesCompany) {
-    decision = { kind: "redirect", to: "/" };
+    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
   } else if (isSupplierPartnerRoute && !isSupplierPartnerCompany) {
-    decision = { kind: "redirect", to: "/tracking" };
+    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/tracking" };
   } else if (
     isSupplierPartnerCompany &&
     (currentLocation === "/sp/migration" || currentLocation === "/sp/gc-migration")
@@ -125,8 +126,8 @@ export function resolveAuthenticatedAppRoute({
     isRetailCompany &&
     (currentLocation === "/" || currentLocation === "/retail/dashboard" || currentLocation === "/tracking")
   ) {
-    // Retail is still a normal ERP company. Its landing page is the standard ERP dashboard.
-    decision = { kind: "redirect", to: "/financial-overview" };
+    // Keep the normal dashboard for authorized Retail users; POS and read-only roles need their own landing.
+    decision = { kind: "redirect", to: retailWorkspaceLandingPath(userRole) };
   } else if (
     isRetailCompany &&
     (currentLocation === "/stock-transfer-order" || currentLocation.startsWith("/stock-transfer-order/"))
@@ -140,7 +141,7 @@ export function resolveAuthenticatedAppRoute({
     // Only inventory is specialized; accounting, vouchers, parties, daybook, etc. stay on normal ERP routes.
     decision = { kind: "redirect", to: "/retail/inventory" };
   } else if (isFactoryRoute && !isFactoryCompany) {
-    decision = { kind: "redirect", to: "/" };
+    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
   } else if (isFactoryBootstrapRoute && myAccessLoading && myAccess === undefined) {
     decision = { kind: "loading" };
   } else if (isFactoryBootstrapRoute && myAccess === undefined && !myAccessError) {

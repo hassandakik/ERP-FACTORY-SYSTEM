@@ -105,7 +105,7 @@ export function SupplierProformaDetailCard({
             </div>
           </CardHeader>
           <CardContent>
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Barcode</TableHead>

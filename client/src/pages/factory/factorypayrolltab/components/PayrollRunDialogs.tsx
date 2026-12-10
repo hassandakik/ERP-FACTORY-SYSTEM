@@ -29,7 +29,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
             </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto space-y-4 pe-1 min-h-0">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">Period Start</span>
                 <Input
@@ -49,7 +49,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">Days Count (auto)</span>
                 <NumericInput

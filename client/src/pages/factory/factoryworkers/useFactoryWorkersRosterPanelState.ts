@@ -64,6 +64,8 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     uniqueSalaryTypes,
     activeFilterCount,
     clearAllFilters,
+    columnMenus,
+    rosterRowNumbers,
     filteredWorkers,
     activeCount,
     inactiveCount,
@@ -90,7 +92,7 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
   type WorkerRow = (typeof filteredWorkers)[number];
   // PDF carries the same columns as the salaries Excel, with the Due Today amounts shown on screen.
   const pdfColumns: PeopleExportColumn<WorkerRow>[] = [
-    { header: "#", type: "integer", value: (_worker, index) => index + 1 },
+    { header: "#", type: "integer", value: (worker, index) => rosterRowNumbers.get(worker.id) ?? index + 1 },
     { header: "Code", value: (worker) => worker.employeeCode ?? "" },
     { header: "Name", value: (worker) => worker.fullName },
     { header: "Position", value: (worker) => worker.position ?? "" },
@@ -182,6 +184,8 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
     canChangeExistingRecords,
     canCreate,
     clearAllFilters,
+    columnMenus,
+    rosterRowNumbers,
     docCounts,
     exportPdf,
     fileInputRef,

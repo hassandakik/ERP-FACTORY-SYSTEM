@@ -23,7 +23,7 @@ export function EditMixBatchDialogContent({
 >) {
   return (
     <div className="border rounded-md">
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead>Type</TableHead>

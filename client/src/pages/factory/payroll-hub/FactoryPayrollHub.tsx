@@ -84,24 +84,22 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
           />
         </div>
 
-        <div className="erp-mobile-scroll-tabs px-4 pb-3 sm:px-6">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
-            {tabs.map(({ key, label, Icon }) => {
-              const active = activeSection === key;
-              return (
-                <PillTabButton
-                  key={key}
-                  selected={active}
-                  data-testid={`tab-people-${key}`}
-                  onClick={() => setActiveSection(key)}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
-                </PillTabButton>
-              );
-            })}
-          </TabsList>
-        </div>
+        <TabsList className="px-4 pb-3 sm:px-6" aria-label="Factory sections">
+          {tabs.map(({ key, label, Icon }) => {
+            const active = activeSection === key;
+            return (
+              <PillTabButton
+                key={key}
+                selected={active}
+                data-testid={`tab-people-${key}`}
+                onClick={() => setActiveSection(key)}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </PillTabButton>
+            );
+          })}
+        </TabsList>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto bg-background">

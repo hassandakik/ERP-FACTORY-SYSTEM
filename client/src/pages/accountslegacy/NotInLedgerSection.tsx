@@ -51,7 +51,7 @@ export function NotInLedgerSection({
           Shown for information only; not part of the ledger balance above.
         </span>
       </div>
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>

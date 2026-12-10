@@ -59,7 +59,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
           <MobileBarcodeScanner onScan={(code) => model.scanProductFromCamera(code)} disabled={!model.locationId} />
           </div>
         </div>
-        <div className="min-h-[190px] max-h-[calc(100vh-24rem)] flex-1 overflow-y-auto p-3">
+        <div className="min-h-[190px] max-h-[calc(100dvh-24rem)] flex-1 overflow-y-auto p-3">
           {!model.locationId ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-warning-soft-border bg-warning-soft text-muted-foreground">
               <Package className="h-9 w-9 text-orange-500/70" />

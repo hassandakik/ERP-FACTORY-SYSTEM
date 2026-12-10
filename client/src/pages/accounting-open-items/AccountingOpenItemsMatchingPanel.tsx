@@ -8,6 +8,7 @@ import type { PartyView } from "@/pages/accounting-open-items/accountingOpenItem
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function AccountingOpenItemsMatchingPanel({
   party,
@@ -71,7 +72,7 @@ export function AccountingOpenItemsMatchingPanel({
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-start">
                   <th className="p-2">Voucher</th>
@@ -141,7 +142,7 @@ export function AccountingOpenItemsMatchingPanel({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         </CardContent>
       </Card>

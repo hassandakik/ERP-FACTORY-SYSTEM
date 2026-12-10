@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { GcLshiMovementRow } from "./GcLshiMovementRow";
 import type { ReactNode } from "react";
@@ -55,6 +56,9 @@ export default function NetProfitDetails() {
     toDate,
   } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
 
+  const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
+  const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
+
   const reportError = error && (
     <ErrorState
       title="Could not load net position details"
@@ -99,6 +103,24 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
+  const adjustment = data.stockAdjustmentNet ?? 0;
+  const adjustmentMemo = (
+    <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+      <div className="flex items-center justify-between gap-2">
+        <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
+        <span
+          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-emerald-600"}`}
+        >
+          {formatAmount(adjustment)}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
+        reflected in stock value. Not a separate asset or liability.
+      </p>
+    </div>
+  );
+
   const assetsPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="assets"
@@ -111,7 +133,17 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
-      informationalGroup={informationalGroup}
+      groupExpansion={expansion}
+      informationalGroup={
+        adjustment > 0 ? (
+          <>
+            {adjustmentMemo}
+            {informationalGroup}
+          </>
+        ) : (
+          informationalGroup
+        )
+      }
     />
   );
   const showGcMovement =
@@ -128,10 +160,12 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
+      groupExpansion={expansion}
       informationalGroup={
-        showGcMovement ? (
+        showGcMovement || adjustment < 0 ? (
           <>
-            <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />
+            {showGcMovement && <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />}
+            {adjustment < 0 && adjustmentMemo}
             {informationalGroup}
           </>
         ) : (
@@ -203,22 +237,40 @@ export default function NetProfitDetails() {
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 
       {/* ── Assets + Liabilities side by side ── */}
-      {accountOrder.canArrange && (
-        <div className="flex flex-wrap items-center justify-end gap-2 mb-2">
-          <span className="text-xs text-muted-foreground">
-            {accountOrder.arranging ? "Drag grouped accounts or use the arrows. Saved for all users." : ""}
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div role="group" aria-label="Net Position group controls" className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            variant={accountOrder.arranging ? "default" : "outline"}
-            onClick={() => accountOrder.setArranging(!accountOrder.arranging)}
-            disabled={accountOrder.isSaving}
-            data-testid="button-arrange-net-position"
+            variant="outline"
+            onClick={() => setBulkGroups({ companyId: selectedCompany?.id, open: true })}
           >
-            {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
+            Show All
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setBulkGroups({ companyId: selectedCompany?.id, open: false })}
+          >
+            Hide All
           </Button>
         </div>
-      )}
+        {accountOrder.canArrange && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {accountOrder.arranging ? "Drag grouped accounts or use the arrows. Saved for all users." : ""}
+            </span>
+            <Button
+              size="sm"
+              variant={accountOrder.arranging ? "default" : "outline"}
+              onClick={() => accountOrder.setArranging(!accountOrder.arranging)}
+              disabled={accountOrder.isSaving}
+              data-testid="button-arrange-net-position"
+            >
+              {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
+            </Button>
+          </div>
+        )}
+      </div>
       {selectedCompany?.companyType === "erp" && roleReady ? (
         <ErpInventoryReconciliation
           key={`inventory-reconciliation-${selectedCompany.id}`}

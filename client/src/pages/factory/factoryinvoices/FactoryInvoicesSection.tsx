@@ -27,6 +27,7 @@ export function FactoryInvoicesSection({
   handleDragOver,
   handleDragStart,
   handleDrop,
+  moveGroup,
   isColumnVisible,
   orderRowContext,
   orderedCustomerGroups,
@@ -42,6 +43,7 @@ export function FactoryInvoicesSection({
   | "handleDragOver"
   | "handleDragStart"
   | "handleDrop"
+  | "moveGroup"
   | "isColumnVisible"
   | "orderRowContext"
   | "orderedCustomerGroups"
@@ -49,7 +51,11 @@ export function FactoryInvoicesSection({
 >) {
   return (
     <div className="overflow-x-auto">
-      <Table mobileLayout="cards" className="text-xs [&_td]:px-2.5 [&_td]:py-2 [&_th]:h-10 [&_th]:px-2.5 [&_th]:py-2">
+      <Table
+        mobileLayout="cards"
+        data-mobile-card-density="compact"
+        className="text-xs [&_td]:px-2.5 [&_td]:py-2 [&_th]:h-10 [&_th]:px-2.5 [&_th]:py-2"
+      >
         <TableHeader>
           <TableRow className="border-b-2 border-border/60 bg-slate-100/80 hover:bg-slate-100/80 dark:bg-muted dark:hover:bg-muted">
             {/* Drag handle column */}
@@ -149,6 +155,9 @@ export function FactoryInvoicesSection({
               const isDragging = dragIdxRef.current === groupIdx;
               const isDropTarget =
                 dropIdx === groupIdx && dragIdxRef.current !== null && dragIdxRef.current !== groupIdx;
+              const onMoveUp = groupIdx > 0 ? () => moveGroup(groupIdx, groupIdx - 1) : undefined;
+              const onMoveDown =
+                groupIdx < orderedCustomerGroups.length - 1 ? () => moveGroup(groupIdx, groupIdx + 1) : undefined;
 
               if (isSingle) {
                 return (
@@ -162,6 +171,8 @@ export function FactoryInvoicesSection({
                     onDragOver={(e) => handleDragOver(e, groupIdx)}
                     onDrop={() => handleDrop(groupIdx)}
                     onDragEnd={handleDragEnd}
+                    onMoveUp={onMoveUp}
+                    onMoveDown={onMoveDown}
                     {...orderRowContext}
                   />
                 );
@@ -179,6 +190,8 @@ export function FactoryInvoicesSection({
                   onDragOver={(e) => handleDragOver(e, groupIdx)}
                   onDrop={() => handleDrop(groupIdx)}
                   onDragEnd={handleDragEnd}
+                  onMoveUp={onMoveUp}
+                  onMoveDown={onMoveDown}
                   {...orderRowContext}
                 />
               );

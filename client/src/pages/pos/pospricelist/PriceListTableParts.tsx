@@ -143,7 +143,7 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
             </Badge>
           )}
           {canEdit && (
-            <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover:opacity-60 transition-opacity shrink-0" />
+            <Pencil className="w-3 h-3 text-muted-foreground opacity-40 md:opacity-0 md:group-hover:opacity-60 touch:opacity-60 transition-opacity shrink-0" />
           )}
         </div>
       )}

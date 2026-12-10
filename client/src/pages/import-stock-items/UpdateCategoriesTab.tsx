@@ -11,6 +11,7 @@ import { Upload, Download, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { API } from "@/lib/api/endpoints";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Update Categories tab
@@ -216,7 +217,7 @@ export function UpdateCategoriesTab() {
           </CardHeader>
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-80">
-              <table className="w-full">
+              <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
                     <th className="text-start p-2 text-sm font-medium w-8">#</th>
@@ -243,7 +244,7 @@ export function UpdateCategoriesTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
               {rows.length > 200 && (
                 <div className="p-2 text-center text-sm text-muted-foreground border-t">
                   Showing first 200 of {rows.length} rows

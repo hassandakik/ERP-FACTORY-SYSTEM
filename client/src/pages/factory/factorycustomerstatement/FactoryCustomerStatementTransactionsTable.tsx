@@ -101,7 +101,7 @@ export function FactoryCustomerStatementTransactionsTable({
 >) {
   return (
     <div className="rounded-xl border overflow-hidden table-responsive">
-      <Table mobileLayout="cards">
+      <Table mobileLayout="cards" data-mobile-card-density="compact">
         <TransactionHeaders />
         {filteredHistory.length === 0 ? (
           <TableBody>

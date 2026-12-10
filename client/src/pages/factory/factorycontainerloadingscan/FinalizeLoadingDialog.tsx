@@ -14,8 +14,8 @@ import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoad
 function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { proformaProgress, extraArticles, groupedBalesMap, loadedByArticle } = model;
   return (
-    <div className="max-h-[340px] overflow-y-auto rounded-xl border">
-      <Table>
+    <div className="max-h-[340px] overflow-y-auto rounded-xl border max-sm:max-h-none max-sm:overflow-visible">
+      <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead>
@@ -183,7 +183,9 @@ export function FinalizeLoadingDialog({ model }: { model: FactoryContainerLoadin
             </>
           )}
           <div className="space-y-1">
-            <label htmlFor="finalize-loading-date" className="text-sm font-medium">{model.tr("loadingDate")}</label>
+            <label htmlFor="finalize-loading-date" className="text-sm font-medium">
+              {model.tr("loadingDate")}
+            </label>
             <input
               id="finalize-loading-date"
               type="date"
@@ -217,7 +219,9 @@ export function FinalizeLoadingDialog({ model }: { model: FactoryContainerLoadin
             {hasRemaining && (
               <Button
                 variant="secondary"
-                onClick={() => finalizeMutation.mutate({ txDate: model.finalizeDate, overrideLoadingDate, createNextLoading: true })}
+                onClick={() =>
+                  finalizeMutation.mutate({ txDate: model.finalizeDate, overrideLoadingDate, createNextLoading: true })
+                }
                 disabled={finalizeMutation.isPending || !hasValidDate}
                 data-testid="button-finalize-open-next-loading"
               >

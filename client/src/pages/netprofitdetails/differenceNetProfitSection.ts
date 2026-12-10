@@ -30,11 +30,17 @@ export function differenceNetProfitSection<
   for (const item of opening.breakdown ?? []) {
     if (!openingValues.has(item.name)) openingValues.set(item.name, item.value);
   }
-  return {
-    ...change,
-    breakdown: closing.breakdown.map((item) => ({
-      ...item,
-      value: Math.round((item.value - (openingValues.get(item.name) ?? 0)) * 100) / 100,
-    })),
-  };
+  const closingNames = new Set(closing.breakdown.map((item) => item.name));
+  const breakdown = closing.breakdown.map((item) => ({
+    ...item,
+    value: Math.round((item.value - (openingValues.get(item.name) ?? 0)) * 100) / 100,
+  }));
+  // A fully consumed stock balance (or any closed category) is absent from
+  // the closing snapshot. Its decrease must remain in the period breakdown.
+  for (const [name, value] of openingValues) {
+    if (!closingNames.has(name) && Math.abs(value) >= 0.005) {
+      breakdown.push({ name, value: Math.round(-value * 100) / 100 });
+    }
+  }
+  return { ...change, breakdown };
 }

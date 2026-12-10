@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney, formatNumber } from "../shared/customerLoadingFormat";
 import type { SelectedLine, SelectedTotals } from "./customerLoadingTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface CustomerLoadingProformaDialogProps {
   open: boolean;
@@ -83,7 +84,7 @@ export function CustomerLoadingProformaDialog({
             </datalist>
           </div>
           <div className="overflow-auto rounded-md border">
-            <table className="w-full min-w-[720px] text-sm">
+            <MobileCardsTable className="w-full min-w-[720px] text-sm">
               <thead className="bg-muted">
                 <tr>
                   <th className="px-3 py-2 text-start">Product</th>
@@ -118,7 +119,7 @@ export function CustomerLoadingProformaDialog({
                   <td className="px-3 py-2 text-end">{formatMoney(totals.amount)}</td>
                 </tr>
               </tfoot>
-            </table>
+            </MobileCardsTable>
           </div>
         </div>
         <DialogFooter className="border-t px-6 py-4">

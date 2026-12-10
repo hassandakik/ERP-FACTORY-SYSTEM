@@ -21,6 +21,7 @@ import type { useCustomerLoadingState } from "./useCustomerLoadingState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { V5Data } from "@/pages/factory/factorystockallocationv5/types";
 import type { RefObject } from "react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function CustomerLoadingProductList({
   availableNegativeFilter,
@@ -123,8 +124,8 @@ export function CustomerLoadingProductList({
         weights={weights}
       />
 
-      <div className="max-h-[62vh] overflow-auto bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
-        <table className="w-full min-w-[1280px] border-collapse text-sm">
+      <div className="max-h-[62vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
+        <MobileCardsTable className="w-full min-w-[1280px] border-collapse text-sm">
           <CustomerLoadingSection
             allVisibleSelected={allVisibleSelected}
             isColumnVisible={isColumnVisible}
@@ -275,7 +276,7 @@ export function CustomerLoadingProductList({
               );
             })}
           </tbody>
-        </table>
+        </MobileCardsTable>
         {filteredProducts.length === 0 && (
           <div className="p-10 text-center text-sm text-muted-foreground">No products match the current filters.</div>
         )}

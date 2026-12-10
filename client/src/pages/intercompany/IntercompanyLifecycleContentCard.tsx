@@ -60,7 +60,7 @@ export function IntercompanyLifecycleContentCard({
         )}
         {query.isSuccess && visibleTrades.length === 0 && <EmptyState title="No linked container records" />}
         {visibleTrades.length > 0 && (
-          <Table scrollLabel="Linked container records">
+          <Table mobileLayout="cards" scrollLabel="Linked container records">
             <TableHeader>
               <TableRow>
                 <TableHead>Container</TableHead>

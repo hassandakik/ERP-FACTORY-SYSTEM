@@ -163,7 +163,7 @@ export function FactoryLoadingDispatchCompareContent({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
             <Metric label="Pending Loading" value={printNumber(s?.loadedBales ?? null)} icon={Package} />
             <Metric label="Verified" value={printNumber(s?.verifiedBales ?? null)} icon={Truck} />
             <Metric label="Matched" value={printNumber(s?.matchedBales ?? null)} icon={CheckCircle2} emphasis="good" />

@@ -124,7 +124,7 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
             className={
               view === "grid"
                 ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-                : "grid gap-2 lg:hidden"
+                : "grid gap-2 md:grid-cols-2 lg:hidden"
             }
           >
             {state.products.map((product) => (

@@ -220,7 +220,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
             {(history.data?.events?.length ?? 0) > 0 ? (
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold">Recent dispatch activity</h4>
-                <div className="max-h-[250px] space-y-1.5 overflow-y-auto">
+                <div className="max-h-[250px] space-y-1.5 overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                   {history.data?.events?.slice(0, 40).map((event) => (
                     <div
                       key={String(event.id)}

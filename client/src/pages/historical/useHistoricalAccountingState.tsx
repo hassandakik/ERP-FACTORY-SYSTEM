@@ -1,10 +1,10 @@
 // Extracted from ./HistoricalAccounting.tsx to keep that module under the source-size cap.
-import { DataTable } from "@/components/ui/data-table";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { Workpaper, Stock } from "./useHistoricalAccountingStateTypes";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 async function read<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "include" });
@@ -100,41 +100,43 @@ export function HistoricalAccountingSection({
   vouchers,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "vouchers">) {
   return (
-    <DataTable
-      maxHeight="520px"
-      columns={[
-        {
-          id: "voucher",
-          header: "Voucher",
-          cell: (v) => (
-            <>
-              {v.voucher_number}
-              <div className="text-xs">
-                {v.voucher_type} · {v.source_module ?? "legacy"} · {v.currency}
-              </div>
-            </>
-          ),
-        },
-        { id: "effective", header: "Effective", cell: (v) => v.booked_on },
-        { id: "recorded", header: "Recorded", cell: (v) => v.created_on },
-        { id: "retired", header: "Retired", cell: (v) => v.deleted_on ?? "—" },
-        { id: "booked", header: "Booked Dr/Cr USD", numeric: true, cell: (v) => `${v.debit_base} / ${v.credit_base}` },
-        {
-          id: "evidence",
-          header: "Evidence",
-          cell: (v) => (
-            <>
-              {v.late_created ? "Entered later; effective earlier" : ""}
-              {v.later_retired && <div>Retired after as-of</div>}
-              {!v.posted_now && <div className="text-muted-foreground">Not in current live ledger</div>}
-            </>
-          ),
-        },
-      ]}
-      rows={vouchers}
-      rowKey={(v) => v.id}
-      rowProps={() => ({ className: "align-top" })}
-    />
+    <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+      <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
+        <thead>
+          <tr className="border-b text-start">
+            <th className="p-2">Voucher</th>
+            <th className="p-2">Effective</th>
+            <th className="p-2">Recorded</th>
+            <th className="p-2">Retired</th>
+            <th className="p-2 text-end">Booked Dr/Cr USD</th>
+            <th className="p-2">Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {vouchers.map((v) => (
+            <tr key={v.id} className="border-b align-top">
+              <td className="p-2">
+                {v.voucher_number}
+                <div className="text-xs">
+                  {v.voucher_type} · {v.source_module ?? "legacy"} · {v.currency}
+                </div>
+              </td>
+              <td className="p-2">{v.booked_on}</td>
+              <td className="p-2">{v.created_on}</td>
+              <td className="p-2">{v.deleted_on ?? "—"}</td>
+              <td className="p-2 text-end tabular-nums">
+                {v.debit_base} / {v.credit_base}
+              </td>
+              <td className="p-2">
+                {v.late_created ? "Entered later; effective earlier" : ""}
+                {v.later_retired && <div>Retired after as-of</div>}
+                {!v.posted_now && <div className="text-muted-foreground">Not in current live ledger</div>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }
 
@@ -142,29 +144,48 @@ export function HistoricalTrialBalanceTable({
   accounts,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts">) {
   return (
-    <DataTable
-      maxHeight="660px"
-      columns={[
-        { id: "account", header: "Account", cell: (r) => `${r.code ?? r.kind}: ${r.name}` },
-        {
-          id: "kind",
-          header: "Kind / type",
-          cell: (r) => (
-            <>
-              {r.kind}
-              <div className="text-xs text-muted-foreground">{r.accountType}</div>
-            </>
-          ),
-        },
-        { id: "openingDebit", header: "Opening Dr", numeric: true, cell: (r) => r.openingDebit },
-        { id: "openingCredit", header: "Opening Cr", numeric: true, cell: (r) => r.openingCredit },
-        { id: "periodDebit", header: "Activity Dr", numeric: true, cell: (r) => r.periodDebit },
-        { id: "periodCredit", header: "Activity Cr", numeric: true, cell: (r) => r.periodCredit },
-        { id: "closingDebit", header: "Closing Dr", numeric: true, cell: (r) => r.closingDebit },
-        { id: "closingCredit", header: "Closing Cr", numeric: true, cell: (r) => r.closingCredit },
-      ]}
-      rows={accounts}
-      rowKey={(r, i) => r.kind + ":" + r.id + ":" + i}
-    />
+    <div className="max-h-[660px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+      <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
+        <thead>
+          <tr className="border-b text-start">
+            <th className="p-2">Account</th>
+            <th className="p-2">Kind / type</th>
+            <th className="p-2 text-end">Opening Dr</th>
+            <th className="p-2 text-end">Opening Cr</th>
+            <th className="p-2 text-end">Activity Dr</th>
+            <th className="p-2 text-end">Activity Cr</th>
+            <th className="p-2 text-end">Closing Dr</th>
+            <th className="p-2 text-end">Closing Cr</th>
+          </tr>
+        </thead>
+        <tbody>
+          {accounts.map((r, i) => (
+            <tr key={r.kind + ":" + r.id + ":" + i} className="border-b">
+              <td className="p-2">
+                {r.code ?? r.kind}: {r.name}
+              </td>
+              <td className="p-2">
+                {r.kind}
+                <div className="text-xs text-muted-foreground">{r.accountType}</div>
+              </td>
+              {(
+                [
+                  r.openingDebit,
+                  r.openingCredit,
+                  r.periodDebit,
+                  r.periodCredit,
+                  r.closingDebit,
+                  r.closingCredit,
+                ] as string[]
+              ).map((v, j) => (
+                <td key={j} className="p-2 text-end tabular-nums">
+                  {v}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }

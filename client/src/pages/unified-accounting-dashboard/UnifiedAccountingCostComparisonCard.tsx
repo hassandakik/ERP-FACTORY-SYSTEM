@@ -6,6 +6,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { Dashboard } from "@/pages/unified-accounting-dashboard/UnifiedAccountingDashboardTypes";
 import type { useUnifiedAccountingDashboardState } from "./useUnifiedAccountingDashboardState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function UnifiedAccountingCostComparisonCard({
   showOperations,
@@ -101,7 +102,7 @@ export function UnifiedAccountingCostComparisonCard({
               comparison meaningful. Blank differences are intentionally not estimated.
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-start">
                     <th className="p-2">Account</th>
@@ -127,7 +128,7 @@ export function UnifiedAccountingCostComparisonCard({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <p className="text-xs text-muted-foreground">
               Reconciliation differences are flags for source review; this dashboard never posts an adjustment or

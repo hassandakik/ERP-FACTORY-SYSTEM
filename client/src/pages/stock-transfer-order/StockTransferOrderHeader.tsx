@@ -198,7 +198,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             <DialogHeader>
               <DialogTitle>Select Source Locations</DialogTitle>
             </DialogHeader>
-            <div className="space-y-2 max-h-[400px] overflow-y-auto">
+            <div className="space-y-2 max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {locations.map((location) => (
                 <SourceLocationOption
                   key={location.id}

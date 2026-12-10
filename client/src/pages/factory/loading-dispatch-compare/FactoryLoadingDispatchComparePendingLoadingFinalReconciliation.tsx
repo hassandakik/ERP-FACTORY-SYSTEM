@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { dispatchBase, printNumber, tripLabel } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
   allTripsEnded,
@@ -76,8 +77,8 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                 Remove {selectedCurrent.length} selected from loading
               </Button>
             </div>
-            <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
-              <table className="w-full min-w-[480px] text-start text-xs">
+            <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
+              <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Select</th>
@@ -111,7 +112,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           </>
         )}

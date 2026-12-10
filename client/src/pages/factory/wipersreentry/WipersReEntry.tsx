@@ -88,22 +88,20 @@ export default function WipersReEntry() {
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       {/* Sub-nav tabs */}
-      <div className="erp-mobile-scroll-tabs px-3 pt-4 pb-1 sm:px-6">
-        <TabsList aria-label="Bale relabeling sections" className="w-max min-w-full sm:min-w-0 sm:w-fit">
-          {showRelabeling && (
-            <PillTabButton
-              selected={false}
-              onClick={() => navigate("/factory/bale-relabeling")}
-              data-testid="tab-relabeling"
-            >
-              Bale Relabeling
-            </PillTabButton>
-          )}
-          <PillTabButton selected data-testid="tab-wipers-re-entry">
-            Wipers Re-Entry by Date
+      <TabsList aria-label="Bale relabeling sections" className="px-3 pt-4 sm:px-6">
+        {showRelabeling && (
+          <PillTabButton
+            selected={false}
+            onClick={() => navigate("/factory/bale-relabeling")}
+            data-testid="tab-relabeling"
+          >
+            Bale Relabeling
           </PillTabButton>
-        </TabsList>
-      </div>
+        )}
+        <PillTabButton selected data-testid="tab-wipers-re-entry">
+          Wipers Re-Entry by Date
+        </PillTabButton>
+      </TabsList>
 
       <WipersReEntryCreatePanel
         activeLocations={activeLocations}
@@ -175,7 +173,7 @@ export default function WipersReEntry() {
               </span>
             </div>
             <div className="table-responsive">
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Product</TableHead>

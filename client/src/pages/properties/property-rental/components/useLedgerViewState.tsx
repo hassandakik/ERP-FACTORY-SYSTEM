@@ -218,7 +218,7 @@ export function useLedgerViewState({
     }
     ${
       guaranteePayments.length > 0
-        ? `<h2 style="color:#6b21a8">Guarantee / Deposit Activity</h2>
+        ? `<h2 style="color:#2155a8">Guarantee / Deposit Activity</h2>
     <p style="font-size:10px;color:#888;margin:-2px 0 8px 0">These entries reflect guarantee or deposit movements and do not affect rent balance.</p>
     <table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
     <tbody>${guarRows}</tbody></table>`

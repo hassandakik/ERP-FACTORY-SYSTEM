@@ -25,6 +25,22 @@ const noClickOnlyStaticElement = {
     'onClick on a non-interactive element is not keyboard accessible. Use <button type="button">, spread activationProps(onActivate) from @/lib/keyboardActivation, or wrap inner controls in <StopRowActivation> from @/components/StopRowActivation instead of a stopPropagation-only onClick.',
 };
 
+// Every tab bar uses the shared component in @/components/ui/tabs, which owns the blue style,
+// the phone/tablet layouts and the "More" overflow. Restyling a tab or building a tablist by hand
+// brings back the per-page drift (purple pills, sideways-scrolling strips) it replaced.
+const sharedTabsOnly = [
+  {
+    selector: "JSXOpeningElement[name.name=/^(TabsTrigger|PillTabButton)$/] > JSXAttribute[name.name='className']",
+    message:
+      "Do not style tabs per page. TabsTrigger/PillTabButton take their look from @/components/ui/tabs; put layout classes on TabsList or a wrapper instead.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='role'][value.value='tablist']",
+    message:
+      "Do not build a tablist by hand. Use <TabsList> with <TabsTrigger> (or <PillTabButton>) from @/components/ui/tabs so the bar gets the shared style, phone layout and More menu.",
+  },
+];
+
 // Client .tsx files that a later block gives their own no-restricted-syntax
 // list must repeat noClickOnlyStaticElement there, since a later list replaces
 // this one for those files.
@@ -198,6 +214,13 @@ export default tseslint.config(
     files: clientTsxFiles,
     ignores: clientTsxTestFiles,
     rules: {
+      "no-restricted-syntax": ["error", noDangerouslySetInnerHTML, noClickOnlyStaticElement, ...sharedTabsOnly],
+    },
+  },
+  {
+    // The shared tab component is the one place that renders the tablist itself.
+    files: ["client/src/components/ui/tabs.tsx"],
+    rules: {
       "no-restricted-syntax": ["error", noDangerouslySetInnerHTML, noClickOnlyStaticElement],
     },
   },
@@ -263,6 +286,7 @@ export default tseslint.config(
         "error",
         noDangerouslySetInnerHTML,
         noClickOnlyStaticElement,
+        ...sharedTabsOnly,
         {
           selector:
             "Property[key.name='refetchInterval'] > :matches(Literal[raw=/^[0-9]/], BinaryExpression, ConditionalExpression > Literal[raw=/^[0-9]/])",
@@ -345,6 +369,7 @@ export default tseslint.config(
         "error",
         noDangerouslySetInnerHTML,
         noClickOnlyStaticElement,
+        ...sharedTabsOnly,
         {
           selector: "ImportDeclaration[source.value='@/erp-core'] ~ ImportDeclaration[source.value='@/erp-core']",
           message: "Import the shared ERP core once per file.",

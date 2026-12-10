@@ -8,6 +8,7 @@ import { MONTH_NAMES, billingDayLabel, fmtMoneyCurrency } from "../utils";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
@@ -78,7 +79,7 @@ function LedgerView(props: {
             </div>
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0">
           {isAdmin && !readOnly && (
             <Button
               variant="outline"
@@ -120,7 +121,11 @@ function LedgerView(props: {
           <summary className="text-sm font-semibold cursor-pointer" data-testid="summary-rent-payment-history">
             Rent Payment History ({postedPayments.length})
           </summary>
-          <table className="w-full text-xs mt-2" {...paymentCards.tableProps}>
+          <MobileCardsTable
+            data-mobile-card-density="compact"
+            className="w-full text-xs mt-2"
+            {...paymentCards.tableProps}
+          >
             <thead>
               <tr className="text-muted-foreground">
                 <th className="text-start px-2 py-1">Date</th>
@@ -143,7 +148,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </details>
       )}
       {scheduledPayments.length > 0 && (
@@ -161,7 +166,11 @@ function LedgerView(props: {
             These payments are recorded but <strong>not yet posted</strong> — the cash entry will be created on the
             payment date.
           </p>
-          <table className="w-full text-xs" {...scheduledCards.tableProps}>
+          <MobileCardsTable
+            data-mobile-card-density="compact"
+            className="w-full text-xs"
+            {...scheduledCards.tableProps}
+          >
             <thead>
               <tr className="text-muted-foreground">
                 <th className="text-start px-2 py-1">Due Date</th>
@@ -188,7 +197,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </details>
       )}
 
@@ -207,7 +216,7 @@ function LedgerView(props: {
             These entries reflect guarantee or deposit movements. They do <strong>not</strong> affect rent balance or
             the Paid column above.
           </p>
-          <table className="w-full text-xs">
+          <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="text-start px-2 py-1">Date</th>
@@ -234,7 +243,7 @@ function LedgerView(props: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </details>
       )}
 

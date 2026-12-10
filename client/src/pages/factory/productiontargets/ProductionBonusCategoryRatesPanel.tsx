@@ -22,6 +22,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { isBonusCategoryDate, parseBonusCategoryRate } from "@shared/productionTargetBonusCategoryRates";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface CategoryRate {
   id: number;
@@ -127,7 +128,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
               type="date"
               value={asOf}
               onChange={(event) => setAsOf(event.target.value)}
-              className="w-[165px]"
+              className="w-full sm:w-[165px]"
             />
           </label>
           {recordChanges.allowed && (
@@ -147,7 +148,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
           </p>
         )}
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead className="bg-muted/40 text-start">
               <tr>
                 <th className="px-3 py-2">Category</th>
@@ -198,7 +199,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         {data && data.history.length > 0 && (
           <details className="text-xs">

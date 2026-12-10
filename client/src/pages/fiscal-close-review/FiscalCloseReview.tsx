@@ -8,6 +8,7 @@ import {
   FiscalCloseReviewRecordedClosesCard,
 } from "./FiscalCloseReviewEnforcementCard";
 import { FiscalCloseReviewAuthorizationCard } from "./FiscalCloseReviewAuthorizationCard";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function FiscalCloseReview() {
   const {
@@ -227,8 +228,8 @@ export default function FiscalCloseReview() {
                 {(audit.error as Error).message}
               </p>
             )}
-            <div className="max-h-[540px] overflow-auto">
-              <table className="w-full text-sm">
+            <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-start">
                     <th className="p-2">Timestamp</th>
@@ -249,7 +250,7 @@ export default function FiscalCloseReview() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           </CardContent>
         </Card>

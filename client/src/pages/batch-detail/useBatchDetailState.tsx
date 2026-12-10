@@ -157,7 +157,7 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
           </div>
         ) : (
           <div className="border rounded-md overflow-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Source</TableHead>

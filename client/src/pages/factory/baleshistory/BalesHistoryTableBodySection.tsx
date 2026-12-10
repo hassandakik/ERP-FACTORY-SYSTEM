@@ -190,7 +190,7 @@ export function BalesHistoryTableBodySection({
                         >
                           {formatLabelNum(bale.weightKg)}
                           {canChangeExistingRecords && (
-                            <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 shrink-0" />
+                            <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 touch:opacity-60 shrink-0" />
                           )}
                         </button>
                       </TableCell>

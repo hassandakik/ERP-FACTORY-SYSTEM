@@ -57,7 +57,7 @@ export function FactoryEmployeeAdvancesTabDialog({
         placeholder="Select employee"
         options={employees.map((e) => ({ value: String(e.id), label: `${e.firstName} ${e.lastName}` }))}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <FormTextField
           control={form.control}
           name="advanceDate"

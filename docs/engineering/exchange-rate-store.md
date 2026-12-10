@@ -15,7 +15,7 @@ document conventions; nothing bridged the two rate tables.
 
 ## The choice
 
-**One store: the `fx_rate_quotes` view (migration 0065).** It presents every saved rate of both
+**One store: the `fx_rate_quotes` view (migration 0070).** It presents every saved rate of both
 tables as one row shape:
 
 | column | meaning |

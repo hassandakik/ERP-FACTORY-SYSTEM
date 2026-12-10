@@ -10,6 +10,8 @@ import { COLUMN_OPTIONS } from "./customerLoadingTypes";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { CustomerLoadingCardSection } from "./CustomerLoadingCardSection";
 import { CustomerLoadingProductList } from "./CustomerLoadingProductList";
+import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
+import { cn } from "@/lib/utils";
 
 export default function CustomerLoading() {
   const {
@@ -188,7 +190,13 @@ export default function CustomerLoading() {
       )}
 
       {selectedProductIds.size > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-indigo-300 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md dark:border-indigo-500/40 dark:bg-[hsl(var(--factory-hue)_49%_15%)]/95 md:start-(--sidebar-width,0px)">
+        <div
+          data-phone-action-bar="true"
+          className={cn(
+            phoneActionBarClasses,
+            "border-indigo-300 bg-white/95 px-4 shadow-2xl backdrop-blur-md dark:border-indigo-500/40 dark:bg-[hsl(var(--factory-hue)_49%_15%)]/95 md:start-(--sidebar-width,0px)"
+          )}
+        >
           <div className="mx-auto flex max-w-[1800px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <span>

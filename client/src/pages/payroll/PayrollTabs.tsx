@@ -19,14 +19,12 @@ export function PayrollTabs({
   return (
     <Tabs value={selectedTab} onValueChange={(value) => isPayrollSection(value) && setSelectedTab(value)}>
       {/* Phones scroll the tab row instead of squeezing four labels into equal columns. */}
-      <div className="erp-mobile-scroll-tabs pb-1">
-        <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Payroll sections">
-          <TabsTrigger value="employees">Employees</TabsTrigger>
-          <TabsTrigger value="workers">Workers</TabsTrigger>
-          <TabsTrigger value="advances">Advances + Deductions</TabsTrigger>
-          <TabsTrigger value="run-payroll">Run Payroll</TabsTrigger>
-        </TabsList>
-      </div>
+      <TabsList aria-label="Payroll sections">
+        <TabsTrigger value="employees">Employees</TabsTrigger>
+        <TabsTrigger value="workers">Workers</TabsTrigger>
+        <TabsTrigger value="advances">Advances + Deductions</TabsTrigger>
+        <TabsTrigger value="run-payroll">Run Payroll</TabsTrigger>
+      </TabsList>
 
       <TabsContent value="employees">{employeesTab}</TabsContent>
 

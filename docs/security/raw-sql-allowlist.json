@@ -12915,7 +12915,7 @@
     },
     {
       "id": "5db3102c90a0b5b73fbd",
-      "path": "migrations/0062_validate_historical_constraints.sql",
+      "path": "migrations/0067_validate_historical_constraints.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
       "classification": "catalog-identifier",
@@ -12978,7 +12978,7 @@
     },
     {
       "id": "19fc115ca63d1986b71e",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
       "classification": "catalog-identifier",
@@ -12994,7 +12994,7 @@
     },
     {
       "id": "18ffffcf6b1c97b3a7ba",
-      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "path": "migrations/0068_tenant_row_security_extension.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
       "classification": "catalog-identifier",

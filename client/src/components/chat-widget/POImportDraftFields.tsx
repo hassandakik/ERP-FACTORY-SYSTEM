@@ -37,7 +37,7 @@ export function POImportDraftFields({
   setSupplierId: Dispatch<SetStateAction<number | null>>;
 }) {
   return (
-    <div className="px-3 pt-2 pb-1 grid grid-cols-2 gap-x-3 gap-y-1.5">
+    <div className="px-3 pt-2 pb-1 grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-3 gap-y-1.5">
       <div>
         <p className="text-[11px] text-muted-foreground mb-0.5">PO Number</p>
         <Input

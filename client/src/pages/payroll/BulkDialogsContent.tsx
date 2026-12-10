@@ -109,8 +109,8 @@ export function BulkDialogsContent({
           </div>
 
           <div className="border rounded-md flex-1 overflow-hidden">
-            <div className="max-h-[400px] overflow-y-auto">
-              <Table>
+            <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
                     <TableHead>Employee</TableHead>
@@ -166,7 +166,8 @@ export function BulkDialogsContent({
               <Button
                 onClick={() => bulkWithdrawalMutation.mutate(fx.payload)}
                 disabled={
-                  bulkWithdrawalMutation.isPending || fx.blocked ||
+                  bulkWithdrawalMutation.isPending ||
+                  fx.blocked ||
                   Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length === 0 ||
                   !bulkWithdrawalAccountId
                 }

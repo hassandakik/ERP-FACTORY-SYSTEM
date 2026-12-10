@@ -16,9 +16,13 @@ import { cents,lineTotal,fullPoCost } from "../payment-core/tradeRevisionMath";
 import { releaseEditOverallocationTx } from "../payment-core/paymentAllocationCore";
 import { prepareHistoricalCostAdjustment,applyHistoricalCostAdjustmentTx,normalizeHistoricalCharges,type HistoricalChargeAmounts } from "./historicalPoCostAdjustment";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
+import { lastEffectiveFreightTx,type HistoricalFreightPayerChange } from "../historicalFreightReallocation";
+import { normalizeFreightCreditor } from "@shared/historicalFreightReallocation";
+import { resolveHistoricalArticleCorrectionTx, type HistoricalArticleCorrection } from "../resolveHistoricalArticleCorrection";
 
-export type HistoricalLineAdjustmentInput=LinkedTradeEditInput&{
-  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;charges?:HistoricalChargeAmounts;
+export type HistoricalLineAdjustmentInput=Omit<LinkedTradeEditInput,"lines">&{
+  lines:(LinkedTradeEditInput["lines"][number]&{replacementStockItemId?:number})[];
+  supplierAdjustmentReference:string;documentEvidence:string;confirmedNewSupplierAdjustment:true;charges?:HistoricalChargeAmounts;freightPayerChange?:HistoricalFreightPayerChange;
 };
 
 /** Only a new documented supplier goods adjustment. No old invoice rewrite,
@@ -34,9 +38,15 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
      input.supplierAdjustmentReference.trim().length<5||input.supplierAdjustmentReference.length>180||
      typeof input.documentEvidence!=="string"||input.documentEvidence.trim().length<8||input.documentEvidence.length>2000)
     rejectEdit("Verified company pair and new supplier adjustment evidence required");
+  // A disposable rehearsal authorizes the same verified company pair that the
+  // committed lifecycle grant sets, so paired article and freight evidence
+  // (stored in both companies) is checked under the same database scope.
+  if(!hasCommittedHistoricalLifecycleAuthority(tx,trade.id,"goods-adjustment"))
+    await tx.execute(sql`SELECT set_config('app.authorized_company_ids',${[trade.sourceCompanyId,trade.destinationCompanyId].sort((a,b)=>a-b).join(",")},true)`);
   const reference=input.supplierAdjustmentReference.trim(),documentEvidence=input.documentEvidence.trim();
+  if(input.freightPayerChange){normalizeFreightCreditor(input.freightPayerChange.creditor);if(input.freightPayerChange.confirmedUnpaidFreight!==true)rejectEdit("Confirm reviewed unpaid freight before changing its creditor");}
   const fingerprint=auditDigest({tradeId:input.tradeId,expectedVersion:input.expectedVersion,postingDate:input.postingDate,
-    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId),...(input.charges?{charges:normalizeHistoricalCharges(input.charges)}:{})});
+    reason:input.reason.trim(),reference,documentEvidence,lines:[...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId),...(input.charges?{charges:normalizeHistoricalCharges(input.charges)}:{}),...(input.freightPayerChange?{freightPayerChange:input.freightPayerChange}:{})});
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
   const [duplicate]=await tx.select().from(intercompanyTradeRevisions).where(eq(intercompanyTradeRevisions.requestKey,input.requestKey));
   if(duplicate){
@@ -65,38 +75,51 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
   const destination=new Map(data.destination.lines.map(l=>[l.id,l]));
   const links=new Map(data.links.map(l=>[l.id,l]));
   let changed=false;
-  const updates=input.lines.map(edit=>{
+  const articleCorrections:HistoricalArticleCorrection[]=[];
+  const updates=[];
+  for(const edit of [...input.lines].sort((a,b)=>a.lineLinkId-b.lineLinkId)){
     const link=links.get(edit.lineLinkId);
     const a=link?source.get(link.sourceLineId):undefined,b=link?destination.get(link.destinationLineId):undefined;
     if(!a||!b||!new MoneyDecimal(a.quantity).eq(b.quantity)||!cents(a.rate).eq(cents(b.rate))||
-       !cents(a.lineTotal).eq(cents(b.lineTotal))||a.itemName!==b.itemName||edit.itemName!==a.itemName)
+       !cents(a.lineTotal).eq(cents(b.lineTotal))||a.itemName!==b.itemName||(!edit.replacementStockItemId&&edit.itemName!==a.itemName))
       rejectEdit("Historical source/destination identities or descriptions do not match");
     const changedLine=!new MoneyDecimal(a.quantity).eq(edit.quantity)||!cents(a.rate).eq(cents(edit.rate));
     const calculated=lineTotal(edit.quantity,edit.rate);
     const total=changedLine?calculated:cents(a.lineTotal);
-    if(changedLine)changed=true;
-    return {sourceId:a.id,destId:b.id,quantity:edit.quantity,rate:cents(edit.rate).toFixed(2),lineTotal:total.toFixed(2),itemName:a.itemName};
-  }).sort((a,b)=>a.destId-b.destId);
+    let correction:HistoricalArticleCorrection|undefined;
+    if(edit.replacementStockItemId!==undefined){
+      if(!Number.isSafeInteger(edit.replacementStockItemId)||edit.replacementStockItemId<=0||!a.stockItemId||!b.stockItemId)
+        rejectEdit("Verified old and new stock identities required");
+      correction=await resolveHistoricalArticleCorrectionTx(tx,data,identity,{
+        lineLinkId:link!.id,sourceId:a.id,destId:b.id,sourceBefore:a.stockItemId,destinationBefore:b.stockItemId,
+        nameBefore:a.itemName,selectedId:edit.replacementStockItemId,itemName:edit.itemName,
+      });
+      articleCorrections.push(correction);
+    }
+    if(changedLine||correction)changed=true;
+    updates.push({sourceId:a.id,destId:b.id,quantity:edit.quantity,rate:cents(edit.rate).toFixed(2),lineTotal:total.toFixed(2),itemName:correction?.nameAfter??a.itemName,correction});
+  }
+  updates.sort((a,b)=>a.destId-b.destId);
   const goods=sumMoney(updates.map(l=>cents(l.lineTotal))),delta=goods.minus(cents(data.source[0].po.itemsTotal??"0"));
-  const prepared=input.charges?await prepareHistoricalCostAdjustment(tx,data,goods.toFixed(2),input.charges):null;
-  if(!changed&&!prepared?.plan.changed.length)rejectEdit("No historical quantity, rate or charge changed");
+  const prepared=input.charges||input.freightPayerChange||await lastEffectiveFreightTx(tx,trade.id)?await prepareHistoricalCostAdjustment(tx,data,goods.toFixed(2),input.charges,input.postingDate,input.freightPayerChange):null;
+  if(!changed&&!prepared?.plan.changed.length&&!prepared?.payerChanged)rejectEdit("No historical article, quantity, rate, charge or freight creditor changed");
   const next=prepared?cents(prepared.plan.landed):fullPoCost(data.destination.po).plus(delta);
   if(!goods.gt(0)||!next.gt(0))rejectEdit("Revised goods and landed cost must remain positive");
   const revision=await beginRevisionTx(tx,data,{expectedVersion:input.expectedVersion,requestKey:input.requestKey,kind:"line_edit",
     actorUserId:identity.actorUserId,initiatingCompanyId:identity.initiatingCompanyId,postingDate:input.postingDate,amountAfter:next.toFixed(2),reason:input.reason.trim(),
-    evidence:{historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,documentEvidence,lines:updates,...(prepared?{costAdjustment:prepared.evidence}:{})}});
+    evidence:{historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,documentEvidence,lines:updates,...(articleCorrections.length?{articleCorrections}:{}),...(prepared?{costAdjustment:prepared.evidence}:{})}});
   for(const line of updates){
     const patch={quantity:line.quantity,rate:line.rate,lineTotal:line.lineTotal};
     await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
-    await tx.update(poLineItems).set(patch).where(eq(poLineItems.id,line.sourceId));
+    await tx.update(poLineItems).set({...patch,...(line.correction?{stockItemId:line.correction.sourceAfter,itemName:line.itemName}:{})}).where(eq(poLineItems.id,line.sourceId));
     await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
-    await tx.update(poLineItems).set(patch).where(eq(poLineItems.id,line.destId));
+    await tx.update(poLineItems).set({...patch,...(line.correction?{stockItemId:line.correction.destinationAfter,itemName:line.itemName}:{})}).where(eq(poLineItems.id,line.destId));
   }
   const result=prepared?await applyHistoricalCostAdjustmentTx(tx,data,prepared,{revisionId:revision.id,postingDate:input.postingDate,reason:input.reason.trim(),actor:identity}):await applyCostDeltasTx(tx,data,{revisionId:revision.id,postingDate:input.postingDate,reason:input.reason.trim(),
     actorUserId:identity.actorUserId,poDeltas:[{poId:data.source[0].po.id,goods:delta,charge:new MoneyDecimal(0)}],historicalAdjustmentEvidence:documentEvidence});
   const releasedCredit=await releaseEditOverallocationTx(tx,{tradeId:data.trade.id,newLandedCost:result.amountAfter,actorUserId:identity.actorUserId,revisionId:revision.id});
   const version=await completeRevisionTx(tx,data,revision.id,result.amountAfter,result.vouchers,identity,"line_edit",
-    {historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,changedLines:updates.length,releasedCredit,...(prepared?{costAdjustment:prepared.evidence}:{})});
+    {historicalAdjustment:true,requestFingerprint:fingerprint,supplierAdjustmentReference:reference,changedLines:updates.length,releasedCredit,...(articleCorrections.length?{articleCorrections}:{}),...(prepared?{costAdjustment:prepared.evidence}:{})});
   const fresh=await loadTradeTx(tx,data.trade.id,false);
   await assertHistoricalReceiptAccountingTx(tx,fresh,input.postingDate);
   return {tradeId:input.tradeId,revisionId:revision.id,version,landedCost:result.amountAfter,replayed:false};

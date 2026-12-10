@@ -66,7 +66,12 @@ export function FactoryOtwTrackingTable({
           </Button>
         </div>
       ) : (
-        <Table mobileLayout="cards" className="text-xs whitespace-nowrap" wrapperClassName="overflow-x-auto">
+        <Table
+          mobileLayout="cards"
+          data-mobile-card-density="compact"
+          className="text-xs whitespace-nowrap"
+          wrapperClassName="overflow-x-auto"
+        >
           <TableHeader className="sticky top-0 z-10">
             <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_49%_16%)] dark:hover:bg-[hsl(var(--factory-hue)_49%_16%)]">
               <TableHead className="w-10 font-semibold">#</TableHead>

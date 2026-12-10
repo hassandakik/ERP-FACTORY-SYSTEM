@@ -35,7 +35,7 @@ export function FactoryPosSalesCard({
         <EmptyState title="No factory POS sales data available" />
       ) : (
         <div className="table-responsive">
-          <Table>
+          <Table mobileLayout="cards" data-mobile-card-density="compact">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Customer</TableHead>
@@ -181,7 +181,7 @@ export function SalesByLocationCard({
       ) : (
         <>
           <div className="hidden md:block">
-            <Table>
+            <Table mobileLayout="cards" data-mobile-card-density="compact">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Location</TableHead>
@@ -241,7 +241,7 @@ export function SalesByLocationCard({
                       <span className="font-medium">{location.locationName}</span>
                       <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                     </div>
-                    <div className="grid grid-cols-3 mt-2 text-sm gap-2">
+                    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere mt-2 text-sm gap-2">
                       <span className="text-muted-foreground">
                         Bales:{" "}
                         <span className="font-mono text-foreground">{formatNumber(location.totalQuantity ?? 0)}</span>
@@ -260,7 +260,7 @@ export function SalesByLocationCard({
             <Card className="bg-muted/40">
               <CardContent className="p-4">
                 <div className="font-semibold mb-2">Total</div>
-                <div className="grid grid-cols-3 text-sm gap-2">
+                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere text-sm gap-2">
                   <span className="text-muted-foreground">
                     Bales:{" "}
                     <span className="font-mono text-foreground font-semibold">

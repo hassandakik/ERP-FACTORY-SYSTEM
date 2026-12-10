@@ -69,7 +69,7 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
     <div className="border-t px-4 pb-3 pt-2 space-y-1">
       {ms?.employeeBreakdown && ms.employeeBreakdown.length > 0 ? (
         <>
-          <div className="grid grid-cols-3 gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
+          <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
             <span>Employee</span>
             <span className="text-end">Expected</span>
             <span className="text-end">Daily</span>
@@ -77,14 +77,14 @@ export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySumma
           {ms.employeeBreakdown.map((e) => {
             const daily = ms.daysInMonth > 0 ? e.monthlySalary / ms.daysInMonth : 0;
             return (
-              <div key={e.id} className="grid grid-cols-3 gap-1 text-xs py-0.5">
+              <div key={e.id} className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs py-0.5">
                 <span className="truncate text-foreground/90">{e.name}</span>
                 <span className="text-end tabular-nums text-foreground">{fmtSalary(e.expected)}</span>
                 <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
               </div>
             );
           })}
-          <div className="grid grid-cols-3 gap-1 text-xs pt-1.5 border-t mt-1">
+          <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-1 text-xs pt-1.5 border-t mt-1">
             <span className="font-medium text-muted-foreground">Total</span>
             <span className="text-end tabular-nums font-semibold text-foreground">
               {fmtSalary(ms.employeeBreakdown.reduce((sum, e) => sum + e.expected, 0))}

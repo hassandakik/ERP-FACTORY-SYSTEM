@@ -13,6 +13,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigate } from "./types";
 import { apiNumber } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const usd = (value: number) => formatUsd(value, 0, 2);
 
@@ -110,7 +111,7 @@ export function MixBatchView({
             <EmptyState title="No source records found" className="min-h-0 py-4 sm:py-4" />
           ) : (
             <div className="rounded-md border overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40 border-b">
                     <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -174,7 +175,7 @@ export function MixBatchView({
                     </tr>
                   </tfoot>
                 )}
-              </table>
+              </MobileCardsTable>
             </div>
           )}
         </div>

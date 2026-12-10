@@ -64,7 +64,7 @@ export function ContainerDetailFreightDialog({
         testId="input-freight-vendor"
         inputProps={{ placeholder: "Shipping company" }}
       />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         <FormNumberField
           control={freightForm.control}
           name="freightAmount"

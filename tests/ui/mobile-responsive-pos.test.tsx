@@ -59,7 +59,7 @@ const item = (id: number, name: string) =>
     rate: 10,
     price: 10,
     barcode: `B${id}`,
-  }) as any;
+  }) as unknown as NonNullable<PosMobileLayoutFixture["inventory"]>[number];
 
 function mobileProps(overrides: PosMobileLayoutFixture = {}) {
   return posMobileLayoutProps({ inventory: [item(1, "Blue Shirt"), item(2, "Red Shirt")], ...overrides });
@@ -144,7 +144,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
     const rows = [
       { stockItemId: 1, itemName: "Blue Shirt", quantity: 2, rate: 10, amount: 20 },
       { stockItemId: 2, itemName: "Red Shirt", quantity: 1, rate: 15, amount: 15 },
-    ] as any[];
+    ] as unknown as NonNullable<PosMobileLayoutFixture["rows"]>;
     renderWithProviders(
       <PosMobileLayout {...mobileProps({ rows, updateRow, onSave: handleSaveSale, hasValidItems: true })} />
     );
@@ -192,10 +192,14 @@ describe("Mobile responsiveness Phase 8 POS", () => {
   });
 
   it("keeps the new POS chrome scoped to themes and existing seasonal settings", () => {
-    const sidebar = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-sidebar-modern.css"));
+    const shell = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-shell.css"));
+    const erpTheme = readModuleFamily(resolve(process.cwd(), "client/src/styles/erp-unified-theme.css"));
     const orders = readModuleFamily(resolve(process.cwd(), "client/src/styles/pos-orders-premium.css"));
-    expect(sidebar).toContain('html.dark [data-pos-shell="true"]');
-    expect(sidebar).toContain('[data-pos-sidebar="modern"]');
+    // POS shares the ERP blue design: the ERP theme scopes the POS shell, and the POS shell CSS
+    // only styles its own top-bar controls with theme tokens.
+    expect(erpTheme).toContain('[data-app-shell="pos"]');
+    expect(shell).toContain('[data-pos-shell="true"]');
+    expect(shell).not.toMatch(/--pos-[0-9a-f]{6}/);
     expect(orders).toContain("html.dark [data-pos-transfer-orders]");
     expect(orders).toContain('html[data-christmas-mode="on"][data-christmas-garlands="on"]');
   });

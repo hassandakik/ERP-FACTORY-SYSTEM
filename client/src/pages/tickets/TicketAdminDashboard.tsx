@@ -3,6 +3,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { safeNumber } from "./TicketAdminDashboardHelpers";
 import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { TicketAdminDashboardContent } from "./TicketAdminDashboardContent";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
@@ -140,7 +141,7 @@ export default function TicketAdminDashboard({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-sm">
+              <MobileCardsTable className="w-full min-w-[620px] text-sm">
                 <thead className="bg-muted/40">
                   <tr>
                     {["Ticket", "Subject", "Assigned employee", "Status", "Hours overdue", "Open"].map((h) => (
@@ -166,7 +167,7 @@ export default function TicketAdminDashboard({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             {report.data?.overdueCases.length === 0 && (
               <p className="p-4 text-sm text-muted-foreground">
@@ -182,7 +183,7 @@ export default function TicketAdminDashboard({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-sm">
+              <MobileCardsTable className="w-full min-w-[540px] text-sm">
                 <thead className="bg-muted/40">
                   <tr>
                     {["Employee", "Tickets", "Finalized", "Overdue", "Avg. resolution"].map((h) => (
@@ -203,7 +204,7 @@ export default function TicketAdminDashboard({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             {report.data?.byEmployee.length === 0 && (
               <p className="p-4 text-sm text-muted-foreground">
@@ -216,7 +217,7 @@ export default function TicketAdminDashboard({
               <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.dailyTicketCreationMostRecent31")}</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[380px] text-sm">
+              <MobileCardsTable className="w-full min-w-[380px] text-sm">
                 <thead className="bg-muted/40">
                   <tr>
                     {["UTC day", "Created", "Currently finalized"].map((h) => (
@@ -235,7 +236,7 @@ export default function TicketAdminDashboard({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

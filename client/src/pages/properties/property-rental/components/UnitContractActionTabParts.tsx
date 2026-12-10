@@ -39,58 +39,56 @@ export function UnitContractActionTabList({
   "testIdPrefix" | "showPaymentTab" | "recordChangesAllowed" | "recordChangeReason"
 >) {
   return (
-    <div className="erp-mobile-scroll-tabs pb-1">
-      <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Rental unit actions">
-        {showPaymentTab && (
-          <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-            <DollarSign className="h-4 w-4 me-1" />
-            Payment
-          </TabsTrigger>
-        )}
-        <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
-          Statement
+    <TabsList aria-label="Rental unit actions">
+      {showPaymentTab && (
+        <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
+          <DollarSign className="h-4 w-4 me-1" />
+          Payment
         </TabsTrigger>
-        <TabsTrigger
-          value="edit"
-          disabled={!recordChangesAllowed}
-          title={recordChangeReason}
-          data-testid={`tab-${testIdPrefix}-edit`}
-        >
-          <UserCog className="h-4 w-4 me-1" />
-          Edit Info
-        </TabsTrigger>
-        <TabsTrigger
-          value="modify"
-          disabled={!recordChangesAllowed}
-          title={recordChangeReason}
-          data-testid={`tab-${testIdPrefix}-modify`}
-        >
-          <FileEdit className="h-4 w-4 me-1" />
-          Modify Rent
-        </TabsTrigger>
-        <TabsTrigger
-          value="guarantee"
-          disabled={!recordChangesAllowed}
-          title={recordChangeReason}
-          data-testid={`tab-${testIdPrefix}-guarantee`}
-        >
-          <Send className="h-4 w-4 me-1" />
-          Guarantee
-        </TabsTrigger>
-        <TabsTrigger
-          value="end"
-          disabled={!recordChangesAllowed}
-          title={recordChangeReason}
-          data-testid={`tab-${testIdPrefix}-end`}
-        >
-          <XCircle className="h-4 w-4 me-1" />
-          End Contract
-        </TabsTrigger>
-        <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-          Documents
-        </TabsTrigger>
-      </TabsList>
-    </div>
+      )}
+      <TabsTrigger value="ledger" data-testid={`tab-${testIdPrefix}-ledger`}>
+        Statement
+      </TabsTrigger>
+      <TabsTrigger
+        value="edit"
+        disabled={!recordChangesAllowed}
+        title={recordChangeReason}
+        data-testid={`tab-${testIdPrefix}-edit`}
+      >
+        <UserCog className="h-4 w-4 me-1" />
+        Edit Info
+      </TabsTrigger>
+      <TabsTrigger
+        value="modify"
+        disabled={!recordChangesAllowed}
+        title={recordChangeReason}
+        data-testid={`tab-${testIdPrefix}-modify`}
+      >
+        <FileEdit className="h-4 w-4 me-1" />
+        Modify Rent
+      </TabsTrigger>
+      <TabsTrigger
+        value="guarantee"
+        disabled={!recordChangesAllowed}
+        title={recordChangeReason}
+        data-testid={`tab-${testIdPrefix}-guarantee`}
+      >
+        <Send className="h-4 w-4 me-1" />
+        Guarantee
+      </TabsTrigger>
+      <TabsTrigger
+        value="end"
+        disabled={!recordChangesAllowed}
+        title={recordChangeReason}
+        data-testid={`tab-${testIdPrefix}-end`}
+      >
+        <XCircle className="h-4 w-4 me-1" />
+        End Contract
+      </TabsTrigger>
+      <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+        Documents
+      </TabsTrigger>
+    </TabsList>
   );
 }
 

@@ -69,7 +69,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
             />
           </label>
         </div>
-        <div className="max-h-[250px] overflow-y-auto rounded-lg border">
+        <div className="max-h-[250px] overflow-y-auto rounded-lg border max-sm:max-h-none max-sm:overflow-visible">
           {chosen.map((row) => (
             <div key={row.date + ":" + row.workerId} className="flex justify-between gap-2 border-b px-3 py-2 text-sm">
               <div>

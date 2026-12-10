@@ -46,7 +46,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
 
       {showRemovalLog && (
         <div className="border-t">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>{model.tr("reference")}</TableHead>

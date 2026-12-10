@@ -12,6 +12,7 @@ import {
   type AttendanceStatus,
 } from "./useFactoryEmployeeAttendanceTabState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryEmployeeAttendanceTabCard({
   attendanceMap,
@@ -66,7 +67,7 @@ export function FactoryEmployeeAttendanceTabCard({
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
-              <table className="w-full min-w-[760px] text-sm">
+              <MobileCardsTable className="w-full min-w-[760px] text-sm">
                 <thead className="sticky top-0 z-30">
                   <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
                     <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
@@ -126,7 +127,7 @@ export function FactoryEmployeeAttendanceTabCard({
                     );
                   })}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <div className="space-y-3 sm:hidden">
               {emps.map((emp, idx) => {

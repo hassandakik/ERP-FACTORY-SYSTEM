@@ -7,6 +7,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { rankPressingWorkers, type PressingStanding, type PressingWorkerTotal } from "./pressingWorkerRanking";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const ROOT = "/api/factory/pressing-machines/report";
 
@@ -140,7 +141,7 @@ export default function PressingWorkerTotals({
       )}
       {!totals.isLoading && !totals.isError && (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[550px] text-start text-sm">
+          <MobileCardsTable className="w-full min-w-[550px] text-start text-sm">
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="p-3 font-medium">
@@ -198,7 +199,7 @@ export default function PressingWorkerTotals({
                 <td className="p-3 text-end tabular-nums">{formatQuantity(totalKg)}</td>
               </tr>
             </tfoot>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
     </section>

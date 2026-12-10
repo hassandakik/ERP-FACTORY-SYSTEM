@@ -233,7 +233,7 @@ export function useAccountRenderers(deps: {
 
     return (
       <div className="rounded-md border table-responsive">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead>Account Name</TableHead>

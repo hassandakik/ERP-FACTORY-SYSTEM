@@ -1,7 +1,8 @@
 import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
+import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { headerButton, type Props } from "./FactoryDispatchOrderDashboardTypes";
+import type { Props } from "./FactoryDispatchOrderDashboardTypes";
 import { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
 import { DispatchDashboardHistoryPanel } from "./DispatchDashboardHistoryPanel";
 import { DispatchDashboardTripRows } from "./DispatchDashboardTripRows";
@@ -162,30 +163,20 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 </Badge>
               </div>
             )}
-            <div
-              className="flex flex-wrap gap-1.5 border-b border-border pb-3"
-              role="tablist"
-              aria-label="Dispatch order financial reports"
-            >
+            <TabsList className="pb-1" sticky={false} aria-label="Dispatch order financial reports">
               {sectionItems.map((item) => (
-                <button
-                  type="button"
+                <PillTabButton
                   key={item.id}
-                  role="tab"
-                  aria-selected={section === item.id}
+                  selected={section === item.id}
                   onClick={() => setSection(item.id)}
-                  className={
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors " +
-                    headerButton(section === item.id)
-                  }
                   data-testid={"dispatch-dashboard-tab-" + item.id.toLowerCase()}
                 >
                   <item.icon className="h-4 w-4" />
                   {item.title}
                   {item.count !== undefined && <span className="opacity-75">({item.count})</span>}
-                </button>
+                </PillTabButton>
               ))}
-            </div>
+            </TabsList>
             {section === "TRIPS" && (
               <DispatchDashboardTripRows
                 date={date}

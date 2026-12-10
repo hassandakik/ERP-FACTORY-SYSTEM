@@ -1,5 +1,7 @@
 import { Upload, Download, ChevronDown, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { workerRosterFields } from "./useFactoryWorkersColumnMenus";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { Table } from "@/components/ui/table";
 
@@ -27,6 +29,8 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
     canChangeExistingRecords,
     canCreate,
     clearAllFilters,
+    columnMenus,
+    rosterRowNumbers,
     docCounts,
     exportPdf,
     fileInputRef,
@@ -71,6 +75,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
     uniquePositions,
     uniqueSalaryTypes,
   } = useFactoryWorkersRosterPanelState(props);
+  const isPhone = useErpPhoneLayout();
 
   return (
     <>
@@ -192,6 +197,18 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
 
         <PeopleFilterChips chips={filterChips} resultCount={filteredWorkers.length} />
 
+        {(isPhone || columnMenus.active) && (
+          <div className="flex flex-wrap items-center gap-1" aria-label="Worker column filters">
+            {isPhone && workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
+            {columnMenus.active && (
+              <>
+                <span className="text-xs text-muted-foreground">{filteredWorkers.length} matching workers</span>
+                <Button variant="ghost" size="sm" onClick={columnMenus.clear}>Clear column filters</Button>
+              </>
+            )}
+          </div>
+        )}
+
         {/* Table */}
         <div
           data-horizontal-scroll="true"
@@ -199,13 +216,15 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
         >
           {/* min-w keeps the eight columns readable on tablets: the outer div scrolls sideways
               instead of table-fixed squeezing every header into one another. Phone cards reset it. */}
-          <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full min-w-[64rem] table-fixed">
-            <FactoryWorkersRosterPanelTableHeaderSection />
+          <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full min-w-[76rem] table-fixed">
+            <FactoryWorkersRosterPanelTableHeaderSection columnMenus={columnMenus} isPhone={isPhone} />
             <FactoryWorkersRosterPanelTableBodySection
               amountDue={amountDue}
               canChangeExistingRecords={canChangeExistingRecords}
               docCounts={docCounts}
               filteredWorkers={filteredWorkers}
+              rosterRowNumbers={rosterRowNumbers}
+              columnMenus={columnMenus}
               isLoading={isLoading}
               openEdit={openEdit}
               openEndContract={openEndContract}

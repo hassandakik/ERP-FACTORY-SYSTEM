@@ -2,7 +2,7 @@
 
 Audit item 4.4 (`artifacts/engineering/system-audit-20261209/audit-unification.md`, U-04 and U-07).
 Status on this branch: **step 1 done** (one Drizzle definition per table), **suppliers migrated**
-(migration 0067), **workers, products and containers designed, not migrated**.
+(migration 0072), **workers, products and containers designed, not migrated**.
 
 ## 1. One Drizzle definition per table (done)
 
@@ -52,7 +52,7 @@ Cross-company identity (the same real supplier serving an ERP and a Factory comp
 reviewed step: add a nullable `party_id` on the master that groups masters of different companies.
 It needs an owner decision on matching rules (name, tax id, phone) and is deliberately not automatic.
 
-## 3. Suppliers (implemented: migration 0067)
+## 3. Suppliers (implemented: migration 0072)
 
 `supplier_masters` (`shared/schema/supplierMasters.ts`):
 
@@ -75,7 +75,7 @@ Stays on the fork: ERP `tax_id`, `payment_terms`, `ledger_account_id`, `stock_gr
 - **Backfill**: the migration upserts a master for every existing fork row (idempotent).
 - **Sync**: `AFTER INSERT OR UPDATE` triggers `supplier_masters_sync` on both forks; the cascade
   removes the master with its fork row (company deletion included).
-- **Row security**: `ENABLE` + `supplier_masters_company_scope_policy`, as migration 0063.
+- **Row security**: `ENABLE` + `supplier_masters_company_scope_policy`, as migration 0068.
 - **Readers moved**: voucher-entry supplier names and codes in
   `server/storage/accounting/voucherRecords.ts` (`getVoucherEntriesByVoucher`),
   `server/routes/global-transaction/globalTransactionDetailQueries.ts` (`loadVoucherDetailEntries`) and

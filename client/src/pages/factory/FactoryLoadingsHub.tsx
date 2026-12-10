@@ -84,28 +84,26 @@ export default function FactoryLoadingsHub() {
           />
         </div>
         {/* Tab row */}
-        <div className="erp-mobile-scroll-tabs px-4 pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
-            {(showLoadings || showPending) && (
-              <PillTabButton
-                selected={loadingSelected}
-                data-testid="tab-container-loadings"
-                onClick={() => handleTabChange("loadings")}
-              >
-                Loading
-              </PillTabButton>
-            )}
-            {showPriority && (
-              <PillTabButton
-                selected={effectiveActiveTab === "priority"}
-                data-testid="tab-priority-scan"
-                onClick={() => handleTabChange("priority")}
-              >
-                {priorityScanLabel}
-              </PillTabButton>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="px-4" aria-label="Factory sections">
+          {(showLoadings || showPending) && (
+            <PillTabButton
+              selected={loadingSelected}
+              data-testid="tab-container-loadings"
+              onClick={() => handleTabChange("loadings")}
+            >
+              Loading
+            </PillTabButton>
+          )}
+          {showPriority && (
+            <PillTabButton
+              selected={effectiveActiveTab === "priority"}
+              data-testid="tab-priority-scan"
+              onClick={() => handleTabChange("priority")}
+            >
+              {priorityScanLabel}
+            </PillTabButton>
+          )}
+        </TabsList>
       </div>
 
       <div className="flex-1 overflow-auto min-h-0">

@@ -105,6 +105,8 @@ export interface OffloadListItem {
   additionalCostPerBale: string;
   offloadedAt: string;
   itemsTotal: string;
+  /** Linked offload on hold: still listed on its day, marked suspended. */
+  suspended?: boolean;
 }
 
 export type DaybookRow = { _type: "voucher"; data: Voucher } | { _type: "offload"; data: OffloadListItem };

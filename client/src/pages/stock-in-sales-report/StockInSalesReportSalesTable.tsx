@@ -15,7 +15,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         <span className="text-xs text-muted-foreground">{formatNumber(m.groupedSales.length, 0)} item/day totals</span>
       </div>
       <div className="overflow-hidden rounded-xl border">
-        <div className="max-h-[520px] overflow-auto">
+        <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[1100px]" mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">

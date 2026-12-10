@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Separator } from "@/components/ui/separator";
 import { typeIcons, typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function DeletedItemsSheet({
   detailItem,
@@ -110,7 +111,7 @@ export function DeletedItemsSheet({
                     <p className="text-sm text-muted-foreground">No entries found</p>
                   ) : (
                     <div className="rounded-md border overflow-hidden">
-                      <table className="w-full text-sm">
+                      <MobileCardsTable className="w-full text-sm">
                         <thead className="sticky top-0 z-30 bg-muted">
                           <tr className="border-b bg-muted/40">
                             <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground">Account</th>
@@ -157,7 +158,7 @@ export function DeletedItemsSheet({
                             </td>
                           </tr>
                         </tfoot>
-                      </table>
+                      </MobileCardsTable>
                     </div>
                   )}
                 </div>

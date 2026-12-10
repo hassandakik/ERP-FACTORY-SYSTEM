@@ -13,7 +13,8 @@ export interface ReportContainer {
   grandTotal: string;
   /** Charges added when the container was offloaded, excluding PO charges already in grandTotal. */
   offloadingCharges: string;
-  /** Live active vouchers when present; otherwise persisted offload components. */
+  linkedTrade?: boolean;
+  /** Live voucher components for legacy offloads; recorded receipt charges for linked trades. */
   chargeBreakdown: {
     duties: string;
     officeCharges: string;

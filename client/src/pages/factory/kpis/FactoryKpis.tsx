@@ -83,25 +83,23 @@ export default function FactoryKpis() {
           onValueChange={(value) => setRequestedTab(value as "daily" | "workers" | "mixes")}
           data-testid="tabs-kpi"
         >
-          <div className="erp-mobile-scroll-tabs pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory KPI sections">
-              {showDaily && (
-                <TabsTrigger value="daily" data-testid="tab-daily">
-                  Daily Production
-                </TabsTrigger>
-              )}
-              {showWorkers && (
-                <TabsTrigger value="workers" data-testid="tab-workers">
-                  Worker Performance
-                </TabsTrigger>
-              )}
-              {showMixes && (
-                <TabsTrigger value="mixes" data-testid="tab-mixes">
-                  Mix Efficiency
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
+          <TabsList aria-label="Factory KPI sections">
+            {showDaily && (
+              <TabsTrigger value="daily" data-testid="tab-daily">
+                Daily Production
+              </TabsTrigger>
+            )}
+            {showWorkers && (
+              <TabsTrigger value="workers" data-testid="tab-workers">
+                Worker Performance
+              </TabsTrigger>
+            )}
+            {showMixes && (
+              <TabsTrigger value="mixes" data-testid="tab-mixes">
+                Mix Efficiency
+              </TabsTrigger>
+            )}
+          </TabsList>
 
           {showDaily && (
             <TabsContent value="daily">
@@ -118,7 +116,7 @@ export default function FactoryKpis() {
                     <EmptyState title="No daily production data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-daily-table">
+                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-daily-table">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>Date</TableHead>
@@ -162,7 +160,7 @@ export default function FactoryKpis() {
                     <EmptyState title="No worker performance data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-workers-table">
+                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-workers-table">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>#</TableHead>
@@ -207,7 +205,11 @@ export default function FactoryKpis() {
                     <EmptyState title="No mix efficiency data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-mix-batches-table">
+                      <Table
+                        mobileLayout="cards"
+                        data-mobile-card-density="compact"
+                        data-testid="kpi-mix-batches-table"
+                      >
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>Mix Batch ID</TableHead>

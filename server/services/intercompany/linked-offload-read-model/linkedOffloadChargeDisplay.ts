@@ -77,12 +77,18 @@ export function liveLinkedLocalCharges(
     return null;
   const labels = new Map<string, AuditCharge["kind"] | null>();
   for (const row of booked ?? []) {
-    const key = row.description + " for " + containerNumber;
-    labels.set(
-      key,
-      labels.has(key) && labels.get(key) !== row.kind ? null : row.kind,
-    );
+    for (const key of [
+      row.description + " for " + containerNumber,
+      row.description + " paid for " + containerNumber,
+    ]) {
+      labels.set(
+        key,
+        labels.has(key) && labels.get(key) !== row.kind ? null : row.kind,
+      );
+    }
   }
+  // Payments read "<charge> paid for <container>"; older journals "<charge> for <container>".
+  const paidSuffix = " paid for " + containerNumber;
   const suffix = " for " + containerNumber;
   const local = lines
     .filter((line) => toMoney(line.debit).gt(0))
@@ -96,9 +102,11 @@ export function liveLinkedLocalCharges(
             ? "transport"
             : (labels.get(line.narration ?? "") ?? "additional"),
       chargeType:
-        (line.narration?.endsWith(suffix)
-          ? line.narration.slice(0, -suffix.length)
-          : line.narration) || "Additional local charge",
+        (line.narration?.endsWith(paidSuffix)
+          ? line.narration.slice(0, -paidSuffix.length)
+          : line.narration?.endsWith(suffix)
+            ? line.narration.slice(0, -suffix.length)
+            : line.narration) || "Additional local charge",
     }));
   const duties = sumMoney(
     local.filter((row) => row.kind === "duties").map((row) => row.amount),

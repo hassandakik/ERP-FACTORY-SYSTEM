@@ -9,8 +9,8 @@ import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 
 export function PurchaseOrderEditSection({
-  preserveLinkedIdentity=false,
-  allowLinkedProductReplacement=false,
+  preserveLinkedIdentity = false,
+  allowLinkedProductReplacement = false,
   activeRow,
   containerRef,
   filteredStockItems,
@@ -57,19 +57,21 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
->&{preserveLinkedIdentity?:boolean;allowLinkedProductReplacement?:boolean}) {
+> & { preserveLinkedIdentity?: boolean; allowLinkedProductReplacement?: boolean }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label>Line Items</Label>
-        {!preserveLinkedIdentity&&<Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
-          <Plus className="h-4 w-4 me-1" />
-          Add Item
-        </Button>}
+        {!preserveLinkedIdentity && (
+          <Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
+            <Plus className="h-4 w-4 me-1" />
+            Add Item
+          </Button>
+        )}
       </div>
 
       <div className="border rounded-md overflow-x-auto">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead className="w-[40%]">Item</TableHead>

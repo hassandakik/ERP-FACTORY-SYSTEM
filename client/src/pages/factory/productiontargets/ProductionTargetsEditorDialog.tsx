@@ -96,7 +96,7 @@ export function ProductionTargetsEditorDialog({
             data-testid="input-production-editor-search"
           />
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[190px]" data-testid="select-production-editor-category">
+            <SelectTrigger className="w-full sm:w-[190px]" data-testid="select-production-editor-category">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -117,7 +117,7 @@ export function ProductionTargetsEditorDialog({
         </datalist>
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
                 <TableHead className="min-w-[300px]">{tr("person")}</TableHead>

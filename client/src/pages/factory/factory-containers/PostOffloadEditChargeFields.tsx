@@ -35,7 +35,7 @@ export function PostOffloadEditChargeFields({
   setEditTxDate: Dispatch<SetStateAction<string>>;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
       <div className="col-span-2 space-y-1">
         <label className="text-sm font-medium">Description</label>
         <Input value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="e.g. Port duty" />

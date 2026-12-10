@@ -68,7 +68,7 @@ export function RetailTransferLinesCard({
           <span className="text-end">Qty</span>
           <span />
         </div>
-        <div className="max-h-[56vh] overflow-auto">
+        <div className="max-h-[56vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           {lines.map((line, index) => (
             <div
               key={line.item.variantId}

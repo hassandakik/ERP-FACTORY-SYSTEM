@@ -16,7 +16,7 @@ export async function loadNetProfitSnapshots(
   assertCompanyReadSnapshot(scope);
   context.signal.throwIfAborted();
   const fetchSnapshot = (date: string) => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ stockAdjustments: "1" });
     if (includeReconciliation) params.set("reconcile", "1");
     if (date) params.set("toDate", date);
     const url = "/api/stats/net-profit" + (params.size ? `?${params}` : "");

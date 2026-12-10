@@ -126,7 +126,7 @@ ON CONFLICT (factory_supplier_id) DO UPDATE SET
   phone = EXCLUDED.phone, email = EXCLUDED.email, address = EXCLUDED.address,
   opening_balance = EXCLUDED.opening_balance, is_active = EXCLUDED.is_active, updated_at = now();
 
--- Company-scope row security, the same policy shape as 0063.
+-- Company-scope row security, the same policy shape as 0068.
 ALTER TABLE public.supplier_masters ENABLE ROW LEVEL SECURITY;
 DO $rls$
 BEGIN

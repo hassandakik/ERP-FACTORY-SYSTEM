@@ -13,6 +13,7 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import { cn } from "@/lib/utils";
 import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { PageShell, PageActions, financialNumberClassName as financialNumberClass } from "@/components/ui/page-shell";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface StockBale {
   id: number;
@@ -126,7 +127,7 @@ export default function FactoryStockBaleList() {
         />
       ) : (
         <div className="rounded-md border overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
+          <MobileCardsTable className="w-full text-sm border-collapse">
             <thead>
               <tr className="bg-muted">
                 <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
@@ -164,7 +165,7 @@ export default function FactoryStockBaleList() {
                       title="Correct weight"
                     >
                       {parseFloat(bale.weightKg).toFixed(2)}
-                      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 shrink-0" />
+                      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 touch:opacity-60 shrink-0" />
                     </button>
                   </td>
                   <td className="px-3 py-2 text-xs tabular-nums">
@@ -198,7 +199,7 @@ export default function FactoryStockBaleList() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
 

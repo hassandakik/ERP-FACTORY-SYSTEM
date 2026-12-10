@@ -9,6 +9,7 @@ import type { useOffloadDetailData } from "./useOffloadDetailData";
 import type { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { OffloadItem } from "./OffloadDetailChargeRow";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const offloadItemColumns = defineLoadedTableColumns(
   ["item", "quantity"] as const,
@@ -83,7 +84,7 @@ export function OffloadDetailItemsAndCharges({
             {offloadItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
           </div>
           <div className="border rounded-md overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="border-b bg-muted/40">
                   <th className="text-start p-3 font-medium">
@@ -123,7 +124,7 @@ export function OffloadDetailItemsAndCharges({
                   <td className="p-3 text-end font-mono">{formatAmount(itemsTotal)}</td>
                 </tr>
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
 
           {hasSupplierReturns && (
@@ -154,7 +155,7 @@ export function OffloadDetailItemsAndCharges({
           )}
         </div>
         <div className="border rounded-md overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/40">
                 <th className="text-start p-3 font-medium">Charge</th>
@@ -248,7 +249,7 @@ export function OffloadDetailItemsAndCharges({
                 </td>
               </tr>
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
 
@@ -256,7 +257,8 @@ export function OffloadDetailItemsAndCharges({
         <div>
           <p className="text-sm text-muted-foreground">{copy.originalGrand}</p>
           <p className="text-2xl font-semibold font-mono mt-0.5">{formatAmount(itemsTotal)}</p>
-          {offload.linkedReceipt && offload.liveLandedValue != null &&
+          {offload.linkedReceipt &&
+            offload.liveLandedValue != null &&
             Math.abs(Number(offload.liveLandedValue) - itemsTotal) >= 0.005 && (
               <p className="mt-2 text-sm">Current landed total: {formatAmount(Number(offload.liveLandedValue))}</p>
             )}

@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFinalizedSaleReturnImportState } from "./useFinalizedSaleReturnImportState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function FinalizedSaleReturnImport() {
   const {
@@ -126,7 +127,7 @@ export default function FinalizedSaleReturnImport() {
             </p>
           )}
           <div className="max-h-72 overflow-auto rounded border">
-            <table className="w-full min-w-[720px] text-start text-xs">
+            <MobileCardsTable className="w-full min-w-[720px] text-start text-xs">
               <thead className="sticky top-0 bg-muted">
                 <tr>
                   <th className="p-2">{copy.references}</th>
@@ -157,7 +158,7 @@ export default function FinalizedSaleReturnImport() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
           {groups.length > 0 && (
             <div className="space-y-2">

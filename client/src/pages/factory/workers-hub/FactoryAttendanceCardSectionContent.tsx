@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { AttendanceStatus } from "../factoryattendance/types";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../factoryattendance/utils";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryAttendanceCardSectionContent({
   attendanceMap,
@@ -39,7 +40,7 @@ export function FactoryAttendanceCardSectionContent({
     <>
       {/* Desktop table */}
       <div className="attendance-table-scroll hidden overflow-x-auto sm:block">
-        <table className="attendance-table w-full text-sm">
+        <MobileCardsTable className="attendance-table w-full text-sm">
           <thead className="sticky top-0 z-30 bg-muted">
             <tr className="border-b border-border/60">
               <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
@@ -108,7 +109,7 @@ export function FactoryAttendanceCardSectionContent({
               );
             })}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
 
       {/* Mobile cards */}

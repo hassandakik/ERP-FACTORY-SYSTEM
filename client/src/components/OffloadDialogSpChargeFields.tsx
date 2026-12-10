@@ -10,8 +10,8 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
       {/* SP — Duties */}
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">Duties</Label>
-        <div className="grid grid-cols-12 gap-2 items-start">
-          <div className="col-span-3">
+        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start">
+          <div className="col-span-1 sm:col-span-3">
             <NumericInput
               step="0.01"
               min="0"
@@ -21,7 +21,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
               data-testid="input-sp-duties"
             />
           </div>
-          <div className="col-span-4">
+          <div className="col-span-2 sm:col-span-4">
             <Select
               value={m.spDutiesMethod}
               onValueChange={(v) => {
@@ -39,11 +39,11 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
             </Select>
           </div>
           {m.spDutiesMethod === "prepaid_expenses" ? (
-            <div className="col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
+            <div className="col-span-2 sm:col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
               {m.spPrepaidExpAcct?.name ?? "Prepaid Expenses"}
             </div>
           ) : (
-            <div className="col-span-5">
+            <div className="col-span-2 sm:col-span-5">
               <Select value={m.spDutiesAgentId} onValueChange={m.setSpDutiesAgentId}>
                 <SelectTrigger data-testid="select-sp-duties-agent">
                   <SelectValue placeholder="Select agent" />
@@ -64,8 +64,8 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
       {/* SP — Transport */}
       <div className="space-y-1.5">
         <Label className="text-sm font-medium">Transport</Label>
-        <div className="grid grid-cols-12 gap-2 items-start">
-          <div className="col-span-3">
+        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-start">
+          <div className="col-span-1 sm:col-span-3">
             <NumericInput
               step="0.01"
               min="0"
@@ -75,7 +75,7 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
               data-testid="input-sp-transport"
             />
           </div>
-          <div className="col-span-4">
+          <div className="col-span-2 sm:col-span-4">
             <Select
               value={m.spTransportMethod}
               onValueChange={(v) => {
@@ -93,11 +93,11 @@ export function OffloadDialogSpChargeFields({ m }: { m: ReturnType<typeof useOff
             </Select>
           </div>
           {m.spTransportMethod === "prepaid_expenses" ? (
-            <div className="col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
+            <div className="col-span-2 sm:col-span-5 flex items-center h-9 px-3 rounded-md border bg-muted/40 text-sm text-muted-foreground">
               {m.spPrepaidExpAcct?.name ?? "Prepaid Expenses"}
             </div>
           ) : (
-            <div className="col-span-5">
+            <div className="col-span-2 sm:col-span-5">
               <Select value={m.spTransportAgentId} onValueChange={m.setSpTransportAgentId}>
                 <SelectTrigger data-testid="select-sp-transport-agent">
                   <SelectValue placeholder="Select agent" />

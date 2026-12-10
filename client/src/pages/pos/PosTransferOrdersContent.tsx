@@ -66,12 +66,9 @@ export function PosTransferOrdersContent({
                   <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="wrap-break-word">{transfer.sourceLocationName}</span>
                 </span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-violet-500 dark:text-violet-300 rtl:-scale-x-100"
-                  aria-hidden="true"
-                />
+                <ArrowRight className="h-4 w-4 shrink-0 text-primary rtl:-scale-x-100" aria-hidden="true" />
                 <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                   <span className="wrap-break-word">{transfer.destinationLocationName}</span>
                 </span>
               </div>

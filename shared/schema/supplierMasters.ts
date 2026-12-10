@@ -18,7 +18,7 @@ import { factorySuppliers } from "./factory/suppliers-containers-helpers";
 
 /**
  * The one supplier master over the ERP (`suppliers`) and Factory
- * (`factory_suppliers`) forks (migration 0067, docs/engineering/single-masters.md).
+ * (`factory_suppliers`) forks (migration 0072, docs/engineering/single-masters.md).
  *
  * One row per fork row. The database keeps it in sync: triggers on both forks
  * upsert the master on every insert/update and the fork foreign key cascades

@@ -10,6 +10,14 @@ import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./payment-core/tradeRevisionMath";
 import type { PaymentCurrency } from "./payment-core/paymentMoney";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./payment-core/paymentAllocationCore";
+import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+
+type PaymentMode = "regular" | "rehearsal" | "committed";
+function historicalPaymentEvidence(mode: PaymentMode) {
+  return mode === "rehearsal" ? { historicalRehearsal: true as const } :
+    mode === "committed" ? { historicalCommitted: true as const } : {};
+}
 import {
   accessiblePaymentPair,
   accountTarget,
@@ -35,12 +43,12 @@ export function paymentLines(
   ];
 }
 
-function reviewedPayment(input: MirroredPaymentInput, historicalRehearsal=false) {
+function reviewedPayment(input: MirroredPaymentInput, mode: PaymentMode = "regular") {
   const { native, rate, base, currency } = validatePayment(input);
   const fingerprint = createHash("sha256")
     .update(
       JSON.stringify({
-        ...(historicalRehearsal?{historicalRehearsal:true}:{}),
+        ...historicalPaymentEvidence(mode),
         pair: input.relationshipId,
         paymentDate: input.paymentDate,
         currency,
@@ -66,9 +74,18 @@ function reviewedPayment(input: MirroredPaymentInput, historicalRehearsal=false)
 }
 
 export async function confirmMirroredPayment(input: MirroredPaymentInput, actor: EditIdentity) {
-  const reviewed=reviewedPayment(input);
-  const pair=await accessiblePaymentPair(input.relationshipId,actor);
-  return withTradeScope(actor,[pair.sourceCompanyId,pair.destinationCompanyId],()=>db.transaction(tx=>applyMirroredPaymentTx(tx,input,actor,pair,reviewed,false)));
+  validatePayment(input);
+  const pair = await accessiblePaymentPair(input.relationshipId, actor);
+  return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () => db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`);
+    const historical = await Promise.all(input.allocations.map(choice => isHistoricalOtwTradeTx(tx, choice.tradeId)));
+    const mode: PaymentMode = historical.some(Boolean) ? "committed" : "regular";
+    const reviewed = reviewedPayment(input, mode);
+    if (mode === "committed" && (!historical.every(Boolean) || reviewed.currency !== "USD" ||
+        !sumMoney(input.allocations.map(a => cents(a.amount))).eq(reviewed.base)))
+      rejectEdit("Historical settlement requires new USD cash fully allocated only to historical POs");
+    return applyMirroredPaymentTx(tx, input, actor, pair, reviewed, mode);
+  }));
 }
 
 /** Only new explicitly evidenced USD cash, allocated to historical resales.
@@ -76,15 +93,15 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
  * owns the disposable rollback-only transaction. No HTTP caller. */
 export async function rehearseHistoricalMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity){
   if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical payment is restricted to disposable Developer rehearsals");
-  const reviewed=reviewedPayment(input,true);
+  const reviewed=reviewedPayment(input,"rehearsal");
   if(reviewed.currency!=="USD"||!input.allocations.length||!sumMoney(input.allocations.map(a=>cents(a.amount))).eq(reviewed.base))
     throw new Error("Historical payment rehearsal requires fully allocated new USD cash");
   const pair=await activePaymentPairTx(tx,input.relationshipId);
   if(![pair.sourceCompanyId,pair.destinationCompanyId].includes(actor.initiatingCompanyId))rejectEdit("Historical payment actor does not belong to pair");
-  return applyMirroredPaymentTx(tx,input,actor,pair,reviewed,true);
+  return applyMirroredPaymentTx(tx,input,actor,pair,reviewed,"rehearsal");
 }
 
-async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity,pair:Awaited<ReturnType<typeof accessiblePaymentPair>>,reviewed:ReturnType<typeof reviewedPayment>,historicalRehearsal:boolean){
+async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity,pair:Awaited<ReturnType<typeof accessiblePaymentPair>>,reviewed:ReturnType<typeof reviewedPayment>,mode:PaymentMode){
   const {native,rate,base,currency,fingerprint}=reviewed;
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`
@@ -101,6 +118,7 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
         ) {
           rejectEdit("Payment key already belongs to a different transaction", "IC_PAYMENT_REPLAY");
         }
+        await assertPairedPaymentJournalsTx(tx, duplicate);
         const available = await paymentAvailableTx(tx, duplicate.id);
         return {
           paymentId: duplicate.id,
@@ -114,7 +132,7 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
       const fresh = await activePaymentPairTx(tx, pair.id);
       await checkAccount(tx, fresh.sourceCompanyId, input.sourceReceiptAccount);
       await checkAccount(tx, fresh.destinationCompanyId, input.destinationPaymentAccount);
-      await checkChosenPos(tx, fresh, input.allocations, base.toFixed(2),historicalRehearsal?input.paymentDate:undefined);
+      await checkChosenPos(tx, fresh, input.allocations, base.toFixed(2),mode!=="regular"?input.paymentDate:undefined,mode==="committed"?actor:undefined);
       const source = await postErpVoucherTx(tx, {
         companyId: fresh.sourceCompanyId,
         voucherType: "Receipt",
@@ -181,6 +199,7 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
           createdBy: actor.actorUserId,
         })
         .returning();
+      await assertPairedPaymentJournalsTx(tx, payment);
       for (const choice of input.allocations) {
         await tx.insert(intercompanyPaymentAllocations).values({
           paymentId: payment.id,
@@ -210,7 +229,8 @@ async function applyMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInpu
           destinationVoucherId: destination.voucher.id,
           allocations: input.allocations,
           unallocatedCredit: base.minus(applied).toFixed(2),
-          ...(historicalRehearsal?{historicalRehearsal:true,noMigrationCreditApplied:true}:{}),
+          ...historicalPaymentEvidence(mode),
+          ...(mode!=="regular"?{noMigrationCreditApplied:true}:{}),
         },
       });
       return {

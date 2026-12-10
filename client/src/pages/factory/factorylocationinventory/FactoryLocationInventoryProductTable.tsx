@@ -19,6 +19,7 @@ import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryPr
 import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import { FactoryLocationInventoryProductToolbar } from "./FactoryLocationInventoryProductToolbar";
 import { SectionTotalRow } from "./FactoryLocationInventorySectionTotal";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type Metrics = ReturnType<typeof createFactoryLocationProductMetrics>;
 type Renderers = ReturnType<typeof createFactoryLocationProductRenderers>;
@@ -234,7 +235,10 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
       tabIndex={0}
       data-testid="location-inventory-regular-scroll"
     >
-      <table className="inventory-stock-table table-fixed text-sm" style={{ minWidth: "820px", width: "100%" }}>
+      <MobileCardsTable
+        className="inventory-stock-table table-fixed text-sm"
+        style={{ minWidth: "820px", width: "100%" }}
+      >
         <InventoryTableColumns
           proformaMode={inventory.proformaMode}
           hideSellingPrice={inventory.hideSellingPrice}
@@ -267,7 +271,7 @@ function RegularInventoryTable({ view }: { view: InventoryView }) {
             <SectionTotalRow inventory={inventory} metrics={metrics} totals={sectionTotals(view, "regular")} />
           )}
         </tfoot>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }
@@ -286,7 +290,10 @@ function SpecialInventoryTable({ view }: { view: InventoryView }) {
         tabIndex={0}
         data-testid="location-inventory-special-scroll"
       >
-        <table className="inventory-stock-table table-fixed text-sm" style={{ minWidth: "820px", width: "100%" }}>
+        <MobileCardsTable
+          className="inventory-stock-table table-fixed text-sm"
+          style={{ minWidth: "820px", width: "100%" }}
+        >
           <InventoryTableColumns
             proformaMode={inventory.proformaMode}
             hideSellingPrice={inventory.hideSellingPrice}
@@ -311,7 +318,7 @@ function SpecialInventoryTable({ view }: { view: InventoryView }) {
           <tfoot>
             <SectionTotalRow inventory={inventory} metrics={metrics} totals={sectionTotals(view, "special")} />
           </tfoot>
-        </table>
+        </MobileCardsTable>
       </div>
     </div>
   );

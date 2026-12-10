@@ -63,7 +63,7 @@ export function SupplierOtherDialogs({
           </DialogHeader>
           {editObComm && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label>Amount</Label>
                   <NumericInput

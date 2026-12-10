@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./components/StatusBadge";
 import { AddItemDialogForm, Field, type ProfitModel } from "./AddItemDialogForm";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function SupplierProfitCheckDialogs({ model }: { model: ProfitModel }) {
   return (
@@ -115,7 +116,7 @@ function ImportPreview({ model }: { model: ProfitModel }) {
       {preview.rows.length > 0 ? (
         <div className="rounded-lg border overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/50 border-b">
                   {["Code", "Name", "Cost Price", "Avg Sell", "Profit", "Status"].map((heading) => (
@@ -159,7 +160,7 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                   );
                 })}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         </div>
       ) : (

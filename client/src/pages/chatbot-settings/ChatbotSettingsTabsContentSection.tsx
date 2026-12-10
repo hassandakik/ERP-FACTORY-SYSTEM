@@ -96,7 +96,7 @@ export function ChatbotSettingsTabsContentSection({
                 className="py-10"
               />
             ) : (
-              <ScrollArea className="h-[440px]">
+              <ScrollArea className="h-[440px] max-sm:h-auto">
                 <div className="space-y-0.5 p-2">
                   {(viewAllChats ? allSessions : mySessions).map((session) => {
                     const sid = session.sessionId ?? "";
@@ -188,7 +188,7 @@ export function ChatbotSettingsTabsContentSection({
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <ScrollArea className="h-[440px] p-4">
+              <ScrollArea className="h-[440px] p-4 max-sm:h-auto">
                 <div className="space-y-3">
                   {selectedSessionMessages.map((msg) => (
                     <div

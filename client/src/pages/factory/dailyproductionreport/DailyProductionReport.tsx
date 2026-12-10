@@ -162,58 +162,54 @@ function DailyProductionOverview({
           }}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <div
-            className={`erp-mobile-scroll-tabs mx-4 mt-3 shrink-0 pb-1 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
+          <TabsList
+            className={`mx-4 mt-3 w-auto shrink-0 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
+            aria-label="Factory overview"
+            data-testid="tabs-production-analytics"
           >
-            <TabsList
-              className="w-max min-w-full sm:min-w-0 sm:w-fit"
-              aria-label="Factory overview"
-              data-testid="tabs-production-analytics"
-            >
-              {show("otw-tracking") && (
-                <TabsTrigger value="otw-tracking" data-testid="tab-otw-tracking">
-                  <Truck className="me-1.5 h-4 w-4" /> OTW Tracking
-                </TabsTrigger>
-              )}
-              {show("production") && (
-                <TabsTrigger value="production" data-testid="tab-production">
-                  <FlaskConical className="me-1.5 h-4 w-4" /> Production
-                </TabsTrigger>
-              )}
-              {show("monthly-production") && (
-                <TabsTrigger
-                  value="monthly-production"
-                  data-testid="tab-monthly-production"
-                  onPointerEnter={warmMonthlyProduction}
-                  onFocus={warmMonthlyProduction}
-                  onPointerDown={warmMonthlyProduction}
-                >
-                  <BarChart3 className="me-1.5 h-4 w-4" /> Monthly Production
-                </TabsTrigger>
-              )}
-              {show("shipping") && (
-                <TabsTrigger value="shipping" data-testid="tab-shipping">
-                  <Ship className="me-1.5 h-4 w-4" /> Shipping
-                </TabsTrigger>
-              )}
-              {show("sheets-sacks") && (
-                <TabsTrigger
-                  value="sheets-sacks"
-                  data-testid="tab-sheets-sacks"
-                  onPointerEnter={warmSheetsAndSacks}
-                  onFocus={warmSheetsAndSacks}
-                  onPointerDown={warmSheetsAndSacks}
-                >
-                  <Layers className="me-1.5 h-4 w-4" /> Sheets & Sacks
-                </TabsTrigger>
-              )}
-              {show("sheets") && (
-                <TabsTrigger value="sheets" data-testid="tab-sheets">
-                  <TableProperties className="me-1.5 h-4 w-4" /> Sheets
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
+            {show("otw-tracking") && (
+              <TabsTrigger value="otw-tracking" data-testid="tab-otw-tracking">
+                <Truck className="me-1.5 h-4 w-4" /> OTW Tracking
+              </TabsTrigger>
+            )}
+            {show("production") && (
+              <TabsTrigger value="production" data-testid="tab-production">
+                <FlaskConical className="me-1.5 h-4 w-4" /> Production
+              </TabsTrigger>
+            )}
+            {show("monthly-production") && (
+              <TabsTrigger
+                value="monthly-production"
+                data-testid="tab-monthly-production"
+                onPointerEnter={warmMonthlyProduction}
+                onFocus={warmMonthlyProduction}
+                onPointerDown={warmMonthlyProduction}
+              >
+                <BarChart3 className="me-1.5 h-4 w-4" /> Monthly Production
+              </TabsTrigger>
+            )}
+            {show("shipping") && (
+              <TabsTrigger value="shipping" data-testid="tab-shipping">
+                <Ship className="me-1.5 h-4 w-4" /> Shipping
+              </TabsTrigger>
+            )}
+            {show("sheets-sacks") && (
+              <TabsTrigger
+                value="sheets-sacks"
+                data-testid="tab-sheets-sacks"
+                onPointerEnter={warmSheetsAndSacks}
+                onFocus={warmSheetsAndSacks}
+                onPointerDown={warmSheetsAndSacks}
+              >
+                <Layers className="me-1.5 h-4 w-4" /> Sheets & Sacks
+              </TabsTrigger>
+            )}
+            {show("sheets") && (
+              <TabsTrigger value="sheets" data-testid="tab-sheets">
+                <TableProperties className="me-1.5 h-4 w-4" /> Sheets
+              </TabsTrigger>
+            )}
+          </TabsList>
 
           {show("otw-tracking") && (
             <TabsContent value="otw-tracking" className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden">

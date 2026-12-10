@@ -92,7 +92,7 @@ export const BaleGroupCard = memo(function BaleGroupCard({
 
       {detailed && (
         <div className="border-t bg-muted/5">
-          <Table>
+          <Table mobileLayout="cards">
             <TableBody>
               {newestFirst.map((bale) => (
                 <LoadedBaleRow

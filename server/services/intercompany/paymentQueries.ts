@@ -17,6 +17,8 @@ import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
 import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./payment-core/paymentAllocationCore";
+import { testCutoverTarget } from "./propertiesTestCutoverAuthority";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
 export async function listPaymentRelationships(actor: EditIdentity) {
   return withTradeScope(actor, [], async () => {
@@ -91,7 +93,11 @@ export async function getPairPaymentSetup(relationshipId: number, actor: EditIde
         : [];
       const pos = [];
       for (const trade of allTrades) {
-        if (await isHistoricalOtwTradeTx(tx, trade.id)) continue;
+        if (await isHistoricalOtwTradeTx(tx, trade.id)) {
+          if (!testCutoverTarget()) continue;
+          // Only expose historical POs from the exact committed isolated conversion.
+          await withCommittedHistoricalLifecycleTx(tx, trade, actor, "payment", async () => undefined);
+        }
         const importRow = imports.find((row) => row.tradeId === trade.id);
         if (!importRow) continue;
         if (importRow.confirmedLandedCost == null) rejectEdit("Linked PO lacks a confirmed landed cost");

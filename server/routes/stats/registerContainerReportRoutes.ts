@@ -9,6 +9,8 @@ import { requireAuth } from "../../auth";
 import { companies, containerOffloads, containers, suppliers, vouchers } from "@shared/schema";
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
+import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "./readLinkedContainerReportRows";
 
 export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
@@ -16,14 +18,13 @@ export function registerContainerReportRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { status, supplierId, startDate, endDate, allCompanies, specificCompanyId } = req.query;
-      let companyCondition;
+      let reportCompanyIds = [companyId];
       if (allCompanies === "true") {
         const isDeveloper = hasRolePermission(req.user?.role, "system.developer");
         const companyIds = isDeveloper
           ? (await storage.getAllCompanies()).map((company) => company.id)
           : (await storage.getUserCompaniesWithRoles(req.user!.id)).map((membership) => membership.companyId);
-        companyCondition =
-          companyIds.length > 0 ? inArray(containers.companyId, companyIds) : eq(containers.companyId, companyId);
+        if (companyIds.length > 0) reportCompanyIds = companyIds;
       } else if (specificCompanyId) {
         const requestedCompanyId = Number(specificCompanyId);
         if (!Number.isInteger(requestedCompanyId) || requestedCompanyId <= 0) {
@@ -35,12 +36,13 @@ export function registerContainerReportRoutes(app: Express) {
             return res.status(403).json({ message: "No access to the requested company" });
           }
         }
-        companyCondition = eq(containers.companyId, requestedCompanyId);
-      } else {
-        companyCondition = eq(containers.companyId, companyId);
+        reportCompanyIds = [requestedCompanyId];
       }
-      const conditions = [companyCondition];
+      const supportsLinkedReports = await hasLinkedOffloadReadSchema();
+      const conditions = [inArray(containers.companyId, reportCompanyIds), sql`${containers}."deleted_at" IS NULL`];
+      if (supportsLinkedReports) conditions.push(excludeSelectedReportDestinations(reportCompanyIds));
       const isOffloaded = (status as string | undefined)?.toLowerCase() === "offloaded";
+      const normalizedStatus = isOffloaded ? "OFFLOADED" : typeof status === "string" ? status : undefined;
       if (status) conditions.push(eq(containers.status, isOffloaded ? "OFFLOADED" : (status as string)));
       if (supplierId) conditions.push(eq(containers.supplierId, parseInt(supplierId as string)));
       if (isOffloaded) {
@@ -146,7 +148,7 @@ export function registerContainerReportRoutes(app: Express) {
         voucherAmountsByContainer.set(containerId, byType);
       }
 
-      const reportContainers = containerData.map((container) => {
+      const legacyReportContainers = containerData.map((container) => {
         const offload = offloadsByContainer.get(container.id);
         const active = voucherAmountsByContainer.get(container.id);
         const zero = "0.00";
@@ -170,6 +172,33 @@ export function registerContainerReportRoutes(app: Express) {
           chargeBreakdown,
           totalContainerCost: sumMoney([container.grandTotal, offloadingCharges]).toFixed(2),
         };
+      });
+      const linked = supportsLinkedReports
+        ? await readLinkedContainerReportRows(reportCompanyIds, {
+            status: normalizedStatus,
+            supplierId: typeof supplierId === "string" ? parseInt(supplierId) : undefined,
+            startDate: typeof startDate === "string" ? startDate : undefined,
+            endDate: typeof endDate === "string" ? endDate : undefined,
+          })
+        : [];
+      const reportContainers = [
+        ...legacyReportContainers,
+        ...linked.map(({ linkedReceiptLocalCharges, ...container }) => ({
+          ...container,
+          linkedTrade: true,
+          offloadingCharges: toMoney(linkedReceiptLocalCharges).toFixed(2),
+          chargeBreakdown: {
+            duties: "0.00",
+            officeCharges: "0.00",
+            transportFees: "0.00",
+            transferCharges: "0.00",
+            additionalCharges: toMoney(linkedReceiptLocalCharges).toFixed(2),
+          },
+          totalContainerCost: sumMoney([container.grandTotal, linkedReceiptLocalCharges]).toFixed(2),
+        })),
+      ].sort((a, b) => {
+        const key = isOffloaded ? "offloadDate" : "importDate";
+        return (b[key] ?? "").localeCompare(a[key] ?? "") || a.id - b.id;
       });
       res.json({
         containers: reportContainers,

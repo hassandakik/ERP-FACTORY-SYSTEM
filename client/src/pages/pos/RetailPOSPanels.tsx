@@ -59,8 +59,8 @@ export function RetailCartLineRow({
           <Button
             size="icon"
             variant="outline"
-            className="h-8 w-8"
-            aria-label={t("pos.retailPOSPanels.decreaseQuantity")}
+            className="h-11 w-11 xl:h-8 xl:w-8"
+            aria-label="Decrease quantity"
             onClick={onDecrease}
           >
             <Minus className="h-3.5 w-3.5" />
@@ -69,8 +69,8 @@ export function RetailCartLineRow({
           <Button
             size="icon"
             variant="outline"
-            className="h-8 w-8"
-            aria-label={t("pos.retailPOSPanels.increaseQuantity")}
+            className="h-11 w-11 xl:h-8 xl:w-8"
+            aria-label="Increase quantity"
             onClick={onIncrease}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -84,8 +84,8 @@ export function RetailCartLineRow({
           <Button
             size="icon"
             variant={adjusted ? "default" : "outline"}
-            className="h-8 w-8"
-            aria-label={t("pos.retailPOSPanels.lineDiscountOrPriceOverride")}
+            className="h-11 w-11 xl:h-8 xl:w-8"
+            aria-label="Line discount or price override"
             onClick={onAdjust}
             data-testid="retail-line-discount"
           >
@@ -94,8 +94,8 @@ export function RetailCartLineRow({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8"
-            aria-label={t("pos.retailPOSPanels.removeFromCart")}
+            className="h-11 w-11 xl:h-8 xl:w-8"
+            aria-label="Remove from cart"
             onClick={onRemove}
           >
             <Trash2 className="h-3.5 w-3.5" />

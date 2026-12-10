@@ -19,6 +19,8 @@ export interface NetProfitData {
   expenses: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   netPosition: number;
   erpReconciliation?: ErpNetPositionReconciliation;
+  /** Signed stock adjustment movement since the reporting start; already in stock. */
+  stockAdjustmentNet?: number;
   netPositionLabel: string;
   forUsTotal: number;
   onUsTotal: number;

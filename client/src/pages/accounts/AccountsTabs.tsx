@@ -52,20 +52,18 @@ export function AccountsTabs({
       onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
       className="space-y-5"
     >
-      <div className={phoneStatementOpen ? "hidden" : "erp-mobile-scroll-tabs pb-1"}>
-        <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Accounts sections">
-          {showViewAccounts && (
-            <TabsTrigger value="view">
-              <Layers className="h-4 w-4" /> View Accounts
-            </TabsTrigger>
-          )}
-          {showFindVoucher && (
-            <TabsTrigger value="find">
-              <FileSearch className="h-4 w-4" /> Find Voucher
-            </TabsTrigger>
-          )}
-        </TabsList>
-      </div>
+      <TabsList className={phoneStatementOpen ? "hidden" : undefined} aria-label="Accounts sections">
+        {showViewAccounts && (
+          <TabsTrigger value="view">
+            <Layers className="h-4 w-4" /> View Accounts
+          </TabsTrigger>
+        )}
+        {showFindVoucher && (
+          <TabsTrigger value="find">
+            <FileSearch className="h-4 w-4" /> Find Voucher
+          </TabsTrigger>
+        )}
+      </TabsList>
 
       {showViewAccounts && (
         <TabsContent value="view" className="space-y-4">

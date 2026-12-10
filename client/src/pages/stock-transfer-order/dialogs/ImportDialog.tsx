@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ImportPreviewRow } from "../../stocktransferorder/types";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type ImportDialogProps = {
   applyImport: () => void;
@@ -154,8 +155,8 @@ export function ImportDialog({
               </div>
 
               <div className="border rounded-md overflow-hidden text-sm">
-                <div className="max-h-[340px] overflow-y-auto">
-                  <table className="w-full">
+                <div className="max-h-[340px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+                  <MobileCardsTable className="w-full">
                     <thead className="bg-muted sticky top-0">
                       <tr>
                         <th className="text-start p-2 font-medium">Item</th>
@@ -212,7 +213,7 @@ export function ImportDialog({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                 </div>
               </div>
             </div>

@@ -182,28 +182,26 @@ export default function FactoryCustomerStatement() {
           onValueChange={(value) => setRequestedCustomerTab(value as "statement" | "pricelist")}
           className="flex-1"
         >
-          <div className="erp-mobile-scroll-tabs mb-4 pb-1">
-            <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Customer statement sections">
-              {showStatementTab && (
-                <TabsTrigger value="statement" data-testid="tab-statement">
-                  Statement
-                </TabsTrigger>
-              )}
-              {showPriceListTab && (
-                <TabsTrigger value="pricelist" data-testid="tab-pricelist">
-                  Price List
-                  {(priceListQuery.data?.length ?? 0) > 0 && (
-                    <Badge
-                      variant="secondary"
-                      className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
-                    >
-                      {priceListQuery.data!.length}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </div>
+          <TabsList className="mb-4" aria-label="Customer statement sections">
+            {showStatementTab && (
+              <TabsTrigger value="statement" data-testid="tab-statement">
+                Statement
+              </TabsTrigger>
+            )}
+            {showPriceListTab && (
+              <TabsTrigger value="pricelist" data-testid="tab-pricelist">
+                Price List
+                {(priceListQuery.data?.length ?? 0) > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
+                  >
+                    {priceListQuery.data!.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            )}
+          </TabsList>
 
           {/* ─── Statement Tab ─── */}
           {showStatementTab && (

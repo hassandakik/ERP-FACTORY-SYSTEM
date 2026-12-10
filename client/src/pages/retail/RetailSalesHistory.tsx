@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
@@ -49,6 +50,19 @@ export default function RetailSalesHistory() {
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data?.items ?? [];
+
+  const receiptField = (
+    <div>
+      <Label htmlFor="retail-history-receipt">Receipt #</Label>
+      <Input
+        id="retail-history-receipt"
+        value={filters.receipt}
+        onChange={(event) => setFilters((current) => ({ ...current, receipt: event.target.value }))}
+        placeholder="123, #123, R-000123"
+        data-testid="retail-history-receipt"
+      />
+    </div>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
@@ -164,73 +178,87 @@ export default function RetailSalesHistory() {
           <CardTitle className="text-lg">{t("retail.retailSalesHistory.findASale")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
-            <div>
-              <Label htmlFor="retail-history-receipt">{t("retail.retailSalesHistory.receipt")}</Label>
-              <Input
-                id="retail-history-receipt"
-                value={filters.receipt}
-                onChange={(event) => setFilters((current) => ({ ...current, receipt: event.target.value }))}
-                placeholder="123, #123, R-000123"
-                data-testid="retail-history-receipt"
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-item">{t("retail.retailSalesHistory.itemNameSku")}</Label>
-              <SearchField
-                id="retail-history-item"
-                value={filters.search}
-                onValueChange={(value) => setFilters((current) => ({ ...current, search: value }))}
-                placeholder={t("retail.retailSalesHistory.searchItems")}
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-barcode">{t("retail.retailSalesHistory.barcode")}</Label>
-              <Input
-                id="retail-history-barcode"
-                value={filters.barcode}
-                onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
-              />
-            </div>
-            <div className="lg:col-span-2">
-              <Label>{t("retail.retailSalesHistory.period")}</Label>
-              <PeriodFilter
-                value={{
-                  fromDate: filters.dateFrom,
-                  toDate: filters.dateTo,
-                  preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
-                }}
-                onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
-                data-testid="retail-history-period"
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-location">{t("retail.retailSalesHistory.location")}</Label>
-              <Select
-                value={filters.locationId === "" ? "__all__" : String(filters.locationId)}
-                onValueChange={(v) =>
-                  setFilters((current) => ({
-                    ...current,
-                    locationId: v !== "__all__" ? Number(v) : "",
-                  }))
-                }
-              >
-                <SelectTrigger id="retail-history-location" className="h-10 w-full px-2 text-sm">
-                  <SelectValue placeholder={t("retail.retailSalesHistory.allLocations")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">{t("retail.retailSalesHistory.allLocations")}</SelectItem>
-                  {(locationsQuery.data ?? [])
-                    .filter((location) => location.id > 0)
-                    .map((location) => (
-                      <SelectItem key={location.id} value={String(location.id)}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <MobileFilters
+            label="Find a sale"
+            quick={receiptField}
+            activeCount={
+              [filters.search, filters.barcode, filters.dateFrom || filters.dateTo, filters.locationId !== ""].filter(
+                Boolean
+              ).length
+            }
+            onClear={() =>
+              setFilters((current) => ({
+                ...current,
+                search: "",
+                barcode: "",
+                dateFrom: "",
+                dateTo: "",
+                locationId: "",
+              }))
+            }
+            data-testid="retail-history-filters"
+          >
+            {(layout) => (
+              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+                {layout === "inline" && receiptField}
+                <div>
+                  <Label htmlFor="retail-history-item">Item / name / SKU</Label>
+                  <SearchField
+                    id="retail-history-item"
+                    value={filters.search}
+                    onValueChange={(value) => setFilters((current) => ({ ...current, search: value }))}
+                    placeholder="Search items..."
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="retail-history-barcode">Barcode</Label>
+                  <Input
+                    id="retail-history-barcode"
+                    value={filters.barcode}
+                    onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <Label>Period</Label>
+                  <PeriodFilter
+                    value={{
+                      fromDate: filters.dateFrom,
+                      toDate: filters.dateTo,
+                      preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
+                    }}
+                    onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
+                    data-testid="retail-history-period"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="retail-history-location">Location</Label>
+                  <Select
+                    value={filters.locationId === "" ? "__all__" : String(filters.locationId)}
+                    onValueChange={(v) =>
+                      setFilters((current) => ({
+                        ...current,
+                        locationId: v !== "__all__" ? Number(v) : "",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="retail-history-location" className="h-10 w-full px-2 text-sm">
+                      <SelectValue placeholder="All locations" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">All locations</SelectItem>
+                      {(locationsQuery.data ?? [])
+                        .filter((location) => location.id > 0)
+                        .map((location) => (
+                          <SelectItem key={location.id} value={String(location.id)}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </MobileFilters>
           <RetailHistoryActions {...historyActions} />
         </CardContent>
       </Card>

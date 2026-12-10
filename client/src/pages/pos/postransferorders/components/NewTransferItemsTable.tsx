@@ -19,7 +19,7 @@ export function NewTransferItemsTable({
 
   return (
     <div className="border rounded-md overflow-hidden">
-      <div className="grid grid-cols-[1fr_120px_36px] bg-muted/30 border-b px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_96px_44px] sm:grid-cols-[1fr_120px_36px] bg-muted/30 border-b px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-2">
         <span>{t("pos.newTransferItemsTable.item")}</span>
         <span>{t("pos.newTransferItemsTable.quantity")}</span>
         <span />
@@ -27,7 +27,7 @@ export function NewTransferItemsTable({
       {items.map((item, idx) => (
         <div
           key={item.stockItemId}
-          className="grid grid-cols-[1fr_120px_36px] items-center px-3 py-2 gap-2 border-b last:border-b-0"
+          className="grid grid-cols-[minmax(0,1fr)_96px_44px] sm:grid-cols-[1fr_120px_36px] items-center px-3 py-2 gap-2 border-b last:border-b-0"
         >
           <span className="text-sm font-medium truncate">{item.stockItemName}</span>
           <NumericInput

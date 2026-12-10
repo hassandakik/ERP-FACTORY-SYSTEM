@@ -3,7 +3,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Minus, TrendingUp, Wallet, Scale } from "lucide-react";
 import type { NetProfitData } from "@/pages/netprofitdetails/NetProfitDetailsTypes";
-import { NetPositionCalculationEvidence } from "./NetPositionCalculationEvidence";
 
 export function NetProfitFormulaCard({
   formatAmount,
@@ -85,7 +84,6 @@ export function NetProfitFormulaCard({
         </div>
 
         <NetPositionRatioBar assetPct={assetPct} />
-        {data && <NetPositionCalculationEvidence data={data} formatAmount={formatAmount} />}
       </CardContent>
     </Card>
   );

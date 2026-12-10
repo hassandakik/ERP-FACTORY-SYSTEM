@@ -128,7 +128,7 @@ export function FactoryBaleRelabelingToolbar({
         </CardHeader>
         <CardContent className="p-0">
           <div className="max-h-80 overflow-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Old Reference</TableHead>

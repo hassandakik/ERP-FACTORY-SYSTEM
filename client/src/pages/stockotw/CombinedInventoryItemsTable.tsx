@@ -81,6 +81,9 @@ export function GroupsView({
           <div className="sm:hidden text-end shrink-0">
             <p className="text-xs text-muted-foreground">Total</p>
             <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
+            <p className="text-[11px] font-mono text-muted-foreground" dir="ltr">
+              {g.otwQty > 0 ? `OTW ${formatNumber(g.otwQty, 0)} · ` : ""}In-hand {formatNumber(g.inHandQty, 0)}
+            </p>
           </div>
 
           <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
@@ -162,7 +165,7 @@ export function ItemsTable({
     <>
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="bg-muted">
             <TableRow>
               <TableHead>Item Name</TableHead>
@@ -253,7 +256,7 @@ export function ItemsTable({
                 {row.combinedValue > 0 ? formatAmount(row.combinedValue) : "—"}
               </p>
             </div>
-            <div className="flex gap-4 mt-2 text-xs">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs">
               {row.otwQty > 0 && (
                 <div>
                   <span className="text-muted-foreground">OTW </span>
@@ -272,6 +275,12 @@ export function ItemsTable({
                 <span className="text-muted-foreground">Total </span>
                 <span className="font-mono font-semibold">{formatNumber(row.totalQty, 0)}</span>
               </div>
+              {row.avgRate > 0 && (
+                <div>
+                  <span className="text-muted-foreground">Avg </span>
+                  <span className="font-mono">{formatAmount(row.avgRate)}</span>
+                </div>
+              )}
             </div>
           </div>
         ))}

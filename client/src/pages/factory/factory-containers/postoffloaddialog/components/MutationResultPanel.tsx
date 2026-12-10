@@ -27,12 +27,12 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
       </div>
 
       <div className="rounded-md border text-sm divide-y">
-        <div className="grid grid-cols-3 gap-2 px-3 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
           <span>Metric</span>
           <span className="text-end">Previous</span>
           <span className="text-end">New</span>
         </div>
-        <div className="grid grid-cols-3 gap-2 px-3 py-2">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2">
           <span className="text-muted-foreground">Container cost/kg (USD)</span>
           <span className="text-end font-mono">${result.oldContainerCostPerKgUsd.toFixed(6)}</span>
           <span className="text-end font-mono font-semibold text-success-soft-foreground">
@@ -40,7 +40,7 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
           </span>
         </div>
         {oldRate && (
-          <div className="grid grid-cols-3 gap-2 px-3 py-2">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2">
             <span className="text-muted-foreground">Supplier locked rate</span>
             <span className="text-end font-mono">${parseFloat(oldRate).toFixed(8)}</span>
             <span className="text-end font-mono font-semibold">
@@ -65,12 +65,12 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
             )}
           </div>
         )}
-        <div className="grid grid-cols-3 gap-2 px-3 py-2 text-muted-foreground">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2 text-muted-foreground">
           <span>Raw-stock rows updated</span>
           <span className="text-end">—</span>
           <span className="text-end font-mono">{result.rawStockRowsUpdated ?? 0}</span>
         </div>
-        <div className="grid grid-cols-3 gap-2 px-3 py-2 text-muted-foreground">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-3 sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1 py-2 text-muted-foreground">
           <span>Bales updated</span>
           <span className="text-end">—</span>
           <span className="text-end font-mono">{result.affectedBalesCount}</span>
@@ -81,14 +81,17 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
         <div className="space-y-2">
           <p className="text-sm font-semibold">Affected Mix Batches</p>
           <div className="border rounded-md divide-y text-sm">
-            <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 px-3 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
+            <div className="grid grid-cols-3 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-3 sm:[&>:first-child]:col-span-1 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
               <span>Batch</span>
               <span className="text-end">Old Cost/kg</span>
               <span className="text-end">New Cost/kg</span>
               <span className="text-end">Wt from container</span>
             </div>
             {result.affectedBatches.map((b) => (
-              <div key={b.batchId} className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 px-3 py-2 items-center">
+              <div
+                key={b.batchId}
+                className="grid grid-cols-3 gap-x-2 gap-y-0.5 px-3 sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-2 [&>*]:min-w-0 [&>*]:wrap-anywhere [&>:first-child]:col-span-3 sm:[&>:first-child]:col-span-1 py-2 items-center"
+              >
                 <span className="font-mono font-medium flex items-center gap-1.5 flex-wrap">
                   {b.batchCode}
                   {b.wasCompleted && (

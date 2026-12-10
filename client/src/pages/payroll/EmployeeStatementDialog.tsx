@@ -122,7 +122,7 @@ export function EmployeeStatementDialog({
                   {statementExpanded && (
                     <div className="space-y-0">
                       <div className="hidden md:block border rounded-md overflow-hidden">
-                        <Table>
+                        <Table mobileLayout="cards">
                           <TableHeader>
                             <TableRow>
                               <TableHead>Date</TableHead>

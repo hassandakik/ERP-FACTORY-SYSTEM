@@ -19,6 +19,7 @@ import type { CashAccount, Unit } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type BulkPaymentResponse = {
   processed: number;
@@ -141,8 +142,14 @@ function BulkPaymentDialog({
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
 
-  const currencies = new Set(units.filter((u) => Number(amounts[u.contract!.id]) > 0).map((u) => u.contract!.currency || "USD"));
-  const canSubmit = Object.values(amounts).some((v) => parseFloat(v) > 0) && !bulkPay.isPending && currencies.size === 1 && !!cashAccountId;
+  const currencies = new Set(
+    units.filter((u) => Number(amounts[u.contract!.id]) > 0).map((u) => u.contract!.currency || "USD")
+  );
+  const canSubmit =
+    Object.values(amounts).some((v) => parseFloat(v) > 0) &&
+    !bulkPay.isPending &&
+    currencies.size === 1 &&
+    !!cashAccountId;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -200,7 +207,7 @@ function BulkPaymentDialog({
         </div>
 
         <div className="overflow-auto flex-1 mt-3 rounded-md border">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead className="bg-muted border-b sticky top-0">
               <tr>
                 <th className="text-start px-3 py-2 font-semibold">Unit</th>
@@ -252,11 +259,13 @@ function BulkPaymentDialog({
                   Total Payment
                 </td>
                 <td className="px-3 py-2 text-end font-bold text-lg tabular-nums">
-                  {currencies.size > 1 ? "Select one currency" : fmtMoneyCurrency(totalSelected, [...currencies][0] || "USD")}
+                  {currencies.size > 1
+                    ? "Select one currency"
+                    : fmtMoneyCurrency(totalSelected, [...currencies][0] || "USD")}
                 </td>
               </tr>
             </tfoot>
-          </table>
+          </MobileCardsTable>
         </div>
 
         <DialogFooter className="pt-3">

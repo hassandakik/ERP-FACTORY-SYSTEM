@@ -2,7 +2,7 @@
  * Which database role is the application running as?
  *
  * Company-scope row security only binds a role that is not a superuser, does
- * not have BYPASSRLS and does not own the tables (0063 ENABLEs the policies
+ * not have BYPASSRLS and does not own the tables (0068 ENABLEs the policies
  * without FORCE; docs/engineering/database-runtime-role.md). The startup gate
  * reports the posture on every start. DATABASE_REQUIRE_RESTRICTED_ROLE=1 turns
  * an unrestricted posture into a refusal to start, for environments that have

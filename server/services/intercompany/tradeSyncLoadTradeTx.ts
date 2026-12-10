@@ -1,5 +1,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
+import { activeLinkedReceipt } from "./activeLinkedReceipt";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
@@ -154,7 +155,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, trade.destinationPoId)),
     tx.select().from(intercompanyTradeLineLinks).where(eq(intercompanyTradeLineLinks.tradeId, trade.id)),
     tx.select().from(intercompanyImportBatchContainers).where(eq(intercompanyImportBatchContainers.tradeId, trade.id)),
-    tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.tradeId, trade.id)),
+    tx.select().from(intercompanyDestinationReceipts).where(and(eq(intercompanyDestinationReceipts.tradeId, trade.id), activeLinkedReceipt())),
   ]);
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
   const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));

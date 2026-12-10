@@ -53,7 +53,7 @@ export function OpeningStockDetailDialogContent({
               Inventory Records ({debugData.totals.activeRecordCount} active / {debugData.totals.recordCount} total)
             </h3>
             {debugData.inventoryRecords.length > 0 ? (
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>ID</TableHead>
@@ -99,7 +99,7 @@ export function OpeningStockDetailDialogContent({
             <h3 className="font-semibold mb-2 text-success-soft-foreground">
               Active Locations Only (Closing Balance in Report)
             </h3>
-            <div className="grid grid-cols-3 gap-4 text-center">
+            <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-4 text-center">
               <div>
                 <div className="text-2xl font-bold font-mono text-success-soft-foreground">
                   {formatNumber(debugData.totals.activeQuantity)}
@@ -129,7 +129,7 @@ export function OpeningStockDetailDialogContent({
               <h3 className="font-semibold mb-2 text-muted-foreground">
                 All Records Including Deleted Locations (Old Incorrect Total)
               </h3>
-              <div className="grid grid-cols-3 gap-4 text-center text-muted-foreground">
+              <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-4 text-center text-muted-foreground">
                 <div>
                   <div className="text-xl font-mono">{formatNumber(debugData.totals.totalQuantity)}</div>
                   <div className="text-sm">Quantity</div>

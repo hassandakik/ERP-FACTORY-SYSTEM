@@ -236,7 +236,7 @@ export function FactoryBrokerStatementFilters({
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               data-testid="input-date-from"
-              className="w-[160px]"
+              className="w-full sm:w-[160px]"
             />
           </div>
           <div className="space-y-1">
@@ -246,7 +246,7 @@ export function FactoryBrokerStatementFilters({
               value={to}
               onChange={(e) => setTo(e.target.value)}
               data-testid="input-date-to"
-              className="w-[160px]"
+              className="w-full sm:w-[160px]"
             />
           </div>
 

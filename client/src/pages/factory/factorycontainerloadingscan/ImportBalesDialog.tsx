@@ -17,8 +17,8 @@ function RefNumberPreview({ refNumbers }: { refNumbers: string[] }) {
       <p className="text-sm text-muted-foreground">
         Each bale will be looked up by its ref number or bale code and added individually.
       </p>
-      <div className="border rounded-md overflow-auto max-h-[320px]">
-        <Table>
+      <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 bg-background">
             <TableRow>
               <TableHead>#</TableHead>
@@ -49,8 +49,8 @@ function ArticleCodePreview({ rows }: { rows: Array<{ articleCode: string; qty: 
         Bales will be added oldest-first (by production date) for each article code.
       </p>
       {rows.length > 0 && (
-        <div className="border rounded-md overflow-auto max-h-[320px]">
-          <Table>
+        <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 bg-background">
               <TableRow>
                 <TableHead>Article Code</TableHead>

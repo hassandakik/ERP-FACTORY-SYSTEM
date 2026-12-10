@@ -1,28 +1,17 @@
-/* POS container tracking — premium workspace treatment.
- * Content and permissions are unchanged; holiday art follows the shared
- * per-user data-christmas-mode flag instead of creating another toggle.
+/* POS container tracking: workspace treatment in the shared ERP blue design.
+ * Colours come from the theme tokens (erp-unified-theme.css scopes the POS shell); status tones
+ * keep their business meaning (amber = in transit, green = received). Content and permissions are
+ * unchanged; holiday art follows the shared per-user data-christmas-mode flag.
  */
 .pos-containers-page {
-  --pos-violet: var(--pos-7734c8);
-  --pos-violet-strong: var(--pos-6027ae);
-  --pos-orange: var(--pos-f59033);
-  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 70%, #8e64ce 30%);
+  --pos-accent: hsl(var(--primary));
+  --pos-page-border: hsl(var(--border));
   position: relative;
   isolation: isolate;
   color: hsl(var(--foreground));
-  background:
-    radial-gradient(ellipse at 18% 0%, var(--pos-a376e0-a100), transparent 45%),
-    radial-gradient(ellipse at 92% 5%, var(--pos-f19c55-a055), transparent 39%), hsl(var(--background));
+  background: hsl(var(--background));
 }
 
-html.dark .pos-containers-page {
-  --pos-violet: var(--pos-a983fa);
-  --pos-violet-strong: var(--pos-bba2ff);
-  --pos-page-border: color-mix(in srgb, hsl(var(--border)) 77%, #7043be 23%);
-  background:
-    radial-gradient(ellipse at 20% -8%, var(--pos-7041b1-a250), transparent 50%),
-    radial-gradient(ellipse at 94% 0%, var(--pos-814aa4-a120), transparent 45%), hsl(var(--background));
-}
 
 .pos-containers-page .pos-containers-count {
   display: inline-flex;
@@ -34,8 +23,9 @@ html.dark .pos-containers-page {
 .pos-containers-page .pos-containers-count [data-pos-shown-badge] {
   color: var(--pos-ffffff);
   border: 0;
-  background: linear-gradient(115deg, var(--pos-7831bd), var(--pos-ab4bd0));
-  box-shadow: 0 3px 12px var(--pos-732cc2-a170);
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  box-shadow: none;
   padding-inline: 0.75rem;
 }
 
@@ -46,20 +36,18 @@ html.dark .pos-containers-page {
   align-items: center;
   gap: 0.8rem;
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.85rem 1rem;
-  background: linear-gradient(122deg, hsl(var(--card)), color-mix(in srgb, hsl(var(--card)) 85%, #bb93eb 15%));
-  box-shadow:
-    0 3px 12px var(--pos-271844-a045),
-    0 1px 2px var(--pos-271844-a035);
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
   transition:
     transform 160ms ease,
     box-shadow 160ms ease;
 }
 
 .pos-container-kpi[data-kpi-tone="violet"] {
-  background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 84%, #bb7ef3 16%), hsl(var(--card)));
-  border-color: color-mix(in srgb, var(--pos-page-border) 63%, #bd8bf5 37%);
+  background: linear-gradient(120deg, hsl(var(--primary) / 0.07), hsl(var(--card)));
+  border-color: hsl(var(--primary) / 0.25);
 }
 .pos-container-kpi[data-kpi-tone="orange"] {
   background: linear-gradient(120deg, color-mix(in srgb, hsl(var(--card)) 86%, #f5b36e 14%), hsl(var(--card)));
@@ -79,9 +67,9 @@ html.dark .pos-containers-page {
   flex: 0 0 2.8rem;
   height: 2.8rem;
   place-items: center;
-  border-radius: 0.85rem;
-  color: var(--pos-7b2dca);
-  background: var(--pos-a26bed-a140);
+  border-radius: calc(var(--radius) + 0.25rem);
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
 }
 .pos-container-kpi[data-kpi-tone="orange"] .pos-container-kpi-icon {
   color: var(--pos-d96909);
@@ -96,7 +84,7 @@ html.dark .pos-containers-page {
   background: var(--pos-4d91f9-a150);
 }
 html.dark .pos-container-kpi-icon {
-  color: var(--pos-cfb2ff);
+  color: hsl(var(--ring));
 }
 html.dark .pos-container-kpi[data-kpi-tone="orange"] .pos-container-kpi-icon {
   color: var(--pos-ffc18b);
@@ -121,17 +109,17 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
   margin-top: 0.12rem;
   font-size: clamp(1.3rem, 2vw, 1.7rem);
   line-height: 1.08;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 .pos-container-filters {
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.7rem;
-  background: color-mix(in srgb, hsl(var(--card)) 95%, transparent);
-  box-shadow: 0 4px 16px var(--pos-2e1953-a045);
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }
 
 .pos-container-filters input,
@@ -139,41 +127,41 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 .pos-container-filters button[data-testid="button-pos-container-columns"] {
   border-color: var(--pos-page-border);
   background: color-mix(in srgb, hsl(var(--background)) 92%, hsl(var(--card)) 8%);
-  border-radius: 0.7rem;
+  border-radius: var(--radius);
 }
 
 .pos-container-filters input:focus-visible,
 .pos-container-filters button:focus-visible {
-  outline-color: var(--pos-violet);
-  --tw-ring-color: color-mix(in srgb, var(--pos-violet) 35%, transparent);
+  outline-color: hsl(var(--ring));
+  --tw-ring-color: hsl(var(--ring) / 0.35);
 }
 
 .pos-container-mobile-card,
 .pos-container-table {
   border: 1px solid var(--pos-page-border);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: hsl(var(--card));
-  box-shadow: 0 7px 22px var(--pos-311a55-a055);
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
 }
 
 .pos-container-table {
   overflow: auto;
-  scrollbar-color: color-mix(in srgb, var(--pos-violet) 45%, transparent) transparent;
+  scrollbar-color: hsl(var(--primary) / 0.35) transparent;
 }
 
 .pos-container-table thead tr {
-  border-bottom-color: var(--pos-ffffff-a150);
-  background: linear-gradient(100deg, var(--pos-61259f), var(--pos-8b3fbc));
+  border-bottom-color: hsl(var(--border));
+  background: hsl(var(--erp-brand-soft, var(--muted)));
 }
 
 .pos-container-table thead th {
-  color: var(--pos-ffffff);
-  font-weight: 700;
+  color: hsl(var(--erp-brand-ink, var(--foreground)));
+  font-weight: 600;
   font-size: 0.69rem;
   text-transform: uppercase;
   letter-spacing: 0.037em;
   white-space: nowrap;
-  border-color: var(--pos-ffffff-a120);
+  border-color: hsl(var(--border));
 }
 
 .pos-container-table tbody td {
@@ -188,16 +176,11 @@ html.dark .pos-container-kpi[data-kpi-tone="blue"] .pos-container-kpi-icon {
 
 .pos-container-table .pos-container-status,
 .pos-container-mobile-card .pos-container-status {
-  border-color: var(--pos-9e5bdd-a230);
+  border-color: hsl(var(--erp-brand-border, var(--border)));
   border-radius: 999px;
-  background: var(--pos-9341da-a110);
-  color: var(--pos-7323af);
+  background: hsl(var(--erp-brand-soft, var(--muted)));
+  color: hsl(var(--erp-brand-ink, var(--foreground)));
   padding-inline: 0.65rem;
-}
-html.dark .pos-container-table .pos-container-status,
-html.dark .pos-container-mobile-card .pos-container-status {
-  color: var(--pos-ddbbff);
-  background: var(--pos-914fcb-a220);
 }
 
 .pos-container-mobile-card {
@@ -211,12 +194,12 @@ html.dark .pos-container-mobile-card .pos-container-status {
 }
 html[data-christmas-mode="on"] .pos-containers-page {
   background:
-    radial-gradient(ellipse at 40% -6%, var(--pos-c2aef8-a140), transparent 56%),
+    radial-gradient(ellipse at 40% -6%, hsl(var(--primary) / 0.08), transparent 56%),
     radial-gradient(ellipse at 88% 0%, var(--pos-bcd7f8-a140), transparent 35%), hsl(var(--background));
 }
 html.dark[data-christmas-mode="on"] .pos-containers-page {
   background:
-    radial-gradient(ellipse at 30% -8%, var(--pos-7c51c7-a240), transparent 50%),
+    radial-gradient(ellipse at 30% -8%, hsl(var(--primary) / 0.16), transparent 50%),
     radial-gradient(ellipse at 95% 0%, var(--pos-4d6ea9-a160), transparent 42%), hsl(var(--background));
 }
 html[data-christmas-mode="on"] .pos-container-seasonal {
@@ -237,7 +220,7 @@ html.dark[data-christmas-mode="on"] .pos-container-seasonal {
 @media (min-width: 1024px) {
   .pos-container-kpi:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px var(--pos-3a196e-a090);
+    box-shadow: 0 6px 16px hsl(var(--primary) / 0.1);
   }
 }
 @media (max-width: 640px) {

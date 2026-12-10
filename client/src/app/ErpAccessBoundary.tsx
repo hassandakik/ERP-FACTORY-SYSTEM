@@ -95,7 +95,7 @@ export function ErpAccessBoundary({ user, children }: ErpAccessBoundaryProps) {
 
   if (boundaryState === ERP_ACCESS_BOUNDARY_STATE.error) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="flex min-h-dvh items-center justify-center p-4 sm:p-6">
         <ErrorState
           className="w-full max-w-xl"
           actionLabel={t("common.refresh")}
@@ -108,7 +108,7 @@ export function ErpAccessBoundary({ user, children }: ErpAccessBoundaryProps) {
 
   if (boundaryState === ERP_ACCESS_BOUNDARY_STATE.loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="flex min-h-dvh items-center justify-center p-4 sm:p-6">
         <LoadingState className="w-full max-w-xl" />
       </div>
     );

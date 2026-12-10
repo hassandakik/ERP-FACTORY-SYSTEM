@@ -238,39 +238,59 @@
       "checksum": "20f42fbef5462b41896a2a0f12d694ba5a64855992ffd36c18ef9dfef8aaf2b2"
     },
     {
-      "id": "0060_performance_indexes",
+      "id": "0060_linked_receipt_hold_local_charges",
+      "checksum": "1aff6ada4d5abe71e34cb023915c4780211d49640b429cdd9ef405fdd944e439"
+    },
+    {
+      "id": "0061_linked_local_charge_payments",
+      "checksum": "7eb4e231c2df3e91e2ecf6c484e111cbac0e19d18e4af714ba7b8f19d6ed20d1"
+    },
+    {
+      "id": "0062_linked_receipt_reversal_lifecycle",
+      "checksum": "f7cf3c08db0d14ccf068273e1fc4d02839a894d8f7c555e929d53972c0bc01fa"
+    },
+    {
+      "id": "0063_properties_historical_identity_corrections",
+      "checksum": "259cf060b4968920877a2ecf22854966bfa476e27dd20e09056606042939b849"
+    },
+    {
+      "id": "0064_linked_periodic_offload_dates",
+      "checksum": "8e8b08b631974605eeb192841476383199b53521909249c83b1de921e7d78b20"
+    },
+    {
+      "id": "0065_performance_indexes",
       "checksum": "864dc9242b0d5df49ed5c6584d4a42d016b9f73e04ab9a2180073386a8d9bfbd"
     },
     {
-      "id": "0061_pressing_capture_time",
+      "id": "0066_pressing_capture_time",
       "checksum": "979bc00ada091b379c6e3102e8f17142337f5f182657e2a95716ad2e1d334f03"
     },
     {
-      "id": "0062_validate_historical_constraints",
+      "id": "0067_validate_historical_constraints",
       "checksum": "728fc205403a5fecff82945544ad5e1a0c45c1fa2c9d98fc6ea4fb0d86e92f86"
     },
     {
-      "id": "0063_tenant_row_security_extension",
+      "id": "0068_tenant_row_security_extension",
       "checksum": "1c52a4ce5045826b524a6dcd98cc54dabf5e2ea458d687ff98f807fb25e5a39d"
     },
     {
-      "id": "0064_runtime_app_role",
-      "checksum": "afac9e6c6d647bbf2a2ea2f0caf7405dfa11769b6fe6fe605f7dc519e3ddedcb"
+      "id": "0069_runtime_app_role",
+      "checksum": "4de7a825704ffeb3eef2706376f5cea4494764d2bf44dfe5791fd199e0a35dd4"
     },
     {
-      "id": "0065_fx_rate_quotes_view",
+      "id": "0070_fx_rate_quotes_view",
       "checksum": "c653567d92f0ca5278ac9dc33e4b18ca04006acb610c92a00416a043144b7e33"
     },
     {
-      "id": "0066_multi_instance_coordination",
+      "id": "0071_multi_instance_coordination",
       "checksum": "4dd21bb537a67fc89bd00f668ff431e037363abdb8e706d1a9f1a601b32cc766"
     },
     {
-      "id": "0067_supplier_masters",
-      "checksum": "b7275bff4973bb6c30a459e553753e42d9b7aa34ca2084e7c3ea7395aa3fb59b"
+      "id": "0072_supplier_masters",
+      "checksum": "4db8b7cb8c80035e85a8bbaa1e9f91a320e851242ffa3aab2ac48d86af620219"
     },
     {
-      "id": "0068_factory_ledger_derived_daybook",
+      "id": "0073_factory_ledger_derived_daybook",
       "checksum": "b519090e751133ed36c9a3d31a56bd200b6f6ee00ed3e3b85169b000306e7979"
     }
   ]

@@ -12,13 +12,11 @@ import type { DispatchTrip } from "@/pages/factory/loading-dispatch/FactoryLoadi
 import type { TripFilter } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DispatchList } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
 export type Tab = "trips" | "charges" | "invoice";
-
-const triggerClass =
-  "rounded-none border-b-2 border-transparent px-3 py-3 font-semibold data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:shadow-none dark:data-[state=active]:text-blue-300";
 
 export function FactoryLoadingDispatchOverviewTabs({
   activeTab,
@@ -66,15 +64,15 @@ export function FactoryLoadingDispatchOverviewTabs({
             className="flex w-full px-3 pt-3 sm:px-5"
             aria-label="Dispatch management sections"
           >
-            <TabsTrigger value="trips" data-testid="dispatch-simple-tab-trips" className={triggerClass}>
+            <TabsTrigger value="trips" data-testid="dispatch-simple-tab-trips">
               <Truck className="h-4 w-4" /> Trips <span className="text-xs opacity-70">({trips.length})</span>
             </TabsTrigger>
             {canViewFinancialDashboard && (
               <>
-                <TabsTrigger value="charges" data-testid="dispatch-simple-tab-charges" className={triggerClass}>
+                <TabsTrigger value="charges" data-testid="dispatch-simple-tab-charges">
                   <ReceiptText className="h-4 w-4" /> Charges
                 </TabsTrigger>
-                <TabsTrigger value="invoice" data-testid="dispatch-simple-tab-invoice" className={triggerClass}>
+                <TabsTrigger value="invoice" data-testid="dispatch-simple-tab-invoice">
                   <FileText className="h-4 w-4" /> Final Invoice
                 </TabsTrigger>
               </>
@@ -129,7 +127,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                   </div>
                   {finance.data.charges.length ? (
                     <div className="overflow-x-auto rounded-xl border border-border">
-                      <table className="w-full min-w-[560px] text-start text-sm">
+                      <MobileCardsTable className="w-full min-w-[560px] text-start text-sm">
                         <thead className="bg-muted/40 text-xs text-muted-foreground">
                           <tr>
                             <th className="p-3">Charge</th>
@@ -159,7 +157,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </MobileCardsTable>
                     </div>
                   ) : (
                     <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">

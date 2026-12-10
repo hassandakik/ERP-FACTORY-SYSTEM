@@ -52,7 +52,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <EmptyState title="No asset accounts found" />
             ) : (
               <div className="table-responsive">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
@@ -106,7 +106,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <EmptyState title="No liability accounts found" />
             ) : (
               <div className="table-responsive">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
@@ -160,7 +160,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <EmptyState title="No cash accounts found" />
             ) : (
               <div className="table-responsive">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
@@ -214,7 +214,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               <EmptyState title="No loan or bank accounts found" />
             ) : (
               <div className="table-responsive">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>

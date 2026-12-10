@@ -89,7 +89,7 @@ export default function LedgerMonthlySummary() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {/* Header */}
       <div className="sm:px-4 sm:pt-4">
         <PageHeader
@@ -139,7 +139,7 @@ export default function LedgerMonthlySummary() {
                 </CardHeader>
                 <CardContent>
                   <div className="overflow-hidden rounded-lg border">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Service month</TableHead>

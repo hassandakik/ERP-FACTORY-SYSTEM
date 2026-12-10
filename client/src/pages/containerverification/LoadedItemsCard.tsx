@@ -116,7 +116,7 @@ export function LoadedItemsCard({
       </CardHeader>
       <CardContent>
         <div className="max-h-80 overflow-y-auto">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Barcode</TableHead>

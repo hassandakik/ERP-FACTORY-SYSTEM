@@ -136,7 +136,7 @@ export function RolePermissionMatrix() {
                   value={bulkAction}
                   onValueChange={(value) => setBulkAction(value as AccessControlAction | "all")}
                 >
-                  <SelectTrigger className="w-[180px]" aria-label="Bulk action column">
+                  <SelectTrigger className="w-full sm:w-[180px]" aria-label="Bulk action column">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

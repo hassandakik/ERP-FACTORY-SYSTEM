@@ -76,7 +76,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
           <SearchField placeholder="Search empty accounts..." value={filter} onValueChange={setFilter} />
 
           <div className="border rounded-md overflow-hidden flex-1 overflow-y-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12">

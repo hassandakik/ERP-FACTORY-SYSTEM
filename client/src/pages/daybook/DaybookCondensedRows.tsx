@@ -97,6 +97,7 @@ function CondensedOffloadRow({
     o.containerNumber,
     ...(ctx.offloadAlphabetical ? [ctx.formatDisplayDate(parseISO(o.offloadedAt.slice(0, 10)))] : []),
     o.locationName,
+    o.suspended ? "Suspended" : null,
   ]
     .filter(Boolean)
     .join(" — ");

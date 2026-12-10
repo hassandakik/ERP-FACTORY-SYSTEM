@@ -64,7 +64,7 @@ export function ScheduledContainersTable() {
 
         {expanded && (
           <div className="overflow-x-auto">
-            <Table mobileLayout="cards" className="text-xs">
+            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs w-36">Date</TableHead>

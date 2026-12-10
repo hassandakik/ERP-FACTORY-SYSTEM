@@ -39,6 +39,7 @@ export default function FactoryInvoices() {
     handleDragOver,
     handleDragStart,
     handleDrop,
+    moveGroup,
     hideTotalsUsd,
     isColumnVisible,
     isError,
@@ -224,6 +225,7 @@ export default function FactoryInvoices() {
             handleDragOver={handleDragOver}
             handleDragStart={handleDragStart}
             handleDrop={handleDrop}
+            moveGroup={moveGroup}
             isColumnVisible={isColumnVisible}
             orderRowContext={orderRowContext}
             orderedCustomerGroups={orderedCustomerGroups}

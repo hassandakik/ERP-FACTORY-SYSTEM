@@ -137,7 +137,7 @@ export function FactoryStatusBuilderSection({
     <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
       <div className="erp-mobile-scroll-tabs min-w-0 flex-1">
         <div className="flex w-max items-center gap-1">
-          <TabsList className="w-max" aria-label="Status sheet pages">
+          <TabsList className="w-max" sticky={false} aria-label="Status sheet pages">
             {localSheets.map((s, idx) => (
               <TabLabel
                 key={s.id ?? `new-${idx}`}

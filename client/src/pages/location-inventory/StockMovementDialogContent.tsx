@@ -10,6 +10,7 @@ import { StockMovementDialogSection, useStockMovementDialogState } from "./useSt
 import type { StockMovementDrillTx } from "./locationInventoryTypes";
 import { StockMovementMonthlyTable } from "./StockMovementMonthlyTable";
 import { StockMovementDrillFilters } from "./StockMovementDrillFilters";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function StockMovementDialogContent({
   closingNumberCell,
@@ -87,7 +88,7 @@ export function StockMovementDialogContent({
               encoded={drillHeaders}
               setEncoded={setDrillHeaders}
             />
-            <table
+            <MobileCardsTable
               {...mobileCards.tableProps}
               className="w-full border-separate border-spacing-0 text-sm"
               style={{ minWidth: 1240 }}
@@ -206,7 +207,7 @@ export function StockMovementDialogContent({
                     );
                   })()}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         )
       ) : stockMovementLoading ? (

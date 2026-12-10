@@ -283,7 +283,7 @@ export function EditableTransferDetailSection({
       </div>
 
       {/* Footer */}
-      <div className="border-t px-3 py-2 bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
+      <div className="border-t px-3 py-2 bg-muted/30 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {totalItems} {totalItems === 1 ? "item" : "items"} {t("pos.editableTransferDetailSection.total")}
         </span>

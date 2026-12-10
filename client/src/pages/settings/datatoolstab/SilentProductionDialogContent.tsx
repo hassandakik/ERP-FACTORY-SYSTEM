@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/formatNumber";
 import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import type { RefObject } from "react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { SilentImportRow } from "./types";
 
 /** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
@@ -69,8 +70,8 @@ export function SilentProductionDialogContent({
       </div>
 
       <div className="border rounded-md overflow-hidden text-sm">
-        <div className="max-h-[280px] overflow-y-auto">
-          <table className="w-full">
+        <div className="max-h-[280px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+          <MobileCardsTable className="w-full">
             <thead className="bg-muted sticky top-0">
               <tr>
                 <th className="text-start p-2 font-medium">Item</th>
@@ -105,7 +106,7 @@ export function SilentProductionDialogContent({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
 

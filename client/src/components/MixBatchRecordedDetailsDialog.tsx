@@ -71,7 +71,7 @@ export function MixBatchRecordedDetailsDialog({
               <EmptyState title="No recorded source materials found for this batch." className="py-4" />
             ) : (
               <div className="overflow-x-auto rounded-md border">
-                <Table>
+                <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Type</TableHead>

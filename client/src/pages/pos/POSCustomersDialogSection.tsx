@@ -131,7 +131,7 @@ export function POSCustomersDialogSection({
               >
                 {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
               </div>
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>

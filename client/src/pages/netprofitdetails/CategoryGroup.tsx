@@ -1,5 +1,4 @@
 // Extracted from ./NetPositionSidePanel.tsx
-import { useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { InlineOrderButtons, inlineDrag, type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
 
@@ -27,6 +26,8 @@ export function CategoryGroup({
   groupSiblings = [],
   actions,
   onFxClick,
+  open,
+  onToggle,
 }: {
   category: string;
   accounts: AccountItem[];
@@ -36,8 +37,9 @@ export function CategoryGroup({
   groupSiblings?: string[];
   actions?: InlineOrderActions;
   onFxClick?: (side: "gain" | "loss") => void;
+  open: boolean;
+  onToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const accountKeys = accounts.filter((a) => a.id != null).map((a) => `ledger:${a.id}`);
   // Use signed sum so credit-balance prepaid entries (negative) reduce the total
   const total = accounts.reduce((s, a) => s + a.value, 0);
@@ -60,7 +62,7 @@ export function CategoryGroup({
         <button
           type="button"
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={onToggle}
           className="flex-1 flex items-center justify-between px-3 py-2 text-sm font-semibold hover-elevate"
           data-testid={`button-category-${category.toLowerCase().replace(/\s+/g, "-")}`}
         >

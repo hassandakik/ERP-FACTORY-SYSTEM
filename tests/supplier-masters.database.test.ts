@@ -1,6 +1,6 @@
 /**
  * Audit item 4.4: the one supplier master over the ERP and Factory forks
- * (migration 0067, docs/engineering/single-masters.md), on real PostgreSQL.
+ * (migration 0072, docs/engineering/single-masters.md), on real PostgreSQL.
  *
  *   - every fork row has exactly one master carrying the same identity fields
  *     (no data lost), whether it was written before the migration (backfill)
@@ -112,7 +112,7 @@ describe("supplier master sync", () => {
     await pool.query(`DELETE FROM supplier_masters WHERE company_id = $1`, [ctx.companyId]);
     expect((await forkMasterMismatches(ctx.companyId)).length).toBe(2);
     const migration = readFileSync(
-      path.resolve(import.meta.dirname, "../migrations/0067_supplier_masters.sql"),
+      path.resolve(import.meta.dirname, "../migrations/0072_supplier_masters.sql"),
       "utf8"
     );
     await pool.query(migration);

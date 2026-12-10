@@ -18,6 +18,7 @@ import { usePerWorkerViewState } from "./usePerWorkerViewState";
 import { PerWorkerViewCard } from "./PerWorkerViewCard";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function PerWorkerView() {
   const {
@@ -147,7 +148,7 @@ export function PerWorkerView() {
             <div className="text-center text-muted-foreground py-12 text-sm">No dates in the selected range.</div>
           ) : (
             <div className="table-responsive">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b border-border/60">
                     <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
@@ -202,7 +203,7 @@ export function PerWorkerView() {
                     );
                   })}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           )}
         </CardContent>

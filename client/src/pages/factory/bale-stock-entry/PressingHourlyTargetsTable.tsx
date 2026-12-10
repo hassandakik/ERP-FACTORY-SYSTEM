@@ -6,6 +6,7 @@ import { HourTargetCell, WorkerHourCell } from "./PressingHourlyTargetCells";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type Translate = ReturnType<typeof usePressingHourlyTargetsState>["t"];
 
@@ -73,7 +74,7 @@ export function PressingHourlyTargetsTable({
   return (
     <>
       <div className="overflow-x-auto p-3 sm:p-4">
-        <table className="w-full min-w-[840px] border-separate border-spacing-0 text-start text-xs">
+        <MobileCardsTable className="w-full min-w-[840px] border-separate border-spacing-0 text-start text-xs">
           <HourlyTargetsTableHead t={t} data={data} />
           <tbody>
             {hours.map((hour) => {
@@ -111,7 +112,7 @@ export function PressingHourlyTargetsTable({
               </tr>
             )}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
       <HourlyTargetsLegend canEdit={data.canEdit} />
     </>

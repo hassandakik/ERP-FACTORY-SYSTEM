@@ -108,7 +108,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             {repaymentsWithRunningBalance.length === 0 ? (
               <p className="text-xs text-muted-foreground">No repayments recorded yet</p>
             ) : (
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="text-xs">Date</TableHead>

@@ -47,7 +47,7 @@ export function ChatWidgetOpenPanel({
       className={cn(
         "shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] transition-all duration-200 flex flex-col overflow-hidden",
         m.isFullscreen
-          ? "w-screen h-screen sm:w-[90vw] sm:h-[90vh] sm:max-w-6xl rounded-none sm:rounded-3xl"
+          ? "w-screen h-dvh sm:w-[90vw] sm:h-[90dvh] sm:max-w-6xl rounded-none sm:rounded-3xl"
           : "w-[calc(100vw-24px)] h-[calc(100dvh-24px)] sm:w-[580px] sm:h-[80vh] sm:max-h-[760px] rounded-3xl"
       )}
     >

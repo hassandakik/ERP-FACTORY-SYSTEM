@@ -134,6 +134,11 @@ export function buildDaybookMobileItems({
               <Package className="w-3 h-3 me-1" />
               Offload
             </Badge>
+            {o.suspended && (
+            <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ml-1">
+              Suspended
+            </Badge>
+          )}
             <p className="text-sm text-muted-foreground truncate">
               {o.containerNumber}
               {o.locationName ? ` — ${o.locationName}` : ""}

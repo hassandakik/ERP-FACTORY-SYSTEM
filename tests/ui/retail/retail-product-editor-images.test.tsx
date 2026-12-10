@@ -41,7 +41,6 @@ describe("Retail product editor: photos", () => {
     expect(screen.getByAltText("Product photo 2").getAttribute("src")).toBe("/api/retail/media/42?v=2&size=thumb");
     expect(screen.getByText("Main")).toBeTruthy();
 
-    await setField(page, "Item name *", "Coat");
     await setField(page, "Size *", "M");
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     await waitFor(() => expect(page.api.callsTo("POST", "/api/retail/products")).toHaveLength(1));

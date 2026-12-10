@@ -88,18 +88,16 @@ export function SupplierDetailDialogTabsSection({
       className="flex-1 flex flex-col overflow-hidden min-h-0"
     >
       <div className="px-6 pt-3 pb-0 shrink-0 flex items-center gap-3 flex-wrap">
-        <div className="erp-mobile-scroll-tabs min-w-0 max-w-full flex-1 pb-1">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Supplier details">
-            <TabsTrigger value="transactions" data-testid="tab-transactions">
-              <DollarSign className="h-3.5 w-3.5 me-1.5" />
-              Transactions
-            </TabsTrigger>
-            <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
-              <FileText className="h-3.5 w-3.5 me-1.5" />
-              Purchase Orders {sortedPOs.length > 0 && `(${sortedPOs.length})`}
-            </TabsTrigger>
-          </TabsList>
-        </div>
+        <TabsList className="min-w-0 flex-1" aria-label="Supplier details">
+          <TabsTrigger value="transactions" data-testid="tab-transactions">
+            <DollarSign className="h-3.5 w-3.5 me-1.5" />
+            Transactions
+          </TabsTrigger>
+          <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
+            <FileText className="h-3.5 w-3.5 me-1.5" />
+            Purchase Orders {sortedPOs.length > 0 && `(${sortedPOs.length})`}
+          </TabsTrigger>
+        </TabsList>
         {dialogTab === "transactions" && (
           <Button
             variant={hidePayments ? "default" : "outline"}
@@ -284,7 +282,7 @@ export function SupplierDetailDialogTabsSection({
             <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
               {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
             </div>
-            <Table wrapperClassName="max-h-[calc(90vh-340px)]">
+            <Table mobileLayout="cards" data-mobile-card-density="compact" wrapperClassName="max-h-[calc(90vh-340px)]">
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead className="h-9 text-xs font-semibold">
