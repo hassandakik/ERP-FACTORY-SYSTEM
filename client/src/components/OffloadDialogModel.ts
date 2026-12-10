@@ -7,6 +7,7 @@ import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 import { API } from "@/lib/api/endpoints";
+import { isLinkedLocalChargeCreditAccount } from "@shared/linkedLocalChargeAccounts";
 
 export function useOffloadDialogModel({
   open,
@@ -100,6 +101,11 @@ export function useOffloadDialogModel({
     receivingOptions.data.destinationCompanyId===linkedTrade.destinationCompanyId&&receivingOptions.data.locations.some(l=>l.id===locationId));
   const canSubmitLinkedReceipt=!linkedTrade||(correcting?correctionReason.trim().length>=3&&confirmedLocalChargeCorrection&&localChargeEvidence.trim().length>=8&&(correctionAction==="reverse"||canSubmitReplacement):canSubmitReplacement);
 
+  // A linked receipt's local charge credits the account that paid it (cash,
+  // bank, agent Loans, payable); expense/purchase ledgers are refused server-side.
+  const chargeAccounts=linkedTrade
+    ?ledgerAccounts.filter(a=>isLinkedLocalChargeCreditAccount(a,[receivingOptions.data?.inventoryAccountId]))
+    :ledgerAccounts;
   // ── Derived SP accounts ───────────────────────────────────────────────────
   const spPrepaidExpAcct = (spStatusData?.spAccounts || []).find(
     (a: { subType: string }) => a.subType === "sp_prepaid_expenses"
@@ -342,6 +348,7 @@ export function useOffloadDialogModel({
     setSpTransportAgentId,
     locations,
     ledgerAccounts,
+    chargeAccounts,
     parentAgents,
     spPrepaidExpAcct,
     poChargesTotal,
