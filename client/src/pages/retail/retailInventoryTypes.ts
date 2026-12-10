@@ -149,7 +149,7 @@ export const blankVariant = (defaultLocationId: DraftStock["locationId"] = ""): 
   sellingPrice: 0,
   lowStockThreshold: 0,
   active: true,
-  stocks: [{ locationId: defaultLocationId, quantity: 0 }],
+  stocks: [{ locationId: defaultLocationId, quantity: 1 }],
 });
 
 export const blankDraft = (): ProductDraft => ({
