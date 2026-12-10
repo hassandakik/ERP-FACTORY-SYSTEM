@@ -49,8 +49,9 @@ export let verificationVersion = 0;
 export let unlockedVault: (OfflineReadActor & { vault: OfflineVaultKey }) | null = null;
 
 export function lockVerifiedOfflineReadVault(): void {
+  const wasUnlocked = unlockedVault !== null;
   unlockedVault = null;
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-vault-state-changed"));
+  if (wasUnlocked && typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-vault-state-changed"));
 }
 
 /**
@@ -334,6 +335,11 @@ function identityFingerprint(user: unknown, assignments: unknown, companyId: num
   const assignment = Array.isArray(assignments) ? assignments.find((row) =>
     row && typeof row === "object" && Number((row as Record<string, unknown>).companyId) === companyId) : null;
   const a = assignment && typeof assignment === "object" ? assignment as Record<string, unknown> : {};
-  const membership = Object.keys(a).sort().map((key) => [key, a[key]]);
+  // Developer assignments synthesize createdAt on every GET. Compare only
+  // authorization-bearing fields, not incidental timestamps or names.
+  const membershipFields = ["id", "userId", "companyId", "companyActive", "companyType", "role", "assignedLocationId",
+    "cashAccountId", "posStation", "canSellNegativeStock", "daybookEditDays", "canAccessCustomers",
+    "canDeleteRecords", "posViewOnly"];
+  const membership = membershipFields.map((key) => a[key]);
   return JSON.stringify([fields.map((key) => u[key]), membership]);
 }
