@@ -41,6 +41,8 @@ const HEAVY_STARTUP_MODULE_MARKERS = [
   "/client/src/components/KeyboardShortcuts.tsx",
   "/client/src/components/RemoteSupportRuntime.tsx",
   "/client/src/components/ApplicationInterfaceTranslator.tsx",
+  "/client/src/i18n/data/backendMessagesPhase7Translations.json",
+  "/client/src/i18n/data/wave8ReleaseTranslations.json",
   "/client/src/i18n/applicationTranslations.ar.ts",
   "/client/src/i18n/applicationTranslations.fr.ts",
 ] as const;

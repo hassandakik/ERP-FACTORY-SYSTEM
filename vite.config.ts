@@ -126,6 +126,13 @@ export default defineConfig({
             // login page gets only the validators it needs and the full
             // library is not merged into the Drizzle schema chunk.
             { name: "zod-vendor", test: /node_modules[\\/]zod[\\/]/, priority: 70, entriesAware: true, entriesAwareMergeThreshold: 16_000 },
+            // Keep these data-only catalogs parallel-loadable with the lazy DOM translator,
+            // without placing them in the English startup graph or changing lookup priority.
+            {
+              name: "interface-translator-catalogs",
+              test: /[\\/]client[\\/]src[\\/]i18n[\\/]data[\\/](backendMessagesPhase7Translations|wave8ReleaseTranslations)\.json$/,
+              includeDependenciesRecursively: false,
+            },
             { name: "label-printing", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelHtml\.ts$/, priority: 20 },
             { name: "fortune-sheet-vendor", test: /node_modules[\\/]@fortune-sheet[\\/]/, priority: 10 },
             { name: "xlsx-vendor", test: /node_modules[\\/](xlsx|xlsx-js-style)[\\/]/, priority: 10 },
