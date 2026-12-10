@@ -104,24 +104,23 @@ export function ProductEditor(props: {
             </div>
           </section>
 
-        <ProductEditorSection
-          draft={draft}
-          hideInitialStock={hideInitialStock}
-          locations={locations}
-          setDraft={setDraft}
-          setUnlockedBarcodes={setUnlockedBarcodes}
-          unlockedBarcodes={unlockedBarcodes}
-          updateVariant={updateVariant}
-          uploadVariantImages={uploadVariantImages}
-          uploadingVariantIndex={uploadingVariantIndex}
-        />
+          <ProductEditorSection
+            draft={draft}
+            hideInitialStock={hideInitialStock}
+            locations={locations}
+            setDraft={setDraft}
+            setUnlockedBarcodes={setUnlockedBarcodes}
+            unlockedBarcodes={unlockedBarcodes}
+            updateVariant={updateVariant}
+            uploadVariantImages={uploadVariantImages}
+            uploadingVariantIndex={uploadingVariantIndex}
+          />
         </div>
 
-        <DialogFooter className="sticky -bottom-4 z-20 -mx-4 -mb-4 flex flex-row flex-wrap items-center justify-between gap-3 border-t bg-background px-4 pb-4 pt-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:border-t sm:px-6 sm:pb-6 sm:pt-3 sm:[&>*]:w-auto">
+        <DialogFooter className="sticky -bottom-4 z-20 -mx-4 -mb-4 flex flex-row items-center justify-end gap-2 border-t bg-background px-4 pb-4 pt-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:border-t sm:px-6 sm:pb-6 sm:pt-3 [&>button]:w-auto">
           <div className="hidden flex-1 items-center gap-2 text-xs text-muted-foreground sm:flex" aria-hidden="true">
             <kbd className="rounded border bg-muted px-1.5 py-1 font-mono">Ctrl</kbd> + <kbd className="rounded border bg-muted px-1.5 py-1 font-mono">Enter</kbd> to save
           </div>
-          <div className="flex w-full gap-2 sm:w-auto">
           <Button type="button" className="flex-1 sm:flex-none" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -136,7 +135,6 @@ export function ProductEditor(props: {
             <Save className="h-4 w-4" aria-hidden="true" />
             {saveMutation.isPending ? "Saving…" : "Save product"}
           </Button>
-          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
