@@ -437,3 +437,11 @@ Discovery found no independent read-only table to qualify; every table on these 
 - `/purchase-orders/:id/edit` and the Properties route: editable lines and charges. Posted values and the supplier/full-document exports are unchanged.
 
 If any of these later gains a read-only history of posted imports, qualify it on its own source.
+
+## Container trading and linked trades (discovery)
+
+- ERP `/container-trading` and `/linked-trades`: no such routes. The ERP surfaces are `/intercompany/linked-trades` and `/intercompany/lifecycle`.
+- `/properties/container-trading` redirects to `/properties/po-import` (covered in the PO import exclusions). `/properties/linked-trades` redirects to the canonical Properties containers destination.
+- `/intercompany/linked-trades` (Linked Trades Editor): a trade picker plus an inline grid of description, quantity and rate inputs saved with a required reason. Editing workflow; excluded. Signed and posted documents are unchanged.
+- `/intercompany/lifecycle`: the linked-container table selects the trade that the receive, return and cancel actions apply to, on a compatibility route that stays until container details have a matching receiving workflow. A column rule could hide a mutation candidate during an active operation, so it is excluded.
+- Intercompany payment history is under vouchers and is tracked with the accounting auxiliaries (group 4).

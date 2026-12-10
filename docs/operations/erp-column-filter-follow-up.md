@@ -37,7 +37,7 @@ Already qualified: `/containers` ordinary active/linked unsold list; `/offloads/
 - [ ] Stock OTW → Combined view: `/api/inventory` is read one page at a time (the view says "Showing first N of M"), and the per-container detail queries are not company-keyed. Needs a complete or server-filtered source before any column rules.
 - [x] `/containers/:id`, `/properties/containers/:id`, `/properties/containers/:containerId/verification`: item, charge, verification, allocation and lifecycle tables; preserve immutable posted receipt/value totals and role-hidden costs.
 - [x] `/suppliers/:supplierId/proformas`, `/properties/suppliers/:supplierId/proformas`, `/po-import`, `/properties/po-import`, `/purchase-orders/:id/edit`, `/properties/purchase-orders/:id/edit`: distinguish read-only PO/proforma/import-review tables from editable lines. Preserve original supplier/full-document exports.
-- [ ] `/container-trading`, `/linked-trades`, `/properties/container-trading`, `/properties/linked-trades`: unknown discovery. Inventory exact tables, currency/cost scope, paging and signed-document behavior before implementation.
+- [x] `/container-trading`, `/linked-trades`, `/properties/container-trading`, `/properties/linked-trades`: unknown discovery. Inventory exact tables, currency/cost scope, paging and signed-document behavior before implementation.
 
 ## 3. ERP sales, POS documents and profitability reports
 
