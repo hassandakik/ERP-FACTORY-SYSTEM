@@ -150,6 +150,7 @@ export function RetailExchangeDialogContent({
                 <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   autoFocus
+                  keepAutoFocusOnPhone
                   className="pl-9"
                   placeholder="Scan the replacement item"
                   value={scanText}

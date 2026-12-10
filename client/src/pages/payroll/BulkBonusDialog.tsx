@@ -132,7 +132,7 @@ export function BulkBonusDialog({
             />
 
             <div className="border rounded-md flex-1 overflow-hidden">
-              <div className="max-h-[400px] overflow-y-auto">
+              <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>

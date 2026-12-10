@@ -55,7 +55,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="dark fixed! inset-0! left-0! top-0! flex h-screen! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-[#07111f] p-0! text-slate-100 [&>button.absolute]:hidden"
+        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-[#07111f] p-0! text-slate-100 [&>button.absolute]:hidden"
         data-testid="dialog-watch-user"
         data-watched-user-id={userId}
         data-watched-tab-id={selectedTabId}
@@ -228,7 +228,7 @@ function RuntimeLoadingDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="fixed! inset-0! left-0! top-0! h-screen! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
+        className="fixed! inset-0! left-0! top-0! h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
         data-screenfeed-ignore="true"
       >
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -245,7 +245,7 @@ function RuntimeDisabledDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="fixed! inset-0! left-0! top-0! h-screen! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
+        className="fixed! inset-0! left-0! top-0! h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! rounded-none! p-0 overflow-hidden flex items-center justify-center bg-background"
         data-screenfeed-ignore="true"
       >
         <div className="max-w-md space-y-3 p-6 text-center">

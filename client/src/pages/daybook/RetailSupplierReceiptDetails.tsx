@@ -73,7 +73,7 @@ export function RetailSupplierReceiptDetails({
           Receipt movement history does not reconcile; review in Inventory.
         </p>
       )}
-      <div className="max-h-[55vh] overflow-auto rounded-md border">
+      <div className="max-h-[55vh] overflow-auto rounded-md border max-sm:max-h-none max-sm:overflow-visible">
         <MobileCardsTable className="w-full min-w-[600px] text-left text-sm">
           <thead className="sticky top-0 bg-muted">
             <tr>

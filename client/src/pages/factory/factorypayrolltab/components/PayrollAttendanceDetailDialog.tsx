@@ -33,7 +33,7 @@ export function PayrollAttendanceDetailDialog({
           </DialogTitle>
         </DialogHeader>
         {attendanceDetail && (
-          <div className="space-y-4 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
             {attendanceDetail.presentDates.length === 0 &&
             attendanceDetail.absentDates.length === 0 &&
             attendanceDetail.halfDayDates.length === 0 ? (

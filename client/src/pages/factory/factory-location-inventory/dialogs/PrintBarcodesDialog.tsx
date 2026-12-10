@@ -69,7 +69,7 @@ export function PrintBarcodesDialog({
             <Skeleton className="h-8 w-full" />
           </div>
         ) : reprintBales.length > 0 ? (
-          <div className="overflow-auto max-h-[260px] rounded-md border">
+          <div className="overflow-auto max-h-[260px] rounded-md border max-sm:max-h-none max-sm:overflow-visible">
             <table className="text-sm w-full">
               <thead className="bg-muted/50">
                 <tr className="h-9">

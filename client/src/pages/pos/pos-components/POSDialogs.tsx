@@ -113,7 +113,7 @@ export function POSDialogs({
               You have {drafts.length} unsaved transaction drafts for this location.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="max-h-[300px] overflow-y-auto space-y-2 my-4">
+          <div className="max-h-[300px] overflow-y-auto space-y-2 my-4 max-sm:max-h-none max-sm:overflow-visible">
             {drafts.map((draft) => (
               <DraftListItem
                 key={draft.id}

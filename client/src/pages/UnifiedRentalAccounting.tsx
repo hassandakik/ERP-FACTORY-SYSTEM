@@ -193,7 +193,7 @@ export default function UnifiedRentalAccounting() {
                 Deposit statement flag: {detail.data.guarantee.statementFlag ? "yes" : "no"} · Book evidence:{" "}
                 {detail.data.guarantee.ledgerEvidenceUsd} USD
               </p>
-              <div className="max-h-[230px] overflow-auto">
+              <div className="max-h-[230px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 {detail.data.guarantee.vouchers.map((g, i) => (
                   <div key={g.voucherId + ":" + i} className="border-b py-2 flex flex-wrap gap-x-3 text-sm">
                     <span>{g.date}</span>
@@ -245,7 +245,7 @@ export default function UnifiedRentalAccounting() {
                   Historical as-of views are read-only. Clear the as-of date to attribute expenses.
                 </p>
               )}
-              <div className="max-h-[360px] overflow-auto">
+              <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 {detail.data.expenses.map((e) => (
                   <UnifiedRentalExpenseRow
                     key={e.id}

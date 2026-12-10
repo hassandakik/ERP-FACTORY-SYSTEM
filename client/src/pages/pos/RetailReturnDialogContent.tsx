@@ -93,6 +93,7 @@ export function RetailReturnDialogContent({
           placeholder="Receipt #, product name, SKU or barcode"
           aria-label="Find original retail sale"
           autoFocus
+          keepAutoFocusOnPhone
         />
         <Button type="submit" disabled={searching || !locationId}>
           <Search className="mr-1 h-4 w-4" />
@@ -100,7 +101,7 @@ export function RetailReturnDialogContent({
         </Button>
       </form>
       {!sale ? (
-        <div className="max-h-[42vh] space-y-2 overflow-auto">
+        <div className="max-h-[42vh] space-y-2 overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           {results.map((result) => (
             <div key={result.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
               <div className="min-w-0 flex-1">
@@ -169,7 +170,7 @@ export function RetailReturnDialogContent({
               </Button>
             </div>
           </div>
-          <div className="max-h-[38vh] space-y-2 overflow-auto">
+          <div className="max-h-[38vh] space-y-2 overflow-auto max-sm:max-h-none max-sm:overflow-visible">
             {sale.items.map((line) => (
               <RetailReturnLineRow
                 key={line.id}

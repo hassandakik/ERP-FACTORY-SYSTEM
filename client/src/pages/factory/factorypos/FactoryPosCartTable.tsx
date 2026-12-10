@@ -137,7 +137,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
 function CartRows({ model }: { model: FactoryPosModel }) {
   const { ccPrefix } = model;
   return (
-    <div className="max-h-[calc(100vh-24rem)] min-h-[215px] overflow-y-auto">
+    <div className="max-h-[calc(100dvh-24rem)] min-h-[215px] overflow-y-auto">
       {model.rows.map((row, idx) => (
         <div key={row.id} className="flex border-b border-muted/50 hover-elevate">
           <div className="w-10 flex items-center justify-center border-r border-muted/50 h-10 text-xs text-muted-foreground">
@@ -196,7 +196,10 @@ function CartRows({ model }: { model: FactoryPosModel }) {
         </div>
       ))}
       {model.validRows.length === 0 && (
-        <div className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center" data-testid="pos-empty-state">
+        <div
+          className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center"
+          data-testid="pos-empty-state"
+        >
           <span className="rounded-2xl bg-orange-500/10 p-4 text-orange-500">
             <ShoppingCart className="h-9 w-9" aria-hidden="true" />
           </span>
@@ -258,7 +261,10 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-2">
             <span className="text-lg font-medium">Total:</span>
-            <span className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl" data-testid="text-grand-total">
+            <span
+              className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl"
+              data-testid="text-grand-total"
+            >
               {ccPrefix}
               {formatNum(total)}
             </span>

@@ -76,7 +76,7 @@ export function LegacyQueueRecoveryPanel() {
             {t("offline.legacy.notRecorded")}
           </p>
         )}
-        <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
+        <ul className="max-h-[60vh] space-y-3 overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           {entries.map((entry) => (
             <li key={entry.id} className="rounded-md border p-3" data-testid={`row-legacy-entry-${entry.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

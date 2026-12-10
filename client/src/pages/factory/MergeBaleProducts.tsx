@@ -183,7 +183,7 @@ export default function MergeBaleProducts() {
               {search ? "No products match your search." : "No bale products found for this company."}
             </div>
           ) : (
-            <div className="rounded-md border divide-y max-h-[50vh] overflow-y-auto">
+            <div className="rounded-md border divide-y max-h-[50vh] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {filteredProducts.map((p) => {
                 const isChecked = selected.has(p.id);
                 return (
