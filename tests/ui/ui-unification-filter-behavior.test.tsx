@@ -427,7 +427,7 @@ it("keeps a Net Position end date as an as-of snapshot and a start date as a bal
   };
   const api = installFakeApi().get(endpoint, snapshot);
   mount(<NetProfitDetails />);
-  await waitFor(() => expect(api.callsTo("GET", endpoint)[0]?.query.toString()).toBe("reconcile=1"));
+  await waitFor(() => expect(api.callsTo("GET", endpoint)[0]?.query.toString()).toBe("stockAdjustments=1&reconcile=1"));
   expect(screen.getByTestId("period-filter-dropdown")).toHaveTextContent(/^Current balances$/);
 
   await chooseCustomDay(user, 10);
