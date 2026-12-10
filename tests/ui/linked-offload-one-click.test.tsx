@@ -45,7 +45,7 @@ describe("linked offload controls", () => {
   });
 
   it("keeps a date form and sends nothing until a new date is submitted", () => {
-    show({ linkedReceiptLifecycleVersion: 1, linkedReceiptCorrectionAvailable: true });
+    show({ linkedReceiptLifecycleVersion: 6, linkedReceiptHold: true });
     fireEvent.click(screen.getByRole("button", { name: "Edit Offload Date" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByLabelText("New offload date")).toHaveProperty("value", "2026-12-09");

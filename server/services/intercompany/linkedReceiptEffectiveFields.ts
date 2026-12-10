@@ -10,6 +10,7 @@ const fromCurrent = sql`
   CROSS JOIN (SELECT ${t.id} AS id,${t.sourceCompanyId} AS source_company_id,${t.physicalContainerId} AS physical_container_id) t
   CROSS JOIN LATERAL(${sql.raw(linkedReceiptEffectiveSql)}) effective
 `;
+export const linkedReceiptHeldPostingDate = sql<string | null>`(SELECT effective.held_posting_date::text ${fromCurrent})`;
 export const linkedReceiptEffectiveDate = sql<string | null>`(SELECT effective.posting_date::text ${fromCurrent})`;
 export const linkedReceiptEffectiveSuspended = sql<boolean>`(SELECT effective.state='suspended' ${fromCurrent})`;
 export const linkedReceiptEffectiveVersion = sql<number>`(SELECT effective.version ${fromCurrent})`;
