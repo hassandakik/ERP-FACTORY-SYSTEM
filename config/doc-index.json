@@ -759,6 +759,13 @@
     "docs/online-retail-sack-lifecycle-phase8.md": "reference",
     "docs/archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase2.md": "record",
     "docs/archive/online-retail-sack-lifecycle/online-retail-sack-lifecycle-phase6.md": "record",
-    "docs/online-retail-sack-lifecycle-phase10.md": "reference"
+    "docs/online-retail-sack-lifecycle-phase10.md": "reference",
+    "docs/engineering/database-runtime-role.md": "reference",
+    "docs/engineering/exchange-rate-store.md": "reference",
+    "docs/engineering/ledger-derived-daybook.md": "reference",
+    "docs/engineering/module-recomposition-settings-vouchers-offload.md": "reference",
+    "docs/engineering/module-recomposition.md": "reference",
+    "docs/engineering/multi-instance.md": "reference",
+    "docs/engineering/single-masters.md": "reference"
   }
 }

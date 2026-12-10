@@ -41,6 +41,10 @@ const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/services/inventory/value-exact-reversal/valueExactReversal.ts",
   "server/services/inventory/conservedStockTransfer.ts",
   "server/services/inventory/creditNoteInventory.ts",
+  // The named non-movement balance operations (valuation overwrite, stock-item
+  // merge and unmerge). They change rows without moving units; the overwrite
+  // records inventory_valuation_overrides and merges record their merge log.
+  "server/services/inventory/inventory-balance-writes/inventoryBalanceWrites.ts",
 ]);
 
 function mutatesStock(file, source) {

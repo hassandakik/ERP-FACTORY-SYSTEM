@@ -3,6 +3,7 @@
 // and categories.ts, which held the same handlers for the two tables (identical columns).
 import { and, asc, eq } from "drizzle-orm";
 import { insertStockCategorySchema, insertStockGradeSchema, stockCategories, stockGrades } from "@shared/schema";
+import { apiError, formatServerMessage } from "@shared/i18n/serverMessages";
 import { db } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { StockItemServiceError, type StockItemActor } from "./stockItemServiceError";
@@ -10,22 +11,25 @@ import { StockItemServiceError, type StockItemActor } from "./stockItemServiceEr
 interface StockTaxonomy<TTable extends typeof stockGrades | typeof stockCategories> {
   table: TTable;
   tableName: "stock_grades" | "stock_categories";
-  /** Used in the not-found and deactivated messages. */
-  label: "Stock grade" | "Stock category";
+  /** Message codes for the not-found refusal and the deactivated reply. */
+  notFoundCode: "STOCK_GRADE_NOT_FOUND" | "STOCK_CATEGORY_NOT_FOUND";
+  deactivatedCode: "STOCK_GRADE_DEACTIVATED" | "STOCK_CATEGORY_DEACTIVATED";
   insertSchema: typeof insertStockGradeSchema | typeof insertStockCategorySchema;
 }
 
 export const STOCK_GRADES: StockTaxonomy<typeof stockGrades> = {
   table: stockGrades,
   tableName: "stock_grades",
-  label: "Stock grade",
+  notFoundCode: "STOCK_GRADE_NOT_FOUND",
+  deactivatedCode: "STOCK_GRADE_DEACTIVATED",
   insertSchema: insertStockGradeSchema,
 };
 
 export const STOCK_CATEGORIES: StockTaxonomy<typeof stockCategories> = {
   table: stockCategories,
   tableName: "stock_categories",
-  label: "Stock category",
+  notFoundCode: "STOCK_CATEGORY_NOT_FOUND",
+  deactivatedCode: "STOCK_CATEGORY_DEACTIVATED",
   insertSchema: insertStockCategorySchema,
 };
 
@@ -88,7 +92,7 @@ async function loadCompanyEntry(kind: AnyStockTaxonomy, companyId: number | unde
     .select()
     .from(table)
     .where(and(eq(table.id, id), eq(table.companyId, scopedCompanyId)));
-  if (!existing) throw new StockItemServiceError(404, `${kind.label} not found`);
+  if (!existing) throw new StockItemServiceError(404, formatServerMessage(kind.notFoundCode, "en"));
   return { companyId: scopedCompanyId, id, existing, table };
 }
 
@@ -153,5 +157,5 @@ export async function deactivateStockTaxonomyEntry(
       tx
     );
   });
-  return { message: `${kind.label} deactivated` };
+  return apiError(kind.deactivatedCode);
 }

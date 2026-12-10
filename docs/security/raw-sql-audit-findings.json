@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8351,
+    "scannedFiles": 8352,
     "perRoot": {
-      "server": 4408,
+      "server": 4409,
       "shared": 295,
       "scripts": 357,
       "migrations": 166,
@@ -21,11 +21,10 @@
     },
     "byDisposition": {
       "auto-verified": 753,
-      "reviewed": 730,
-      "UNRESOLVED": 7
+      "reviewed": 737
     },
     "userControlledValidated": 1,
-    "unresolved": 7
+    "unresolved": 0
   },
   "findings": [
     {
@@ -212,17 +211,19 @@
       "context": "<sql>",
       "dynamicInputs": [
         {
-          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, table_name, policy_expression, policy_expression)"
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, table_name, policy_expression, policy_expression)",
+          "source": "table_name iterates the literal plain_tables array; policy_name is derived from it; policy_expression is the literal company_id predicate (:157).",
+          "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "Enables row security and creates one company-scope policy per tenant table (audit 3.12). Every name and expression is a literal in the migration; nothing comes from data."
     },
     {
       "findingId": "RSQL-0010",
@@ -252,17 +253,19 @@
       "context": "<sql>",
       "dynamicInputs": [
         {
-          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, shaped.table_name, shaped.expression, shaped.expression)"
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, shaped.table_name, shaped.expression, shaped.expression)",
+          "source": "shaped rows come from the literal VALUES list in the same block (:172-181).",
+          "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:catalog-identifier",
+      "reason": "Enables row security and creates one company-scope policy per tenant table (audit 3.12). Every name and expression is a literal in the migration; nothing comes from data."
     },
     {
       "findingId": "RSQL-0012",
@@ -6649,6 +6652,11 @@
       "context": "registerFactoryDaybookPaginationRoutes",
       "dynamicInputs": [
         {
+          "expression": "daybookEntries",
+          "source": "factoryDaybookEntriesRelation() in server/services/factory/ledgerDerivedDaybook.ts, chosen from FACTORY_DAYBOOK_SOURCE (audit 4.6).",
+          "validation": "Returns one of two literal relation names, factory_daybook_entries or factory_daybook_entries_ledger; no request value reaches it."
+        },
+        {
           "expression": "productionCtes",
           "source": "factoryDaybookPaginationRoutes selects buildProductionDaybookCtes with the pinned session company and parsed request scope.",
           "validation": "The builder emits fixed source tables and expressions. Company, date bounds and owning user enter through positional binds."
@@ -6670,7 +6678,7 @@
         }
       ],
       "userControlled": "indirect-validated",
-      "validation": "The builder emits fixed source tables and expressions. Company, date bounds and owning user enter through positional binds. / Every table and comparison is fixed in application code. Date, type, currency and role-scoped user values enter through bind. / Voucher type choices are literal comparisons. All supplied filter values and visibility flags use positional placeholders. / Projection and participating source names are application literals. Direction is selected from ASC or DESC, while date, search, amounts and pagination use binds.",
+      "validation": "Returns one of two literal relation names, factory_daybook_entries or factory_daybook_entries_ledger; no request value reaches it. / The builder emits fixed source tables and expressions. Company, date bounds and owning user enter through positional binds. / Every table and comparison is fixed in application code. Date, type, currency and role-scoped user values enter through bind. / Voucher type choices are literal comparisons. All supplied filter values and visibility flags use positional placeholders. / Projection and participating source names are application literals. Direction is selected from ASC or DESC, while date, search, amounts and pagination use binds.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -28342,17 +28350,19 @@
       "context": "insertId",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "query param of insertId(); every caller passes a literal INSERT ... RETURNING id statement.",
+          "validation": "Values are bound through params."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Values are bound through params.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1293",
@@ -28382,17 +28392,19 @@
       "context": "insertId",
       "dynamicInputs": [
         {
-          "expression": "query"
+          "expression": "query",
+          "source": "query param of insertId(); every caller passes a literal INSERT ... RETURNING id statement.",
+          "validation": "Values are bound through params."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Values are bound through params.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1295",
@@ -32117,17 +32129,19 @@
       "context": "attempt",
       "dynamicInputs": [
         {
-          "expression": "name"
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Literal prefix plus an integer; no outside value.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1473",
@@ -32139,17 +32153,19 @@
       "context": "attempt",
       "dynamicInputs": [
         {
-          "expression": "name"
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Literal prefix plus an integer; no outside value.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1474",
@@ -32161,17 +32177,19 @@
       "context": "attempt",
       "dynamicInputs": [
         {
-          "expression": "name"
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
         }
       ],
-      "userControlled": "unknown",
-      "validation": null,
+      "userControlled": "no",
+      "validation": "Literal prefix plus an integer; no outside value.",
       "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "high",
-      "requiredAction": "review or remediate",
-      "reviewStatus": "open",
-      "disposition": "UNRESOLVED",
-      "reason": null
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:test-fixture",
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
       "findingId": "RSQL-1475",

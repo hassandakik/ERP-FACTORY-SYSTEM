@@ -30,7 +30,7 @@ const [
   read("client/src/pages/salesreportdetail/useSalesReportDetailModel.ts"),
   read("client/src/pages/sales-report-comparison/SalesReportComparison.tsx"),
   read("client/src/pages/orphaned-records/OrphanedRecords.tsx"),
-  read("client/src/lib/queryClient.ts"),
+  read("client/src/lib/queryClientGetQueryFn.ts"),
 ]);
 
 assert.match(routes, /\/api\/sales-report\/summary/, "current-company compact summary route is required");
@@ -59,12 +59,12 @@ assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by
 // index.html and the page only shows "Sales report unavailable".
 assert.match(
   applicationRoutes,
-  /import\s*\{\s*registerStatsRoutes\s*\}\s*from\s*"\.\/statsRoutes"/,
+  /import\s*\{\s*registerStatsRoutes\s*\}\s*from\s*"\.\/stats\/statsRoutes"/,
   "the application must mount server/routes/stats/statsRoutes.ts, the registry this check reads"
 );
 assert.match(
   statsRegistry,
-  /import\s*\{[^}]*registerSalesReportBandwidthRoutes[^}]*\}\s*from\s*"\.\/stats\/salesReportBandwidthRoutes"/,
+  /import\s*\{[^}]*registerSalesReportBandwidthRoutes[^}]*\}\s*from\s*"\.\/salesReportBandwidthRoutes"/,
   "the mounted stats registry must import the compact Sales Report route module"
 );
 assert.ok(
@@ -131,7 +131,7 @@ assert.doesNotMatch(
 );
 assert.match(
   queryClient,
-  /const url = queryKey\[0\] as string/,
+  /readApiJson\(queryKey\[0\] as string/,
   "verification assumes the global query function fetches the first key element"
 );
 

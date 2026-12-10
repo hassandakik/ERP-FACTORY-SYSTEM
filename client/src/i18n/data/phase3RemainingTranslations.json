@@ -781,6 +781,11 @@
       "fr": "{{0}}supprimé"
     },
     {
+      "en": "${location.name} deleted",
+      "ar": "{{0}}حذفت",
+      "fr": "{{0}}supprimé"
+    },
+    {
       "en": "${sheets.length} page(s) imported.",
       "ar": "{{0}}مستورد",
       "fr": "{{0}}page(s) importée(s)."
@@ -18007,6 +18012,11 @@
     },
     {
       "en": "Imported ${response.imported || stockPreview.length} inventory items",
+      "ar": "المستوردة{{0}}بنود المخزون",
+      "fr": "Importé{{0}}des stocks"
+    },
+    {
+      "en": "Imported ${response.imported || preview.length} inventory items",
       "ar": "المستوردة{{0}}بنود المخزون",
       "fr": "Importé{{0}}des stocks"
     },

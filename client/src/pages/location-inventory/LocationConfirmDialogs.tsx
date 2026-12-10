@@ -63,9 +63,9 @@ export function ArchiveGroupDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{releaseDebtEnglish("Archive Stock Group")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to archive the group <strong>{groupName}</strong> from <strong>{locationName}</strong>
-            ? This will remove all items in this group from this godown. You can restore them later from the Orphaned
-            Records page.
+            Are you sure you want to archive the group <strong>{groupName}</strong> from{" "}
+            <strong>{locationName}</strong>? This will remove all items in this group from this godown. You can restore
+            them later from the Orphaned Records page.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

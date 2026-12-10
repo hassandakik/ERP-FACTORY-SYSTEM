@@ -88,7 +88,7 @@ for (const [name, source, tokens] of [
   // The approved agent list redesign widened the desktop panel (w-72 -> w-80).
   ["Agents (list panel)", agentsList, ['data-testid="button-add-agent"', '"flex h-full w-80 shrink-0']],
   ["Agents (statement panel)", agentsStatement, ['data-testid="text-agent-account-name"']],
-  ["Account Groups", accountGroups, ['data-testid="button-create-group"', '"w-72 border-r flex flex-col shrink-0']],
+  ["Account Groups", accountGroups, ['data-testid="button-create-group"', '"w-72 border-e flex flex-col shrink-0']],
   ["Chat", chat, ['data-testid="chat-page"', '"w-64 shrink-0 flex flex-col']],
 ]) {
   for (const token of tokens) {

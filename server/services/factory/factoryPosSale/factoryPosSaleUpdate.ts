@@ -4,9 +4,9 @@
 import type { Request } from "express";
 import { db } from "../../../db";
 import { customerBalances, factoryDaybookEntries, factoryPosSales, factoryPosSaleItems } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { takeFactoryBalesTx } from "../factoryStockState";
-import { toMoney } from "../../../lib/money";
+import { customerRunningBalanceTx } from "../../accounting/balances/customerRunningBalance";
 import { postFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
 import { posSaleBalesCostTx, recordPosSaleBalesTx, releasePosSaleBalesTx } from "./factoryPosSaleBales";
 import { FactoryPosSaleRefusalError, postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
@@ -346,11 +346,7 @@ async function replaceCustomerBalanceTx(tx: DbTx, edit: FactoryPosSaleEdit) {
   await removeFactoryPosCustomerBalancesTx(tx, companyId, saleId);
   if (isCredit && parsedCustomerId) {
     // Re-compute running balance and re-insert
-    const [balRow] = await tx
-      .select({ net: sql<string>`COALESCE(SUM(debit_amount::numeric - credit_amount::numeric), 0)` })
-      .from(customerBalances)
-      .where(and(eq(customerBalances.customerId, parsedCustomerId), eq(customerBalances.companyId, companyId)));
-    const runningBefore = toMoney(balRow?.net);
+    const runningBefore = await customerRunningBalanceTx(tx, companyId, parsedCustomerId);
     const balAfterSale = runningBefore.plus(totalAmount);
     await tx.insert(customerBalances).values({
       companyId,

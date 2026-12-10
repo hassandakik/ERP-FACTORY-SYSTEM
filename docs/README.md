@@ -190,6 +190,13 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [stock-items-bandwidth-light-callers.md](engineering/stock-items-bandwidth-light-callers.md) | Lightweight stock-item payloads for voucher callers |
 | [system-quality-program.md](engineering/system-quality-program.md) | Type safety, test breadth, documentation state, configuration coherence |
 | [testing.md](engineering/testing.md) | Test tiers and how to run them |
+| [database-runtime-role.md](engineering/database-runtime-role.md) | The restricted erp_app database role, row security, and the production switch |
+| [exchange-rate-store.md](engineering/exchange-rate-store.md) | The single exchange-rate store and how rates are read |
+| [ledger-derived-daybook.md](engineering/ledger-derived-daybook.md) | Deriving the factory daybook from the ledger, and the FACTORY_DAYBOOK_SOURCE switch |
+| [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
+| [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
+| [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
+| [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 
 ## CI — [`ci/`](ci/)
 

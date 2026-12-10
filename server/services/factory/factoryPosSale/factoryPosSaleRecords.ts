@@ -1,8 +1,7 @@
 // Extracted from ./registerPosSaleCreateRoute.ts
-import { and, eq, sql } from "drizzle-orm";
 import { customerBalances, factoryDaybookEntries, factoryPosSales } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { toMoney } from "../../../lib/money";
+import { customerRunningBalanceTx } from "../../accounting/balances/customerRunningBalance";
 import { usdAtRate } from "./factoryPosSaleAmounts";
 import type { PreparedPosSale } from "./factoryPosSaleCreate";
 
@@ -88,11 +87,7 @@ export async function recordCreditBalanceTx({ tx, sale, saleId, saleNumber }: Sa
   const { companyId, parsedCustomerId, totalAmount, depositAmt } = sale;
   if (!(sale.isCredit && parsedCustomerId)) return;
   // Compute current running balance for this customer
-  const [balRow] = await tx
-    .select({ net: sql<string>`COALESCE(SUM(debit_amount::numeric - credit_amount::numeric), 0)` })
-    .from(customerBalances)
-    .where(and(eq(customerBalances.customerId, parsedCustomerId), eq(customerBalances.companyId, companyId)));
-  const runningBefore = toMoney(balRow?.net);
+  const runningBefore = await customerRunningBalanceTx(tx, companyId, parsedCustomerId);
 
   // DR customer for full sale amount
   const balAfterSale = runningBefore.plus(totalAmount);

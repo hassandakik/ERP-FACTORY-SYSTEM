@@ -4530,6 +4530,11 @@
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
+          "expression": "daybookEntries",
+          "source": "factoryDaybookEntriesRelation() in server/services/factory/ledgerDerivedDaybook.ts, chosen from FACTORY_DAYBOOK_SOURCE (audit 4.6).",
+          "validation": "Returns one of two literal relation names, factory_daybook_entries or factory_daybook_entries_ledger; no request value reaches it."
+        },
+        {
           "expression": "productionCtes",
           "source": "factoryDaybookPaginationRoutes selects buildProductionDaybookCtes with the pinned session company and parsed request scope.",
           "validation": "The builder emits fixed source tables and expressions. Company, date bounds and owning user enter through positional binds."
@@ -12970,6 +12975,118 @@
         }
       ],
       "reason": "Re-adds the constraint NOT VALID inside a rolled-back test transaction. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "19fc115ca63d1986b71e",
+      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, table_name, policy_expression, policy_expression)",
+          "source": "table_name iterates the literal plain_tables array; policy_name is derived from it; policy_expression is the literal company_id predicate (:157).",
+          "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column."
+        }
+      ],
+      "reason": "Enables row security and creates one company-scope policy per tenant table (audit 3.12). Every name and expression is a literal in the migration; nothing comes from data.",
+      "userControlled": "no"
+    },
+    {
+      "id": "18ffffcf6b1c97b3a7ba",
+      "path": "migrations/0063_tenant_row_security_extension.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', policy_name, shaped.table_name, shaped.expression, shaped.expression)",
+          "source": "shaped rows come from the literal VALUES list in the same block (:172-181).",
+          "validation": "Policy and table names are quoted with %I. The USING/WITH CHECK expression is one of the literal predicates in the same DO block, calling public.erp_company_scope_matches on the table's own company column."
+        }
+      ],
+      "reason": "Enables row security and creates one company-scope policy per tenant table (audit 3.12). Every name and expression is a literal in the migration; nothing comes from data.",
+      "userControlled": "no"
+    },
+    {
+      "id": "0cb61d5a1af1197b8e57",
+      "path": "tests/net-position-engine.test.ts",
+      "kind": "indirect-query-text",
+      "context": "insertId",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query param of insertId(); every caller passes a literal INSERT ... RETURNING id statement.",
+          "validation": "Values are bound through params."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "32829e18a4eef5647170",
+      "path": "tests/net-position-rules-parity.test.ts",
+      "kind": "indirect-query-text",
+      "context": "insertId",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "query",
+          "source": "query param of insertId(); every caller passes a literal INSERT ... RETURNING id statement.",
+          "validation": "Values are bound through params."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "24025a4c322eb7206b75",
+      "path": "tests/tenant-rls-runtime-role.test.ts",
+      "kind": "query-text",
+      "context": "attempt",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "7d6f8ca8ca02b274d676",
+      "path": "tests/tenant-rls-runtime-role.test.ts",
+      "kind": "query-text",
+      "context": "attempt",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "2ce2d411e7bf0c307e20",
+      "path": "tests/tenant-rls-runtime-role.test.ts",
+      "kind": "query-text",
+      "context": "attempt",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "Savepoint name tenant_rls_<n>, n a module counter (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

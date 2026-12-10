@@ -83,6 +83,26 @@ export const SERVER_MESSAGES = {
     ar: "قام شخص آخر بحفظ هذا المستند بعد أن فتحته. أعد تحميله لرؤية تغييراته، ثم أجرِ تعديلك مرة أخرى.",
     fr: "Quelqu’un d’autre a enregistré ce document après que vous l’avez ouvert. Rechargez-le pour voir ses modifications, puis refaites votre modification.",
   },
+  STOCK_GRADE_NOT_FOUND: {
+    en: "Stock grade not found",
+    ar: "لم يتم العثور على درجة المخزون.",
+    fr: "Qualité de stock introuvable.",
+  },
+  STOCK_GRADE_DEACTIVATED: {
+    en: "Stock grade deactivated",
+    ar: "تم تعطيل درجة المخزون.",
+    fr: "Qualité de stock désactivée.",
+  },
+  STOCK_CATEGORY_NOT_FOUND: {
+    en: "Stock category not found",
+    ar: "لم يتم العثور على فئة المخزون.",
+    fr: "Catégorie de stock introuvable.",
+  },
+  STOCK_CATEGORY_DEACTIVATED: {
+    en: "Stock category deactivated",
+    ar: "تم تعطيل فئة المخزون.",
+    fr: "Catégorie de stock désactivée.",
+  },
   // Ticket notifications sent by e-mail and WhatsApp in the recipient's language
   // (server/services/scheduler/ticketNotificationPolicy.ts ticketEventCopy).
   TICKET_NOTIFICATION_TITLE: { en: "Ticket {ticketNumber}", ar: "التذكرة {ticketNumber}", fr: "Ticket {ticketNumber}" },

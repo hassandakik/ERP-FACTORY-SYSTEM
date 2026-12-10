@@ -49,7 +49,8 @@ requireMarkers("server/lib/operationalAlerts.ts", [
 requireMarkers("server/lib/operationalAlertRuntime.ts", [
   'OBSERVABILITY_ALERTS_ENABLED !== "true"',
   "Math.max(60_000, parsedInterval)",
-  'role === "admin" || role === "developer"',
+  // Admin and Developer, through the named permission (shared/accessControlV2RolePermissions.ts).
+  'hasRolePermissionIgnoringCase(role, "system.admin")',
 ]);
 
 requireMarkers("docs/operations/external-alerting-checklist.md", [

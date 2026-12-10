@@ -115,11 +115,20 @@ assertCoveredRoutes("server/routes/supplier-profit-check", "/api/supplier-profit
 assertCoveredRoutes("server/routes/git", "/api/git", "GIT");
 assertCoveredRoutes("server/routes/render-lazy/containerTrackingRoutes.ts", "/api/container-tracking", "container tracking");
 
-const gitImportRoutes = read("server/routes/git/gitImportRoutes.ts");
+// gitImportRoutes registers the template and Excel import routes; uploads are
+// parsed with ExcelJS since SheetJS was dropped, so ExcelJS is the workbook
+// dependency the lazy GIT graph has to keep.
+const gitImportRoutes = [
+  "server/routes/git/gitImportRoutes.ts",
+  "server/routes/git/registerGitImportTemplateRoutes.ts",
+  "server/routes/git/registerGitExcelImportRoutes.ts",
+]
+  .map(read)
+  .join("\n");
 const supplierExportRoutes = read("server/routes/supplier-profit-check/export.ts");
 const containerTrackingRoutes = read("server/routes/render-lazy/containerTrackingRoutes.ts");
 assert(
-  gitImportRoutes.includes('from "exceljs"') && gitImportRoutes.includes('from "xlsx-js-style"'),
+  gitImportRoutes.includes('from "exceljs"') && gitImportRoutes.includes('from "./registerGitImportTemplateRoutes"'),
   "GIT lazy graph must still contain its workbook dependencies"
 );
 assert(

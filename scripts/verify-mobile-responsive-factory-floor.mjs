@@ -79,7 +79,7 @@ requireTokens("Dispatch scanner", sources.dispatchScan, [
   'data-testid="factory-dispatch-batch-scan-page"',
   "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row",
   'data-testid="dispatch-scan-proforma-progress"',
-  "w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-l lg:border-t-0",
+  "w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-s lg:border-t-0",
   'className="w-full sm:w-auto"',
 ]);
 
