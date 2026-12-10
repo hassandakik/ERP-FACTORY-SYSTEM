@@ -148,7 +148,7 @@ export function WhatsAppExportSection() {
                 ) : instanceStateData.state === "notAuthorized" ? (
                   <Badge
                     variant="destructive"
-                    className="bg-destructive-soft text-destructive border-transparent gap-1"
+                    className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
                   >
                     <XCircle className="h-3 w-3" />
                     Not authorized

@@ -63,7 +63,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="destructive"
-        className="bg-destructive-soft text-destructive border-transparent gap-1"
+        className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
@@ -80,7 +80,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="destructive"
-        className="bg-destructive-soft text-destructive border-transparent gap-1"
+        className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />

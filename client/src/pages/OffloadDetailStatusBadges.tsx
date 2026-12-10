@@ -18,7 +18,7 @@ export function OffloadDetailStatusBadges({
         Offload
       </Badge>
       {offload?.optional && (
-        <Badge variant="destructive" className="bg-destructive-soft text-destructive border-transparent gap-1">
+        <Badge variant="destructive" className="bg-destructive-soft text-destructive-soft-foreground border-transparent gap-1">
           <PauseCircle className="w-3 h-3" />
           Suspended
         </Badge>

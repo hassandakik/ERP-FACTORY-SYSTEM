@@ -7,7 +7,7 @@ export function badgePct(pct: number | null | undefined) {
       variant="outline"
       className={
         value > 0
-          ? "border-transparent bg-destructive-soft text-destructive"
+          ? "border-transparent bg-destructive-soft text-destructive-soft-foreground"
           : "border-transparent bg-success-soft text-success-soft-foreground"
       }
     >

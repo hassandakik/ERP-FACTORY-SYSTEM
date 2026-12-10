@@ -166,7 +166,7 @@ export function CustomNetPositionView({
                         className={`text-[11px] px-1 h-4 shrink-0 ${
                           acc.side === "forUs"
                             ? "border-transparent bg-success-soft text-success-soft-foreground"
-                            : "border-transparent bg-destructive-soft text-destructive"
+                            : "border-transparent bg-destructive-soft text-destructive-soft-foreground"
                         }`}
                       >
                         {acc.side === "forUs" ? "Have" : "Owe"}

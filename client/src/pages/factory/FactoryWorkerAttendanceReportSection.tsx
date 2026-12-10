@@ -146,7 +146,7 @@ export function FactoryWorkerAttendanceReportSection({
           {hideFullAbsent ? "Show" : "Hide"} fully absent
           <Badge
             variant="destructive"
-            className="bg-destructive-soft text-destructive border-transparent text-[11px] px-1.5 py-0 h-4"
+            className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px] px-1.5 py-0 h-4"
           >
             {fullyAbsentCount}
           </Badge>

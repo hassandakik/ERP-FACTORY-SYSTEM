@@ -57,7 +57,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
       {isOnline && !isSyncing && failedCount > 0 && (
         <Badge
           variant="outline"
-          className="border-transparent bg-destructive-soft text-destructive gap-1 text-[11px]"
+          className="border-transparent bg-destructive-soft text-destructive-soft-foreground gap-1 text-[11px]"
           data-testid="pending-sync-indicator"
           title={`${failedCount} sync failure${failedCount !== 1 ? "s" : ""} — check offline settings`}
         >

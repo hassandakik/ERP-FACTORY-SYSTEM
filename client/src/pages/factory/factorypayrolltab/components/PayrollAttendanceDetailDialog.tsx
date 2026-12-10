@@ -85,7 +85,7 @@ export function PayrollAttendanceDetailDialog({
                           <span className="font-mono text-muted-foreground">{e.date}</span>
                           <Badge
                             variant="destructive"
-                            className="bg-destructive-soft text-destructive border-transparent text-xs"
+                            className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs"
                           >
                             {e.status}
                           </Badge>

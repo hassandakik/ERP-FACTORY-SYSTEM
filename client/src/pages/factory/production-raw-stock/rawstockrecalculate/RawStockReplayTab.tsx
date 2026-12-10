@@ -214,7 +214,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                               ) : (
                                 <Badge
                                   variant="destructive"
-                                  className="bg-destructive-soft text-destructive border-transparent text-[11px]"
+                                  className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
                                 >
                                   {s.reasons[0] || "Manual review"}
                                 </Badge>

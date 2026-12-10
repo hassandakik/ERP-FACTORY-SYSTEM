@@ -124,7 +124,7 @@ export function ProductionTabPanelSection({
           {!isLoading && data && (
             <Badge
               variant="destructive"
-              className="bg-destructive-soft text-destructive border-transparent text-xs no-default-active-elevate"
+              className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-xs no-default-active-elevate"
             >
               QTY
             </Badge>

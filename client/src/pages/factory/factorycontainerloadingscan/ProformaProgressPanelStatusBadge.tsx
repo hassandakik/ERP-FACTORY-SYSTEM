@@ -57,7 +57,7 @@ export function StatusBadge({
 
   if (status === "none") {
     return (
-      <Badge variant="outline" className={`border-transparent bg-destructive-soft text-destructive ${BADGE_BASE}`}>
+      <Badge variant="outline" className={`border-transparent bg-destructive-soft text-destructive-soft-foreground ${BADGE_BASE}`}>
         {model.tr("missing")}
       </Badge>
     );
