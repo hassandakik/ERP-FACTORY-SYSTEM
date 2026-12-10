@@ -23,6 +23,7 @@ import { DataToolsImportDialogs } from "./DataToolsImportDialogs";
 import { SilentProductionDialog } from "./SilentProductionDialog";
 import { SilentTransferDialog } from "./SilentTransferDialog";
 import { SectionHeading, ToolCard, type Props } from "./DataToolsViewParts";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function DataToolsView({ model }: Props) {
   const {
@@ -87,7 +88,7 @@ export function DataToolsView({ model }: Props) {
               </Badge>
             </div>
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Data Tools</h2>
+              <SectionHeading>Data Tools</SectionHeading>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Practical tools for importing, organizing, and maintaining data in{" "}
                 <span className="font-medium text-foreground">{selectedCompany.name}</span>.

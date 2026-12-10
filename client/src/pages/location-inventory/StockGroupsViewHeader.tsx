@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const ICON_BUTTON = { variant: "ghost", size: "icon" } as const;
 
@@ -51,7 +52,7 @@ export function StockGroupsViewSection({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{selectedLocationLocal.name}</h2>
+            <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
             </span>

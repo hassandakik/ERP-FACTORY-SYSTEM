@@ -6,6 +6,7 @@ import { FolderList } from "./FolderList";
 import { FileStorageDialogs } from "./FileStorageDialogs";
 import { useFileStorageTabState } from "./useFileStorageTabState";
 import { FileStorageTabContent } from "./FileStorageTabContent";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export function FileStorageTab() {
@@ -71,7 +72,7 @@ export function FileStorageTab() {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Upload className="h-5 w-5" />
-        <h2 className="text-2xl font-semibold">File Storage</h2>
+        <SectionHeading>File Storage</SectionHeading>
       </div>
 
       <div className="flex flex-col gap-4 sm:min-h-[600px] sm:flex-row">

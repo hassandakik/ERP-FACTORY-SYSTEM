@@ -23,6 +23,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { SearchField } from "@/components/ui/search-field";
 import { useFactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { FactoryOtwTrackingTable } from "./FactoryOtwTrackingTable";
+import { SectionHeading } from "@/components/ui/section-heading";
 const IMPORT_INPUT = {
   id: "otw-import-input",
   "aria-label": "Choose File",
@@ -69,7 +70,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             </div>
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">OTW Tracking</h2>
+                <SectionHeading>OTW Tracking</SectionHeading>
                 <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-200">
                   Incoming shipments
                 </span>

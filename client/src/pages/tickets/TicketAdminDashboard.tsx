@@ -4,6 +4,7 @@ import { safeNumber } from "./TicketAdminDashboardHelpers";
 import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { TicketAdminDashboardContent } from "./TicketAdminDashboardContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export default function TicketAdminDashboard({
   onBack,
@@ -20,7 +21,7 @@ export default function TicketAdminDashboard({
     <section className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold">Ticket Admin Dashboard</h2>
+          <SectionHeading>Ticket Admin Dashboard</SectionHeading>
           <p className="text-sm text-muted-foreground">Company-restricted reporting and follow-up</p>
         </div>
         <div className="flex flex-wrap gap-2">

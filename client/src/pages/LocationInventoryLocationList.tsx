@@ -14,6 +14,7 @@ import type { SetStateAction } from "react";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { InventoryItem } from "@/pages/location-inventory/locationInventoryTypes";
 import type { useLocation as useRoute } from "wouter";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function LocationInventoryLocationList({
   stockQueryEnabled,
@@ -148,7 +149,7 @@ export function LocationInventoryLocationList({
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 border-l-4 border-violet-500 pl-3">
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Locations</h2>
+              <SectionHeading>Locations</SectionHeading>
               <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Your inventory locations</p>
             </div>
             {!posUser && (

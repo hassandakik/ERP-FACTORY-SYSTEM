@@ -14,6 +14,7 @@ import { userPresence } from "@shared/schema";
 import { getPageLabel } from "./pageLabels";
 import { RemoteSupportWatchDialog } from "./RemoteSupportWatchDialog";
 import type { AuthMe } from "@shared/apiTypes";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function ActiveUsersSection() {
   const [watchingUser, setWatchingUser] = useState<{ userId: string; username: string } | null>(null);
@@ -72,7 +73,7 @@ export function ActiveUsersSection() {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Eye className="h-5 w-5" />
-        <h2 className="text-2xl font-semibold">Active Users</h2>
+        <SectionHeading>Active Users</SectionHeading>
       </div>
       <p className="text-muted-foreground">Monitor currently active users and their location in the application.</p>
 

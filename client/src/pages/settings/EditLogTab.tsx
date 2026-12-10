@@ -1,6 +1,7 @@
 import { History, Clock } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AuditLog } from "./AuditLog";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 interface EditLogTabProps {
   selectedCompany: unknown;
@@ -11,7 +12,7 @@ export function EditLogTab({ selectedCompany: _selectedCompany }: EditLogTabProp
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
-        <h2 className="text-2xl font-semibold">Edit Log</h2>
+        <SectionHeading>Edit Log</SectionHeading>
       </div>
       <p className="text-muted-foreground">
         Track all changes made to records across the system with before/after values.

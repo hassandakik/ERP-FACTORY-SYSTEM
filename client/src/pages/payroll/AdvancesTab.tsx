@@ -14,6 +14,7 @@ import {
 import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
 import { AdvanceTableRow } from "./AdvanceTableRow";
 import { RecordRepaymentDialog } from "./RecordRepaymentDialog";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function AdvancesTab(props: AdvancesTabProps) {
   const {
@@ -103,7 +104,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight max-sm:text-xl">Advances + Deductions</h2>
+          <SectionHeading className="max-sm:text-xl">Advances + Deductions</SectionHeading>
           <p className="text-muted-foreground">Manage and track worker salary advances and repayments</p>
         </div>
       </div>

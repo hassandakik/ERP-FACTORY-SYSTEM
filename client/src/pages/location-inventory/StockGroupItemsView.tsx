@@ -9,6 +9,7 @@ import { InventoryTable } from "./InventoryTable";
 import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 interface StockGroupItemsViewProps {
   stockQueryEnabled?: boolean;
@@ -83,9 +84,9 @@ export function StockGroupItemsView({
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700/80 dark:text-violet-300/80">
               Stock group
             </p>
-            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl" data-testid="stock-group-title">
+            <SectionHeading className="truncate" data-testid="stock-group-title">
               {selectedGroup.groupName}
-            </h2>
+            </SectionHeading>
             <p className="text-xs text-muted-foreground">
               {selectedGroup.itemCount.toLocaleString()} items ·{" "}
               {Math.floor(selectedGroup.totalQuantity).toLocaleString()} BL total

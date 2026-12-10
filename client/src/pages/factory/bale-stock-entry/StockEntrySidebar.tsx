@@ -49,11 +49,15 @@ export function StockEntrySidebar({
         <div className="space-y-4">
           <div className="space-y-2">
             <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <MapPin className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
               Location & Date
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              <Select value={selectedLocationId} onValueChange={onLocationChange} disabled={activeLocations.length <= 1}>
+              <Select
+                value={selectedLocationId}
+                onValueChange={onLocationChange}
+                disabled={activeLocations.length <= 1}
+              >
                 <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
                   <SelectValue placeholder="Select Warehouse..." />
                 </SelectTrigger>
@@ -81,7 +85,7 @@ export function StockEntrySidebar({
 
           <div className="space-y-2">
             <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <SlidersHorizontal className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
               Filters & Options
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -126,7 +130,7 @@ export function StockEntrySidebar({
         <div className="stock-entry-total-grid grid grid-cols-2 gap-3 border-t pt-4">
           <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
             <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Boxes className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <Boxes className="h-4 w-4 text-primary" aria-hidden="true" />
               Total Bales
             </span>
             <span
@@ -138,7 +142,7 @@ export function StockEntrySidebar({
           </div>
           <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
             <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Scale className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <Scale className="h-4 w-4 text-primary" aria-hidden="true" />
               Total Weight
             </span>
             <span
@@ -153,7 +157,7 @@ export function StockEntrySidebar({
 
         <FactoryMobileActionBar className="min-[360px]:grid-cols-1">
           <Button
-            className="stock-entry-confirm min-h-12 w-full gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-600 sm:min-h-12"
+            className="stock-entry-confirm min-h-12 w-full gap-2 rounded-xl text-sm font-bold sm:min-h-12"
             disabled={totalQty === 0 || !selectedLocationId || isPending}
             onClick={onConfirm}
             data-testid="button-confirm-stock-entry"

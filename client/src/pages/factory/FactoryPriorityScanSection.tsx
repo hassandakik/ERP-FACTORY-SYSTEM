@@ -6,6 +6,7 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
 import { useFactoryPriorityScanState } from "./useFactoryPriorityScanState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
 
@@ -43,7 +44,7 @@ export function FactoryPriorityScanSection({
               <ScanLine className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{tr("priorityScan")}</h2>
+              <SectionHeading>{tr("priorityScan")}</SectionHeading>
               <p className="mt-1 text-sm text-slate-600 dark:text-blue-100/75">{tr("scanDescription")}</p>
             </div>
           </div>

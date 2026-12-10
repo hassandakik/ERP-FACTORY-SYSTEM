@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useExportAccountsSectionState } from "./useExportAccountsSectionState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function ExportAccountsSection() {
   const {
@@ -32,7 +33,7 @@ export function ExportAccountsSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Export Accounts</h2>
+        <SectionHeading>Export Accounts</SectionHeading>
         <p className="text-sm text-muted-foreground mt-1">
           Select accounts and an optional date range. Each account gets its own sheet in a single Excel workbook.
         </p>
