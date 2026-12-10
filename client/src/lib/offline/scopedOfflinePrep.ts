@@ -7,11 +7,13 @@ import {
   getVerifiedOfflineReadScope,
   saveVerifiedOfflineReadBatch,
   verifyOfflineReadScope,
+  wipeColdStartAccess,
   type OfflineReadActor,
 } from "./offlineReadCache";
-import { mergeOfflinePages, normalizeOfflineReadUrl, readPaginationPlan } from "./offlineReadPolicy";
+import { mergeOfflinePages, normalizeOfflineReadUrl, readPaginationPlan, offlineReadKey } from "./offlineReadPolicy";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
+import { db } from "../db";
 
 const activePreparations = new Set<number>();
 
@@ -36,7 +38,10 @@ export async function downloadCompleteOfflineDataset(url: string, transport: typ
   if (normalizeOfflineReadUrl(url) !== url) throw offlineError("OFFLINE_PREP_URL_UNSUPPORTED");
   const getPage = async (pageUrl: string): Promise<{ payload: unknown; headers: Headers }> => {
     const result = await transport(pageUrl, { credentials: "include", cache: "no-store" });
-    if (!result.ok) throw offlineError(`OFFLINE_PREP_HTTP_${result.status}`);
+    if (!result.ok) {
+      void result.body?.cancel().catch(() => {});
+      throw offlineError(`OFFLINE_PREP_HTTP_${result.status}`);
+    }
     if (result.headers.has("X-ERP-Offline-Snapshot") || result.redirected) {
       throw offlineError("OFFLINE_PREP_NOT_CONNECTED");
     }
@@ -122,13 +127,15 @@ export async function runScopedOfflinePrep(
   const total = datasets.length;
   const emit = (phase: PrepProgress["phase"], label: string): PrepProgress => {
     const complete = results.filter((entry) => entry.success).length;
-    const failed = results.length - complete;
+    const skipped = results.filter((entry) => entry.skipped).length;
+    const failed = results.length - complete - skipped;
     const current: PrepProgress = {
       phase,
       currentLabel: label,
       totalDatasets: total,
       completedDatasets: complete,
       failedDatasets: failed,
+      skippedDatasets: skipped,
       percent: Math.round((100 * results.length) / Math.max(1, total)),
       results: [...results],
       errors: [...errors],
@@ -142,6 +149,7 @@ export async function runScopedOfflinePrep(
     emit("preparing", "OFFLINE_PREP_AUTH_CHECK");
     const actor = await verifyOfflineReadScope(companyId);
     if (!actor) throw offlineError("OFFLINE_PREP_AUTH_REQUIRED");
+    const priorGrant = await getOfflineReadGrant(actor);
     const company = captureCompanyReadSnapshot();
     const liveTransport = getOfflineBackgroundTransport();
     const expectedScope = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
@@ -189,6 +197,20 @@ export async function runScopedOfflinePrep(
         });
       } catch (error) {
         const reason = getErrorDetails(error).optionalMessage ?? "OFFLINE_PREP_FAILED";
+        // Restricted roles may prepare the subset the live server actually
+        // authorizes. A refusal of a previously prepared dataset is different:
+        // invalidate the old grant and require a fresh preparation.
+        if (reason === "OFFLINE_PREP_HTTP_401" ||
+            (reason === "OFFLINE_PREP_HTTP_403" && priorGrant &&
+              await db.offlineReadSnapshots.get(offlineReadKey(actor.companyId, actor.userId, url)))) {
+          await wipeColdStartAccess(actor.userId, actor.companyId);
+          throw offlineError("OFFLINE_PREP_ACCESS_CHANGED");
+        }
+        if (reason === "OFFLINE_PREP_HTTP_403" && dataset.packId !== "shared") {
+          results.push({ datasetId: dataset.id, label: dataset.label, packId: dataset.packId,
+            success: false, skipped: true, count: 0, error: "Not authorized for this account" });
+          continue;
+        }
         errors.push(`${dataset.id}: ${reason}`);
         results.push({
           datasetId: dataset.id,
@@ -203,7 +225,9 @@ export async function runScopedOfflinePrep(
 
     // A different tab can change the shared server session mid-download.
     // Revalidate the server-owned identity before promoting any cached pages.
+    if (liveTransport) assertCompanyReadSnapshot(company);
     const finalActor = await verifyOfflineReadScope(companyId);
+    if (liveTransport) assertCompanyReadSnapshot(company);
     if (!finalActor || finalActor.userId !== actor.userId) {
       throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
     }
@@ -211,12 +235,13 @@ export async function runScopedOfflinePrep(
     if (!verified || verified.companyId !== companyId || verified.userId !== actor.userId) {
       throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
     }
-    if (errors.length || generation.length !== total) {
+    const excluded = results.filter((entry) => entry.skipped).length;
+    if (errors.length || generation.length === 0 || generation.length + excluded !== total) {
       return emit("error", "OFFLINE_PREP_INCOMPLETE");
     }
 
     emit("verifying", "OFFLINE_PREP_VERIFYING");
-    await saveVerifiedOfflineReadBatch({ ...actor, snapshots: generation, total, packSummary }, vaultPassphrase);
+    await saveVerifiedOfflineReadBatch({ ...actor, snapshots: generation, total: generation.length, packSummary }, vaultPassphrase);
     return emit("done", "OFFLINE_PREP_READY");
   } catch (error) {
     errors.push(getErrorDetails(error).optionalMessage ?? "OFFLINE_PREP_FAILED");
