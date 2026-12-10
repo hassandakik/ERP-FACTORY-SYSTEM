@@ -46,7 +46,7 @@ export async function setType(page: RenderedPage, line: number, type: "DR" | "CR
 }
 
 export async function setAmount(page: RenderedPage, line: number, amount: string): Promise<void> {
-  const input = screen.getByRole("spinbutton", { name: `Amount, line ${line + 1}` });
+  const input = screen.getByRole("textbox", { name: `Amount, line ${line + 1}` });
   await page.user.clear(input);
   await page.user.type(input, amount);
 }

@@ -1,16 +1,126 @@
 // Extracted from ./SilentTransferDialog.tsx
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/formatNumber";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import type { SilentTransferItem } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
-import type { SilentTransferWarnItem } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
-import type { SilentTransferErrorLine } from "@/pages/settings/datatoolstab/useDataToolsCostPriceImport";
+import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferStep, SilentTransferWarnItem } from "./types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+
+const ERROR_COLUMNS: DataTableColumn<SilentTransferErrorLine>[] = [
+  {
+    id: "row",
+    header: "Row",
+    headerClassName: "text-xs py-2 w-14",
+    className: "text-xs py-1.5 text-muted-foreground",
+    cell: (errorLine) => errorLine.rowNum,
+  },
+  {
+    id: "barcode",
+    header: "Barcode",
+    phone: "title",
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 font-mono",
+    cell: (errorLine) => errorLine.barcode || "—",
+  },
+  {
+    id: "reason",
+    header: "Reason",
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 text-destructive",
+    cell: (errorLine) => errorLine.reason,
+  },
+];
+
+const WARN_COLUMNS: DataTableColumn<SilentTransferWarnItem>[] = [
+  {
+    id: "item",
+    header: "Item",
+    phone: "title",
+    headerClassName: "text-xs py-2",
+    className: "py-1.5",
+    cell: (item) => (
+      <>
+        <div className="text-xs font-medium">{item.stockItemName}</div>
+        <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
+      </>
+    ),
+  },
+  {
+    id: "qty",
+    header: "Qty",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5",
+    cell: (item) => formatNumber(item.quantity),
+  },
+  {
+    id: "available",
+    header: "Available",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 text-destructive font-medium",
+    cell: (item) => formatNumber(item.currentStock),
+  },
+  {
+    id: "issue",
+    header: "Issue",
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 text-warning-soft-foreground",
+    cell: (item) => item.warnReason,
+  },
+];
+
+const VALID_COLUMNS: DataTableColumn<SilentTransferItem>[] = [
+  {
+    id: "item",
+    header: "Item",
+    phone: "title",
+    headerClassName: "text-xs py-2",
+    className: "py-1.5",
+    cell: (item) => (
+      <>
+        <div className="text-xs font-medium">{item.stockItemName}</div>
+        <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
+      </>
+    ),
+  },
+  {
+    id: "qty",
+    header: "Qty",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5",
+    cell: (item) => formatNumber(item.quantity),
+  },
+  {
+    id: "stock",
+    header: "Stock",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5",
+    cell: (item) => formatNumber(item.currentStock),
+  },
+  {
+    id: "after",
+    header: "After",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 text-success-soft-foreground font-medium",
+    cell: (item) => formatNumber(item.afterTransfer),
+  },
+  {
+    id: "rate",
+    header: "Rate",
+    numeric: true,
+    headerClassName: "text-xs py-2",
+    className: "text-xs py-1.5 text-muted-foreground",
+    cell: (item) => formatNumber(item.averageRate, 2),
+  },
+];
 
 export function SilentTransferValidationIssues({
   silentValidItems,
@@ -32,7 +142,7 @@ export function SilentTransferValidationIssues({
   silentErrorLines: SilentTransferErrorLine[];
   silentIncludeWarnings: boolean;
   setSilentIncludeWarnings: Dispatch<SetStateAction<boolean>>;
-  setSilentStep: Dispatch<SetStateAction<"setup" | "validation" | "done">>;
+  setSilentStep: Dispatch<SetStateAction<SilentTransferStep>>;
   isSilentApplying: boolean;
   applyItems: SilentTransferItem[];
   setIsSilentApplying: Dispatch<SetStateAction<boolean>>;
@@ -44,47 +154,37 @@ export function SilentTransferValidationIssues({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1 rounded-md bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-medium px-2 py-1">
+        <span className="inline-flex items-center gap-1 rounded-md bg-success-soft text-success-soft-foreground text-xs font-medium px-2 py-1">
           <CheckCircle2 className="h-3 w-3" />
           {silentValidItems.length} valid
         </span>
         {silentWarnItems.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-xs font-medium px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft text-warning-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
             {silentWarnItems.length} insufficient stock
           </span>
         )}
         {silentErrorLines.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs font-medium px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft text-destructive-soft-foreground text-xs font-medium px-2 py-1">
             <AlertTriangle className="h-3 w-3" />
             {silentErrorLines.length} error{silentErrorLines.length !== 1 ? "s" : ""} (excluded)
           </span>
         )}
       </div>
 
-      <div className="max-h-[380px] overflow-y-auto space-y-3 pr-1 max-sm:max-h-none max-sm:overflow-visible">
+      <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
         {silentErrorLines.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
             <div className="rounded-md border border-destructive/30 overflow-hidden">
-              <Table mobileLayout="cards" data-mobile-card-density="compact">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2 w-14">Row</TableHead>
-                    <TableHead className="text-xs py-2">Barcode</TableHead>
-                    <TableHead className="text-xs py-2">Reason</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentErrorLines.map((errorLine, index: number) => (
-                    <TableRow key={index} className="bg-red-50/60 dark:bg-red-950/20">
-                      <TableCell className="text-xs py-1.5 text-muted-foreground">{errorLine.rowNum}</TableCell>
-                      <TableCell className="text-xs py-1.5 font-mono">{errorLine.barcode || "—"}</TableCell>
-                      <TableCell className="text-xs py-1.5 text-destructive">{errorLine.reason}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentErrorLines}
+                rowKey={(_line, index) => index}
+                rowProps={() => ({ className: "bg-red-50/60 dark:bg-red-950/20" })}
+                columns={ERROR_COLUMNS}
+              />
             </div>
           </div>
         )}
@@ -92,7 +192,7 @@ export function SilentTransferValidationIssues({
         {silentWarnItems.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-1">
-              <p className="text-xs font-semibold text-yellow-700 dark:text-yellow-400">
+              <p className="text-xs font-semibold text-warning-soft-foreground">
                 Insufficient Stock — will go negative
               </p>
               <label className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -108,78 +208,33 @@ export function SilentTransferValidationIssues({
             </div>
             <div
               className={`rounded-md border overflow-hidden transition-opacity ${
-                silentIncludeWarnings
-                  ? "border-yellow-300 dark:border-yellow-700/50 opacity-100"
-                  : "border-muted opacity-60"
+                silentIncludeWarnings ? "border-warning-soft-border opacity-100" : "border-muted opacity-60"
               }`}
             >
-              <Table mobileLayout="cards" data-mobile-card-density="compact">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2">Item</TableHead>
-                    <TableHead className="text-right text-xs py-2">Qty</TableHead>
-                    <TableHead className="text-right text-xs py-2">Available</TableHead>
-                    <TableHead className="text-xs py-2">Issue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentWarnItems.map((item, index: number) => (
-                    <TableRow
-                      key={index}
-                      className={silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : ""}
-                    >
-                      <TableCell className="py-1.5">
-                        <div className="text-xs font-medium">{item.stockItemName}</div>
-                        <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.quantity)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-destructive font-medium">
-                        {formatNumber(item.currentStock)}
-                      </TableCell>
-                      <TableCell className="text-xs py-1.5 text-yellow-700 dark:text-yellow-400">
-                        {item.warnReason}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentWarnItems}
+                rowKey={(_item, index) => index}
+                rowProps={() => ({ className: silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : "" })}
+                columns={WARN_COLUMNS}
+              />
             </div>
           </div>
         )}
 
         {silentValidItems.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-green-700 dark:text-green-400 mb-1">Valid — ready to transfer</p>
-            <div className="rounded-md border border-green-200 dark:border-green-800/40 overflow-hidden">
-              <Table mobileLayout="cards" data-mobile-card-density="compact">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2">Item</TableHead>
-                    <TableHead className="text-right text-xs py-2">Qty</TableHead>
-                    <TableHead className="text-right text-xs py-2">Stock</TableHead>
-                    <TableHead className="text-right text-xs py-2">After</TableHead>
-                    <TableHead className="text-right text-xs py-2">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {silentValidItems.map((item, index: number) => (
-                    <TableRow key={index} className="bg-green-50/40 dark:bg-green-950/10">
-                      <TableCell className="py-1.5">
-                        <div className="text-xs font-medium">{item.stockItemName}</div>
-                        <div className="text-xs text-muted-foreground font-mono">{item.barcode}</div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.quantity)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5">{formatNumber(item.currentStock)}</TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-green-700 dark:text-green-400 font-medium">
-                        {formatNumber(item.afterTransfer)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs py-1.5 text-muted-foreground">
-                        {formatNumber(item.averageRate, 2)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <p className="text-xs font-semibold text-success-soft-foreground mb-1">Valid — ready to transfer</p>
+            <div className="rounded-md border border-success-soft-border overflow-hidden">
+              <DataTable
+                wrapperClassName="rounded-none border-0"
+                emptyMessage=""
+                rows={silentValidItems}
+                rowKey={(_item, index) => index}
+                rowProps={() => ({ className: "bg-green-50/40 dark:bg-green-950/10" })}
+                columns={VALID_COLUMNS}
+              />
             </div>
           </div>
         )}
@@ -221,7 +276,7 @@ export function SilentTransferValidationIssues({
         >
           {isSilentApplying ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
               Applying...
             </>
           ) : applyItems.length === 0 ? (

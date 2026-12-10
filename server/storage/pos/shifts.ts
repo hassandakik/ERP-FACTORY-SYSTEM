@@ -2,8 +2,8 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import * as schema from "@shared/schema";
 import { moneyString, parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import { postRetailShiftOverShortTx } from "../../services/retail/retailCashJournal";
-import { ensureRetailAccountingSettingsTx } from "../../services/retail/retailAccountingSettingsService";
+import { postRetailShiftOverShortTx } from "../../services/retail/retail-cash-journal/retailCashJournal";
+import { ensureRetailAccountingSettingsTx } from "../../services/retail/retail-accounting-settings/retailAccountingSettingsService";
 
 export async function getCurrentShift(userId: string, locationId: number): Promise<schema.PosShift | undefined> {
   const [shift] = await db

@@ -1,13 +1,14 @@
 // Extracted from ./StockItemDetailsDialogView.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
 import { Edit, Plus, Trash2 } from "lucide-react";
 import { useStockItemDetailsDialogViewState } from "./useStockItemDetailsDialogViewState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function StockItemDetailsDialogViewTabsContentSection({
   deleteLocationPriceMutation,
@@ -63,9 +64,8 @@ export function StockItemDetailsDialogViewTabsContentSection({
             </div>
             <div className="space-y-2">
               <Label htmlFor="locationPrice">Selling Price *</Label>
-              <Input
+              <NumericInput
                 id="locationPrice"
-                type="number"
                 step="0.01"
                 value={newLocationPrice}
                 onChange={(e) => setNewLocationPrice(e.target.value)}
@@ -90,10 +90,11 @@ export function StockItemDetailsDialogViewTabsContentSection({
                   sellingPrice: newLocationPrice,
                 });
               }}
+              disabled={upsertLocationPriceMutation.isPending}
               size="sm"
               data-testid="button-add-location-price"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Price
             </Button>
           </div>
@@ -113,8 +114,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                       <p className="text-sm font-medium">{price.locationName}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         value={newLocationPrice}
                         onChange={(e) => setNewLocationPrice(e.target.value)}
@@ -137,6 +137,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                             sellingPrice: newLocationPrice,
                           });
                         }}
+                        disabled={upsertLocationPriceMutation.isPending}
                         data-testid="button-save-location-price"
                       >
                         Save
@@ -162,6 +163,7 @@ export function StockItemDetailsDialogViewTabsContentSection({
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
+                        aria-label="Edit"
                         size="sm"
                         variant="ghost"
                         onClick={() => {
@@ -173,9 +175,12 @@ export function StockItemDetailsDialogViewTabsContentSection({
                         <Edit className="h-4 w-4" />
                       </Button>
                       <Button
+                        aria-label="Delete"
                         size="sm"
                         variant="ghost"
-                        onClick={() => deleteLocationPriceMutation.mutate(price.id)}
+                        onClick={async () => {
+                          if (await confirmDestructive("Delete")) deleteLocationPriceMutation.mutate(price.id);
+                        }}
                         disabled={deleteLocationPriceMutation.isPending}
                         data-testid={`button-delete-location-price-${price.id}`}
                       >

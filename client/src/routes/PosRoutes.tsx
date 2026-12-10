@@ -22,7 +22,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 
 const RetailStockCount = lazy(() => import("@/pages/retail/RetailStockCount"));
 const PosHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.PosHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.PosHelpTraining }))
 );
 
 interface PosRoutesProps {

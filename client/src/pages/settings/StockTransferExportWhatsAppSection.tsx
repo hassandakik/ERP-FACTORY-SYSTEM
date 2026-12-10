@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { StockTransferOrderApprovalSettings } from "./StockTransferOrderApprovalSettings";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 type WaGroup = { id: number; name: string; chatId: string };
 type GroupSettings = { groups: WaGroup[]; connected: boolean };
@@ -73,7 +74,7 @@ export function StockTransferExportWhatsAppSection() {
     <Card data-testid="stock-transfer-export-whatsapp-settings">
       <CardHeader className="space-y-1">
         <CardTitle className="flex items-center gap-2 text-base">
-          <MessageCircle className="h-4 w-4 text-green-600" />
+          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
           Stock Transfer Order — Export to WhatsApp
         </CardTitle>
         <CardDescription>
@@ -113,7 +114,9 @@ export function StockTransferExportWhatsAppSection() {
                     variant="ghost"
                     title={"Remove " + group.name}
                     disabled={removeGroup.isPending}
-                    onClick={() => removeGroup.mutate(group.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Remove")) removeGroup.mutate(group.id);
+                    }}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -133,9 +136,9 @@ export function StockTransferExportWhatsAppSection() {
               data-testid="transfer-export-load-wa-groups"
             >
               {chatQuery.isFetching ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1 animate-spin" />
               ) : (
-                <RefreshCw className="h-4 w-4 mr-1" />
+                <RefreshCw className="h-4 w-4 me-1" />
               )}
               Load groups
             </Button>
@@ -168,9 +171,9 @@ export function StockTransferExportWhatsAppSection() {
             data-testid="transfer-export-save-wa-group"
           >
             {saveGroup.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
             )}
             Add group
           </Button>

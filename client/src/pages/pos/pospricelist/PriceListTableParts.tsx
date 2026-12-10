@@ -3,12 +3,14 @@ import { Check, EyeOff, Pencil, Tag, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/ui/page-state";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { PriceListRow } from "./types";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 /**
  * The editor is only mounted for the cell that `editingItem` points at, so the
@@ -23,16 +25,17 @@ function PriceEditor({
   testIdSuffix: string;
   width: string;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const isSaving = model.updatePriceMutation.isPending;
   return (
     <div className="flex items-center justify-end gap-1">
-      <Input
+      <NumericInput
         ref={model.inputRef}
         data-testid={`input-price-${testIdSuffix}`}
-        aria-label="Selling price"
-        type="number"
+        aria-label={t("pos.priceListTableParts.sellingPrice")}
         step="0.01"
-        className={cn(width, "h-8 text-right tabular-nums")}
+        className={cn(width, "h-8 text-end tabular-nums")}
         defaultValue={model.editingItem!.value}
         onChange={(e) => {
           // Keep the browser in charge of the draft value while typing. Updating
@@ -54,10 +57,10 @@ function PriceEditor({
         onMouseDown={(e) => e.preventDefault()}
         onClick={model.commitEdit}
         disabled={isSaving}
-        aria-label="Save price"
+        aria-label={t("pos.priceListTableParts.savePrice")}
         data-testid={`button-save-price-${testIdSuffix}`}
       >
-        <Check className="w-3.5 h-3.5 text-green-600" aria-hidden="true" />
+        <Check className="w-3.5 h-3.5 text-success-soft-foreground" aria-hidden="true" />
       </Button>
       <Button
         size="icon"
@@ -65,7 +68,7 @@ function PriceEditor({
         onMouseDown={(e) => e.preventDefault()}
         onClick={model.cancelEdit}
         disabled={isSaving}
-        aria-label="Cancel price edit"
+        aria-label={t("pos.priceListTableParts.cancelPriceEdit")}
         data-testid={`button-cancel-price-${testIdSuffix}`}
       >
         <X className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
@@ -82,7 +85,7 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
         const price = model.masterPriceFor(item, m.id);
         const isEditing = editingItem?.stockItemId === item.stockItemId && editingItem?.locationId === m.id;
         return (
-          <TableCell key={m.id} className="text-right">
+          <TableCell key={m.id} className="text-end">
             {isEditing ? (
               <PriceEditor model={model} testIdSuffix={`${item.stockItemId}-${m.id}`} width="w-24" />
             ) : (
@@ -111,10 +114,12 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
 }
 
 export function SingleLocationPriceCell({ model, item }: { model: PosPriceListModel; item: PriceListRow }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { canEditPrices: canEdit, editingItem, formatAmount, selectedLocationId } = model;
   const isEditing = editingItem?.stockItemId === item.stockItemId;
   return (
-    <TableCell className="text-right">
+    <TableCell className="text-end">
       {isEditing ? (
         <PriceEditor model={model} testIdSuffix={`${item.stockItemId}`} width="w-28" />
       ) : (
@@ -134,7 +139,7 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
           </span>
           {!item.hasCustomPrice && item.sellingPrice && (
             <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
-              base
+              {t("pos.priceListTableParts.base")}
             </Badge>
           )}
           {canEdit && (
@@ -147,6 +152,8 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
 }
 
 export function StatsBar({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { locationPricedList, unpricedCount } = model;
   if (locationPricedList.length === 0) return null;
   return (
@@ -154,23 +161,25 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
       <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
         <Tag className="w-4 h-4 text-muted-foreground shrink-0" />
         <div>
-          <p className="text-xs text-muted-foreground leading-none mb-0.5">Total Items</p>
+          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.totalItems")}</p>
           <p className="text-base font-semibold leading-none">{locationPricedList.length}</p>
         </div>
       </div>
       <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
         <Check className="w-4 h-4 text-muted-foreground shrink-0" />
         <div>
-          <p className="text-xs text-muted-foreground leading-none mb-0.5">Priced</p>
+          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.priced")}</p>
           <p className="text-base font-semibold leading-none">{locationPricedList.length - unpricedCount}</p>
         </div>
       </div>
       {unpricedCount > 0 && (
-        <div className="rounded-lg border bg-amber-500/10 border-amber-500/30 px-4 py-2 flex items-center gap-3">
-          <EyeOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        <div className="rounded-lg border bg-warning-soft border-warning-soft-border px-4 py-2 flex items-center gap-3">
+          <EyeOff className="w-4 h-4 text-warning-soft-foreground shrink-0" />
           <div>
-            <p className="text-xs text-amber-700 dark:text-amber-400 leading-none mb-0.5">Unpriced</p>
-            <p className="text-base font-semibold leading-none text-amber-700 dark:text-amber-400">{unpricedCount}</p>
+            <p className="text-xs text-warning-soft-foreground leading-none mb-0.5">
+              {t("pos.priceListTableParts.unpriced")}
+            </p>
+            <p className="text-base font-semibold leading-none text-warning-soft-foreground">{unpricedCount}</p>
           </div>
         </div>
       )}

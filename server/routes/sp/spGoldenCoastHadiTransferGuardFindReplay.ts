@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { accountingPostingRequests, voucherEntries, vouchers } from "@shared/schema";
 import { resultRows } from "../../lib/queryResult";
-import { GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE } from "../../services/accounting/goldenCoastFreshStartHadiPayment";
+import { GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE } from "../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import {
   GOLDEN_COAST_PHASE7_SOURCE_TYPE,
   type GoldenCoastPhase7CashAccount,
@@ -12,7 +12,7 @@ import {
   type GoldenCoastPhase7RoleAccounts,
   goldenCoastPhase7SourceId,
   type GoldenCoastPhase7TransferInput,
-} from "../../services/accounting/goldenCoastHadiTransfer";
+} from "../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 import {
   GoldenCoastPhase16HadiError,

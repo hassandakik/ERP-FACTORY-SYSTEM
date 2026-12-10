@@ -1,4 +1,5 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -25,12 +26,17 @@ import {
   posDaybookValues,
   readCompletePosDaybook,
 } from "./posdaybook/daybookHeaders";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const POS_DAYBOOK_PAGE_SIZE = 100;
 const headerColumns = defineLoadedTableColumns(posDaybookFields, posDaybookLabels, posDaybookKinds, posDaybookValues);
 const emptyVouchers: Voucher[] = [];
 
 export function usePOSDaybookViewState() {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { formatDisplayDate } = useDateFormat();
   const { formatCashAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
@@ -71,13 +77,13 @@ export function usePOSDaybookViewState() {
   });
 
   const { data: currentUser, isLoading: isLoadingUser } = useQuery<AuthMe>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
 
   const companyId = selectedCompany?.id;
   const readScope = JSON.stringify([currentUser?.id, currentUser?.role, currentUser?.currentRole, companyId]);
   const isAdminOrOwner = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
-  const isPOS = currentUser?.role === "POS";
+  const isPOS = hasRolePermission(currentUser?.role, "pos.terminal");
   const daybookEditDays = Number(currentUser?.daybookEditDays || 0);
   const canEditDaybook = isAdminOrOwner || daybookEditDays > 0;
   const canSeeProfitCost = isAdminOrOwner;
@@ -95,7 +101,7 @@ export function usePOSDaybookViewState() {
     error,
     refetch,
   } = useQuery<Voucher[]>({
-    queryKey: ["/api/vouchers", companyId, periodFilter.fromDate, periodFilter.toDate, readScope],
+    queryKey: [API.vouchers.root.path, companyId, periodFilter.fromDate, periodFilter.toDate, readScope],
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
       if (snapshot.companyId !== companyId) throw companyReadAbortError();
@@ -215,13 +221,15 @@ export function usePOSDaybookViewState() {
     },
     onSuccess: (voucher) => {
       toast({
-        title: "Sent on WhatsApp",
-        description: `Receipt ${voucher.voucherNumber} was resent successfully.`,
+        title: t("pos.usePOSDaybookViewState.sentOnWhatsapp"),
+        description: t("pos.usePOSDaybookViewState.receiptWasResentSuccessfully", {
+          voucherNumber: String(voucher.voucherNumber),
+        }),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "WhatsApp send failed",
+        title: t("pos.usePOSDaybookViewState.whatsappSendFailed"),
         description: error.message,
         variant: "destructive",
       });

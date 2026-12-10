@@ -6,8 +6,8 @@
  * dispatched. Dispatched or cancelled rides are read-only.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryDispatchBatchScan from "@/pages/factory/FactoryDispatchBatchScan";
-import type { AuditScan, BatchDetail } from "@/pages/factory/useFactoryDispatchBatchScanStateTypes";
+import FactoryDispatchBatchScan from "@/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan";
+import type { AuditScan, BatchDetail } from "@/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanStateTypes";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const BATCH = "/api/factory/dispatch-batches/3";

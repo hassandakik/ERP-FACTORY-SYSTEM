@@ -1,3 +1,4 @@
+import { API } from "@/lib/api/endpoints";
 const ACCOUNTING_REQUEST_STORAGE_KEY = "erp_pending_accounting_request_ids_v2";
 const ACCOUNTING_REQUEST_OUTCOME_UNCERTAIN = "ACCOUNTING_REQUEST_OUTCOME_UNCERTAIN";
 
@@ -56,7 +57,9 @@ function isActivePaymentReceipt(method: string, pathname: string, data: unknown)
 }
 
 function isActiveDirectVoucher(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
-  return method.toUpperCase() === "POST" && pathname === "/api/vouchers" && isRecord(data) && data.optional !== true;
+  return (
+    method.toUpperCase() === "POST" && pathname === API.vouchers.root.path && isRecord(data) && data.optional !== true
+  );
 }
 
 function isActiveGenericVoucher(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
@@ -82,8 +85,27 @@ function isCompanyTransfer(method: string, pathname: string, data: unknown): dat
 
 function isActiveStockTransfer(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
   return (
-    method.toUpperCase() === "POST" && pathname === "/api/stock-transfers" && isRecord(data) && data.voucherId == null
+    method.toUpperCase() === "POST" &&
+    pathname === API.stockTransfers.root.path &&
+    isRecord(data) &&
+    data.voucherId == null
   );
+}
+
+// Money/stock creates whose handlers claim the identity inside their own
+// business transaction (withOptionalDurableFinancialOperation): a retried
+// click or timeout replays the committed document instead of creating another.
+function isDurableOperationCreate(method: string, pathname: string, data: unknown): data is AccountingRequestPayload {
+  if (method.toUpperCase() !== "POST" || !isRecord(data)) return false;
+  if (
+    pathname === "/api/factory/supplier-fx-transfers" ||
+    pathname === "/api/bale-transfers" ||
+    pathname === "/api/waste-dispatches"
+  ) {
+    return true;
+  }
+  // A dry run only previews the split and writes nothing.
+  return /^\/api\/factory\/suppliers\/[^/]+\/bulk-fx-settlement$/.test(pathname) && data.dryRun !== true;
 }
 
 function isPhase4OperationalAccountingRequest(
@@ -133,6 +155,7 @@ export function isProtectedAccountingRequest(
     isActiveGenericVoucher(method, pathname, data) ||
     isCompanyTransfer(method, pathname, data) ||
     isActiveStockTransfer(method, pathname, data) ||
+    isDurableOperationCreate(method, pathname, data) ||
     isPhase4OperationalAccountingRequest(method, pathname, data)
   );
 }

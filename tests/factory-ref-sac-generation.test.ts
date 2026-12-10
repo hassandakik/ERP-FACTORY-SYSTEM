@@ -3,7 +3,7 @@ import type { Request } from "express";
 import {
   decimalUnits, formatDecimalUnits, refSacBatchTotals, refSacGenerateBody, refSacPriceBody, refSacVoidBody, MAX_REF_SAC_BATCH,
 } from "../shared/factoryRefSacContracts";
-import { decodeRefSacReceipt, refSacGenerationDigest, refSacGenerationRecordKey } from "../server/services/factory/refSacGenerationReceipt";
+import { decodeRefSacReceipt, refSacGenerationDigest, refSacGenerationRecordKey } from "../server/services/factory/ref-sac-management/refSacGenerationReceipt";
 import { resolveFactoryBackendAccessRequirement } from "../server/middleware/factoryBackendAccessBoundary";
 
 const sack = { weightKg: "25.125", sellingPrice: "150.25" };

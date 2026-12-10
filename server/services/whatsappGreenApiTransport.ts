@@ -1,7 +1,7 @@
 // Extracted from ./whatsappService.ts
 import { request as httpsRequest } from "node:https";
 import { logger } from "../lib/logger";
-import { cleanGreenApiCredential } from "./whatsappGroupSettings";
+import { cleanGreenApiCredential } from "./whatsapp-green-api-transport/whatsappGroupSettings";
 import { getWaSettingsById } from "./whatsappSettingsStore";
 import type { WaSettings } from "./whatsappSettingsStore";
 

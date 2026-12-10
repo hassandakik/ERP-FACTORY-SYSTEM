@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
-import { getRawMaterialReconciliation } from "../server/services/factory/rawMaterialReconciliation";
+import { getRawMaterialReconciliation } from "../server/services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 
 let seq = 0;
 const firstId = (result: { rows: Array<{ id: unknown }> }) => Number(result.rows[0].id);

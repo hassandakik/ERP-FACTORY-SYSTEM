@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, PlusCircle } from "lucide-react";
 import type { RawStockRow } from "./RawStockTable";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 const DATE_INPUT = { type: "date", "aria-label": "Date" } as const;
 
 interface SupplierOption {
@@ -57,7 +59,7 @@ export function StockAdjustmentDialog({
   const [adjCurrency] = useState("USD");
   const [adjNotes, setAdjNotes] = useState("");
   const [adjReference, setAdjReference] = useState("");
-  const [adjDate, setAdjDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [adjDate, setAdjDate] = useState(() => toIsoLocalDate(new Date()));
   const [adjMaterialLabel, setAdjMaterialLabel] = useState("");
   const [adjSupplierId, setAdjSupplierId] = useState<string>("");
 
@@ -146,19 +148,12 @@ export function StockAdjustmentDialog({
 
           <div className="space-y-1">
             <Label>Quantity (KG)</Label>
-            <Input
-              type="number"
-              step="0.001"
-              value={adjKg}
-              onChange={(e) => setAdjKg(e.target.value)}
-              placeholder="0.000"
-            />
+            <NumericInput step="0.001" value={adjKg} onChange={(e) => setAdjKg(e.target.value)} placeholder="0.000" />
           </div>
 
           <div className="space-y-1">
             <Label>Cost per KG ($)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.0001"
               value={adjCostPerKg}
               onChange={(e) => setAdjCostPerKg(e.target.value)}

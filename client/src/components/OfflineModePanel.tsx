@@ -29,6 +29,7 @@ import {
 import { isBrowserSyncPaused } from "@/lib/offline/browserSync";
 import { getVerifiedOfflineReadScope } from "@/lib/offline/offlineReadCache";
 import { OfflineModePanelView } from "./OfflineModePanelView";
+import { API } from "@/lib/api/endpoints";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -36,7 +37,7 @@ const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 function currentActor(): BrowserActor | null {
   const scope = getVerifiedOfflineReadScope();
   if (scope) return scope;
-  const user = queryClient.getQueryData<{ id?: string | number }>(["/api/auth/me"]);
+  const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
   let companyId: number;
   try {
     companyId = Number(localStorage.getItem("selectedCompanyId"));
@@ -47,7 +48,7 @@ function currentActor(): BrowserActor | null {
 }
 
 function currentRole(): string {
-  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>(["/api/auth/me"]);
+  const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>([API.auth.me.path]);
   return String(me?.currentRole ?? me?.role ?? "");
 }
 

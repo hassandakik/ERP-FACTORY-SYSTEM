@@ -90,7 +90,7 @@ export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
   const active = days.filter((d) => d.offloads > 0 || d.purchases > 0);
 
   if (active.length === 0) {
-    return <p className="text-xs text-muted-foreground py-2 pl-1">No activity in this period.</p>;
+    return <p className="text-xs text-muted-foreground py-2 ps-1">No activity in this period.</p>;
   }
 
   return (
@@ -98,7 +98,7 @@ export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
       <table className="w-full text-xs min-w-[360px]">
         <thead>
           <tr className="text-muted-foreground border-b">
-            <th className="text-left font-medium py-1.5 pr-4 w-28">Date</th>
+            <th className="text-start font-medium py-1.5 pe-4 w-28">Date</th>
             <th className="text-center font-medium py-1.5 px-3">
               <span className="flex items-center justify-center gap-1">
                 <Container className="h-3 w-3" /> Offloaded
@@ -118,9 +118,9 @@ export function CompanyDayGrid({ days }: { days: DayEntry[] }) {
               className={cn("border-b last:border-0", isToday(d.date) && "bg-primary/5")}
               data-testid={`row-activity-day-${d.date}`}
             >
-              <td className="py-2 pr-4 text-muted-foreground whitespace-nowrap align-top">
+              <td className="py-2 pe-4 text-muted-foreground whitespace-nowrap align-top">
                 {formatDayShort(d.date)}
-                {isToday(d.date) && <span className="ml-1 text-primary font-semibold">·</span>}
+                {isToday(d.date) && <span className="ms-1 text-primary font-semibold">·</span>}
               </td>
               <td className="py-2 px-3 text-center align-top">
                 {d.offloads > 0 ? (

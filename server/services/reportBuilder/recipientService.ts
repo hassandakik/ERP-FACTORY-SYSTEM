@@ -8,8 +8,8 @@ import {
   setScheduleRecipientsSchema,
 } from "@shared/reportBuilder/deliveryCommands";
 import { parseCommand, templateContext, TemplateError } from "./templateAccess";
-import { TemplateRepository } from "./templateRepository";
-import { deliveryOwner, requireRecipientGrant, type DeliveryGrant } from "./deliveryAccess";
+import { TemplateRepository } from "./automation-grant/templateRepository";
+import { deliveryOwner, requireRecipientGrant, type DeliveryGrant } from "./automation-grant/deliveryAccess";
 type Tx = DatabaseOrTransaction;
 type AuditTarget = Pick<typeof reportAuditEvents.$inferInsert, "entityType" | "entityId" | "action">;
 async function audit(tx: Tx, companyId: number, actorId: string, target: AuditTarget) {

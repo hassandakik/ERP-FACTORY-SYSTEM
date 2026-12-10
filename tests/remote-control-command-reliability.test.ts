@@ -7,14 +7,14 @@ import {
   resetRemoteMouseCommandStateForTests,
   subscribeRemoteMouseCommands,
   subscribeRemoteMouseResults,
-} from "../server/services/remoteControlCommandService";
+} from "../server/services/remote-control-command/remoteControlCommandService";
 import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
+} from "../server/services/remote-control-session/remoteControlSessionService";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 function buildSession(targetUserId = "22", tabId = "erp-tab-1") {
   const now = Date.now();

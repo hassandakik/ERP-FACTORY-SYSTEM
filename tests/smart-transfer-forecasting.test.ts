@@ -47,15 +47,15 @@ vi.mock("drizzle-orm", () => ({
   isNull: (column: unknown) => ({ column, value: null }),
   lte: (column: unknown, value: unknown) => ({ column, value }),
 }));
-vi.mock("../server/services/smartTransferAllocation", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/smartTransferAllocation")>();
+vi.mock("../server/services/smart-target-mix/smartTransferAllocation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/smart-target-mix/smartTransferAllocation")>();
   return { ...actual, buildSmartTransferPreview: harness.buildSmartTransferPreview };
 });
-vi.mock("../server/services/stockTransferAnalysis", () => ({
+vi.mock("../server/services/stock-transfer-analysis/stockTransferAnalysis", () => ({
   loadOtwStockByItem: harness.loadOtwStockByItem,
 }));
 
-import { buildSmartTransferForecastPreview } from "../server/services/smartTransferForecasting";
+import { buildSmartTransferForecastPreview } from "../server/services/smart-target-mix/smartTransferForecasting";
 
 function previewLine(overrides: Record<string, unknown>) {
   return {

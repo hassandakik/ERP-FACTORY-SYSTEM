@@ -1,4 +1,4 @@
-import type { CascadeResult } from "../rawStockCostCascade";
+import type { CascadeResult } from "../raw-stock-cost-cascade/rawStockCostCascade";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

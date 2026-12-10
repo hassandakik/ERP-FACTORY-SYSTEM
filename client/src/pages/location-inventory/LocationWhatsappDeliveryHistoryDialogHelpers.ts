@@ -69,13 +69,13 @@ export function sourceLabel(source: DeliveryEntry["source"]): string {
 
 export function statusPresentation(status: DeliveryEntry["status"]) {
   if (status === "sent")
-    return { label: releaseDebtEnglish("Sent"), Icon: CheckCircle2, className: "text-green-600 dark:text-green-400" };
+    return { label: releaseDebtEnglish("Sent"), Icon: CheckCircle2, className: "text-success-soft-foreground" };
   if (status === "failed") return { label: "Failed", Icon: XCircle, className: "text-destructive" };
   if (status === "skipped_empty")
     return {
       label: releaseDebtEnglish("No matching stock"),
       Icon: XCircle,
-      className: "text-amber-600 dark:text-amber-400",
+      className: "text-warning-soft-foreground",
     };
   return { label: releaseDebtEnglish("Sending"), Icon: Clock3, className: "text-blue-600 dark:text-blue-400" };
 }

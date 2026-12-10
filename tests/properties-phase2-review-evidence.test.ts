@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {exactContainerToken,legacyParentNumberMatches,buildPhase2SupplierReview,buildPhase2CreditReview,buildPhase2ParentReview} from "../server/services/intercompany/phase2ReviewEvidence";
+import {exactContainerToken,legacyParentNumberMatches,buildPhase2SupplierReview,buildPhase2CreditReview,buildPhase2ParentReview} from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 const supplier=(id:number,companyId:number,name:string,code:string)=>({id,companyId,name,code,taxId:null,active:true,deleted:false});
 const po={id:1,companyId:20,containerId:3,poNumber:"PO-290",supplierId:7,voucherId:4,currency:"USD",itemsTotal:"80.00",freight:"20.00",surcharge:"0",fumigation:"0",documentCharges:"0",otherCharges:"0",discount:"0",freightPaidBy:"parent",freightParentAccountId:9,freightOwnAccountId:null};
 const voucher=(id:number,companyId:number,voucherType:string,voucherNumber:string,description:string)=>({id,companyId,voucherType,voucherNumber,description,currency:"USD",totalAmount:"100.00",voucherDate:"2026-06-01",effectiveDate:null,optional:false,deletedAt:null,reversalOfVoucherId:null});

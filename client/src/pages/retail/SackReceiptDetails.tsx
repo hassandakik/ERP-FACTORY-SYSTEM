@@ -8,7 +8,11 @@ import { RetailSackFactoryReconciliation } from "./RetailSackFactoryReconciliati
 import { canUseSackFactory } from "./useSackOperatorAccess";
 import { SackReceiptConfirmation, SackDraftDiscard } from "./SackReceiptConfirmation";
 import { SackReceiptReversal, SackReceiptHistory } from "./SackReceiptReversal";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 function SackReceiptSummary({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+
   const { companyId, supplierName, locationName } = model;
   return (
     <>
@@ -19,7 +23,8 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
         {supplierName(record.supplierId)} · {locationName(record.locationId)} · {record.currency} {record.totalCost}
       </p>
       <p className="text-sm">
-        Invoice date: {record.invoiceDate} · Items: {record.contents?.reduce((n, line) => n + line.quantity, 0) ?? 0}
+        {tNode("retail.sackReceiptDetails.invoiceDateItems", { invoiceDate: record.invoiceDate })}{" "}
+        {record.contents?.reduce((n, line) => n + line.quantity, 0) ?? 0}
       </p>
       {(["pending", "submitted"].includes(record.status) ||
         (record.status === "reversed" && ["pending", "submitted"].includes(record.reversedFromStatus ?? ""))) && (
@@ -27,10 +32,15 @@ function SackReceiptSummary({ model, record }: { model: SackManagementModel; rec
       )}
       {record.dispatchId && (
         <p className="text-sm">
-          Factory dispatch #{record.dispatchId} · Bale #{record.baleId}
+          {tNode("retail.sackReceiptDetails.factoryDispatchBale", {
+            dispatchId: record.dispatchId,
+            baleId: record.baleId,
+          })}
         </p>
       )}
-      {record.tripCorrectionId && <p>Factory trip correction #{record.tripCorrectionId}</p>}
+      {record.tripCorrectionId && (
+        <p>{tNode("retail.sackReceiptDetails.factoryTripCorrection", { tripCorrectionId: record.tripCorrectionId })}</p>
+      )}
       <p className="text-sm text-muted-foreground">
         {record.voucherId
           ? `Accounting voucher #${record.voucherId}`
@@ -95,14 +105,16 @@ function SackContentActions({ model, record }: { model: SackManagementModel; rec
   );
 }
 export function SackReceiptDetails({ model }: { model: SackManagementModel }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { error, detail } = model;
   return (
     <section className="space-y-2 rounded-lg border p-4">
-      <h3 className="font-semibold">Sack details</h3>
+      <h3 className="font-semibold">{t("retail.sackReceiptDetails.sackDetails")}</h3>
       {detail.isLoading ? (
-        <p>Loading…</p>
+        <p>{t("retail.sackReceiptDetails.loading")}</p>
       ) : detail.isError ? (
-        <p role="alert">Could not reopen this sack.</p>
+        <p role="alert">{t("retail.sackReceiptDetails.couldNotReopenThisSack")}</p>
       ) : (
         detail.data && (
           <>

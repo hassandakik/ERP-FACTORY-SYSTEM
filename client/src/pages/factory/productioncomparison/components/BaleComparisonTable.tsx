@@ -50,37 +50,37 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                   <tr className="border-b border-border bg-blue-500/[0.055] dark:bg-[hsl(var(--factory-hue)_48%_16%)]">
                     <th
                       rowSpan={2}
-                      className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-[200px] border-r border-border/50 align-bottom"
+                      className="px-4 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-[200px] border-e border-border/50 align-bottom"
                     >
                       Product
                     </th>
                     <th
                       rowSpan={2}
-                      className="px-3 py-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground border-r border-border/50 align-bottom min-w-[180px]"
+                      className="px-3 py-3 text-end text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[180px]"
                     >
                       Product (Arabic)
                     </th>
                     <th
                       rowSpan={2}
-                      className="px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-r border-border/50 align-bottom"
+                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
                     >
                       Category
                     </th>
                     <th
                       rowSpan={2}
-                      className="px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-r border-border/50 align-bottom"
+                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
                     >
                       Grade
                     </th>
                     <th
                       rowSpan={2}
-                      className="px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground border-r border-border/50 align-bottom min-w-[100px]"
+                      className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[100px]"
                     >
                       Workers
                     </th>
                     <th
                       colSpan={3}
-                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 border-b border-border/50 border-r border-border/50"
+                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 border-b border-border/50 border-e border-border/50"
                     >
                       Quantity (Bales)
                     </th>
@@ -93,22 +93,22 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                   </tr>
                   {/* Sub-header row */}
                   <tr className="border-b border-border bg-violet-500/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
-                    <th className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
+                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">
                       {m.labelA}
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-muted-foreground whitespace-nowrap">
+                    <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                       {m.labelB}
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-semibold text-foreground border-r border-border/50">
+                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">
                       Diff
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
+                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">
                       {m.labelA}
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-muted-foreground whitespace-nowrap">
+                    <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                       {m.labelB}
                     </th>
-                    <th className="px-4 py-2 text-right text-xs font-semibold text-foreground">Diff</th>
+                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">Diff</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -125,21 +125,18 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                           idx % 2 === 1 && "bg-muted/10"
                         )}
                       >
-                        <td className="px-4 py-2.5 border-r border-border/30">
+                        <td className="px-4 py-2.5 border-e border-border/30">
                           <span className="font-medium text-sm leading-snug">{row.productName || row.articleCode}</span>
                         </td>
-                        <td
-                          className="px-3 py-2.5 text-sm text-right border-r border-border/30 min-w-[180px]"
-                          dir="rtl"
-                        >
+                        <td className="px-3 py-2.5 text-sm text-end border-e border-border/30 min-w-[180px]" dir="rtl">
                           <span className={arabicName ? "font-medium" : "text-muted-foreground"}>
                             {arabicName || "—"}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-sm text-muted-foreground border-r border-border/30">
+                        <td className="px-3 py-2.5 text-sm text-muted-foreground border-e border-border/30">
                           {row.categoryName || "—"}
                         </td>
-                        <td className="px-3 py-2.5 border-r border-border/30">
+                        <td className="px-3 py-2.5 border-e border-border/30">
                           {row.grade !== "—" ? (
                             <Badge variant="secondary" className="text-xs font-semibold px-2">
                               {row.grade}
@@ -148,23 +145,21 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                             <span className="text-muted-foreground text-xs">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 border-r border-border/30">
+                        <td className="px-3 py-2.5 border-e border-border/30">
                           <WorkerSummaryHover workers={workerSummary} labelA={m.labelA} labelB={m.labelB} />
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-foreground">
+                        <td className="px-4 py-2.5 text-end tabular-nums font-semibold text-foreground">
                           {fmtNum(row.aQty)}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
-                          {fmtNum(row.bQty)}
-                        </td>
-                        <td className="px-4 py-2.5 text-right border-r border-border/30">
+                        <td className="px-4 py-2.5 text-end tabular-nums text-muted-foreground">{fmtNum(row.bQty)}</td>
+                        <td className="px-4 py-2.5 text-end border-e border-border/30">
                           <DiffCell value={qDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtNum(n)} />
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-foreground">
+                        <td className="px-4 py-2.5 text-end tabular-nums font-semibold text-foreground">
                           {fmtKg(row.aKg)}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{fmtKg(row.bKg)}</td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="px-4 py-2.5 text-end tabular-nums text-muted-foreground">{fmtKg(row.bKg)}</td>
+                        <td className="px-4 py-2.5 text-end">
                           <DiffCell value={kDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtKg(n)} />
                         </td>
                       </tr>

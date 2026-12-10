@@ -1,4 +1,5 @@
 // Extracted from ./requestLogger.ts
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { pool } from "../db";
 import { getOperationalEventSnapshot } from "../lib/operationalEvents";
@@ -81,7 +82,7 @@ function percentage(part: number, total: number): number {
 
 export function isMonitoringRole(req: Request): boolean {
   const role = String(req.session?.currentRole || req.user?.role || "").toLowerCase();
-  return role === "admin" || role === "developer";
+  return hasRolePermissionIgnoringCase(role, "system.admin");
 }
 
 export function isExpectedLongLivedStream(req: Request, res: Response): boolean {

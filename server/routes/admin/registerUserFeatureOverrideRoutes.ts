@@ -20,7 +20,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   applyUserFeatureOverrides,
   parseUserFeatureOverrides,
@@ -40,6 +40,7 @@ import {
   type UserFeatureOverrideChange,
 } from "../../services/security/userFeatureOverrideStore";
 import * as schema from "./userManagementWriteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const INELIGIBLE_MESSAGES = {
   system_role: "Admin and Developer accounts always have full access; individual access does not apply.",
@@ -107,7 +108,7 @@ function readSaveInput(req: Request, res: Response): SaveInput | null {
   const actorId = req.user?.id ?? req.session.userId;
   const targetId = req.params.userId;
   if (!actorId) {
-    res.status(401).json({ message: "Unauthorized" });
+    res.status(401).json(apiError("AUTH_REQUIRED"));
     return null;
   }
   if (targetId === actorId) {

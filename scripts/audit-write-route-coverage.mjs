@@ -98,8 +98,18 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // The offline-mode work moved the stock-transfer transaction (voucher, lines,
 // inventory) into createStockTransferTx, shared with the factory replay; a
 // route calling it writes vouchers and inventory just the same.
+// Audit 4.2 moved payroll writes out of route handlers into payroll services
+// (payErpPayrollRun, generateBulkFactoryPayrolls), and the factory POS sale and
+// POS import writes into POS services (createFactoryPosSaleTx,
+// updateFactoryPosSale, voidFactoryPosSale, postPosImport); a route calling one
+// posts vouchers just the same.
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport)\s*\(/;
+
+// The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
+// item merge, bulk merge and unmerge inventory writes into inventory services;
+// a route calling one rewrites inventory rows just the same.
+const INVENTORY_SERVICE_WRITE_CALL = /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems)\s*\(/;
 
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {
@@ -118,6 +128,7 @@ function writesSensitiveTable(source) {
   // (soft delete with audit) still writes vouchers.
   if (VOUCHER_RETIREMENT_CALL.test(source)) return "vouchers";
   if (VOUCHER_POSTING_CALL.test(source)) return "vouchers";
+  if (INVENTORY_SERVICE_WRITE_CALL.test(source)) return "inventory";
   return null;
 }
 

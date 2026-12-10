@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type PendingVoucher = {
   transferId: number;
@@ -31,6 +33,8 @@ type ApprovalResult = {
 };
 
 export function PosTransferApprovalQueue() {
+const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set());
@@ -70,7 +74,7 @@ export function PosTransferApprovalQueue() {
     },
     onError: (error: Error) => {
       if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Could not approve", description: error.message, variant: "destructive" });
+      toast({ title: t("pos.posTransferApprovalQueue.couldNotApprove"), description: error.message, variant: "destructive" });
       queryClient.invalidateQueries({ queryKey: key });
     },
   });
@@ -84,29 +88,28 @@ export function PosTransferApprovalQueue() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-blue-500" />
           <div>
-            <h3 className="font-semibold">Approve Stock Transfer Orders</h3>
+            <h3 className="font-semibold">{t("pos.posTransferApprovalQueue.approveStockTransferOrders")}</h3>
             <p className="text-xs text-muted-foreground">
-              One approval for all pending transfer vouchers to each destination.
-              Send one combined WhatsApp Excel without costs.
+              {t("pos.posTransferApprovalQueue.oneApprovalForAllPendingTransfer")}
             </p>
           </div>
         </div>
-        <Badge variant="secondary">{destinations.length} destinations · {pending} transfers</Badge>
+        <Badge variant="secondary">{tNode("pos.posTransferApprovalQueue.destinationsTransfers", { count: destinations.length, pending })}</Badge>
       </div>
       {destinations.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">No pending transfer orders to approve.</p>
+        <p className="p-4 text-sm text-muted-foreground">{t("pos.posTransferApprovalQueue.noPendingTransferOrdersToApprove")}</p>
       ) : (
         <div className="divide-y">
           {destinations.map((destination) => {
             const included = destination.transfers.filter((transfer) => !excludedIds.has(transfer.transferId));
             return (
             <div key={destination.destinationId} className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-              <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+              <Clock className="h-4 w-4 shrink-0 text-warning-soft-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{destination.destinationName}</p>
                 <p className="text-xs text-muted-foreground">
                   {destination.transferCount} {destination.transferCount === 1 ? "transfer" : "transfers"}
-                  {" · "}{destination.pendingRevisionCount} pending{" "}
+                  {" "}{tNode("pos.posTransferApprovalQueue.pending", { pendingRevisionCount: destination.pendingRevisionCount })}{" "}
                   {destination.pendingRevisionCount === 1 ? "revision" : "revisions"}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">

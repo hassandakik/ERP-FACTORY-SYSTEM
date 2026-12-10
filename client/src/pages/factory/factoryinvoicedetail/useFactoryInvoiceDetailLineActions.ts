@@ -6,6 +6,7 @@ import { queryClient } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
 import { useFactoryInvoiceDetailOrderMutations } from "./useFactoryInvoiceDetailOrderMutations";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryInvoiceDetailLineActions({
   assertCanChange,
@@ -51,7 +52,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale exchanged", description: `Replaced successfully.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       setExchangeBale(null);
       setNewRefInput("");
     },
@@ -73,7 +74,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale removed", description: "Bale returned to stock." });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       setRemoveBaleState(null);
     },
     onError: (error: ClientErrorLike) => {

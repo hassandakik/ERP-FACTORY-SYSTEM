@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/page-state";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { RentalsHub } from "./RentalsHub";
+import { API } from "@/lib/api/endpoints";
 // Each rentals tab owns independent data, calendars and report components.
 const PropertiesRentalWarehouses = lazy(() => import("./PropertiesRentalWarehouses"));
 const PropertiesRentalShops = lazy(() => import("./PropertiesRentalShops"));
@@ -27,7 +28,7 @@ const TAB_LOADING_TITLES: Record<PropertiesRentalTab, string> = {
 };
 
 export default function PropertiesRentalsHub() {
-  const { data: user } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { selectedCompany } = useCompany();
   // Visibility only; the server continues to authorize transfer writes.
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
@@ -48,7 +49,7 @@ export default function PropertiesRentalsHub() {
           <nav aria-label="Rental management tools">
             <Button asChild variant="outline" size="sm">
               <Link href="/properties/transfer" data-testid="link-properties-rentals-transfer">
-                <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
+                <ArrowLeftRight className="me-2 h-4 w-4" aria-hidden="true" />
                 Cash Transfer
               </Link>
             </Button>

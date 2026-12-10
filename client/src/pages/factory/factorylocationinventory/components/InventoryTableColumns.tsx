@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from "react";
 import type { FactoryOwnedInventoryField } from "../ownedInventoryHeaderFilters";
-import { SrTh } from "@/pages/factory/proformaA11y";
+import { SrTh } from "@/pages/factory/shared/proformaA11y";
 
 export function InventoryTableColumns({
   proformaMode,
@@ -40,7 +40,7 @@ export function InventoryTableColumns({
       <thead className="inventory-table-head bg-muted border-b-2 border-border/60 sticky top-0 z-30">
         <tr className="h-10">
           {proformaMode && <SrTh className="px-2" label="Select" />}
-          <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+          <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             {renderHeader ? (
               <>
                 {" "}
@@ -52,7 +52,7 @@ export function InventoryTableColumns({
             )}
           </th>
           {col("category") && (
-            <th className="text-left px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <th className="text-start px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {renderHeader ? (
                 <>
                   {" "}
@@ -64,7 +64,7 @@ export function InventoryTableColumns({
               )}
             </th>
           )}
-          <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+          <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
             {renderHeader ? (
               <>
                 {" "}
@@ -78,40 +78,40 @@ export function InventoryTableColumns({
             )}
           </th>
           {proformaMode && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Qty</th>
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Qty</th>
           )}
           {proformaMode && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Price/Bale
             </th>
           )}
           {col("avg_kg") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Avg KG/Bale
             </th>
           )}
           {!hideSellingPrice && col("sell_price") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Sell Price
             </th>
           )}
           {!hideSellingPrice && col("sell_value") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Sell Value
             </th>
           )}
           {!hideSellingPrice && col("cost_price") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Cost Price
             </th>
           )}
           {!hideSellingPrice && col("cost_value") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               Cost Value
             </th>
           )}
           {col("total_kg") && (
-            <th className="text-right px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
+            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               {renderHeader ? (
                 <>
                   {" "}

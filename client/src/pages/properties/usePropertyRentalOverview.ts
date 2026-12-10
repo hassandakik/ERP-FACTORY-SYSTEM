@@ -2,8 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
 import type { Props } from "./property-rental/types";
-import { useGroupedRentalUnits, useRentalOverview } from "@/properties/hooks/useRentalOverview";
-import { hasSingleUsdBasis, rentalReportingFigure } from "@/properties/config/rentalReportingPresentation";
+import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
+import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 
 export function usePropertyRentalOverview(

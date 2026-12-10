@@ -26,6 +26,8 @@ vi.mock("../server/security/companyAccessBoundary", async (importOriginal) => ({
 }));
 vi.mock("../server/db", () => ({
   db: {
+    // hasLinkedOffloadReadSchema's catalog probe for the receipt tables.
+    execute: async () => ({ rows: [{ present: h.hasReceiptSchema }] }),
     select: (selection: Record<string, SQL>) => {
       h.selects += 1;
       h.selections.push(selection);
@@ -45,9 +47,6 @@ vi.mock("../server/db", () => ({
 }));
 vi.mock("../server/lib/intercompanyTradeAvailability", () => ({
   hasIntercompanyTradesTable: async () => h.hasTradeTable,
-}));
-vi.mock("../server/services/intercompany/linkedOffloadReadModel", () => ({
-  hasLinkedOffloadReadSchema: async () => h.hasReceiptSchema,
 }));
 vi.mock("../server/lib/spGitTracking", () => ({
   fetchSpGitContainers: async (...a: unknown[]) => {

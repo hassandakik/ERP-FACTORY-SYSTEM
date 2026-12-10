@@ -79,7 +79,7 @@ import {
   persistMixMonitorSnapshot,
   getMixMonitorStatus,
   type MixMonitorFinding,
-} from "../server/services/factory/mixIntegrityMonitor";
+} from "../server/services/factory/mix-integrity-monitor/mixIntegrityMonitor";
 
 const summary = (companyId = 12) => ({
   companyId,

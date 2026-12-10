@@ -14,7 +14,7 @@ import {
   finalizeOptionalStockTransfer,
   reopenStockTransferAsDraft,
   saveStockTransferLifecycle,
-} from "../server/services/stockTransferLifecycle";
+} from "../server/services/stock-transfer-lifecycle/stockTransferLifecycle";
 
 const PREFIX = `stl-${Date.now()}`;
 let companyId = 0;

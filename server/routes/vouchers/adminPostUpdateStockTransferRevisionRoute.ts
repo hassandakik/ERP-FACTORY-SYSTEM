@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { locations, stockItems } from "@shared/schema";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   immutableRevisionPayloadHash,
   normalizeImmutableRevisionItems,

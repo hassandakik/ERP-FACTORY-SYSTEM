@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -64,7 +64,7 @@ export function ProductionWorkerLinkControl({
             onClick={() => setSelectingPartners(true)}
             data-testid={`button-link-worker-${row.personId}`}
           >
-            <Link2 className="mr-1 h-3 w-3" />
+            <Link2 className="me-1 h-3 w-3" />
             {tr("linkWorker")}
           </Button>
           {row.linkGroupId != null && (
@@ -78,9 +78,9 @@ export function ProductionWorkerLinkControl({
               data-testid={`button-unlink-worker-${row.personId}`}
             >
               {unlinkMutation.isPending ? (
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loader2 className="me-1 h-3 w-3 animate-spin" />
               ) : (
-                <Unlink2 className="mr-1 h-3 w-3" />
+                <Unlink2 className="me-1 h-3 w-3" />
               )}
               {tr("unlink")}
             </Button>
@@ -120,12 +120,11 @@ export function ProductionWorkerLinkControl({
                     >
                       {member.name}
                     </label>
-                    <Input
+                    <NumericInput
                       id={`unlink-target-${row.personId}-${member.workerId}`}
-                      type="number"
                       min="0"
                       step={Number.isInteger(unlinkTarget) ? "1" : "0.01"}
-                      className="w-24 text-right tabular-nums"
+                      className="w-24 text-end tabular-nums"
                       disabled={busy}
                       value={unlinkDraft[member.workerId] ?? ""}
                       onChange={(event) =>
@@ -158,7 +157,7 @@ export function ProductionWorkerLinkControl({
                 onClick={() => unlinkMutation.mutate()}
                 data-testid={`button-confirm-unlink-${row.personId}`}
               >
-                {unlinkMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {unlinkMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 {tr("unlinkSplitConfirm")}
               </Button>
             </DialogFooter>
@@ -173,7 +172,7 @@ export function ProductionWorkerLinkControl({
       {selectedPartners.length > 0 && (
         <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
           {selectedPartners.map((partner) => (
-            <Badge key={partner.personId} variant="secondary" className="gap-1 pr-1 text-[11px] font-normal">
+            <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
               <span dir="auto">{partner.name}</span>
               <button
                 type="button"

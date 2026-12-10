@@ -16,6 +16,8 @@ import { getApiRequest } from "@/lib/factoryApi";
 import type { Customer, Location, OrderDetail, Proforma } from "./types";
 import { useScanFlashReset } from "./scanFeedback";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactoryContainerLoadingScanUiState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -36,7 +38,7 @@ export function useFactoryContainerLoadingScanUiState() {
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
-  const [orderDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [orderDate] = useState(() => toIsoLocalDate(new Date()));
   const [orderId, setOrderId] = useState<number | null>(null);
   const [isResuming, setIsResuming] = useState(false);
   const [loadingNote, setLoadingNote] = useState<string>("");
@@ -49,7 +51,7 @@ export function useFactoryContainerLoadingScanUiState() {
   const [pendingBypassOverloadRef, setPendingBypassOverloadRef] = useState<string | null>(null);
   const [ignoreProforma, setIgnoreProforma] = useState(false);
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
-  const [finalizeDate, setFinalizeDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [finalizeDate, setFinalizeDate] = useState(toIsoLocalDate(new Date()));
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"detailed" | "condensed">("detailed");
   const [lastScannedRef, setLastScannedRef] = useState<{
@@ -116,11 +118,11 @@ export function useFactoryContainerLoadingScanUiState() {
   }, [search]);
 
   const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: ["/api/factory/customers"],
+    queryKey: [API.factory.customers.path],
   });
 
   const { data: warehouseLocations } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const existingLoading = !!orderId || !!new URLSearchParams(search).get("orderId");
@@ -155,7 +157,7 @@ export function useFactoryContainerLoadingScanUiState() {
   }, [activeProformas, orderId]);
 
   const { data: orderDetail } = useQuery<OrderDetail>({
-    queryKey: ["/api/factory/customer-orders", orderId],
+    queryKey: [API.factory.customerOrders.path, orderId],
     queryFn: async () => {
       const effectiveContinuationFromOrderId = continuationFromOrderId || String(orderId);
       const continuationQuery = `?continuationFromOrderId=${effectiveContinuationFromOrderId}`;

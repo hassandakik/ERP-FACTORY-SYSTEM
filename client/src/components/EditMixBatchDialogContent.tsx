@@ -1,7 +1,7 @@
 // Extracted from ./EditMixBatchDialog.tsx
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
@@ -28,9 +28,9 @@ export function EditMixBatchDialogContent({
           <TableRow>
             <TableHead>Type</TableHead>
             <TableHead>Source</TableHead>
-            <TableHead className="text-right">Weight (kg)</TableHead>
-            <TableHead className="text-right">Current $/kg</TableHead>
-            <TableHead className="text-right">Estimated cost</TableHead>
+            <TableHead className="text-end">Weight (kg)</TableHead>
+            <TableHead className="text-end">Current $/kg</TableHead>
+            <TableHead className="text-end">Estimated cost</TableHead>
             <TableHead className="w-12"></TableHead>
           </TableRow>
         </TableHeader>
@@ -43,10 +43,9 @@ export function EditMixBatchDialogContent({
                 </Badge>
               </TableCell>
               <TableCell className="font-medium">{sel.label}</TableCell>
-              <TableCell className="text-right">
-                <Input
-                  type="number"
-                  className="h-7 w-28 text-right font-mono text-xs ml-auto"
+              <TableCell className="text-end">
+                <NumericInput
+                  className="h-7 w-28 text-end font-mono text-xs ms-auto"
                   value={sel.weightKg}
                   step="0.001"
                   min="0.001"
@@ -55,9 +54,9 @@ export function EditMixBatchDialogContent({
                   data-testid={`input-weight-${sel.type}-${sel.sourceId}`}
                 />
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 {sel.type === "supplier" ? (
-                  <div className="text-right">
+                  <div className="text-end">
                     <span
                       className="font-mono text-xs text-muted-foreground"
                       data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
@@ -88,9 +87,10 @@ export function EditMixBatchDialogContent({
                   </span>
                 )}
               </TableCell>
-              <TableCell className="text-right font-mono text-sm">{formatUsd(sel.totalCost, 0, 4)}</TableCell>
+              <TableCell className="text-end font-mono text-sm">{formatUsd(sel.totalCost, 0, 4)}</TableCell>
               <TableCell>
                 <Button
+                  aria-label="Remove"
                   type="button"
                   variant="ghost"
                   size="icon"

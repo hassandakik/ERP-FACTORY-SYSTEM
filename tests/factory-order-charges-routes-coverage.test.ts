@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanonicalInvoiceExcel } from "../server/services/factoryInvoiceDocumentService";
+import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanonicalInvoiceExcel } from "../server/services/invoice-document/factoryInvoiceDocumentService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks, ledger, loadingWithBales } from "./helpers/dispatchFlowFixture";

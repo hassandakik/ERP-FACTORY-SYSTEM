@@ -114,7 +114,7 @@ for (const token of [
 
 const protectedFilterModules = [
   {
-    file: "client/src/pages/Daybook.tsx",
+    file: "client/src/pages/daybook/Daybook.tsx",
     token: "useDaybookFilterState",
     // The reset-all control lives in the shared Daybook filter bar.
     controls: "client/src/components/daybook/DaybookFilterBar.tsx",
@@ -131,24 +131,24 @@ const protectedFilterModules = [
     controls: "client/src/components/daybook/DaybookFilterBar.tsx",
   },
   {
-    file: "client/src/pages/stockitems/useStockItems.ts",
+    file: "client/src/pages/stock-hub/StockItems.tsx",
     token: "useStockItemsFilters",
-    controls: "client/src/pages/stockitems/StockItemsView.tsx",
+    controls: "client/src/pages/stockitems/StockItemsFilterBar.tsx",
   },
   {
-    file: "client/src/pages/Customers.tsx",
+    file: "client/src/pages/parties-hub/Customers.tsx",
     token: "usePaginatedFilterState",
-    controls: "client/src/pages/Customers.tsx",
+    controls: "client/src/pages/parties-hub/Customers.tsx",
   },
   {
-    file: "client/src/pages/Suppliers.tsx",
+    file: "client/src/pages/suppliers/Suppliers.tsx",
     token: "useSuppliersFilters",
-    controls: "client/src/pages/Suppliers.tsx",
+    controls: "client/src/pages/suppliers/Suppliers.tsx",
   },
   {
-    file: "client/src/pages/StockTransfers.tsx",
+    file: "client/src/pages/sales-tools-hub/StockTransfers.tsx",
     token: "usePaginatedFilterState",
-    controls: "client/src/pages/StockTransfers.tsx",
+    controls: "client/src/pages/sales-tools-hub/StockTransfers.tsx",
   },
   {
     file: "client/src/pages/pos/POSDaybook.tsx",
@@ -162,7 +162,7 @@ const protectedFilterModules = [
     controls: "client/src/pages/pos/POSCustomers.tsx",
   },
   {
-    file: "client/src/pages/factory/FactoryContainers.tsx",
+    file: "client/src/pages/factory/factory-containers/FactoryContainers.tsx",
     token: "usePaginatedFilterState",
     controls: "client/src/pages/factory/factory-containers/ContainerListView.tsx",
   },

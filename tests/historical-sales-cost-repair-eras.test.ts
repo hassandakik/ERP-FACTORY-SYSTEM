@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   proveClosedZeroStockEras,
   reportCheckpointRewindCoverage,
-} from "../server/services/inventory/historicalSalesCostRepairEras";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEras";
 import {
   createHistoricalInventoryStateFromSnapshot,
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
-import { originalProposalForSale } from "../server/services/inventory/historicalSalesCostRepairEvidence";
-import type { RepairCheck, SaleRow } from "../server/services/inventory/historicalSalesCostRepairTypes";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import { originalProposalForSale } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidence";
+import type { RepairCheck, SaleRow } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
 
 // Closed zero-stock, opening and observation-validated era proofs, and the

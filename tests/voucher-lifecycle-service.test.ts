@@ -10,7 +10,7 @@ import {
   VoucherLifecycleError,
   type LifecycleVoucherSnapshot,
   type VoucherLifecycleAdapter,
-} from "../server/services/accounting/voucherLifecycleService";
+} from "../server/services/accounting/voucher-lifecycle/voucherLifecycleService";
 
 const tx = { id: "tx" };
 const source = { sourceType: "voucher-edit", sourceId: "77" } as never;

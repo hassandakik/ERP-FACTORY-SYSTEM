@@ -6,7 +6,7 @@ import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from
 
 const PREFIX = "priorityscanw1";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let proformaId: number;
 

@@ -4,6 +4,8 @@ import { safeNumber } from "./TicketAdminDashboardHelpers";
 import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { TicketAdminDashboardContent } from "./TicketAdminDashboardContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
 export default function TicketAdminDashboard({
   onBack,
@@ -14,18 +16,22 @@ export default function TicketAdminDashboard({
   onOpenTicket: (ticketId: number) => void;
   canExport: boolean;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(ticketsCatalog);
+
   const { filters, setFilters, setApplied, exportError, employees, report, submit, set, download, s, cards } =
     useTicketAdminDashboardState();
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold">Ticket Admin Dashboard</h2>
-          <p className="text-sm text-muted-foreground">Company-restricted reporting and follow-up</p>
+          <h2 className="text-2xl font-semibold">{mt("tickets.ticketAdminDashboard.ticketAdminDashboard")}</h2>
+          <p className="text-sm text-muted-foreground">
+            {mt("tickets.ticketAdminDashboard.companyRestrictedReportingAndFollowUp")}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onBack}>
-            Back to tickets
+            {mt("tickets.ticketAdminDashboard.backToTickets")}
           </Button>
           {canExport && <ExportButton kind="csv" disabled={!report.data} onClick={download} />}
         </div>
@@ -40,7 +46,7 @@ export default function TicketAdminDashboard({
       />
       {report.isLoading && (
         <p role="status" className="rounded-lg border p-4">
-          Loading dashboard...
+          {mt("tickets.ticketAdminDashboard.loadingDashboard")}
         </p>
       )}
       {report.isError && (
@@ -65,21 +71,25 @@ export default function TicketAdminDashboard({
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-sm font-medium">Average resolution time</p>
+              <p className="text-sm font-medium">{mt("tickets.ticketAdminDashboard.averageResolutionTime")}</p>
               <p className="mt-2 text-2xl font-semibold">
                 {s.avg_resolution_hours === null ? "—" : safeNumber(s.avg_resolution_hours).toFixed(1) + " hours"}
               </p>
-              <p className="text-xs text-muted-foreground">Calculated from finalized cases in the current filter</p>
+              <p className="text-xs text-muted-foreground">
+                {mt("tickets.ticketAdminDashboard.calculatedFromFinalizedCasesInThe")}
+              </p>
             </div>
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-sm font-medium">Finalized by ticket due time</p>
+              <p className="text-sm font-medium">{mt("tickets.ticketAdminDashboard.finalizedByTicketDueTime")}</p>
               <p className="mt-2 text-2xl font-semibold">{safeNumber(s.resolved_within_24_hours).toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground">Count of finalized tickets resolved by their due time</p>
+              <p className="text-xs text-muted-foreground">
+                {mt("tickets.ticketAdminDashboard.countOfFinalizedTicketsResolvedBy")}
+              </p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border bg-card p-4">
-              <h3 className="font-semibold">Tickets by status</h3>
+              <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.ticketsByStatus")}</h3>
               <div className="mt-3 space-y-3">
                 {report.data?.byStatus.map((row) => (
                   <div key={row.label}>
@@ -100,14 +110,14 @@ export default function TicketAdminDashboard({
               </div>
             </div>
             <div className="rounded-xl border bg-card p-4">
-              <h3 className="font-semibold">Top issue categories</h3>
+              <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.topIssueCategories")}</h3>
               <div className="mt-3 space-y-3">
                 {report.data?.byCategory.map((row) => (
                   <div key={row.label}>
                     <div className="flex justify-between gap-3 text-sm">
                       <span className="break-words">{row.label}</span>
                       <span className="shrink-0 tabular-nums">
-                        {row.count} · {row.overdue} overdue
+                        {mtNode("tickets.ticketAdminDashboard.overdue", { count: row.count, overdue: row.overdue })}
                       </span>
                     </div>
                     <div className="mt-1 h-2 rounded bg-muted">
@@ -125,9 +135,9 @@ export default function TicketAdminDashboard({
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div className="border-b p-4">
-              <h3 className="font-semibold">Oldest overdue tickets</h3>
+              <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.oldestOverdueTickets")}</h3>
               <p className="text-xs text-muted-foreground">
-                Top 30 unresolved tickets by due date. Open one to review its correction status.
+                {mt("tickets.ticketAdminDashboard.top30UnresolvedTicketsByDue")}
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -135,7 +145,7 @@ export default function TicketAdminDashboard({
                 <thead className="bg-muted/40">
                   <tr>
                     {["Ticket", "Subject", "Assigned employee", "Status", "Hours overdue", "Open"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}
@@ -151,7 +161,7 @@ export default function TicketAdminDashboard({
                       <td className="p-3 tabular-nums">{t.overdue_hours}</td>
                       <td className="p-3">
                         <Button size="sm" variant="outline" onClick={() => onOpenTicket(t.id)}>
-                          View
+                          {mt("tickets.ticketAdminDashboard.view")}
                         </Button>
                       </td>
                     </tr>
@@ -160,14 +170,16 @@ export default function TicketAdminDashboard({
               </MobileCardsTable>
             </div>
             {report.data?.overdueCases.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">No overdue tickets match your filters.</p>
+              <p className="p-4 text-sm text-muted-foreground">
+                {mt("tickets.ticketAdminDashboard.noOverdueTicketsMatchYourFilters")}
+              </p>
             )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div className="border-b p-4">
-              <h3 className="font-semibold">Employee assignment and resolution</h3>
+              <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.employeeAssignmentAndResolution")}</h3>
               <p className="text-xs text-muted-foreground">
-                Counts reflect assignment, not fault or employee misconduct.
+                {mt("tickets.ticketAdminDashboard.countsReflectAssignmentNotFaultOr")}
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -175,7 +187,7 @@ export default function TicketAdminDashboard({
                 <thead className="bg-muted/40">
                   <tr>
                     {["Employee", "Tickets", "Finalized", "Overdue", "Avg. resolution"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}
@@ -195,19 +207,21 @@ export default function TicketAdminDashboard({
               </MobileCardsTable>
             </div>
             {report.data?.byEmployee.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">No employee results for these filters.</p>
+              <p className="p-4 text-sm text-muted-foreground">
+                {mt("tickets.ticketAdminDashboard.noEmployeeResultsForTheseFilters")}
+              </p>
             )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div className="border-b p-4">
-              <h3 className="font-semibold">Daily ticket creation (most recent 31 days with activity)</h3>
+              <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.dailyTicketCreationMostRecent31")}</h3>
             </div>
             <div className="overflow-x-auto">
               <MobileCardsTable className="w-full min-w-[380px] text-sm">
                 <thead className="bg-muted/40">
                   <tr>
                     {["UTC day", "Created", "Currently finalized"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-left font-medium">
+                      <th key={h} scope="col" className="p-3 text-start font-medium">
                         {h}
                       </th>
                     ))}
@@ -226,8 +240,9 @@ export default function TicketAdminDashboard({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Last calculated: {report.data?.generatedAt && new Date(report.data.generatedAt).toLocaleString()}. Filters
-            apply to ticket creation dates. Results are restricted to your current company.
+            {mt("tickets.ticketAdminDashboard.lastCalculated")}{" "}
+            {report.data?.generatedAt && new Date(report.data.generatedAt).toLocaleString()}
+            {mt("tickets.ticketAdminDashboard.filtersApplyToTicketCreationDates")}
           </p>
         </>
       )}

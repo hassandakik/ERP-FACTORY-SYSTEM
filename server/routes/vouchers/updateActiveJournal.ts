@@ -18,6 +18,7 @@ import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { updateActiveJournalTx } from "./updateActiveJournalTx";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 
@@ -135,6 +136,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
           built,
           counterpart,
           actor: { userId, username: req.session.username },
+          versionCheck: { expectedVersion: expectedVoucherVersion(req.body), route: "PATCH /api/vouchers/:id/journal" },
         });
         await capturePcJournalEditTx(tx, {
           companyId,

@@ -8,11 +8,11 @@
  */
 import { logger } from "../../../lib/logger";
 import { round2 } from "../../../netPositionHelper";
-import { getMonetaryFxValuation } from "../../../services/accounting/monetaryFxValuationService";
+import { getMonetaryFxValuation } from "../../../services/accounting/monetary-fx/monetaryFxValuationService";
 import {
   applyVerifiedMonetaryFxOverlay,
   type MonetaryNetPositionPayload,
-} from "../../../services/accounting/monetaryFxReportOverlay";
+} from "../../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 
 export interface FactoryMonetaryFxProjectionScope {
   companyId: number;

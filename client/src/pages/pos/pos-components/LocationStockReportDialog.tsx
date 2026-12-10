@@ -1,4 +1,5 @@
-// Extracted from ./POSDialogs.tsx
+// The shop stock-level report dialog (view, print, send to WhatsApp).
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -11,7 +12,20 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Send } from "lucide-react";
 import type { Location, PosStockPrintRow } from "./posTypes";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
+
+export interface LocationStockReportDialogProps {
+  showStockPrompt: boolean;
+  setShowStockPrompt: (open: boolean) => void;
+  activeLocation: Location | null;
+  stockInventoryLoading: boolean;
+  stockInventory: PosStockPrintRow[];
+  canSendWhatsApp: boolean;
+  handleSendWhatsAppReport: () => void;
+  sendingWhatsApp: boolean;
+  handleStockPrint: () => void;
+}
 
 export function LocationStockReportDialog({
   showStockPrompt,
@@ -23,36 +37,30 @@ export function LocationStockReportDialog({
   handleSendWhatsAppReport,
   sendingWhatsApp,
   handleStockPrint,
-}: {
-  showStockPrompt: boolean;
-  setShowStockPrompt: (open: boolean) => void;
-  activeLocation: Location | null;
-  stockInventoryLoading: boolean;
-  stockInventory: PosStockPrintRow[];
-  canSendWhatsApp: boolean;
-  handleSendWhatsAppReport: () => void;
-  sendingWhatsApp: boolean;
-  handleStockPrint: () => void;
-}) {
+}: LocationStockReportDialogProps) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <AlertDialog open={showStockPrompt} onOpenChange={setShowStockPrompt}>
       <AlertDialogContent className="max-w-xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Location Stock Report</AlertDialogTitle>
+          <AlertDialogTitle>{t("pos.locationStockReportDialog.locationStockReport")}</AlertDialogTitle>
           <AlertDialogDescription>
-            View and share current stock levels for {activeLocation?.name}.
+            {tNode("pos.locationStockReportDialog.viewAndShareCurrentStockLevels", { name: activeLocation?.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md max-sm:max-h-none max-sm:overflow-visible">
           {stockInventoryLoading ? (
-            <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
+            <div className="p-8 text-center text-muted-foreground">
+              {t("pos.locationStockReportDialog.loadingInventory")}
+            </div>
           ) : (
             <MobileCardsTable className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
-                  <th className="text-left p-2 font-medium">Item</th>
-                  <th className="text-right p-2 font-medium">Stock</th>
+                  <th className="text-start p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
+                  <th className="text-end p-2 font-medium">{t("pos.locationStockReportDialog.stock")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -62,7 +70,7 @@ export function LocationStockReportDialog({
                       <div className="font-medium">{item.stockItemName}</div>
                       <div className="text-xs text-muted-foreground font-mono">{item.stockItemCode}</div>
                     </td>
-                    <td className={`p-2 text-right font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
+                    <td className={`p-2 text-end font-mono ${item.stock <= 0 ? "text-destructive" : ""}`}>
                       {item.stock}
                     </td>
                   </tr>
@@ -70,7 +78,7 @@ export function LocationStockReportDialog({
                 {stockInventory.length === 0 && (
                   <tr>
                     <td colSpan={2} className="p-8 text-center text-muted-foreground">
-                      No inventory items found.
+                      {t("pos.locationStockReportDialog.noInventoryItemsFound")}
                     </td>
                   </tr>
                 )}
@@ -81,7 +89,7 @@ export function LocationStockReportDialog({
 
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => setShowStockPrompt(false)} data-testid="button-close-stock-report">
-            Close
+            {t("pos.locationStockReportDialog.close")}
           </Button>
           {canSendWhatsApp && (
             <Button
@@ -92,7 +100,7 @@ export function LocationStockReportDialog({
               data-testid="button-share-stock-wa"
             >
               <Send className="h-4 w-4" />
-              Share on WhatsApp
+              {t("pos.locationStockReportDialog.shareOnWhatsapp")}
             </Button>
           )}
           <ExportButton

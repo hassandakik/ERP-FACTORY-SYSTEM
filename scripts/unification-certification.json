@@ -57,7 +57,7 @@
         "tests/convergence-reconciliation-route.test.ts"
       ],
       "sourcePaths": [
-        "server/services/accounting/convergenceReconciliation.ts",
+        "server/services/accounting/convergence/convergenceReconciliation.ts",
         "server/services/accounting/databaseConvergenceAdapter.ts"
       ],
       "checks": [

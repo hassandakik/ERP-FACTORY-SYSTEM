@@ -38,7 +38,7 @@ function registerReportAutomationCron(): void {
       "reportBuilderAutomation",
       async () => {
         if (!schedulersEnabled()) return;
-        const { runConfiguredReportAutomation } = await import("../reportBuilder/automationRuntime");
+        const { runConfiguredReportAutomation } = await import("../reportBuilder/automation-runtime/automationRuntime");
         const result = await runConfiguredReportAutomation();
         if (result.errors > 0) {
           logger.warn("Report automation encountered blocked or unavailable work", {
@@ -60,7 +60,7 @@ function registerTicketNotificationsCron(): void {
   const ticketTick = createSchedulerTick(
     "ticketNotifications",
     async () => {
-      const { runTicketNotificationTick } = await import("../ticketNotifications");
+      const { runTicketNotificationTick } = await import("./ticketNotifications");
       await runTicketNotificationTick();
     },
     { quiet: true }
@@ -126,12 +126,25 @@ export function startScheduler(): void {
   });
   cron.schedule("45 23 * * *", factoryStockTick, { timezone: "UTC" });
 
+  // Audit S-03: idempotency claims left `processing` by a crash or a 5xx are
+  // resolved as abandoned (never deleted) so a retry gets a definite answer.
+  // Idempotent across processes: only rows still `processing` are touched.
+  const idempotencyReaperTick = createSchedulerTick(
+    "idempotencyClaimReaper",
+    async () => {
+      const { reapStaleIdempotencyClaims } = await import("../accounting/idempotencyClaimReaper");
+      await reapStaleIdempotencyClaims();
+    },
+    { quiet: true }
+  );
+  cron.schedule("*/15 * * * *", idempotencyReaperTick);
+
   // Phase 7: daily read-only Factory mix scans. The module is lazy-loaded
   // only at 01:35 UTC; it writes only diagnostic state and Factory Alerts.
   // ENABLE_SCHEDULERS=false and the optional feature flag disable this.
   if (process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED !== "false") {
     const mixIntegrityTick = createSchedulerTick("factoryMixIntegrityMonitor", async () => {
-      const { runScheduledFactoryMixIntegrityMonitoring } = await import("../factory/mixIntegrityMonitor");
+      const { runScheduledFactoryMixIntegrityMonitoring } = await import("../factory/mix-integrity-monitor/mixIntegrityMonitor");
       const result = await runScheduledFactoryMixIntegrityMonitoring();
       if (result.failed > 0) {
         throw new Error("Factory mix integrity scan failed for " + result.failed + " company(s)");
@@ -148,6 +161,7 @@ export function startScheduler(): void {
       "scheduledWhatsAppCustomMessages(every minute; per-message timezone and weekday times)",
       "propertiesAccountStatementWhatsApp(every minute; only enabled Properties account schedules)",
       "factoryStockJournal(23:45 UTC daily)",
+      "idempotencyClaimReaper(every 15 minutes)",
       "factoryMixIntegrityMonitor(01:35 UTC daily; if enabled)",
     ],
   });

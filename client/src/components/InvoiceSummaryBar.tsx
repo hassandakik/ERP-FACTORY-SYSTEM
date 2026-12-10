@@ -18,13 +18,13 @@ export function InvoiceSummaryBar({
   const buckets: Bucket[] = [
     {
       label: "Pending Verification",
-      color: "text-yellow-700 dark:text-yellow-400",
+      color: "text-warning-soft-foreground",
       dotColor: "bg-yellow-400",
       orders: orders.filter((o) => o.status === "PENDING_VERIFICATION"),
     },
     {
       label: "Verified",
-      color: "text-green-700 dark:text-green-400",
+      color: "text-success-soft-foreground",
       dotColor: "bg-green-500",
       orders: orders.filter((o) => o.status === "VERIFIED"),
     },
@@ -177,9 +177,9 @@ export function InvoiceSummaryBar({
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {loadingStats.remainingBales > 0 && (
               <div className="flex items-start gap-2" data-testid="summary-remaining-to-load">
-                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-red-500" />
+                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-destructive" />
                 <div className="text-xs">
-                  <div className="font-semibold leading-tight text-red-700 dark:text-red-400">
+                  <div className="font-semibold leading-tight text-destructive-soft-foreground">
                     Remaining to be Loaded
                   </div>
                   <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
@@ -209,7 +209,7 @@ export function InvoiceSummaryBar({
               <div className="flex items-start gap-2" data-testid="summary-overloaded">
                 <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-amber-500" />
                 <div className="text-xs">
-                  <div className="font-semibold leading-tight text-amber-700 dark:text-amber-400">Overloaded</div>
+                  <div className="font-semibold leading-tight text-warning-soft-foreground">Overloaded</div>
                   <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
                     <span>
                       <span className="font-medium text-foreground">
@@ -237,7 +237,7 @@ export function InvoiceSummaryBar({
               <div className="flex items-start gap-2" data-testid="summary-under-loaded">
                 <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-orange-400" />
                 <div className="text-xs">
-                  <div className="font-semibold leading-tight text-orange-700 dark:text-orange-400">Under Loaded</div>
+                  <div className="font-semibold leading-tight text-warning-soft-foreground">Under Loaded</div>
                   <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
                     <span>
                       <span className="font-medium text-foreground">

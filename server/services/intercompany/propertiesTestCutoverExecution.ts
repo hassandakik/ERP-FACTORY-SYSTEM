@@ -1,13 +1,14 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents } from "@shared/schema";
 import { db, pool, type DbTransaction } from "../../db";
 import { pinnedDbClient, runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { withPropertiesCutoverAuditScope, type AuditInput } from "./capturePropertiesCutoverBaseline";
-import { applyPropertiesCutoverWithProvisioningTx, type ProvisionedCutoverInput } from "./propertiesParentCutoverRehearsal";
-import { auditDigest } from "./cutoverAuditCore";
+import { withPropertiesCutoverAuditScope, type AuditInput } from "./capture-cutover-baseline/capturePropertiesCutoverBaseline";
+import { applyPropertiesCutoverWithProvisioningTx, type ProvisionedCutoverInput } from "./payment-core/propertiesParentCutoverRehearsal";
+import { auditDigest } from "./payment-core/cutoverAuditCore";
 import { checkpointCutoverAudit } from "./cutoverAuditResources";
-import { TradingImportError } from "./containerTradingWorkbook";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import {
   assertTestCutoverDatabase, testCutoverTarget, TEST_CUTOVER_CONFIRMATION, withAuthorizedTestCutoverWriter,
 } from "./propertiesTestCutoverAuthority";
@@ -48,7 +49,7 @@ export async function readPropertiesTestCutoverStatus(input: AuditInput) {
  * cutover either commit together, or neither commits.
  */
 export async function commitPropertiesTestCutover(input: TestCutoverInput) {
-  if (!testCutoverTarget() || input.role !== "Developer" || pinnedDbClient()) {
+  if (!testCutoverTarget() || !hasRolePermission(input.role, "system.developer") || pinnedDbClient()) {
     throw new TradingImportError(403, "Permanent cutover is restricted to the explicitly configured isolated test database");
   }
   if (input.confirmation !== TEST_CUTOVER_CONFIRMATION || input.backupReference.trim().length < 8 ||

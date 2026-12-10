@@ -1,5 +1,5 @@
 // Extracted from ./apply.ts: the EDIT branch of the post-offload charge mutation.
-import { postFactoryVoucherTx } from "../factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../factoryVoucherCorrection";
 import Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";

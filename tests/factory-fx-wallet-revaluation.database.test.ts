@@ -3,13 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { FACTORY_WALLET_REVALUATION_SOURCE } from "../server/services/factory/factoryFxWalletRevaluationPlan";
+import { FACTORY_WALLET_REVALUATION_SOURCE } from "../server/services/factory/factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "fxwalletreval";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let walletId: number;
 let walletLedgerId: number;
 let beneficiaryId: number;
@@ -73,7 +73,7 @@ async function journals() {
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
   await pool.query("UPDATE companies SET company_type = 'factory' WHERE id = $1", [ctx.companyId]);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent
     .post("/api/auth/login")
     .send({ username: `${PREFIX}_testuser`, password: "testpassword123" });

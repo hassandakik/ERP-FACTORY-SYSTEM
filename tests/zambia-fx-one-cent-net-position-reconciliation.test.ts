@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyVerifiedMonetaryFxOverlay, type MonetaryNetPositionPayload } from "../server/services/accounting/monetaryFxReportOverlay";
-import type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "../server/services/accounting/monetaryFxValuationService";
+import { applyVerifiedMonetaryFxOverlay, type MonetaryNetPositionPayload } from "../server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
+import type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "../server/services/accounting/monetary-fx/monetaryFxValuationService";
 
 function cash(id: number, historical: string, posted: string, translated: string): MonetaryFxValuationRow {
   return {

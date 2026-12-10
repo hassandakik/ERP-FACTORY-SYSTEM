@@ -50,7 +50,7 @@ function sourceContainer(overrides: Partial<SpExcelSourceContainer> = {}): SpExc
   };
 }
 
-// Served by POST /api/sp/containers/import-excel/parse (server/routes/sp/spContainerRoutes.ts).
+// Served by POST /api/sp/containers/import-excel/parse (server/routes/sp/container/spContainerRoutes.ts).
 describe(`Supplier Partner Excel import calculation (${SP_CONTAINER_EXCEL_IMPORT_PARSE_PATH})`, () => {
   it("posts Goods OTW for the same grand total the ERP would post for the file", () => {
     const result = buildSpContainerExcelImport(sourceContainer(), suppliers);

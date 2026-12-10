@@ -14,7 +14,7 @@ import {
   previewArabicTranslationImport,
   type TranslationCatalogProduct,
   type TranslationWorkbookRow,
-} from "../server/services/factoryArabicTranslationWorkbook";
+} from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 
 function product(overrides: Partial<TranslationCatalogProduct> = {}): TranslationCatalogProduct {
   return {

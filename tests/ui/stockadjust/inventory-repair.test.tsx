@@ -4,7 +4,7 @@
  * requests, failures, and the read-only role notice.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import InventoryRepair from "@/pages/InventoryRepair";
+import InventoryRepair from "@/pages/inventory-repair/InventoryRepair";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 

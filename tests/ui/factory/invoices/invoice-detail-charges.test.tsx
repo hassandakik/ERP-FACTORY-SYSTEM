@@ -63,7 +63,7 @@ describe("Factory invoice detail charges", () => {
     const page = openDetail({ api: (api) => api.patch(`${CHARGES}/:id`, { ok: true }) });
     await page.user.click(await screen.findByTestId("button-edit-charge-amount-11"));
     const input = screen.getByTestId("input-charge-amount-11");
-    expect(input).toHaveValue(30);
+    expect(input).toHaveValue("30");
     await page.user.clear(input);
     await page.user.type(input, "35.5");
     await page.user.click(screen.getByTestId("button-save-charge-amount-11"));

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -112,7 +113,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-weekly-method">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        <CalendarDays className="mr-2 inline h-4 w-4" /> Weekly bonus method — per bale or flat fee
+        <CalendarDays className="me-2 inline h-4 w-4" /> Weekly bonus method — per bale or flat fee
       </summary>
       <div className="space-y-3 border-t px-4 py-4">
         <p className="text-xs text-muted-foreground">
@@ -134,7 +135,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
           </label>
           {recordChanges.allowed && (
             <Button type="button" size="sm" variant="outline" onClick={openEditor} disabled={!data}>
-              <Pencil className="mr-1.5 h-4 w-4" /> Set method / flat fee
+              <Pencil className="me-1.5 h-4 w-4" /> Set method / flat fee
             </Button>
           )}
         </div>
@@ -150,7 +151,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
         )}
         {isLoading && (
           <p className="text-sm text-muted-foreground">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> Loading...
+            <Loader2 className="me-2 inline h-4 w-4 animate-spin" /> Loading...
           </p>
         )}
         {data && (
@@ -249,9 +250,8 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
             {method === "weekly_flat" && (
               <label className="space-y-1 text-sm">
                 Fixed bonus per eligible worker/week (USD)
-                <Input
+                <NumericInput
                   aria-label="Weekly flat bonus USD"
-                  type="number"
                   min="0.01"
                   max="100000"
                   step="0.01"
@@ -278,7 +278,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
                 Cancel
               </Button>
               <Button type="button" disabled={!canSave} onClick={() => save.mutate()}>
-                {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 Save week setting
               </Button>
             </DialogFooter>

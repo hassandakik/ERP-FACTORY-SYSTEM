@@ -16,7 +16,7 @@ import {
   freezeCanonicalInvoiceDocument,
   getCanonicalInvoiceDocument,
   type CanonicalInvoiceDocument,
-} from "../server/services/factoryInvoiceDocumentService";
+} from "../server/services/invoice-document/factoryInvoiceDocumentService";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 type Line = CanonicalInvoiceDocument["lines"][number];

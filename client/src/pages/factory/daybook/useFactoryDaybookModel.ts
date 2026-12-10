@@ -14,6 +14,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DaybookEntry } from "./types";
 import { VOUCHER_TX_TYPES } from "./daybookUtils";
 import { useFactoryDaybookActions } from "./useFactoryDaybookActions";
+import { API } from "@/lib/api/endpoints";
 
 export interface CondensedRow {
   date: string;
@@ -42,7 +43,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
       return result;
     },
     onSuccess: (result: { reversed?: boolean; replayed?: boolean }) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       if (result.reversed) {
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
@@ -50,7 +51,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
           queryKey: ["/api/factory/production-target-bonuses/weekly-reconciliation"],
         });
         void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
         fd.toast({
           title: result.replayed ? "Bonus already reversed" : "Bonus payment removed and reversed",
           description:
@@ -85,10 +86,10 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/mix-batches"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       fd.setCostEditEntry(null);
       fd.setCostEditAmount("");
       fd.setCostEditReason("");

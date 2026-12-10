@@ -465,7 +465,7 @@ const translations: Record<string, Translation> = {
     },
   Current: { en: "Current", ar: "الحالي", fr: "Actuel" },
   Planned: { en: "Planned", ar: "المخطط", fr: "Planifié" },
-  Change: { en: "Change", ar: "التغيير", fr: "Écart" },
+  Change: { en: "Change", ar: "التغيير", fr: "Variation" },
   Locked: { en: "Locked", ar: "مقفل", fr: "Verrouillé" },
   Checked: { en: "Checked", ar: "تم الفحص", fr: "Vérifié" },
   "Locked containers are preserved exactly; reconciliation never reserves physical bale IDs or changes customer loading.":

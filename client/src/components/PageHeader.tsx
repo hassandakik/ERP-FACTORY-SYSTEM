@@ -125,7 +125,7 @@ export function PageHeader({
           data-page-back-owner="shared"
           aria-label="Back"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
           <span className="hidden sm:inline">Back</span>
         </Button>
       )}
@@ -213,7 +213,7 @@ export function PageHeader({
       )}
       <div
         className={cn(
-          "min-w-0 self-center border-l-[3px] border-primary pl-3 sm:col-span-1 sm:col-start-1 sm:self-end",
+          "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
           titleRow,
           inlineNav ? "col-start-2 row-start-1" : hasNav ? "col-span-2 row-start-2" : "col-span-2 row-start-1"
         )}

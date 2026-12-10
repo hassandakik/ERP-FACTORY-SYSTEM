@@ -45,7 +45,7 @@ vi.mock("@/pages/transactionjournal/useTransactionJournalEntries", () => ({
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTransactionJournalModel } from "@/pages/transactionjournal/useTransactionJournalModel";
-import { useSuppliersState } from "@/pages/useSuppliersState";
+import { useSuppliersState } from "@/pages/suppliers/useSuppliersState";
 
 function deferredSwitch() {
   let resolve!: (accepted: boolean) => void;

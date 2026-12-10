@@ -5,7 +5,7 @@ import { type RentalModule } from "./shared";
 import { db } from "../../db";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, propertyMonthlyLedger, propertyPayments, voucherEntries } from "@shared/schema";
-import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { correctedLedgerRowNarrations, ledgerRowsKey } from "./correctedLedgerRowNarrations";

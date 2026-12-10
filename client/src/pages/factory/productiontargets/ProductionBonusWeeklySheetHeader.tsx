@@ -10,7 +10,7 @@ export function ProductionBonusWeeklySheetHeader({
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 bg-gradient-to-r from-emerald-500/[0.07] via-card to-card px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/15 text-emerald-600 shadow-sm dark:text-emerald-400">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-success-soft text-success-soft-foreground shadow-sm">
           <BarChart3 className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
@@ -29,7 +29,7 @@ export function ProductionBonusWeeklySheetHeader({
         <span className="rounded-lg border border-border/70 bg-background/70 px-3 py-2 tabular-nums">
           {totalWorkdays} workdays
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2 font-medium text-amber-700 dark:text-amber-300">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-3 py-2 font-medium text-warning-soft-foreground">
           <CalendarOff className="h-3.5 w-3.5" aria-hidden="true" />
           Sunday excluded
         </span>

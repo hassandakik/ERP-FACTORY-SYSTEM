@@ -10,7 +10,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { vouchers, voucherEntries } from "@shared/schema";
 import { eq, and, isNull, inArray, gte, sql } from "drizzle-orm";
-import { classifyAccountType, expenseCategory } from "../accounting/accountClassification";
+import { classifyAccountType, expenseCategory } from "../accounting/account/accountClassification";
 import { voucherBookedOnSql } from "../accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../accounting/balances/periodReportRules";
 import { _getCached, _setCached } from "../shared/ttlCache";

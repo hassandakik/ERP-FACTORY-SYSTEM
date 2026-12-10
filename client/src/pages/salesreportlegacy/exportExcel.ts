@@ -1,5 +1,4 @@
-import { writeFile } from "@/lib/excelHelper";
-import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
+import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import { format } from "date-fns";
 import type { SalesReportItem } from "./types";
 
@@ -9,6 +8,10 @@ import type { SalesReportItem } from "./types";
  * remain exactly controlled by this report.
  */
 export async function exportSalesReportExcel(salesData: SalesReportItem[]) {
+  const [{ writeFile }, { buildUniversalExcelWorkbook }] = await Promise.all([
+    import("@/lib/excelHelper"),
+    import("@shared/universal-excel/engine"),
+  ]);
   const money = '"$"#,##0.00';
   const columns: UniversalExcelColumn[] = [
     { key: "location", header: "Location", width: 15 },

@@ -49,11 +49,11 @@ vi.mock("drizzle-orm", () => ({
   isNull: (column: unknown) => ({ column, value: null }),
   lte: (column: unknown, value: unknown) => ({ column, value }),
 }));
-vi.mock("../server/services/smartTransferSourceOptimization", () => ({
+vi.mock("../server/services/smart-target-mix/smartTransferSourceOptimization", () => ({
   buildSmartTransferSourceOptimizedPreview: harness.buildSmartTransferSourceOptimizedPreview,
 }));
 
-import { buildSmartTransferBusinessRulePreview } from "../server/services/smartTransferBusinessRules";
+import { buildSmartTransferBusinessRulePreview } from "../server/services/smart-target-mix/smartTransferBusinessRules";
 
 function sourceLine(overrides: Record<string, unknown>) {
   return {

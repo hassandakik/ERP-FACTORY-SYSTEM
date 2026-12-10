@@ -193,8 +193,8 @@
     background-color: #f0f2f4;
   }
 
-  .print-container .text-right {
-    text-align: right;
+  .print-container .text-end {
+    text-align: end;
   }
 
   .print-container .font-mono {

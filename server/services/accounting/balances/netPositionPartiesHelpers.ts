@@ -48,7 +48,7 @@ export const NET_POSITION_NOT_IN_LEDGER_LABEL =
  * Neither companies.parent_company_id nor the global parentCompanyId setting
  * removes them any more. (The factory net position uses factory suppliers.)
  */
-export { ERP_NET_POSITION_INCLUDES_SUPPLIERS } from "../erpNetPositionPartyOptions";
+export { ERP_NET_POSITION_INCLUDES_SUPPLIERS } from "../netPositionRules";
 
 export interface NetPositionPartyOptions {
   /** As-of date (inclusive); null for everything posted. */

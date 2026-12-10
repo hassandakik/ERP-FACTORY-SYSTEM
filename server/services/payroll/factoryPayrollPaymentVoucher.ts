@@ -23,8 +23,8 @@ import type Decimal from "decimal.js";
 import { ledgerAccounts, vouchers } from "@shared/schema";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
-import { pairLines, postErpVoucherTx } from "../accounting/erpVoucherPosting";
-import { retireVouchersTx } from "../accounting/voucherRetirement";
+import { pairLines, postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { retireVouchersTx } from "../accounting/voucher-retirement/voucherRetirement";
 
 export const FACTORY_PAYROLL_PAYMENT_ACCOUNT_REQUIRED =
   "Choose the cash or bank account that pays this payroll before marking it paid";

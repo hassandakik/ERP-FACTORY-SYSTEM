@@ -60,11 +60,11 @@ No Excel delivery is queued.
 
 ### Changed files
 
-- server/services/stockTransferOrderWhatsAppDecisionPolicy.ts
-- server/services/stockTransferOrderWhatsAppBatchExecution.ts
-- server/services/stockTransferOrderWhatsAppApprovalWorker.ts
+- server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppDecisionPolicy.ts
+- server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution.ts
+- server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppApprovalWorker.ts
 - server/routes/stockTransferOrderWaApprovalWebhookRoutes.ts
-- server/routes/stockTransferOrderWaApprovalRoutes.ts
+- server/routes/stock-transfer-export-whatsapp/stockTransferOrderWaApprovalRoutes.ts
 - server/index.ts
 - client/src/pages/stock-transfer-order/StockTransferOrderApprovalRequestPanel.tsx
 - client/src/pages/settings/StockTransferOrderApprovalSettings.tsx

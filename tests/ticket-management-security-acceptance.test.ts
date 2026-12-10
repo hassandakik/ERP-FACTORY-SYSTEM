@@ -21,7 +21,7 @@ import {
   ticketDestinationUrl,
   ticketEventCopy,
   ticketEventRecipients,
-} from "../server/services/ticketNotificationPolicy";
+} from "../server/services/scheduler/ticketNotificationPolicy";
 
 const ticket: TicketResource = {
   companyId: 7,

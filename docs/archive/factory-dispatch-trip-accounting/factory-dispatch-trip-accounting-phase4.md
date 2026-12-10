@@ -58,17 +58,17 @@ The original order's `customer_orders.invoice_number` remains **NULL** until Pha
 - `server/services/factory/dispatchTripFinancialGuards.ts` — company-scoped live-post detection. It safely checks for the Phase 2 schema's existence to preserve existing behavior until TablePlus installation.
 - `server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts` — 3 guarded endpoints.
 - `server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel.ts` — internal cost offset restricted to liability/payable/accrual rather than an unconfirmed cash payment.
-- `server/routes/factory/customer-orders/loadingDispatchFinancialChargeRoutes.ts` — updated account validation message.
+- `server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts` — updated account validation message.
 - `server/services/accounting/perpetualInventory/factoryInvoice.ts` — source-of-truth double-post safeguard.
 - `server/services/accounting/voucherCorrection.ts` and `voucherRetirement.ts` — prevent modifying or generic-reversing immutable trip-owned vouchers.
-- `server/routes/factory/customer-orders/finalize-loading/finalize.ts`, `unfinalize.ts`, `loadingDispatchLifecycleRoutes.ts`, `bale-scanning/remove.ts`, `server/routes/factoryRoutes.ts` — existing route safeguards.
+- `server/routes/factory/customer-orders/finalize-loading/finalize.ts`, `unfinalize.ts`, `loadingDispatchLifecycleRoutes.ts`, `bale-scanning/remove.ts`, `server/routes/factory/factoryRoutes.ts` — existing route safeguards.
 - `config/route-manifest.json` — registered the three additional Phase 4 endpoints.
 
 ### UI
 
-- `client/src/pages/factory/FactoryLoadingDispatchPostingPanel.tsx` — confirmation dialog, posting/reversal action, voucher IDs, and status/history.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounts the panel on the existing dispatch detail page.
-- `client/src/pages/factory/FactoryLoadingDispatchFinance.tsx` — corrected internal-expense payable-account picker.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel.tsx` — confirmation dialog, posting/reversal action, voucher IDs, and status/history.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounts the panel on the existing dispatch detail page.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance.tsx` — corrected internal-expense payable-account picker.
 
 ### Staged SQL and regressions — not run
 

@@ -57,7 +57,7 @@ export function RevisionDialog({
           {(() => {
             const items = computeRevisionItems();
             return items.length === 0 ? (
-              <p className="text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded-md px-3 py-2">
+              <p className="text-sm text-warning-soft-foreground bg-warning-soft rounded-md px-3 py-2">
                 No differences detected compared to the saved order.
               </p>
             ) : (
@@ -65,26 +65,26 @@ export function RevisionDialog({
                 <MobileCardsTable className="w-full">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-left p-2 font-medium">Item</th>
-                      <th className="text-right p-2 font-medium">Was</th>
-                      <th className="text-right p-2 font-medium">Change</th>
-                      <th className="text-right p-2 font-medium">Now</th>
+                      <th className="text-start p-2 font-medium">Item</th>
+                      <th className="text-end p-2 font-medium">Was</th>
+                      <th className="text-end p-2 font-medium">Change</th>
+                      <th className="text-end p-2 font-medium">Now</th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((item, idx) => (
                       <tr key={idx} className="border-t">
                         <td className="p-2 font-medium truncate max-w-[120px]">{item.stockItemName}</td>
-                        <td className="p-2 text-right font-mono text-muted-foreground">
+                        <td className="p-2 text-end font-mono text-muted-foreground">
                           {formatNumber(item.originalQuantity, 0)}
                         </td>
                         <td
-                          className={`p-2 text-right font-mono font-semibold ${item.delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                          className={`p-2 text-end font-mono font-semibold ${item.delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                         >
                           {item.delta > 0 ? "+" : ""}
                           {formatNumber(item.delta, 0)}
                         </td>
-                        <td className="p-2 text-right font-mono">{formatNumber(item.newQuantity, 0)}</td>
+                        <td className="p-2 text-end font-mono">{formatNumber(item.newQuantity, 0)}</td>
                       </tr>
                     ))}
                   </tbody>

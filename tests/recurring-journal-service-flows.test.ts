@@ -65,7 +65,7 @@ vi.mock("../server/services/accounting/manualJournalPosting", () => ({
 vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
   applyEmployeeBalanceDeltasTx: (...a: unknown[]) => h.employee(...a),
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: () => ({}),
 }));
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: (...a: unknown[]) => h.audit(...a) }));
@@ -86,7 +86,7 @@ import {
   updateRecurringJournal,
   upsertRecurringJournalFromVoucher,
   upsertRecurringJournalFromVoucherNumber,
-} from "../server/services/accounting/recurringJournalService";
+} from "../server/services/accounting/recurring-journal/recurringJournalService";
 
 type Row = Record<string, unknown>;
 const sets = (op = "update") => h.calls.filter((c) => c.op === op && c.method === "set").map((c) => c.args[0] as Row);

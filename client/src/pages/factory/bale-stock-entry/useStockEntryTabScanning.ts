@@ -6,6 +6,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { stockEntryProductMatchesSearch } from "./stockEntryProductSearch";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockEntryTabScanning({
   baleProducts,
@@ -108,7 +109,7 @@ export function useStockEntryTabScanning({
       if (quickCreateWeight) body.weightPerBaleKg = quickCreateWeight;
       if (quickCreateGrade) body.grade = quickCreateGrade;
       if (pendingAdminAuth) body.adminAuth = pendingAdminAuth;
-      const response = await modeApiRequest("POST", "/api/factory/bale-products", body);
+      const response = await modeApiRequest("POST", API.factory.baleProducts.path, body);
       if (!response.ok) {
         const err = await response.json();
         throw new Error(err.message || "Failed to create product");

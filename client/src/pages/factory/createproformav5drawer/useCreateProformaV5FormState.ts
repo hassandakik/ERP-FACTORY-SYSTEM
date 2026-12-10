@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { BaleProduct, FactoryCustomer, Props } from "./types";
 import { clearDraft, loadDraft } from "./utils";
 import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions, resolveFactoryBalePrice } from "@shared/factoryPriceFallback";
+import { API } from "@/lib/api/endpoints";
 
 export function useCreateProformaV5FormState(
   articleRows: {
@@ -92,9 +93,9 @@ export function useCreateProformaV5FormState(
   }, [containerCount]);
 
   const customersQuery = useQuery<FactoryCustomer[]>({
-    queryKey: ["/api/factory/customers"],
+    queryKey: [API.factory.customers.path],
     queryFn: async () => {
-      const res = await fetch("/api/factory/customers", { credentials: "include" });
+      const res = await fetch(API.factory.customers.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load customers");
       return res.json();
     },
@@ -102,9 +103,9 @@ export function useCreateProformaV5FormState(
   });
 
   const productsQuery = useQuery<BaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
     queryFn: async () => {
-      const res = await fetch("/api/factory/bale-products", { credentials: "include" });
+      const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load products");
       return res.json();
     },

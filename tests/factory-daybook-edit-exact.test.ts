@@ -9,13 +9,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ d: null as any, writes: [] as unknown[] }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: async (_d: unknown, e: any) => void h.writes.push(["daybook", e]),
   recalculateContainerCosts: async () => h.d.recalc,
 }));
 // Phase 19 (A): the void retires the voucher through the retirement service
 // (lines kept, audited); its own suite covers it against the database.
-vi.mock("../server/services/accounting/voucherRetirement", () => ({
+vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", () => ({
   retireVouchersTx: async (_tx: unknown, options: { voucherIds: number[] }) => {
     h.writes.push(["retire", options.voucherIds]);
     return [];

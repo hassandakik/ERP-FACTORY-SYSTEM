@@ -72,15 +72,15 @@ export function BaleProductsView1Section({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-gradient-to-r from-slate-50 via-white to-blue-50/60 px-4 py-4 dark:border-blue-300/15 dark:from-[#142444] dark:via-[#111e36] dark:to-[#101b31]">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 dark:text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+        <span className="flex items-center gap-2.5 text-base font-bold tracking-tight text-foreground dark:text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
             <Layers3 className="h-5 w-5" />
           </span>
           Product List
         </span>
         {selectedIds.size > 0 && (
           <>
-            <span className="text-xs text-muted-foreground border-l pl-2">{selectedIds.size} selected</span>
+            <span className="text-xs text-muted-foreground border-s ps-2">{selectedIds.size} selected</span>
             {canChangeExistingRecords && selectedActiveIds.length > 0 && (
               <Button
                 size="sm"
@@ -89,7 +89,7 @@ export function BaleProductsView1Section({
                 disabled={bulkToggleActiveMutation.isPending}
                 data-testid="button-bulk-hide"
               >
-                <EyeOff className="h-3.5 w-3.5 mr-1" />
+                <EyeOff className="h-3.5 w-3.5 me-1" />
                 Hide ({selectedActiveIds.length})
               </Button>
             )}
@@ -101,11 +101,12 @@ export function BaleProductsView1Section({
                 disabled={bulkToggleActiveMutation.isPending}
                 data-testid="button-bulk-unhide"
               >
-                <Eye className="h-3.5 w-3.5 mr-1" />
+                <Eye className="h-3.5 w-3.5 me-1" />
                 Unhide ({selectedHiddenIds.length})
               </Button>
             )}
             <Button
+              aria-label="Clear"
               size="icon"
               variant="ghost"
               onClick={() => setSelectedIds(new Set())}
@@ -125,7 +126,7 @@ export function BaleProductsView1Section({
           }}
           placeholder="Search by name or code..."
           wrapperClassName="w-56"
-          className="h-9 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-[#0d192c]"
+          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-[#0d192c]"
           data-testid="input-search-products"
           clearTestId="button-clear-search"
         />
@@ -138,7 +139,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-40 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
               data-testid="select-filter-category"
             >
               <SelectValue placeholder="All categories" />
@@ -161,7 +162,7 @@ export function BaleProductsView1Section({
           }}
         >
           <SelectTrigger
-            className="h-9 w-40 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
             data-testid="select-filter-source"
           >
             <SelectValue placeholder="All sources" />
@@ -185,7 +186,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-32 rounded-xl border-slate-300 bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
               data-testid="select-filter-weight"
             >
               <SelectValue placeholder="All weights" />
@@ -216,14 +217,14 @@ export function BaleProductsView1Section({
                   className="h-9 rounded-xl shadow-sm"
                   data-testid="button-filters-dropdown"
                 >
-                  <AlertCircle className="h-3.5 w-3.5 mr-1.5" />
+                  <AlertCircle className="h-3.5 w-3.5 me-1.5" />
                   Filters
                   {activeFilterCount > 0 && (
-                    <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
+                    <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
                       {activeFilterCount}
                     </Badge>
                   )}
-                  <ChevronDown className="h-3 w-3 ml-1" />
+                  <ChevronDown className="h-3 w-3 ms-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">

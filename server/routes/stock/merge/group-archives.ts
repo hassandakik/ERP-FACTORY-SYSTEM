@@ -36,7 +36,7 @@ const restoreInput = { params: stringIdParams, query: emptyQuery, body: emptyBod
 
 const deleteInput = {
   params: stringIdParams,
-  // Sent by client/src/pages/OrphanedRecords.tsx as ?permanent=true|false.
+  // Sent by client/src/pages/orphaned-records/OrphanedRecords.tsx as ?permanent=true|false.
   query: z.strictObject({ permanent: z.string().optional() }),
   body: emptyBody,
 } satisfies RequestSchemas;

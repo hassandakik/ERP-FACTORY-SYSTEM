@@ -81,7 +81,7 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : icRequests.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-            <CheckCircle className="h-6 w-6 text-emerald-500" />
+            <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
             <p className="text-sm">No pending requests</p>
           </div>
         ) : (
@@ -91,7 +91,7 @@ export function NotificationsCenterPopoverSectionContent({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-medium min-w-0">
                     <span className="truncate">{req.fromCompanyName}</span>
-                    <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                    <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                     <span className="truncate">{req.destCompanyName}</span>
                   </div>
                   <span className="text-xs text-muted-foreground shrink-0">
@@ -113,7 +113,7 @@ export function NotificationsCenterPopoverSectionContent({
                     }}
                     data-testid={`button-approve-${req.id}`}
                   >
-                    <CheckCircle className="h-3 w-3 mr-1" />
+                    <CheckCircle className="h-3 w-3 me-1" />
                     Approve
                   </Button>
                   <Button
@@ -126,7 +126,7 @@ export function NotificationsCenterPopoverSectionContent({
                     }}
                     data-testid={`button-dismiss-${req.id}`}
                   >
-                    <XCircle className="h-3 w-3 mr-1" />
+                    <XCircle className="h-3 w-3 me-1" />
                     Dismiss
                   </Button>
                 </div>
@@ -150,7 +150,7 @@ export function NotificationsCenterPopoverSectionContent({
           </div>
         ) : showNotifEmpty ? (
           <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-            <CheckCircle className="h-6 w-6 text-emerald-500" />
+            <CheckCircle className="h-6 w-6 text-success-soft-foreground" />
             <p className="text-sm">
               {history ? "No notifications on this page" : "All caught up — no unread notifications"}
             </p>
@@ -167,7 +167,7 @@ export function NotificationsCenterPopoverSectionContent({
                 <div
                   key={item.id}
                   data-testid={`notif-item-${item.id}`}
-                  className={cn("px-4 py-3 space-y-1.5", !item.isRead && "bg-primary/5 border-l-2 border-l-primary")}
+                  className={cn("px-4 py-3 space-y-1.5", !item.isRead && "bg-primary/5 border-s-2 border-s-primary")}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -200,6 +200,7 @@ export function NotificationsCenterPopoverSectionContent({
                             e.stopPropagation();
                             markReadMutation.mutate(item.id);
                           }}
+                          disabled={markReadMutation.isPending}
                           className="text-[11px] text-muted-foreground underline hover:text-foreground"
                           data-testid={`button-mark-read-${item.id}`}
                         >
@@ -218,7 +219,7 @@ export function NotificationsCenterPopoverSectionContent({
                           data-testid={`button-go-to-record-${item.id}`}
                         >
                           Go to record
-                          <ArrowRight className="h-2.5 w-2.5" />
+                          <ArrowRight className="h-2.5 w-2.5 rtl:-scale-x-100" />
                         </Button>
                       )}
                     </div>

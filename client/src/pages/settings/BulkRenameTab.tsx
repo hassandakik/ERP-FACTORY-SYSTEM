@@ -24,6 +24,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { RefreshCw, Loader2 } from "lucide-react";
+import { API } from "@/lib/api/endpoints";
 
 export function BulkRenameTab() {
   const { toast } = useToast();
@@ -53,7 +54,7 @@ export function BulkRenameTab() {
     }
     setIsSearching(true);
     try {
-      const res = await fetch("/api/stock-items/light", { credentials: "include" });
+      const res = await fetch(API.stockItems.light.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch stock items");
       const allItems = await res.json();
       const regex = buildRegex();
@@ -90,7 +91,7 @@ export function BulkRenameTab() {
         parts.push(name.slice(lastIndex, match.index));
       }
       parts.push(
-        <span key={match.index} className="text-green-600 dark:text-green-400 font-medium">
+        <span key={match.index} className="text-success-soft-foreground font-medium">
           {replaceWith}
         </span>
       );
@@ -117,8 +118,8 @@ export function BulkRenameTab() {
         caseInsensitive,
       });
       const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Bulk Rename Complete",
         description: `${data.updated} item(s) renamed successfully`,
@@ -212,7 +213,7 @@ export function BulkRenameTab() {
             </Label>
           </div>
           <Button onClick={handleSearch} disabled={isSearching || !findText.trim()} data-testid="button-bulk-search">
-            {isSearching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            {isSearching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
             Search
           </Button>
         </div>
@@ -264,7 +265,7 @@ export function BulkRenameTab() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button disabled={selectedIds.size === 0 || isApplying} data-testid="button-apply-rename">
-                    {isApplying ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                    {isApplying ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
                     Apply Changes
                   </Button>
                 </AlertDialogTrigger>

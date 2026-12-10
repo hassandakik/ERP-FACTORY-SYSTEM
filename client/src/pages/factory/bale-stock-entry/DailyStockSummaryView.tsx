@@ -41,24 +41,24 @@ export function summarizeDailyStockRows(
 
 const TONES = {
   emerald: {
-    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 shadow-sm",
-    icon: "rounded-xl bg-emerald-500/15 p-3 text-emerald-500",
+    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 shadow-sm",
+    icon: "rounded-xl bg-success-soft p-3 text-success-soft-foreground",
     qty: "text-2xl font-extrabold tabular-nums",
-    divider: "shrink-0 border-l border-emerald-500/20 pl-4 text-right",
-    kg: "block text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-300",
+    divider: "shrink-0 border-s border-success-soft-border ps-4 text-end",
+    kg: "block text-xl font-extrabold tabular-nums text-success-soft-foreground",
   },
   amber: {
-    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/15 via-card to-card p-4 shadow-sm",
-    icon: "rounded-xl bg-amber-500/15 p-3 text-amber-500",
-    qty: "text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-300",
-    divider: "shrink-0 border-l border-amber-500/20 pl-4 text-right",
-    kg: "block text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-300",
+    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4 shadow-sm",
+    icon: "rounded-xl bg-warning-soft p-3 text-warning-soft-foreground",
+    qty: "text-2xl font-extrabold tabular-nums text-warning-soft-foreground",
+    divider: "shrink-0 border-s border-warning-soft-border ps-4 text-end",
+    kg: "block text-xl font-extrabold tabular-nums text-warning-soft-foreground",
   },
   sky: {
     card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-500/15 via-card to-card p-4 shadow-sm",
     icon: "rounded-xl bg-sky-500/15 p-3 text-sky-500",
     qty: "text-2xl font-extrabold tabular-nums text-sky-600 dark:text-sky-300",
-    divider: "shrink-0 border-l border-sky-500/20 pl-4 text-right",
+    divider: "shrink-0 border-s border-sky-500/20 ps-4 text-end",
     kg: "block text-xl font-extrabold tabular-nums text-sky-600 dark:text-sky-300",
   },
 } as const;

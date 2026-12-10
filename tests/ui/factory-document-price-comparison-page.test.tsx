@@ -28,7 +28,7 @@ vi.mock("wouter", async (importOriginal) => ({
 
 import FactoryDocumentPriceComparison, {
   FactoryDocumentCompareButton,
-} from "@/pages/factory/FactoryDocumentPriceComparison";
+} from "@/pages/factory/document-price-comparison/FactoryDocumentPriceComparison";
 
 const fullAccess = {
   companyId: 7,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linkedReceiptEffectiveSql } from "../server/services/intercompany/linkedReceiptEffectiveSql";
-import { linkedOffloadDaybookCte } from "../server/routes/linkedOffloadDaybookSql";
+import { linkedOffloadDaybookCte } from "../server/routes/voucher/linkedOffloadDaybookSql";
 
 // The generated query is also run on a disposable PostgreSQL-engine fixture.
 describe("linked receipt read projection contract", () => {

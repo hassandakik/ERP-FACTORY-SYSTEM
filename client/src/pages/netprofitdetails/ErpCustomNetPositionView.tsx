@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { Eye, EyeOff, Plus, Minus, Equal, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 import type { AccountItem } from "./NetPositionSidePanel";
 
 type Side = "assets" | "liabilities" | "equity";
@@ -56,9 +56,9 @@ function CustomSide({
   const Icon = side === "assets" ? Plus : side === "liabilities" ? Minus : Scale;
   const color =
     side === "assets"
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-success-soft-foreground"
       : side === "liabilities"
-        ? "text-rose-600 dark:text-rose-400"
+        ? "text-destructive-soft-foreground"
         : "text-violet-600 dark:text-violet-400";
   return (
     <section className="space-y-1" aria-label={title}>
@@ -77,7 +77,7 @@ function CustomSide({
             aria-label={`Include ${row.name} in custom net position`}
             aria-pressed={!excluded}
             onClick={() => toggle(row.key)}
-            className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity ${excluded ? "opacity-50" : ""}`}
+            className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm text-start hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity ${excluded ? "opacity-50" : ""}`}
           >
             <span className="flex items-center gap-2 min-w-0">
               <VisibilityIcon
@@ -174,7 +174,7 @@ export function ErpCustomNetPositionView({
               disabled={hidden.size === 0}
               onClick={() => setHidden(new Set())}
             >
-              <Eye className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <Eye className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
               Show All
             </Button>
             <Button
@@ -184,12 +184,12 @@ export function ErpCustomNetPositionView({
               disabled={hiddenCount === allRows.length}
               onClick={() => setHidden((previous) => new Set([...previous, ...allRows.map((row) => row.key)]))}
             >
-              <EyeOff className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <EyeOff className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
               Hide All
             </Button>
             <div
               aria-live="polite"
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold font-mono tabular-nums ${customNet >= 0 ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" : "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300"}`}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold font-mono tabular-nums ${customNet >= 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground"}`}
             >
               <Equal className="h-3.5 w-3.5" aria-hidden="true" />
               <span data-testid="custom-net-position-total">{formatAmount(customNet)}</span>
@@ -197,7 +197,7 @@ export function ErpCustomNetPositionView({
           </div>
         </div>
         {unreconciled && (
-          <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
+          <p role="status" className="text-xs text-warning-soft-foreground">
             The listed account balances do not fully reconcile to the official totals. This custom view uses only the
             listed accounts.
           </p>

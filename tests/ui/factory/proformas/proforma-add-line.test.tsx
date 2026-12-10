@@ -5,7 +5,7 @@
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
-import ProformaAddLine from "@/pages/factory/ProformaAddLine";
+import ProformaAddLine from "@/pages/factory/proforma-add-line/ProformaAddLine";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const ITEMS = [
@@ -70,7 +70,7 @@ describe("Proforma add line", () => {
   it("adds the chosen item with its sale price and weight", async () => {
     const page = openAddLine();
     await page.user.click(await screen.findByTestId("button-item-1"));
-    expect(screen.getByTestId("input-price")).toHaveValue(40);
+    expect(screen.getByTestId("input-price")).toHaveValue("40.00");
     await page.user.clear(screen.getByTestId("input-qty"));
     await page.user.type(screen.getByTestId("input-qty"), "7");
     await page.user.click(screen.getByTestId("button-add-line"));
@@ -117,7 +117,7 @@ describe("Proforma add line", () => {
     await page.user.click(await screen.findByTestId("button-item-1"));
     await page.user.click(screen.getByTestId("button-add-line"));
     expect(await screen.findByText("Already on proforma")).toBeInTheDocument();
-    expect(screen.getByTestId("input-price")).toHaveValue(40);
+    expect(screen.getByTestId("input-price")).toHaveValue("40.00");
     await page.user.click(screen.getByTestId("button-deselect"));
     expect(screen.queryByTestId("input-price")).toBeNull();
     await page.user.click(screen.getByTestId("button-item-1"));

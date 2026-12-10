@@ -70,7 +70,7 @@ export function PayFromAccountSheet({
                   key={`${account.type}-${account.id}`}
                   type="button"
                   className={cn(
-                    "w-full text-left px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
+                    "w-full text-start px-4 py-3 border-b border-muted/40 flex items-center justify-between gap-3 active-elevate-2",
                     isSelected && "bg-accent"
                   )}
                   onClick={() => onSelect(account)}

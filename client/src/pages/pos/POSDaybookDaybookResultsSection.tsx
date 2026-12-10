@@ -17,6 +17,8 @@ import {
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { formatPosVoucherAmount } from "./posdaybook/zmwDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function POSDaybookDaybookResultsSection({
   currentUser,
@@ -66,6 +68,8 @@ export function POSDaybookDaybookResultsSection({
   | "visibleVouchers"
   | "whatsappMutation"
 >) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const printReceipt = usePrintPosReceipt();
   const isPhone = useErpPhoneLayout();
   return (
@@ -83,7 +87,7 @@ export function POSDaybookDaybookResultsSection({
             posDaybookFields.map((field) => <span key={field}>{headerMenus.render(field, "mobile")}</span>)}
           {!showState && headerMenus.active && (
             <Button type="button" size="sm" variant="ghost" onClick={headerMenus.clear}>
-              Clear column filters
+              {t("pos.pOSDaybookDaybookResultsSection.clearColumnFilters")}
             </Button>
           )}
         </div>
@@ -116,8 +120,8 @@ export function POSDaybookDaybookResultsSection({
           emptyAction={
             isPOS ? (
               <Button className="mt-3 rounded-xl shadow-sm" onClick={() => navigate("/pos")}>
-                <ShoppingCart className="mr-2 h-4 w-4" />
-                New Sale
+                <ShoppingCart className="me-2 h-4 w-4" />
+                {t("pos.pOSDaybookDaybookResultsSection.newSale")}
               </Button>
             ) : undefined
           }
@@ -136,28 +140,29 @@ export function POSDaybookDaybookResultsSection({
               <TableHead className="hidden sm:table-cell">
                 {isPhone ? "Location" : headerMenus.render("location", "desktop")}
               </TableHead>
-              <TableHead className="whitespace-nowrap text-right">
+              <TableHead className="whitespace-nowrap text-end">
                 {isPhone ? (
                   "Amount"
                 ) : (
                   <span className="flex items-center justify-end gap-1">
-                    Amount
-                    {headerMenus.render("amountUsd", "desktop")}
-                    {headerMenus.render("amountZmw", "desktop")}
+                    {tNode("pos.pOSDaybookDaybookResultsSection.amount", {
+                      render: headerMenus.render("amountUsd", "desktop"),
+                      render2: headerMenus.render("amountZmw", "desktop"),
+                    })}
                   </span>
                 )}
               </TableHead>
               <TableHead className={isPhone ? "hidden" : ""}>
                 {!isPhone && headerMenus.render("notes", "desktop")}
               </TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-end">{t("pos.pOSDaybookDaybookResultsSection.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {columnVouchers.length === 0 && (
               <TableRow>
                 <TableCell colSpan={isPhone ? 6 : 7} className="py-8 text-center">
-                  No transactions match the column filters.
+                  {t("pos.pOSDaybookDaybookResultsSection.noTransactionsMatchTheColumnFilters")}
                 </TableCell>
               </TableRow>
             )}
@@ -194,7 +199,7 @@ export function POSDaybookDaybookResultsSection({
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{posDaybookLocation(voucher)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  <TableCell className="whitespace-nowrap text-end font-semibold tabular-nums">
                     {voucher.voucherType === "Sales" ? formatPosVoucherAmount(voucher, formatCashAmount) : "—"}
                   </TableCell>
                   <TableCell
@@ -212,8 +217,10 @@ export function POSDaybookDaybookResultsSection({
                             size="icon"
                             className="h-9 w-9 rounded-lg"
                             onClick={() => printReceipt(voucher.id)}
-                            title="Print receipt"
-                            aria-label={`Print receipt ${voucher.voucherNumber}`}
+                            title={t("pos.pOSDaybookDaybookResultsSection.printReceipt")}
+                            aria-label={t("pos.pOSDaybookDaybookResultsSection.printReceipt2", {
+                              voucherNumber: String(voucher.voucherNumber),
+                            })}
                           >
                             <Printer className="h-4 w-4" />
                           </Button>
@@ -225,7 +232,9 @@ export function POSDaybookDaybookResultsSection({
                               disabled={!canResend || isSending}
                               onClick={() => whatsappMutation.mutate(voucher)}
                               title={canResend ? "Resend receipt on WhatsApp" : "You can only resend your own sales"}
-                              aria-label={`Resend ${voucher.voucherNumber} on WhatsApp`}
+                              aria-label={t("pos.pOSDaybookDaybookResultsSection.resendOnWhatsapp", {
+                                voucherNumber: String(voucher.voucherNumber),
+                              })}
                             >
                               <MessageCircle className={`h-4 w-4 ${isSending ? "animate-pulse" : ""}`} />
                             </Button>
@@ -237,8 +246,10 @@ export function POSDaybookDaybookResultsSection({
                         size="icon"
                         className="h-9 w-9 rounded-lg"
                         onClick={() => setSelectedVoucher(voucher)}
-                        title="View transaction in popup"
-                        aria-label={`View ${voucher.voucherNumber}`}
+                        title={t("pos.pOSDaybookDaybookResultsSection.viewTransactionInPopup")}
+                        aria-label={t("pos.pOSDaybookDaybookResultsSection.view", {
+                          voucherNumber: String(voucher.voucherNumber),
+                        })}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>

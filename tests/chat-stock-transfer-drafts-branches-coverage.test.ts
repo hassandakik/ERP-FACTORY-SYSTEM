@@ -45,7 +45,7 @@ vi.mock("../server/chat/intent", () => ({
   RE_STOCK_TRANSFER_ANALYSIS_STRICT: /strict-analysis/i,
   RE_TARGET_QTY_HINT: /\b\d+\s*(?:bales?|items?|units?)\b/i,
 }));
-vi.mock("../server/services/stockTransferAnalysis", () => ({
+vi.mock("../server/services/stock-transfer-analysis/stockTransferAnalysis", () => ({
   buildStockTransferSuggestionContext: h.suggestion,
   buildStockTransferByTargetQuantityContext: h.byTarget,
   matchLocationByName: h.match,

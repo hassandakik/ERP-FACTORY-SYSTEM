@@ -171,42 +171,42 @@ function AgentStatementBody({
               <Layers3 className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-slate-900 dark:text-white">
+          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-foreground dark:text-white">
             {formatAmount(Math.abs(openingBalance))}
           </p>
           <p className="text-xs text-muted-foreground">{openingSide}</p>
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-red-50 p-4 shadow-sm dark:border-rose-500/45 dark:from-[#542238] dark:to-[#361725]">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-gradient-to-br from-rose-50 to-red-50 p-4 shadow-sm dark:from-[#542238] dark:to-[#361725]">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-200">Debit</p>
-            <span className="rounded-xl bg-red-100 p-2 text-red-600 dark:bg-red-400/20 dark:text-red-200">
+            <p className="text-xs font-bold uppercase tracking-wider text-destructive-soft-foreground">Debit</p>
+            <span className="rounded-xl bg-destructive-soft p-2 text-destructive-soft-foreground">
               <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-red-700 dark:text-red-100">
+          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-destructive-soft-foreground">
             {formatAmount(periodDebit)}
           </p>
           <p className="text-xs text-muted-foreground">this period</p>
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-green-50 p-4 shadow-sm dark:border-emerald-500/45 dark:from-[#0b5038] dark:to-[#073324]">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-50 to-green-50 p-4 shadow-sm dark:from-[#0b5038] dark:to-[#073324]">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-200">Credit</p>
-            <span className="rounded-xl bg-emerald-100 p-2 text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-200">
+            <p className="text-xs font-bold uppercase tracking-wider text-success-soft-foreground">Credit</p>
+            <span className="rounded-xl bg-success-soft p-2 text-success-soft-foreground">
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-emerald-700 dark:text-emerald-100">
+          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-success-soft-foreground">
             {formatAmount(periodCredit)}
           </p>
           <p className="text-xs text-muted-foreground">this period</p>
         </div>
         <div
-          className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-red-200 bg-red-50/70 dark:border-red-500/45 dark:bg-red-950/30" : "border-green-200 bg-green-50/70 dark:border-green-500/45 dark:bg-green-950/30"}`}
+          className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-destructive-soft-border bg-red-50/70 dark:bg-red-950/30" : "border-success-soft-border bg-green-50/70 dark:bg-green-950/30"}`}
         >
           <div className="flex items-center justify-between gap-2">
             <p className={`text-xs font-bold uppercase tracking-wider ${drCrClass(closingSide)}`}>Closing</p>
             <span
-              className={`rounded-xl p-2 ${closingSide.toLowerCase() === "cr" ? "bg-red-100 dark:bg-red-950" : "bg-green-100 dark:bg-green-950"} ${drCrClass(closingSide)}`}
+              className={`rounded-xl p-2 ${closingSide.toLowerCase() === "cr" ? "bg-destructive-soft" : "bg-success-soft"} ${drCrClass(closingSide)}`}
             >
               <Flag className="h-4 w-4" aria-hidden="true" />
             </span>

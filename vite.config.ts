@@ -3,11 +3,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
-import { heavyListPaginationPlugin } from "./build/viteHeavyListPaginationPlugin.ts";
-import { salesReportBandwidthPlugin } from "./build/viteSalesReportBandwidthPlugin.ts";
-import { salesReportInvalidationPlugin } from "./build/viteSalesReportInvalidationPlugin.ts";
-import { phase1PaginationPlugin } from "./build/vitePaginationGuardPlugin.ts";
-import { lazyHeavyImportsPlugin } from "./build/viteLazyHeavyImportsPlugin.ts";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
@@ -43,16 +38,6 @@ const productionNodeEnvPlugin = {
 export default defineConfig({
   plugins: [
     productionNodeEnvPlugin,
-    heavyListPaginationPlugin(),
-    // The Phase 3 Sales Report bandwidth transform rewrites the working legacy
-    // report at build time. Keep the transform available for controlled testing,
-    // but fail safe to the proven legacy report until the compact path is
-    // production-hardened. This restores the ERP Sales Report immediately while
-    // preserving the bandwidth implementation and its verification markers.
-    ...(process.env.ENABLE_SALES_REPORT_BANDWIDTH === "true" ? [salesReportBandwidthPlugin()] : []),
-    salesReportInvalidationPlugin(),
-    phase1PaginationPlugin(),
-    lazyHeavyImportsPlugin(),
     labelAssetExtractionPlugin(),
     cssColorMixPlugin(),
     fortuneSheetNoEvalPlugin(),
@@ -111,70 +96,49 @@ export default defineConfig({
         defaultHandler(level, log);
       },
       output: {
-        manualChunks(id) {
-          const normalizedId = id.replace(/\\/g, "/");
-          if (normalizedId.endsWith("/client/src/lib/labelHtml.ts")) {
-            return "label-printing";
-          }
-          // Do not force all i18n modules into one shared chunk. English startup
-          // only needs the small applicationTranslations core; non-English
-          // locale catalogs and the DOM translator follow their dynamic import
-          // boundaries and stay out of the English boot path.
-          if (
-            id.includes("node_modules/react/") ||
-            id.includes("node_modules/react-dom/") ||
-            id.includes("node_modules/scheduler/")
-          ) {
-            return "react-vendor";
-          }
-          if (id.includes("node_modules/@tanstack/")) {
-            return "query-vendor";
-          }
-          if (
-            id.includes("node_modules/react-hook-form") ||
-            id.includes("node_modules/@hookform/") ||
-            id.includes("node_modules/zod/")
-          ) {
-            return "form-vendor";
-          }
-          if (
-            id.includes("node_modules/@radix-ui/") ||
-            id.includes("node_modules/@floating-ui/") ||
-            id.includes("node_modules/lucide-react") ||
-            id.includes("node_modules/class-variance-authority") ||
-            id.includes("node_modules/clsx/") ||
-            id.includes("node_modules/tailwind-merge")
-          ) {
-            return "ui-vendor";
-          }
-          if (
-            id.includes("node_modules/wouter") ||
-            id.includes("node_modules/date-fns")
-          ) {
-            return "routing-vendor";
-          }
-          if (id.includes("node_modules/@fortune-sheet/")) {
-            return "fortune-sheet-vendor";
-          }
-          if (
-            id.includes("node_modules/xlsx/") ||
-            id.includes("node_modules/xlsx-js-style/")
-          ) {
-            return "xlsx-vendor";
-          }
-          if (id.includes("node_modules/exceljs/")) {
-            return "exceljs-vendor";
-          }
-          // Do not force Recharts/D3 into a shared manual vendor chunk.
-          // Several UI dependencies are also used by Recharts; forcing both
-          // sides into manual chunks creates a static ui-vendor -> chart-vendor
-          // edge that pulls charts into every authenticated shell.
-          // jsPDF is only used by export actions. Let dynamic import boundaries
-          // own it instead of forcing a manual chunk that can become a static
-          // dependency of shared application chunks.
-          if (id.includes("node_modules/html2canvas/") || id.includes("node_modules/html2canvas-pro/")) {
-            return "html2canvas-vendor";
-          }
+        // Named chunks, as prioritised groups. A group also captures the
+        // dependencies of its modules, so the core vendors (React, TanStack
+        // Query, routing) carry the highest priority: otherwise a lazy group
+        // that depends on React (the spreadsheet editor, react-hook-form) can
+        // capture React and become a static import of the entry.
+        //
+        // Radix, lucide icons, react-hook-form and zod are deliberately not
+        // forced into named vendor chunks. A named chunk is all-or-nothing, so
+        // the former "ui-vendor"/"form-vendor" made the login page load every
+        // icon and Radix primitive used anywhere in the app, plus
+        // react-hook-form and zod's locale catalogs. The bundler now splits
+        // them by the chunks that import them.
+        //
+        // Do not force all i18n modules into one shared chunk either. English
+        // startup only needs the small applicationTranslations core; non-English
+        // locale catalogs and the DOM translator follow their dynamic import
+        // boundaries and stay out of the English boot path.
+        //
+        // Do not force Recharts/D3 or jsPDF into named chunks: dynamic import
+        // boundaries own them, and a named chunk can become a static
+        // dependency of shared application chunks.
+        codeSplitting: {
+          groups: [
+            { name: "react-vendor", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 100 },
+            { name: "query-vendor", test: /node_modules[\\/]@tanstack[\\/]/, priority: 90 },
+            { name: "routing-vendor", test: /node_modules[\\/](wouter|date-fns)[\\/]/, priority: 80 },
+            // zod is split by the chunks that use it (entriesAware), so the
+            // login page gets only the validators it needs and the full
+            // library is not merged into the Drizzle schema chunk.
+            { name: "zod-vendor", test: /node_modules[\\/]zod[\\/]/, priority: 70, entriesAware: true, entriesAwareMergeThreshold: 16_000 },
+            // Keep these data-only catalogs parallel-loadable with the lazy DOM translator,
+            // without placing them in the English startup graph or changing lookup priority.
+            {
+              name: "interface-translator-catalogs",
+              test: /[\\/]client[\\/]src[\\/]i18n[\\/]data[\\/](backendMessagesPhase7Translations|wave8ReleaseTranslations)\.json$/,
+              includeDependenciesRecursively: false,
+            },
+            { name: "label-printing", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelHtml\.ts$/, priority: 20 },
+            { name: "fortune-sheet-vendor", test: /node_modules[\\/]@fortune-sheet[\\/]/, priority: 10 },
+            { name: "xlsx-vendor", test: /node_modules[\\/](xlsx|xlsx-js-style)[\\/]/, priority: 10 },
+            { name: "exceljs-vendor", test: /node_modules[\\/]exceljs[\\/]/, priority: 10 },
+            { name: "html2canvas-vendor", test: /node_modules[\\/](html2canvas|html2canvas-pro)[\\/]/, priority: 10 },
+          ],
         },
       },
     },

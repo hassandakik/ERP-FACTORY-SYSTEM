@@ -19,7 +19,7 @@ const PREFIX = "accbnd";
 const PASSWORD = "testpassword123";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let memberCompanyId: number;
 let foreignCompanyId: number;
 let factoryCompanyId: number;

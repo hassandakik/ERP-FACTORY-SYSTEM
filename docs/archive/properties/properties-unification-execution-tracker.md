@@ -47,7 +47,7 @@
 ## Phase 2 — Typed rental module policy
 
 **Changes committed (2026-11-09)**
-- Added `client/src/properties/config/rentalModulePolicy.ts` with typed `RentalModule = "PROPERTIES" | "FACTORY" | "ERP"`, preserved API bases and explicit view-policy flags.
+- Added `client/src/pages/properties/config/rentalModulePolicy.ts` with typed `RentalModule = "PROPERTIES" | "FACTORY" | "ERP"`, preserved API bases and explicit view-policy flags.
 - Made `rentalModule` a required prop in shared rental units and payment-log screens, rather than implicitly assuming Properties or inferring mode from an endpoint string.
 - Both `PropertyRentalPage.tsx` and `RentalPaymentsLog.tsx` now select endpoint and Properties-specific read-only presentation through `getRentalModulePolicy(rentalModule)`.
 - Updated all nine entry pages: Shops, Warehouses and Payments for Properties, Factory and ERP. No server, accounting or transfer behavior changed.
@@ -73,7 +73,7 @@
 ## Phase 3 — Reporting identity and currency
 
 **Changes committed (2026-11-09)**
-- Added `client/src/properties/config/historicalRentReportingPolicy.ts`: explicit company-scoped, read-only historical presentation opt-in selected by the company's immutable numeric ID, not its mutable name.
+- Added `client/src/pages/properties/config/historicalRentReportingPolicy.ts`: explicit company-scoped, read-only historical presentation opt-in selected by the company's immutable numeric ID, not its mutable name.
 - Both `PropertyRentalPage.tsx` and `RentalPaymentsLog.tsx` use the same company-scoped predicate; the original `2026-10-26` voucher-backed snapshot cutoff and selection math were not changed.
 - Centralized rental unit currency symbols and amount rendering through existing `formatMoneyDisplay` and `getCurrencyDisplayMetadata`, fixing the old `FC ` vs `CFA ` discrepancy for the legacy CFA currency label. XAF and XOF remain distinct accounting codes; no conversions performed.
 - Switched rental summary cards, historical account-balance explanation and guarantee overlap to an explicitly USD-denominated presenter, retaining the existing legacy USD summary basis and underlying numerical values. Unchanged numeric-only exports do not acquire invented exchange-rate conversions.
@@ -104,11 +104,11 @@
 ## Phase 4 — Payments and rental view models
 
 **Changes committed (2026-11-09)**
-- Added `client/src/properties/hooks/useRentalUnits.ts`: read-only, company-keyed unit and cash-account queries and warehouse-paid totals. Retained endpoint URLs, credentials, query keys and loading/error behavior.
-- Added `client/src/properties/hooks/useRentalPayments.ts`: payment and historical reconciliation queries plus the shared payment query-key factory. Preserved `view=warehouse-reconciliation`, historical payment rows, module differences and all server allocation logic.
-- Added `client/src/properties/hooks/useRentalOverview.ts`: pure rental overview aggregation and grouping hooks. Retained exclusion of internal Factory/ERP projections, contracted totals, guarantee, advance credit, outstanding and active monthly rent rules.
-- Added `client/src/properties/hooks/useRentalPaymentsFilters.ts`: payment search, tenant/unit filters, existing month/year/30-day date range behavior, reconciliation category view selection and a typed reconciliation view list. Retained unvouchered adjustments as records without treating them as cash receipts.
-- Added `client/src/properties/hooks/useRentalReconciliation.ts`: moved all five ledger read queries, source-account matching and existing pure receipt / account-balance reconciliation math into a read-model hook.
+- Added `client/src/hooks/rental/useRentalUnits.ts`: read-only, company-keyed unit and cash-account queries and warehouse-paid totals. Retained endpoint URLs, credentials, query keys and loading/error behavior.
+- Added `client/src/hooks/rental/useRentalPayments.ts`: payment and historical reconciliation queries plus the shared payment query-key factory. Preserved `view=warehouse-reconciliation`, historical payment rows, module differences and all server allocation logic.
+- Added `client/src/hooks/rental/useRentalOverview.ts`: pure rental overview aggregation and grouping hooks. Retained exclusion of internal Factory/ERP projections, contracted totals, guarantee, advance credit, outstanding and active monthly rent rules.
+- Added `client/src/hooks/rental/useRentalPaymentsFilters.ts`: payment search, tenant/unit filters, existing month/year/30-day date range behavior, reconciliation category view selection and a typed reconciliation view list. Retained unvouchered adjustments as records without treating them as cash receipts.
+- Added `client/src/hooks/rental/useRentalReconciliation.ts`: moved all five ledger read queries, source-account matching and existing pure receipt / account-balance reconciliation math into a read-model hook.
 - Reduced `PaymentsReconciliation.tsx` to a compatibility adapter that publishes the snapshot with primitive-value effect dependencies, preserving existing exported types and both existing page consumers.
 - Updated `PropertyRentalPage.tsx` and `RentalPaymentsLog.tsx` to consume the extracted hooks. Existing mutation handlers, ledger posting service and modal/action forms were left untouched.
 - Cash/non-cash breakdown, scheduled records, deposits/guarantee/ended rent and voucher-backed export calculations remain in the existing `paymentsReceiptMath.ts`, not duplicated.
@@ -145,7 +145,7 @@
 
 **Static verification**
 - Re-fetched seven affected files from the feature branch and checked 13 structural invariants: six pinned pages, typed tabs, legacy redirect preservation, admin/developer/personal route gates, pinned/sidebar policy use, hub capability and tab use, command palette capability filtering, Help & Training integration, documentation, and no backend changes. **13/13 passed.**
-- The `server/routes/rentalRouteFactory.ts` legacy `currentRole ?? role` fallback has not been altered; verify effective company/session authorization independently instead of changing it on assumption.
+- The `server/routes/shared/rentalRouteFactory.ts` legacy `currentRole ?? role` fallback has not been altered; verify effective company/session authorization independently instead of changing it on assumption.
 - No CI, TypeScript compilation, automated tests, browser session testing, production writes or merge was performed.
 
 **Acceptance checklist**

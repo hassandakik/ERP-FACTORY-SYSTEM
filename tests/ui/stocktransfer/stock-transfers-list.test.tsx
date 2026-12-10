@@ -4,8 +4,8 @@
  * records edit a transfer's notes.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import StockTransfers from "@/pages/StockTransfers";
-import type { StockTransferRow } from "@/pages/useStockTransfersState";
+import StockTransfers from "@/pages/sales-tools-hub/StockTransfers";
+import type { StockTransferRow } from "@/pages/sales-tools-hub/useStockTransfersState";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import type { FakeApi } from "../fakeApi";

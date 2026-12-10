@@ -2,6 +2,8 @@ import { AlertTriangle, Ban, CheckCircle2, HelpCircle, ImageIcon } from "lucide-
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { cn } from "@/lib/utils";
 import { money, retailItemBrandCategory, type RetailPosItem, type ScanOutcome } from "./retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailItemImage({
   item,
@@ -35,20 +37,22 @@ export function RetailItemImage({
 }
 
 const TONE = {
-  added: "border-emerald-500/70 bg-emerald-50 dark:bg-emerald-950/30",
-  warning: "border-amber-500/70 bg-amber-50 dark:bg-amber-950/30",
-  out: "border-destructive/70 bg-red-50 dark:bg-red-950/30",
-  inactive: "border-destructive/70 bg-red-50 dark:bg-red-950/30",
-  unknown: "border-destructive/70 bg-red-50 dark:bg-red-950/30",
-  error: "border-destructive/70 bg-red-50 dark:bg-red-950/30",
+  added: "border-success-soft-border bg-success-soft",
+  warning: "border-warning-soft-border bg-warning-soft",
+  out: "border-destructive/70 bg-destructive-soft",
+  inactive: "border-destructive/70 bg-destructive-soft",
+  unknown: "border-destructive/70 bg-destructive-soft",
+  error: "border-destructive/70 bg-destructive-soft",
 } as const;
 
 /** Large "last scan" panel: what was scanned, whether it went into the cart, and why not. */
 export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   if (!outcome) {
     return (
       <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-i18n-ui>
-        Ready to scan. Point the scanner at a label.
+        {t("pos.retailScanFeedback.readyToScanPointTheScanner")}
       </div>
     );
   }
@@ -94,9 +98,7 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
                     : "Out of stock"}
           </span>
         </div>
-        <div className="truncate font-semibold">
-          {retailItemBrandCategory(item)}
-        </div>
+        <div className="truncate font-semibold">{retailItemBrandCategory(item)}</div>
         <div className="text-sm">
           <strong>{item.color}</strong> · <strong>{item.size}</strong> · {money(item.price)}
         </div>

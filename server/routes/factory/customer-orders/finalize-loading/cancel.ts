@@ -10,7 +10,7 @@ import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry, recalculateOrderTotals } from "../../_helpers";
+import { writeDaybookEntry, recalculateOrderTotals } from "../../helpers/_helpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { factoryBales, customerOrders, customerOrderBales, customers, factoryDaybookEntries } from "@shared/schema";

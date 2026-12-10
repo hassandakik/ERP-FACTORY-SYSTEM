@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateZmwSaleAmounts, resolvePostedZmwUnitPrices, resolveZmwUnitPrice } from "../shared/posZmwMoney";
 import { posSaleLines } from "../server/services/pos/saleAccountingLines";
-import { buildErpVoucherEntries } from "../server/services/accounting/erpVoucherPosting";
+import { buildErpVoucherEntries } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 const rate = "26.5";
 

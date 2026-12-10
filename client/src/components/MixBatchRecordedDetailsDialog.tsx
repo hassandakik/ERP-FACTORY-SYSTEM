@@ -76,9 +76,9 @@ export function MixBatchRecordedDetailsDialog({
                     <TableRow>
                       <TableHead>Type</TableHead>
                       <TableHead>Source / Container</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
-                      {!hideCosts && <TableHead className="text-right">Cost/kg</TableHead>}
-                      {!hideCosts && <TableHead className="text-right">Total Cost</TableHead>}
+                      <TableHead className="text-end">Weight (kg)</TableHead>
+                      {!hideCosts && <TableHead className="text-end">Cost/kg</TableHead>}
+                      {!hideCosts && <TableHead className="text-end">Total Cost</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -100,16 +100,16 @@ export function MixBatchRecordedDetailsDialog({
                             <div className="text-xs text-muted-foreground">Container: {source.containerNumber}</div>
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatNumber(parseFloat(source.weightKg) || 0, 3)}
                         </TableCell>
                         {!hideCosts && (
-                          <TableCell className="text-right font-mono text-sm">
+                          <TableCell className="text-end font-mono text-sm">
                             ${formatNumber(parseFloat(source.costPerKg) || 0, 4)}
                           </TableCell>
                         )}
                         {!hideCosts && (
-                          <TableCell className="text-right font-mono text-sm">
+                          <TableCell className="text-end font-mono text-sm">
                             ${formatNumber(parseFloat(source.totalCost) || 0, 4)}
                           </TableCell>
                         )}

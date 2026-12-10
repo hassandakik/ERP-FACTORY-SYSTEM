@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Pure helpers and lookup tables for the FactoryWorkerAttendanceReport page.
  *
@@ -47,7 +48,7 @@ export const CYCLE: Record<string, string> = {
 
 export function fmtCurrency(n: number | null | undefined): string {
   if (n == null || isNaN(n)) return "0.00";
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export const MONTH_NAMES = [

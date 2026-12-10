@@ -256,7 +256,7 @@ vi.mock("@/pages/daybook/VoucherEditDialog", () => ({
   VoucherEditDialog: ({ open }: any) => (open ? <div data-testid="edit-dialog">edit voucher</div> : null),
 }));
 
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 
 describe("Daybook page behavior", () => {
   beforeEach(() => {

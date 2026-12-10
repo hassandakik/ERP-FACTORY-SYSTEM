@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { DatabaseOrTransaction } from "../server/db";
 import { reportSourceRequestSchema } from "../shared/reportBuilder/dataSources";
-import { readRecordSource } from "../server/services/reportBuilder/readRecordSource";
-import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/sourceCatalog";
+import { readRecordSource } from "../server/services/reportBuilder/source-engine/readRecordSource";
+import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/source-engine/sourceCatalog";
 
 const source = RECORD_SOURCE_BY_ID.get("erp-containers")!;
 const request = reportSourceRequestSchema.parse({ source: "erp-containers", companyIds: [1] });

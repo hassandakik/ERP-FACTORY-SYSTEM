@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -62,22 +63,21 @@ export function registerPosCustomerRoutes(app: Express): void {
           return res.status(400).json({ message: "No company selected" });
         }
 
-        if (access.role === "POS" && !hasZeroOpeningBalance(req.body?.openingBalance)) {
+        if (hasRolePermission(access.role, "pos.terminal") && !hasZeroOpeningBalance(req.body?.openingBalance)) {
           return res.status(403).json({
             code: "POS_CUSTOMER_OPENING_BALANCE_DENIED",
             message: posCustomerAccessText.openingDenied,
           });
         }
-        if (access.role === "POS" && req.body?.ledgerAccountId != null) {
+        if (hasRolePermission(access.role, "pos.terminal") && req.body?.ledgerAccountId != null) {
           return res.status(403).json({
             code: "POS_CUSTOMER_LEDGER_LINK_DENIED",
             message: posCustomerAccessText.ledgerDenied,
           });
         }
-        const safeInput =
-          access.role === "POS"
-            ? { legalName: req.body?.legalName, phone: req.body?.phone, openingBalance: "0", openingBalanceSide: "Dr" }
-            : req.body;
+        const safeInput = hasRolePermission(access.role, "pos.terminal")
+          ? { legalName: req.body?.legalName, phone: req.body?.phone, openingBalance: "0", openingBalanceSide: "Dr" }
+          : req.body;
         const dataWithCompany = { ...safeInput, companyId: access.companyId };
 
         const parsed = insertCustomerSchema.parse(dataWithCompany);

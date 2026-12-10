@@ -126,7 +126,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                     <button
                       key={item.stockItemId}
                       type="button"
-                      className="w-full text-left px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
+                      className="w-full text-start px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
@@ -154,7 +154,7 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                   onChange={(e) => stockAdjustmentForm.setValue(`entries.${index}.quantity`, e.target.value)}
                   placeholder="0"
                   data-testid={`input-adjustment-qty-mobile-${index}`}
-                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-right"
+                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
                 />
               </div>
               <div className="space-y-1">
@@ -166,14 +166,14 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                   onChange={(e) => stockAdjustmentForm.setValue(`entries.${index}.rate`, e.target.value)}
                   placeholder="0.00"
                   data-testid={`input-adjustment-rate-mobile-${index}`}
-                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-right"
+                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
                 />
               </div>
             </div>
             <div className="flex items-center justify-between px-1">
               <span className="text-xs text-muted-foreground">Amount</span>
               <span
-                className={`text-sm font-mono font-medium ${currentEntry?.type === "CONSUME" ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}
+                className={`text-sm font-mono font-medium ${currentEntry?.type === "CONSUME" ? "text-destructive" : "text-success-soft-foreground"}`}
               >
                 {currentEntry?.type === "CONSUME" ? "-" : "+"}
                 {formatAmount(rowAmount)}
@@ -199,17 +199,17 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
           }
           data-testid="button-add-adjustment-row-mobile"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           Add Row
         </Button>
-        <div className="text-right text-xs space-y-0.5">
+        <div className="text-end text-xs space-y-0.5">
           <div>
             <span className="text-muted-foreground">Consume: </span>
             <span className="text-destructive font-mono">{formatAmount(consumptionTotal)}</span>
           </div>
           <div>
             <span className="text-muted-foreground">Produce: </span>
-            <span className="text-emerald-600 font-mono">{formatAmount(productionTotal)}</span>
+            <span className="text-success-soft-foreground font-mono">{formatAmount(productionTotal)}</span>
           </div>
         </div>
       </div>

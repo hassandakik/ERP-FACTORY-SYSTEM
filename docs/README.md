@@ -115,6 +115,8 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
+| [erp-column-filter-follow-up.md](operations/erp-column-filter-follow-up.md) | ERP Excel-style column filters: follow-up plan |
+| [linked-periodic-stock-suspension-qualification.md](operations/linked-periodic-stock-suspension-qualification.md) | Linked historical-periodic offload suspension |
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
 | [erp-column-filter-page-discovery.md](operations/erp-column-filter-page-discovery.md) | Table-level filter discovery and source boundaries |
 | [erp-column-filter-rollout.md](operations/erp-column-filter-rollout.md) | Qualified filter coverage register and exclusions |
@@ -190,6 +192,15 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [stock-items-bandwidth-light-callers.md](engineering/stock-items-bandwidth-light-callers.md) | Lightweight stock-item payloads for voucher callers |
 | [system-quality-program.md](engineering/system-quality-program.md) | Type safety, test breadth, documentation state, configuration coherence |
 | [testing.md](engineering/testing.md) | Test tiers and how to run them |
+| [database-runtime-role.md](engineering/database-runtime-role.md) | The restricted erp_app database role, row security, and the production switch |
+| [exchange-rate-store.md](engineering/exchange-rate-store.md) | The single exchange-rate store and how rates are read |
+| [ledger-derived-daybook.md](engineering/ledger-derived-daybook.md) | Deriving the factory daybook from the ledger, and the FACTORY_DAYBOOK_SOURCE switch |
+| [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
+| [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
+| [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
+| [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
+| [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
+| [code-shape-baseline-main-merge-20261210.md](engineering/code-shape-baseline-main-merge-20261210.md) | Code-shape and raw-literal growth taken in from the main merge, per file |
 
 ## CI — [`ci/`](ci/)
 
@@ -329,6 +340,8 @@ Design plans and specs for in-flight work.
 | Doc | What it covers |
 |---|---|
 | [plans/2026-10-03-retail-fashion-variants-wave1.md](superpowers/plans/2026-10-03-retail-fashion-variants-wave1.md) | Implementation and verification plan for the current Retail fashion-variant rollout |
+| [plans/2026-12-09-linked-receipt-corrections.md](superpowers/plans/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections implementation plan |
+| [specs/2026-12-09-linked-receipt-corrections.md](superpowers/specs/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections design |
 | [plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md](superpowers/plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md) | Implementation and verification plan for the current Retail Wave 2 rollout |
 | [plans/2026-10-29-offline-phase1.md](superpowers/plans/2026-10-29-offline-phase1.md) | Phase 1 outbox scope and acceptance |
 | [plans/2026-10-29-offline-phase2.md](superpowers/plans/2026-10-29-offline-phase2.md) | Phase 2 prepared reads and identity requirements |

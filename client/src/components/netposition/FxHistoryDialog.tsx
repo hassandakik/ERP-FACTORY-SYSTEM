@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { formatNumber } from "@/lib/format";
 import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { FxHistoryBreakdown } from "./fxReportAccounts";
@@ -54,10 +55,10 @@ const usd = (value: number) =>
   }).format(value);
 const num = (value: string | null) =>
   value !== null && Number.isFinite(Number(value))
-    ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 }).format(Number(value))
+    ? formatNumber(Number(value), { maximumFractionDigits: 8 })
     : "—";
 const color = (value: number) =>
-  value > 0 ? "text-green-600 dark:text-green-400" : value < 0 ? "text-red-600 dark:text-red-400" : "text-foreground";
+  value > 0 ? "text-success-soft-foreground" : value < 0 ? "text-destructive-soft-foreground" : "text-foreground";
 const eventLabels: Record<FxActivityEntry["kind"], string> = {
   voucher: "Voucher",
   rate: "Saved rate",
@@ -194,7 +195,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             type="button"
             size="icon"
             variant="ghost"
-            className="ml-auto"
+            className="ms-auto"
             title="Refresh recorded evidence"
             onClick={() => {
               void catalog.refetch();
@@ -206,7 +207,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             <span className="sr-only">Refresh</span>
           </Button>
         </div>
-        <div className="min-h-0 overflow-y-auto space-y-3 pr-1">
+        <div className="min-h-0 overflow-y-auto space-y-3 pe-1">
           {active.isLoading && (
             <div className="space-y-2">
               <Skeleton className="h-12" />
@@ -240,7 +241,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                       <button
                         type="button"
                         aria-expanded={expanded}
-                        className="w-full flex items-center justify-between gap-3 text-left px-3 py-3 hover:bg-muted/40"
+                        className="w-full flex items-center justify-between gap-3 text-start px-3 py-3 hover:bg-muted/40"
                         onClick={() => setSelected(expanded ? "" : account.sourceKey)}
                       >
                         <span className="flex-1 min-w-0">
@@ -249,7 +250,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                             {account.currencies.join(", ") || "Foreign currency"}
                           </span>
                         </span>
-                        <span className={`text-sm font-medium tabular-nums text-right shrink-0 ${color(result)}`}>
+                        <span className={`text-sm font-medium tabular-nums text-end shrink-0 ${color(result)}`}>
                           {usd(result)}
                         </span>
                         <ChevronRight
@@ -392,13 +393,13 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 </section>
               )}
               <div className="rounded-md border overflow-x-auto">
-                <MobileCardsTable className="w-full text-left text-sm">
+                <MobileCardsTable className="w-full text-start text-sm">
                   <thead className="bg-muted/50 text-muted-foreground text-xs">
                     <tr>
                       <th className="px-3 py-2">Date</th>
                       <th className="px-3 py-2">{tab === "rates" ? "Currency / quote" : "Account / transaction"}</th>
-                      {tab === "transactions" && <th className="px-3 py-2 text-right">Amount</th>}
-                      <th className="px-3 py-2 text-right">Rate</th>
+                      {tab === "transactions" && <th className="px-3 py-2 text-end">Amount</th>}
+                      <th className="px-3 py-2 text-end">Rate</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -436,7 +437,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                             )}
                           </td>
                           {tab === "transactions" && (
-                            <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
+                            <td className="px-3 py-2 text-end tabular-nums whitespace-nowrap">
                               {num(entry.nativeAmount)} {entry.currency}
                               {entry.usdAmount !== null && (
                                 <span className="block text-xs text-muted-foreground">
@@ -445,7 +446,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                               )}
                             </td>
                           )}
-                          <td className="px-3 py-2 text-right tabular-nums">{num(entry.rate)}</td>
+                          <td className="px-3 py-2 text-end tabular-nums">{num(entry.rate)}</td>
                         </tr>
                       );
                     })}
@@ -458,7 +459,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 )}
               </div>
               {activity.data?.truncated && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
+                <p className="text-xs text-warning-soft-foreground">
                   More records exist. Narrow the date range to see older entries.
                 </p>
               )}

@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type GoldenCoastSetupStatus, type SpSetupStatus, type SetupConfirmationPayload } from "./SpSetupPanelParts";
+import { API } from "@/lib/api/endpoints";
 
 export function useSpSetupPanelState() {
   const { toast } = useToast();
@@ -31,7 +32,7 @@ export function useSpSetupPanelState() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
 
       const messages: string[] = [];
       if (data.created?.length > 0) messages.push(`Created: ${data.created.join(", ")}.`);
@@ -62,7 +63,7 @@ export function useSpSetupPanelState() {
       if (scopedGoldenCoastStatusUrl) {
         queryClient.invalidateQueries({ queryKey: [scopedGoldenCoastStatusUrl] });
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
 
       const messages: string[] = [];
       if (data.created?.length > 0) messages.push(`Created ${data.created.length} balance-sheet account(s).`);

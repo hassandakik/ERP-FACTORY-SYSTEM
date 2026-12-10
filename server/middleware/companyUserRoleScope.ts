@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { userCompanyRoles } from "@shared/schema";
@@ -82,7 +83,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
     return true;
   }
 
-  if (method === "GET" && path === "/api/sessions" && actorRole !== "Developer") {
+  if (method === "GET" && path === "/api/sessions" && !hasRolePermission(actorRole, "system.developer")) {
     const roleRows = await loadRoleRows();
     const userIds = [...new Set(roleRows.map((row) => row.userId))];
     const visibleSessionUserIds = new Set(
@@ -99,7 +100,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   }
 
   const sessionMatch = path.match(/^\/api\/sessions\/([^/]+)$/);
-  if (method === "DELETE" && sessionMatch && actorRole !== "Developer") {
+  if (method === "DELETE" && sessionMatch && !hasRolePermission(actorRole, "system.developer")) {
     const sid = decodeURIComponent(sessionMatch[1]);
     const result = await pool.query(`SELECT sess FROM session WHERE sid = $1`, [sid]);
     const targetUserId = result.rows[0]?.sess?.userId;
@@ -123,7 +124,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
     // Developer is the global support/admin role and must be able to see every
     // assignment for a user from the shared Settings -> Users screen. Tenant
     // admins remain limited to the active company exactly as before.
-    if (actorRole !== "Developer") {
+    if (!hasRolePermission(actorRole, "system.developer")) {
       // Rows without a numeric companyId could never match the active company,
       // so dropping them in the guard leaves the filtered result unchanged.
       installJsonArrayFilter(res, (rows) => filterRolesForCompany(rows.filter(hasCompanyId), companyId));
@@ -196,12 +197,15 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
       .where(eq(userCompanyRoles.id, roleId))
       .limit(1);
 
-    if (!targetRole || (actorRole !== "Developer" && targetRole.companyId !== companyId)) {
+    if (!targetRole || (!hasRolePermission(actorRole, "system.developer") && targetRole.companyId !== companyId)) {
       return deny(req, res, companyId, "ROLE_RECORD_SCOPE_DENIED", "Role not found");
     }
 
     const targetRows = await loadRoleRows(targetRole.userId);
-    if (actorRole !== "Developer" && !canAccessTargetUser(targetRows, targetRole.userId, companyId, actorRole)) {
+    if (
+      !hasRolePermission(actorRole, "system.developer") &&
+      !canAccessTargetUser(targetRows, targetRole.userId, companyId, actorRole)
+    ) {
       return deny(req, res, companyId, "ROLE_TARGET_SCOPE_DENIED", "Role not found");
     }
 

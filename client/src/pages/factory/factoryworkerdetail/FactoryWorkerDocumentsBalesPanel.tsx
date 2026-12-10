@@ -64,7 +64,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   disabled={uploadingDoc}
                   data-testid="button-upload-doc"
                 >
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4 me-2" />
                   {uploadingDoc ? "Uploading..." : "Upload Document"}
                 </Button>
               </div>
@@ -121,10 +121,11 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                             }}
                             data-testid={`button-view-doc-${doc.id}`}
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1.5" />
+                            <Eye className="h-3.5 w-3.5 me-1.5" />
                             View
                           </Button>
                           <Button
+                            aria-label="Download"
                             size="icon"
                             variant="ghost"
                             onClick={() => {
@@ -139,6 +140,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                           </Button>
                           {canChangeExistingRecords && (
                             <Button
+                              aria-label="Delete"
                               size="icon"
                               variant="ghost"
                               onClick={() => setPendingDeleteDocId(doc.id)}
@@ -206,8 +208,8 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                       <TableRow>
                         <TableHead>Bale Code</TableHead>
                         <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Weight KG</TableHead>
-                        <TableHead className="text-right">Cost</TableHead>
+                        <TableHead className="text-end">Weight KG</TableHead>
+                        <TableHead className="text-end">Cost</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Date</TableHead>
                       </TableRow>
@@ -219,10 +221,10 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                             {bale.baleCode}
                           </TableCell>
                           <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">
+                          <TableCell className="text-end font-mono text-sm">
                             {parseFloat(bale.weightKg).toFixed(3)}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm">{fmt(bale.totalCost)}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{fmt(bale.totalCost)}</TableCell>
                           <TableCell>
                             <Badge
                               variant={

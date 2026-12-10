@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { ledgerAccounts, locations, userLocationCashAccounts, userLocations, vouchers } from "@shared/schema";
@@ -187,7 +188,7 @@ export async function enforcePosOperationalPermissionScope(
       return;
     }
 
-    if (context.role !== "POS") {
+    if (!hasRolePermission(context.role, "pos.terminal")) {
       next();
       return;
     }

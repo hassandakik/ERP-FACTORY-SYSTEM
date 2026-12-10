@@ -11,7 +11,7 @@ have been verified. The initial count of approximately 177 is an estimate.
 | `server/lib/transporterAllocation.ts` | IDs from voucher processing, converted to comma text | Bound with `sql.join(sql\`\${id}\`)` |
 | `server/routes/sp/spMigrationPhase2Routes.ts` | Tracked IDs and table name from migration rows | Bound IDs; table names quoted by `sql.identifier` after fixed membership test |
 | `server/routes/rental/shared/accrual.ts` | Monthly-ledger IDs and date cutoff | All five previous raw call sites converted |
-| `server/routes/transporterStatementRoutes.ts` | Credit/debit entry ID arrays | Drizzle-bound arrays |
+| `server/routes/transporter-statement/transporterStatementRoutes.ts` | Credit/debit entry ID arrays | Drizzle-bound arrays |
 | `server/services/rental/rentalPaymentPostingService.ts` | Month ID list | Drizzle-bound IDs |
 | `server/routes/rental/shared/accrual-posting.ts` | Accrual row IDs | Drizzle-bound IDs |
 | `server/routes/admin/dependentDeletedItemPermanentRoutes.ts` | Catalog-derived schema/table/column and parent ID | Bound ID, `sql.identifier` for catalog identifiers |
@@ -19,16 +19,16 @@ have been verified. The initial count of approximately 177 is an estimate.
 ## Raw SQL sites observed and preliminary classifications
 
 **Static DDL / literal fragments (no runtime expression in the raw argument):**
-`server/routes/sp/spMigrationCutoverState.ts`,
+`server/routes/sp/shared/spMigrationCutoverState.ts`,
 `server/routes/sp/spMigrationCutoverRoutes.ts`,
 `server/routes/sp/spMigrationCutoverHardening.ts`,
 `server/routes/sp/spMigrationPhase4Inventory.ts`,
 `server/routes/sp/spMigrationPhase4Routes.ts`,
 `server/routes/sp/spMigrationPhase2Common.ts`,
-`server/routes/factory/factoryFrenchTranslationRoutes.ts`,
+`server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts`,
 `server/routes/factory/products/productHistoryRoutes.ts`,
 `server/services/reports/agingReport.ts` (base debit/credit fragments),
-`server/services/factory/netPositionHistoricalInventory.ts` (requires caller proof),
+`server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory.ts` (requires caller proof),
 `server/routes/factory/employee-pos/netPositionInventory.ts`.
 
 **Generated SQL from controlled/validated fragments (needs recorded provenance
@@ -38,14 +38,14 @@ before allowlisting):**
 `server/services/accounting/balances/partyLineRules.ts` (integer normalization),
 `server/services/accounting/balances/unpostedMemo.ts` (union alias),
 `server/services/accounting/balances/ledgerBalanceEngine.ts`,
-`server/services/accounting/partyOpenItemService.ts` (table chosen by domain),
-`server/services/accounting/accountHistoryPolicy.ts` (table/column sets),
-`server/services/accounting/monetaryFxValuation.ts` (table chosen by account kind),
-`server/services/accounting/cashBankReconciliationService.ts` (bank/ledger selection),
-`server/services/accounting/monetaryFxValuationService.ts` (split static SQL placeholders),
+`server/services/accounting/party-open-item/partyOpenItemService.ts` (table chosen by domain),
+`server/services/accounting/account/accountHistoryPolicy.ts` (table/column sets),
+`server/services/accounting/monetary-fx/monetaryFxValuation.ts` (table chosen by account kind),
+`server/services/accounting/cash-bank-reconciliation/cashBankReconciliationService.ts` (bank/ledger selection),
+`server/services/accounting/monetary-fx/monetaryFxValuationService.ts` (split static SQL placeholders),
 `server/services/factory/netPositionAsOf.ts`,
 `server/services/factory/productionBalanceOnTable.ts`,
-`server/services/factory/netPositionHistoricalPipeline.ts`,
+`server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts`,
 `server/services/accounting/balances/unpostedMemo.ts`,
 `server/routes/git/spGitTrackingRoutes.ts`,
 `server/routes/git/spGitTrackingImportRoutes.ts`,
@@ -53,18 +53,18 @@ before allowlisting):**
 `server/routes/factory/suppliers/balance/factorySupplierLedger.ts`,
 `server/routes/voucher-entries/by-account.ts`,
 `server/routes/vouchers/voucherPaginationRoutes.ts`,
-`server/routes/factory/factoryDaybookRoutes.ts`,
+`server/routes/factory/customers-core/factoryDaybookRoutes.ts`,
 `server/services/accounting/integrity/ledgerShapeChecks.ts`.
 
 **Needs deeper audit / proposed parameterization:**
-`server/services/factoryBilingualSnapshotService.ts` assembles whole raw
+`server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts` assembles whole raw
 queries from schema metadata expressions and numeric scope IDs. It uses
 `assertIdentifier` and numeric conversion, but input-source validation and
 each expression builder need a separate review. Prefer binding company ID,
 product ID and scope IDs; quote generated identifiers.
 
 **Important semantics:** `voucherKnownBy` in
-`server/services/factory/netPositionHistoricalPipeline.ts` accepts a string
+`server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts` accepts a string
 named `number` and passes it to `sql.raw`. The two observed callers supply
 hard-coded SQL expression *strings* (e.g. an `'INV-GL-'` expression and a
 `'CHARGE-PRE-'` expression), NOT voucher numbers from a request. This contract
@@ -72,9 +72,9 @@ must be preserved or replaced with a typed SQL fragment; do not approve
 arbitrary strings to that function.
 
 **Other `sql.raw` call paths requiring per-site review:**
-`server/services/accounting/partyOpenItemService.ts`,
+`server/services/accounting/party-open-item/partyOpenItemService.ts`,
 `shared/schema/unifiedAccounting.ts`,
-`server/services/factoryBilingualSnapshotService.ts`,
+`server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts`,
 `server/services/accounting/balances/ledgerBalanceEngine.ts`.
 
 ## Important limitations / remaining Phase 2 work
@@ -96,18 +96,18 @@ until the full inventory is complete.
 
 ## Continued review — additional verified code paths
 
-- `server/services/accounting/monetaryFxValuation.ts`: bank/ledger table
+- `server/services/accounting/monetary-fx/monetaryFxValuation.ts`: bank/ledger table
   chosen by a literal `account.accountKind` branch; now quoted with
   `sql.identifier(k.table)`. IDs and company scope already bound.
-- `server/services/accounting/partyOpenItemService.ts`: table chosen by
+- `server/services/accounting/party-open-item/partyOpenItemService.ts`: table chosen by
   `customer`/`supplier`/`factory_supplier` domain lookup; now uses
   `sql.identifier(table)`, with scoped parameters unchanged.
-- `server/services/accounting/cashBankReconciliationService.ts`: the source
+- `server/services/accounting/cash-bank-reconciliation/cashBankReconciliationService.ts`: the source
   table is chosen only from bank/ledger kinds; now a quoted identifier.
-- `server/services/accounting/accountHistoryPolicy.ts`: column is checked
+- `server/services/accounting/account/accountHistoryPolicy.ts`: column is checked
   against `LINE_COLUMNS`, table against `LOCKABLE_TABLES`; both paths
   now use `sql.identifier` rather than SQL text concatenation.
-- `server/services/factory/netPositionHistoricalPipeline.ts`: a voucher
+- `server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts`: a voucher
   lookup formerly accepted untyped SQL expression strings passed into
   `sql.raw(number)`. The helper now requires a typed `SQL` fragment.
   Both observed expressions are constant tagged-SQL expressions, not
@@ -144,12 +144,12 @@ Observed provenance from source for the following additional SQL sinks:
 | `server/routes/git/spGitTrackingRoutes.ts` | HTTP update field name, mapped through `names[field]` | The key is selected from a fixed code-owned map; DB value is bound. Column now `sql.identifier` rather than raw SQL. |
 | `server/routes/git/spGitTrackingImportRoutes.ts` | Import field, mapped through `SP_IMPORT_COLUMNS[field]` | Column is fixed by import map; imported values bound. Also, revert keys are restricted to mapped column values. Both paths now use `sql.identifier`. |
 | `server/services/factory/netPositionAsOf.ts` | `scanAlias`, `orderAlias` arguments | Identifier context, not SQL values; converted to `sql.identifier`. Need a caller inventory to ensure aliases remain simple names. |
-| `server/services/factory/netPositionHistoricalPipeline.ts` | Voucher-number comparison expression | Observed callers pass two hard-coded SQL expressions; switched function signature to `SQL` to reject arbitrary string arguments. |
+| `server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalPipeline.ts` | Voucher-number comparison expression | Observed callers pass two hard-coded SQL expressions; switched function signature to `SQL` to reject arbitrary string arguments. |
 | `server/routes/admin/dependentDeletedItemPermanentRoutes.ts` | FK metadata from PostgreSQL catalog | PostgreSQL-resolved identifier names remain identifiers; now separately quoted as schema and table, with bound parent ID. |
-| `server/services/accounting/monetaryFxValuation.ts` | Account kind chosen from bank/ledger branches | Table selected from fixed code literals, quoted with `sql.identifier`; values bound. |
-| `server/services/accounting/partyOpenItemService.ts` | Domain enum from requested party | Domain maps to exactly three literal table names. Quoted identifier; party and company IDs bound. |
-| `server/services/accounting/cashBankReconciliationService.ts` | Account kind validated to bank/ledger | Table selected from two literals. Quoted identifier; account/company IDs bound. |
-| `server/services/accounting/accountHistoryPolicy.ts` | Account-line column and lock-table name | Membership checked against fixed `LINE_COLUMNS` and `LOCKABLE_TABLES`; quoted identifiers; IDs bound. |
+| `server/services/accounting/monetary-fx/monetaryFxValuation.ts` | Account kind chosen from bank/ledger branches | Table selected from fixed code literals, quoted with `sql.identifier`; values bound. |
+| `server/services/accounting/party-open-item/partyOpenItemService.ts` | Domain enum from requested party | Domain maps to exactly three literal table names. Quoted identifier; party and company IDs bound. |
+| `server/services/accounting/cash-bank-reconciliation/cashBankReconciliationService.ts` | Account kind validated to bank/ledger | Table selected from two literals. Quoted identifier; account/company IDs bound. |
+| `server/services/accounting/account/accountHistoryPolicy.ts` | Account-line column and lock-table name | Membership checked against fixed `LINE_COLUMNS` and `LOCKABLE_TABLES`; quoted identifiers; IDs bound. |
 
 **Unresolved high-priority provenance:** dynamically interpolated
 `factoryBilingualSnapshotService.ts` SQL fragments, indirect `pool.query`

@@ -46,15 +46,15 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
 
   return (
     <>
-      <Card className="group flex h-full flex-col overflow-hidden border-amber-500/30 bg-card/80 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/50 hover:shadow-md">
+      <Card className="group flex h-full flex-col overflow-hidden border-warning-soft-border bg-card/80 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-warning-soft-border hover:shadow-md">
         <CardHeader className="space-y-3 pb-3">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <Badge
               variant="secondary"
-              className="border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              className="border border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
             >
               Developer
             </Badge>
@@ -92,7 +92,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
             disabled={!locationId}
             data-testid="button-open-cost-price-import"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {t("settings.dataTools.costOverride.openButton")}
           </Button>
         </CardContent>
@@ -115,7 +115,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
           {isComplete ? (
             <div className="space-y-4">
               <Alert>
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
                 <AlertDescription>{t("settings.dataTools.costOverride.success")}</AlertDescription>
               </Alert>
               <Button
@@ -131,8 +131,8 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
             </div>
           ) : (
             <div className="space-y-4">
-              <Alert className="border-amber-500/40">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <Alert className="border-warning-soft-border">
+                <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
                 <AlertDescription>{t("settings.dataTools.costOverride.warning")}</AlertDescription>
               </Alert>
               <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                   onClick={downloadTemplate}
                   data-testid="button-download-cost-price-template"
                 >
-                  <FileDown className="h-4 w-4 mr-1" />
+                  <FileDown className="h-4 w-4 me-1" />
                   {t("settings.dataTools.costOverride.downloadTemplate")}
                 </Button>
                 {file && <span className="text-sm text-muted-foreground truncate">{file.name}</span>}
@@ -162,7 +162,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <ul className="list-disc pl-4 space-y-1">
+                    <ul className="list-disc ps-4 space-y-1">
                       {errors.map((error, index) => (
                         <li key={index}>{error}</li>
                       ))}
@@ -177,14 +177,14 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t("settings.dataTools.costOverride.barcode")}</TableHead>
-                          <TableHead className="text-right">{t("settings.dataTools.costOverride.newCost")}</TableHead>
+                          <TableHead className="text-end">{t("settings.dataTools.costOverride.newCost")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {preview.map((row, index) => (
                           <TableRow key={`${row.barcode}-${index}`}>
                             <TableCell className="font-mono">{row.barcode}</TableCell>
-                            <TableCell className="text-right font-mono">{row.costPrice.toFixed(2)}</TableCell>
+                            <TableCell className="text-end font-mono">{row.costPrice.toFixed(2)}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -213,7 +213,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                 >
                   {isImporting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       {t("settings.dataTools.costOverride.updating")}
                     </>
                   ) : (

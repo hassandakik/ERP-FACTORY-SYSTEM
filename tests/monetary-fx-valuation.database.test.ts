@@ -27,13 +27,13 @@ vi.mock("../server/auth", async (importOriginal) => {
 
 import Decimal from "decimal.js";
 import { db, pool } from "../server/db";
-import { getMonetaryFxValuation } from "../server/services/accounting/monetaryFxValuationService";
-import { saveCompanyExchangeRate } from "../server/services/accounting/exchangeRateWrites";
-import { MonetaryFxError } from "../server/services/accounting/monetaryFxRates";
+import { getMonetaryFxValuation } from "../server/services/accounting/monetary-fx/monetaryFxValuationService";
+import { saveCompanyExchangeRate } from "../server/services/accounting/exchange-rate-writes/exchangeRateWrites";
+import { MonetaryFxError } from "../server/services/accounting/monetary-fx/monetaryFxRates";
 import { getPartyBalances } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { calculateGroupNetPosition } from "../server/helpers/groupNetPosition";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
-import { BALANCE_SHEET_FX_TRANSLATION_CODE } from "../server/services/accounting/monetaryFxReportOverlay";
+import { BALANCE_SHEET_FX_TRANSLATION_CODE } from "../server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import {
   databaseDescribe,
   PREFIX,

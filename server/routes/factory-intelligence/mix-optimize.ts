@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, sql } from "drizzle-orm";
@@ -26,9 +26,9 @@ const mixOptimizeInput = {
       .array(z.strictObject({ supplierId: numberLike.nullable(), costPerKg: numberLike.nullable() }))
       .nullable()
       .optional(),
-    targetProduct: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
-    desiredMargin: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
-    materials: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
+    targetProduct: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
+    desiredMargin: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
+    materials: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
   }),
 } satisfies RequestSchemas;
 

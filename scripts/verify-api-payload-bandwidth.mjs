@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
 import path from "node:path";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
@@ -24,7 +23,7 @@ function forbidText(source, text, message) {
 
 const workers = read("server/routes/factory-workers/lists.ts");
 const ledger = read("server/routes/ledger/reads.ts");
-const ledgerPage = read("server/routes/ledgerAccountPaginationRoutes.ts");
+const ledgerPage = read("server/routes/ledger/ledgerAccountPaginationRoutes.ts");
 const products = read("server/routes/factory/products/productReadRoutes.ts");
 const mixBatches = read("server/routes/factory/mix-batches/reads.ts");
 const accounts = read("server/routes/accounts/all.ts");
@@ -112,7 +111,7 @@ requireText(gitServer, "readGitContinuousSnapshot", "GIT later chunks must read 
 
 const migratedPickerFiles = [
   "client/src/pages/factory/productioncomparison/useProductionComparisonModel.ts",
-  "client/src/pages/factory/FactoryWorkerBonusesTab.tsx",
+  "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx",
 ];
 for (const file of migratedPickerFiles) {
   requireText(read(file), "/api/factory/workers?profile=picker", `${file} must use the worker picker contract.`);
@@ -120,13 +119,13 @@ for (const file of migratedPickerFiles) {
 
 for (const file of [
   "client/src/pages/factory/productioncomparison/useProductionComparisonModel.ts",
-  "client/src/pages/factory/ProformaAddLine.tsx",
-  "client/src/pages/factory/FactoryMixOptimizer.tsx",
+  "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx",
+  "client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx",
 ]) {
   requireText(read(file), "/api/factory/bale-products?profile=picker", `${file} must use the bale-product picker contract.`);
 }
 
-const stockEntryHistory = read("client/src/pages/StockEntryHistory.tsx");
+const stockEntryHistory = read("client/src/pages/stockentryhistory/StockEntryHistory.tsx");
 requireText(
   stockEntryHistory,
   "/api/factory/bales/stock-entry-history",
@@ -156,14 +155,21 @@ forbidText(
 
 for (const file of [
   "client/src/components/OffloadDialog.tsx",
-  "client/src/pages/PurchaseOrderEdit.tsx",
-  "client/src/pages/AccountTransfer.tsx",
-  "client/src/pages/factory/FactoryInvoiceCreate.tsx",
+  "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx",
+  "client/src/pages/account-transfer/AccountTransfer.tsx",
+  "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx",
 ]) {
-  requireText(read(file), "profile=picker", `${file} must use a compact ledger picker contract.`);
+  // Either the literal query or the registry endpoints that carry it
+  // (API.ledgerAccounts.picker / pickerWithHidden in client/src/lib/api/endpoints.ts).
+  const source = read(file);
+  requireText(
+    source.includes("API.ledgerAccounts.picker") ? "profile=picker" : source,
+    "profile=picker",
+    `${file} must use a compact ledger picker contract.`
+  );
 }
 
-requireText(read("client/src/pages/factory/ProductionSummary.tsx"), "/api/factory/mix-batches?profile=summary", "Production Summary must use compact mix batches.");
+requireText(read("client/src/pages/factory/production-summary/ProductionSummary.tsx"), "/api/factory/mix-batches?profile=summary", "Production Summary must use compact mix batches.");
 
 if (!process.exitCode) {
   console.log("Wave 3 API payload and bandwidth verification passed.");

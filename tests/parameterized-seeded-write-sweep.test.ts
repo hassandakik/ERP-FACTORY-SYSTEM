@@ -112,7 +112,7 @@ function selectRoutes(
   return routes;
 }
 
-async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
     username: `${prefix}_testuser`,
@@ -124,7 +124,7 @@ async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<req
   return agent;
 }
 
-function issue(agent: request.SuperAgentTest, route: SweptWriteRoute): request.Test {
+function issue(agent: ReturnType<typeof request.agent>, route: SweptWriteRoute): request.Test {
   if (route.method === "POST") return agent.post(route.requestPath);
   if (route.method === "PUT") return agent.put(route.requestPath);
   return agent.patch(route.requestPath);
@@ -207,8 +207,8 @@ function seededPayload(ctx: TestContext, sequence: number, alternate: boolean): 
 describe("Phase 33 seeded parameterized write sweep", () => {
   let erpCtx: TestContext;
   let factoryCtx: TestContext;
-  let erpAgent: request.SuperAgentTest;
-  let factoryAgent: request.SuperAgentTest;
+  let erpAgent: ReturnType<typeof request.agent>;
+  let factoryAgent: ReturnType<typeof request.agent>;
   let routes: SweptWriteRoute[] = [];
 
   beforeAll(async () => {

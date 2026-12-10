@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { Account, Location, OpeningStockItemsData, StockGroup, Supplier } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export function useAnalyticsLegacyFilters() {
   const { formatDisplayDate } = useDateFormat();
@@ -123,7 +124,7 @@ export function useAnalyticsLegacyFilters() {
   // Fetch reference data — locations and stock groups are shared across sections.
   // staleTime avoids redundant refetches when the user navigates between sections.
   useQuery<Location[]>({
-    queryKey: ["/api/locations", selectedCompany?.id],
+    queryKey: [API.locations.list.path, selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
       const response = await fetch(queryKey[0] as string, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to fetch locations");
@@ -133,7 +134,7 @@ export function useAnalyticsLegacyFilters() {
     staleTime: 5 * 60 * 1000,
   });
   useQuery<StockGroup[]>({
-    queryKey: ["/api/stock-groups", selectedCompany?.id],
+    queryKey: [API.stockGroups.list.path, selectedCompany?.id],
     queryFn: async ({ queryKey }) => {
       const response = await fetch(queryKey[0] as string, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to fetch stock groups");
@@ -144,9 +145,9 @@ export function useAnalyticsLegacyFilters() {
   });
   // Suppliers are only used in the Container Report filter — defer until that section opens.
   useQuery<Supplier[]>({
-    queryKey: ["/api/suppliers"],
+    queryKey: [API.suppliers.list.path],
     queryFn: async () => {
-      const response = await fetch("/api/suppliers", { credentials: "include" });
+      const response = await fetch(API.suppliers.list.path, { credentials: "include" });
       if (!response.ok) throw new Error("Failed to fetch suppliers");
       return response.json();
     },
@@ -157,7 +158,7 @@ export function useAnalyticsLegacyFilters() {
   // Factory mode must use a factory-namespaced endpoint so account balances
   // follow the server-pinned factoryCompanyId instead of the shared ERP
   // currentCompanyId (which another browser tab can legitimately change).
-  const analyticsAccountsPath = appMode === "factory" ? "/api/factory/analytics/accounts" : "/api/accounts/all";
+  const analyticsAccountsPath = appMode === "factory" ? "/api/factory/analytics/accounts" : API.accounts.all.path;
 
   // Fetch all accounts (with optional date filter for balance sections).
   const { data: accounts = [], isLoading: accountsLoading } = useQuery<Account[]>({

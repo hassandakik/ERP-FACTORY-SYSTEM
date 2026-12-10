@@ -19,7 +19,7 @@ import { runInCompanyPostingScope } from "../server/services/accounting/schedule
 import {
   runRecurringJournal,
   upsertRecurringJournalFromVoucher,
-} from "../server/services/accounting/recurringJournalService";
+} from "../server/services/accounting/recurring-journal/recurringJournalService";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
@@ -28,7 +28,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "w18arent";
 const USERNAME = `${TEST_PREFIX}_testuser`;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const unitIds: number[] = [];
 const contractIds: number[] = [];
 

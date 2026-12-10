@@ -13,8 +13,8 @@ import {
 } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
-import { logAudit } from "../_helpers";
-import { isSystemResolvedAccountCode } from "../../services/accounting/systemAccounts";
+import { logAudit } from "../helpers/_helpers";
+import { isSystemResolvedAccountCode } from "../../services/accounting/system-accounts/systemAccounts";
 import {
   SYSTEM_ACCOUNT_CODE_RESERVED_CODE,
   SYSTEM_ACCOUNT_CODE_RESERVED_MESSAGE,

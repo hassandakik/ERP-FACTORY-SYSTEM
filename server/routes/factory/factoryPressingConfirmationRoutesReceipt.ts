@@ -43,6 +43,29 @@ export function safeDeviceTimestamp(value: string | undefined): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
+/** A queued scan is dated by its device clock only within these bounds. */
+export const DEVICE_CAPTURE_MAX_AGE_MS = 36 * 60 * 60 * 1000;
+export const DEVICE_CAPTURE_MAX_AHEAD_MS = 2 * 60 * 1000;
+
+export type PressingScanTime = { confirmedAt: Date; source: "server" | "device" | "server_fallback" };
+
+/**
+ * When a scan happened (audit S-15). A scan queued offline used to be dated when
+ * it reached the server, so a night shift's scans synced in the morning counted
+ * in the next day's production. The device capture time is used when it is
+ * plausible: not more than two minutes ahead of the server (clock skew; capped
+ * at now) and not older than 36 hours. Otherwise the scan is dated on receipt
+ * and flagged `server_fallback` for a supervisor.
+ */
+export function pressingScanTime(deviceCapturedAt: Date | null, now: Date): PressingScanTime {
+  if (!deviceCapturedAt) return { confirmedAt: now, source: "server" };
+  const ageMs = now.getTime() - deviceCapturedAt.getTime();
+  if (ageMs < -DEVICE_CAPTURE_MAX_AHEAD_MS || ageMs > DEVICE_CAPTURE_MAX_AGE_MS) {
+    return { confirmedAt: now, source: "server_fallback" };
+  }
+  return { confirmedAt: ageMs < 0 ? now : deviceCapturedAt, source: "device" };
+}
+
 export function sendFailure(res: Response, error: unknown): void {
   if (error instanceof ConfirmationError) {
     res.status(error.httpStatus).json({ code: error.code, message: error.message, ...error.details });
@@ -81,6 +104,8 @@ export function receipt(row: typeof factoryPressingConfirmations.$inferSelect, r
     sessionId: row.sessionId,
     shiftId: row.shiftId,
     confirmedAt: row.confirmedAt.toISOString(),
+    confirmedAtSource: row.confirmedAtSource,
+    receivedAt: (row.receivedAt ?? row.confirmedAt).toISOString(),
     deviceCapturedAt: row.deviceCapturedAt?.toISOString() ?? null,
     productionDate: row.productionDate,
     timezoneName: row.timezoneName,

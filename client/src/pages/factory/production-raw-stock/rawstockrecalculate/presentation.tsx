@@ -7,8 +7,8 @@ export function badgePct(pct: number | null | undefined) {
       variant="outline"
       className={
         value > 0
-          ? "text-red-500 border-red-500/30 bg-red-500/10"
-          : "text-emerald-500 border-emerald-500/30 bg-emerald-500/10"
+          ? "text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft"
+          : "text-success-soft-foreground border-success-soft-border bg-success-soft"
       }
     >
       {value > 0 ? "+" : ""}
@@ -20,7 +20,7 @@ export function badgePct(pct: number | null | undefined) {
 export function statusBadge(status: string) {
   const className =
     status === "CLOSED" || status === "COMPLETED"
-      ? "text-amber-600 border-amber-500/30 bg-amber-500/10"
+      ? "text-warning-soft-foreground border-warning-soft-border bg-warning-soft"
       : "text-muted-foreground";
   return (
     <Badge variant="outline" className={className}>
@@ -32,12 +32,12 @@ export function statusBadge(status: string) {
 export function codeBadge(code: string) {
   const className =
     code === "CORRECT"
-      ? "text-emerald-500 border-emerald-500/30 bg-emerald-500/10"
+      ? "text-success-soft-foreground border-success-soft-border bg-success-soft"
       : code === "UNRESOLVED_FX" || code === "MANUAL_REVIEW_REQUIRED"
-        ? "text-amber-600 border-amber-500/30 bg-amber-500/10"
-        : "text-red-500 border-red-500/30 bg-red-500/10";
+        ? "text-warning-soft-foreground border-warning-soft-border bg-warning-soft"
+        : "text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft";
   return (
-    <Badge key={code} variant="outline" className={`${className} text-[11px] mr-1`}>
+    <Badge key={code} variant="outline" className={`${className} text-[11px] me-1`}>
       {code}
     </Badge>
   );

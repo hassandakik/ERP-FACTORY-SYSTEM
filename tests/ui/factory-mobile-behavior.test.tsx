@@ -76,7 +76,7 @@ function cellFor(text: string): HTMLElement {
 
 describe("Factory phone card tables", () => {
   it("restacks Contacts as cards with the name as title and touch-visible row actions", async () => {
-    const { default: FactoryContacts } = await import("@/pages/factory/FactoryContacts");
+    const { default: FactoryContacts } = await import("@/pages/factory/contacts/FactoryContacts");
     renderWithProviders(<FactoryContacts />, { seedQueries: [[["/api/factory/contacts", 1], contacts]] });
 
     const table = await screen.findByTestId("factory-contacts-table");
@@ -102,7 +102,7 @@ describe("Factory phone card tables", () => {
 
   it("keeps the desktop table on tablet and desktop widths", async () => {
     harness.phone = false;
-    const { default: FactoryContacts } = await import("@/pages/factory/FactoryContacts");
+    const { default: FactoryContacts } = await import("@/pages/factory/contacts/FactoryContacts");
     renderWithProviders(<FactoryContacts />, { seedQueries: [[["/api/factory/contacts", 1], contacts]] });
 
     const table = await screen.findByTestId("factory-contacts-table");

@@ -44,9 +44,10 @@ export async function fetchAllStockEntryHistoryPages(
     });
     if (!response.ok)
       throw new Error(
-        translateApplicationText("stockEntryHistory.pageFailed", pageLanguage())
-          .replace("{page}", String(page))
-          .replace("{status}", String(response.status))
+        translateApplicationText("stockEntryHistory.pageFailed", pageLanguage(), {
+          page: String(page),
+          status: String(response.status),
+        })
       );
     const data: StockEntryHistoryPage = await response.json();
     checkScope();
@@ -57,7 +58,7 @@ export async function fetchAllStockEntryHistoryPages(
       (data.totalPages === 0 && data.items.length > 0)
     ) {
       throw new Error(
-        translateApplicationText("stockEntryHistory.invalidPage", pageLanguage()).replace("{page}", String(page))
+        translateApplicationText("stockEntryHistory.invalidPage", pageLanguage(), { page: String(page) })
       );
     }
     return data;

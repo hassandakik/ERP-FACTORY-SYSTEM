@@ -242,7 +242,7 @@ export function UserNotesPanel() {
               <div className="flex items-center gap-2">
                 {saveMutation.isPending && <span className="text-xs text-muted-foreground">Saving…</span>}
                 {savedRecently && !saveMutation.isPending && (
-                  <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                  <span className="flex items-center gap-1 text-xs text-success-soft-foreground">
                     <Check className="h-3.5 w-3.5" />
                     Saved
                   </span>
@@ -257,7 +257,7 @@ export function UserNotesPanel() {
                   disabled={saveMutation.isPending}
                   data-testid="button-save-notes"
                 >
-                  <Save className="h-3.5 w-3.5 mr-1.5" />
+                  <Save className="h-3.5 w-3.5 me-1.5" />
                   Save
                 </Button>
               </div>

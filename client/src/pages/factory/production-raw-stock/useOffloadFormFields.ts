@@ -4,6 +4,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import { computeEstimatedAvgCostKg, computePartialReceiptInfo, computeReceiptValue } from "./offloadFormCalculations";
 import type { AdditionalCharge, MixBatchAllocation, OffloadContainer, OffloadFormFields } from "./offloadDialogTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useOffloadFormFields(open: boolean, availableContainers: OffloadContainer[]) {
   // Idempotency key is generated lazily on first submit and reused on retries.
   // Reset when the dialog closes or when the user selects a different container.
@@ -12,7 +13,7 @@ export function useOffloadFormFields(open: boolean, availableContainers: Offload
     if (!open) idempotencyKeyRef.current = null;
   }, [open]);
 
-  const [offloadDate, setOffloadDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [offloadDate, setOffloadDate] = useState<string>(toIsoLocalDate(new Date()));
   const [offloadDestination] = useState("");
   const [selectedContainerId, setSelectedContainerId] = useState("");
   const [actualReceivedKg, setActualReceivedKg] = useState("");

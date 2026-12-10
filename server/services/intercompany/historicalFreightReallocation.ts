@@ -2,8 +2,8 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { intercompanyTradeRevisions, ledgerAccounts } from "@shared/schema";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
-import { cents } from "./tradeRevisionMath";
-import { normalizeFreightCreditor, historicalFreightReallocation, sameFreightCreditor, type FreightCreditor } from "@shared/historicalFreightReallocation";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { normalizeFreightCreditor, historicalFreightReallocation, type FreightCreditor } from "@shared/historicalFreightReallocation";
 import type { TradeData } from "./tradeSyncLoadTradeTx";
 
 export type HistoricalFreightPayerChange = { creditor: FreightCreditor; confirmedUnpaidFreight: true };

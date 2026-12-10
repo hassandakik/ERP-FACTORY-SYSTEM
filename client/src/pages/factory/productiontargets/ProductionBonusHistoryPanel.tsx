@@ -96,7 +96,7 @@ export function ProductionBonusHistoryPanel() {
             Refresh
           </Button>
           <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+            {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
             Export formatted Excel
           </Button>
         </div>

@@ -4,7 +4,7 @@ import { pool } from "./db";
 import { logger } from "./lib/logger";
 import { getErrorMessage } from "./lib/httpHandlers";
 import { recordFactoryRowHistoryBaselines } from "./services/audit/factoryRowHistory";
-import { ensureRequiredSystemAccountsForAllCompanies } from "./services/accounting/systemAccounts";
+import { ensureRequiredSystemAccountsForAllCompanies } from "./services/accounting/system-accounts/systemAccounts";
 import { bootstrapRecurringJournalFromEnvironment } from "./services/accounting/recurringJournalBootstrap";
 
 export async function runBootDataOperations() {

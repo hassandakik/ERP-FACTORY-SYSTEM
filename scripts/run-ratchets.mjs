@@ -46,6 +46,9 @@ export const RATCHET_CHECKS = {
     ],
   },
   "code-line-policy": { commands: [[node, "scripts/audit-file-lines.mjs"]] },
+  "code-shape-ratchet": {
+    commands: [[node, "scripts/audit-code-shape-ratchet.mjs"], vitest("tests/code-shape-ratchet.test.ts")],
+  },
   "company-scope-review": {
     commands: [
       [node, "scripts/audit-company-scope.mjs", "--fail-on-findings"],
@@ -53,14 +56,43 @@ export const RATCHET_CHECKS = {
     ],
   },
   "god-file-boundaries": { commands: [vitest("tests/god-file-boundaries.test.ts")] },
+  "local-formatter-ratchet": {
+    commands: [[node, "scripts/audit-local-formatters.mjs"], vitest("tests/local-formatter-ratchet.test.ts")],
+  },
+  "client-api-url-ratchet": {
+    commands: [[node, "scripts/audit-client-api-urls.mjs"], vitest("tests/client-api-url-ratchet.test.ts")],
+  },
+  "inline-role-check-ratchet": {
+    commands: [[node, "scripts/audit-inline-role-checks.mjs"], vitest("tests/inline-role-check-ratchet.test.ts")],
+  },
+  "balance-recompute-ratchet": {
+    commands: [[node, "scripts/audit-balance-recompute.mjs"], vitest("tests/balance-recompute-ratchet.test.ts")],
+  },
   "layering-debt-ratchet": {
     commands: [[node, "scripts/audit-layering-debt-ratchet.mjs"], vitest("tests/layering-debt-ratchet.test.ts")],
   },
+  "promise-lint-ratchet": {
+    commands: [
+      [node, "--max-old-space-size=10240", "scripts/audit-promise-lint-ratchet.mjs"],
+      vitest("tests/promise-lint-ratchet.test.ts"),
+    ],
+  },
+  "i18n-raw-literals": { commands: [[node, "scripts/audit-i18n-raw-literals.mjs"]] },
   "i18n-audit-policy": { commands: [[node, "scripts/verify-i18n-audit-classifier.mjs"]] },
   "i18n-phase14-baseline": { commands: [[node, "scripts/audit-i18n.mjs"]] },
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },
+  "rtl-physical-utilities": { commands: [[node, "scripts/audit-rtl-physical-utilities.mjs"]] },
   "runtime-only-tables": { commands: [vitest("tests/runtime-only-tables-ratchet.test.ts")] },
   "source-text-assertion-baseline": { commands: [vitest("tests/source-text-assertions.test.ts")] },
+  "theme-token-ratchet": {
+    commands: [[node, "scripts/audit-theme-tokens.mjs"], vitest("tests/theme-token-ratchet.test.ts")],
+  },
+  "test-typecheck-ratchet": {
+    commands: [[node, "scripts/audit-test-typecheck-ratchet.mjs"], vitest("tests/test-typecheck-ratchet.test.ts")],
+  },
+  "unbounded-list-endpoints": {
+    commands: [[node, "scripts/audit-unbounded-list-endpoints.mjs"], vitest("tests/unbounded-list-endpoints-ratchet.test.ts")],
+  },
   "ui-unification-ratchet": { commands: [[node, "scripts/audit-ui-unification-ratchet.mjs"]] },
   "voucher-write-evidence-review": {
     commands: [[node, "scripts/audit-write-evidence.mjs"], vitest("tests/write-evidence-ratchet.test.ts")],
@@ -76,6 +108,9 @@ export const ZERO_RULE_CHECKS = {
   "zero: type escapes": { commands: [[node, "scripts/audit-type-escapes.mjs"]] },
   "zero: untested sensitive write routes": { commands: [[node, "scripts/audit-write-route-coverage.mjs"]] },
   "zero: orphaned scripts": { commands: [[node, "scripts/audit-script-inventory.mjs"]] },
+  "zero: conflicting translations": {
+    commands: [[node, "scripts/audit-i18n-terminology.mjs"], vitest("tests/i18n-terminology-glossary.test.ts")],
+  },
   "zero: lint warnings and errors": { commands: [[node, "--max-old-space-size=6144", "scripts/run-lint.mjs"]] },
 };
 

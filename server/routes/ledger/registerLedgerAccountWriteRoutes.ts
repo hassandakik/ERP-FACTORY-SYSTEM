@@ -4,7 +4,7 @@ import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers"
 import { db } from "../../db";
 import { masterDataDbErrorResponse } from "../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { bulkAssignParentInput, createLedgerAccountInput } from "./registerLedgerAccountWriteRoutesSchemas";
 import { insertLedgerAccountSchema, ledgerAccounts } from "@shared/schema";

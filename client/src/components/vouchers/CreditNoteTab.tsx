@@ -2,7 +2,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { formatNumber } from "@/lib/formatNumber";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin } from "lucide-react";
@@ -114,8 +114,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">Qty</label>
-              <Input
-                type="number"
+              <NumericInput
                 step="1"
                 value={itemQuantity}
                 onChange={(event) => setItemQuantity(event.target.value)}
@@ -125,8 +124,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1 block">Refund Rate</label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.01"
                 value={refundRate}
                 onChange={(event) => setRefundRate(event.target.value)}
@@ -163,7 +161,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
                           <p className="font-medium truncate text-sm">{item.name}</p>
                           <p className="text-xs text-muted-foreground">{item.code}</p>
                         </div>
-                        <Badge variant={item.stockQty > 0 ? "default" : "secondary"} className="ml-2 shrink-0">
+                        <Badge variant={item.stockQty > 0 ? "default" : "secondary"} className="ms-2 shrink-0">
                           {formatNumber(item.stockQty, 0)} {item.uom}
                         </Badge>
                       </div>

@@ -41,7 +41,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold leading-tight flex items-center gap-2">
-                  <RotateCcw className="h-4 w-4 text-amber-500" />
+                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                   Restore supplier rates from audit log
                 </h2>
                 <p className="text-xs text-muted-foreground leading-tight mt-0.5">
@@ -73,7 +73,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
               <>
                 {restorableRows.length > 0 && (
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2 flex-1">
+                    <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2 flex-1">
                       <strong>{restorableRows.length} supplier rate(s)</strong> were overwritten and can be restored to
                       their pre-recompute moving-average values. After restoring, go to{" "}
                       <button className="underline font-medium" onClick={() => setActiveTab("sources")}>
@@ -86,7 +86,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
+                          className="gap-1.5 border-warning-soft-border text-warning-soft-foreground hover:bg-warning-soft"
                           disabled={restoreRatesMutation.isPending}
                           onClick={handleRestoreSelected}
                         >
@@ -127,9 +127,9 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                           />
                         </TableHead>
                         <TableHead>Supplier</TableHead>
-                        <TableHead className="text-right">Pre-recompute rate (restore to)</TableHead>
-                        <TableHead className="text-right">Recomputed (wrong)</TableHead>
-                        <TableHead className="text-right">Current rate</TableHead>
+                        <TableHead className="text-end">Pre-recompute rate (restore to)</TableHead>
+                        <TableHead className="text-end">Recomputed (wrong)</TableHead>
+                        <TableHead className="text-end">Current rate</TableHead>
                         <TableHead>Overwritten at</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
@@ -153,24 +153,24 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                             )}
                           </TableCell>
                           <TableCell className="text-sm font-medium">{row.supplierName}</TableCell>
-                          <TableCell className="text-right font-mono text-sm text-emerald-600 dark:text-emerald-400">
+                          <TableCell className="text-end font-mono text-sm text-success-soft-foreground">
                             ${row.oldRate.toFixed(6)}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm text-red-500">
+                          <TableCell className="text-end font-mono text-sm text-destructive-soft-foreground">
                             ${row.recomputedRate.toFixed(6)}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                          <TableCell className="text-end font-mono text-xs text-muted-foreground">
                             ${row.currentRate.toFixed(6)}
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {new Date(row.overwroteAt).toLocaleString()}
-                            {row.changedBy && <span className="ml-1">by {row.changedBy}</span>}
+                            {row.changedBy && <span className="ms-1">by {row.changedBy}</span>}
                           </TableCell>
                           <TableCell>
                             {row.canRestore ? (
                               <Badge
                                 variant="outline"
-                                className="text-amber-600 border-amber-500/30 bg-amber-500/10 text-[11px]"
+                                className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft text-[11px]"
                               >
                                 Restorable
                               </Badge>
@@ -222,7 +222,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                       <TableHead>By</TableHead>
                       <TableHead>Containers</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead className="text-end">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -252,18 +252,18 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                           ) : (
                             <Badge
                               variant="outline"
-                              className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10 text-[11px]"
+                              className="text-success-soft-foreground border-success-soft-border bg-success-soft text-[11px]"
                             >
                               Applied
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {!row.undoneAt && (
                             <Button
                               variant="outline"
                               size="sm"
-                              className="gap-1.5 h-7 text-xs border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
+                              className="gap-1.5 h-7 text-xs border-warning-soft-border text-warning-soft-foreground hover:bg-warning-soft"
                               disabled={undoMutation.isPending}
                               onClick={() => handleUndo(row)}
                             >
@@ -279,7 +279,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
               </div>
             )}
 
-            <div className="text-xs text-muted-foreground bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+            <div className="text-xs text-muted-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
               <strong>Important:</strong> Undo restores the exact numerical values that were in place before the
               recalculation. If any other changes were made to the same containers between the recalculation and now
               (e.g. new charges, new offloads), those will also be reverted. Review before confirming.

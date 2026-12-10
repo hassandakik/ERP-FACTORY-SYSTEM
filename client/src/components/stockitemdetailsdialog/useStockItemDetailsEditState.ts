@@ -14,6 +14,7 @@ import type {
   StockItemDetailsDialogProps,
   Transaction,
 } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 interface LocationPrice {
   id: number;
@@ -58,7 +59,7 @@ export function useStockItemDetailsEditState(
   });
 
   const { data: stockGroups = [] } = useQuery<StockGroup[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
     enabled: open,
   });
 
@@ -83,7 +84,7 @@ export function useStockItemDetailsEditState(
   });
 
   const { data: allStockItems = [] } = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     enabled: open && editingTransaction !== null,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -102,7 +103,7 @@ export function useStockItemDetailsEditState(
   });
 
   const { data: locations = [] } = useQuery<LocationType[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: open,
   });
 
@@ -118,8 +119,8 @@ export function useStockItemDetailsEditState(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setIsEditingDetails(false);
       toast({
         title: "Stock Item Updated",

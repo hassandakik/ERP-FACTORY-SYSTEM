@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { appendManualInputSchema } from "@shared/reportBuilder/manualInputs";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import { parseCommand, templateContext, TemplateError, type TemplateGrant } from "./templateAccess";
-import { TemplateRepository, readDefinition } from "./templateRepository";
+import { TemplateRepository, readDefinition } from "./automation-grant/templateRepository";
 export interface ManualInputGrant extends TemplateGrant {
   canWriteManualInput(companyId: number, templateId: string, key: string): Promise<boolean>;
 }

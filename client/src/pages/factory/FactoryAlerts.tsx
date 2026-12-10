@@ -83,9 +83,9 @@ export default function FactoryAlerts() {
             data-testid="button-generate-alerts"
           >
             {generateMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
             )}
             Generate Alerts
           </Button>

@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { usePosCheckout } from "../../client/src/pages/pos/hooks/usePosCheckout";
+import { describe, expect, it } from "vitest";
+import { preparePosSale } from "../../client/src/pages/pos/sale/preparePosSale";
 import { GoldenCoastPosReadinessAlert } from "../../client/src/pages/pos/pos-components/GoldenCoastPosReadinessAlert";
 import {
   buildGoldenCoastPhase6SaleRequest,
@@ -102,9 +102,7 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
   });
 
   it("refuses to submit a sale while Golden Coast accounting is blocked, naming the first blocker", () => {
-    const toast = vi.fn();
-    const mutate = vi.fn();
-    const checkout = usePosCheckout({
+    const check = preparePosSale({
       rows: [{ id: "1", itemName: "Coffee", stockItemId: 101, quantity: 2, rate: 12, rateUSD: 12, amount: 24 }],
       isCreditSale: false,
       paymentAccountType: "cash",
@@ -114,22 +112,23 @@ describe("Golden Coast POS Phase 6 frontend contract", () => {
       saleDate: "2026-09-05",
       activeCurrency: "USD",
       exchangeRate: 1,
-      dailyExchangeRate: 1,
+      clientSaleId: "sale-client-id",
       activeLocation: { id: 27, name: "Main", code: "MAIN", city: null, state: null, country: null },
       isSpCompany: true,
-      isGoldenCoastPhase6: true,
-      goldenCoastReadinessLoading: false,
-      goldenCoastReadinessBlocked: true,
-      goldenCoastReadinessBlockers: ["Inventory account is not mapped"],
-      saveMutation: { mutate },
-      toast,
+      goldenCoast: {
+        phase6: true,
+        loading: false,
+        readinessBlocked: true,
+        blockers: ["Inventory account is not mapped"],
+      },
     } as never);
 
-    checkout.handleSaveSale();
-    expect(mutate).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Golden Coast POS unavailable", description: "Inventory account is not mapped" })
-    );
+    expect(check).toEqual({
+      ok: false,
+      title: "Golden Coast POS unavailable",
+      description: "Inventory account is not mapped",
+      invalidRow: undefined,
+    });
   });
 
   it("explains the block in terms of current inventory cost, with no cutover steps", () => {

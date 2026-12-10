@@ -7,7 +7,7 @@ import {
   factoryContainerCommissions,
   factoryContainerOtherCharges,
 } from "@shared/schema";
-import { computeContainerLandedCost } from "../containerLandedCost";
+import { computeContainerLandedCost } from "../costing-engine/containerLandedCost";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Precision helpers

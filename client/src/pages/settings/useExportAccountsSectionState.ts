@@ -4,11 +4,12 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import { ExcelJS } from "@/lib/excelHelper";
+import type { ExcelJS } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 interface ExportAccount {
   accountId: number;
@@ -41,7 +42,7 @@ export function useExportAccountsSectionState() {
   const { data: allAccounts = [] } = useQuery<AccountsAllPayload<ExportAccount>, Error, ExportAccount[]>({
     // Include company ID in the cache key so that switching companies forces a
     // fresh fetch instead of reusing a different company's cached response.
-    queryKey: ["/api/accounts/all", selectedCompany?.id],
+    queryKey: [API.accounts.all.path, selectedCompany?.id],
     select: selectAccountsArray,
   });
 
@@ -182,6 +183,7 @@ export function useExportAccountsSectionState() {
   };
 
   const handleExport = async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
     if (selectedIds.size === 0) {
       toast({
         title: "No accounts selected",

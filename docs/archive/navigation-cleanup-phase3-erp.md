@@ -28,10 +28,10 @@ Business logic and back-end routes in `client/src/routes/ErpRoutes.tsx` remain u
 - `client/src/components/AppSidebar.tsx`
 - `client/src/components/CommandPalette.tsx`
 - `client/src/pages/InventoryHub.tsx`
-- `client/src/pages/PartiesHub.tsx`
-- `client/src/pages/SalesToolsHub.tsx`
+- `client/src/pages/parties-hub/PartiesHub.tsx`
+- `client/src/pages/sales-tools-hub/SalesToolsHub.tsx`
 - `client/src/pages/Vouchers.tsx`
-- `client/src/pages/SalesReport.tsx`
+- `client/src/pages/sales-report/SalesReport.tsx`
 - This documentation and the master plan
 
 ## Source-only review

@@ -8,6 +8,9 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface PosContainerItem {
   itemName: string;
@@ -47,10 +50,7 @@ export interface PosContainerDetailResponse {
 function formatQty(value: string | number): string {
   const quantity = Number.parseFloat(String(value));
   if (!Number.isFinite(quantity)) return "0";
-  return quantity.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  });
+  return formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 }
 
 export function POSContainerDetailView({
@@ -70,6 +70,8 @@ export function POSContainerDetailView({
   setSearch: Dispatch<SetStateAction<string>>;
   filteredItems: PosContainerItem[];
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const itemHeaders = useLoadedTableColumnMenus(
     filteredItems,
     containerItemColumns,
@@ -83,7 +85,7 @@ export function POSContainerDetailView({
       data-testid="pos-container-detail-page"
     >
       <PageHeader
-        title={`Container ${data.container.containerNumber}`}
+        title={t("pos.pOSContainerDetailView.container", { containerNumber: String(data.container.containerNumber) })}
         meta={<Badge variant="outline">{data.container.status}</Badge>}
         subtitle="Item quantities only — cost and freight stay hidden for POS users."
         backTarget="/pos-containers"
@@ -91,7 +93,7 @@ export function POSContainerDetailView({
       >
         <ExportButton
           kind="excel"
-          label="Export Excel (No Cost / No Freight)"
+          label={t("pos.pOSContainerDetailView.exportExcelNoCostNoFreight")}
           variant="default"
           onClick={exportNoCostNoFreight}
           data-testid="button-pos-container-no-cost-export"
@@ -101,7 +103,9 @@ export function POSContainerDetailView({
       <div className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-4">
         <div className="rounded-xl border bg-card/60 p-3 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total Qty</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("pos.pOSContainerDetailView.totalQty")}
+            </p>
             <Boxes className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
           <p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="text-pos-container-total-qty">
@@ -110,20 +114,26 @@ export function POSContainerDetailView({
         </div>
         <div className="rounded-xl border bg-card/60 p-3 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Item Lines</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("pos.pOSContainerDetailView.itemLines")}
+            </p>
             <Package className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{data.items.length}</p>
         </div>
         <div className="rounded-xl border bg-card/60 p-3 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Supplier</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t("pos.pOSContainerDetailView.supplier")}
+          </p>
           <p className="mt-2 truncate text-base font-semibold" title={supplier}>
             {supplier}
           </p>
         </div>
         <div className="rounded-xl border bg-card/60 p-3 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Truck</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("pos.pOSContainerDetailView.truck")}
+            </p>
             <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
           <p className="mt-2 truncate font-mono text-base font-semibold">
@@ -142,41 +152,41 @@ export function POSContainerDetailView({
             </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Location</p>
+            <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.location")}</p>
             <p className="mt-1 flex items-center gap-1.5 font-medium">
               <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {data.container.trackingLocation || "—"}
             </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Agent</p>
+            <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.agent")}</p>
             <p className="mt-1 flex items-center gap-1.5 font-medium">
               <UserRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {data.container.agent || "—"}
             </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Transporter</p>
+            <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.transporter")}</p>
             <p className="mt-1 flex items-center gap-1.5 font-medium">
               <Truck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {data.container.transporter || "—"}
             </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Docs</p>
+            <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.docs")}</p>
             <div className="mt-1">
               {data.container.docReceived ? (
-                <Badge className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400">
+                <Badge className="gap-1 border-success-soft-border bg-success-soft text-success-soft-foreground hover:bg-success-soft">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  Received
+                  {t("pos.pOSContainerDetailView.received")}
                 </Badge>
               ) : (
-                <Badge variant="secondary">Pending</Badge>
+                <Badge variant="secondary">{t("pos.pOSContainerDetailView.pending")}</Badge>
               )}
             </div>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Docs Sent</p>
+            <p className="text-xs text-muted-foreground">{t("pos.pOSContainerDetailView.docsSent")}</p>
             <p className="mt-1 flex items-center gap-1.5 font-medium">
               <FileClock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {data.container.docsSentDate ? formatDisplayDate(data.container.docsSentDate) : "Not sent"}
@@ -190,12 +200,15 @@ export function POSContainerDetailView({
           <SearchField
             value={search}
             onValueChange={setSearch}
-            placeholder="Search item name or code..."
+            placeholder={t("pos.pOSContainerDetailView.searchItemNameOrCode")}
             wrapperClassName="w-full sm:max-w-md"
             data-testid="input-pos-container-item-search"
           />
           <p className="text-sm text-muted-foreground">
-            {filteredItems.length} of {data.items.length} item lines
+            {tNode("pos.pOSContainerDetailView.ofItemLines", {
+              count: filteredItems.length,
+              count2: data.items.length,
+            })}
           </p>
         </div>
       </div>
@@ -204,27 +217,32 @@ export function POSContainerDetailView({
         {itemHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
             <span>
-              Showing {displayedItems.length} of {filteredItems.length} searched item lines. Posted quantity totals and
-              the full no-cost export remain unchanged.
+              {tNode("pos.pOSContainerDetailView.showingOfSearchedItemLinesPosted", {
+                count: displayedItems.length,
+                count2: filteredItems.length,
+              })}
             </span>
             <button type="button" className="underline" onClick={itemHeaders.clear}>
-              Clear column filters
+              {t("pos.pOSContainerDetailView.clearColumnFilters")}
             </button>
           </div>
         )}
-        <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Container item column filters">
+        <div
+          className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden"
+          aria-label={t("pos.pOSContainerDetailView.containerItemColumnFilters")}
+        >
           {containerItemColumns.fields.map((field) => itemHeaders.render(field, "mobile"))}
         </div>
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>
-              <TableHead className="w-16 text-center">No.</TableHead>
+              <TableHead className="w-16 text-center">{t("pos.pOSContainerDetailView.no")}</TableHead>
               <TableHead>
-                <span className="sm:hidden">Item Name</span>
+                <span className="sm:hidden">{t("pos.pOSContainerDetailView.itemName")}</span>
                 <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
               </TableHead>
-              <TableHead className="w-32 text-right">
-                <span className="sm:hidden">Qty</span>
+              <TableHead className="w-32 text-end">
+                <span className="sm:hidden">{t("pos.pOSContainerDetailView.qty")}</span>
                 <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
               </TableHead>
             </TableRow>
@@ -249,7 +267,7 @@ export function POSContainerDetailView({
                 >
                   <TableCell className="text-center text-muted-foreground tabular-nums">{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.itemName}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{formatQty(item.quantity)}</TableCell>
+                  <TableCell className="text-end font-medium tabular-nums">{formatQty(item.quantity)}</TableCell>
                 </TableRow>
               ))
             )}
@@ -257,8 +275,8 @@ export function POSContainerDetailView({
           <TableFooter>
             <TableRow>
               <TableCell />
-              <TableCell className="font-semibold">Total Qty</TableCell>
-              <TableCell className="text-right text-base font-bold tabular-nums">{formatQty(data.totalQty)}</TableCell>
+              <TableCell className="font-semibold">{t("pos.pOSContainerDetailView.totalQty")}</TableCell>
+              <TableCell className="text-end text-base font-bold tabular-nums">{formatQty(data.totalQty)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

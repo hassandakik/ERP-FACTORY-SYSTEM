@@ -1,14 +1,13 @@
-import type { usePayrollModel } from "./usePayrollModel";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { PayrollMutation } from "./payrollContracts";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import type { Employee } from "@shared/schema";
 
-interface WorkerDeductionDialogProps {
+export interface WorkerDeductionDialogProps {
   target: Employee | null;
   onClose: () => void;
   amount: string;
@@ -17,7 +16,7 @@ interface WorkerDeductionDialogProps {
   setReason: (val: string) => void;
   date: string;
   setDate: (val: string) => void;
-  mutation: PayrollModel["workerDeductionMutation"];
+  mutation: PayrollMutation;
 }
 
 export function WorkerDeductionDialog({
@@ -50,9 +49,8 @@ export function WorkerDeductionDialog({
         <div className="space-y-4 pt-1">
           <div className="space-y-1.5">
             <Label htmlFor="ded-amount">Amount</Label>
-            <Input
+            <NumericInput
               id="ded-amount"
-              type="number"
               min="0.01"
               step="0.01"
               placeholder="0.00"
@@ -91,7 +89,7 @@ export function WorkerDeductionDialog({
             disabled={mutation.isPending || !amount}
             data-testid="button-submit-worker-deduction"
           >
-            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             Save Deduction
           </Button>
         </div>

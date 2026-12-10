@@ -71,7 +71,7 @@ export function PerWorkerViewCard({
                         ? "Loading…"
                         : "Select worker"}
                   </span>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-72 p-0" align="start">
@@ -90,7 +90,7 @@ export function PerWorkerViewCard({
                           }}
                         >
                           <Check
-                            className={`mr-2 h-4 w-4 shrink-0 ${selectedWorkerId === String(w.id) ? "opacity-100" : "opacity-0"}`}
+                            className={`me-2 h-4 w-4 shrink-0 ${selectedWorkerId === String(w.id) ? "opacity-100" : "opacity-0"}`}
                           />
                           <span dir="auto" className="truncate">
                             {w.fullName}
@@ -129,7 +129,7 @@ export function PerWorkerViewCard({
             />
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="default"
@@ -137,7 +137,7 @@ export function PerWorkerViewCard({
               onClick={selectAll}
               disabled={!workerIdNum || dates.length === 0}
             >
-              <UserCheck className="h-4 w-4 mr-1" />
+              <UserCheck className="h-4 w-4 me-1" />
               Select All
             </Button>
             <Button
@@ -147,7 +147,7 @@ export function PerWorkerViewCard({
               onClick={deselectAll}
               disabled={!workerIdNum || dates.length === 0}
             >
-              <UserX className="h-4 w-4 mr-1" />
+              <UserX className="h-4 w-4 me-1" />
               Deselect All
             </Button>
             {recordChanges.allowed && (
@@ -162,7 +162,7 @@ export function PerWorkerViewCard({
                   dates.some((d) => d > attendanceToday())
                 }
               >
-                <Save className="h-4 w-4 mr-1" />
+                <Save className="h-4 w-4 me-1" />
                 {saveMutation.isPending ? "Saving…" : "Save Attendance"}
               </Button>
             )}

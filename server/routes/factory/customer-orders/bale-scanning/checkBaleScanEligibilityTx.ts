@@ -1,6 +1,6 @@
 // Extracted from ./recordOrderBaleScan.ts
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { resolvePriorityScanArticleTarget } from "../priorityScanQueue";
+import { resolvePriorityScanArticleTarget } from "../priority-scan-queue/priorityScanQueue";
 import { sql } from "drizzle-orm";
 import { firstRow } from "../../../../lib/queryResult";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";

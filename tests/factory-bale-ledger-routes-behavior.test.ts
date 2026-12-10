@@ -29,7 +29,7 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
 vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInventory }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
 vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/queryResult", () => ({ resultRows: (value: any) => value?.rows ?? [] }));

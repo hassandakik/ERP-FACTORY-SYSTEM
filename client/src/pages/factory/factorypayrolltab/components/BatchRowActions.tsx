@@ -51,7 +51,7 @@ export function BatchRowActions({
             data-testid={`button-review-production-bonus-${payroll.id}`}
             title="Review production bonus"
           >
-            <Target className={`h-4 w-4 ${pendingBonus > 0 ? "text-amber-500" : "text-muted-foreground"}`} />
+            <Target className={`h-4 w-4 ${pendingBonus > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"}`} />
           </Button>
         )}
         {canPay && (
@@ -83,7 +83,7 @@ export function BatchRowActions({
               data-testid={`button-fix-acct-${payroll.id}`}
               title="Generate missing accounting entry"
             >
-              <Wrench className="h-4 w-4 text-amber-500" />
+              <Wrench className="h-4 w-4 text-warning-soft-foreground" />
             </Button>
           )}
         {recordChanges.allowed && (

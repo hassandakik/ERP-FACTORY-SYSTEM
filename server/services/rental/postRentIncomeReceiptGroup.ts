@@ -4,7 +4,7 @@ import { propertyMonthlyLedger } from "@shared/schema";
 import { inArray } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount } from "../../routes/rental/shared";
-import { type ErpVoucherLine } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { rentalPaymentVoucherSuffix } from "./rentalPostingIdentity";
 import type { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
 

@@ -5,7 +5,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import FactoryContainerCreate from "@/pages/factory/FactoryContainerCreate";
+import FactoryContainerCreate from "@/pages/factory/container-create/FactoryContainerCreate";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { ATLAS, BROKER, FREIGHT_ACCOUNT, LINKED } from "./containerFixtures";
 
@@ -87,7 +87,7 @@ describe("Add Factory Container", () => {
 
     expect(screen.getByText('No other charges. Click "Add Line" to add one.')).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Add Line" }));
-    await page.user.type(screen.getByRole("spinbutton", { name: "Other charge amount" }), "60");
+    await page.user.type(screen.getByRole("textbox", { name: "Other charge amount" }), "60");
     await page.user.click(screen.getByRole("button", { name: "Add Line" }));
     await page.user.click(screen.getAllByRole("button", { name: "Remove other charge" })[1]);
 

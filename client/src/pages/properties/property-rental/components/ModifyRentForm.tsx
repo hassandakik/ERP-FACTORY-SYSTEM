@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -60,8 +60,7 @@ function ModifyRentForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <Label>New Rental Amount ({contract.currency || "USD"}) *</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}

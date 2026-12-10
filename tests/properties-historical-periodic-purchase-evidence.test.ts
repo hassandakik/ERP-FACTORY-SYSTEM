@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verifyLegacyPeriodicPurchase } from "../server/services/intercompany/historicalPeriodicPurchaseEvidence";
+import { verifyLegacyPeriodicPurchase } from "../server/services/intercompany/payment-core/historicalPeriodicPurchaseEvidence";
 const po = {id:1,companyId:10,supplierId:7,voucherId:3,poNumber:"A",currency:"USD",freightPaidBy:"supplier",freight:"20.00",freightOwnAccountId:null,freightParentAccountId:null,nativeLineCount:null,historicalExchangeRate:null};
 const line = (ledgerAccountId:number|null,supplierId:number|null,debitAmount:string,creditAmount:string) => ({
   companyId:10,voucherId:3,ledgerAccountId,supplierId,bankAccountId:null,fixedAssetId:null,employeeId:null,

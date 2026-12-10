@@ -31,7 +31,7 @@ vi.mock("../server/db", () => ({
   },
 }));
 
-import { registerStockSummaryRoutes } from "../server/routes/stockSummaryRoutes";
+import { registerStockSummaryRoutes } from "../server/routes/stock-summary/stockSummaryRoutes";
 
 type Row = { closingQty: number; closingRate: number; closingValue: number };
 

@@ -64,10 +64,7 @@ export function useAgentCardState({
     partialRows,
     openRows,
   } = cardData;
-  const activePreviewRows = useMemo(
-    () => agent.activePreviewRows.filter((r) => !!(r.numberPlate ?? "").trim()),
-    [agent.activePreviewRows]
-  );
+  const activePreviewRows = agent.activePreviewRows;
   const allOpenPartial = useMemo(() => [...partialRows, ...openRows], [partialRows, openRows]);
   const clearedTotal = useMemo(() => clearedRows.reduce((s, r) => s + r.dutyFee, 0), [clearedRows]);
   const remainderForOP = Math.max(clearedByPayments - clearedTotal, 0);
@@ -122,11 +119,11 @@ export function useAgentCardState({
   const effectivePrepaidIds = dbPrepaidIds;
   const prepaidTransitSet = useMemo(() => new Set(effectivePrepaidIds), [effectivePrepaidIds]);
   const prepaidTransitRows = useMemo(
-    () => activePreviewRows.filter((r) => prepaidTransitSet.has(r.id)),
+    () => activePreviewRows.filter((r) => !r.trackingOnly && prepaidTransitSet.has(r.id)),
     [activePreviewRows, prepaidTransitSet]
   );
   const remainingTransitRows = useMemo(
-    () => activePreviewRows.filter((r) => !prepaidTransitSet.has(r.id)),
+    () => activePreviewRows.filter((r) => r.trackingOnly || !prepaidTransitSet.has(r.id)),
     [activePreviewRows, prepaidTransitSet]
   );
   const designatedPrepaidSum = useMemo(
@@ -201,9 +198,9 @@ export function useAgentCardState({
   }, [allOpenPartial, customOrder, pendingGraduationIds, saveOrder, setPendingGraduationIds]);
 
   const confidenceBadge = {
-    exact: { label: "Exact match", cls: "bg-emerald-500/15 text-emerald-200 border-emerald-400/35" },
-    fuzzy: { label: "Fuzzy match", cls: "bg-amber-500/15 text-amber-200 border-amber-400/35" },
-    unmapped: { label: "No mapping", cls: "bg-slate-500/20 text-slate-200 border-slate-400/30" },
+    exact: { label: "Exact match", cls: "bg-success-soft text-emerald-200 border-success-soft-border" },
+    fuzzy: { label: "Fuzzy match", cls: "bg-warning-soft text-amber-200 border-warning-soft-border" },
+    unmapped: { label: "No mapping", cls: "bg-muted text-slate-200 border-slate-400/30" },
   }[matchConfidence];
 
   // These cards are projections of the existing duty allocation state, not new calculations.

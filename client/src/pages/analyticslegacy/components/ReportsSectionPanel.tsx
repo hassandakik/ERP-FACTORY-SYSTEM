@@ -52,7 +52,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                       data-testid="row-opening-balances"
                     >
                       <span className="flex items-center gap-2 font-medium text-sm">
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                         Opening Balances (Balance B/F)
                       </span>
                       <span className="font-mono text-sm">{formatAmount(netProfitData.openingBalancesNet)}</span>
@@ -73,7 +73,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                         data-testid="row-opening-stock"
                       >
                         <span className="flex items-center gap-2">
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                           Opening Stock
                         </span>
                         <span className="font-mono">{formatAmount(netProfitData.leftPane.openingStock.value)}</span>
@@ -101,7 +101,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                               {expandedNetProfitSections.has("directIncomes") ? (
                                 <ChevronDown className="h-4 w-4" />
                               ) : (
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                               )}
                               Direct Incomes
                               <span className="text-xs text-muted-foreground">
@@ -154,7 +154,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                               {expandedNetProfitSections.has("directExpenses") ? (
                                 <ChevronDown className="h-4 w-4" />
                               ) : (
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                               )}
                               Direct Expenses
                               <span className="text-xs text-muted-foreground">
@@ -217,7 +217,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                                   {expandedNetProfitSections.has("indirectExpenses") ? (
                                     <ChevronDown className="h-4 w-4" />
                                   ) : (
-                                    <ChevronRight className="h-4 w-4" />
+                                    <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                                   )}
                                   Indirect Expenses
                                   {nonZeroIndirectExp.length > 0 && (

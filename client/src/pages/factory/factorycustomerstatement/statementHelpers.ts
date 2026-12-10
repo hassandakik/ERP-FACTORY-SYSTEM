@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx-js-style";
 import { type LedgerSplitFields, type NotInLedgerRowFields } from "./NotInLedgerParts";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface CustomerInfo {
   id: number;
@@ -76,13 +77,13 @@ export function fmtMoney(value: number | null | undefined): string {
   if (abs % 1 === 0) {
     return `$${Math.round(abs).toLocaleString()}`;
   }
-  return `$${abs.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${formatNumber(abs, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function fmtNum(value: number | null | undefined): string {
   if (value == null || isNaN(value)) return "0";
   if (value % 1 === 0) return Math.round(value).toLocaleString();
-  return value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export interface PriceListLine {

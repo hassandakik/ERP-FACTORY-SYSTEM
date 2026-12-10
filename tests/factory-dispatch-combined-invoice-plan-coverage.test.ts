@@ -12,7 +12,7 @@ import {
   loadCombinedInvoicePlanTx,
   moneyText,
   numberId,
-} from "../server/routes/factory/customer-orders/loadCombinedInvoicePlanTx";
+} from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { dispatchBase, ledger, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 

@@ -15,9 +15,9 @@ import {
   createHistoricalInventoryStateFromSnapshot,
   type HistoricalInventoryState,
   type HistoricalSalesRepairMovement,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
-import { splitRecoveredMergeOpenings } from "../server/services/inventory/splitRecoveredMergeOpenings";
-import type { RepairCheck } from "../server/services/inventory/historicalSalesCostRepairTypes";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import { splitRecoveredMergeOpenings } from "../server/services/inventory/historical-sales-cost-repair/splitRecoveredMergeOpenings";
+import type { RepairCheck } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 
 const SOURCE = 7;
 const KEPT = 8;

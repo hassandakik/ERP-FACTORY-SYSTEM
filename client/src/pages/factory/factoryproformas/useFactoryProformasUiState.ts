@@ -10,8 +10,9 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
-import { factoryRecordChangeAccess } from "../factoryRecordChangeAccess";
+import { factoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { CatalogStockItem, Customer, Proforma, ProformaLine } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryProformasUiState() {
   const { selectedCompany } = useCompany();
@@ -73,7 +74,7 @@ export function useFactoryProformasUiState() {
   const customerId = selectedCustomerId ? parseInt(selectedCustomerId) : null;
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   // Cost visibility is fail-closed until the chosen-company access response arrives.
@@ -83,13 +84,13 @@ export function useFactoryProformasUiState() {
     myAccess?.hideAllCosts === true ||
     myAccess?.hiddenCostFields?.includes("hide_proforma_price") === true;
 
-  const { data: currentUser } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
   // View Only and Create Only company roles never change existing proformas.
   const recordChanges = factoryRecordChangeAccess(selectedCompany?.role);
   const canEdit = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(currentUser?.role || "");
 
   const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
   });
 
   // Phase 3: list cards use a genuinely compact summary contract. Individual

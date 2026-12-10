@@ -40,7 +40,7 @@ const MANIFEST_PATH = path.join(process.cwd(), "config/route-manifest.json");
 const REQUEST_TIMEOUT_MS = 15000;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let resources: ResourceIds;
 let before: Fingerprint;
 let routes: Array<{ template: string; concrete: string }> = [];

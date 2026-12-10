@@ -3,38 +3,36 @@
 // Holds the effects that, when POS is opened to edit an existing sale voucher,
 // (1) select the voucher's location, (2) populate rows / notes / date once per
 // edit session and (3) infer the payment account type from the debit entry.
-// Extracted verbatim from POS.tsx to keep that page under the repository's
-// god-file line cap; effect order and dependencies are unchanged.
-import { useEffect, useRef } from "react";
-import type { useLocation as useLocationContext } from "@/contexts/LocationContext";
-import type { Location, PosEditSalesItem } from "./pos-components/posTypes";
+// Called by the POS sale composition root (POS.tsx).
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import type {
+  LedgerPickerAccount,
+  Location,
+  PosEditSalesItem,
+  PosEditVoucher,
+  PosViewEntry,
+  SaleRow,
+} from "./pos-components/posTypes";
 import type { AuthMe } from "@shared/apiTypes";
-import type { usePosQueries } from "./hooks/usePosQueries";
-import type { usePosState } from "./hooks/usePosState";
 import { resolvePostedZmwUnitPrices } from "@shared/posZmwMoney";
 import { resolvePostedCfaUnitPrices } from "@shared/posCfaMoney";
 
-type PosState = ReturnType<typeof usePosState>;
-type PosQueries = ReturnType<typeof usePosQueries>;
-type LocationContextValue = ReturnType<typeof useLocationContext>;
-
-export interface UsePosEditVoucherHydrationArgs
-  extends
-    Pick<
-      PosState,
-      | "setRows"
-      | "setNotes"
-      | "setSaleDate"
-      | "setPaymentAccountType"
-      | "setPaymentAccountId"
-      | "setIsCreditSale"
-      | "setSelectedCustomerId"
-    >,
-    Pick<
-      PosQueries,
-      "editVoucher" | "editVoucherViewEntries" | "allLocations" | "posAssignedLocations" | "allLedgerAccounts"
-    >,
-    Pick<LocationContextValue, "selectedLocation" | "setSelectedLocation"> {
+export interface UsePosEditVoucherHydrationArgs {
+  setRows: Dispatch<SetStateAction<SaleRow[]>>;
+  setNotes: (notes: string) => void;
+  setSaleDate: (date: string) => void;
+  setPaymentAccountType: (type: "bank" | "cash" | "credit") => void;
+  setPaymentAccountId: (id: string | null) => void;
+  setIsCreditSale: (credit: boolean) => void;
+  setSelectedCustomerId: (id: string) => void;
+  editVoucher?: PosEditVoucher | null;
+  editVoucherViewEntries: PosViewEntry[];
+  allLocations: Location[];
+  posAssignedLocations: Location[];
+  allLedgerAccounts: LedgerPickerAccount[];
+  /** The app-wide location (admin users). */
+  selectedLocation: { id: number } | null;
+  setSelectedLocation: (location: Location) => void;
   editVoucherId?: string;
   /** Currency the grid shows; a Kwacha sale can be viewed in USD. Defaults to the sale's own. */
   activeCurrency?: string;

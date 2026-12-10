@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 
 interface StockEntryHistoryMutationsInput {
   fromActive: boolean;
@@ -37,8 +38,8 @@ export function useStockEntryHistoryMutations({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
     },
@@ -57,7 +58,7 @@ export function useStockEntryHistoryMutations({
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
     },
     onError: (error: unknown) => {
       toast({

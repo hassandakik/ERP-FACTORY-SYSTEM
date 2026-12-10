@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const requiredFiles = [
-  "server/routes/factory/factoryRawStockRoutes.ts",
+  "server/routes/factory/containers/factoryRawStockRoutes.ts",
   "server/routes/factory/raw-stock/rawStockContainerRoutes.ts",
   "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts",
   "server/routes/factory/suppliers/crud/suppliers.ts",

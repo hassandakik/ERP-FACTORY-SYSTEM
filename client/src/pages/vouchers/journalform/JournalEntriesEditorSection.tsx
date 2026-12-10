@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
 import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
@@ -153,14 +154,14 @@ export function JournalEntriesEditorSection({
                               }}
                             />
                             {entry?.accountId > 0 && (
-                              <div className="text-xs text-muted-foreground pl-1">
+                              <div className="text-xs text-muted-foreground ps-1">
                                 New Bal:{" "}
                                 <span
                                   className={cn(
                                     "font-mono",
                                     displayBalance >= 0
-                                      ? "text-emerald-600 dark:text-emerald-400"
-                                      : "text-red-600 dark:text-red-400"
+                                      ? "text-success-soft-foreground"
+                                      : "text-destructive-soft-foreground"
                                   )}
                                 >
                                   {formatAmount(Math.abs(displayBalance))} {displayBalance >= 0 ? "Dr" : "Cr"}
@@ -182,13 +183,12 @@ export function JournalEntriesEditorSection({
                     render={({ field: amountField }) => (
                       <FormItem>
                         <FormControl>
-                          <Input
+                          <NumericInput
                             {...amountField}
-                            type="number"
                             step="0.01"
                             min="0"
                             placeholder="0.00"
-                            className="font-mono text-right"
+                            className="font-mono text-end"
                             aria-label={`Amount, line ${index + 1}`}
                             data-testid={`input-journal-amount-${index}`}
                             onKeyDown={(event) => handleJournalKeyDown(event, index, "amount")}
@@ -258,7 +258,7 @@ export function JournalEntriesEditorSection({
                 }
                 data-testid="button-journal-add-row"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add Row
               </Button>
             </td>

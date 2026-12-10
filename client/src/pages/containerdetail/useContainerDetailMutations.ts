@@ -6,12 +6,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
+import { emptyFreightPayment, freightPaymentSchema } from "./components/ContainerDetailDialog1";
 import { useContainerDetailDataModel, type PaymentFormValues } from "./useContainerDetailDataModel";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export const saleFormSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   commission: z
@@ -28,7 +30,9 @@ export function useContainerDetailMutations(
   const d = useContainerDetailDataModel({ idProp, forceErp });
 
   const paymentForm = useForm<PaymentFormValues>({
-    defaultValues: { paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" },
+    resolver: zodResolver(freightPaymentSchema),
+    mode: "onTouched",
+    defaultValues: emptyFreightPayment(),
   });
 
   const addPaymentMutation = useMutation({
@@ -38,9 +42,9 @@ export function useContainerDetailMutations(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", d.containerId, "freight"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, d.containerId, "freight"] });
       d.setShowPaymentDialog(null);
-      paymentForm.reset({ paymentDate: new Date().toLocaleDateString("en-CA"), amount: "", method: "", reference: "" });
+      paymentForm.reset(emptyFreightPayment());
       d.toast({ title: "Payment recorded" });
     },
     onError: (e: ClientErrorLike) => {
@@ -50,6 +54,7 @@ export function useContainerDetailMutations(
   });
 
   const handleExportContainer = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     if (!navigator.onLine) {
       d.toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
       return;
@@ -90,7 +95,7 @@ export function useContainerDetailMutations(
       customerId: "",
       commission: "0.00",
       commissionAccountId: "",
-      saleDate: new Date().toLocaleDateString("en-CA"),
+      saleDate: toIsoLocalDate(new Date()),
     },
   });
 

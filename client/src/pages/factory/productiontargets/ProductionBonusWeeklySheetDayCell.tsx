@@ -33,14 +33,14 @@ export function ProductionBonusWeeklySheetDayCell({
       rowSpan={span}
       data-testid={day && day.linkedMemberIds.length > 1 ? `linked-daily-cell-${date}-${worker.workerId}` : undefined}
       data-linked-daily-target={day && day.linkedMemberIds.length > 1 ? "true" : undefined}
-      className="border-b border-r border-border/40 p-1.5 align-middle"
+      className="border-b border-e border-border/40 p-1.5 align-middle"
     >
       {day ? (
         <div
           className={
             "relative flex min-h-[76px] flex-col justify-center rounded-xl border px-3 py-3 transition-colors " +
             (achieved
-              ? "border-emerald-500/30 bg-emerald-500/15 dark:bg-emerald-800/35"
+              ? "border-success-soft-border bg-success-soft"
               : day.linkedMemberIds.length > 1
                 ? "border-violet-500/30 bg-violet-500/[0.07] dark:bg-violet-500/[0.12]"
                 : "border-border/60 bg-muted/30 hover:bg-muted/60")
@@ -50,7 +50,7 @@ export function ProductionBonusWeeklySheetDayCell({
           <div className="flex items-center justify-between gap-2">
             <div className="whitespace-nowrap font-bold tabular-nums">
               <span className="text-lg">{day.produced}</span>
-              <span className="ml-1 text-xs font-normal text-muted-foreground">/ {day.target}</span>
+              <span className="ms-1 text-xs font-normal text-muted-foreground">/ {day.target}</span>
             </div>
             {achieved ? (
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
@@ -79,7 +79,7 @@ export function ProductionBonusWeeklySheetDayCell({
             </div>
           )}
           {issue && (
-            <div className="mt-1 max-w-[132px] truncate text-[10px] text-amber-600 dark:text-amber-400" title={issue}>
+            <div className="mt-1 max-w-[132px] truncate text-[10px] text-warning-soft-foreground" title={issue}>
               {issue}
             </div>
           )}

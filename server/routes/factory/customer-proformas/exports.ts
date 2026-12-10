@@ -20,6 +20,7 @@ import path from "path";
 import fs from "fs";
 import { toMoney } from "../../../lib/money";
 import { registerProformaPdfExportRoute } from "./registerProformaPdfExportRoute";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
@@ -34,7 +35,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         .select()
         .from(customerProformas)
         .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-      if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+      if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
       const rawLines = await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, id));
 

@@ -15,6 +15,7 @@ import type {
 } from "./spOffloadDialogTypes";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
+import { API } from "@/lib/api/endpoints";
 
 export function useSpOffloadDialogModel({
   open,
@@ -42,12 +43,12 @@ export function useSpOffloadDialogModel({
   });
 
   const { data: ledgerAccounts = [] } = useQuery<SpLedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
     enabled: open,
   });
 
   const { data: locationsList = [] } = useQuery<SpLocationOption[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: open,
   });
 

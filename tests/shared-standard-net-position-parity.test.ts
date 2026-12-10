@@ -3,12 +3,11 @@ import { classifyEquityAccounts, classifyNetPositionAccounts, type AccountLike }
 import { isExcludedFromCompany12ManagementReports } from "../server/lib/payrollOverpaymentReporting";
 import { readRetailNetPositionStock } from "../server/services/retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "../server/services/accounting/perpetualInventory/reportBasis";
+import { classifyErpNetPosition } from "../server/services/accounting/erpNetPositionClassifier";
 import {
-  classifyStandardErpNetPosition,
-  standardNetPositionPartyOptions,
-  usesStandardErpNetPosition,
-  type StandardNetPositionReport,
-} from "../server/services/accounting/standardNetPosition";
+  erpNetPositionPartyOptions,
+  type NetPositionProfile as StandardNetPositionReport,
+} from "../server/services/accounting/netPositionRules";
 
 vi.mock("../server/services/retail/retailNetPositionStock", () => ({ readRetailNetPositionStock: vi.fn() }));
 vi.mock("../server/services/accounting/perpetualInventory/reportBasis", () => ({ ledgerCarriesStock: vi.fn() }));
@@ -71,25 +70,7 @@ function originalAccountSelection(report: StandardNetPositionReport, companyId: 
     .filter((a) => !customerLedgerIds.has(a.id) && !isExcludedFromCompany12ManagementReports(companyId, a));
 }
 
-describe("shared standard-company Net Position parity", () => {
-  it("opts in ERP, Properties and Retail only", async () => {
-    for (const type of types) expect(usesStandardErpNetPosition(type)).toBe(true);
-    for (const type of ["supplier_partner", "factory", "factory_v2", "gc", "unknown", null, undefined]) {
-      expect(usesStandardErpNetPosition(type)).toBe(false);
-      await expect(
-        classifyStandardErpNetPosition({
-          companyId: 12,
-          companyType: type,
-          toDate: null,
-          companyAccounts,
-          accountBalances,
-          customerLedgerIds,
-          report: "live",
-        })
-      ).rejects.toThrow("STANDARD_NET_POSITION_UNSUPPORTED_COMPANY_TYPE");
-    }
-  });
-
+describe("one ERP net-position classifier: standard-company parity", () => {
   it.each(reports)("keeps exact party-loader options for %s", (report) => {
     const date = report === "historical" ? "2026-11-20" : null;
     const original = {
@@ -103,7 +84,7 @@ describe("shared standard-company Net Position parity", () => {
       banks: true,
       missingAccounts: false,
     };
-    expect(standardNetPositionPartyOptions(date, report)).toStrictEqual(original);
+    expect(erpNetPositionPartyOptions(report, date, false)).toStrictEqual(original);
   });
 
   for (const companyType of types) {
@@ -122,7 +103,7 @@ describe("shared standard-company Net Position parity", () => {
             accountBalances,
             { includeSupplierTypeAccounts: true, ledgerStockAccounts: ledgerStock }
           );
-          const result = await classifyStandardErpNetPosition({
+          const result = await classifyErpNetPosition({
             companyId,
             companyType,
             toDate,
@@ -151,4 +132,42 @@ describe("shared standard-company Net Position parity", () => {
       }
     }
   }
+
+  // The former "legacy" supplier-partner path: SP account list, no ledger stock.
+  it.each(reports)("supplier_partner %s: SP account list and no ledger-stock lookup", async (report) => {
+    vi.clearAllMocks();
+    vi.mocked(readRetailNetPositionStock).mockResolvedValue(null);
+    const spAccounts = [
+      ...companyAccounts,
+      account(20, { accountType: "Liability", subType: "sp_payable", openingBalance: "5", openingBalanceSide: "Cr" }),
+      account(21, { accountType: "Asset", subType: "sp_hadi_intercompany", openingBalance: "7" }),
+    ];
+    const selected = spAccounts.filter(
+      (a) =>
+        (["Cash", "Loan", "Loans"].includes(a.accountType ?? "") ||
+          a.subType === "sp_payable" ||
+          (report === "historical" && a.subType === "sp_hadi_intercompany")) &&
+        !customerLedgerIds.has(a.id) &&
+        (report === "excel" || !isExcludedFromCompany12ManagementReports(12, a))
+    );
+    const result = await classifyErpNetPosition({
+      companyId: 12,
+      companyType: "supplier_partner",
+      toDate: null,
+      companyAccounts: spAccounts,
+      accountBalances,
+      customerLedgerIds,
+      report,
+    });
+    expect(ledgerCarriesStock).not.toHaveBeenCalled();
+    expect(result).toStrictEqual({
+      classified: classifyNetPositionAccounts(selected, accountBalances, {
+        includeSupplierTypeAccounts: true,
+        ledgerStockAccounts: false,
+      }),
+      equity: classifyEquityAccounts(spAccounts, accountBalances),
+      ledgerStock: false,
+      retailStock: null,
+    });
+  });
 });

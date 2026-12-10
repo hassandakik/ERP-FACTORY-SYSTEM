@@ -10,12 +10,13 @@ import { AlignJustify, ChevronDown, ChevronUp, History, Rows3, ScanLine, Trash2,
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../customerLoadingFormat";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroups, ScanControls, type BaleScanAudit } from "./ScannedBalesPanelBaleGroups";
+import { API } from "@/lib/api/endpoints";
 
 function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { orderId, baleRemovals, showRemovalLog } = model;
@@ -50,7 +51,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
               <TableRow>
                 <TableHead>{model.tr("reference")}</TableHead>
                 <TableHead>{model.tr("article")}</TableHead>
-                <TableHead className="text-right">{model.tr("weight")}</TableHead>
+                <TableHead className="text-end">{model.tr("weight")}</TableHead>
                 <TableHead>{model.tr("removedBy")}</TableHead>
                 <TableHead>{model.tr("time")}</TableHead>
               </TableRow>
@@ -62,7 +63,7 @@ function RemovalLog({ model }: { model: FactoryContainerLoadingScanModel }) {
                     {r.referenceNumber}
                   </TableCell>
                   <TableCell>{r.articleCode || "—"}</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {r.weightKg ? (
                       <>
                         {formatNumber(parseFloat(r.weightKg), 2)} {model.tr("kgUnit")}
@@ -91,9 +92,9 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
     role?: string | null;
     currentRole?: string | null;
     currentCompanyId?: number | null;
-  }>({ queryKey: ["/api/auth/me"] });
+  }>({ queryKey: [API.auth.me.path] });
   const { data: factoryAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", currentUser?.currentCompanyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, currentUser?.currentCompanyId),
     enabled: Boolean(currentUser?.id && currentUser?.currentCompanyId),
   });
   const canEmptyContainer = canEmptyFactoryLoadingContainer({
@@ -129,9 +130,9 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
         <div
           className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 transition-colors sm:px-5 ${
             scanFlash === "success"
-              ? "bg-green-50 dark:bg-green-950/40"
+              ? "bg-success-soft"
               : scanFlash === "error"
-                ? "bg-red-50 dark:bg-red-950/30"
+                ? "bg-destructive-soft"
                 : "bg-gradient-to-r from-blue-50/90 via-white to-white dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:via-[hsl(var(--factory-hue)_57%_15%)] dark:to-[hsl(var(--factory-hue)_50%_13%)]"
           }`}
         >
@@ -171,7 +172,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
                 title="Open truck dispatch verification for this loading"
                 data-testid="button-loading-dispatch"
               >
-                <Truck className="mr-1.5 h-3.5 w-3.5" />
+                <Truck className="me-1.5 h-3.5 w-3.5" />
                 Dispatch
               </Button>
             )}
@@ -187,7 +188,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
                 title={model.tr("emptyContainerTitle")}
                 data-testid="button-empty-container"
               >
-                <Trash2 className="h-3.5 w-3.5 shrink-0 sm:mr-1.5" />
+                <Trash2 className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
                 <span className="hidden sm:inline">
                   {model.emptyContainerMutation.isPending ? model.tr("emptying") : model.tr("empty")}
                 </span>
@@ -217,22 +218,22 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
             >
               <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-green-700 dark:text-green-300">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-success-soft-foreground">
                   {model.tr("lastScanned")}
                 </div>
-                <div className="truncate font-mono text-sm font-semibold text-green-950 dark:text-green-100">
+                <div className="truncate font-mono text-sm font-semibold text-success-soft-foreground">
                   {lastScannedRef.baleReference}
                 </div>
               </div>
               {lastScannedRef.baleName && (
-                <div className="hidden max-w-[45%] truncate text-xs text-green-700 dark:text-green-400 sm:block">
+                <div className="hidden max-w-[45%] truncate text-xs text-success-soft-foreground sm:block">
                   {lastScannedRef.baleName}
                 </div>
               )}
             </div>
           )}
 
-          <div className="min-w-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-w-0 flex-1 overflow-y-auto pe-0.5">
             <BaleGroups model={model} scanAuditByBaleId={scanAuditByBaleId} />
           </div>
         </div>

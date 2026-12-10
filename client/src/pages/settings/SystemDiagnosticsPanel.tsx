@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Copy, Download, RefreshCw } from "lucide-react";
@@ -176,5 +177,5 @@ function SystemDiagnosticsPanel({ companyId }: { companyId: number | undefined }
 }
 
 export function OwnerSystemDiagnosticsPanel({ role, companyId }: { role?: string; companyId?: number }) {
-  return role === "Owner" ? <SystemDiagnosticsPanel companyId={companyId} /> : null;
+  return hasRolePermission(role, "company.owner") ? <SystemDiagnosticsPanel companyId={companyId} /> : null;
 }

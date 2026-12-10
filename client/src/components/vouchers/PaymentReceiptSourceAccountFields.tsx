@@ -163,7 +163,7 @@ export function PaymentReceiptSourceAccountFields({
                   >
                     {paymentAccountId > 0 ? paymentAccountName : m.accountPlaceholder}
                   </span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                 </div>
                 {/* Desktop: AccountAutocomplete */}
                 <div

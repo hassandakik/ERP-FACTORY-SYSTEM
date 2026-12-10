@@ -2,7 +2,7 @@
 
 ## Overview
 
-The factory module manages bale production, scanning, customer orders, worker payroll, and raw material stock. It operates under company types `factory` and `factory_v2`. Factory routes are in `server/routes/factory/` and registered via `server/routes/factoryRoutes.ts`.
+The factory module manages bale production, scanning, customer orders, worker payroll, and raw material stock. It operates under company types `factory` and `factory_v2`. Factory routes are in `server/routes/factory/` and registered via `server/routes/factory/factoryRoutes.ts`.
 
 ---
 

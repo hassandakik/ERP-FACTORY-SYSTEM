@@ -17,30 +17,29 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { EmployeeCrudDialogsForm, type EmployeeCrudDialogsProps } from "./EmployeeCrudDialogsForm";
 
-export function EmployeeCrudDialogs({
-  createEmployeeDialogOpen,
-  setCreateEmployeeDialogOpen,
-  createEmployeeForm,
-  createEmployeeMutation,
-  employeeGroups,
-  deleteConflict,
-  setDeleteConflict,
-  handleForceDeleteEmployee,
-  createGroupDialogOpen,
-  setCreateGroupDialogOpen,
-  newGroupName,
-  setNewGroupName,
-  newGroupDescription,
-  setNewGroupDescription,
-  createGroupMutation,
-  groupMembersDialogOpen,
-  setGroupMembersDialogOpen,
-  selectedGroupForMembers,
-  employeeStaff,
-  groupMembers,
-  addWorkerToGroupMutation,
-  removeWorkerFromGroupMutation,
-}: EmployeeCrudDialogsProps) {
+export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeStaff }: EmployeeCrudDialogsProps) {
+  const {
+    createEmployeeDialogOpen,
+    setCreateEmployeeDialogOpen,
+    createEmployeeForm,
+    createEmployeeMutation,
+    deleteConflict, setDeleteConflict, handleForceDeleteEmployee,
+  } = records;
+  const {
+    createGroupDialogOpen,
+    setCreateGroupDialogOpen,
+    newGroupName,
+    setNewGroupName,
+    newGroupDescription,
+    setNewGroupDescription,
+    createGroupMutation,
+    groupMembersDialogOpen,
+    setGroupMembersDialogOpen,
+    selectedGroupForMembers,
+    groupMembers,
+    addWorkerToGroupMutation,
+    removeWorkerFromGroupMutation,
+  } = groups;
   const { formatAmount } = useCurrencyContext();
   const recordChanges = useExistingRecordChangeAccess();
   const canCreateGroup = recordChanges.canCreate("POST", "/api/employee-groups");

@@ -7,9 +7,9 @@ import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { assertOpenCashDate, postCashLeg, reverseCashLeg } from "./factorySackPaymentJournals";
+import { assertOpenCashDate, postCashLeg, reverseCashLeg } from "./retail-sack-custody/factorySackPaymentJournals";
 import { SackCompanyAccessError } from "./sackCompanyPermissions";
-import { PAYMENT, REVERSAL } from "./factorySackSettlementEvidence";
+import { PAYMENT, REVERSAL } from "./retail-sack-custody/factorySackSettlementEvidence";
 import {
   paymentLeg,
   assertSameTrip,
@@ -21,7 +21,7 @@ import {
   sackPaymentEnabled,
   type TripIdentity,
 } from "./factorySackPaymentContracts";
-import { allocateSackPayment } from "./factorySackPaymentModel.mjs";
+import { allocateSackPayment } from "./retail-sack-custody/factorySackPaymentModel.mjs";
 import {
   readFactorySackTripReconciliationTx,
   resolveFactorySackTripForIntakeTx,

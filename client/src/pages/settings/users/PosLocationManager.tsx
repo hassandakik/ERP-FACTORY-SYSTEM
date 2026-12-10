@@ -65,7 +65,7 @@ export function PosLocationManager({
           <MapPin className="h-3 w-3" />
           Assigned Locations
           {selectedLocationIds.length > 0 && (
-            <Badge variant="secondary" className="text-xs ml-1">
+            <Badge variant="secondary" className="text-xs ms-1">
               {selectedLocationIds.length} selected
             </Badge>
           )}
@@ -101,7 +101,7 @@ export function PosLocationManager({
                   <span className="text-muted-foreground shrink-0">({loc.code})</span>
                 </label>
                 {checked && (!posViewOnly || selectedLocationIds[0] === loc.id) && (
-                  <div className="pl-6 pr-1 pb-1">
+                  <div className="ps-6 pe-1 pb-1">
                     <UnifiedAccountPicker
                       options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                       value={locationCashAccounts[loc.id]?.toString() || ""}

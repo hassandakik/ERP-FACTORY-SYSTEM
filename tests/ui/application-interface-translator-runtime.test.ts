@@ -48,6 +48,26 @@ describe("application interface translator runtime behavior", () => {
     expect(surface.textContent).toContain("عناصر تحكم أعمدة تقرير جرد المخزون");
   });
 
+  it("never rewrites stored names in cells or picker options, even when a dictionary knows the word", () => {
+    const surface = document.createElement("section");
+    surface.innerHTML = `
+      <table><thead><tr><th>Print Receipt</th></tr></thead>
+        <tbody><tr><td>Print Receipt</td><td data-i18n-ui>Print Receipt</td></tr></tbody></table>
+      <select><option>Print Receipt</option><option data-i18n-ui>Print Receipt</option></select>
+      <div role="listbox"><div role="option">Print Receipt</div><div role="option" data-i18n-ui>Print Receipt</div></div>
+    `;
+    document.body.appendChild(surface);
+
+    translateInterfaceTree(surface, "fr");
+    expect(surface.querySelector("th")?.textContent).toBe("Imprimer le reçu");
+    expect(surface.querySelector("td:not([data-i18n-ui])")?.textContent).toBe("Print Receipt");
+    expect(surface.querySelector("td[data-i18n-ui]")?.textContent).toBe("Imprimer le reçu");
+    expect(surface.querySelector("option:not([data-i18n-ui])")?.textContent).toBe("Print Receipt");
+    expect(surface.querySelector("option[data-i18n-ui]")?.textContent).toBe("Imprimer le reçu");
+    expect(surface.querySelector("[role=option]:not([data-i18n-ui])")?.textContent).toBe("Print Receipt");
+    expect(surface.querySelector("[role=option][data-i18n-ui]")?.textContent).toBe("Imprimer le reçu");
+  });
+
   it("treats plain content and table data as business values by default", () => {
     const surface = document.createElement("section");
     surface.innerHTML = `

@@ -3,7 +3,7 @@ import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { type AIProvider, callAIWithFallback } from "./aiProviders";
-import { buildStockTransferSuggestionContext, matchLocationByName } from "../services/stockTransferAnalysis";
+import { buildStockTransferSuggestionContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import type { StockTransferChatDraft } from "./stockTransferDraftsTypes";
 
 /**

@@ -1,7 +1,7 @@
 // Extracted from ./StockItemDetailsDialogView.tsx
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,8 +80,7 @@ export function StockItemDetailsDialogViewTabsContent({
                     </div>
                     <div className="space-y-2">
                       <Label>Quantity</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.001"
                         value={editedQuantity}
                         onChange={(e) => setEditedQuantity(e.target.value)}
@@ -90,8 +89,7 @@ export function StockItemDetailsDialogViewTabsContent({
                     </div>
                     <div className="space-y-2">
                       <Label>Rate</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         value={editedRate}
                         onChange={(e) => setEditedRate(e.target.value)}
@@ -134,6 +132,7 @@ export function StockItemDetailsDialogViewTabsContent({
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
+                      aria-label="Edit"
                       size="sm"
                       variant="ghost"
                       onClick={() => handleEditTransaction(transaction)}
@@ -142,6 +141,7 @@ export function StockItemDetailsDialogViewTabsContent({
                       <Edit className="h-4 w-4" />
                     </Button>
                     <Button
+                      aria-label="Open voucher"
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/vouchers/${transaction.voucherId}`)}

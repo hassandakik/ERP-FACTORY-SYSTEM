@@ -7,7 +7,7 @@
 - Data checks for orphan voucher entries, voucher/company mismatch, ledger-account company mismatch, negative or double-sided postings, and unbalanced active nonoptional vouchers.
 - Tests for result classification and read-only execution boundary.
 
-The system already has extensive application/database protections in `server/services/accounting/ledgerIntegrityGuard.ts`, `voucherBalanceGuard.ts`, `migrations/0013_tenant_control_integrity_guards.sql`, and `scripts/tenant-control-integrity-audit.mjs`. This phase does **not** deploy duplicate or conflicting triggers. Missing or NOT VALID constraints are surfaced, not blindly replaced.
+The system already has extensive application/database protections in `server/services/accounting/integrity/ledgerIntegrityGuard.ts`, `voucherBalanceGuard.ts`, `migrations/0013_tenant_control_integrity_guards.sql`, and `scripts/tenant-control-integrity-audit.mjs`. This phase does **not** deploy duplicate or conflicting triggers. Missing or NOT VALID constraints are surfaced, not blindly replaced.
 
 ## Expanded structural coverage and real database test
 

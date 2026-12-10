@@ -28,7 +28,7 @@
     {
       "id": "ai-validation-unimplemented-types",
       "classification": "structured-server-stub",
-      "path": "server/routes/aiValidationRoutes.ts",
+      "path": "server/routes/application-ai-lazy/aiValidationRoutes.ts",
       "marker": "notImplemented(validationType",
       "userImpact": "Unsupported validation types return a structured warning rather than pretending validation succeeded.",
       "nextOwnerPhase": "8B"
@@ -36,7 +36,7 @@
     {
       "id": "ai-validation-unimplemented-types-message",
       "classification": "structured-server-stub",
-      "path": "server/routes/aiValidationRoutes.ts",
+      "path": "server/routes/application-ai-lazy/aiValidationRoutes.ts",
       "marker": "not yet implemented",
       "userImpact": "The structured stub tells the user the selected validation type is not available yet; the picker already labels these types \"(soon)\".",
       "nextOwnerPhase": "8B"
@@ -44,7 +44,7 @@
     {
       "id": "ai-validation-unimplemented-types-warning",
       "classification": "structured-server-stub",
-      "path": "server/routes/aiValidationRoutes.ts",
+      "path": "server/routes/application-ai-lazy/aiValidationRoutes.ts",
       "marker": "coming soon",
       "userImpact": "Warning text of the same structured stub.",
       "nextOwnerPhase": "8B"
@@ -68,7 +68,7 @@
     {
       "id": "factory-status-linked-source-data",
       "classification": "deterministic-mock-source",
-      "path": "server/routes/factory/factoryStatusBuilderRoutes.ts",
+      "path": "server/routes/factory/status-builder/factoryStatusBuilderRoutes.ts",
       "marker": "Source data stubs",
       "userImpact": "Linked non-manual values are deterministic mock data and must not be treated as authoritative operational data.",
       "nextOwnerPhase": "8B"

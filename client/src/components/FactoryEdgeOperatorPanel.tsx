@@ -89,8 +89,8 @@ export function FactoryEdgeOperatorPanel() {
           data-testid="factory-edge-handover-state"
           className={
             status.handoverReady
-              ? "rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
-              : "rounded bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+              ? "rounded bg-success-soft px-2 py-0.5 text-xs font-medium text-success-soft-foreground"
+              : "rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-soft-foreground"
           }
         >
           {status.handoverReady ? t("edge.operator.handoverReady") : t("edge.operator.handoverBlocked")}
@@ -112,7 +112,7 @@ export function FactoryEdgeOperatorPanel() {
       </p>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-left text-muted-foreground">
+          <tr className="text-start text-muted-foreground">
             <th className="font-medium">{t("edge.operator.stream")}</th>
             <th className="font-medium">{t("edge.operator.pending")}</th>
             <th className="font-medium">{t("edge.operator.stagedNotApplied")}</th>

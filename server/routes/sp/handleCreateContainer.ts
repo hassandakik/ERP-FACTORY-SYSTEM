@@ -10,7 +10,7 @@ import {
   buildGoldenCoastPhase8FundingPosting,
   parseGoldenCoastPhase8ContainerInput,
   planGoldenCoastPhase8Funding,
-} from "../../services/accounting/goldenCoastContainerOffload";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { requireSpCompany } from "./spHelpers";
 import {
   actorFromRequest,

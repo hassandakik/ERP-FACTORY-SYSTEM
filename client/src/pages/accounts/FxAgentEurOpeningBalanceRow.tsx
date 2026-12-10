@@ -21,7 +21,7 @@ export function FxAgentEurOpeningBalanceRow({
         <>
           <TableCell />
           <TableCell />
-          <TableCell className="text-right font-mono font-semibold">{format(data.openingEur)}</TableCell>
+          <TableCell className="text-end font-mono font-semibold">{format(data.openingEur)}</TableCell>
         </>
       )}
     </TableRow>

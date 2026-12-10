@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db, pool } from "../../db";
@@ -61,7 +62,7 @@ export function registerPosDraftRoutes(app: Express): void {
       if (!location || location.companyId !== companyId) {
         return res.status(403).json({ message: "Access denied: Invalid location" });
       }
-      if (req.user?.role === "POS") {
+      if (req.user && hasRolePermission(req.user.role, "pos.terminal")) {
         const assignedLocs = await db
           .select({ locationId: userLocations.locationId })
           .from(userLocations)

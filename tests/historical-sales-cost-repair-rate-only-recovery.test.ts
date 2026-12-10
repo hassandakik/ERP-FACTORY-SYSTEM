@@ -3,9 +3,9 @@ import {
   applyHistoricalForwardReplayMovement,
   createHistoricalForwardReplayState,
   createHistoricalInventoryStateFromSnapshot,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 
-import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historicalSalesCostRepairEngineReverse";
+import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
 
 describe("historical sales cost repair rate-only recovery", () => {

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import {
   Building2,
@@ -29,7 +30,7 @@ import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const isDev = currentUser?.role === "Developer";
+  const isDev = hasRolePermission(currentUser?.role, "system.developer");
   const isFactory = appMode === "factory";
   const isProperties = appMode === "properties";
 
@@ -66,9 +67,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const cards: ToolCard[] = [
     {
       category: "Recovery",
-      categoryColor: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-      icon: <Trash2 className="h-6 w-6 text-rose-500" />,
-      iconBg: "bg-rose-500/10",
+      categoryColor: "bg-destructive-soft text-destructive-soft-foreground",
+      icon: <Trash2 className="h-6 w-6 text-destructive-soft-foreground" />,
+      iconBg: "bg-destructive-soft",
       title: "Deleted Items",
       description: "Restore deleted records or permanently remove archived data.",
       actionLabel: "Open",
@@ -78,9 +79,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
     },
     {
       category: "Diagnostics",
-      categoryColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-      icon: <ScanSearch className="h-6 w-6 text-amber-500" />,
-      iconBg: "bg-amber-500/10",
+      categoryColor: "bg-warning-soft text-warning-soft-foreground",
+      icon: <ScanSearch className="h-6 w-6 text-warning-soft-foreground" />,
+      iconBg: "bg-warning-soft",
       title: "Import Cycle Diagnostics",
       description: "Detect imbalance issues and troubleshoot import cycle problems.",
       actionLabel: "Run Check",
@@ -119,7 +120,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-xs sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -138,7 +139,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
               Access and actions are filtered by your role.
             </div>
           </div>
@@ -160,8 +161,8 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         </div>
       </header>
 
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/4 px-4 py-3 text-sm text-muted-foreground">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-3 rounded-xl border border-warning-soft-border bg-warning-soft px-4 py-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
         <span>
           These tools can affect company records or financial views. Review the impact before confirming changes.
         </span>

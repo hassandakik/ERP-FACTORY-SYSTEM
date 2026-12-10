@@ -1,4 +1,4 @@
-import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express, NextFunction, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
@@ -6,7 +6,7 @@ import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
 import {
@@ -14,10 +14,10 @@ import {
   goldenCoastOwnerWithdrawalTemplatePreview,
   matchGoldenCoastOwnerWithdrawalJournal,
   type GoldenCoastOwnerWithdrawalTransform,
-} from "../../services/accounting/goldenCoastOwnerWithdrawalJournal";
+} from "../../services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal";
 
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,

@@ -4,14 +4,15 @@ import { factoryPageAllowsRole, hasFactoryPageKey, resolveFactoryPage } from "@/
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { accessQueryPolicy } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
 
 /** Match the Factory route guard when linking to or embedding another Factory page. */
 export function useFactoryNavigationAccess() {
   const { selectedCompany } = useCompany();
-  const authQuery = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const authQuery = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { data: user } = authQuery;
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     ...accessQueryPolicy,
     enabled: !!user && !!selectedCompany?.id,
   });

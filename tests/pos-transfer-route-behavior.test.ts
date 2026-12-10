@@ -130,7 +130,7 @@ vi.mock("../server/services/inventory/stockMovementIntegrityService", () => ({
 }));
 // Phase 22 (B): the transfer header's number comes from the gapless allocator
 // (database-backed coverage in tests/engine-numbering-rounding.test.ts).
-vi.mock("../server/services/accounting/voucherNumbering", () => ({
+vi.mock("../server/services/accounting/voucher/voucherNumbering", () => ({
   allocateVoucherNumberTx: vi.fn(async () => "ST-4-2026-000001"),
 }));
 vi.mock("drizzle-orm", () => ({

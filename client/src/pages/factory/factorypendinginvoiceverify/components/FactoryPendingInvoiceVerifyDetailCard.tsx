@@ -80,8 +80,8 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
             const cmp = comparisonMap.get(articleCode);
             if (!cmp) return "";
             if (cmp.status === "UNDER_LOADED" || cmp.status === "MISSING_FROM_LOADED")
-              return "bg-red-50 dark:bg-red-950";
-            if (cmp.status === "OVER_LOADED") return "bg-green-50 dark:bg-green-950";
+              return "bg-destructive-soft";
+            if (cmp.status === "OVER_LOADED") return "bg-success-soft";
             return "";
           };
 
@@ -103,11 +103,11 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                       <TableRow>
                         <TableHead>Article</TableHead>
                         <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Expected</TableHead>
-                        <TableHead className="text-right">Loaded</TableHead>
-                        <TableHead className="text-right">Remaining</TableHead>
+                        <TableHead className="text-end">Expected</TableHead>
+                        <TableHead className="text-end">Loaded</TableHead>
+                        <TableHead className="text-end">Remaining</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Stock</TableHead>
+                        <TableHead className="text-end">Stock</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -118,20 +118,20 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                           return (
                             <TableRow
                               key={`extra-${cmp.articleCode}`}
-                              className="bg-orange-50 dark:bg-orange-950/40"
+                              className="bg-warning-soft"
                               data-testid={`row-proforma-${cmp.articleCode}`}
                             >
                               <TableCell className="font-mono text-sm">{cmp.articleCode}</TableCell>
                               <TableCell className="text-sm">{cmp.productName}</TableCell>
-                              <TableCell className="text-right font-mono text-muted-foreground">0</TableCell>
-                              <TableCell className="text-right font-mono">{cmp.loadedQty}</TableCell>
-                              <TableCell className="text-right font-mono">
-                                <span className="text-orange-600 dark:text-orange-400 font-medium">
+                              <TableCell className="text-end font-mono text-muted-foreground">0</TableCell>
+                              <TableCell className="text-end font-mono">{cmp.loadedQty}</TableCell>
+                              <TableCell className="text-end font-mono">
+                                <span className="text-warning-soft-foreground font-medium">
                                   +{fmtNum(cmp.loadedQty)}
                                 </span>
                               </TableCell>
                               <TableCell>{getStatusBadge(cmp.status)}</TableCell>
-                              <TableCell className="text-right font-mono" data-testid={`text-stock-${cmp.articleCode}`}>
+                              <TableCell className="text-end font-mono" data-testid={`text-stock-${cmp.articleCode}`}>
                                 {stockQty > 0 ? (
                                   <button
                                     className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"
@@ -172,13 +172,13 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                               {line.articleCode}
                             </TableCell>
                             <TableCell className="text-sm">{line.productName}</TableCell>
-                            <TableCell className="text-right font-mono">{fmtNum(Number(line.expectedQty))}</TableCell>
-                            <TableCell className="text-right font-mono">{loaded}</TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">{fmtNum(Number(line.expectedQty))}</TableCell>
+                            <TableCell className="text-end font-mono">{loaded}</TableCell>
+                            <TableCell className="text-end font-mono">
                               {remaining > 0 ? (
-                                <span className="text-red-600 dark:text-red-400 font-medium">{fmtNum(remaining)}</span>
+                                <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>
                               ) : remaining < 0 ? (
-                                <span className="text-green-600 dark:text-green-400 font-medium">
+                                <span className="text-success-soft-foreground font-medium">
                                   +{fmtNum(Math.abs(remaining))}
                                 </span>
                               ) : (
@@ -186,7 +186,7 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                               )}
                             </TableCell>
                             <TableCell>{cmp ? getStatusBadge(cmp.status) : null}</TableCell>
-                            <TableCell className="text-right font-mono" data-testid={`text-stock-${line.articleCode}`}>
+                            <TableCell className="text-end font-mono" data-testid={`text-stock-${line.articleCode}`}>
                               {(line.stockQty ?? 0) > 0 ? (
                                 <button
                                   className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"

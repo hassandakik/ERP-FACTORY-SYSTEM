@@ -13,6 +13,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { NAVY, LIGHT_GOLD, WHITE, applyHeader, sendWorkbook } from "./exportHelpers";
 import { registerSupplierProfitInternalExportRoutes } from "./registerSupplierProfitInternalExportRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerSupplierProfitExportRoutes(app: Express, requireAuth: RequestHandler) {
   app.get(
@@ -39,7 +40,7 @@ export function registerSupplierProfitExportRoutes(app: Express, requireAuth: Re
         `,
           [proformaId, companyId]
         );
-        if (proformaResult.rows.length === 0) return res.status(404).json({ message: "Proforma not found" });
+        if (proformaResult.rows.length === 0) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         const proforma = proformaResult.rows[0];
 
         const linesResult = await pool.query(

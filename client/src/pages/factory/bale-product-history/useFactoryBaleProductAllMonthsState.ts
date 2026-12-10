@@ -12,6 +12,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { BaleItem } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryBaleProductAllMonthsState() {
   const params = useParams();
@@ -32,7 +33,7 @@ export function useFactoryBaleProductAllMonthsState() {
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const accessReady = Boolean(

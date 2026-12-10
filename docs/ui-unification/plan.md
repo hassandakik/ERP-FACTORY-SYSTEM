@@ -76,7 +76,7 @@ The [ERP and Factory follow-up plan](../superpowers/plans/2026-12-02-erp-factory
 | Evidence | What it covers |
 |---|---|
 | `npm run test:frontend` | Request failures and retry, successful empty results, company-scoped access, restricted views, nested deep links and browser navigation events, export errors, filter and pagination behavior, confirmation and cancellation, keyboard chip removal, and announced layout selection. The runner discovers `tests/ui/**/*.test.{ts,tsx}` and colocated frontend tests. |
-| `npm run audit:ui-unification` | Per-file counts for native confirmation calls, raw export code, bare page titles, common local-tab patterns and literal USD formatting. Regeneration accepts only unchanged or lower per-file counts. Runtime data, keyboard and permission behavior are verified through behavioral tests. |
+| `npm run audit:ui-unification` | Per-file counts for native confirmation calls, raw export code, bare page titles, common local-tab patterns, literal USD formatting and hand-built JSX tables (`<table>` / kit `<Table>` outside `DataTable`). Regeneration accepts only unchanged or lower per-file counts. Runtime data, keyboard and permission behavior are verified through behavioral tests. |
 | `node tests/e2e/ui-unification-browser.mjs` after a production build | Chromium fixture coverage for ERP and Factory at phone and desktop widths in light and dark themes. The run captures headings, tabs, keyboard interactions, export menus, customer-list retry, restricted access, filter-driven pagination and page overflow, with screenshots for review. |
 
 | Exception | Reason and boundary |

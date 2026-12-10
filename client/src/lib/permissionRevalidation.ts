@@ -14,6 +14,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 import { ACCESS_API_ENDPOINTS } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
 
 /** Response codes that mean "your role or permissions no longer allow this". */
 export const PERMISSION_DENIAL_CODES: ReadonlySet<string> = new Set([
@@ -39,7 +40,7 @@ export const PERMISSION_DENIAL_CODES: ReadonlySet<string> = new Set([
 /** Query keys whose first element starts with one of these hold access data. */
 export const PERMISSION_REVALIDATION_QUERY_PREFIXES: readonly string[] = [
   ...ACCESS_API_ENDPOINTS,
-  "/api/auth/me",
+  API.auth.me.path,
   "/api/my-permissions",
   "/api/my-locations",
   "/api/permissions-v2/me",

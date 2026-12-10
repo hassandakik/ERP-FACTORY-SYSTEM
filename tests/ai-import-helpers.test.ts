@@ -34,7 +34,7 @@ vi.mock("../server/db", () => ({
   },
 }));
 
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
 }));
 

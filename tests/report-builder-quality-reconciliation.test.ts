@@ -4,11 +4,11 @@ import { compileTemplateSnapshot, templateDefinitionSchema } from "../shared/rep
 import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
 import type { PlannedCell, WorksheetPlan } from "../shared/reportBuilder/worksheetLayout";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
-import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/qualityWorkbook";
-import { reconcileDataset, reconcilePlan } from "../server/services/reportBuilder/qualityReconciliation";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
+import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
+import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/report-generation/qualityWorkbook";
+import { reconcileDataset, reconcilePlan } from "../server/services/reportBuilder/report-generation/qualityReconciliation";
+import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 // Independent tamper checks for reconcilePlan: every restructured section and
 // source verifier must still turn a wrong value into the same issue code.

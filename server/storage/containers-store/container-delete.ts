@@ -2,7 +2,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import type {} from "@shared/schema";
-import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucherRetirement";
+import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   removeContainerStockInJournalsTx,
   removePurchaseOrderGitTx,

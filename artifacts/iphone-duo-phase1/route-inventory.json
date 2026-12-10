@@ -19,7 +19,7 @@
       "workspace": "properties",
       "companyCode": "PHASE9-PROPERTIES",
       "requiredRole": "Developer",
-      "staticRoutes": 43,
+      "staticRoutes": 44,
       "parameterizedRoutes": 11
     },
     {
@@ -51,7 +51,7 @@
       "parameterizedRoutes": 0
     }
   ],
-  "staticRoutes": 305,
+  "staticRoutes": 306,
   "detailRoutesRequiringFixtures": 63,
   "issues": []
 }

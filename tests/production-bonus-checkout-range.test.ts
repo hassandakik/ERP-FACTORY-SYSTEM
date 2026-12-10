@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseTargetBonusPaymentCommand } from "../server/services/factory/targetBonusPaymentPolicy";
-import { targetBonusValidRange } from "../server/services/factory/targetBonusReview";
+import { targetBonusValidRange } from "../server/services/factory/target-bonus-review/targetBonusReview";
 
 const base={
   confirm:true, currency:"USD", paymentDate:"2026-10-31", cashAccountId:41,

@@ -7,7 +7,7 @@ import { screen, waitFor } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
-import PressingHourlyTargets from "@/pages/factory/PressingHourlyTargets";
+import PressingHourlyTargets from "@/pages/factory/bale-stock-entry/PressingHourlyTargets";
 import type { PressingHourlySnapshot } from "@/pages/factory/pressing-scanner/pressingHourlyKpi";
 import { renderPage } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

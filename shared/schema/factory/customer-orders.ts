@@ -81,6 +81,7 @@ export const customerProformaLines = pgTable(
       .references(() => customerProformas.id, { onDelete: "cascade" }),
     articleCode: varchar("article_code", { length: 50 }).notNull(),
     productName: text("product_name").notNull(),
+    productNameAr: text("product_name_ar"),
     quantity: integer("quantity").notNull().default(0),
     pricePerBale: decimal("price_per_bale", { precision: 20, scale: 2 }).notNull(),
     productionPricePerBale: decimal("production_price_per_bale", { precision: 20, scale: 2 }).notNull().default("0"),
@@ -103,8 +104,11 @@ export const insertCustomerProformaLineSchema = createInsertSchema(customerProfo
     proformaId: z.number().min(1, "Proforma is required"),
     articleCode: z.string().min(1, "Article code is required"),
     productName: z.string().min(1, "Product name is required"),
+    productNameAr: z.string().optional().nullable(),
     quantity: z.number().int().min(1, "Quantity must be at least 1"),
-    pricePerBale: z.string().refine(isNonNegativeNumeric, "Price must be non-negative"),
+    pricePerBale: z.string().refine(isNonNegativeNumeric, {
+      message: "Price must be non-negative",
+    }),
     pricingMode: z.enum(["per_bale", "per_kg"]).optional().default("per_bale"),
     pricePerKg: z.string().optional().nullable(),
   });
@@ -147,6 +151,7 @@ export const customerOrderLines = pgTable(
       .references(() => customerOrders.id, { onDelete: "cascade" }),
     articleCode: varchar("article_code", { length: 50 }).notNull(),
     baleName: text("bale_name").notNull(),
+    baleNameAr: text("bale_name_ar"),
     qty: integer("qty").notNull().default(1),
     weightPerBale: decimal("weight_per_bale", { precision: 15, scale: 3 }).notNull(),
     totalWeight: decimal("total_weight", { precision: 15, scale: 3 }).notNull(),
@@ -175,6 +180,7 @@ export const customerOrderBalesHistory = pgTable("customer_order_bales_history",
   weight: decimal("weight", { precision: 15, scale: 3 }).notNull(),
   articleCode: varchar("article_code", { length: 50 }),
   baleName: text("bale_name"),
+  baleNameAr: text("bale_name_ar"),
   priceUsed: decimal("price_used", { precision: 20, scale: 2 }).notNull(),
   scannedBy: text("scanned_by"),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }).notNull().defaultNow(),
@@ -193,6 +199,7 @@ export const customerOrderExpectedLines = pgTable(
     proformaLineId: integer("proforma_line_id"),
     articleCode: varchar("article_code", { length: 50 }).notNull(),
     productName: text("product_name"),
+    productNameAr: text("product_name_ar"),
     expectedQty: integer("expected_qty").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -251,7 +258,7 @@ export type CustomerInvoiceSequence = typeof customerInvoiceSequences.$inferSele
 // ─── Frozen invoice documents ─────────────────────────────────────────────────
 // One canonical invoice document per finalized order, so every later Excel/PDF
 // export reproduces what was finalized. Written by
-// server/services/factoryInvoiceDocumentService.ts, which also creates the table
+// server/services/invoice-document/factoryInvoiceDocumentService.ts, which also creates the table
 // at startup.
 export const factoryInvoiceDocumentSnapshots = pgTable(
   "factory_invoice_document_snapshots",

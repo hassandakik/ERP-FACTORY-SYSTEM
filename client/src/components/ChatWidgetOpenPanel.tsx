@@ -59,7 +59,7 @@ export function ChatWidgetOpenPanel({
           <div>
             <CardTitle className="text-sm font-medium">ERP Assistant</CardTitle>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <Circle className="h-1.5 w-1.5 fill-green-500 text-green-500" />
+              <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
               <p className="text-xs text-muted-foreground">Online</p>
             </div>
           </div>
@@ -197,7 +197,11 @@ export function ChatWidgetOpenPanel({
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1"
               onClick={() => m.setShowSessionFiles((v) => !v)}
             >
-              {m.showSessionFiles ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              {m.showSessionFiles ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
+              )}
               <FileCode className="h-3 w-3" />
               {m.sessionReadFiles.length} file{m.sessionReadFiles.length !== 1 ? "s" : ""} read this session
             </button>

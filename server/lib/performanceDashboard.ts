@@ -1,3 +1,4 @@
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { pool } from "../db";
 import { evaluateOperationalAlerts, getOperationalIncidentSnapshot } from "./operationalAlerts";
@@ -231,7 +232,7 @@ export function getPerformanceDashboardSnapshot() {
 }
 function isMonitoringRole(req: Request): boolean {
   const role = String(req.session?.currentRole || req.user?.role || "").toLowerCase();
-  return role === "admin" || role === "developer";
+  return hasRolePermissionIgnoringCase(role, "system.admin");
 }
 function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(

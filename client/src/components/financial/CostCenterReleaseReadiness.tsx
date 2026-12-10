@@ -41,7 +41,7 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
               </Badge>
             )}
             <Button size="sm" variant="ghost" onClick={() => void refetch()}>
-              <RefreshCw className="h-3 w-3 mr-1" /> Recheck
+              <RefreshCw className="h-3 w-3 me-1" /> Recheck
             </Button>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function CostCenterReleaseReadiness({ baseUrl }: { baseUrl: string }) {
               <div className="space-y-1 text-xs">
                 {missingTables.length > 0 && (
                   <p>
-                    <AlertTriangle className="inline w-3 h-3 mr-1" />
+                    <AlertTriangle className="inline w-3 h-3 me-1" />
                     Tables/RLS: {missingTables.map((t) => t.name).join(", ")}
                   </p>
                 )}

@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
 vi.mock("../server/lib/trackingProviders/providerResolver", () => ({
   resolveProvider: () => ({ detectedCarrier: h.carrier, tryDirect: h.direct }),
 }));
-vi.mock("../server/services/jsonCargoTrackingService", () => ({
+vi.mock("../server/services/json-cargo-tracking/jsonCargoTrackingService", () => ({
   refreshContainerEta: (...args: unknown[]) => h.jsonCargo(...args),
 }));
 vi.mock("../server/services/container-tracking/parcels-app", () => ({

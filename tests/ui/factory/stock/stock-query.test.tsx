@@ -7,7 +7,7 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { exportOperationalWorkbook as ExportWorkbook } from "@/lib/operationalExcelExport";
-import FactoryStockQueryWorkspace from "@/pages/factory/FactoryStockQueryWorkspace";
+import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
 

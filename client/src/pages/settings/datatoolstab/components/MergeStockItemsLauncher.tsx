@@ -41,7 +41,7 @@ export function MergeStockItemsLauncher() {
             }}
             data-testid="button-open-merge-launcher"
           >
-            <ArrowLeftRight className="h-4 w-4 mr-2" />
+            <ArrowLeftRight className="h-4 w-4 me-2" />
             Open Merge Tool
           </Button>
         </CardContent>

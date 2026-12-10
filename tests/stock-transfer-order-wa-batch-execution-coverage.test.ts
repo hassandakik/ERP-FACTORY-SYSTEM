@@ -1,6 +1,6 @@
 /**
  * Verified DONE/DECLINE execution of a Stock Transfer Order WhatsApp approval
- * batch (server/services/stockTransferOrderWhatsAppBatchExecution.ts) against
+ * batch (server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution.ts) against
  * the real database: skips and waits, tampered decision evidence, stale
  * snapshots turned terminal, and the all-or-nothing decline/approve paths.
  * No WhatsApp message is sent by the executor.
@@ -22,8 +22,8 @@ vi.mock("../server/edge/stockOutbox", async (importOriginal) => ({
 }));
 
 import { pool } from "../server/db";
-import { executeStockTransferOrderWaBatch } from "../server/services/stockTransferOrderWhatsAppBatchExecution";
-import { createStockTransferOrderApprovalDraft } from "../server/services/stockTransferOrderWhatsAppApprovalBatch";
+import { executeStockTransferOrderWaBatch } from "../server/services/stock-transfer-order-whats-app-approval-worker/stockTransferOrderWhatsAppBatchExecution";
+import { createStockTransferOrderApprovalDraft } from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 import {
   createStoWaFixture,
   STO_GROUP_CHAT,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProductionDaybookCtes } from "../server/routes/factory/factoryProductionDaybookProjection";
+import { buildProductionDaybookCtes } from "../server/routes/factory/pagination/factoryProductionDaybookProjection";
 import {
   productionBaleDateSql,
   productionBaleEligibleSql,

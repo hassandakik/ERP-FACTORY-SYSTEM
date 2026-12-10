@@ -16,7 +16,7 @@ import {
 } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { toMoney } from "../../../../lib/money";
 import { editPostedFactoryVoucherTx } from "../../../../services/factory/factoryVoucherCorrection";
-import { finalizedChargeVoucherNumber, postOrderChargeVoucherTx, preChargeVoucherNumber } from "../orderChargeLedger";
+import { finalizedChargeVoucherNumber, postOrderChargeVoucherTx, preChargeVoucherNumber } from "../shared/orderChargeLedger";
 import type { DbTransaction } from "../../../../db";
 import type { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 

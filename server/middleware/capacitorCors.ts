@@ -3,25 +3,20 @@
  *
  * Browser WebViews (iOS Capacitor, Android Capacitor, Ionic) send these origins
  * when calling the production API. They cannot be spoofed by web-based CSRF
- * attacks. We must echo the exact origin back (not "*") so that the browser
- * also honours Access-Control-Allow-Credentials: true. Extracted from
- * server/index.ts; behaviour is unchanged.
+ * attacks. http://localhost is trusted in development only (see
+ * security/nativeAppOrigins.ts). We must echo the exact origin back (not "*")
+ * so that the browser also honours Access-Control-Allow-Credentials: true.
  */
 import type { RequestHandler } from "express";
 
-const CAPACITOR_ORIGINS = new Set([
-  "capacitor://localhost",
-  "ionic://localhost",
-  "https://localhost",
-  "http://localhost",
-]);
+import { isNativeAppOrigin } from "../security/nativeAppOrigins";
 
 const DEFAULT_ALLOWED_HEADERS =
   "Content-Type,Authorization,X-CSRF-Token,X-Client-Date,X-Requested-With,X-Expected-Company-Id,X-Expected-Company-Revision";
 
 export const capacitorCors: RequestHandler = (req, res, next) => {
   const origin = req.headers.origin as string | undefined;
-  if (origin && CAPACITOR_ORIGINS.has(origin)) {
+  if (origin && isNativeAppOrigin(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS");

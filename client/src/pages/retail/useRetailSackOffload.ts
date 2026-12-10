@@ -6,6 +6,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { offloadSelection, type Preview, type Choice, type Payload, type Result } from "./retailSackOffloadSelection";
+import { API } from "@/lib/api/endpoints";
 const path = "/api/retail/sack-offload";
 export type OffloadProps = {
   companyId: number;
@@ -118,8 +119,8 @@ async function refreshOffload(companyId: number) {
     queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
     queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
     queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    invalidateCompanyApiFamily(queryClient, "/api/daybook", companyId),
-    invalidateCompanyApiFamily(queryClient, "/api/vouchers", companyId),
+    invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
+    invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
   ]);
 }
 

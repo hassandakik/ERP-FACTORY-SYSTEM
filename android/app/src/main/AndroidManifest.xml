@@ -43,4 +43,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Barcode scanning and product photos use the camera through the WebView (getUserMedia and
+         <input capture>); Capacitor asks for this runtime permission only when it is declared here. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Scanning has a typed fallback, so devices without a camera can still install the app. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 </manifest>

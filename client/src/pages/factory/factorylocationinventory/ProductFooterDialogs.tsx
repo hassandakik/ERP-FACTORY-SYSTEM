@@ -15,7 +15,7 @@ import { PrintBarcodesDialog } from "../factory-location-inventory/dialogs/Print
 import { RemoveBalesDialog } from "../factory-location-inventory/dialogs/RemoveBalesDialog";
 import { RenameLocationDialog } from "../factory-location-inventory/dialogs/RenameLocationDialog";
 import { StockOverloadWarningDialog } from "../factory-location-inventory/dialogs/StockOverloadWarningDialog";
-import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +117,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
             </div>
             <div className="flex items-center gap-2">
               {editingProformaId && proformaAutoSave && (
-                <span className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                <span className="text-xs text-success-soft-foreground flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5 fill-green-500" />
                   {replaceLinesMutation.isPending ? "Saving…" : "Auto-saving"}
                 </span>
@@ -128,7 +128,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
                   disabled={(bulkCreateMutation.isPending || replaceLinesMutation.isPending) && !!editingProformaId}
                   data-testid="button-finalize-proforma-bar"
                 >
-                  <FileText className="h-4 w-4 mr-1" />
+                  <FileText className="h-4 w-4 me-1" />
                   {editingProformaId ? "Update Proforma" : "Finalize Proforma"}
                 </Button>
               )}
@@ -219,7 +219,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
                 data-testid={`button-inv-design-${option.value}`}
               >
                 <span
-                  className="inline-block h-2.5 w-2.5 rounded-full mr-2 shrink-0 border border-border/50"
+                  className="inline-block h-2.5 w-2.5 rounded-full me-2 shrink-0 border border-border/50"
                   style={{ background: option.color }}
                 />
                 {option.label}

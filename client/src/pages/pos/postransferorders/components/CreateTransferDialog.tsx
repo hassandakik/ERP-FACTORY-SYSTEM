@@ -18,6 +18,9 @@ import { fmtQty } from "../utils";
 import { SearchField } from "@/components/ui/search-field";
 import { TransferLocationSelects } from "./TransferLocationSelects";
 import { NewTransferItemsTable } from "./NewTransferItemsTable";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function CreateTransferDialog({
   open,
@@ -28,6 +31,8 @@ export function CreateTransferDialog({
   onClose: () => void;
   myLocations: { id: number; name: string }[];
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const [sourceId, setSourceId] = useState<string>("");
   const [destId, setDestId] = useState<string>("");
@@ -38,7 +43,7 @@ export function CreateTransferDialog({
 
   // All company locations for destination
   const { data: allLocations = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
     enabled: open,
   });
 
@@ -106,7 +111,7 @@ export function CreateTransferDialog({
         })),
         optional: true, // POS-created transfers go for admin review
       };
-      const res = await fetch("/api/stock-transfers", {
+      const res = await fetch(API.stockTransfers.root.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -119,12 +124,15 @@ export function CreateTransferDialog({
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Transfer created", description: "Submitted for admin review." });
+      toast({
+        title: t("pos.createTransferDialog.transferCreated"),
+        description: t("pos.createTransferDialog.submittedForAdminReview"),
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       handleClose();
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
+      toast({ title: t("pos.createTransferDialog.saveFailed"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -142,8 +150,8 @@ export function CreateTransferDialog({
     >
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Transfer</DialogTitle>
-          <DialogDescription>Create a stock transfer between your locations.</DialogDescription>
+          <DialogTitle>{t("pos.createTransferDialog.newTransfer")}</DialogTitle>
+          <DialogDescription>{t("pos.createTransferDialog.createAStockTransferBetweenYour")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-1">
@@ -162,10 +170,12 @@ export function CreateTransferDialog({
           {/* Item search */}
           {sourceId && (
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">Add Items</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                {t("pos.createTransferDialog.addItems")}
+              </label>
               <SearchField
                 ref={searchRef}
-                placeholder="Search items to add…"
+                placeholder={t("pos.createTransferDialog.searchItemsToAdd")}
                 value={itemSearch}
                 onValueChange={setItemSearch}
                 className="text-sm"
@@ -181,12 +191,12 @@ export function CreateTransferDialog({
                         key={itemId}
                         type="button"
                         onClick={() => addItem(inv)}
-                        className="w-full text-left px-3 py-2 text-sm border-b last:border-b-0 flex items-center justify-between gap-2 hover-elevate"
+                        className="w-full text-start px-3 py-2 text-sm border-b last:border-b-0 flex items-center justify-between gap-2 hover-elevate"
                         data-testid={`button-add-item-${itemId}`}
                       >
                         <span className="font-medium truncate">{inv.stockItemName ?? inv.name}</span>
                         <span className="text-xs text-muted-foreground shrink-0 font-mono">
-                          {qty > 0 ? fmtQty(qty) : "0"} in stock
+                          {qty > 0 ? fmtQty(qty) : "0"} {t("pos.createTransferDialog.inStock")}
                         </span>
                       </button>
                     );
@@ -194,7 +204,9 @@ export function CreateTransferDialog({
                 </div>
               )}
               {itemSearch && searchMatches.length === 0 && (
-                <p className="text-xs text-muted-foreground px-1">No matching items found.</p>
+                <p className="text-xs text-muted-foreground px-1">
+                  {t("pos.createTransferDialog.noMatchingItemsFound")}
+                </p>
               )}
             </div>
           )}
@@ -204,11 +216,13 @@ export function CreateTransferDialog({
 
           {/* Notes */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Notes (optional)</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              {t("pos.createTransferDialog.notesOptional")}
+            </label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add a note…"
+              placeholder={t("pos.createTransferDialog.addANote")}
               className="text-sm resize-none"
               rows={2}
               data-testid="textarea-notes"
@@ -218,7 +232,7 @@ export function CreateTransferDialog({
           {/* Actions */}
           <div className="flex items-center justify-end gap-2 pt-1">
             <Button variant="outline" onClick={handleClose} data-testid="button-cancel-create">
-              Cancel
+              {t("pos.createTransferDialog.cancel")}
             </Button>
             <Button
               onClick={() => createMutation.mutate()}
@@ -226,11 +240,11 @@ export function CreateTransferDialog({
               data-testid="button-submit-create"
             >
               {createMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                <Loader2 className="h-4 w-4 animate-spin me-1.5" />
               ) : (
-                <Save className="h-4 w-4 mr-1.5" />
+                <Save className="h-4 w-4 me-1.5" />
               )}
-              Submit for Review
+              {t("pos.createTransferDialog.submitForReview")}
             </Button>
           </div>
         </div>

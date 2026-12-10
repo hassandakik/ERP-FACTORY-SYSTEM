@@ -231,7 +231,7 @@ async function openSelectedCompanyWorkspace(page, companyId) {
 
 /** Resolves ids for seeded routes from read-only Factory list endpoints. */
 async function resolveSeeds(page, companyId) {
-  let provided = {};
+  let provided;
   try {
     provided = JSON.parse(process.env.ERP_FACTORY_MOBILE_SEEDS || "{}");
   } catch {

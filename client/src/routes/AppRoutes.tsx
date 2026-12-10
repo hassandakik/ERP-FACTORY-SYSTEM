@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect } from "react";
 import { Redirect, useLocation, useSearch } from "wouter";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -26,7 +27,7 @@ interface RouterProps {
  * - Delegates dashboard, accounts, vouchers, daybook, parties and all other ERP pages to ErpRoutes.
  */
 export function Router({ user, posImportEnabled }: RouterProps) {
-  const isPOS = user?.role === "POS";
+  const isPOS = hasRolePermission(user?.role, "pos.terminal");
   const [location, navigate] = useLocation();
   const search = useSearch();
 

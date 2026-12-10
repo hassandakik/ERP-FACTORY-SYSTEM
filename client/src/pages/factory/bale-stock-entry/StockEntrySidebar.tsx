@@ -49,7 +49,7 @@ export function StockEntrySidebar({
         <div className="space-y-4">
           <div className="space-y-2">
             <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <MapPin className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <MapPin className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
               Location & Date
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -66,12 +66,12 @@ export function StockEntrySidebar({
                 </SelectContent>
               </Select>
               <div className="relative min-w-0">
-                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <CalendarDays className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="date"
                   value={entryDate}
                   onChange={(e) => onEntryDateChange(e.target.value)}
-                  className="h-11 min-w-0 rounded-xl pl-9"
+                  className="h-11 min-w-0 rounded-xl ps-9"
                   aria-label="Stock entry date"
                   data-testid="input-entry-date"
                 />
@@ -81,7 +81,7 @@ export function StockEntrySidebar({
 
           <div className="space-y-2">
             <h2 className="stock-entry-panel-title flex items-center gap-2 text-sm font-bold">
-              <SlidersHorizontal className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <SlidersHorizontal className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
               Filters & Options
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -126,7 +126,7 @@ export function StockEntrySidebar({
         <div className="stock-entry-total-grid grid grid-cols-2 gap-3 border-t pt-4">
           <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
             <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Boxes className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <Boxes className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
               Total Bales
             </span>
             <span
@@ -138,7 +138,7 @@ export function StockEntrySidebar({
           </div>
           <div className="stock-entry-total-tile min-w-0 rounded-xl bg-muted/40 p-3">
             <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Scale className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <Scale className="h-4 w-4 text-success-soft-foreground" aria-hidden="true" />
               Total Weight
             </span>
             <span
@@ -146,7 +146,7 @@ export function StockEntrySidebar({
               data-testid="text-total-kg"
             >
               {totalKg.toFixed(1)}
-              <span className="ml-1 text-xs font-bold text-muted-foreground">KG</span>
+              <span className="ms-1 text-xs font-bold text-muted-foreground">KG</span>
             </span>
           </div>
         </div>

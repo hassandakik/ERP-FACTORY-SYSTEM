@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 
 import { logger } from "../lib/logger";
+import { isNativeAppOrigin } from "./nativeAppOrigins";
 import { isTrustedOriginHost } from "./originHostPolicy";
 
 // ── Phase D: Origin / Referer guard (CSRF defense layer 1) ─────────────────
@@ -30,6 +31,24 @@ export const ORIGIN_GUARD_EXEMPT_PATHS = new Set<string>([
   "/api/stock-transfer-order/wa-approval/webhook",
 ]);
 
+/**
+ * Whether a WebSocket upgrade may proceed. Browsers always send Origin on a
+ * WebSocket handshake and the session cookie goes with it, so without this
+ * check any site could open /ws as a signed-in user (production cookies are
+ * SameSite=None for the native apps). Clients that send no Origin are not
+ * browsers and cannot ride a victim's cookie.
+ */
+export function isAllowedWebSocketOrigin(origin: string | undefined, host: string | undefined): boolean {
+  if (!origin) return true;
+  if (isNativeAppOrigin(origin)) return true;
+  if (!host) return false;
+  try {
+    return isTrustedOriginHost(new URL(origin).host, host);
+  } catch {
+    return false;
+  }
+}
+
 export const originGuard: RequestHandler = (req, res, next) => {
   const method = req.method.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
@@ -55,18 +74,10 @@ export const originGuard: RequestHandler = (req, res, next) => {
 
   if (isTrustedOriginHost(sourceHost, host)) return next();
 
-  // Capacitor WebView origins — cannot be spoofed by web-based CSRF attacks.
-  // iOS:     capacitor://localhost
-  // Android: http://localhost or https://localhost (depending on androidScheme)
-  // Ionic:   ionic://localhost
-  if (
-    originHeader &&
-    (originHeader === "capacitor://localhost" ||
-      originHeader === "http://localhost" ||
-      originHeader === "https://localhost" ||
-      originHeader === "ionic://localhost")
-  )
-    return next();
+  // Native app WebView origins (iOS capacitor://localhost, Android
+  // https://localhost, Ionic ionic://localhost; http://localhost in
+  // development only). See security/nativeAppOrigins.ts.
+  if (isNativeAppOrigin(originHeader)) return next();
 
   logger.warn(
     `[OriginGuard] BLOCKED ${method} ${req.path} | host=${host} origin=${originHeader || "-"} referer=${refererHeader || "-"}`

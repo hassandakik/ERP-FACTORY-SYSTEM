@@ -15,7 +15,7 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resolveRoundingAccountIdTx } from "../accounting/engineRounding";
-import { postFactoryVoucherTx } from "./factoryVoucherPosting";
+import { postFactoryVoucherTx } from "./factory-voucher-posting/factoryVoucherPosting";
 
 const ZERO = new MoneyDecimal(0);
 

@@ -48,8 +48,8 @@ import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { MoneyDecimal } from "../../lib/money";
 import { findFactoryFxRateOnOrBefore, normalizeFactoryCurrency } from "../factory/factoryFxRateOnDate";
-import { postFactoryVoucherTx } from "../factory/factoryVoucherPosting";
-import { retireVouchersTx } from "./voucherRetirement";
+import { postFactoryVoucherTx } from "../factory/factory-voucher-posting/factoryVoucherPosting";
+import { retireVouchersTx } from "./voucher-retirement/voucherRetirement";
 import { customerLedgerAccountTx } from "./perpetualInventory/factoryInvoice";
 import { ledgerAccountByCodeTx } from "./perpetualInventory/linkedJournal";
 

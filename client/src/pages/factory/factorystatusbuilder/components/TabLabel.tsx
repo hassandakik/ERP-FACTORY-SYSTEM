@@ -99,7 +99,7 @@ export function TabLabel({
                 setEditing(true);
                 setDraft(name);
               }}
-              className="-me-2 hidden h-8 w-8 min-w-8! items-center justify-center rounded-full text-current hover:bg-blue-600/10 max-sm:inline-flex pointer-coarse:inline-flex"
+              className="-me-2 hidden h-8 w-8 min-w-8! items-center justify-center rounded-full text-current hover:bg-primary/10 max-sm:inline-flex pointer-coarse:inline-flex"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

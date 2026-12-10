@@ -152,7 +152,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
           disabled={loadingChats}
           data-testid="button-scheduled-wa-find-groups"
         >
-          {loadingChats ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+          {loadingChats ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <RefreshCw className="w-4 h-4 me-2" />}
           {loadingChats ? "Loading groups..." : "Find groups from WhatsApp"}
         </Button>
       </div>
@@ -213,7 +213,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
                   onClick={() => addRecipient.mutate({ name: group.name, chatId: group.id })}
                   aria-label={"Add " + group.name}
                 >
-                  <Plus className="w-3 h-3 mr-1" /> Add
+                  <Plus className="w-3 h-3 me-1" /> Add
                 </Button>
               </div>
             ))}
@@ -257,9 +257,9 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
           data-testid="button-scheduled-wa-add-manual-group"
         >
           {addRecipient.isPending ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            <Loader2 className="w-4 h-4 me-2 animate-spin" />
           ) : (
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4 me-2" />
           )}
           Save group & select it
         </Button>

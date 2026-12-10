@@ -16,7 +16,7 @@ import {
   canonicalAccountType,
   classifyAccountType,
   defaultOpeningSide,
-} from "./services/accounting/accountClassification";
+} from "./services/accounting/account/accountClassification";
 import {
   PERPETUAL_STOCK_ACCOUNT_CODES,
   excludedBalanceSheetTypes,

@@ -4,7 +4,7 @@ import { validateRequest, validatedInput, type RequestSchemas } from "../../../.
 import { refSacPosLookupQuery } from "@shared/factoryRefSacPos";
 import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
 import { lookupRefSacForPos } from "../../../../services/factory/refSacPos";
-import { masterBaleRouteFailure } from "../../masterBaleRouteContext";
+import { masterBaleRouteFailure } from "../../master-bale/masterBaleRouteContext";
 
 const lookupInput = { query: refSacPosLookupQuery } satisfies RequestSchemas;
 

@@ -51,8 +51,8 @@ function evaluate() {
   );
 
   const hasSecurePolicy =
-    /secure:\s*[\s\S]*NODE_ENV\s*===\s*[\"']production[\"']/.test(sessionSource) ||
-    /secure:\s*process\.env\.NODE_ENV\s*===\s*[\"']production[\"']/.test(sessionSource);
+    /secure:\s*[\s\S]*NODE_ENV\s*===\s*["']production["']/.test(sessionSource) ||
+    /secure:\s*process\.env\.NODE_ENV\s*===\s*["']production["']/.test(sessionSource);
   checks.push(
     check(
       "session.secure",
@@ -65,9 +65,9 @@ function evaluate() {
   );
 
   const hasSameSite =
-    /sameSite:\s*process\.env\.CAPACITOR_ENABLED\s*===\s*[\"']true[\"']\s*\?\s*[\"']none[\"']\s*:\s*[\"']lax[\"']/.test(
+    /sameSite:\s*process\.env\.CAPACITOR_ENABLED\s*===\s*["']true["']\s*\?\s*["']none["']\s*:\s*["']lax["']/.test(
       sessionSource
-    ) || /sameSite:\s*[\"']lax[\"']/.test(sessionSource);
+    ) || /sameSite:\s*["']lax["']/.test(sessionSource);
   checks.push(
     check(
       "session.sameSite",
@@ -94,7 +94,7 @@ function evaluate() {
 
   const sessionSecretRequired =
     /SESSION_SECRET/.test(sessionSource) &&
-    /NODE_ENV\s*===\s*[\"']production[\"']/.test(sessionSource) &&
+    /NODE_ENV\s*===\s*["']production["']/.test(sessionSource) &&
     /process\.exit\(1\)/.test(sessionSource);
   checks.push(
     check(
@@ -111,7 +111,7 @@ function evaluate() {
   const csrfSource = readText("server/security/csrfProtection.ts") ?? "";
   const originGuardSource = readText("server/security/originGuard.ts") ?? "";
 
-  const csrfDefaultEnforce = /CSRF_ENFORCE\s*=\s*process\.env\.CSRF_ENFORCE\s*!==\s*[\"']0[\"']/.test(
+  const csrfDefaultEnforce = /CSRF_ENFORCE\s*=\s*process\.env\.CSRF_ENFORCE\s*!==\s*["']0["']/.test(
     csrfSource
   );
   checks.push(
@@ -127,7 +127,7 @@ function evaluate() {
 
   const csrfProductionLock =
     /CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION/.test(csrfSource) &&
-    /NODE_ENV\s*===\s*[\"']production[\"']/.test(csrfSource);
+    /NODE_ENV\s*===\s*["']production["']/.test(csrfSource);
   checks.push(
     check(
       "csrf.productionHardFail",
@@ -188,10 +188,10 @@ function evaluate() {
 
   // --- Security headers / CSP ---
   const headersSource = readText("server/security/securityHeaders.ts") ?? "";
-  const hasHelmet = /from\s+[\"']helmet[\"']/.test(headersSource);
+  const hasHelmet = /from\s+["']helmet["']/.test(headersSource);
   const hasProductionScriptSrc =
-    /scriptSrc:\s*isProduction\s*\?\s*\[\s*[\"']'self'[\"']\s*\]/.test(headersSource) ||
-    /scriptSrc:[\s\S]*isProduction[\s\S]*[\"']'self'[\"']/.test(headersSource);
+    /scriptSrc:\s*isProduction\s*\?\s*\[\s*["']'self'["']\s*\]/.test(headersSource) ||
+    /scriptSrc:[\s\S]*isProduction[\s\S]*["']'self'["']/.test(headersSource);
   checks.push(
     check(
       "headers.helmetCsp",

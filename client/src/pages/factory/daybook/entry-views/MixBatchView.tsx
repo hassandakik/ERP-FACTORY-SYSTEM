@@ -43,7 +43,7 @@ export function MixBatchView({
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <DialogTitle>Mix Batch Details</DialogTitle>
-          <Badge variant="outline" className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40">
+          <Badge variant="outline" className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border">
             {entry.txType === "MIX_BATCH_TOPUP" ? "Top-up" : "Mix Batch Created"}
           </Badge>
         </div>
@@ -114,16 +114,16 @@ export function MixBatchView({
               <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40 border-b">
-                    <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Source
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Weight
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       $/kg
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Total
                     </th>
                   </tr>
@@ -156,9 +156,9 @@ export function MixBatchView({
                           {sourceSubLabel && <p className="text-xs text-muted-foreground mt-0.5">{sourceSubLabel}</p>}
                           <p className="text-xs text-muted-foreground mt-0.5">{pct.toFixed(1)}% of batch</p>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono">{formatNumber(srcKg)} kg</td>
-                        <td className="px-3 py-2.5 text-right font-mono text-muted-foreground">{usd(srcCpk)}</td>
-                        <td className="px-3 py-2.5 text-right font-mono font-medium">{usd(srcTotal)}</td>
+                        <td className="px-3 py-2.5 text-end font-mono">{formatNumber(srcKg)} kg</td>
+                        <td className="px-3 py-2.5 text-end font-mono text-muted-foreground">{usd(srcCpk)}</td>
+                        <td className="px-3 py-2.5 text-end font-mono font-medium">{usd(srcTotal)}</td>
                       </tr>
                     );
                   })}
@@ -167,9 +167,9 @@ export function MixBatchView({
                   <tfoot>
                     <tr className="bg-muted/30 border-t">
                       <td className="px-3 py-2 text-xs font-medium text-muted-foreground">Total</td>
-                      <td className="px-3 py-2 text-right font-mono font-medium">{formatNumber(sourcesTotalKg)} kg</td>
+                      <td className="px-3 py-2 text-end font-mono font-medium">{formatNumber(sourcesTotalKg)} kg</td>
                       <td />
-                      <td className="px-3 py-2 text-right font-mono font-medium">
+                      <td className="px-3 py-2 text-end font-mono font-medium">
                         {usd(mixBatchSources.reduce((s: number, src) => s + apiNumber(src.totalCost), 0))}
                       </td>
                     </tr>

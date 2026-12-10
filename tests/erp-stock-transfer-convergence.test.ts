@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { summarizeCanonicalStockTransferNetEvidence } from "../server/services/inventory/canonicalStockTransferEvidence";
-import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/databaseCanonicalStockTransferEvidence";
+import { summarizeCanonicalStockTransferNetEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/canonicalStockTransferEvidence";
+import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
 import {
   loadDatabaseStockTransferDocuments,
   mergeStockTransferConvergenceEvidence,
-} from "../server/services/inventory/databaseStockTransferConvergenceAdapter";
+} from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
 import {
   reconcileConvergenceTx,
   type StockConvergenceSnapshot,
-} from "../server/services/accounting/convergenceReconciliation";
+} from "../server/services/accounting/convergence/convergenceReconciliation";
 
 const dialect = new PgDialect();
 const document = {

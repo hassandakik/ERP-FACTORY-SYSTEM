@@ -149,7 +149,7 @@ All API routes are company-scoped, authenticated and privileged.
 | POST | `/api/accounting/cash-bank/matches` | Match a statement line to a voucher entry |
 | POST | `/api/accounting/cash-bank/matches/:id/void` | Cancel a match with a reason |
 
-UI page `client/src/pages/CashBankReconciliation.tsx` is shared by all modules:
+UI page `client/src/pages/cash-bank-reconciliation/CashBankReconciliation.tsx` is shared by all modules:
 
 - ERP: `/accounting/cash-bank`
 - Factory: `/factory/accounting/cash-bank`

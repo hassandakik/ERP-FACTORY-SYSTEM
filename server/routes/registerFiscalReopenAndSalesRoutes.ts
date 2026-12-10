@@ -1,4 +1,5 @@
 // Extracted from ./financialSalesRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorDetails } from "@shared/errorUtils";
 import { logger } from "../lib/logger";
@@ -8,12 +9,13 @@ import { db } from "../db";
 import { loadRetailLocationSales, loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
-import { logAudit } from "./_helpers";
+import { logAudit } from "./helpers/_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const reopenFiscalPeriodInput = {
   params: z.strictObject({ id: stringParam }),
@@ -28,7 +30,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   app.post("/api/fiscal-period/:id/reopen", requireAuth, validateRequest(reopenFiscalPeriodInput), async (req, res) => {
     try {
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "system.admin")) {
         return res.status(403).json({ message: "Only Admins can reopen fiscal periods" });
       }
       const companyId = req.session.currentCompanyId;
@@ -218,7 +220,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const { startDate, endDate } = req.query;

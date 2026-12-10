@@ -16,7 +16,7 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
 vi.mock("../server/services/factory/rawStockLockedRate", () => ({ getLockedSupplierRate: async () => 0.35 }));
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: async (_tx: unknown, entry: unknown) => harness.daybook.push(entry),
   getOrFetchFxRateToUsd: async () => "1",
   getOrCreateLedgerAccount: async () => 77,
@@ -25,8 +25,8 @@ vi.mock("../server/routes/factory/_helpers", () => ({
 // the engine (covered against a database by the phase 22 (C) suite). Here the
 // door's own request builder turns the route's lines into the stored entries,
 // which are recorded instead of posted.
-vi.mock("../server/services/factory/factoryVoucherPosting", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/factory/factoryVoucherPosting")>();
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/factory/factory-voucher-posting/factoryVoucherPosting")>();
   return {
     ...actual,
     postFactoryVoucherTx: async (_tx: unknown, input: Parameters<typeof actual.buildFactoryVoucherRequest>[0]) => {

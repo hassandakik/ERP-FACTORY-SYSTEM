@@ -12,7 +12,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const TEST_PREFIX = "p6acct";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 function voucherIdFrom(body: Record<string, any>): number {
   return Number(body?.voucher?.id ?? body?.posted?.voucher?.id ?? body?.voucherId ?? body?.id);

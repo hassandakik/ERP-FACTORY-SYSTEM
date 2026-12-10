@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allocateRetailSackCost } from "../server/services/retail/retailSackCostAllocation.mjs";
-import { projectSackLocationInventory as project } from "../server/services/retail/retailSackLocationProjection.mjs";
+import { allocateRetailSackCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
+import { projectSackLocationInventory as project } from "../server/services/retail/retail-sack-custody/retailSackLocationProjection.mjs";
 import { transitionRetailSackRanges as move } from "../server/services/retail/retailSackRangeTransitions.mjs";
 
 function sack(id, cost, quantity, location = 1, name = "Shirt") {

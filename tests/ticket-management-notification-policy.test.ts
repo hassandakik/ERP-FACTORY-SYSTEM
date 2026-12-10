@@ -4,7 +4,7 @@ import {
   ticketEventCopy,
   ticketEventRecipients,
   TICKET_REMINDER_HOURS,
-} from "../server/services/ticketNotificationPolicy";
+} from "../server/services/scheduler/ticketNotificationPolicy";
 
 const base = { createdBy: "creator", assignedTo: "assignee", participantIds: ["watcher", "creator"], actorId: null };
 
@@ -35,6 +35,17 @@ describe("Ticket notification Phase 4 policy", () => {
     expect(copy.title).toBe("Ticket TKT-2026-000125");
     expect(copy.message).toContain("Open the ERP/Factory Ticket Management");
     expect(copy.message).not.toMatch(/amount|photo|voucher|error committed by/i);
+  });
+  it("writes the copy in the recipient's language and keeps English by default", () => {
+    expect(ticketEventCopy("ticket_overdue", "TKT-9", "fr")).toEqual({
+      eventCode: "TICKET_OVERDUE",
+      title: "Ticket TKT-9",
+      message: "Le ticket TKT-9 est en retard. Ouvrez la page Gestion des tickets de l’ERP/Usine pour le consulter.",
+    });
+    expect(ticketEventCopy("ticket_comment", "TKT-9", "ar").title).toBe("التذكرة TKT-9");
+    expect(ticketEventCopy("something_new", "TKT-9").message).toBe(
+      "Ticket TKT-9 was updated. Open the ERP/Factory Ticket Management page to review."
+    );
   });
   it("uses HTTPS-only authenticated ticket deep links", () => {
     expect(ticketDestinationUrl("https://erp.example.test", "factory", 125)).toBe(

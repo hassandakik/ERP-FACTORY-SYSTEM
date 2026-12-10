@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useStockMovementDialogState } from "./useStockMovementDialogState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function StockMovementMonthlyTable({
   closingNumberCell,
@@ -58,22 +59,22 @@ export function StockMovementMonthlyTable({
                 role: null,
               })}
             >
-              <td className="border-r border-t border-border/40 px-5 py-4 font-semibold whitespace-nowrap">
+              <td className="border-e border-t border-border/40 px-5 py-4 font-semibold whitespace-nowrap">
                 <span className="flex items-center justify-between gap-3">
                   <span>{m.monthName}</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/70" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/70 rtl:-scale-x-100" />
                 </span>
               </td>
               <td className={cn(mutedNumberCell, "border-t border-border/40")}>{fmtQ(m.openingQty)}</td>
               <td className={cn(mutedNumberCell, "border-t border-border/40")}>{fmtR(m.openingRate)}</td>
-              <td className={cn(mutedNumberCell, "border-r border-t border-border/40")}>{fmtV(m.openingValue)}</td>
+              <td className={cn(mutedNumberCell, "border-e border-t border-border/40")}>{fmtV(m.openingValue)}</td>
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtQ(m.inwardQty)}</td>
               <td className={cn(inNumberCell, "border-t border-border/40")}>{fmtR(m.inwardRate)}</td>
-              <td className={cn(inNumberCell, "border-r border-t border-border/40")}>{fmtV(m.inwardValue)}</td>
+              <td className={cn(inNumberCell, "border-e border-t border-border/40")}>{fmtV(m.inwardValue)}</td>
               <MovementSalesCells
                 movement={m}
                 cellClass={cn(outNumberCell, "border-t border-border/40")}
-                borderClass="border-r"
+                borderClass="border-e"
                 fmtQty={fmtQ}
                 fmtRate={fmtR}
                 fmtValue={fmtV}
@@ -96,32 +97,32 @@ export function StockMovementMonthlyTable({
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
               ) : (
-                <>{n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</>
+                <>{formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</>
               );
             const fmtR = (n: number) =>
               n === 0 ? (
                 <span className="text-muted-foreground/35">—</span>
               ) : (
-                <>{n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
+                <>{formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
               );
             const fmtV = (n: number) =>
               n === 0 ? <span className="text-muted-foreground/35">—</span> : <>{formatAmount(n)}</>;
 
             return (
               <tr className="sticky bottom-0 z-10 bg-card/95 font-semibold shadow-[0_-1px_0_0_hsl(var(--border))] backdrop-blur-sm">
-                <td className="border-r border-border/50 px-5 py-4 text-sm">Total</td>
+                <td className="border-e border-border/50 px-5 py-4 text-sm">Total</td>
                 <td className={mutedNumberCell}>{fmtQ(smRowsWithYear[0]?.openingQty ?? 0)}</td>
                 <td className={mutedNumberCell}>{fmtR(smRowsWithYear[0]?.openingRate ?? 0)}</td>
-                <td className={cn(mutedNumberCell, "border-r border-border/50")}>
+                <td className={cn(mutedNumberCell, "border-e border-border/50")}>
                   {fmtV(smRowsWithYear[0]?.openingValue ?? 0)}
                 </td>
                 <td className={inNumberCell}>{fmtQ(gt.inwardQty)}</td>
                 <td className={inNumberCell}>{fmtR(inRate)}</td>
-                <td className={cn(inNumberCell, "border-r border-border/50")}>{fmtV(gt.inwardValue)}</td>
+                <td className={cn(inNumberCell, "border-e border-border/50")}>{fmtV(gt.inwardValue)}</td>
                 <MovementSalesCells
                   movement={gt}
                   cellClass={outNumberCell}
-                  borderClass="border-r border-border/50"
+                  borderClass="border-e border-border/50"
                   fmtQty={fmtQ}
                   fmtRate={fmtR}
                   fmtValue={fmtV}
@@ -164,25 +165,25 @@ function StockMovementMonthlyHeader() {
       <tr className="bg-muted/95 backdrop-blur-sm">
         <th
           rowSpan={2}
-          className="w-36 border-r border-border/50 px-5 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className="w-36 border-e border-border/50 px-5 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           Month
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-muted/35 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className="border-e border-border/50 bg-muted/35 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           Opening
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-emerald-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-400"
+          className="border-e border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
           Stock In
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-rose-500/6 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-400"
+          className="border-e border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
           Stock Out · Sales
         </th>
@@ -199,15 +200,15 @@ function StockMovementMonthlyHeader() {
             <th
               key={`${h}-${i}`}
               className={cn(
-                "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-right font-medium",
+                "min-w-[86px] whitespace-nowrap px-4 py-2.5 text-end font-medium",
                 i < 3
                   ? "bg-muted/20 text-muted-foreground"
                   : i < 6
-                    ? "bg-emerald-500/[0.035] text-emerald-600 dark:text-emerald-400"
+                    ? "bg-emerald-500/[0.035] text-success-soft-foreground"
                     : i < 9
-                      ? "bg-rose-500/[0.035] text-rose-600 dark:text-rose-400"
+                      ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
                       : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
-                i === 2 || i === 5 || i === 8 ? "border-r border-border/50" : ""
+                i === 2 || i === 5 || i === 8 ? "border-e border-border/50" : ""
               )}
             >
               {h}

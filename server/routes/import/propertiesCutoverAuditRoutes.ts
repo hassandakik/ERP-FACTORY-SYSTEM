@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { commitPropertiesProductionOtwCutover, readPropertiesProductionCutoverStatus, productionOtwRequestDigest, productionOtwScopeDigest } from "../../services/intercompany/propertiesProductionCutoverExecution";
 import { once } from "node:events";
 import type { Express, Request, Response } from "express";
@@ -5,18 +6,18 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
-import { TradingImportError } from "../../services/intercompany/containerTradingWorkbook";
+import { TradingImportError } from "../../services/intercompany/container-trading-workbook/containerTradingWorkbook";
 import { canonicalAuditChunks } from "../../services/intercompany/cutoverAuditJson";
 import { checkpointCutoverAudit, CutoverAuditResourceError, withCutoverAuditRequest } from "../../services/intercompany/cutoverAuditResources";
-import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings, freezePropertiesPhase2Review } from "../../services/intercompany/capturePropertiesCutoverBaseline";
+import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings, freezePropertiesPhase2Review } from "../../services/intercompany/capture-cutover-baseline/capturePropertiesCutoverBaseline";
 
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
-import { readCentralizedSupplierHistory } from "../../services/intercompany/readCentralizedSupplierHistory";
-import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/preparePropertiesParentCutoverPlan";
-import { previewHistoricalOtwConversion,compactPropertiesCutoverBaseline,previewQuickPropertiesCutover } from "../../services/intercompany/historicalOtwConversionService";
+import { readCentralizedSupplierHistory } from "../../services/intercompany/read-centralized-supplier-history/readCentralizedSupplierHistory";
+import { preparePropertiesParentCutoverPlan } from "../../services/intercompany/prepare-parent-cutover-plan/preparePropertiesParentCutoverPlan";
+import { previewHistoricalOtwConversion,compactPropertiesCutoverBaseline,previewQuickPropertiesCutover } from "../../services/intercompany/historical-otw-conversion/historicalOtwConversionService";
 import { commitPropertiesTestCutover, readPropertiesTestCutoverStatus } from "../../services/intercompany/propertiesTestCutoverExecution";
 import { TEST_CUTOVER_CONFIRMATION } from "../../services/intercompany/propertiesTestCutoverAuthority";
-import {previewPropertiesCreditHandover,commitPropertiesCreditHandover,CREDIT_HANDOVER_CONFIRMATION} from "../../services/intercompany/propertiesCreditHandover";
+import {previewPropertiesCreditHandover,commitPropertiesCreditHandover,CREDIT_HANDOVER_CONFIRMATION} from "../../services/intercompany/properties-credit-handover/propertiesCreditHandover";
 
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -112,7 +113,7 @@ function actor(req: Request) {
   const propertiesCompanyId = Number(req.session.currentCompanyId);
   const userId = req.session.userId;
   const role = req.session.currentRole ?? "";
-  if (!Number.isSafeInteger(propertiesCompanyId) || propertiesCompanyId <= 0 || !userId || role !== "Developer") {
+  if (!Number.isSafeInteger(propertiesCompanyId) || propertiesCompanyId <= 0 || !userId || !hasRolePermission(role, "system.developer")) {
     throw new TradingImportError(403, "Choose Properties and sign in as Developer");
   }
   return { propertiesCompanyId, userId, role };

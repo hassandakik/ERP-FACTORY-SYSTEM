@@ -20,12 +20,12 @@
 ### Excel cash/credit import
 - `client/src/pages/pos/posimport/usePosImportModel.ts` supports ZMW sheets, date-specific approved rates, original ZMW unit prices, and USD conversion before posting. It clears stale company import choices/validation when switching companies.
 - `client/src/pages/pos/posimport/PosImportForm.tsx` offers USD/ZMW for Zambia and USD/CFA for Mali and displays rate-unavailable warnings.
-- `server/routes/posImportRoutes.ts` and `server/routes/creditSalesImportRoutes.ts` verify ZMW rate and every native/converted USD unit price before posting cash or credit sales.
+- `server/routes/import/posImportRoutes.ts` and `server/routes/import/creditSalesImportRoutes.ts` verify ZMW rate and every native/converted USD unit price before posting cash or credit sales.
 - Corrected a source-level credit-import bug: the ZMW rate check had been inserted in the preview endpoint with undefined variables, while the import route used an undefined locked rate. The lock and original-price check now occur inside the actual credit import route before customer, inventory, ledger or other financial writes.
 
 ### Refunds, returned stock and credit/debit notes
 - `client/src/components/vouchers/CreditNoteTab.tsx` presents ZMW refund entry when selected for Zambia, fetches the rate for the note date, and records the original ZMW and converted USD refund values. Inventory costs continue in USD. Editing an existing ZMW credit note uses the original voucher rate, not the current rate.
-- `server/routes/creditNoteRoutes.ts` supports ZMW original-price checks and locked note rate in cash/bank voucher entries, while inventory costs and stock value movements remain USD. Changing a ZMW note's date/rate requires reversal and rebooking.
+- `server/routes/credit-note/creditNoteRoutes.ts` supports ZMW original-price checks and locked note rate in cash/bank voucher entries, while inventory costs and stock value movements remain USD. Changing a ZMW note's date/rate requires reversal and rebooking.
 - The existing credit note inventory reversal and accounting audit code is reused. Do not allow a currency change to silently rewrite a prior refund.
 - The existing credit-note flow is an accounting return workflow, not proof of a one-click POS refund linked to a specific original sale; Claude must explicitly examine end-to-end original-sale linkage/return caps and whether a dedicated refund path is needed. No unsupported linkage is claimed here.
 

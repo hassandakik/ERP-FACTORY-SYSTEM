@@ -8,7 +8,7 @@
  * edits limited to the editable fields.
  */
 import { describe, expect, it, vi } from "vitest";
-import * as snapshotService from "../server/services/factoryBilingualSnapshotService";
+import * as snapshotService from "../server/services/bilingual-snapshot/factoryBilingualSnapshotService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 

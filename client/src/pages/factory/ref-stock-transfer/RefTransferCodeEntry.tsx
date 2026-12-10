@@ -42,7 +42,7 @@ export function RefTransferCodeEntry({
           />
         </label>
         <Button type="button" variant="outline" onClick={onTemplate}>
-          <Download className="mr-2 h-4 w-4" /> Template
+          <Download className="me-2 h-4 w-4" /> Template
         </Button>
       </div>
       <label className="block space-y-1 text-sm">

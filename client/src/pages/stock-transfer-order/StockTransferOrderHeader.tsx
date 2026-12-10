@@ -99,7 +99,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                 }}
                 data-testid="button-switch-to-normal-view"
               >
-                <List className="h-4 w-4 mr-2" />
+                <List className="h-4 w-4 me-2" />
                 Normal View
               </Button>
             )}
@@ -107,9 +107,9 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" data-testid="button-export-order">
-                  <FileDown className="h-4 w-4 mr-1" />
+                  <FileDown className="h-4 w-4 me-1" />
                   Export
-                  <ChevronDown className="h-4 w-4 ml-1" />
+                  <ChevronDown className="h-4 w-4 ms-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -121,7 +121,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                   Export without Cost
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
-                  <MessageCircle className="mr-2 h-4 w-4" /> Send to WhatsApp (without Cost)
+                  <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={orderItems.length === 0}
@@ -191,7 +191,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
 
         <Dialog open={locationDialogOpen} onOpenChange={setLocationDialogOpen}>
           <Button variant="outline" onClick={() => setLocationDialogOpen(true)} data-testid="button-select-sources">
-            <Settings2 className="h-4 w-4 mr-2" />
+            <Settings2 className="h-4 w-4 me-2" />
             Source Locations ({selectedLocations.length})
           </Button>
           <DialogContent>
@@ -219,12 +219,12 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             <Button
               variant="outline"
               className={cn(
-                "w-full sm:w-[140px] justify-start text-left font-normal",
+                "w-full sm:w-[140px] justify-start text-start font-normal",
                 !transferDate && "text-muted-foreground"
               )}
               data-testid="button-select-date"
             >
-              <CalendarIcon className="mr-2 h-4 w-4" />
+              <CalendarIcon className="me-2 h-4 w-4" />
               {transferDate ? format(transferDate, "MMM dd, yyyy") : "Pick date"}
             </Button>
           </PopoverTrigger>

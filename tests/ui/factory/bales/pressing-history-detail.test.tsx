@@ -4,7 +4,7 @@
  * through the server's pages, and the load-error message.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import PressingHistoryReport from "@/pages/factory/PressingHistoryReport";
+import PressingHistoryReport from "@/pages/factory/bale-stock-entry/PressingHistoryReport";
 import type { PressingDetailRow, PressingReportResponse } from "@/pages/factory/pressing-scanner/pressingReportClient";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

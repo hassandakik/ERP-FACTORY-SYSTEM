@@ -1,5 +1,5 @@
 /**
- * Supplier Partner offload (server/routes/sp/spOffloadRoutes.ts), one
+ * Supplier Partner offload (server/routes/sp/offload/spOffloadRoutes.ts), one
  * rolled-back transaction per test.
  *
  * In the app three guards run first on POST /api/sp/offload (prepaid company
@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { registerSpOffloadRoutes } from "../server/routes/sp/spOffloadRoutes";
+import { registerSpOffloadRoutes } from "../server/routes/sp/offload/spOffloadRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 type Handler = (req: unknown, res: unknown, next: () => void) => Promise<unknown> | unknown;

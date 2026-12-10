@@ -1,4 +1,5 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { isUsableTranslationEntry } from "./translationTemplateSafety";
 import type { Phase5PropertiesRentalsEntry } from "./propertiesRentalsPhase5TranslationTypes";
 import propertiesRentalsPhase5TranslationData from "./data/propertiesRentalsPhase5Translations.json";
 
@@ -64,6 +65,7 @@ const exactEntryByVisibleText = new Map<string, Phase5PropertiesRentalsEntry>();
 const compiledTemplates: CompiledTemplate[] = [];
 
 for (const entry of propertiesRentalsPhase5Translations) {
+  if (!isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) continue;
   resetTemplateRegexes();
   const dynamic = languages.some((language) => hasTemplate(entry[language], language));
   resetTemplateRegexes();

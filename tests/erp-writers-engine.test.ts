@@ -26,11 +26,11 @@ import {
   runIntercompanyPosTransfer,
 } from "../server/routes/helpers/intercompanyHelpers";
 import { rescaleWithRemainderOnLast } from "../server/routes/vouchers/intercompanyCounterpartRescale";
-import { buildErpVoucherEntries, postErpVoucherTx } from "../server/services/accounting/erpVoucherPosting";
+import { buildErpVoucherEntries, postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   runRecurringJournal,
   upsertRecurringJournalFromVoucher,
-} from "../server/services/accounting/recurringJournalService";
+} from "../server/services/accounting/recurring-journal/recurringJournalService";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
@@ -43,7 +43,7 @@ const ENGINE_NUMBER = /^[A-Z0-9]+-\d+-\d{4}-\d{6}$/;
 
 let ctx: TestContext;
 let other: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 const contractIds: number[] = [];
 const unitIds: number[] = [];

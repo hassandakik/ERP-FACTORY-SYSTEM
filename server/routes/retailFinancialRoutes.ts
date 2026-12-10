@@ -14,10 +14,10 @@ import {
   assertRetailCashReasonPostableTx,
   isCashAmountInCents,
   postRetailCashMovementTx,
-} from "../services/retail/retailCashJournal";
-import { registerRetailLedgerRoutes } from "./retailLedgerRoutes";
+} from "../services/retail/retail-cash-journal/retailCashJournal";
+import { registerRetailLedgerRoutes } from "./stock/retailLedgerRoutes";
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
-import { RetailAccountConflictError } from "../services/retail/retailFinancialService";
+import { RetailAccountConflictError } from "../services/retail/retail-financial/retailFinancialService";
 import { writeAuditEvent } from "../services/audit";
 import { parseMoneyInput, toMoney } from "../lib/money";
 import { getRetailShiftSummary } from "../services/retail/retailFinancialQueries";

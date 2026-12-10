@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { retailMovementMetadata } from "./retailMovementMetadata";
 import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
 import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
@@ -11,8 +12,8 @@ import { retailLocationRefusal, requireRetailLocationScope } from "./retailLocat
 import { currentUserId, ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
 import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
-import { ensureRetailVariant } from "../../services/retail/retailSaleService";
-import { createRetailTransferDocumentTx } from "../../services/retail/retailTransferDocuments";
+import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSaleService";
+import { createRetailTransferDocumentTx } from "../../services/retail/retail-transfer-documents/retailTransferDocuments";
 import { registerRetailPosCancellationRoute } from "./retailPosCancellationRoutes";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { adjustmentInput, registerRetailCartRoutes, transferInput } from "./registerRetailCartRoutes";
@@ -30,7 +31,8 @@ function registerRetailSaleCreateRoutes(app: Express) {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const body = validatedInput(req, transferInput).body;
-      if (req.user?.role === "POS") return res.status(403).json({ message: "POS users cannot transfer retail stock" });
+      if (hasRolePermission(req.user?.role, "pos.terminal"))
+        return res.status(403).json({ message: "POS users cannot transfer retail stock" });
       if (body.fromLocationId === body.toLocationId)
         return res.status(400).json({ message: "Transfer locations must be different" });
       // An immediate transfer both ships and receives, so both stores must be the user's.
@@ -112,7 +114,8 @@ async function adjustRetailStock(req: Request, res: Response) {
   try {
     const companyId = await requireRetailCompany(req, res);
     if (!companyId) return;
-    if (req.user?.role === "POS") return res.status(403).json({ message: "POS users cannot make stock adjustments" });
+    if (hasRolePermission(req.user?.role, "pos.terminal"))
+      return res.status(403).json({ message: "POS users cannot make stock adjustments" });
     const body = validatedInput(req, adjustmentInput).body;
     if (!(await requireRetailLocationScope(req, res, companyId, body.locationId))) return;
     await Promise.all([

@@ -5,53 +5,28 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
 import { Edit } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
-import { useStockItemsViewState } from "./useStockItemsViewState";
 import { PaginationBar } from "@/components/PaginationBar";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import type { StockItemLookups, StockItemsListProps } from "./stockItemsFeatureTypes";
+import type { StockItem } from "./types";
 
 export function StockItemsMobileList({
-  aliasMap,
-  allPageSelected,
-  currentPage,
-  debouncedSearch,
-  displayItems,
-  formatAmount,
-  getCategoryName,
-  getGradeName,
-  handleEditClick,
-  handleSelectAll,
-  handleSelectItem,
-  handleStockItemClick,
-  hideStockRates,
-  recordChangeReason,
+  page,
+  filters,
+  lookups,
+  selection,
+  rowActions,
   recordChanges,
-  selectedIds,
-  setCurrentPage,
-  totalItems,
-  totalPages,
-}: Pick<
-  ReturnType<typeof useStockItemsViewState>,
-  | "aliasMap"
-  | "allPageSelected"
-  | "currentPage"
-  | "debouncedSearch"
-  | "displayItems"
-  | "formatAmount"
-  | "getCategoryName"
-  | "getGradeName"
-  | "handleEditClick"
-  | "handleSelectAll"
-  | "handleSelectItem"
-  | "handleStockItemClick"
-  | "hideStockRates"
-  | "recordChangeReason"
-  | "recordChanges"
-  | "selectedIds"
-  | "setCurrentPage"
-  | "totalItems"
-  | "totalPages"
->) {
+  formatAmount,
+  hideStockRates,
+}: StockItemsListProps & { formatAmount: (value: string) => string; hideStockRates: boolean }) {
+  const { displayItems, totalItems, totalPages, aliasMap } = page;
+  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
+  const { gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
     <div className="stock-items-mobile-list md:hidden phone-land:block space-y-2">
       <div className="flex items-center gap-2 pb-2 border-b">
@@ -132,16 +107,17 @@ export function StockItemsMobileList({
   );
 }
 
-type StockItemsViewState = ReturnType<typeof useStockItemsViewState>;
-
 function StockItemMobileBadges({
   item,
   aliasMap,
   getGradeName,
   getCategoryName,
 }: {
-  item: StockItemsViewState["displayItems"][number];
-} & Pick<StockItemsViewState, "aliasMap" | "getGradeName" | "getCategoryName">) {
+  item: StockItem;
+  aliasMap: Map<number, string[]>;
+  getGradeName: StockItemLookups["gradeName"];
+  getCategoryName: StockItemLookups["categoryName"];
+}) {
   return (
     <div className="flex flex-wrap gap-1.5 mt-2">
       <Badge

@@ -10,7 +10,7 @@ import {
   inspectPostOffloadPhase6Readiness,
   phase6ErrorStatus,
   preparePostOffloadPhase6Repair,
-} from "../../../services/factory/postOffloadSafety";
+} from "../../../services/factory/post-offload-safety/postOffloadSafety";
 
 const ADMIN_ROLES = ["Admin", "Developer"] as const;
 const READINESS_PATH = "/api/factory/raw-stock/post-offload/readiness";

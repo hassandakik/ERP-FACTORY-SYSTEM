@@ -3,6 +3,7 @@
  * applied (shared/userAccessOverrides.ts): the permission rows behind menus,
  * tabs and buttons, and the ERP sidebar pages.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { storage } from "../../storage";
 import { FEATURE_KEYS } from "@shared/schema";
 import { applyUserOverridesToErpPageKeys, mergeUserOverridesIntoRows } from "@shared/userAccessOverrides";
@@ -28,12 +29,11 @@ export async function loadVisibleErpPageKeys(companyId: number, role: string, us
   // Analytics is part of the Owner role even for existing owners whose
   // per-user page list was saved before this permission was added.
   const effectivePageKeys = effectiveErpPageKeys(role, pageKeys);
-  const rolePageKeys =
-    role === "Owner"
-      ? [...new Set([...effectivePageKeys, "analytics"])]
-      : role === "ERP Tester"
-        ? effectivePageKeys.filter((key) => key !== "settings")
-        : effectivePageKeys;
+  const rolePageKeys = hasRolePermission(role, "company.owner")
+    ? [...new Set([...effectivePageKeys, "analytics"])]
+    : hasRolePermission(role, "restricted.erp_tester")
+      ? effectivePageKeys.filter((key) => key !== "settings")
+      : effectivePageKeys;
   // Individual page overrides (page_<key>) add or remove ERP pages last.
   return applyUserOverridesToErpPageKeys(role, rolePageKeys, overrides, FEATURE_KEYS);
 }

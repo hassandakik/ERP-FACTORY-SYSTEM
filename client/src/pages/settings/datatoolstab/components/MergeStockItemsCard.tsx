@@ -20,6 +20,7 @@ import { Loader2, AlertTriangle, Eye, ArrowLeftRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 
 import type { MergePreviewResult } from "../types";
+import { API } from "@/lib/api/endpoints";
 
 export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolean } = {}) {
   const { toast } = useToast();
@@ -33,7 +34,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
   const [isMerging, setIsMerging] = useState(false);
 
   const { data: allStockItems = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: ["/api/stock-items/light", selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id],
     enabled: !!selectedCompany?.id,
     staleTime: 10 * 60 * 1000,
     refetchOnMount: false,
@@ -74,8 +75,8 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
         throw new Error(data.message || "Merge failed");
       }
       toast({ title: "Merge complete", description: `"${dupItem.name}" has been merged into "${keptItem.name}".` });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setKeptItem(null);
@@ -142,7 +143,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
           disabled={!keptItem || !dupItem || isLoadingPreview}
           data-testid="button-merge-preview"
         >
-          {isLoadingPreview ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eye className="h-4 w-4 mr-2" />}
+          {isLoadingPreview ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Eye className="h-4 w-4 me-2" />}
           Preview Merge
         </Button>
 
@@ -176,24 +177,24 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
                 <TableHeader>
                   <TableRow>
                     <TableHead>Location</TableHead>
-                    <TableHead className="text-right">Keep Qty</TableHead>
-                    <TableHead className="text-right">Dup Qty</TableHead>
-                    <TableHead className="text-right">Combined Qty</TableHead>
-                    <TableHead className="text-right">Combined Rate</TableHead>
-                    <TableHead className="text-right">Combined Value</TableHead>
+                    <TableHead className="text-end">Keep Qty</TableHead>
+                    <TableHead className="text-end">Dup Qty</TableHead>
+                    <TableHead className="text-end">Combined Qty</TableHead>
+                    <TableHead className="text-end">Combined Rate</TableHead>
+                    <TableHead className="text-end">Combined Value</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {preview.inventoryImpact.map((row) => (
                     <TableRow key={row.locationId} data-testid={`row-merge-impact-${row.locationId}`}>
                       <TableCell>{row.locationName}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(row.keptQty, 3)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(row.dupQty, 3)}</TableCell>
-                      <TableCell className="text-right tabular-nums font-medium">
+                      <TableCell className="text-end tabular-nums">{formatNumber(row.keptQty, 3)}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatNumber(row.dupQty, 3)}</TableCell>
+                      <TableCell className="text-end tabular-nums font-medium">
                         {formatNumber(row.combinedQty, 3)}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(row.combinedRate, 2)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(row.combinedValue, 2)}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatNumber(row.combinedRate, 2)}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatNumber(row.combinedValue, 2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -229,7 +230,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
                     disabled={confirmText !== "MERGE" || isMerging}
                     data-testid="button-confirm-merge"
                   >
-                    {isMerging && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {isMerging && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
                     Confirm Merge
                   </Button>
                 </div>

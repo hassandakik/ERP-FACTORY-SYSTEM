@@ -17,7 +17,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "mixsrc";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId: number;
 let batchId: number;
 let foreignBatchId: number;

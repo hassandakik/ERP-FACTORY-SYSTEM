@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
-import { executeReportSource, listReportSourceDescriptors } from "../server/services/reportBuilder/sourceEngine";
-import { readPickerAccounts, verifyPickerMembers } from "../server/services/reportBuilder/accountPickerCatalog";
+import { executeReportSource, listReportSourceDescriptors } from "../server/services/reportBuilder/source-engine/sourceEngine";
+import { readPickerAccounts, verifyPickerMembers } from "../server/services/reportBuilder/shared/accountPickerCatalog";
 import {
   REPORT_ACCOUNT_KINDS,
   REPORT_SOURCE_IDS,

@@ -39,11 +39,11 @@ export function FactoryPosSalesCard({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Customer</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Transactions</TableHead>
-                <TableHead className="text-right">Total Sales</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Cash Sales</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Credit Sales</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Deposit Collected</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">Transactions</TableHead>
+                <TableHead className="text-end">Total Sales</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">Cash Sales</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">Credit Sales</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">Deposit Collected</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,7 +62,7 @@ export function FactoryPosSalesCard({
                   <TableCell className="font-medium">
                     <button
                       type="button"
-                      className="text-left text-primary underline underline-offset-4 hover:no-underline"
+                      className="text-start text-primary underline underline-offset-4 hover:no-underline"
                       onClick={(event) => {
                         event.stopPropagation();
                         setSelectedPosCustomer({
@@ -75,15 +75,15 @@ export function FactoryPosSalesCard({
                       {row.customerName || "Walk-in / Cash"}
                     </button>
                   </TableCell>
-                  <TableCell className="text-right hidden sm:table-cell">{row.sales}</TableCell>
-                  <TableCell className="text-right font-mono">{formatAmount(parseFloat(row.totalAmount))}</TableCell>
-                  <TableCell className="text-right font-mono text-green-600 dark:text-green-400 hidden sm:table-cell">
+                  <TableCell className="text-end hidden sm:table-cell">{row.sales}</TableCell>
+                  <TableCell className="text-end font-mono">{formatAmount(parseFloat(row.totalAmount))}</TableCell>
+                  <TableCell className="text-end font-mono text-success-soft-foreground hidden sm:table-cell">
                     {formatAmount(parseFloat(row.cashSales))}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
+                  <TableCell className="text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
                     {formatAmount(parseFloat(row.creditSales))}
                   </TableCell>
-                  <TableCell className="text-right font-mono hidden sm:table-cell">
+                  <TableCell className="text-end font-mono hidden sm:table-cell">
                     {formatAmount(parseFloat(row.depositAmount))}
                   </TableCell>
                 </TableRow>
@@ -93,17 +93,17 @@ export function FactoryPosSalesCard({
               <TableBody className="font-semibold border-t-2">
                 <TableRow>
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right hidden sm:table-cell">{factoryPosSummary.grand.sales}</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end hidden sm:table-cell">{factoryPosSummary.grand.sales}</TableCell>
+                  <TableCell className="text-end font-mono">
                     {formatAmount(parseFloat(factoryPosSummary.grand.totalAmount))}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-green-600 dark:text-green-400 hidden sm:table-cell">
+                  <TableCell className="text-end font-mono text-success-soft-foreground hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.cashSales))}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
+                  <TableCell className="text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.creditSales))}
                   </TableCell>
-                  <TableCell className="text-right font-mono hidden sm:table-cell">
+                  <TableCell className="text-end font-mono hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.depositAmount))}
                   </TableCell>
                 </TableRow>
@@ -185,10 +185,10 @@ export function SalesByLocationCard({
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Bales Sold</TableHead>
-                  <TableHead className="text-right">Total Sales</TableHead>
-                  <TableHead className="text-right">Transactions</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Bales Sold</TableHead>
+                  <TableHead className="text-end">Total Sales</TableHead>
+                  <TableHead className="text-end">Transactions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -197,12 +197,10 @@ export function SalesByLocationCard({
                   .map((location) => (
                     <TableRow key={location.locationId}>
                       <TableCell className="font-medium">{location.locationName}</TableCell>
-                      <TableCell className="text-right font-mono">
-                        {formatNumber(location.totalQuantity ?? 0)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">{formatAmount(location.totalSales)}</TableCell>
-                      <TableCell className="text-right">{location.totalTransactions}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end font-mono">{formatNumber(location.totalQuantity ?? 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatAmount(location.totalSales)}</TableCell>
+                      <TableCell className="text-end">{location.totalTransactions}</TableCell>
+                      <TableCell className="text-end">
                         <Button
                           size="sm"
                           variant="outline"
@@ -217,13 +215,13 @@ export function SalesByLocationCard({
               <TableBody className="font-semibold border-t-2 bg-muted/40">
                 <TableRow>
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
                   </TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatAmount(salesData.reduce((s, l) => s + l.totalSales, 0))}
                   </TableCell>
-                  <TableCell className="text-right">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
+                  <TableCell className="text-end">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
                   <TableCell />
                 </TableRow>
               </TableBody>
@@ -241,7 +239,7 @@ export function SalesByLocationCard({
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{location.locationName}</span>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                     </div>
                     <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere mt-2 text-sm gap-2">
                       <span className="text-muted-foreground">
@@ -251,7 +249,7 @@ export function SalesByLocationCard({
                       <span className="text-muted-foreground">
                         Sales: <span className="font-mono text-foreground">{formatAmount(location.totalSales)}</span>
                       </span>
-                      <span className="text-muted-foreground text-right">
+                      <span className="text-muted-foreground text-end">
                         Txns: <span className="text-foreground">{location.totalTransactions}</span>
                       </span>
                     </div>
@@ -275,7 +273,7 @@ export function SalesByLocationCard({
                       {formatAmount(salesData.reduce((s, l) => s + l.totalSales, 0))}
                     </span>
                   </span>
-                  <span className="text-muted-foreground text-right">
+                  <span className="text-muted-foreground text-end">
                     Txns:{" "}
                     <span className="text-foreground font-semibold">
                       {salesData.reduce((s, l) => s + l.totalTransactions, 0)}

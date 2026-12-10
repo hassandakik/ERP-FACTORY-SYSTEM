@@ -1,6 +1,6 @@
 /**
  * Applying an Admin FX date correction
- * (applyFxCorrection in server/services/accounting/fxRevaluationCorrection.ts).
+ * (applyFxCorrection in server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection.ts).
  *
  * Same seams as tests/fx-revaluation-correction.test.ts: the database, the
  * valuation and the posting/audit services are mocked so each refusal can be
@@ -26,7 +26,7 @@ vi.mock("../server/db", () => ({
     transaction: (run: (tx: object) => Promise<unknown>) => run({ execute: mocks.txExecute }),
   },
 }));
-vi.mock("../server/services/accounting/monetaryFxValuationService", () => ({
+vi.mock("../server/services/accounting/monetary-fx/monetaryFxValuationService", () => ({
   getMonetaryFxValuation: mocks.getValuation,
 }));
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({ companyBusinessDate: mocks.businessDate }));
@@ -34,14 +34,14 @@ vi.mock("../server/services/accounting/voucherCorrection", () => ({
   companyClosedThroughTx: mocks.closedThrough,
   reverseVoucherTx: mocks.reverse,
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: vi.fn(),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({ postErpEntriesTx: mocks.post }));
-vi.mock("../server/services/accounting/systemAccounts", () => ({ ensureSystemAccounts: mocks.systemAccounts }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpEntriesTx: mocks.post }));
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({ ensureSystemAccounts: mocks.systemAccounts }));
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: mocks.audit }));
 
-import { applyFxCorrection, previewFxCorrection } from "../server/services/accounting/fxRevaluationCorrection";
+import { applyFxCorrection, previewFxCorrection } from "../server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
 
 const source = {
   id: 130,

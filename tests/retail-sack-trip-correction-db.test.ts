@@ -1,22 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../server/db";
-import { registerFactoryRetailSackPairTx } from "../server/services/retail/factoryRetailSackPair";
-import { reserveFactorySackSourceTx } from "../server/services/retail/reserveFactorySackSourceTx";
+import { registerFactoryRetailSackPairTx } from "../server/services/retail/retail-sack-custody/factoryRetailSackPair";
+import { reserveFactorySackSourceTx } from "../server/services/retail/retail-sack-custody/reserveFactorySackSourceTx";
 import { findFactorySackCandidates } from "../server/services/retail/factorySackIntakeLink";
 import { saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
-import { verifiedCommercialCreditsTx } from "../server/services/retail/factorySackCommercialCreditEvidence";
-import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
+import { verifiedCommercialCreditsTx } from "../server/services/retail/retail-sack-custody/factorySackCommercialCreditEvidence";
+import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import {
   previewFactorySackTripCorrection,
   reverseFactorySackTrip,
-} from "../server/services/retail/reverseFactorySackTrip";
+} from "../server/services/retail/reverse-sack-trip/reverseFactorySackTrip";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
-import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService";
+import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import {
   dispatchBase,
   financialPreview,

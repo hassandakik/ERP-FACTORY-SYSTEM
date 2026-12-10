@@ -93,9 +93,9 @@ export const DEFAULT_COL_VIS: Record<ShippingColId, boolean> = Object.fromEntrie
 // ─── Sticky column helpers ─────────────────────────────────────────────────────
 
 export // ─── Sticky column helpers ─────────────────────────────────────────────────────
-const stickyHeadBase = "sticky z-20 bg-background border-r border-border/50 text-xs";
+const stickyHeadBase = "sticky z-20 bg-background border-e border-border/50 text-xs";
 
-export const stickyCellBase = "sticky z-10 bg-background border-r border-border/50";
+export const stickyCellBase = "sticky z-10 bg-background border-e border-border/50";
 
 export const INV_LEFT = 0;
 

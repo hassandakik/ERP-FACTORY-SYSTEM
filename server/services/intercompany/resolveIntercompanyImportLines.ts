@@ -14,9 +14,9 @@ import {
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { type DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "./destinationStockMapping";
-import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
-import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
-import { logAudit } from "../../routes/_helpers";
+import { kinshasaEurogulfStockGroupId } from "./payment-core/kinshasaEurogulfCatalog";
+import { loadKinshasaHistoricalStockProofs } from "./payment-core/kinshasaHistoricalStockProof";
+import { logAudit } from "../../routes/helpers/_helpers";
 import {
   assert,
   type IntercompanyImportInput,
@@ -24,7 +24,7 @@ import {
   TradingImportError,
   validateWorkbookSelections,
   type WorkbookPreview,
-} from "./containerTradingWorkbook";
+} from "./container-trading-workbook/containerTradingWorkbook";
 
 export const IMPORT_LOCK = 741235;
 
@@ -69,9 +69,35 @@ export type IntercompanyImportTxContext = {
   policies: (typeof intercompanyRelationshipPolicies.$inferSelect)[];
 };
 
-/** A renamed partner needs a previously confirmed, engine-posted import
- * proving the same relationship, two companies, and exact credited supplier.
- * A new or repointed mapping still needs the normal setup/name validation. */
+/** The coordinated Properties cutover registers the exact resale creditor and
+ * receivable in an immutable reporting pair. This is identity evidence even
+ * before the first Excel import, and does not depend on company display names.
+ * Require the same enrolled relationship, both companies, both account IDs
+ * and the cutover provenance; never accept a merely company-local supplier. */
+async function hasRegisteredResalePartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
+  const result = await tx.execute<{ verified: boolean }>(sql`
+    SELECT EXISTS (
+      SELECT 1
+      FROM public.properties_purchasing_enrollments e
+      JOIN public.properties_cutover_reporting_pairs p ON p.erp_company_id=e.erp_company_id
+        AND p.cutover_digest=e.cutover_digest AND p.effective_date=e.effective_date
+      WHERE e.relationship_id=${policy.id}
+        AND e.properties_company_id=${policy.sourceCompanyId}
+        AND e.erp_company_id=${policy.destinationCompanyId}
+        AND p.pair_kind='resale'
+        AND p.left_company_id=${policy.sourceCompanyId}
+        AND p.right_company_id=${policy.destinationCompanyId}
+        AND p.left_ledger_account_id=${policy.sourceReceivableAccountId}
+        AND p.right_supplier_id=${supplierId}
+    ) AS verified
+  `);
+  return result.rows[0]?.verified === true;
+}
+
+/** Outside the registered cutover, a renamed partner may also be established
+ * by a previously confirmed, engine-posted import proving the same relationship,
+ * two companies, and exact credited supplier. Unverified mappings still need
+ * the normal setup/name validation. */
 async function hasPreviouslyPostedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
   const result = await tx.execute<{ verified: boolean }>(sql`
     SELECT EXISTS (
@@ -208,6 +234,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     );
     assert(
       partner && (normalizedName(partner.legalName) === normalizedName(source.name) ||
+        await hasRegisteredResalePartnerLink(tx, p, partner.id) ||
         await hasPreviouslyPostedPartnerLink(tx, p, partner.id)),
       "Destination supplier must be the source Properties company"
     );

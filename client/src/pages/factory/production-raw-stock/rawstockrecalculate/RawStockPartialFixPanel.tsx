@@ -44,11 +44,11 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
             </div>
           ) : partialOffloadScan.affected.length === 0 ? (
             <div className="space-y-2">
-              <div className="text-xs text-emerald-600 py-6 text-center border border-emerald-500/30 rounded-md bg-emerald-500/5">
+              <div className="text-xs text-success-soft-foreground py-6 text-center border border-success-soft-border rounded-md bg-success-soft">
                 ✓ No partial-offload cost errors found across {partialOffloadScan.totalScanned} container(s).
               </div>
               {partialOffloadScan.skippedFx.length > 0 && (
-                <div className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+                <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
                   {partialOffloadScan.skippedFx.length} container(s) skipped — unresolved FX rate. Set their FX rate
                   then re-scan.
                 </div>
@@ -56,7 +56,7 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
             </div>
           ) : (
             <>
-              <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+              <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
                 Found <strong>{partialOffloadScan.affected.length}</strong> container(s) with incorrect partial-offload
                 costs out of {partialOffloadScan.totalScanned} scanned.
                 {partialOffloadScan.skippedFx.length > 0 &&
@@ -70,10 +70,10 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                       <TableHead>Container</TableHead>
                       <TableHead>Supplier</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Received kg</TableHead>
-                      <TableHead className="text-right">Old $/kg</TableHead>
-                      <TableHead className="text-right">Correct $/kg</TableHead>
-                      <TableHead className="text-right">Diff %</TableHead>
+                      <TableHead className="text-end">Received kg</TableHead>
+                      <TableHead className="text-end">Old $/kg</TableHead>
+                      <TableHead className="text-end">Correct $/kg</TableHead>
+                      <TableHead className="text-end">Diff %</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -86,15 +86,15 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                             {r.containerStatus}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs">{formatNumber(r.receivedKg)}</TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs">{formatNumber(r.receivedKg)}</TableCell>
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           ${r.old.costPerKgUsd.toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium text-emerald-600">
+                        <TableCell className="text-end font-mono text-xs font-medium text-success-soft-foreground">
                           ${r.next.costPerKgUsd.toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant="outline" className="text-red-500 border-red-500/30 bg-red-500/10 text-[11px]">
+                        <TableCell className="text-end">
+                          <Badge variant="outline" className="text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft text-[11px]">
                             {r.diffPct > 0 ? "+" : ""}
                             {r.diffPct.toFixed(1)}%
                           </Badge>

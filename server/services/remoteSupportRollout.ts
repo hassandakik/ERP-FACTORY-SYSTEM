@@ -1,4 +1,5 @@
-import { getRemoteSupportRuntimeSnapshot } from "./remoteSupportRuntime";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { getRemoteSupportRuntimeSnapshot } from "./remote-support-runtime/remoteSupportRuntime";
 
 export type RemoteSupportRolloutStage = "disabled" | "internal" | "canary" | "general";
 
@@ -189,7 +190,7 @@ export function evaluateRemoteSupportRollout(
   }
   if (
     state.stage === "internal" &&
-    controllerRole !== "Developer" &&
+    !hasRolePermission(controllerRole, "system.developer") &&
     !state.internalControllerUserIds.includes(controllerUserId)
   ) {
     return {

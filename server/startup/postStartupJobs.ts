@@ -3,6 +3,7 @@
  */
 import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import { checkAndRecoverDailyExport } from "../services/scheduler";
 
@@ -144,14 +145,21 @@ export function runPostStartupJobs(): void {
     }
   };
 
-  const orphanCleanupTimer = setTimeout(() => void cleanupOrphanedRuns(), 3000);
-  const hungCleanupTimer = setInterval(() => void cleanupHungRuns(), 30 * 60 * 1000);
+  // Audit 4.8: the orphan cleanup and the recovery share the daily export's
+  // cross-instance lease. During a rolling deploy the new instance must not
+  // mark the old instance's export, still running, as orphaned, nor start a
+  // recovery export beside it. The 3-hour hung-run cleanup has its own lease:
+  // a hung export must not be able to block it.
+  const exportLease = (work: () => Promise<unknown>) => clusterSingletonTick("scheduledDailyExport", work);
+  const orphanCleanupTimer = setTimeout(() => void exportLease(cleanupOrphanedRuns)(), 3000);
+  const hungCleanupTick = clusterSingletonTick("dailyExportHungRunCleanup", cleanupHungRuns);
+  const hungCleanupTimer = setInterval(() => void hungCleanupTick(), 30 * 60 * 1000);
   unrefTimer(orphanCleanupTimer);
   unrefTimer(hungCleanupTimer);
 
   const exportRecoveryTimer = setTimeout(async () => {
     try {
-      await checkAndRecoverDailyExport();
+      await exportLease(checkAndRecoverDailyExport)();
     } catch (e: unknown) {
       logger.warn("[DailyExport] Startup recovery call failed:", { error: getErrorMessage(e) });
     }

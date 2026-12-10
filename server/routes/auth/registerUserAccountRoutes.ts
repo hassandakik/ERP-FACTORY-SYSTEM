@@ -1,4 +1,5 @@
 // Extracted from ./userAdministrationRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
@@ -9,14 +10,16 @@ import {
 } from "../../services/security/userPasswordChangeService";
 import { storage } from "../../storage";
 import { erpUserPageAccess, userCompanyRoles } from "@shared/schema";
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 import { refuseInactiveCreateOnlyAssignment } from "../../services/security/createOnlyActivation";
 import { CompanyAdministratorGuardError } from "../../services/security/companyAdministratorGuard";
 import { ERP_TESTER_PAGE_KEYS, ERP_TESTER_ROLE } from "@shared/erpTestCompanyAccess";
 import { and, eq, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
-import { hashPassword, logAudit, verifyPassword } from "../_helpers";
+import { hashPassword, logAudit, verifyPassword } from "../helpers/_helpers";
 import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerUserAccountRoutes(app: Express) {
   app.patch(
@@ -29,6 +32,9 @@ export function registerUserAccountRoutes(app: Express) {
         const updates = req.body;
         const requestedPassword = typeof updates.password === "string" ? updates.password : null;
         delete updates.password;
+        if (requestedPassword && isPasswordTooShort(requestedPassword)) {
+          return res.status(400).json({ message: PASSWORD_TOO_SHORT_MESSAGE });
+        }
 
         let rotatedCredentialVersion: number | null = null;
         if (requestedPassword) {
@@ -69,12 +75,12 @@ export function registerUserAccountRoutes(app: Express) {
       try {
         const { id } = req.params;
         if (req.user?.id === id) return res.status(400).json({ message: "Cannot delete your own account" });
-        if (req.user?.role !== "Developer") {
+        if (!hasRolePermission(req.user?.role, "system.developer")) {
           const targetRoles = await db
             .select({ role: userCompanyRoles.role })
             .from(userCompanyRoles)
             .where(eq(userCompanyRoles.userId, id));
-          if (targetRoles.some((role) => role.role === "Developer")) {
+          if (targetRoles.some((role) => hasRolePermission(role.role, "system.developer"))) {
             return res.status(403).json({ message: "Cannot delete this account" });
           }
         }
@@ -115,10 +121,10 @@ export function registerUserAccountRoutes(app: Express) {
       if (!currentPassword || !newPassword) {
         return res.status(400).json({ message: "Current password and new password are required" });
       }
-      if (newPassword.length < 6)
-        return res.status(400).json({ message: "New password must be at least 6 characters." });
+      if (isPasswordTooShort(newPassword))
+        return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
       const userId = req.user?.id;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
       const { valid } = await verifyPassword(currentPassword, user.password);
@@ -147,7 +153,7 @@ export function registerUserAccountRoutes(app: Express) {
         const { userId } = req.params;
         const { newPassword } = req.body;
         if (!newPassword) return res.status(400).json({ message: "New password is required" });
-        if (newPassword.length < 6) return res.status(400).json({ message: "Password must be at least 6 characters" });
+        if (isPasswordTooShort(newPassword)) return res.status(400).json({ message: PASSWORD_TOO_SHORT_MESSAGE });
         const user = await storage.getUser(userId);
         if (!user) return res.status(404).json({ message: "User not found" });
         await replacePasswordAndRevokeSessions(userId, await hashPassword(newPassword));
@@ -180,7 +186,7 @@ export function registerUserAccountRoutes(app: Express) {
             .status(createOnlyRefusal.status)
             .json({ code: createOnlyRefusal.code, message: createOnlyRefusal.message });
         }
-        if (parsed.role === "POS" && !parsed.assignedLocationId) {
+        if (hasRolePermission(parsed.role, "pos.terminal") && !parsed.assignedLocationId) {
           return res.status(400).json({ message: "POS role requires an assigned location" });
         }
         const existing = await db

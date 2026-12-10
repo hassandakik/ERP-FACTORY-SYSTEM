@@ -1,6 +1,6 @@
 /**
  * Supplier Payable Excel import validation
- * (server/routes/sp/spContainerRoutesValidateSpExcelImport.ts): header
+ * (server/routes/sp/container/spContainerRoutesValidateSpExcelImport.ts): header
  * fields, supplier checks (missing, another company's, renamed), charges,
  * line validation, stock item links from another company, Golden Coast
  * Fresh Start rules, total reconciliation and duplicate containers. Runs on
@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   isFreshStartOtwCompany,
   validateSpExcelImport,
-} from "../server/routes/sp/spContainerRoutesValidateSpExcelImport";
+} from "../server/routes/sp/container/spContainerRoutesValidateSpExcelImport";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;

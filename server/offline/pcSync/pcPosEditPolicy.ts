@@ -17,6 +17,7 @@
  * offline near the end of the window may be held. A refused edit is a
  * conflict that cannot be force-applied: the person re-enters it online.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { PoolClient } from "pg";
 import { posDaybookEditEligibility } from "@shared/posDaybookEditPolicy";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
@@ -85,8 +86,8 @@ export async function pcPosSaleEditRefusal(
   const businessDate = await companyBusinessDate(actor.companyId);
   const newDate = edit.voucherDate ? String(edit.voucherDate).slice(0, 10) : saleDate;
 
-  if (role !== "POS") {
-    if (role === "Admin" || role === "Developer") return null;
+  if (!hasRolePermission(role, "pos.terminal")) {
+    if (hasRolePermission(role, "system.admin")) return null;
     const age = daysBetween(newDate, businessDate);
     if (newDate === businessDate || (editDays > 0 && age >= 0 && age <= editDays)) return null;
     return refuse("date", { role, saleDate: newDate, businessDate, editDays });

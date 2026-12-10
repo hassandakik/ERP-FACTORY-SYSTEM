@@ -2,8 +2,22 @@
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/formatNumber";
 import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
-import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import type { SilentImportRow } from "./types";
+
+/** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
+export interface SilentImportPreviewProps {
+  applySilentImport: () => Promise<void>;
+  exportSilentExcel: () => Promise<void>;
+  exportSilentPDF: () => Promise<void>;
+  setSilentImportPreview: (rows: SilentImportRow[]) => void;
+  setSilentProdOpen: (open: boolean) => void;
+  silentImportFileRef: RefObject<HTMLInputElement | null>;
+  silentImportPreview: SilentImportRow[];
+  silentProdApplying: boolean;
+  silentProdLocId: string;
+}
 
 export function SilentProductionDialogContent({
   applySilentImport,
@@ -15,23 +29,12 @@ export function SilentProductionDialogContent({
   silentImportPreview,
   silentProdApplying,
   silentProdLocId,
-}: Pick<
-  ReturnType<typeof useSilentProductionDialogState>,
-  | "applySilentImport"
-  | "exportSilentExcel"
-  | "exportSilentPDF"
-  | "setSilentImportPreview"
-  | "setSilentProdOpen"
-  | "silentImportFileRef"
-  | "silentImportPreview"
-  | "silentProdApplying"
-  | "silentProdLocId"
->) {
+}: SilentImportPreviewProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex gap-3 text-xs font-medium">
-          <span className="text-emerald-600 dark:text-emerald-400">
+          <span className="text-success-soft-foreground">
             {silentImportPreview.filter((row) => row.change > 0 && row.status !== "not_found").length} production
           </span>
           <span className="text-destructive">
@@ -45,11 +48,11 @@ export function SilentProductionDialogContent({
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={exportSilentExcel} data-testid="button-export-silent-excel">
-            <FileDown className="h-3 w-3 mr-1" />
+            <FileDown className="h-3 w-3 me-1" />
             Excel
           </Button>
           <Button variant="outline" size="sm" onClick={exportSilentPDF} data-testid="button-export-silent-pdf">
-            <FileDown className="h-3 w-3 mr-1" />
+            <FileDown className="h-3 w-3 me-1" />
             PDF
           </Button>
           <Button
@@ -71,10 +74,10 @@ export function SilentProductionDialogContent({
           <MobileCardsTable className="w-full">
             <thead className="bg-muted sticky top-0">
               <tr>
-                <th className="text-left p-2 font-medium">Item</th>
-                <th className="text-right p-2 font-medium">Current</th>
-                <th className="text-right p-2 font-medium">Change</th>
-                <th className="text-right p-2 font-medium">New Qty</th>
+                <th className="text-start p-2 font-medium">Item</th>
+                <th className="text-end p-2 font-medium">Current</th>
+                <th className="text-end p-2 font-medium">Change</th>
+                <th className="text-end p-2 font-medium">New Qty</th>
               </tr>
             </thead>
             <tbody>
@@ -83,14 +86,12 @@ export function SilentProductionDialogContent({
                   <td className="p-2">
                     <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
                     {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
-                    {row.status === "to_zero" && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400">Will reach 0</p>
-                    )}
+                    {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
                   </td>
-                  <td className="p-2 text-right font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+                  <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
                   <td
-                    className={`p-2 text-right font-mono font-semibold ${
-                      row.change > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                    className={`p-2 text-end font-mono font-semibold ${
+                      row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                     }`}
                   >
                     <span className="inline-flex items-center gap-0.5 justify-end">
@@ -99,7 +100,7 @@ export function SilentProductionDialogContent({
                       {formatNumber(row.change, 0)}
                     </span>
                   </td>
-                  <td className="p-2 text-right font-mono font-semibold">
+                  <td className="p-2 text-end font-mono font-semibold">
                     {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
                   </td>
                 </tr>
@@ -122,7 +123,7 @@ export function SilentProductionDialogContent({
         >
           {silentProdApplying ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
               Applying…
             </>
           ) : (

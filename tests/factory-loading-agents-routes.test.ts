@@ -11,7 +11,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { registerOrderAgentDateAndContainerRoutes } from "../server/routes/factory/customer-orders/registerOrderAgentDateAndContainerRoutes";
+import { registerOrderAgentDateAndContainerRoutes } from "../server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes";
 
 type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 

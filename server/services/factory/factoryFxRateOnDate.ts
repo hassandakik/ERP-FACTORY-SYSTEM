@@ -13,11 +13,12 @@
  * rate before an auto one, never a rate dated after the transaction. A
  * non-USD amount with no such rate has no rate (null): callers refuse the
  * write or flag the amount as unresolved, never assume 1.
+ *
+ * Rows are read through the one rate store (services/fx/exchangeRateService,
+ * audit 4.5); the rule above stays here.
  */
-import { and, desc, eq, gt, lte } from "drizzle-orm";
-import { factoryFxRates } from "@shared/schema";
-
 import type { DatabaseOrTransaction } from "../../db";
+import { latestQuote, quoteForExactDate } from "../fx/exchangeRateService";
 
 export interface FactoryFxRateOnDate {
   /** USD per one unit of the currency, as stored. */
@@ -41,28 +42,19 @@ export async function storedFactoryFxRateOnOrBefore(
   dateISO: string,
   source?: "manual" | "auto"
 ): Promise<FactoryFxRateOnDate | null> {
-  const conditions = [
-    eq(factoryFxRates.companyId, companyId),
-    eq(factoryFxRates.currencyCode, normalizeFactoryCurrency(currencyCode)),
-    lte(factoryFxRates.effectiveDate, dateISO),
-    gt(factoryFxRates.rateToUsd, "0"),
-  ];
-  if (source) conditions.push(eq(factoryFxRates.source, source));
-  const [row] = await executor
-    .select({
-      rate: factoryFxRates.rateToUsd,
-      effectiveDate: factoryFxRates.effectiveDate,
-      source: factoryFxRates.source,
-    })
-    .from(factoryFxRates)
-    .where(and(...conditions))
-    .orderBy(desc(factoryFxRates.effectiveDate), desc(factoryFxRates.id))
-    .limit(1);
-  if (!row) return null;
+  const quote = await latestQuote(executor, {
+    companyId,
+    store: "factory",
+    quotedCurrency: normalizeFactoryCurrency(currencyCode),
+    onOrBefore: dateISO,
+    positiveOnly: true,
+    sources: source ? [source] : undefined,
+  });
+  if (!quote) return null;
   return {
-    rate: String(row.rate),
-    effectiveDate: String(row.effectiveDate),
-    source: row.source === "manual" ? "manual" : "auto",
+    rate: quote.storedRate,
+    effectiveDate: quote.effectiveDate,
+    source: quote.source === "manual" ? "manual" : "auto",
   };
 }
 
@@ -93,17 +85,12 @@ export async function recordedFactoryFxRateForDate(
   currencyCode: string,
   dateISO: string
 ): Promise<string | null> {
-  const [row] = await executor
-    .select({ rate: factoryFxRates.rateToUsd })
-    .from(factoryFxRates)
-    .where(
-      and(
-        eq(factoryFxRates.companyId, companyId),
-        eq(factoryFxRates.currencyCode, normalizeFactoryCurrency(currencyCode)),
-        eq(factoryFxRates.effectiveDate, dateISO),
-        eq(factoryFxRates.source, "auto")
-      )
-    )
-    .limit(1);
-  return row ? String(row.rate) : null;
+  const quote = await quoteForExactDate(executor, {
+    companyId,
+    store: "factory",
+    quotedCurrency: normalizeFactoryCurrency(currencyCode),
+    exactDate: dateISO,
+    sources: ["auto"],
+  });
+  return quote ? quote.storedRate : null;
 }

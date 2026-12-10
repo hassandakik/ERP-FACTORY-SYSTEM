@@ -26,7 +26,7 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
 
 import { useFactoryInvoiceDetailLookups } from "@/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLookups";
 import { useFactoryPendingInvoiceVerifyFormState } from "@/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyFormState";
-import { useFactoryPendingLoadingsData } from "@/pages/factory/useFactoryPendingLoadingsData";
+import { useFactoryPendingLoadingsData } from "@/pages/factory/pendingloadings/useFactoryPendingLoadingsData";
 
 const fetchMock = vi.fn(async (url: string) => {
   const body =

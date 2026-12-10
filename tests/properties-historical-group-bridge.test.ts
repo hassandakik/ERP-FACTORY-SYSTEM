@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {projectHistoricalGroupBridge,assertHistoricalPairBridge} from "../server/services/intercompany/historicalGroupBridge";
+import {projectHistoricalGroupBridge,assertHistoricalPairBridge} from "../server/services/intercompany/payment-core/historicalGroupBridge";
 describe("historical group bridge",()=>{
   it("keeps original supplier liabilities on the owner and resale deltas on the individual company pairs",()=>{
     const p=projectHistoricalGroupBridge(1,"-150.00",[{containerId:1,destinationCompanyId:1,landed:"100.00"},{containerId:2,destinationCompanyId:7,landed:"25.00"}]);

@@ -2,8 +2,9 @@ import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
-import { eq, and, desc } from "drizzle-orm";
+import { sendBoundedList } from "../../../lib/sqlListPage";
+import { requireAuth, requireNonPOS } from "../../../auth";
+import { eq, and, desc, count } from "drizzle-orm";
 import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
 import { getFactoryCompanyId, getErpCompanyId } from "./helpers";
 import { moneyString, parseMoneyInput } from "../../../lib/money";
@@ -78,6 +79,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   app.post(
     "/api/payroll/workers/:id/deductions",
     requireAuth,
+    requireNonPOS,
     validateRequest(createDeductionInput),
     async (req: Request, res: Response) => {
       try {
@@ -110,6 +112,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   app.delete(
     "/api/payroll/workers/:workerId/deductions/:id",
     requireAuth,
+    requireNonPOS,
     validateRequest(deleteDeductionInput),
     async (req: Request, res: Response) => {
       try {
@@ -137,24 +140,31 @@ export function registerWorkerDeductionsRoutes(app: Express) {
     try {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await db
-        .select({
-          id: factoryWorkerDeductions.id,
-          companyId: factoryWorkerDeductions.companyId,
-          workerId: factoryWorkerDeductions.workerId,
-          workerName: factoryWorkers.fullName,
-          amount: factoryWorkerDeductions.amount,
-          reason: factoryWorkerDeductions.reason,
-          deductionDate: factoryWorkerDeductions.deductionDate,
-          applied: factoryWorkerDeductions.applied,
-          payrollId: factoryWorkerDeductions.payrollId,
-          createdAt: factoryWorkerDeductions.createdAt,
-        })
-        .from(factoryWorkerDeductions)
-        .leftJoin(factoryWorkers, eq(factoryWorkerDeductions.workerId, factoryWorkers.id))
-        .where(eq(factoryWorkerDeductions.companyId, companyId))
-        .orderBy(desc(factoryWorkerDeductions.createdAt));
-      res.json(rows);
+      const scope = eq(factoryWorkerDeductions.companyId, companyId);
+      const pageOfDeductions = (limit: number, offset: number) =>
+        db
+          .select({
+            id: factoryWorkerDeductions.id,
+            companyId: factoryWorkerDeductions.companyId,
+            workerId: factoryWorkerDeductions.workerId,
+            workerName: factoryWorkers.fullName,
+            amount: factoryWorkerDeductions.amount,
+            reason: factoryWorkerDeductions.reason,
+            deductionDate: factoryWorkerDeductions.deductionDate,
+            applied: factoryWorkerDeductions.applied,
+            payrollId: factoryWorkerDeductions.payrollId,
+            createdAt: factoryWorkerDeductions.createdAt,
+          })
+          .from(factoryWorkerDeductions)
+          .leftJoin(factoryWorkers, eq(factoryWorkerDeductions.workerId, factoryWorkers.id))
+          .where(scope)
+          .orderBy(desc(factoryWorkerDeductions.createdAt), desc(factoryWorkerDeductions.id))
+          .limit(limit)
+          .offset(offset);
+      return await sendBoundedList(req, res, {
+        rows: pageOfDeductions,
+        count: async () => (await db.select({ n: count() }).from(factoryWorkerDeductions).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

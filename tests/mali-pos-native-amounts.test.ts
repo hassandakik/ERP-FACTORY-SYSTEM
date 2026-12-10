@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { exactCfaSaleAmounts, resolvePostedCfaUnitPrices } from "../shared/posCfaMoney";
 import { posSaleLines } from "../server/services/pos/saleAccountingLines";
-import { buildErpVoucherEntries } from "../server/services/accounting/erpVoucherPosting";
+import { buildErpVoucherEntries } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { posNativeSaleAmounts } from "../server/services/pos/posZmwRatePolicy";
 
 const usd = (cfa: number, rate: number) => (cfa / rate).toFixed(6);

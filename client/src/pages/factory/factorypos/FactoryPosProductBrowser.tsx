@@ -20,7 +20,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
     <div className="sticky top-4 flex w-full flex-col gap-3 self-start lg:w-96">
       <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
         <label htmlFor="factory-pos-desktop-notes" className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <NotepadText className="h-4 w-4 text-orange-500" aria-hidden="true" />
+          <NotepadText className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
           Notes (optional)
         </label>
         <Textarea
@@ -35,33 +35,33 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
       <Card className="flex min-h-[280px] flex-col overflow-hidden rounded-2xl border-border/70 shadow-sm">
         <div className="border-b border-border/70 p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Package className="h-4 w-4 text-orange-500" aria-hidden="true" />
+            <Package className="h-4 w-4 text-warning-soft-foreground" aria-hidden="true" />
             Products
           </h3>
           <p className="text-xs text-muted-foreground mb-3">Type or scan a barcode — ↑↓ to navigate, Enter to add</p>
           <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                ref={model.searchRef}
-                placeholder="Scan barcode or search..."
-                value={model.search}
-                onChange={(e) => {
-                  model.setSearch(e.target.value);
-                  model.setHighlightedIndex(0);
-                }}
-                onKeyDown={model.handleSearchKeyDown}
-                className="rounded-xl border-border/70 bg-background/60 pl-9 focus-visible:ring-orange-500/50"
-                autoFocus
-                data-testid="input-product-search"
-              />
-            </div>
-            <MobileBarcodeScanner onScan={(code) => model.scanProductFromCamera(code)} disabled={!model.locationId} />
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              ref={model.searchRef}
+              placeholder="Scan barcode or search..."
+              value={model.search}
+              onChange={(e) => {
+                model.setSearch(e.target.value);
+                model.setHighlightedIndex(0);
+              }}
+              onKeyDown={model.handleSearchKeyDown}
+              className="rounded-xl border-border/70 bg-background/60 ps-9 focus-visible:ring-orange-500/50"
+              autoFocus
+              data-testid="input-product-search"
+            />
+          </div>
+          <MobileBarcodeScanner onScan={(code) => model.scanProductFromCamera(code)} disabled={!model.locationId} />
           </div>
         </div>
         <div className="min-h-[190px] max-h-[calc(100dvh-24rem)] flex-1 overflow-y-auto p-3">
           {!model.locationId ? (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-orange-500/10 bg-orange-500/5 text-muted-foreground">
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-warning-soft-border bg-warning-soft text-muted-foreground">
               <Package className="h-9 w-9 text-orange-500/70" />
               <span className="text-sm">Select a location first</span>
             </div>
@@ -84,7 +84,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                       model.addProductFromSearch(item);
                     }}
                     onMouseEnter={() => model.setHighlightedIndex(idx)}
-                    className={`w-full text-left rounded-md px-3 py-2.5 border flex items-center justify-between gap-2 transition-colors ${
+                    className={`w-full text-start rounded-md px-3 py-2.5 border flex items-center justify-between gap-2 transition-colors ${
                       isHighlighted ? "bg-accent border-accent-foreground/20" : "hover-elevate active-elevate-2"
                     }`}
                     data-testid={`card-product-${item.productId}`}

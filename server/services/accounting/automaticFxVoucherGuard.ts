@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../lib/queryResult";
 import type { DbTransaction } from "../../db";
-import { FX_AGENT_VOUCHER_LOCKED_MESSAGE, isFxAgentSettlementVoucherTx } from "./fxAgentVoucherLock";
+import { FX_AGENT_VOUCHER_LOCKED_MESSAGE, isFxAgentSettlementVoucherTx } from "./shared/fxAgentVoucherLock";
 
 export const FACTORY_WALLET_REVALUATION_FX_SETTINGS_ONLY =
   "Factory wallet revaluation journals are managed by FX Settings";

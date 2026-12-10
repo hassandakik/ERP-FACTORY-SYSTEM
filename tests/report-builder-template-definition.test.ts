@@ -10,12 +10,12 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 
-vi.mock("../server/services/reportBuilder/sourceEngine", () => ({
+vi.mock("../server/services/reportBuilder/source-engine/sourceEngine", () => ({
   assertIndependentReportTransaction: vi.fn(),
   listReportSourceDescriptors: () => [{ id: "account-balances", columns: [{ key: "closing" }] }],
 }));
 
-import { templateReadinessIssues } from "../server/services/reportBuilder/templateValidation";
+import { templateReadinessIssues } from "../server/services/reportBuilder/financial-amounts/templateValidation";
 import {
   authorizeDefinition,
   templateContext,

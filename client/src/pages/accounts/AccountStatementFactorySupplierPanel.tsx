@@ -32,7 +32,7 @@ export function AccountStatementFactorySupplierPanel({
             </Badge>
           )}
         </div>
-        <Button size="icon" variant="ghost" onClick={onClose} data-testid="button-close-ledger">
+        <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-close-ledger">
           <X className="h-4 w-4" />
         </Button>
       </div>

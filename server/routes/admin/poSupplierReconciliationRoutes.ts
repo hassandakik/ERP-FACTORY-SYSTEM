@@ -12,7 +12,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { retireVouchersWithClient, sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { retireVouchersWithClient, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   editPostedVoucherWithClient,
   sendVoucherCorrectionRefusal,

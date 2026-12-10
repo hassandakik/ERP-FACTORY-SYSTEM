@@ -98,15 +98,15 @@ export function SidePanel({
       ? "from-violet-500/10 to-transparent dark:from-violet-500/15"
       : "from-rose-500/10 to-transparent dark:from-rose-500/15";
   const totalColor = isAsset
-    ? "text-emerald-600 dark:text-emerald-400"
+    ? "text-success-soft-foreground"
     : isEquity
       ? "text-violet-600 dark:text-violet-400"
-      : "text-rose-600 dark:text-rose-400";
+      : "text-destructive-soft-foreground";
   const iconBg = isAsset
-    ? "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400"
+    ? "bg-success-soft text-success-soft-foreground"
     : isEquity
       ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
-      : "bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400";
+      : "bg-destructive-soft text-destructive-soft-foreground";
   const footerBg = isAsset
     ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
     : isEquity
@@ -140,12 +140,12 @@ export function SidePanel({
           <div className="flex items-center gap-2">
             <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
               {formatAmount(displayTotal)}
-              {totalSide && <span className="text-xs font-normal ml-1">{totalSide}</span>}
+              {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
             </span>
             {open ? (
               <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
           </div>
         </div>
@@ -184,7 +184,7 @@ export function SidePanel({
                 </span>
                 <span className={`font-mono tabular-nums ${totalColor}`}>
                   {formatAmount(displayTotal)}
-                  {totalSide && <span className="text-xs font-normal ml-1">{totalSide}</span>}
+                  {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
                 </span>
               </div>
             </>

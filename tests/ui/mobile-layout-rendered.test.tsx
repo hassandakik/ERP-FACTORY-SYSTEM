@@ -113,23 +113,23 @@ describe("Factory floor on phones", () => {
   });
 
   it("stacks the loading scanner and keeps wide strips scrollable", async () => {
-    await mountPage(() => import("@/pages/factory/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
+    await mountPage(() => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
     expect(screen.getByTestId("factory-container-loading-page")).toBeInTheDocument();
     expectSomeElement("flex min-h-0 min-w-0 flex-1 flex-col gap-4 xl:flex-row");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
+    await mountPage(() => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
     expectClasses(screen.getByTestId("relabeling-progress-strip"), "overflow-x-auto");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryImport"), "FactoryImport", true);
+    await mountPage(() => import("@/pages/factory/factoryimport/FactoryImport"), "FactoryImport", true);
     expectClasses(
       screen.getByTestId("factory-import-tabs").closest(".erp-mobile-scroll-tabs"),
       "erp-mobile-scroll-tabs"
     );
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryBaleTracking"), "FactoryBaleTracking", true);
+    await mountPage(() => import("@/pages/factory/bale-tracking/FactoryBaleTracking"), "FactoryBaleTracking", true);
     expectSomeElement("flex flex-col gap-2 min-[420px]:flex-row");
   });
 
@@ -145,8 +145,8 @@ describe("ERP operations on phones", () => {
   it.each([
     ["InventoryHub", () => import("@/pages/InventoryHub")],
     ["StockHub", () => import("@/pages/StockHub")],
-    ["SalesToolsHub", () => import("@/pages/SalesToolsHub")],
-    ["PartiesHub", () => import("@/pages/PartiesHub")],
+    ["SalesToolsHub", () => import("@/pages/sales-tools-hub/SalesToolsHub")],
+    ["PartiesHub", () => import("@/pages/parties-hub/PartiesHub")],
   ])("%s scrolls its tab row with non-shrinking tabs", async (name, load) => {
     await mountPage(load as never, name);
     const row = document.querySelector(".erp-mobile-scroll-tabs");
@@ -205,7 +205,7 @@ describe("ERP operations on phones", () => {
   });
 
   it("stacks the All Daybook filter selects and search on phones", async () => {
-    await mountPage(() => import("@/pages/TransactionJournal"), "TransactionJournal", false, {
+    await mountPage(() => import("@/pages/transactionjournal/TransactionJournal"), "TransactionJournal", false, {
       "/api/global/transactions/voucher-types": () => [],
       "/api/global/transactions": () => ({ vouchers: [], companies: [], total: 0, totals: {} }),
     });
@@ -218,9 +218,9 @@ describe("ERP operations on phones", () => {
   });
 
   it.each([
-    ["StockItems", () => import("@/pages/StockItems")],
+    ["StockItems", () => import("@/pages/stock-hub/StockItems")],
     ["StockQuery", () => import("@/pages/StockQuery")],
-    ["OptionalVouchers", () => import("@/pages/OptionalVouchers")],
+    ["OptionalVouchers", () => import("@/pages/optional-vouchers/OptionalVouchers")],
   ])("%s keeps its phone view on landscape phones", async (name, load) => {
     await mountPage(load as never, name);
     expectSomeElement("md:hidden phone-land:block");
@@ -230,7 +230,7 @@ describe("ERP operations on phones", () => {
 
 describe("critical master/detail flows on phones", () => {
   it("stacks the Agents panes below md and keeps the fixed master pane on desktop", async () => {
-    await mountPage(() => import("@/pages/Agents"), "Agents");
+    await mountPage(() => import("@/pages/agents/Agents"), "Agents");
     expectClasses(
       screen.getByTestId("agent-list-panel"),
       "flex h-full w-80 shrink-0 flex-col overflow-hidden max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
@@ -239,7 +239,7 @@ describe("critical master/detail flows on phones", () => {
   });
 
   it("stacks Account Groups below md with a bounded group list", async () => {
-    await mountPage(() => import("@/pages/AccountGroups"), "AccountGroups");
+    await mountPage(() => import("@/pages/account-groups/AccountGroups"), "AccountGroups");
     fireEvent.click(screen.getByTestId("button-mode-ledger-groups"));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
     const split = expectSomeElement("max-md:h-auto max-md:flex-col");
@@ -249,7 +249,7 @@ describe("critical master/detail flows on phones", () => {
   });
 
   it("keeps the Chat thread internally scrollable below md with a bounded conversation list", async () => {
-    await mountPage(() => import("@/pages/Chat"), "Chat");
+    await mountPage(() => import("@/pages/chat/Chat"), "Chat");
     expectClasses(
       screen.getByTestId("chat-page"),
       "max-md:flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:overflow-hidden"

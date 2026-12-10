@@ -3,8 +3,8 @@ import type { Response } from "express";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import path from "path";
 import fs from "fs";
-import type { buildWorkerStatementEntries } from "./buildWorkerStatementEntries";
-import type { loadWorkerStatementData } from "./loadWorkerStatementData";
+import type { buildWorkerStatementEntries } from "../../../services/payroll/workerStatementEntries";
+import type { WorkerStatementData } from "../../../services/payroll/workerStatementData";
 
 export async function renderWorkerStatementPdf(
   {
@@ -13,10 +13,7 @@ export async function renderWorkerStatementPdf(
     endDate,
     workerName,
   }: Pick<Awaited<ReturnType<typeof buildWorkerStatementEntries>>, "co"> &
-    Pick<
-      Extract<Awaited<ReturnType<typeof loadWorkerStatementData>>, { done: false }>,
-      "startDate" | "endDate" | "workerName"
-    >,
+    Pick<WorkerStatementData, "startDate" | "endDate" | "workerName">,
   res: Response
 ) {
   const baseCurrency = co?.baseCurrency ?? "USD";

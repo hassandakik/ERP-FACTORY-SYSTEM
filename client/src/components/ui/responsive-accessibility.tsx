@@ -58,7 +58,7 @@ export function SkipLink({
       href={href}
       data-slot="skip-link"
       className={cn(
-        "sr-only z-50 rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-lg transition focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 motion-reduce:transition-none",
+        "sr-only z-50 rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-lg transition focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 motion-reduce:transition-none",
         className
       )}
       onClick={handleClick}

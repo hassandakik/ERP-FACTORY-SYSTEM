@@ -17,12 +17,13 @@
  *   transfer leg (PHASE9_PAYMENT_INTERCOMPANY), a closed period, or any other
  *   refusal of the posting code can only be rejected.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../services/accounting/paymentReceiptVoucherEdit";
+import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import { deleteVoucherTx } from "../routes/voucher-entries/delete";
 import { intercompanyTransferOfVoucher } from "../services/accounting/intercompanyTransferLegGuard";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
@@ -85,7 +86,9 @@ async function authorizeActor(
     throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
   }
   const role = String(row.role);
-  const permitted = adminOnly ? role === "Admin" : !NOT_PERMITTED_ROLES.has(role) && row.pos_view_only !== true;
+  const permitted = adminOnly
+    ? hasRolePermission(role, "company.admin")
+    : !NOT_PERMITTED_ROLES.has(role) && row.pos_view_only !== true;
   if (!permitted) {
     throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", { actorUserId: event.actorUserId, role });
   }

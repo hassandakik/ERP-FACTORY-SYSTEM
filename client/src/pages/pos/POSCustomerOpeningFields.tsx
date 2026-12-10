@@ -1,11 +1,15 @@
 import type { usePOSCustomersState } from "./usePOSCustomersState";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type FormControlType = ReturnType<typeof usePOSCustomersState>["form"]["control"];
 
 export function POSCustomerOpeningFields({ control }: { control: FormControlType }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="grid grid-cols-2 gap-4">
       <FormField
@@ -13,12 +17,11 @@ export function POSCustomerOpeningFields({ control }: { control: FormControlType
         name="openingBalance"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Opening Balance</FormLabel>
+            <FormLabel>{t("pos.pOSCustomerOpeningFields.openingBalance")}</FormLabel>
             <FormControl>
-              <Input
+              <NumericInput
                 {...field}
                 value={field.value || "0"}
-                type="number"
                 step="0.01"
                 placeholder="0.00"
                 data-testid="input-opening-balance"
@@ -33,16 +36,16 @@ export function POSCustomerOpeningFields({ control }: { control: FormControlType
         name="openingBalanceSide"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Balance Side</FormLabel>
+            <FormLabel>{t("pos.pOSCustomerOpeningFields.balanceSide")}</FormLabel>
             <Select onValueChange={field.onChange} value={field.value || "Dr"}>
               <FormControl>
                 <SelectTrigger data-testid="select-balance-side">
-                  <SelectValue placeholder="Select side" />
+                  <SelectValue placeholder={t("pos.pOSCustomerOpeningFields.selectSide")} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="Dr">Dr (Debit)</SelectItem>
-                <SelectItem value="Cr">Cr (Credit)</SelectItem>
+                <SelectItem value="Dr">{t("pos.pOSCustomerOpeningFields.drDebit")}</SelectItem>
+                <SelectItem value="Cr">{t("pos.pOSCustomerOpeningFields.crCredit")}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />

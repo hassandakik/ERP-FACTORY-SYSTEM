@@ -1,16 +1,22 @@
 import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { queryClient, resetCsrfToken, _testOnly_resetSessionExpired } from "@/lib/queryClient";
+import {
+  _testOnly_resetCompanyCacheScope,
+  activateCompanyCacheScope,
+  rememberVerifiedServerCompanyRevision,
+} from "@/lib/companyCacheScope";
+import { installFakeApi, respond, type FakeApi } from "./fakeApi";
 
 const harness = vi.hoisted(() => ({
   activeCompanyId: 4,
   otherCompanyType: "erp",
   selectCompany: vi.fn(),
   setLocation: vi.fn(),
-  apiRequest: vi.fn(),
   toast: vi.fn(),
-  refetch: vi.fn(),
-  queryError: null as Error | null,
+  journalFails: false,
   hiddenJournalVoucherIds: [] as number[],
   detail: null as { voucher: Record<string, unknown>; entries: unknown[] } | null,
   viewEntries: [] as unknown,
@@ -66,48 +72,6 @@ const journalData = {
   totalPages: 3,
 };
 
-vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
-    if (queryKey?.[0] === "/api/my-erp-pages") return { data: { hiddenErpCostFields: [] } };
-    if (queryKey?.[0] === "/api/auth/me") return { data: { role: "Admin" } };
-    if (queryKey?.[0] === "/api/global/transactions/102/detail?daybook=1") {
-      return {
-        data: {
-          voucher: journalData.vouchers[1],
-          entries: [],
-          purchaseOrder: null,
-          transferData: null,
-          revisions: [],
-          revisionsError: false,
-          cashAccountBalance: "",
-          entryBalances: {},
-          poSupplierBalance: null,
-        },
-        isLoading: false,
-      };
-    }
-    if (queryKey?.[0] === "/api/vouchers/101") return { data: harness.detail?.voucher, isLoading: false };
-    if (queryKey?.[0] === "/api/vouchers/101/view-entries") return { data: harness.viewEntries, isLoading: false };
-    if (queryKey?.[0] === "/api/user-preferences") {
-      return { data: { hiddenTransactionJournalVoucherIds: harness.hiddenJournalVoucherIds } };
-    }
-    if (queryKey?.[0] === "/api/global/transactions" && queryKey.length === 2) {
-      return {
-        data: journalData,
-        error: harness.queryError,
-        isLoading: false,
-        isFetching: false,
-        refetch: harness.refetch,
-      };
-    }
-    if (queryKey?.[0] === "/api/global/transactions/voucher-types") return { data: ["Payment", "Receipt"] };
-    if (queryKey?.[0] === "/api/global/transactions" && queryKey?.[2] === "detail")
-      return { data: harness.detail, isLoading: false };
-    if (queryKey?.[0] === "/api/global/transactions" && queryKey?.[2] === "view-entries")
-      return { data: harness.viewEntries, isLoading: false };
-    return { data: undefined, isLoading: false, isFetching: false, refetch: harness.refetch };
-  },
-}));
 vi.mock("wouter", () => ({ useLocation: () => ["/transaction-journal", harness.setLocation] }));
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({
@@ -143,16 +107,11 @@ vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
       </div>
     ) : null,
 }));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
-vi.mock("@/hooks/use-escape-back", () => ({ hasAnyOpenDialog: () => false }));
 vi.mock("@/pages/transactionjournal/utils", () => ({
   companyColor: () => "company-color",
   fmtDate: (value: string) => `D:${value}`,
   formatAmount: (value: unknown) => Number(value).toLocaleString("en-US"),
-}));
-vi.mock("@/pages/transactionjournal/components/VoucherTypeBadge", () => ({
-  VoucherTypeBadge: ({ type }: any) => <span data-testid="voucher-type">{type}</span>,
 }));
 vi.mock("@/components/ui/period-filter", () => ({
   getDefaultPeriodValue: () => ({ fromDate: "2026-08-12", toDate: "2026-08-12", preset: "today" }),
@@ -205,22 +164,74 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
-import TransactionJournal from "@/pages/TransactionJournal";
+import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
+
+const crossCompanySnapshot = {
+  voucher: journalData.vouchers[1],
+  entries: [],
+  purchaseOrder: null,
+  transferData: null,
+  revisions: [],
+  revisionsError: false,
+  cashAccountBalance: "",
+  entryBalances: {},
+  poSupplierBalance: null,
+};
+
+let api: FakeApi;
+
+/** The real React Query client and network boundary, answered by a fake API. */
+function installJournalApi() {
+  queryClient.clear();
+  _testOnly_resetSessionExpired();
+  _testOnly_resetCompanyCacheScope();
+  activateCompanyCacheScope(harness.activeCompanyId);
+  rememberVerifiedServerCompanyRevision(harness.activeCompanyId, "test-revision");
+  resetCsrfToken();
+  api = installFakeApi();
+  api.get("/api/auth/me", { id: "u1", role: "Admin" });
+  api.get("/api/my-erp-pages", { hiddenErpCostFields: [] });
+  api.get("/api/user-preferences", () => ({ hiddenTransactionJournalVoucherIds: harness.hiddenJournalVoucherIds }));
+  api.put("/api/user-preferences", ({ body }) => body as object);
+  api.get("/api/global/transactions", () =>
+    harness.journalFails ? respond(403, { message: "No access to the selected company" }) : journalData
+  );
+  api.get("/api/global/transactions/voucher-types", ["Payment", "Receipt"]);
+  api.get("/api/global/transactions/102/detail", crossCompanySnapshot);
+  api.get("/api/vouchers/101", () => harness.detail?.voucher ?? null);
+  api.get("/api/vouchers/101/view-entries", () => harness.viewEntries);
+}
+
+const journalReads = () => api.callsTo("GET", "/api/global/transactions").length;
+
+/** Mount the page and wait until the journal request has settled on screen. */
+async function renderJournal(ready = "row-voucher-102") {
+  const result = render(
+    <QueryClientProvider client={queryClient}>
+      <TransactionJournal />
+    </QueryClientProvider>
+  );
+  await screen.findByTestId(ready);
+  return result;
+}
+
+const putBodies = () => api.callsTo("PUT", "/api/user-preferences").map((call) => call.body);
 
 describe("transaction journal page behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // The provider reports whether the server accepted the switch.
     harness.selectCompany.mockResolvedValue(true);
-    harness.queryError = null;
+    harness.journalFails = false;
     harness.hiddenJournalVoucherIds = [];
     harness.detail = null;
     harness.viewEntries = [];
     sessionStorage.clear();
+    installJournalApi();
   });
 
-  it("aggregates company summaries and renders cross-company vouchers", () => {
-    render(<TransactionJournal />);
+  it("aggregates company summaries and renders cross-company vouchers", async () => {
+    await renderJournal();
 
     expect(screen.getByRole("heading", { name: /All Daybook/ })).toBeInTheDocument();
     expect(screen.getByTestId("card-company-summary-4")).toHaveTextContent("GC Lshi");
@@ -231,7 +242,7 @@ describe("transaction journal page behavior", () => {
     expect(screen.getByTestId("row-voucher-102")).toHaveTextContent("Customer receipt");
   });
 
-  it("renders one company heading and one type heading for adjacent vouchers of the same type", () => {
+  it("renders one company heading and one type heading for adjacent vouchers of the same type", async () => {
     // The server groups globally before paging; each page only introduces a
     // heading when its visible company/type changes.
     const secondPayment = {
@@ -242,7 +253,7 @@ describe("transaction journal page behavior", () => {
     };
     journalData.vouchers.splice(1, 0, secondPayment);
     try {
-      const { container } = render(<TransactionJournal />);
+      const { container } = await renderJournal();
       const rows = Array.from(container.querySelectorAll("tbody tr"))
         .map((row) => row.getAttribute("data-testid"))
         .filter(Boolean);
@@ -264,8 +275,8 @@ describe("transaction journal page behavior", () => {
     }
   });
 
-  it("supports search, quick type filters, and factory inclusion", () => {
-    render(<TransactionJournal />);
+  it("supports search, quick type filters, and factory inclusion", async () => {
+    await renderJournal();
     expect(screen.getByTestId("button-toggle-factory")).toHaveTextContent("Excluded");
 
     fireEvent.change(screen.getByTestId("input-search"), { target: { value: "PAY-101" } });
@@ -277,8 +288,8 @@ describe("transaction journal page behavior", () => {
     expect(screen.getByTestId("button-toggle-factory")).toHaveTextContent("Included");
   });
 
-  it("resets pagination for every filter path and can clear the complete filter set", () => {
-    render(<TransactionJournal />);
+  it("resets pagination for every filter path and can clear the complete filter set", async () => {
+    await renderJournal();
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
@@ -302,30 +313,22 @@ describe("transaction journal page behavior", () => {
   });
 
   it("hides individual rows and persists the per-user preference until unhidden", async () => {
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-hide-voucher-101"));
     expect(screen.queryByTestId("row-voucher-101")).not.toBeInTheDocument();
     expect(screen.getByTestId("button-toggle-show-hidden")).toHaveTextContent("1");
-    await waitFor(() =>
-      expect(harness.apiRequest).toHaveBeenCalledWith("PUT", "/api/user-preferences", {
-        hiddenTransactionJournalVoucherIds: [101],
-      })
-    );
+    await waitFor(() => expect(putBodies()).toContainEqual({ hiddenTransactionJournalVoucherIds: [101] }));
 
     fireEvent.click(screen.getByTestId("button-toggle-show-hidden"));
     expect(screen.getByTestId("row-voucher-101")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("button-clear-hidden-rows"));
     expect(screen.getByTestId("row-voucher-101")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(harness.apiRequest).toHaveBeenCalledWith("PUT", "/api/user-preferences", {
-        hiddenTransactionJournalVoucherIds: [],
-      })
-    );
+    await waitFor(() => expect(putBodies()).toContainEqual({ hiddenTransactionJournalVoucherIds: [] }));
   });
 
   it("restores hidden rows from the signed-in user's saved preference", async () => {
     harness.hiddenJournalVoucherIds = [101];
-    render(<TransactionJournal />);
+    await renderJournal();
 
     await waitFor(() => expect(screen.queryByTestId("row-voucher-101")).not.toBeInTheDocument());
     expect(screen.getByTestId("row-voucher-102")).toBeInTheDocument();
@@ -333,7 +336,7 @@ describe("transaction journal page behavior", () => {
   });
 
   it("switches to a voucher company before navigating to its Daybook", async () => {
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
 
     await waitFor(() => expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })));
@@ -351,24 +354,24 @@ describe("transaction journal page behavior", () => {
       entries: [],
       purchaseOrder: { id: 9, poNumber: "PO-9", containerId: 77 },
     };
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-preview-voucher-101"));
     const dialog = await screen.findByTestId("canonical-daybook-voucher");
     expect(dialog).toHaveTextContent("PUR-101");
-    expect(dialog).toHaveTextContent("77");
+    await waitFor(() => expect(dialog).toHaveTextContent("77"));
     expect(dialog).not.toHaveTextContent("Edit");
     expect(harness.selectCompany).not.toHaveBeenCalled();
     expect(harness.setLocation).not.toHaveBeenCalled();
   });
 
   it("opens another company’s voucher in place without switching or navigating", async () => {
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
     expect(await screen.findByTestId("canonical-daybook-voucher")).toHaveTextContent("REC-102");
     expect(screen.queryByRole("button", { name: "Edit", exact: true })).toBeNull();
     expect(harness.selectCompany).not.toHaveBeenCalled();
     expect(harness.setLocation).not.toHaveBeenCalled();
-    expect(harness.apiRequest).not.toHaveBeenCalled();
+    expect(api.calls.filter((call) => call.method !== "GET")).toEqual([]);
   });
 
   it("switches only after the explicit owner Daybook action", async () => {
@@ -378,7 +381,7 @@ describe("transaction journal page behavior", () => {
         confirm = resolve;
       })
     );
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-preview-voucher-102"));
     fireEvent.click(await screen.findByRole("button", { name: "Open in owner’s Daybook" }));
     expect(harness.selectCompany).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
@@ -393,7 +396,7 @@ describe("transaction journal page behavior", () => {
   ])("opens the owner Daybook for a %s voucher", async (type, path) => {
     harness.otherCompanyType = type;
     try {
-      render(<TransactionJournal />);
+      await renderJournal();
       fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
       await waitFor(() => expect(harness.setLocation).toHaveBeenCalledWith(`${path}?viewVoucherId=102&companyId=5`));
     } finally {
@@ -403,7 +406,7 @@ describe("transaction journal page behavior", () => {
 
   it("does not open another company's voucher when the authorized switch fails", async () => {
     harness.selectCompany.mockResolvedValueOnce(false);
-    render(<TransactionJournal />);
+    await renderJournal();
     fireEvent.click(screen.getByTestId("button-edit-voucher-102"));
     await waitFor(() =>
       expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Could not switch company" }))
@@ -412,8 +415,8 @@ describe("transaction journal page behavior", () => {
     expect(screen.queryByTestId("canonical-daybook-voucher")).not.toBeInTheDocument();
   });
 
-  it("navigates the journal date with keyboard shortcuts and refreshes explicitly", () => {
-    render(<TransactionJournal />);
+  it("navigates the journal date with keyboard shortcuts and refreshes explicitly", async () => {
+    await renderJournal();
     const period = screen.getByTestId("period-filter");
     expect(period).toHaveTextContent("2026-08-12:2026-08-12");
     fireEvent.keyDown(window, { key: "-", code: "Minus" });
@@ -421,19 +424,21 @@ describe("transaction journal page behavior", () => {
     fireEvent.keyDown(window, { key: "=", code: "Equal" });
     expect(period).toHaveTextContent("2026-08-12:2026-08-12");
 
+    const before = journalReads();
     fireEvent.click(screen.getByTestId("button-refresh-journal"));
-    expect(harness.refetch).toHaveBeenCalled();
+    await waitFor(() => expect(journalReads()).toBeGreaterThan(before));
   });
 
-  it("shows a retryable error instead of presenting a failed request as an empty list", () => {
-    harness.queryError = new Error("No access to the selected company");
-    render(<TransactionJournal />);
+  it("shows a retryable error instead of presenting a failed request as an empty list", async () => {
+    harness.journalFails = true;
+    await renderJournal("journal-error");
 
-    expect(screen.getByTestId("journal-error")).toHaveTextContent("No access to the selected company");
+    expect(screen.getByTestId("journal-error")).toHaveTextContent("Failed to load transactions");
     expect(screen.getByTestId("button-journal-retry")).toBeInTheDocument();
 
+    const before = journalReads();
     fireEvent.click(screen.getByTestId("button-journal-retry"));
-    expect(harness.refetch).toHaveBeenCalled();
+    await waitFor(() => expect(journalReads()).toBeGreaterThan(before));
     expect(screen.queryByText("No transactions found for the selected filters.")).not.toBeInTheDocument();
   });
 });

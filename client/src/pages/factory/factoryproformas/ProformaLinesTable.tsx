@@ -8,14 +8,15 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Pencil, Plus, Trash2, Package } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { effectivePricePerBale } from "./utils";
 import type { ProformaLine } from "./types";
-import { ghostIcon, SrTableHead } from "@/pages/factory/proformaA11y";
+import { ghostIcon, SrTableHead } from "@/pages/factory/shared/proformaA11y";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface ProformaLinesTableProps {
   proformaId: number;
@@ -95,7 +96,7 @@ export function ProformaLinesTable({
         action={
           canEdit ? (
             <Button size="sm" variant="outline" className="mt-1" onClick={onAddFirstLine}>
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              <Plus className="me-1.5 h-3.5 w-3.5" />
               Add first item
             </Button>
           ) : undefined
@@ -118,17 +119,17 @@ export function ProformaLinesTable({
             <TableHead className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
               Product Name
             </TableHead>
-            <TableHead className="text-right text-xs uppercase tracking-wide text-muted-foreground font-medium">
+            <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
               Qty
             </TableHead>
-            <TableHead className="text-right text-xs uppercase tracking-wide text-muted-foreground font-medium">
+            <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
               Kg/Bale
             </TableHead>
-            <TableHead className="text-right text-xs uppercase tracking-wide text-muted-foreground font-medium">
+            <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
               Total Kg
             </TableHead>
             {!hideProformaPrice && (
-              <TableHead className="text-right text-xs uppercase tracking-wide text-muted-foreground font-medium">
+              <TableHead className="text-end text-xs uppercase tracking-wide text-muted-foreground font-medium">
                 Price/Bale
               </TableHead>
             )}
@@ -158,14 +159,13 @@ export function ProformaLinesTable({
                     {line.productName}
                   </TableCell>
                   <TableCell
-                    className="py-3 text-right font-mono tabular-nums"
+                    className="py-3 text-end font-mono tabular-nums"
                     data-testid={`text-quantity-${line.id}`}
                   >
                     {canEdit && isEditingQty ? (
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="1"
-                        className="w-20 h-7 text-right font-mono text-sm ml-auto"
+                        className="w-20 h-7 text-end font-mono text-sm ms-auto"
                         value={inlineQtyValue}
                         onChange={(e) => onInlineQtyValueChange(e.target.value)}
                         onBlur={() => onCommitInlineQty(line.id)}
@@ -179,7 +179,7 @@ export function ProformaLinesTable({
                       />
                     ) : canEdit ? (
                       <button
-                        className="font-mono hover:underline hover:text-primary cursor-pointer w-full text-right"
+                        className="font-mono hover:underline hover:text-primary cursor-pointer w-full text-end"
                         title="Click to edit quantity"
                         onClick={() => onInlineQtyEdit(line.id, line.quantity)}
                         data-testid={`button-inline-qty-${line.id}`}
@@ -191,20 +191,20 @@ export function ProformaLinesTable({
                     )}
                   </TableCell>
                   <TableCell
-                    className="py-3 text-right font-mono text-sm tabular-nums text-muted-foreground"
+                    className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground"
                     data-testid={`text-kg-bale-${line.id}`}
                   >
                     {lineWt % 1 === 0 ? lineWt.toLocaleString() : lineWt.toFixed(2)}
                   </TableCell>
                   <TableCell
-                    className="text-right font-mono text-sm text-muted-foreground py-2.5"
+                    className="text-end font-mono text-sm text-muted-foreground py-2.5"
                     data-testid={`text-total-kg-${line.id}`}
                   >
                     {lineTotal > 0 ? (lineTotal % 1 === 0 ? lineTotal.toLocaleString() : lineTotal.toFixed(1)) : "—"}
                   </TableCell>
                   {!hideProformaPrice && (
                     <TableCell
-                      className="py-3 text-right font-mono font-semibold tabular-nums"
+                      className="py-3 text-end font-mono font-semibold tabular-nums"
                       data-testid={`text-price-${line.id}`}
                     >
                       {formatAmount(effectivePricePerBale(line))}
@@ -255,10 +255,7 @@ export function ProformaLinesTable({
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Weight</span>
           <span className="font-semibold font-mono" data-testid={`text-total-weight-${proformaId}`}>
-            {totalWeight.toLocaleString(undefined, {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            })}{" "}
+            {formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
             kg
           </span>
         </div>

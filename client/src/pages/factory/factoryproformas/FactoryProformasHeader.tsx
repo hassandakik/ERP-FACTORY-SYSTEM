@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Boxes, FileText, Plus, Upload, Users, Weight, Wallet } from "lucide-react";
 import type { Customer, Proforma } from "./types";
 import { SearchField } from "@/components/ui/search-field";
-import { CUSTOMER_TRIGGER } from "@/pages/factory/proformaA11y";
+import { CUSTOMER_TRIGGER } from "@/pages/factory/shared/proformaA11y";
 
 interface FactoryProformasHeaderProps {
   /** False for Create Only: proforma create/import controls are hidden. */
@@ -78,8 +78,8 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">Total Lines</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.12] to-teal-500/[0.04] p-3.5 shadow-sm dark:border-emerald-400/25 dark:from-emerald-500/20 dark:to-teal-500/[0.06]">
-            <span className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-200">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/[0.12] to-teal-500/[0.04] p-3.5 shadow-sm dark:from-emerald-500/20 dark:to-teal-500/[0.06]">
+            <span className="rounded-xl bg-success-soft p-2.5 text-success-soft-foreground">
               <Boxes className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -101,8 +101,8 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </div>
           </div>
           {!hideProformaPrice && (
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.12] to-orange-500/[0.04] p-3.5 shadow-sm dark:border-amber-400/25 dark:from-amber-500/20 dark:to-orange-500/[0.06]">
-              <span className="rounded-xl bg-amber-500/15 p-2.5 text-amber-700 dark:bg-amber-400/20 dark:text-amber-200">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-500/[0.12] to-orange-500/[0.04] p-3.5 shadow-sm dark:from-amber-500/20 dark:to-orange-500/[0.06]">
+              <span className="rounded-xl bg-warning-soft p-2.5 text-warning-soft-foreground">
                 <Wallet className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -132,7 +132,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                 setIsExcelImportOpen(true);
               }}
             >
-              <Upload className="mr-1.5 h-3.5 w-3.5" />
+              <Upload className="me-1.5 h-3.5 w-3.5" />
               Import Excel
             </Button>
             <Button
@@ -141,7 +141,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               data-testid="button-create-proforma"
               onClick={() => setIsCreateOpen(true)}
             >
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              <Plus className="me-1.5 h-3.5 w-3.5" />
               New Proforma
             </Button>
           </div>

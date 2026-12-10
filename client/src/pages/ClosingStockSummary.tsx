@@ -149,7 +149,7 @@ export default function ClosingStockSummary() {
           />
           {canChangeExistingRecords && data?.grandTotal && data.grandTotal.value > 0 ? (
             <Button onClick={() => setShowCarryForwardDialog(true)} data-testid="button-carryforward-stock">
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
               Set as Opening Stock
             </Button>
           ) : null}
@@ -211,18 +211,18 @@ export default function ClosingStockSummary() {
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
             <div>Particulars</div>
-            <div className="hidden border-l border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+            <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
               Closing Balance
             </div>
-            <div className="border-l border-primary-foreground/30 pl-2 text-right sm:hidden phone-land:block">
+            <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">
               Quantity
             </div>
           </div>
           <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
             <div />
-            <div className="hidden border-l border-primary-foreground/30 pl-2 text-right sm:block">Quantity</div>
-            <div className="hidden text-right sm:block">Rate</div>
-            <div className="hidden text-right sm:block">Value</div>
+            <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
+            <div className="hidden text-end sm:block">Rate</div>
+            <div className="hidden text-end sm:block">Value</div>
           </div>
         </div>
 
@@ -280,12 +280,12 @@ function ClosingStockGroupRows({
           <button
             type="button"
             key={group.id}
-            className="grid w-full grid-cols-2 p-2 text-left hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3"
+            className="grid w-full grid-cols-2 p-2 text-start hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3"
             onClick={() => onOpenGroup(group.id, group.name)}
             data-testid={`row-stock-group-${group.id}`}
           >
             <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
               <span className="truncate">{group.name}</span>
             </span>
             <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.closing.quantity)}</span>

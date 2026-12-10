@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 
 export interface Location {
@@ -29,9 +29,8 @@ function LocationProviderInner({ children }: { children: ReactNode }) {
     setSelectedLocation(null);
   }, [selectedCompany?.id]);
 
-  return (
-    <LocationContext.Provider value={{ selectedLocation, setSelectedLocation }}>{children}</LocationContext.Provider>
-  );
+  const value = useMemo(() => ({ selectedLocation, setSelectedLocation }), [selectedLocation]);
+  return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
 }
 
 export function LocationProvider({ children }: { children: ReactNode }) {

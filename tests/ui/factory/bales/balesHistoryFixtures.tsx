@@ -4,7 +4,7 @@
  * query layer.
  */
 import { screen } from "@testing-library/react";
-import BalesHistory from "@/pages/factory/BalesHistory";
+import BalesHistory from "@/pages/factory/baleshistory/BalesHistory";
 import type { BaleRow, BalesPage } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 import { renderPage, type RenderPageOptions, type RenderedPage } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

@@ -15,7 +15,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
 import { softDeleteInterCompanyCounterpartTx } from "./delete";
 import { reversePaidPayrollRunForVoucherTx } from "./bulkDeletePayrollReversal";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   vouchers,
@@ -27,10 +27,10 @@ import {
 import { eq, and, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
 

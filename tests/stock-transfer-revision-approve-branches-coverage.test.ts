@@ -1,6 +1,6 @@
 /**
  * Approving immutable stock transfer revisions
- * (server/services/approveImmutableStockTransferRevision.ts) directly, in a
+ * (server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision.ts) directly, in a
  * rolled-back factory world with a posted Yard -> Shop transfer: reviewer and
  * id validation, unknown / other-company / deleted / non-pending revisions,
  * revisions without items, stale revisions, merging several pending
@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { revisionWorld, transferQuantities, type RevisionWorld } from "./helpers/stockTransferRevisionWorld";
-import { approveImmutableStockTransferRevision } from "../server/services/approveImmutableStockTransferRevision";
+import { approveImmutableStockTransferRevision } from "../server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision";
 
 type Item = { stockItemId: number; original: number; next: number; source?: number };
 

@@ -9,11 +9,11 @@ import {
   type TemplateFinancial,
   type TemplateTable,
 } from "../shared/reportBuilder/templateDefinition";
-import { validateDatedQuote, translateClosing } from "../server/services/reportBuilder/fxClosingMath";
-import type { MonetaryRate } from "../server/services/accounting/monetaryFxRates";
-import { prepareFinancialAnalysis } from "../server/services/reportBuilder/financialAnalysisEngine";
-import { prepareLayoutTable } from "../server/services/reportBuilder/layoutTable";
-import { normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/snapshotProvenance";
+import { validateDatedQuote, translateClosing } from "../server/services/reportBuilder/source-engine/fxClosingMath";
+import type { MonetaryRate } from "../server/services/accounting/monetary-fx/monetaryFxRates";
+import { prepareFinancialAnalysis } from "../server/services/reportBuilder/financial-amounts/financialAnalysisEngine";
+import { prepareLayoutTable } from "../server/services/reportBuilder/report-generation/layoutTable";
+import { normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 const day = "2026-11-24";
 const rate: MonetaryRate = {

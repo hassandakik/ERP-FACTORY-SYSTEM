@@ -1,12 +1,13 @@
 // Extracted from ./registerUserManagementRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   LegacyEmployeeAccountRefusal,
   migrateLegacyEmployeeAccountTx,
@@ -16,6 +17,7 @@ import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
 import { loadMyPermissionRows } from "../../services/security/personalAccessReads";
+import { invalidatePermissionCache } from "../../services/security/permissionMapCache";
 
 export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
   // Legacy EMP-* ledger accounts onto the employee (phase 19 A, G2): one
@@ -149,7 +151,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
     try {
       // Allow Developer/Admin to query any company via ?companyId=N; others use session
       let companyId = req.session.currentCompanyId;
-      if ((req.user?.role === "Developer" || req.user?.role === "Admin") && req.query.companyId) {
+      if (hasRolePermission(req.user?.role, "system.admin") && req.query.companyId) {
         companyId = parseInt(req.query.companyId as string);
       }
       if (!companyId) {
@@ -207,6 +209,8 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
           }
           return upserted;
         });
+        // After commit: a permission read during the transaction may have cached the old rows.
+        invalidatePermissionCache({ companyId });
 
         // Session invalidation: force affected users to re-login so new permissions take effect
         try {

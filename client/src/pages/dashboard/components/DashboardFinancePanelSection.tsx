@@ -109,7 +109,7 @@ export function DashboardFinancePanelSection({
           <Dialog open={isAddPayableDialogOpen} onOpenChange={setIsAddPayableDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" variant="outline" disabled={isViewer} data-testid="button-add-payable-account">
-                <Plus className="h-3.5 w-3.5 mr-1" />
+                <Plus className="h-3.5 w-3.5 me-1" />
                 Add
               </Button>
             </DialogTrigger>
@@ -133,7 +133,7 @@ export function DashboardFinancePanelSection({
                           ? availablePayableAccounts.find((acc) => acc.accountId === selectedPayableAccountId)?.name ||
                             "Select account..."
                           : "Search accounts..."}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
@@ -153,7 +153,7 @@ export function DashboardFinancePanelSection({
                               >
                                 <Check
                                   className={cn(
-                                    "mr-2 h-4 w-4",
+                                    "me-2 h-4 w-4",
                                     selectedPayableAccountId === account.accountId ? "opacity-100" : "opacity-0"
                                   )}
                                 />
@@ -234,9 +234,10 @@ export function DashboardFinancePanelSection({
                   {formatCashAmount(Math.abs(account.balance))}
                 </span>
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
-                  className="ml-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
+                  className="ms-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
                   onClick={() => !isViewer && removePayableAccountMutation.mutate(account.id)}
                   disabled={isViewer}
                   data-testid={`button-remove-payable-account-${account.id}`}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deferred, notificationRouteHarness, runNotificationHandler } from "./helpers/notificationRouteHarness";
+import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 
 const h = vi.hoisted(() => ({
   dispatch: vi.fn(async (_input: Record<string, unknown>) => {}),
@@ -47,17 +48,17 @@ vi.mock("../server/storage", () => ({
   storage: { createStockAdjustmentWithVoucher: h.createStockAdjustmentWithVoucher, createVoucher: h.createVoucher },
 }));
 vi.mock("../server/auth", () => ({ requireAuth: vi.fn(), requireNonPOS: vi.fn() }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   getCurrentExchangeRate: async () => 1,
   snapshotVoucherEntries: async (entries: unknown[]) => entries,
   buildVoucherChangesForCreate: () => ({}),
   logAudit: async () => {},
 }));
-vi.mock("../server/routes/intercompanyNotificationRoutes", () => ({
+vi.mock("../server/routes/intercompany-notification/intercompanyNotificationRoutes", () => ({
   triggerIntercompanyNotifications: async () => {},
 }));
 vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => {} }));
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: async () => null,
 }));
 vi.mock("../server/storage/stock-ops/transfers-create", () => ({
@@ -67,13 +68,13 @@ vi.mock("../server/services/accounting/centralPostingEngine", async () => ({
   PostingValidationError: (await import("../server/services/accounting/postingValidationError")).PostingValidationError,
   postBalancedVoucherTx: h.postBalancedVoucher,
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: () => ({}),
 }));
 vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
   applyEmployeeBalanceDeltasTx: async () => {},
 }));
-vi.mock("../server/services/accounting/goldenCoastOwnerWithdrawalJournal", () => ({
+vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal", () => ({
   matchGoldenCoastOwnerWithdrawalJournal: async () => null,
 }));
 vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
@@ -83,7 +84,7 @@ vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
   writeFactoryDaybook: async () => {},
   postingStatus: () => 400,
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   erpRequestSourceId: () => "request-91",
   sessionPostingActor: () => ({ userId: "operator-1", username: "operator" }),
 }));
@@ -97,8 +98,8 @@ vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
 }));
 // These dependencies own the accounting transactions. The real route still
 // decides which event to send, whether a replay is eligible, and when to send it.
-vi.mock("../server/routes/vouchers/prepareVoucherWithEntriesCreate", () => ({
-  prepareVoucherWithEntriesCreate: h.createWithEntries,
+vi.mock("../server/services/accounting/voucher/voucherWithEntriesCreate", () => ({
+  createVoucherWithEntries: h.createWithEntries,
 }));
 vi.mock("../server/services/accounting/centralGenericVoucherCreate", () => ({
   postCentralGenericVoucherTx: h.postCentralVoucher,
@@ -108,10 +109,10 @@ vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({
   loadOverdueCustomerBalances: h.loadOverdueBalances,
 }));
 
-import { EVENT_TYPES } from "../client/src/pages/NotificationSettingsEventCatalog";
+import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
 import { NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
 import { notifyErpCommitted } from "../server/lib/erpLifecycleNotifications";
-import { stockAdjustmentCreateHandler } from "../server/routes/stockAdjustmentCreateHandler";
+import { stockAdjustmentCreateHandler } from "../server/routes/fiscal-transfers/stockAdjustmentCreateHandler";
 import { registerVoucherCreateRoutes } from "../server/routes/vouchers/voucherCreateRoutes";
 import { registerCentralGenericVoucherCreateRoute } from "../server/routes/vouchers/centralGenericVoucherCreateRoute";
 import { registerCentralJournalCreateRoute } from "../server/routes/vouchers/centralJournalCreateRoute";
@@ -139,6 +140,10 @@ const centralInput = {
     { ledgerAccountId: 2, debitAmount: "0", creditAmount: "10" },
   ],
 };
+const withEntriesInput = {
+  voucher: { voucherType: "Journal", voucherDate: "2026-11-01" },
+  entries: centralInput.entries,
+};
 const journalInput = {
   clientRequestId: "notification-journal-91",
   voucherDate: "2026-11-01",
@@ -154,7 +159,7 @@ beforeEach(() => {
   h.selectResults.splice(0, h.selectResults.length, [{ id: 8, companyId: 4 }], [{ baseCurrency: "USD" }]);
   h.ruleCompanies.splice(0, h.ruleCompanies.length, { companyId: 4 });
   h.createStockAdjustmentWithVoucher.mockReset().mockResolvedValue(stockResult);
-  h.createWithEntries.mockReset().mockResolvedValue({ done: false, createdVoucher: voucher, createdEntries: [] });
+  h.createWithEntries.mockReset().mockResolvedValue({ createdVoucher: voucher, createdEntries: [] });
   h.postCentralVoucher.mockReset().mockResolvedValue({
     posted: { voucher, entries: [], replayed: false },
     clientRequestId: "notification-contract-91",
@@ -250,8 +255,8 @@ describe("ERP notifications at real route success boundaries", () => {
     [true, "ERP_VOUCHER_CREATED", "ERP voucher created"],
   ])("classifies optional=%s voucher saves truthfully", async (optional, eventType, title) => {
     const saved = { ...voucher, optional };
-    h.createWithEntries.mockResolvedValueOnce({ done: false, createdVoucher: saved, createdEntries: [] });
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries")).toMatchObject({
+    h.createWithEntries.mockResolvedValueOnce({ createdVoucher: saved, createdEntries: [] });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({
       status: 200,
       body: { voucher: saved },
     });
@@ -260,17 +265,14 @@ describe("ERP notifications at real route success boundaries", () => {
   });
 
   it("does not emit from a refused voucher workflow", async () => {
-    h.createWithEntries.mockImplementationOnce(async (_req, res) => ({
-      done: true,
-      value: res.status(400).json({ code: "POSTING_UNBALANCED" }),
-    }));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries")).toMatchObject({ status: 400 });
+    h.createWithEntries.mockRejectedValueOnce(new PostingValidationError("POSTING_UNBALANCED", "Unbalanced"));
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 400 });
     expect(h.dispatch).not.toHaveBeenCalled();
   });
 
   it("keeps a successful response when notification delivery rejects", async () => {
     h.dispatch.mockRejectedValueOnce(new Error("Push unavailable"));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries")).toMatchObject({ status: 200 });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 200 });
   });
 
   it.each([false, true])("emits central posting only for a new commit (replayed=%s)", async (replayed) => {

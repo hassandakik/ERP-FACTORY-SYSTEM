@@ -4,6 +4,7 @@ import { UseFormReturn, FieldArrayWithId } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { AccountCombobox } from "./AccountCombobox";
 import { Voucher, EditVoucherForm, LedgerAccount, BankAccount, Supplier, Employee, FixedAsset } from "./types";
 
@@ -133,8 +134,7 @@ export function VoucherEditDialogContent({
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   min="0"
                   className="font-mono"
@@ -168,9 +168,8 @@ export function VoucherEditDialogContent({
                     <FormItem>
                       <FormLabel>Debit Amount</FormLabel>
                       <FormControl>
-                        <Input
+                        <NumericInput
                           {...field}
-                          type="number"
                           step="0.01"
                           min="0"
                           className="font-mono"
@@ -189,9 +188,8 @@ export function VoucherEditDialogContent({
                     <FormItem>
                       <FormLabel>Credit Amount</FormLabel>
                       <FormControl>
-                        <Input
+                        <NumericInput
                           {...field}
-                          type="number"
                           step="0.01"
                           min="0"
                           className="font-mono"
@@ -225,8 +223,8 @@ export function VoucherEditDialogContent({
       {editForm.watch("entries") && editForm.watch("entries").length > 0 && (
         <div className="mt-4 pt-4 border-t">
           {editForm.watch("voucherType") === "Payment" || editForm.watch("voucherType") === "Receipt" ? (
-            <div className="text-right text-sm font-mono">
-              <span className="text-muted-foreground mr-2">Total:</span>
+            <div className="text-end text-sm font-mono">
+              <span className="text-muted-foreground me-2">Total:</span>
               <span className="font-bold">
                 $
                 {formatAmount(
@@ -239,8 +237,8 @@ export function VoucherEditDialogContent({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm font-mono">
-              <div className="text-right">
-                <span className="text-muted-foreground mr-2">Total Debits:</span>
+              <div className="text-end">
+                <span className="text-muted-foreground me-2">Total Debits:</span>
                 <span className="font-bold">
                   $
                   {formatAmount(
@@ -248,8 +246,8 @@ export function VoucherEditDialogContent({
                   )}
                 </span>
               </div>
-              <div className="text-right">
-                <span className="text-muted-foreground mr-2">Total Credits:</span>
+              <div className="text-end">
+                <span className="text-muted-foreground me-2">Total Credits:</span>
                 <span className="font-bold">
                   $
                   {formatAmount(

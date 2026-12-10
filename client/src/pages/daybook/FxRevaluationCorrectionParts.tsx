@@ -1,6 +1,7 @@
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { API } from "@/lib/api/endpoints";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -31,12 +32,12 @@ export function accountKey(line: Preview["lines"][number]) {
 }
 
 const FX_CORRECTION_AFFECTED_PATHS = [
-  "/api/vouchers",
-  "/api/daybook",
+  API.vouchers.root.path,
+  API.daybook.root.path,
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/customers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.customers.list.path,
   "/api/stats",
   "/api/accounting/monetary-fx",
   "/api/factory/net-position",
@@ -146,12 +147,12 @@ export function FxCorrectionPreviewPanel({
         </p>
       )}
       {hasManualAmounts && reason.trim() === DEFAULT_AUDIT_REASON && (
-        <p className="text-amber-500" role="alert">
+        <p className="text-warning-soft-foreground" role="alert">
           Update Audit reason to explain why your manually entered USD amounts are correct.
         </p>
       )}
       {amountsChanged && (
-        <p role="status" className="text-amber-500">
+        <p role="status" className="text-warning-soft-foreground">
           Amounts changed. Click Recalculate edited amounts before confirming.
         </p>
       )}

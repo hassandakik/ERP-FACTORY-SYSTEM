@@ -7,6 +7,8 @@ import { InvoiceItemsHeader } from "./InvoiceItemsHeader";
 import { InvoiceItemsBody, type InvoiceSaleItem, type InvoiceSale } from "./InvoiceItemsBody";
 export type { InvoiceSaleItem, InvoiceSale } from "./InvoiceItemsBody";
 import { InvoiceItemsFooter } from "./InvoiceItemsFooter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface InvoiceTemplateProps {
   printRef: React.RefObject<HTMLDivElement | null>;
@@ -27,6 +29,8 @@ export function InvoiceTemplate({
   fmtPrint,
   fmtPrintCurrency,
 }: InvoiceTemplateProps) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   // Reprints must use the voucher's original currency and locked rate. Only
   // ZMW local-currency invoices are rendered in Kwacha; legacy Mali layout
   // remains unchanged.
@@ -94,7 +98,7 @@ export function InvoiceTemplate({
             marginBottom: "4px",
           }}
         >
-          POS INVOICE
+          {t("pos.invoiceTemplate.posInvoice")}
         </div>
 
         {/* Invoice Info - Date/Time left, User right */}
@@ -110,8 +114,8 @@ export function InvoiceTemplate({
             marginBottom: "4px",
           }}
         >
-          <span>Date: {savedSale?.saleDate}</span>
-          <span>User: {printUserName}</span>
+          <span>{tNode("pos.invoiceTemplate.date", { saleDate: savedSale?.saleDate })}</span>
+          <span>{tNode("pos.invoiceTemplate.user", { printUserName })}</span>
         </div>
 
         {/* Historical rate on Mali receipts and locked USD/ZMW on Zambia invoices. */}
@@ -128,7 +132,7 @@ export function InvoiceTemplate({
               textAlign: "center",
             }}
           >
-            <span style={{ fontWeight: "900" }}>Daily Rate:</span> $1 ={" "}
+            <span style={{ fontWeight: "900" }}>{t("pos.invoiceTemplate.dailyRate")}</span> $1 ={" "}
             {hasLockedZmw
               ? lockedRate.toLocaleString(undefined, { maximumFractionDigits: 6 })
               : formatNumber(parseFloat(String(savedSale?.voucher?.exchangeRate ?? "")) || exchangeRate || 0)}{" "}
@@ -147,8 +151,8 @@ export function InvoiceTemplate({
               border: "1.5px solid black",
             }}
           >
-            <div style={{ fontWeight: "900" }}>CREDIT SALE</div>
-            <div>Customer: {savedSale.customer.name}</div>
+            <div style={{ fontWeight: "900" }}>{t("pos.invoiceTemplate.creditSale")}</div>
+            <div>{tNode("pos.invoiceTemplate.customer", { name: savedSale.customer.name })}</div>
           </div>
         )}
 
@@ -189,7 +193,7 @@ export function InvoiceTemplate({
             justifyContent: "space-between",
           }}
         >
-          <span>TOTAL PAID:</span>
+          <span>{t("pos.invoiceTemplate.totalPaid")}</span>
           <span>{formattedInvoiceTotal}</span>
         </div>
 
@@ -205,7 +209,7 @@ export function InvoiceTemplate({
               border: "1.5px solid black",
             }}
           >
-            <span style={{ fontWeight: "900" }}>Note:</span> {savedSale.voucher.description}
+            <span style={{ fontWeight: "900" }}>{t("pos.invoiceTemplate.note")}</span> {savedSale.voucher.description}
           </div>
         )}
 
@@ -220,7 +224,7 @@ export function InvoiceTemplate({
             borderTop: "1.5px solid black",
           }}
         >
-          <div>Thank you for your business!</div>
+          <div>{t("pos.invoiceTemplate.thankYouForYourBusiness")}</div>
         </div>
       </div>
     </div>

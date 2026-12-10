@@ -1,5 +1,5 @@
 /**
- * server/routes/productionBaleRoutes.ts (bulk status + Excel import) against
+ * server/routes/bale-reprint-and-settings/productionBaleRoutes.ts (bulk status + Excel import) against
  * PostgreSQL over HTTP, one rolled-back company per test.
  *
  * Pinned: an unknown status or an empty id list is refused before any write;

@@ -24,7 +24,7 @@ vi.mock("@/contexts/DateFormatContext", () => ({
 }));
 vi.mock("@/components/MobileBarcodeScanner", () => ({ MobileBarcodeScanner: () => null }));
 
-import FactoryLoadingDispatchScanner from "@/pages/factory/FactoryLoadingDispatchScanner";
+import FactoryLoadingDispatchScanner from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner";
 
 const scan = (id: number, reference: string, articleCode: string) => ({
   id,

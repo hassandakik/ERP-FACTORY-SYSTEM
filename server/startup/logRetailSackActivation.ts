@@ -4,10 +4,10 @@
  * deployment logs without signing in. Only on/off states are logged.
  */
 import { logger } from "../lib/logger";
-import { sackConfirmationEnabled } from "../services/retail/confirmSackIntake";
+import { sackConfirmationEnabled } from "../services/retail/confirm-sack-intake/confirmSackIntake";
 import { sackSubmissionEnabled } from "../services/retail/planSackSubmission";
 import { sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
-import { sackReversalEnabled } from "../services/retail/reverseExternalPendingSack";
+import { sackReversalEnabled } from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { sackPaymentEnabled } from "../services/retail/factorySackPaymentContracts";
 
 export function retailSackActivationSummary(): string {

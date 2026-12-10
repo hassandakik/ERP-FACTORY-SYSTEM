@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { updatePurchaseOrderInput } from "./purchaseOrderRouteSchemas";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { containers, purchaseOrders } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "./containerHelpers";

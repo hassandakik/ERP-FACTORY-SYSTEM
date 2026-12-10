@@ -11,7 +11,7 @@ import {
   parseMixEditSelection,
   sameMixEditSources,
 } from "../../../services/factory/mixBatchEditRequest";
-import { prepareMixSourceEditReview } from "../../../services/factory/mixBatchEditReview";
+import { prepareMixSourceEditReview } from "../../../services/factory/mix-batch-edit-review/mixBatchEditReview";
 
 export class CompletedMixBatchSourceEditError extends Error {
   readonly code = "MIX_BATCH_COMPLETED_SOURCE_EDIT_REQUIRES_REVIEW";

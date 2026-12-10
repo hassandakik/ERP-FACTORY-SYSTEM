@@ -24,7 +24,7 @@ import { pool } from "../server/db";
 import { recordedRentalPaymentRate } from "../server/services/rental/rentalPaymentRate";
 import { loadCompanyIntercompanyAccounts } from "../server/helpers/groupIntercompany";
 import { normalizedAccountingPath } from "../server/middleware/unifiedAccountingRolloutBoundary";
-import { METADATA_ENTRY_REFERENCES_BLOCKER } from "../server/services/accounting/unifiedRolloutService";
+import { METADATA_ENTRY_REFERENCES_BLOCKER } from "../server/services/accounting/unified-rollout/unifiedRolloutService";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
@@ -35,9 +35,9 @@ const AS_OF = "2026-09-30";
 
 let ctx: TestContext;
 let other: TestContext;
-let admin: request.SuperAgentTest;
-let viewer: request.SuperAgentTest;
-let plainAdmin: request.SuperAgentTest;
+let admin: ReturnType<typeof request.agent>;
+let viewer: ReturnType<typeof request.agent>;
+let plainAdmin: ReturnType<typeof request.agent>;
 let customerId: number;
 let bankId: number;
 

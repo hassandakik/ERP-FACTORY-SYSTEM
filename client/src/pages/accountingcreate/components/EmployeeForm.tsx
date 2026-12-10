@@ -8,6 +8,7 @@ import { CreateFormShell } from "./CreateFormShell";
 import { Users } from "lucide-react";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
@@ -120,9 +121,8 @@ function EmployeeForm({
                   <FormLabel>Opening Balance</FormLabel>
                   <FormDescription>Positive = Credit (owed to employee). Negative = Debit (employee advance).</FormDescription>
                   <FormControl>
-                    <Input
+                    <NumericInput
                       {...field}
-                      type="number"
                       step="0.01"
                       placeholder="0.00"
                       data-testid="input-opening-balance"

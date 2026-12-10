@@ -14,7 +14,7 @@ import {
 } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";
 import { type StockAdjustmentItem, type StockTransferItem } from "@shared/schema";
-import { lineValueMoved, reversalDate } from "../../services/inventory/valueExactReversal";
+import { lineValueMoved, reversalDate } from "../../services/inventory/value-exact-reversal/valueExactReversal";
 import {
   moveTransferLegConservedTx,
   postTransferResidualTx,

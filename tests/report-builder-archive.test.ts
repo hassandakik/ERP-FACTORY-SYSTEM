@@ -2,8 +2,8 @@ import { describe, it, expect, afterEach } from "vitest";
 import { mkdtemp, writeFile, readFile, rm, chmod, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createPrivateReportStore, parsePrivateReportKey } from "../server/services/reportBuilder/privateReportStore";
-import { artifactDigest, XLSX_CONTENT_TYPE } from "../server/services/reportBuilder/generatedArtifact";
+import { createPrivateReportStore, parsePrivateReportKey } from "../server/services/reportBuilder/automation-grant/privateReportStore";
+import { artifactDigest, XLSX_CONTENT_TYPE } from "../server/services/reportBuilder/automation-grant/generatedArtifact";
 import { listReportHistorySchema } from "../shared/reportBuilder/archiveCommands";
 const id = "00000000-0000-4000-8000-000000000001",
   run = "00000000-0000-4000-8000-000000000002";

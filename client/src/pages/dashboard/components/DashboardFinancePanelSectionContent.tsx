@@ -90,7 +90,7 @@ export function DashboardFinancePanelSectionContent({
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={isViewer} data-testid="button-add-cash-account">
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               Add
             </Button>
           </DialogTrigger>
@@ -114,7 +114,7 @@ export function DashboardFinancePanelSectionContent({
                         ? availableCashAccounts.find((acc) => acc.accountId === selectedAccountId)?.name ||
                           "Select account..."
                         : "Search accounts..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
@@ -134,7 +134,7 @@ export function DashboardFinancePanelSectionContent({
                             >
                               <Check
                                 className={cn(
-                                  "mr-2 h-4 w-4",
+                                  "me-2 h-4 w-4",
                                   selectedAccountId === account.accountId ? "opacity-100" : "opacity-0"
                                 )}
                               />
@@ -219,9 +219,10 @@ export function DashboardFinancePanelSectionContent({
                   {formatCashAmount(balance)}
                 </span>
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
-                  className="ml-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
+                  className="ms-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
                   onClick={() => !isViewer && removeAccountMutation.mutate(dca.id)}
                   disabled={isViewer}
                   data-testid={`button-remove-cash-account-${dca.id}`}

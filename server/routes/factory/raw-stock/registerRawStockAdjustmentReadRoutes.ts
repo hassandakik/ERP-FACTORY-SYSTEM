@@ -4,6 +4,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth } from "../../../auth";
 import {
   factoryContainers,
@@ -13,7 +14,7 @@ import {
   factoryRawStock,
   factorySuppliers,
 } from "@shared/schema";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql, count } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 
 export const ZERO = new MoneyDecimal(0);
@@ -23,34 +24,43 @@ export function registerRawStockAdjustmentReadRoutes(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await db
-        .select({
-          id: factoryRawMaterialAdjustments.id,
-          companyId: factoryRawMaterialAdjustments.companyId,
-          date: factoryRawMaterialAdjustments.date,
-          type: factoryRawMaterialAdjustments.type,
-          kg: factoryRawMaterialAdjustments.kg,
-          costPerKg: factoryRawMaterialAdjustments.costPerKg,
-          currencyCode: factoryRawMaterialAdjustments.currencyCode,
-          supplierId: factoryRawMaterialAdjustments.supplierId,
-          supplierName: factorySuppliers.name,
-          materialLabel: factoryRawMaterialAdjustments.materialLabel,
-          notes: factoryRawMaterialAdjustments.notes,
-          createdAt: factoryRawMaterialAdjustments.createdAt,
-        })
-        .from(factoryRawMaterialAdjustments)
-        .leftJoin(
-          factorySuppliers,
-          and(
-            eq(factoryRawMaterialAdjustments.supplierId, factorySuppliers.id),
-            eq(factorySuppliers.companyId, companyId)
+      const scope = and(
+        eq(factoryRawMaterialAdjustments.companyId, companyId),
+        isNull(factoryRawMaterialAdjustments.deletedAt)
+      );
+      const pageOfAdjustments = (limit: number, offset: number) =>
+        db
+          .select({
+            id: factoryRawMaterialAdjustments.id,
+            companyId: factoryRawMaterialAdjustments.companyId,
+            date: factoryRawMaterialAdjustments.date,
+            type: factoryRawMaterialAdjustments.type,
+            kg: factoryRawMaterialAdjustments.kg,
+            costPerKg: factoryRawMaterialAdjustments.costPerKg,
+            currencyCode: factoryRawMaterialAdjustments.currencyCode,
+            supplierId: factoryRawMaterialAdjustments.supplierId,
+            supplierName: factorySuppliers.name,
+            materialLabel: factoryRawMaterialAdjustments.materialLabel,
+            notes: factoryRawMaterialAdjustments.notes,
+            createdAt: factoryRawMaterialAdjustments.createdAt,
+          })
+          .from(factoryRawMaterialAdjustments)
+          .leftJoin(
+            factorySuppliers,
+            and(
+              eq(factoryRawMaterialAdjustments.supplierId, factorySuppliers.id),
+              eq(factorySuppliers.companyId, companyId)
+            )
           )
-        )
-        .where(
-          and(eq(factoryRawMaterialAdjustments.companyId, companyId), isNull(factoryRawMaterialAdjustments.deletedAt))
-        )
-        .orderBy(desc(factoryRawMaterialAdjustments.createdAt));
-      res.json(rows);
+          .where(scope)
+          .orderBy(desc(factoryRawMaterialAdjustments.createdAt), desc(factoryRawMaterialAdjustments.id))
+          .limit(limit)
+          .offset(offset);
+      return await sendBoundedList(req, res, {
+        rows: pageOfAdjustments,
+        count: async () =>
+          (await db.select({ n: count() }).from(factoryRawMaterialAdjustments).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

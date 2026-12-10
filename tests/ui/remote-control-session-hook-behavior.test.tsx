@@ -173,6 +173,31 @@ describe("useRemoteControlSession", () => {
     expect(FakeEventSource.instances[0].closed).toBe(true);
   });
 
+  it("stays quiet while hidden with no session, but keeps a live session's tab beating", async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    harness.apiRequest.mockResolvedValue(answer({}, 204));
+    const idle = renderHook(() => useRemoteControlSession());
+    await act(async () => {});
+    expect(heartbeats()).toHaveLength(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(36_000);
+    });
+    expect(heartbeats()).toHaveLength(1);
+    idle.unmount();
+
+    harness.apiRequest.mockClear();
+    harness.apiRequest.mockResolvedValue(answer({ session: session() }));
+    const live = renderHook(() => useRemoteControlSession());
+    await act(async () => {});
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(24_000);
+    });
+    expect(heartbeats()).toHaveLength(3);
+    live.unmount();
+    visibility.mockRestore();
+  });
+
   it("clears an ended session when a heartbeat answers 204 with no body", async () => {
     vi.useFakeTimers();
     const noContent = {

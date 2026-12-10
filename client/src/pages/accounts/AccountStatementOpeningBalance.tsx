@@ -52,7 +52,7 @@ export function AccountStatementOpeningBalanceKpi({
             openingBalance={openingBalance}
             side={side}
             formatAmount={formatAmount}
-            sideClassName="ml-1 text-[11px] font-normal opacity-70"
+            sideClassName="ms-1 text-[11px] font-normal opacity-70"
           />
         </p>
       </div>

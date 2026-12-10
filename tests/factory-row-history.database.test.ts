@@ -199,7 +199,7 @@ databaseDescribe("factory row history", () => {
     expect(baseline.rows[0].aligned).not.toBe(false);
   });
 
-  it("records an unscoped write under RLS and shows each tenant only its own history", async () => {
+  it("records a scoped write under RLS, refuses an unscoped one, and shows each tenant only its own history", async () => {
     // The superuser test connection bypasses RLS; production's role does not.
     expect((await recordFactoryRowHistoryBaselines(pool)).failed).toEqual([]);
     const role = `rh_app_${suffix}`;
@@ -231,11 +231,25 @@ databaseDescribe("factory row history", () => {
         ["app.company_scope_maintenance", "off"],
         ["app.current_company_id", ""],
       ];
-      // An unscoped write to a table without RLS of its own must still succeed.
-      const created = await asRole(unscoped, () =>
+      // factory_suppliers has its own company policy since 0068: an unscoped
+      // write by a non-owner role fails closed, and a write in the company's
+      // scope is recorded with that company.
+      await expect(
+        asRole(unscoped, () =>
+          client.query(`INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2)`, [
+            otherCompany,
+            `Unscoped ${suffix}`,
+          ])
+        )
+      ).rejects.toMatchObject({ code: "22023" });
+      const otherScope: [string, string][] = [
+        ["app.company_scope_maintenance", "off"],
+        ["app.current_company_id", String(otherCompany)],
+      ];
+      const created = await asRole(otherScope, () =>
         client.query<{ id: number }>(`INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2) RETURNING id`, [
           otherCompany,
-          `Unscoped ${suffix}`,
+          `Scoped ${suffix}`,
         ])
       );
       const otherSupplier = created.rows[0].id;

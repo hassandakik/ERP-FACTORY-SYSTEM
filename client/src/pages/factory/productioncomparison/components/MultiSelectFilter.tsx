@@ -76,7 +76,7 @@ export function MultiSelectFilter({
           <button
             type="button"
             aria-label={`Clear ${placeholder.toLowerCase()}`}
-            className="absolute right-[30px] top-1/2 -translate-y-1/2 rounded-full hover:bg-muted p-0.5"
+            className="absolute end-[30px] top-1/2 -translate-y-1/2 rounded-full hover:bg-muted p-0.5"
             onClick={() => onChange([])}
           >
             <X className="h-3 w-3 text-muted-foreground" />

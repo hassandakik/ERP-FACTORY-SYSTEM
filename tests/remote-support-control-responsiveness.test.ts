@@ -8,26 +8,26 @@ import {
   resetRemoteMouseCommandStateForTests,
   subscribeRemoteMouseCommands,
   subscribeRemoteMouseResults,
-} from "../server/services/remoteControlCommandService";
+} from "../server/services/remote-control-command/remoteControlCommandService";
 import {
   assertRemoteKeyboardCommandAdmission,
   authorizeRemoteKeyboardControl,
   publishRemoteKeyboardCommand,
   resetRemoteKeyboardCommandStateForTests,
   subscribeRemoteKeyboardCommands,
-} from "../server/services/remoteKeyboardCommandService";
+} from "../server/services/remote-keyboard-command/remoteKeyboardCommandService";
 import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
   stopRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
+} from "../server/services/remote-control-session/remoteControlSessionService";
 import {
   installRemoteSupportSessionStopAudit,
   resetRemoteSupportAuditStateForTests,
-} from "../server/services/remoteSupportAuditService";
+} from "../server/services/remote-support-audit/remoteSupportAuditService";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 import {
   enqueueRemoteSupportCommandAudit,
   flushRemoteSupportCommandAudits,
@@ -36,7 +36,7 @@ import {
   resetRemoteSupportCommandAuditQueueForTests,
   setRemoteSupportCommandAuditWriterForTests,
 } from "../server/services/remoteSupportCommandAuditQueue";
-import type { RemoteControlSession } from "../server/services/remoteControlSessionService";
+import type { RemoteControlSession } from "../server/services/remote-control-session/remoteControlSessionService";
 
 function buildSession(targetUserId = "22", tabId = "erp-tab-1") {
   const now = Date.now();

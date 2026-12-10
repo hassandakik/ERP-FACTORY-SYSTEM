@@ -2,10 +2,11 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { ToastAction } from "@/components/ui/toast";
-import { tripPath } from "../FactoryLoadingDispatchTripEditor";
+import { tripPath } from "../loading-dispatch/FactoryLoadingDispatchTripEditor";
 import { Badge } from "@/components/ui/badge";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryInvoiceDetailOrderMutations({
   assertCanChange,
@@ -52,7 +53,7 @@ export function useFactoryInvoiceDetailOrderMutations({
         return (
           <Badge
             variant="outline"
-            className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+            className="bg-success-soft text-success-soft-foreground border-success-soft-border"
             data-testid="badge-status-verified"
           >
             Verified
@@ -91,7 +92,7 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Invoice deleted successfully." });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances(order?.customerId ?? undefined);
       navigate("/factory/invoicing?tab=invoices");
     },
@@ -147,7 +148,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           description: `Updated ${data.repriced} bale(s) to current catalogue prices.`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
     },
     onError: (error: ClientErrorLike) => {
       showPriceUpdateError(error);
@@ -174,7 +175,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           ? `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`
           : "All bales for this article have been repriced and totals recalculated.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       setEditingArticleCode(null);
     },
     onError: (error: ClientErrorLike) => {
@@ -196,7 +197,7 @@ export function useFactoryInvoiceDetailOrderMutations({
     },
     onSuccess: () => {
       toast({ title: "Invoice reverted successfully", description: "The original workflow stage has been restored." });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances(order?.customerId ?? undefined);
     },
     onError: (error: ClientErrorLike) => {
@@ -232,7 +233,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           description: `Updated ${data.repriced} bale(s) to production prices.`,
         });
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
     },
     onError: (error: ClientErrorLike) => {
       showPriceUpdateError(error);
@@ -266,7 +267,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       } else {
         toast({ title: "Proforma prices applied", description: `Updated ${repriced} bale(s).` });
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },

@@ -11,6 +11,7 @@
  * held for an Admin/Developer approve/reject decision; a missing sale or any
  * other refusal by the edit core can only be rejected.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
@@ -128,7 +129,7 @@ async function apply(
     // A cashier's edit: the service re-checks role, location, edit window and
     // the locked date/payment/location itself against current data; this only
     // stands in for the live route's middleware having run.
-    ...(userRole === "POS"
+    ...(hasRolePermission(userRole, "pos.terminal")
       ? {
           posDaybookEditAuthorization: {
             editDays: Number(role.rows[0]?.daybook_edit_days ?? 0),

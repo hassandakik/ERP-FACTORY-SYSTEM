@@ -23,15 +23,15 @@ export function LoginContent() {
         }}
       />
       <div
-        className="pointer-events-none absolute top-1/3 -left-24 w-md h-112 rounded-full"
+        className="pointer-events-none absolute top-1/3 -start-24 w-md h-112 rounded-full"
         style={{ background: "rgba(212,175,55,0.055)", filter: "blur(70px)" }}
       />
       <div
-        className="pointer-events-none absolute -bottom-20 right-8 w-80 h-80 rounded-full"
+        className="pointer-events-none absolute -bottom-20 end-8 w-80 h-80 rounded-full"
         style={{ background: "rgba(212,175,55,0.04)", filter: "blur(55px)" }}
       />
       <div
-        className="pointer-events-none absolute top-16 right-4 w-52 h-52 rounded-full"
+        className="pointer-events-none absolute top-16 end-4 w-52 h-52 rounded-full"
         style={{ background: "rgba(212,175,55,0.04)", filter: "blur(45px)" }}
       />
       {/* Subtle grid / noise texture */}

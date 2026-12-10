@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, chmod, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadAutomationPolicyFile } from "../server/services/reportBuilder/automationPolicyFile.ts";
+import { loadAutomationPolicyFile } from "../server/services/reportBuilder/automation-grant/automationPolicyFile.ts";
 
 async function world(run) {
   const root = await mkdtemp(join(tmpdir(), "report-policy-"));

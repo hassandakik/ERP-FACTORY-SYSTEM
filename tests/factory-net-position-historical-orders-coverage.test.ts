@@ -1,6 +1,6 @@
 /**
  * Historical customer-order pipeline
- * (server/services/factory/netPositionHistoricalOrders.ts): the recorded
+ * (server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOrders.ts): the recorded
  * row-history path on and after the baseline (stage buckets, customer names,
  * unversioned lifecycle warning) and the inference path before it (known
  * state, scans and charges since the cutoff, unproven verification, unknown
@@ -10,7 +10,7 @@ import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
-import { getHistoricalOrders } from "../server/services/factory/netPositionHistoricalOrders";
+import { getHistoricalOrders } from "../server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOrders";
 import { FACTORY_ROW_HISTORY_VERSION } from "../server/services/audit/factoryRowHistory";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 

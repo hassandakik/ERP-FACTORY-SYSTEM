@@ -71,8 +71,8 @@ describe("Factory customers changes", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit Customer" });
     expect(dialog).toHaveTextContent("Editing Beta Mills");
     // 21 days is not a preset, so the custom days box shows it.
-    const days = within(dialog).getByRole("spinbutton", { name: "Custom payment terms in days" });
-    expect(days).toHaveValue(21);
+    const days = within(dialog).getByRole("textbox", { name: "Custom payment terms in days" });
+    expect(days).toHaveValue("21");
     // Replace the digits in one go: an emptied box closes (custom terms are kept only while non-empty).
     await page.user.type(days, "14", { initialSelectionStart: 0, initialSelectionEnd: 2 });
     const name = within(dialog).getByLabelText("Name");

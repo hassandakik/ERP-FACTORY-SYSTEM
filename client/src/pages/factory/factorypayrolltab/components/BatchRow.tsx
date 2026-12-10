@@ -65,7 +65,7 @@ export function BatchRow({
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-blue-500/10 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           </span>
           <div className="min-w-0">
             <p
@@ -81,17 +81,17 @@ export function BatchRow({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className="text-right">
+          <div className="text-end">
             <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
               {formatUsd(total, 2)}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {paidCount > 0 && (
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">{paidCount} paid</span>
+                <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>
               )}
               {paidCount > 0 && unpaidCount > 0 && " · "}
               {unpaidCount > 0 && (
-                <span className="font-medium text-amber-600 dark:text-amber-400">{unpaidCount} pending</span>
+                <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
               )}
             </p>
           </div>
@@ -138,15 +138,15 @@ export function BatchRow({
           >
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
-                <TableHead className="h-9 w-10 pl-8 text-xs font-semibold" />
+                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold" />
                 <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
                 <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Production Bonus</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Other Bonus</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Deductions</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Advances</TableHead>
-                <TableHead className="h-9 text-right text-xs font-semibold">Net</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Production Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Other Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Deductions</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Advances</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
                 <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
                 <TableHead className="h-9 text-xs" />
@@ -172,7 +172,7 @@ export function BatchRow({
                       className="transition-colors hover:bg-muted/30"
                       data-testid={`row-payroll-${payroll.id}`}
                     >
-                      <TableCell className="pl-8">
+                      <TableCell className="ps-8">
                         {canPay && (
                           <Checkbox
                             checked={selectedIds.has(payroll.id)}

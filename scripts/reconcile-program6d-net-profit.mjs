@@ -424,7 +424,7 @@ async function main() {
       companiesCovered.add(companyId);
       if (toDate) historicalDatesCovered.add(toDate);
 
-      let caseResults = [];
+      const caseResults = [];
       let caseError   = null;
 
       try {

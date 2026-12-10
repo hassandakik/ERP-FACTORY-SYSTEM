@@ -39,11 +39,11 @@ export function FactoryWorkerPayrollHistoryTab({
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Period</TableHead>
-                  <TableHead className="text-right">Base</TableHead>
-                  <TableHead className="text-right">Transport</TableHead>
-                  <TableHead className="text-right">Bonus</TableHead>
-                  <TableHead className="text-right">Advances</TableHead>
-                  <TableHead className="text-right">Net</TableHead>
+                  <TableHead className="text-end">Base</TableHead>
+                  <TableHead className="text-end">Transport</TableHead>
+                  <TableHead className="text-end">Bonus</TableHead>
+                  <TableHead className="text-end">Advances</TableHead>
+                  <TableHead className="text-end">Net</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Paid On</TableHead>
                   <TableHead></TableHead>
@@ -57,13 +57,11 @@ export function FactoryWorkerPayrollHistoryTab({
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                         {p.periodStart?.slice(0, 10)} – {p.periodEnd?.slice(0, 10)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">${fmtNum(p.baseSalary)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">${fmtNum(p.transport || "0")}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">${fmtNum(p.bonuses)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">${fmtNum(p.advances)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold">
-                        ${fmtNum(p.netSalary)}
-                      </TableCell>
+                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.baseSalary)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.transport || "0")}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.bonuses)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.advances)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm font-semibold">${fmtNum(p.netSalary)}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={`text-xs ${cfg.className}`}>
                           {cfg.label}
@@ -112,7 +110,7 @@ export function FactoryWorkerPayrollHistoryTab({
                                 data-testid={`button-fix-acct-${p.id}`}
                                 title="Generate missing accounting entry"
                               >
-                                <Wrench className="h-4 w-4 text-amber-500" />
+                                <Wrench className="h-4 w-4 text-warning-soft-foreground" />
                               </Button>
                             )}
                         </div>

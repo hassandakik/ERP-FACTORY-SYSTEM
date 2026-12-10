@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +15,7 @@ import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/qu
 import { useRef, useState } from "react";
 import type { OrderDetail } from "./types";
 import { useFactoryInvoiceDetailLookups } from "./useFactoryInvoiceDetailLookups";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryInvoiceDetailState() {
   const { selectedCompany } = useCompany();
@@ -54,7 +56,7 @@ export function useFactoryInvoiceDetailState() {
   const orderId = params?.id ? parseInt(params.id) : null;
 
   const { data: order, isLoading } = useQuery<OrderDetail>({
-    queryKey: companyQueryKey("/api/factory/customer-orders", selectedCompany?.id, orderId),
+    queryKey: companyQueryKey(API.factory.customerOrders.path, selectedCompany?.id, orderId),
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
       if (!res.ok) throw new Error((await res.json()).message);
@@ -71,8 +73,8 @@ export function useFactoryInvoiceDetailState() {
   });
 
   const invalidateChargeQueries = () => {
-    void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
-    void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/daybook") });
+    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.daybook.path) });
     invalidateCustomerBalances(order?.customerId);
   };
 
@@ -184,11 +186,11 @@ export function useFactoryInvoiceDetailState() {
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
-  const { data: me } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = me?.role === "Developer";
+  const { data: me } = useQuery<{ role: string }>({ queryKey: [API.auth.me.path] });
+  const isDeveloper = hasRolePermission(me?.role, "system.developer");
 
   const { proformas, selectedProforma, dispatchBatch } = useFactoryInvoiceDetailLookups({
     order,

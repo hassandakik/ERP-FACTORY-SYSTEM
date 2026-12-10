@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AdminOverrideDialog } from "@/components/AdminOverrideDialog";
+import { API } from "@/lib/api/endpoints";
 
 const ADMIN_ROLES = ["Admin", "Owner", "Developer"];
 
@@ -39,7 +40,7 @@ interface UseAdminOverrideReturn {
  *   // On a button: onClick={() => wrapAdminAction(() => deleteMutation.mutate(id), "Delete Item")}
  */
 export function useAdminOverride(): UseAdminOverrideReturn {
-  const { data: currentUser } = useQuery<CurrentUser>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<CurrentUser>({ queryKey: [API.auth.me.path] });
 
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [actionLabel, setActionLabel] = useState<string | undefined>(undefined);

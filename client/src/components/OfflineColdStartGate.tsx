@@ -133,7 +133,7 @@ export function ColdStartReadOnlyBanner() {
     >
       {t("offline.coldStart.banner")}
       {until !== null && (
-        <span className="ml-2 font-normal">
+        <span className="ms-2 font-normal">
           ({t("offline.coldStart.until")} {new Date(until).toLocaleString()})
         </span>
       )}

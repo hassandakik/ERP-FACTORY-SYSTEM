@@ -12,7 +12,7 @@ import { factoryWorkers, factoryPayrolls, factoryAttendance } from "@shared/sche
 import { findOrCreateLedger, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import type Decimal from "decimal.js";
-import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   getProductionBonusTotalsForPayrollIds,
   prepareProductionBonusesForPayroll,

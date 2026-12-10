@@ -74,7 +74,7 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
                   key={item.stockItemId}
                   type="button"
                   data-adjustment-idx={idx}
-                  className={`w-full text-left px-3 py-3 rounded-md hover-elevate active-elevate-2 ${stock === 0 ? "opacity-60" : ""} ${isHighlighted ? "bg-accent" : ""}`}
+                  className={`w-full text-start px-3 py-3 rounded-md hover-elevate active-elevate-2 ${stock === 0 ? "opacity-60" : ""} ${isHighlighted ? "bg-accent" : ""}`}
                   data-testid={`button-adjustment-suggest-item-${item.stockItemId}`}
                   onClick={() => {
                     if (activeAdjustmentRow !== null) {
@@ -104,8 +104,8 @@ export function AdjustmentItemSidebar({ model }: { model: StockAdjustmentFormMod
                       <div className="font-medium text-sm truncate">{item.stockItemName}</div>
                       <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
                     </div>
-                    <div className="text-right">
-                      <div className={`text-sm font-mono ${stock > 0 ? "text-green-600" : "text-muted-foreground"}`}>
+                    <div className="text-end">
+                      <div className={`text-sm font-mono ${stock > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
                         {formatNumber(stock)}
                       </div>
                       <div className="text-xs text-muted-foreground">

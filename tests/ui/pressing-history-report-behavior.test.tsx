@@ -27,8 +27,8 @@ vi.mock("@/pages/factory/pressing-scanner/pressingReportClient", async (importOr
   ...(await importOriginal<typeof import("@/pages/factory/pressing-scanner/pressingReportClient")>()),
   exportPressingReport: h.exportReport,
 }));
-vi.mock("@/pages/factory/PressingCorrectionReview", () => ({ default: () => <div data-testid="correction-review" /> }));
-vi.mock("@/pages/factory/PressingHourlyTargets", async () => {
+vi.mock("@/pages/factory/bale-stock-entry/PressingCorrectionReview", () => ({ default: () => <div data-testid="correction-review" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", async () => {
   const { useEffect } = await import("react");
   function HourlyTargetsStub(props: {
     companyId: number;
@@ -60,7 +60,7 @@ vi.mock("@/pages/factory/PressingHourlyTargets", async () => {
   return { default: HourlyTargetsStub };
 });
 
-import PressingHistoryReport from "@/pages/factory/PressingHistoryReport";
+import PressingHistoryReport from "@/pages/factory/bale-stock-entry/PressingHistoryReport";
 import { queryClient } from "@/lib/queryClient";
 
 const requests: URL[] = [];

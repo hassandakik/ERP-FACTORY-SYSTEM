@@ -21,7 +21,7 @@ import {
   loadingWithBales,
   postedTrip,
 } from "./helpers/dispatchFlowFixture";
-import { buildLiveCanonicalInvoiceDocument } from "../server/services/factoryInvoiceDocumentSource";
+import { buildLiveCanonicalInvoiceDocument } from "../server/services/invoice-document/factoryInvoiceDocumentSource";
 
 const reason = "Supervisor reviewed every truck and its charges";
 const invoiceBase = (orderId: number) => `${dispatchBase(orderId)}/combined-invoice`;

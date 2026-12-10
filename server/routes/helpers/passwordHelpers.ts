@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 
 const BCRYPT_SALT_ROUNDS = 12;
 
@@ -30,4 +31,30 @@ export async function verifyPassword(
 export async function verifyPasswordBcryptOnly(password: string, hash: string): Promise<boolean> {
   if (isLegacySHA256Hash(hash)) return false;
   return bcrypt.compare(password, hash);
+}
+
+let dummyPasswordHash: Promise<string> | null = null;
+
+/** A bcrypt hash of a random value at the same cost as real credentials, made once on first use. */
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= bcrypt.hash(randomBytes(18).toString("base64url"), BCRYPT_SALT_ROUNDS);
+  return dummyPasswordHash;
+}
+
+/**
+ * Sign-in password check that costs the same whether or not the username
+ * exists: an unknown user is compared against a dummy hash, so the response
+ * time no longer tells a caller which usernames are real.
+ */
+export async function verifyLoginPassword(
+  password: string,
+  storedHash: string | null | undefined,
+  compare: (password: string, hash: string) => Promise<boolean> = (candidate, hash) =>
+    verifyPassword(candidate, hash).then((result) => result.valid)
+): Promise<boolean> {
+  if (!storedHash) {
+    await compare(password, await getDummyPasswordHash());
+    return false;
+  }
+  return compare(password, storedHash);
 }

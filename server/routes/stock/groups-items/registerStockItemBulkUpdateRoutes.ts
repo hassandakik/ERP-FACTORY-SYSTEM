@@ -6,7 +6,7 @@ import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdatePricesInput, bulkUpdateUomInput, importOpeningBalancesInput } from "./stockItemBulkSchemas";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { ownLocationIds, strictIds } from "../../helpers/companyOwnership";
 import { stockItems } from "@shared/schema";
 import { eq, and, or } from "drizzle-orm";

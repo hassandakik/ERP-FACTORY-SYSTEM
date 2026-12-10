@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateSourceStockRequirements } from "../server/services/stockTransferLifecycle";
+import { aggregateSourceStockRequirements } from "../server/services/stock-transfer-lifecycle/stockTransferLifecycle";
 
 describe("stock transfer lifecycle source requirements", () => {
   it("aggregates duplicate item lines at the same source before stock validation", () => {

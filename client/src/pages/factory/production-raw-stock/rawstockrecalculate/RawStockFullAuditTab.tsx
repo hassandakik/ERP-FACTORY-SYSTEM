@@ -44,24 +44,24 @@ export function RawStockFullAuditTab({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: "Scanned", value: fullAudit.summary.totalContainersScanned, cls: "text-foreground" },
-              { label: "Correct", value: fullAudit.summary.containersCorrect, cls: "text-emerald-600" },
-              { label: "Safe repairs", value: fullAudit.summary.safeRepairsAvailable, cls: "text-red-600" },
-              { label: "Unresolved FX", value: fullAudit.summary.unresolvedFxContainers, cls: "text-amber-600" },
+              { label: "Correct", value: fullAudit.summary.containersCorrect, cls: "text-success-soft-foreground" },
+              { label: "Safe repairs", value: fullAudit.summary.safeRepairsAvailable, cls: "text-destructive-soft-foreground" },
+              { label: "Unresolved FX", value: fullAudit.summary.unresolvedFxContainers, cls: "text-warning-soft-foreground" },
               {
                 label: "Container cost mismatch",
                 value: fullAudit.summary.containerCostMismatches,
-                cls: "text-red-600",
+                cls: "text-destructive-soft-foreground",
               },
               {
                 label: "Active RS mismatch",
                 value: fullAudit.summary.activeRawStockMismatches,
-                cls: "text-red-600",
+                cls: "text-destructive-soft-foreground",
               },
-              { label: "Zero-cost sources", value: fullAudit.summary.zeroCostSources, cls: "text-red-600" },
+              { label: "Zero-cost sources", value: fullAudit.summary.zeroCostSources, cls: "text-destructive-soft-foreground" },
               {
                 label: "Nonzero source mismatch",
                 value: fullAudit.summary.nonZeroSourceCostMismatches,
-                cls: "text-red-600",
+                cls: "text-destructive-soft-foreground",
               },
             ].map(({ label, value, cls }) => (
               <div key={label} className="border rounded-md p-3 bg-card text-center space-y-1">
@@ -72,9 +72,9 @@ export function RawStockFullAuditTab({
           </div>
 
           {fullAudit.summary.safeRepairsAvailable > 0 && (
-            <div className="flex items-center gap-3 border border-amber-500/30 bg-amber-500/10 rounded-md p-3">
-              <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
-              <p className="text-xs text-amber-700 dark:text-amber-400 flex-1">
+            <div className="flex items-center gap-3 border border-warning-soft-border bg-warning-soft rounded-md p-3">
+              <ShieldAlert className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+              <p className="text-xs text-warning-soft-foreground flex-1">
                 {fullAudit.summary.safeRepairsAvailable} container(s) can be automatically repaired. Use "Apply All
                 Safe" to fix them all in one operation.
               </p>
@@ -98,7 +98,7 @@ export function RawStockFullAuditTab({
                   <TableHead>Container</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Issue Codes</TableHead>
-                  <TableHead className="text-right">Repairable?</TableHead>
+                  <TableHead className="text-end">Repairable?</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,9 +109,9 @@ export function RawStockFullAuditTab({
                       <TableCell className="font-mono text-xs">{r.containerNumber}</TableCell>
                       <TableCell>{statusBadge(r.containerStatus)}</TableCell>
                       <TableCell>{r.codes.map(codeBadge)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {r.safeToRepair ? (
-                          <Badge variant="outline" className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
+                          <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border bg-success-soft">
                             Yes
                           </Badge>
                         ) : r.codes.includes("MANUAL_REVIEW_REQUIRED") ? (
@@ -125,7 +125,7 @@ export function RawStockFullAuditTab({
                             >
                               Apply rate from FX table
                             </Button>
-                            <Badge variant="outline" className="text-amber-600 border-amber-500/30 bg-amber-500/10">
+                            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft">
                               Manual review
                             </Badge>
                           </div>

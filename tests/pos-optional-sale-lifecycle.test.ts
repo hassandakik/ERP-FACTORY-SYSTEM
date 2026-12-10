@@ -24,7 +24,7 @@ describe("ERP POS optional status safety policy", () => {
 describe("ERP POS optional stock and accounting lifecycle", () => {
   const prefix = "posoptsafe";
   let ctx: TestContext;
-  let agent: request.SuperAgentTest;
+  let agent: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
     ctx = await seedTestData(prefix);

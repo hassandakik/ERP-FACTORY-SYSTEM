@@ -106,7 +106,7 @@ export const createProformaLineInput = {
   query: emptyQuery,
   body: insertCustomerProformaLineSchema
     .extend({
-      weightPerBaleKg: z.unknown().optional(), // sent by client/src/pages/factory/useProformaAddLineState.ts; not used
+      weightPerBaleKg: z.unknown().optional(), // sent by client/src/pages/factory/proforma-add-line/useProformaAddLineState.ts; not used
     })
     .strict(),
 } satisfies RequestSchemas;
@@ -145,7 +145,7 @@ export const priceListFromProformaInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/useFactoryCustomerStatementData.ts sends [{ articleCode, pricePerBale }].
+// client/src/pages/factory/factorycustomerstatement/useFactoryCustomerStatementData.ts sends [{ articleCode, pricePerBale }].
 export const savePriceListInput = {
   params: z.strictObject({ customerId: stringParam }),
   query: destinationQuery,

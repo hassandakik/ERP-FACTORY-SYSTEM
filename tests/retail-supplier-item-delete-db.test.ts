@@ -3,14 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../server/db";
 import { retailProductVariants, retailStockOperations } from "../shared/schema";
 import { postBalancedVoucherTx } from "../server/services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../server/services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { normalizeVoucherEntryAmounts } from "../server/services/accounting/currencyAmounts";
 import { reviseRetailPurchaseForRemovedItemTx } from "../server/services/retail/reviseRetailPurchaseForRemovedItem";
 import { addMovement, setInventoryQuantity } from "../server/services/retail/retailStockLedger";
 import { retailInventoryReconciliationTx } from "../server/services/retail/retailInventoryJournal";
 import { describe, expect, it } from "vitest";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import {
   deleteRetailSupplierItem,
   previewRetailSupplierItemDeletion,

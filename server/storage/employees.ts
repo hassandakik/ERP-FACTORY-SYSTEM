@@ -28,6 +28,15 @@ export async function getAllEmployeeGroups(companyId: number): Promise<EmployeeG
   }));
 }
 
+/** One employee of the given company, or undefined when the id belongs elsewhere. */
+export async function getEmployeeInCompany(id: number, companyId: number): Promise<schema.Employee | undefined> {
+  const [employee] = await db
+    .select()
+    .from(schema.employees)
+    .where(and(eq(schema.employees.id, id), eq(schema.employees.companyId, companyId)));
+  return employee;
+}
+
 export async function getEmployeeGroupById(id: number): Promise<schema.EmployeeGroup | undefined> {
   const [group] = await db.select().from(schema.employeeGroups).where(eq(schema.employeeGroups.id, id));
   return group;
@@ -38,21 +47,33 @@ export async function createEmployeeGroup(group: schema.InsertEmployeeGroup): Pr
   return created;
 }
 
+/** Updates a group of the given company. The company of a group never changes. */
 export async function updateEmployeeGroup(
   id: number,
-  updates: Partial<schema.InsertEmployeeGroup>
-): Promise<schema.EmployeeGroup> {
+  companyId: number,
+  updates: Omit<Partial<schema.InsertEmployeeGroup>, "companyId">
+): Promise<schema.EmployeeGroup | undefined> {
   const [updated] = await db
     .update(schema.employeeGroups)
     .set(updates)
-    .where(eq(schema.employeeGroups.id, id))
+    .where(and(eq(schema.employeeGroups.id, id), eq(schema.employeeGroups.companyId, companyId)))
     .returning();
   return updated;
 }
 
-export async function deleteEmployeeGroup(id: number): Promise<void> {
-  await db.delete(schema.employeeGroupMembers).where(eq(schema.employeeGroupMembers.employeeGroupId, id));
-  await db.delete(schema.employeeGroups).where(eq(schema.employeeGroups.id, id));
+/** Deletes a group of the given company and its memberships. Returns false when no such group exists. */
+export async function deleteEmployeeGroup(id: number, companyId: number): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [group] = await tx
+      .select({ id: schema.employeeGroups.id })
+      .from(schema.employeeGroups)
+      .where(and(eq(schema.employeeGroups.id, id), eq(schema.employeeGroups.companyId, companyId)))
+      .for("update");
+    if (!group) return false;
+    await tx.delete(schema.employeeGroupMembers).where(eq(schema.employeeGroupMembers.employeeGroupId, id));
+    await tx.delete(schema.employeeGroups).where(eq(schema.employeeGroups.id, id));
+    return true;
+  });
 }
 
 /**
@@ -69,7 +90,8 @@ export interface EmployeeGroupMember {
   department: string | null;
 }
 
-export async function getEmployeeGroupMembers(groupId: number): Promise<EmployeeGroupMember[]> {
+/** Members of a group of the given company; another company's group has no members here. */
+export async function getEmployeeGroupMembers(groupId: number, companyId: number): Promise<EmployeeGroupMember[]> {
   const results = await db
     .select({
       id: schema.employeeGroupMembers.id,
@@ -81,8 +103,14 @@ export async function getEmployeeGroupMembers(groupId: number): Promise<Employee
       department: schema.employees.department,
     })
     .from(schema.employeeGroupMembers)
-    .leftJoin(schema.employees, eq(schema.employeeGroupMembers.employeeId, schema.employees.id))
-    .where(eq(schema.employeeGroupMembers.employeeGroupId, groupId));
+    .innerJoin(schema.employeeGroups, eq(schema.employeeGroupMembers.employeeGroupId, schema.employeeGroups.id))
+    .leftJoin(
+      schema.employees,
+      and(eq(schema.employeeGroupMembers.employeeId, schema.employees.id), eq(schema.employees.companyId, companyId))
+    )
+    .where(
+      and(eq(schema.employeeGroupMembers.employeeGroupId, groupId), eq(schema.employeeGroups.companyId, companyId))
+    );
   return results;
 }
 

@@ -24,13 +24,13 @@ import {
   CURRENCY_NORMALIZATION_GUARD_VERSION,
   CURRENCY_NORMALIZATION_TRIGGER,
   installedCurrencyNormalizationVersion,
-} from "../server/services/accounting/currencyNormalizationGuard";
+} from "../server/services/accounting/integrity/currencyNormalizationGuard";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import {
   FactoryFxRepairPlanChangedError,
   applyFactoryFxLegacyRepair,
   planFactoryFxLegacyRepair,
-} from "../server/services/factory/factoryFxLegacyRepair";
+} from "../server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { functionDefinition, triggerDefinition } from "./helpers/schemaManifest";
@@ -39,7 +39,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave14cur";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave14-currency-test", work);
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
