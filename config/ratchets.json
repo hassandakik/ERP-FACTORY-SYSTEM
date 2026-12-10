@@ -2064,9 +2064,7 @@
           "revaluation": {
             "reason": "Writes average_rate and total_value and never touches quantity. Nothing moved, so there is no movement to journal; convergence reconciliation compares quantities against the journal and would have nothing to compare a revaluation against.",
             "files": [
-              "server/routes/admin/repair/inventory-values.ts",
-              "server/services/containers/offload-lifecycle/charge-voucher-sync.ts",
-              "server/storage/stock-ops/cost-prices.ts"
+              "server/routes/admin/repair/inventory-values.ts"
             ]
           },
           "reconstruction": {
@@ -2081,14 +2079,6 @@
             "files": [
               "server/routes/sp-migration/spMigrationStockRoutes.ts",
               "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts"
-            ]
-          },
-          "identity-merge": {
-            "reason": "Collapses two stock-item identifiers into one, or undoes that: inventory rows are re-pointed at the kept item and their balances recombined. No stock physically moved, so there is no movement to journal — but the quantity attributed to an item does change, which is worth knowing when reading a convergence discrepancy against a merged item.",
-            "files": [
-              "server/routes/stock/merge/bulk-merge.ts",
-              "server/routes/stock/merge/merge-logs.ts",
-              "server/routes/stock/merge/merge.ts"
             ]
           },
           "unjournalled": {
