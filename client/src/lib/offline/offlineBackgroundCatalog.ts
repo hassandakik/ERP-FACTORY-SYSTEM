@@ -1,0 +1,112 @@
+import type { CompanyType } from "@/contracts/sessionContracts";
+
+/** Reviewed business list/report GETs only. Never enumerate the route manifest
+ * or replay arbitrary observed URLs: some GET routes trigger external actions.
+ * Keep the actual screen path in the key and in Factory access headers. */
+export interface OfflineSeedRead { page: string; url: string }
+
+const ERP: OfflineSeedRead[] = [
+  { page: "/inventory", url: "/api/inventory" },
+  { page: "/inventory", url: "/api/containers" },
+  { page: "/stock", url: "/api/stock-items/light" },
+  { page: "/stock", url: "/api/stock-groups" },
+  { page: "/parties", url: "/api/customers" },
+  { page: "/parties", url: "/api/suppliers" },
+  { page: "/vouchers", url: "/api/ledger-accounts" },
+  { page: "/vouchers", url: "/api/vouchers" },
+  { page: "/daybook", url: "/api/daybook" },
+  { page: "/tracking", url: "/api/containers" },
+  { page: "/", url: "/api/containers" },
+];
+const POS: OfflineSeedRead[] = [
+  { page: "/pos", url: "/api/pos/drafts" },
+  { page: "/pos", url: "/api/pos/customers" },
+  { page: "/pos", url: "/api/pos/price-list" },
+  { page: "/pos-price-list", url: "/api/pos/price-list" },
+  { page: "/pos-customers", url: "/api/pos/customers" },
+  { page: "/pos-containers", url: "/api/pos/containers-otw" },
+];
+const FACTORY: OfflineSeedRead[] = [
+  { page: "/factory/containers", url: "/api/factory/containers" },
+  { page: "/factory/suppliers", url: "/api/factory/suppliers" },
+  { page: "/factory/suppliers", url: "/api/factory/suppliers/with-balances" },
+  { page: "/factory/bale-products", url: "/api/factory/bale-products" },
+  { page: "/factory/bale-products", url: "/api/factory/categories" },
+  { page: "/factory/raw-stock", url: "/api/factory/raw-stock" },
+  { page: "/factory/daybook", url: "/api/factory/daybook" },
+  { page: "/factory/production-summary", url: "/api/factory/production-summary" },
+  { page: "/factory/monthly-production-matrix", url: "/api/factory/monthly-production-matrix" },
+  { page: "/factory/net-position-details", url: "/api/factory/net-position" },
+  { page: "/factory/sales/loadings", url: "/api/factory/customer-orders" },
+  { page: "/factory/contacts", url: "/api/factory/customers" },
+  { page: "/factory/accounts", url: "/api/ledger-accounts" },
+];
+const RETAIL: OfflineSeedRead[] = [
+  { page: "/retail/inventory", url: "/api/retail/brands" },
+  { page: "/retail/inventory", url: "/api/retail/styles" },
+  { page: "/retail/inventory", url: "/api/retail/products-page" },
+  { page: "/retail/pos", url: "/api/retail/products" },
+  { page: "/retail/pos", url: "/api/pos/drafts" },
+];
+const PROPERTIES: OfflineSeedRead[] = [
+  { page: "/properties/accounts", url: "/api/ledger-accounts" },
+  { page: "/properties/vouchers", url: "/api/vouchers" },
+  { page: "/properties/daybook", url: "/api/daybook" },
+  { page: "/properties/containers", url: "/api/containers" },
+  { page: "/properties/suppliers", url: "/api/suppliers" },
+  { page: "/properties/rentals", url: "/api/properties/rental/units" },
+  { page: "/properties/rentals", url: "/api/properties/rental/payments" },
+  { page: "/properties/rentals", url: "/api/properties/rental/payments/scheduled" },
+  { page: "/properties/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1" },
+];
+export function offlineSeedReads(type: CompanyType, role?: string | null): readonly OfflineSeedRead[] {
+  if (role === "POS") return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
+  switch (type) {
+    case "erp": return ERP;
+    case "factory":
+    case "factory_v2": return FACTORY;
+    case "retail": return RETAIL;
+    case "properties": return PROPERTIES;
+    default: return [];
+  }
+}
+
+/** Only allow previously observed filters on reviewed list/report endpoints.
+ * Each replay retains its exact page, query and explicit header variant. */
+const FILTER_KEYS = new Set([
+  "page", "pagesize", "limit", "offset", "search", "q", "sort", "sortby", "sortorder",
+  "order", "direction", "fromdate", "todate", "startdate", "enddate", "asof",
+  "date", "year", "month", "status", "locationid", "categoryid", "stockgroupid",
+  "supplierid", "customerid", "stockitemid", "groupid", "brand", "style", "color", "size",
+  "stockadjustments", "reconcile", "type", "voucherType".toLowerCase(),
+]);
+const REPLAY_HEADER_NAMES = new Set([
+  "accept", "x-client-date", "x-app-mode", "x-factory-page", "x-erp-page", "x-factory-catalog-language",
+]);
+export interface OfflineReadRecipe extends OfflineSeedRead { headers: [string, string][] }
+export function validateOfflineRecipe(value: unknown, seeds: readonly OfflineSeedRead[]): OfflineReadRecipe | null {
+  if (!Array.isArray(value) || value.length !== 3) return null;
+  const [page, raw, headers] = value;
+  if (typeof page !== "string" || typeof raw !== "string" || !raw.startsWith("/api/") ||
+      raw.length > 4096 || !Array.isArray(headers) || headers.length > 8) return null;
+  try {
+    const url = new URL(raw, window.location.origin);
+    if (url.origin !== window.location.origin || url.hash || url.pathname.includes("%") ||
+        !seeds.some((seed) => seed.page === page && seed.url.split("?")[0] === url.pathname)) return null;
+    let valid = true;
+    url.searchParams.forEach((val, key) => {
+      if (!FILTER_KEYS.has(key.toLowerCase()) || val.length > 512) valid = false;
+    });
+    if (!valid) return null;
+    for (const header of headers) {
+      if (!Array.isArray(header) || header.length !== 2 ||
+          typeof header[0] !== "string" || typeof header[1] !== "string" ||
+          !REPLAY_HEADER_NAMES.has(header[0]) || header[1].length > 256) return null;
+      if (header[0] === "x-factory-page" && header[1] !== page) return null;
+      if (header[0] === "x-app-mode" && (header[1] !== "factory" || !page.startsWith("/factory/"))) return null;
+    }
+    if (page.startsWith("/factory/") && (!headers.some(([k,v]) => k === "x-app-mode" && v === "factory") ||
+        !headers.some(([k,v]) => k === "x-factory-page" && v === page))) return null;
+    return { page, url: raw, headers };
+  } catch { return null; }
+}
