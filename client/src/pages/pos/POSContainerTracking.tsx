@@ -67,7 +67,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
 
   return (
     <div
-      className="pos-containers-page flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3 sm:p-4"
+      className="pos-containers-page flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3 max-md:h-auto max-md:overflow-visible phone-land:h-auto phone-land:overflow-visible sm:p-4"
       data-testid="pos-container-tracking-page"
     >
       <div className="pos-container-seasonal" aria-hidden="true">

@@ -66,8 +66,8 @@ export function renderAccountTableParent(
       }}
       data-testid={`row-account-${account.id}`}
     >
-      <TableCell className={cn("py-2.5 ps-4", isGroup && "font-medium")}>
-        <div className="flex items-center gap-2.5 min-w-0">
+      <TableCell className={cn("py-2.5 ps-4 max-sm:ps-2", isGroup && "font-medium")}>
+        <div className="flex items-center gap-2.5 min-w-0 max-sm:gap-1.5">
           {hasKids ? (
             <span className="text-muted-foreground shrink-0">
               {isExpanded ? (
@@ -82,7 +82,7 @@ export function renderAccountTableParent(
           <span
             aria-hidden="true"
             className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg max-sm:h-6 max-sm:w-6",
               isGroup
                 ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
                 : "bg-success-soft text-success-soft-foreground"
@@ -101,12 +101,16 @@ export function renderAccountTableParent(
           {moveButtons(account)}
           {onEdit && account.type === "ledger" && (
             <button
-              className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ms-1 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+              className="opacity-0 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:p-2.5 transition-opacity ms-1 max-sm:ms-0 p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit(account);
               }}
               title="Edit account"
+              aria-label={`Edit ${account.name}`}
+              // 32px on touch (p-2.5 around the 12px icon) instead of the global 44px button floor:
+              // the whole row is already the tap target, and 44px squeezed the account name.
+              data-compact-control="true"
               data-testid={`button-edit-account-${account.accountId}`}
             >
               <Pencil className="h-3 w-3" />
@@ -115,7 +119,7 @@ export function renderAccountTableParent(
         </div>
       </TableCell>
       {!hideBalances && (
-        <TableCell className="py-2.5 pe-5 text-end max-sm:w-28">
+        <TableCell className="py-2.5 pe-5 text-end max-sm:w-28 max-sm:pe-3">
           {account.fxWallet ? (
             <FxAgentNativeBalance wallet={account.fxWallet} compact />
           ) : hasKids && account.type !== "displayGroup" ? (

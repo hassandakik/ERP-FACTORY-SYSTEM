@@ -222,7 +222,9 @@ export function PosShell({
               data-pos-workspace="true"
               className={`${posWorkspaceClasses} outline-hidden ${
                 isFullHeightRoute
-                  ? "flex-1 min-w-0 overflow-hidden overscroll-contain"
+                  ? // Phones lay these pages out as one scrolling column (the containers card list), so
+                    // the workspace scrolls there; the desktop canvases manage their own panes.
+                    "flex-1 min-w-0 overflow-hidden overscroll-contain max-md:overflow-y-auto phone-land:overflow-y-auto"
                   : "flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
               }`}
             >

@@ -115,7 +115,13 @@ function withAlpha(color: string, percent: number): string {
   const rgb = trimmed.match(/^rgba?\(\s*([\s\S]+)\s*\)$/i);
   if (rgb) return applySlashAlpha("rgb", rgb[1], alpha);
 
-  return trimmed;
+  // A bare `var(--x)` (or any other colour whose value is unknown at build time) cannot take a slash
+  // alpha. Returning it unchanged painted the full-opacity colour where the source asked for a faint
+  // tint (Daybook KPI icon tiles came out solid, hiding their icons). Relative colour syntax keeps
+  // the requested opacity; html2canvas cannot parse it, so app stylesheets avoid this shape (write
+  // `hsl(var(--x-channels))` or `rgb(var(--x-channels))` instead) and a test keeps them free of it.
+  if (alpha >= 1) return trimmed;
+  return `rgb(from ${trimmed} r g b / ${formatAlpha(alpha)})`;
 }
 
 function applySlashAlpha(fn: "hsl" | "rgb", inner: string, alpha: number): string {

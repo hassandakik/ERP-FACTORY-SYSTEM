@@ -2,12 +2,13 @@
 
 @layer utilities {
   /*
- * ERP, Factory and Properties phones: the floating notes launcher covered page content and
- * workflow bars; the workspace menu offers "My notes" there instead. The launcher mounts outside
- * the shells (App.tsx), so it keys off the document marker the shells set. POS keeps the button.
+ * Phones in every shell: the floating notes launcher covered page content and workflow bars (on
+ * POS it sat over list rows and only expanded on hover, which touch never fires); the workspace
+ * menu offers "My notes" instead. The launcher mounts outside the shells (App.tsx), so it keys off
+ * the document marker the shells set.
  */
   @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    html:is([data-app-shell="erp"], [data-app-shell="factory"], [data-app-shell="properties"])
+    html:is([data-app-shell="erp"], [data-app-shell="factory"], [data-app-shell="properties"], [data-app-shell="pos"])
       [data-testid="button-open-user-notes"] {
       display: none;
     }

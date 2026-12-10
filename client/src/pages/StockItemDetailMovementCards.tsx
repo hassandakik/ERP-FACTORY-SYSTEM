@@ -36,9 +36,9 @@ export function StockItemDetailMovementCards({
             Purchases
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
+        <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
           {itemDetails.purchases.length ? (
-            <div className="h-64 overflow-y-auto">
+            <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
@@ -92,9 +92,9 @@ export function StockItemDetailMovementCards({
             Sales
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
+        <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
           {filteredSales.length ? (
-            <div className="h-64 overflow-y-auto">
+            <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>

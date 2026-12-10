@@ -73,7 +73,8 @@ function FactoryPOSScreen() {
                 size="sm"
                 onClick={model.handleSubmit}
                 disabled={model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs}
-                className="gap-1 bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
+                // Phones save from the sticky bar at the bottom (FactoryPosMobileSheets); a second Save here was a duplicate.
+                className="gap-1 bg-orange-600 text-white hover:bg-orange-700 max-md:hidden dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
                 data-testid="button-complete-sale"
               >
                 {isSaving ? (

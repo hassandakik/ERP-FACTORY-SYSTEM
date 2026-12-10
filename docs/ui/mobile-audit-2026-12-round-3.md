@@ -432,6 +432,13 @@ Then re-run this audit (same viewports) and record the counts.
 
 ---
 
+## Implementation status
+
+| Phase | Status | Notes |
+| ----- | ------ | ----- |
+| N1 | Done (this PR) | POS containers: the POS shell's full-height routes now scroll on phones, and the card list is no longer a flex-1 inner scroller. `color-mix()`: Daybook and Production Targets accents are channel variables (`rgb(var(--card-accent-c))`, `hsl(var(--pt-accent-c))`), so the build can add alpha; POS sale-grid tints are translucent layers; the rewriter now emits relative colour syntax instead of the solid colour for a bare `var()`, and a test keeps app CSS free of that shape. Chart of Accounts: the balance width is on the header cell, with tighter phone gaps and a 32px edit button. Account Groups: the name gets its own line on phones. Stock Query: the real cause was a 256px inner scroll box around the card lists (`h-64`), not the bottom nav; it now grows with the page on phones. Notes button hidden on POS phones ("My notes" is in the workspace menu); Factory POS "+" moved into the Save bar, and the duplicate header Save is hidden on phones. Re-measured at 360 and 320: no spills, covered rows or overlaps on these pages. |
+| N2–N8 | Not started | |
+
 ## Appendix: every route with a finding (153 routes)
 
 Generated from the rendered measurements after removing false positives. "[320px]" means only at

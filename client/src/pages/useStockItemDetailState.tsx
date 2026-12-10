@@ -206,9 +206,9 @@ export function StockItemDetailCardSection({
           Current Inventory Locations
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 overflow-hidden">
+      <CardContent className="flex-1 overflow-hidden max-sm:overflow-visible phone-land:overflow-visible">
         {filteredInventoryLocations.length ? (
-          <div className="h-64 overflow-y-auto">
+          <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 bg-background">
                 <TableRow>

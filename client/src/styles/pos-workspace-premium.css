@@ -4,11 +4,14 @@
  * Holiday artwork is additionally gated by the existing per-user Christmas setting.
  * Uses system design tokens so light/dark themes and company palettes stay in sync.
  */
+/* Soft tints are translucent layers over the card panels they sit on, not two-colour mixes: the
+   build-time color-mix() rewrite (build/cssColorMixRewrite.ts) can only keep one side of a mix of
+   two theme variables, which flattened these tints to plain card. */
 [data-pos-modern-workspace="true"] {
   --pos-panel-bg: hsl(var(--card));
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 80%, transparent);
-  --pos-soft-blue: color-mix(in srgb, hsl(var(--primary)) 7%, hsl(var(--card)));
-  --pos-soft-ink: color-mix(in srgb, hsl(var(--foreground)) 8%, hsl(var(--card)));
+  --pos-soft-blue: hsl(var(--primary) / 0.07);
+  --pos-soft-ink: hsl(var(--foreground) / 0.08);
   --pos-panel-shadow: 0 12px 34px var(--pos-18355b-a075);
   background:
     radial-gradient(ellipse at 55% -16%, color-mix(in srgb, hsl(var(--primary)) 8%, transparent), transparent 53%),
@@ -17,8 +20,8 @@
 
 .dark [data-pos-modern-workspace="true"] {
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 89%, transparent);
-  --pos-soft-blue: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--card)));
-  --pos-soft-ink: color-mix(in srgb, hsl(var(--foreground)) 7%, hsl(var(--card)));
+  --pos-soft-blue: hsl(var(--primary) / 0.12);
+  --pos-soft-ink: hsl(var(--foreground) / 0.07);
   --pos-panel-shadow: 0 15px 44px var(--pos-000000-a230);
 }
 

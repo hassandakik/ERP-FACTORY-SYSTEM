@@ -216,30 +216,30 @@
   border-color: hsl(var(--factory-hue) 47% 90%);
 }
 .light .production-targets-modern .pt-kpi {
-  border-color: color-mix(in srgb, var(--pt-accent) 35%, hsl(var(--factory-hue) 42% 91%));
+  border-color: color-mix(in srgb, hsl(var(--pt-accent-c)) 35%, hsl(var(--factory-hue) 42% 91%));
   background: linear-gradient(120deg, var(--pt-tint), #fff 76%);
   box-shadow:
     inset 0 1px #fff,
     0 9px 22px hsl(var(--factory-hue) 44% 30% / 0.065);
 }
 .light .production-targets-modern .pt-kpi--violet {
-  --pt-accent: hsl(var(--factory-hue) 59% 56%);
+  --pt-accent-c: var(--factory-hue) 59% 56%;
   --pt-tint: hsl(var(--factory-hue) 66% 59% / 0.13);
 }
 .light .production-targets-modern .pt-kpi--green {
-  --pt-accent: #07986e;
+  --pt-accent-c: 163 91% 31%;
   --pt-tint: rgba(14, 170, 116, 0.12);
 }
 .light .production-targets-modern .pt-kpi--blue {
-  --pt-accent: hsl(var(--factory-hue) 81% 48%);
+  --pt-accent-c: var(--factory-hue) 81% 48%;
   --pt-tint: hsl(var(--factory-hue) 77% 49% / 0.12);
 }
 .light .production-targets-modern .pt-kpi--amber {
-  --pt-accent: #be760f;
+  --pt-accent-c: 35 85% 40%;
   --pt-tint: rgba(226, 150, 35, 0.13);
 }
 .light .production-targets-modern .pt-kpi--red {
-  --pt-accent: #d34360;
+  --pt-accent-c: 348 62% 55%;
   --pt-tint: rgba(226, 81, 108, 0.11);
 }
 .light .production-targets-modern .pt-kpi-label {

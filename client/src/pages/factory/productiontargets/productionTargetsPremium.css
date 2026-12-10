@@ -135,14 +135,14 @@
   gap: 12px;
 }
 .production-targets-modern .pt-kpi {
-  --pt-accent: hsl(var(--factory-hue) 100% 75%);
+  --pt-accent-c: var(--factory-hue) 100% 75%;
   --pt-tint: hsl(var(--factory-hue) 40% 42% / 0.32);
   min-width: 0;
   min-height: 148px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid color-mix(in srgb, var(--pt-accent) 48%, transparent);
+  border: 1px solid color-mix(in srgb, hsl(var(--pt-accent-c)) 48%, transparent);
   border-radius: 16px;
   padding: 18px 16px 13px;
   background: linear-gradient(120deg, var(--pt-tint), hsl(var(--factory-hue) 48% 13%) 82%);
@@ -151,23 +151,23 @@
     0 9px 22px rgba(0, 0, 0, 0.15);
 }
 .production-targets-modern .pt-kpi--violet {
-  --pt-accent: hsl(var(--factory-hue) 90% 68%);
+  --pt-accent-c: var(--factory-hue) 90% 68%;
   --pt-tint: hsl(var(--factory-hue) 53% 43% / 0.33);
 }
 .production-targets-modern .pt-kpi--green {
-  --pt-accent: #24cd86;
+  --pt-accent-c: 155 70% 47%;
   --pt-tint: rgba(23, 130, 99, 0.25);
 }
 .production-targets-modern .pt-kpi--blue {
-  --pt-accent: hsl(var(--factory-hue) 93% 58%);
+  --pt-accent-c: var(--factory-hue) 93% 58%;
   --pt-tint: hsl(var(--factory-hue) 79% 37% / 0.31);
 }
 .production-targets-modern .pt-kpi--amber {
-  --pt-accent: #f5a830;
+  --pt-accent-c: 37 91% 57%;
   --pt-tint: rgba(151, 94, 24, 0.26);
 }
 .production-targets-modern .pt-kpi--red {
-  --pt-accent: #fa596e;
+  --pt-accent-c: 352 94% 66%;
   --pt-tint: rgba(135, 42, 65, 0.27);
 }
 .production-targets-modern .pt-kpi-top {
@@ -183,8 +183,8 @@
   width: 44px;
   border-radius: 13px;
   color: white;
-  background: var(--pt-accent);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--pt-accent) 28%, transparent);
+  background: hsl(var(--pt-accent-c));
+  box-shadow: 0 6px 20px color-mix(in srgb, hsl(var(--pt-accent-c)) 28%, transparent);
 }
 .production-targets-modern .pt-kpi-label {
   font-size: 12px;
@@ -214,7 +214,7 @@
   height: 4px;
   width: 100%;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--pt-accent) 31%, transparent);
+  background: color-mix(in srgb, hsl(var(--pt-accent-c)) 31%, transparent);
   margin-top: 14px;
   overflow: hidden;
 }
@@ -224,7 +224,7 @@
   height: 100%;
   width: 58%;
   border-radius: inherit;
-  background: var(--pt-accent);
+  background: hsl(var(--pt-accent-c));
 }
 .production-targets-modern .pt-bonus-banner {
   display: flex;
