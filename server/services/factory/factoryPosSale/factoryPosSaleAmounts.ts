@@ -1,21 +1,18 @@
-// Extracted from ./sale-write.ts to keep that module under the source-size cap.
-import type { Request, Response } from "express";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
-import { HttpError } from "../../../../lib/httpError";
-import { ActiveCompanyPermissionContextError } from "../../../../services/security/activeCompanyPermissionContext";
-import { db } from "../../../../db";
-import { MoneyDecimal, parseMoneyInput, sumMoney, toMoney } from "../../../../lib/money";
+// Factory POS sale amounts and the refusals checked before any write (create and edit).
+import type { Request } from "express";
+import { db } from "../../../db";
+import { MoneyDecimal, parseMoneyInput, sumMoney, toMoney } from "../../../lib/money";
 import {
   allLedgerAccountsOwned,
   isCompanyCustomerOrAbsent,
   isFactorySessionLocation,
-} from "../../../helpers/companyOwnership";
+} from "../../../routes/helpers/companyOwnership";
 import {
   type FactoryPosSaleAmounts,
   factoryPosSaleRate,
   factoryPosSaleRefusal,
   FactoryPosSaleRefusalError,
-} from "../../../../services/accounting/factoryPosReceipt";
+} from "../../accounting/factoryPosReceipt";
 
 /** A request amount at cents, read as parseFloat reads it; blank is zero, anything else unparsable is null. */
 function requestCents(value: unknown) {
@@ -86,10 +83,9 @@ export function usdAtRate(amount: number, rate: string): string {
  * Wave 8.4 continuation: a sale the ledger cannot carry is refused before any
  * write — a customer of another company, a cash leg with no cash account, an
  * unpaid credit sale with no customer, a non-USD sale with no confirmed rate
- * on or before its date (409). Returns the sale's rate, or sends the refusal.
+ * on or before its date (409). Returns the sale's rate; a refusal is thrown as FactoryPosSaleRefusalError.
  */
-export async function saleRateOrRefuse(
-  res: Response,
+export async function factoryPosSaleRateOrThrow(
   companyId: number,
   sale: {
     customerId: number | null;
@@ -98,34 +94,16 @@ export async function saleRateOrRefuse(
     saleDate: string;
     posting: FactoryPosSaleAmounts;
   }
-): Promise<string | null> {
+): Promise<string> {
   if (!(await isCompanyCustomerOrAbsent(companyId, sale.customerId))) {
-    res.status(400).json({ message: "Customer not found" });
-    return null;
+    throw new FactoryPosSaleRefusalError(400, "Customer not found");
   }
   const refusal = factoryPosSaleRefusal(sale.posting, {
     cashAccountId: sale.cashAccountId ? Number(sale.cashAccountId) : null,
     customerId: sale.customerId,
   });
-  if (refusal) {
-    res.status(refusal.statusCode).json(refusal.body);
-    return null;
-  }
-  try {
-    return await factoryPosSaleRate(db, companyId, String(sale.currencyCode || "USD"), sale.saleDate);
-  } catch (error: unknown) {
-    if (!(error instanceof FactoryPosSaleRefusalError)) throw error;
-    res.status(error.statusCode).json(error.body);
-    return null;
-  }
-}
-
-/** The route's error response: a posting refusal keeps its status and code. */
-export function sendSaleError(res: Response, error: unknown) {
-  if (error instanceof FactoryPosSaleRefusalError) return res.status(error.statusCode).json(error.body);
-  if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
-  if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
-  return res.status(400).json({ message: getErrorMessage(error) });
+  if (refusal) throw refusal;
+  return factoryPosSaleRate(db, companyId, String(sale.currencyCode || "USD"), sale.saleDate);
 }
 
 export function postingInput(

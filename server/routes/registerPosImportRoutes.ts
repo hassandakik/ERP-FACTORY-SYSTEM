@@ -1,5 +1,5 @@
 // Extracted from ./posImportRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { getErrorMessage, HttpError } from "../lib/httpHandlers";
 import { PosZmwRateError } from "../services/pos/posZmwRatePolicy";
 import { logger } from "../lib/logger";
@@ -25,8 +25,9 @@ import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../ser
 import { companies, inventory } from "@shared/schema";
 import { sendBaleMirrorMovementRefusal } from "../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
-import { validatePosImportRequest } from "./validatePosImportRequest";
-import { postPosImportSale } from "./postPosImportSale";
+import { preparePosImport } from "../services/pos/posImport/preparePosImport";
+import { postPosImport } from "../services/pos/posImport/postPosImport";
+import { erpRequestSourceId, sessionPostingActor } from "../services/accounting/erpVoucherPosting";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(
@@ -146,9 +147,12 @@ export function registerPosImportRoutes(app: Express) {
 
   app.post("/api/pos-import/import", requireAuth, validateRequest(posSalesImportInput), async (req, res) => {
     try {
-      const posImportRequestResult = await validatePosImportRequest(req, res);
-      if (posImportRequestResult.done) return posImportRequestResult.value;
+      const posImportRequestResult = await preparePosImport({
+        companyId: req.session.currentCompanyId,
+        body: req.body,
+      });
       const {
+        companyId,
         locationId,
         saleDate,
         items,
@@ -160,8 +164,9 @@ export function registerPosImportRoutes(app: Express) {
         salesRevenueAccount,
       } = posImportRequestResult;
 
-      const posImportSaleResult = await postPosImportSale(
+      const posImportSaleResult = await postPosImport(
         {
+          companyId,
           items,
           lockedPosCurrency,
           nativeRate,
@@ -172,77 +177,29 @@ export function registerPosImportRoutes(app: Express) {
           salesRevenueAccount,
           location,
         },
-        req,
-        res
+        {
+          userId: req.session.userId,
+          username: req.session.username,
+          requestSourceId: erpRequestSourceId(req),
+          postingActor: sessionPostingActor(req, "POS import"),
+        }
       );
       const { createdVoucher } = posImportSaleResult;
+      res.json(posImportSaleResult.body);
 
       if (location.whatsappGroupChatId) {
-        const companyId = req.session.currentCompanyId!;
-        const chatId = location.whatsappGroupChatId;
-        const locationName = location.name;
-        const importedLocationId = locationId;
-        const importedSaleDate = saleDate;
-        const voucherDate = createdVoucher.voucherDate;
-        const voucherId = createdVoucher.id;
-        const senderName = req.user?.username || "Import";
-        const dateString = getClientDate(req);
-        setImmediate(async () => {
-          try {
-            const visibility = await getErpExportVisibility(req);
-            const hideProfitCols = visibility.hideSelling || visibility.hideCost;
-            const pdfBuffer = await generateInvoicePdf(voucherId, companyId, senderName, { hideProfitCols });
-            const safeDate = (voucherDate ?? importedSaleDate).replace(/[^0-9-]/g, "");
-            const fileName =
-              `${locationName} Invoice ${safeDate}`
-                .replace(/[^\w\s.()-]/g, "_")
-                .replace(/\s+/g, " ")
-                .trim() + ".pdf";
-            const invoiceResult = await sendWhatsAppFileByUploadPos(chatId, pdfBuffer, fileName, "");
-            if (!invoiceResult.success) logger.error(`[POSImport-bg] Invoice send failed: ${invoiceResult.error}`);
-            else logger.info(`[POSImport-bg] Invoice sent: ${fileName} → ${chatId}`);
-          } catch (error: unknown) {
-            logger.error("[POSImport-bg] Invoice send error:", { error: getErrorMessage(error) });
-          }
-
-          try {
-            const [company] = await db
-              .select({ name: companies.name })
-              .from(companies)
-              .where(eq(companies.id, companyId))
-              .limit(1);
-            const companyName = company?.name || "Company";
-            const { buffer, pageCount, rowCount } = await generateStockPdf(
-              companyId,
-              companyName,
-              importedLocationId,
-              locationName
-            );
-            const maxAllowedPages = Math.ceil(rowCount / 20) + 5;
-            if (pageCount > maxAllowedPages) {
-              logger.error(`[POSImport-bg] Stock PDF safety guard: ${pageCount} pages for ${rowCount} rows — not sent`);
-            } else {
-              const stampString = new Date().toLocaleString("en-GB", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              });
-              const stockName = `${locationName} STK ${companyName} ${dateString}`.replace(/[^\w\s.()-]/g, "_").trim();
-              const stockResult = await sendWhatsAppFileToChatIdPos(
-                chatId,
-                buffer,
-                `${stockName}.pdf`,
-                `Stock Report — ${locationName}\n${stampString}`
-              );
-              if (!stockResult.success) logger.error(`[POSImport-bg] Stock send failed: ${stockResult.error}`);
-              else logger.info(`[POSImport-bg] Stock report sent: ${stockName}.pdf → ${chatId}`);
-            }
-          } catch (error: unknown) {
-            logger.error("[POSImport-bg] Stock send error:", { error: getErrorMessage(error) });
-          }
-        });
+        const target = {
+          companyId,
+          chatId: location.whatsappGroupChatId,
+          locationName: location.name,
+          importedLocationId: locationId,
+          importedSaleDate: saleDate,
+          voucherDate: createdVoucher.voucherDate,
+          voucherId: createdVoucher.id,
+          senderName: req.user?.username || "Import",
+          dateString: getClientDate(req),
+        };
+        setImmediate(() => void sendPosImportToWhatsApp(req, target));
       }
     } catch (error: unknown) {
       if (sendBaleMirrorMovementRefusal(res, error)) return;
@@ -274,4 +231,85 @@ export function registerPosImportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+/** After an import: the invoice PDF and the location's stock report go to its WhatsApp group. */
+async function sendPosImportToWhatsApp(
+  req: Request,
+  {
+    companyId,
+    chatId,
+    locationName,
+    importedLocationId,
+    importedSaleDate,
+    voucherDate,
+    voucherId,
+    senderName,
+    dateString,
+  }: {
+    companyId: number;
+    chatId: string;
+    locationName: string;
+    importedLocationId: number;
+    importedSaleDate: string;
+    voucherDate: string | null;
+    voucherId: number;
+    senderName: string;
+    dateString: string;
+  }
+) {
+  try {
+    const visibility = await getErpExportVisibility(req);
+    const hideProfitCols = visibility.hideSelling || visibility.hideCost;
+    const pdfBuffer = await generateInvoicePdf(voucherId, companyId, senderName, { hideProfitCols });
+    const safeDate = (voucherDate ?? importedSaleDate).replace(/[^0-9-]/g, "");
+    const fileName =
+      `${locationName} Invoice ${safeDate}`
+        .replace(/[^\w\s.()-]/g, "_")
+        .replace(/\s+/g, " ")
+        .trim() + ".pdf";
+    const invoiceResult = await sendWhatsAppFileByUploadPos(chatId, pdfBuffer, fileName, "");
+    if (!invoiceResult.success) logger.error(`[POSImport-bg] Invoice send failed: ${invoiceResult.error}`);
+    else logger.info(`[POSImport-bg] Invoice sent: ${fileName} → ${chatId}`);
+  } catch (error: unknown) {
+    logger.error("[POSImport-bg] Invoice send error:", { error: getErrorMessage(error) });
+  }
+
+  try {
+    const [company] = await db
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.id, companyId))
+      .limit(1);
+    const companyName = company?.name || "Company";
+    const { buffer, pageCount, rowCount } = await generateStockPdf(
+      companyId,
+      companyName,
+      importedLocationId,
+      locationName
+    );
+    const maxAllowedPages = Math.ceil(rowCount / 20) + 5;
+    if (pageCount > maxAllowedPages) {
+      logger.error(`[POSImport-bg] Stock PDF safety guard: ${pageCount} pages for ${rowCount} rows — not sent`);
+    } else {
+      const stampString = new Date().toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const stockName = `${locationName} STK ${companyName} ${dateString}`.replace(/[^\w\s.()-]/g, "_").trim();
+      const stockResult = await sendWhatsAppFileToChatIdPos(
+        chatId,
+        buffer,
+        `${stockName}.pdf`,
+        `Stock Report — ${locationName}\n${stampString}`
+      );
+      if (!stockResult.success) logger.error(`[POSImport-bg] Stock send failed: ${stockResult.error}`);
+      else logger.info(`[POSImport-bg] Stock report sent: ${stockName}.pdf → ${chatId}`);
+    }
+  } catch (error: unknown) {
+    logger.error("[POSImport-bg] Stock send error:", { error: getErrorMessage(error) });
+  }
 }

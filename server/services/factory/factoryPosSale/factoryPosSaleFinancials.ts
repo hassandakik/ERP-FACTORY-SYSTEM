@@ -10,8 +10,8 @@
  */
 import { and, eq, or } from "drizzle-orm";
 import { customerBalances, factoryDaybookEntries } from "@shared/schema";
-import type { DbTransaction } from "../../../../db";
-import { removeFactoryPosReceiptTx } from "../../../../services/accounting/factoryPosReceipt";
+import type { DbTransaction } from "../../../db";
+import { removeFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
 
 /** Removes the sale's credit-customer ledger rows (the sale debit and any deposit credit). */
 export async function removeFactoryPosCustomerBalancesTx(tx: DbTransaction, companyId: number, saleId: number) {
