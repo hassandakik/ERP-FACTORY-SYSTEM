@@ -148,7 +148,7 @@ export const blankVariant = (): DraftVariant => ({
 });
 
 export const blankDraft = (): ProductDraft => ({
-  code: "",
+  code: `RTL-${crypto.randomUUID()}`,
   name: "",
   brandId: "",
   category: "",
