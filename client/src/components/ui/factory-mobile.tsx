@@ -100,7 +100,7 @@ const FactoryMobileActionBar = React.forwardRef<HTMLDivElement, React.HTMLAttrib
       aria-label="Factory workflow actions"
       data-factory-mobile-action-bar="true"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 grid min-w-0 grid-cols-1 gap-2 border-t bg-background/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm min-[360px]:grid-cols-2 sm:static sm:flex sm:flex-wrap sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",
+        "fixed inset-x-0 bottom-[var(--mobile-bottom-nav-height,0px)] z-40 grid min-w-0 grid-cols-1 gap-2 border-t bg-background/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm min-[360px]:grid-cols-2 sm:static sm:flex sm:flex-wrap sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none *:min-h-11 *:w-full sm:*:min-h-9 sm:*:w-auto",
         className
       )}
       {...props}

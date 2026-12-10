@@ -93,4 +93,32 @@
       max-width: calc(100vw - 1rem);
     }
   }
+
+  /* Every shell's workspace: a button is never narrower than a 44px touch target on phones. */
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    :is([data-erp-route], [data-factory-workspace], [data-pos-workspace]) button {
+      min-width: 44px;
+    }
+  }
+
+  /*
+   * A single-column phone grid (`grid-cols-1 sm:grid-cols-2`) whose full-width rows use a bare
+   * `col-span-2` gains an implicit auto-sized second column, squeezing every field beside it.
+   * Below `sm` those rows span the one explicit column instead.
+   */
+  @media (max-width: 639px) {
+    html[data-app-shell] .grid-cols-1 > .col-span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /*
+   * Arabic script rises to 12px on phones in every shell, where the 11px floor the whole app uses
+   * for badges, stat labels and Dr/Cr suffixes loses legibility.
+   */
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    html[dir="rtl"] :is([data-erp-route], [data-factory-workspace], [data-pos-workspace]) .text-\[11px\] {
+      font-size: 0.75rem;
+    }
+  }
 }

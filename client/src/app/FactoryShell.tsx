@@ -9,6 +9,7 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { DailyRateModal } from "@/components/DailyRateModal";
 import { FactorySidebar } from "@/components/FactorySidebar";
+import { FactoryMobileNav } from "@/components/FactoryMobileNav";
 import { FactoryRoutes } from "@/components/FactoryRoutes";
 import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguageSwitch";
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
@@ -153,6 +154,7 @@ export function FactoryShell({
                   </ReadOnlyRoleRouteGate>
                 </WorkspaceRouteBoundary>
               </main>
+              <FactoryMobileNav user={user} />
             </div>
           </div>
         </SidebarProvider>

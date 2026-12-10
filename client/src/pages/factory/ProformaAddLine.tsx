@@ -190,7 +190,7 @@ export default function ProformaAddLine() {
 
       {/* Sticky bottom panel when item selected */}
       {selectedItem && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background border-t shadow-lg px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="fixed bottom-[var(--mobile-bottom-nav-height,0px)] left-0 right-0 z-30 bg-background border-t shadow-lg px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {/* Autosave progress bar */}
           {autoSave && autoSaveCountdown > 0 && (
             <div className="absolute top-0 left-0 right-0 h-1 bg-muted overflow-hidden rounded-none">

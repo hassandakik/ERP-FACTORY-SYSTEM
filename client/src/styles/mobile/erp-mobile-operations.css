@@ -38,23 +38,12 @@
       min-width: 44px;
     }
 
-    [data-erp-route] button {
-      min-width: 44px;
-    }
+    /* Button min-width lives in mobile-touch-controls.css (every shell). */
   }
 
   /* Checkbox, radio and switch touch sizing lives in mobile-touch-controls.css (every shell). */
 
-  /*
- * A single-column phone grid (`grid-cols-1 sm:grid-cols-2`) whose full-width rows use a bare
- * `col-span-2` gains an implicit auto-sized second column, squeezing every field beside it.
- * Below `sm` those rows span the one explicit column instead.
- */
-  @media (max-width: 639px) {
-    html:is([data-app-shell="erp"], [data-app-shell="properties"]) .grid-cols-1 > .col-span-2 {
-      grid-column: 1 / -1;
-    }
-  }
+  /* The single-column col-span-2 fix lives in mobile-touch-controls.css (every shell). */
 
   /*
    * Settings follows the same one-row pill design as every other module.
@@ -72,15 +61,7 @@
     }
   }
 
-  /*
- * Arabic script rises to 12px on ERP phones, where the 11px floor the whole app uses for badges,
- * stat labels and Dr/Cr suffixes loses legibility.
- */
-  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    html[dir="rtl"] [data-erp-route] .text-\[11px\] {
-      font-size: 0.75rem;
-    }
-  }
+  /* The Arabic 12px floor lives in mobile-touch-controls.css (every shell). */
 
   /* Shared page-header navigation and actions are screen controls, not report content. */
   @media print {
