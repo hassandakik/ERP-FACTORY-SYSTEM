@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { isBrowserReceiptDate } from "@shared/browserReceiptDate";
 import { assertBrowserTransactionInput } from "@shared/browserTransactionInput";
 import { buildPosSaleAdvisoryLockKey } from "../../services/pos/posSaleIdempotency";
 import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
@@ -96,7 +97,7 @@ export function bindBrowserReceipt(row: Record<string, unknown>, receipt: Browse
   const applied = receipt.outcome === "cloud-applied" || receipt.outcome === "already-present";
   const validOutcome = applied
     ? Number.isSafeInteger(receipt.cloudRef) && Number(receipt.cloudRef) > 0 &&
-      /^\d{4}-\d{2}-\d{2}$/.test(receipt.businessDate ?? "")
+      isBrowserReceiptDate(receipt.businessDate)
     : receipt.outcome === "rejected-conflict" && receipt.cloudRef === null && receipt.businessDate === null;
   if (
     !validOutcome ||

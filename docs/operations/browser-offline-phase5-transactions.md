@@ -40,6 +40,8 @@ A user who needs an online approval must reconnect.
    reuses the original operation ID. Operations in each stream wait behind
    an unresolved earlier entry. The panel allows pausing and resuming delivery.
 4. A matching server receipt links the operation to the committed record. A
+   committed receipt must have a real calendar business date and a positive
+   cloud reference; a discard receipt must have neither. A
    missing or mismatched acknowledgement is held for review. Retry the original
    entry instead of entering it again. Server-approved conflict codes can be
    requested by an Admin or Developer. The server checks the role again.

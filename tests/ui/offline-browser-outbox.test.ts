@@ -100,7 +100,8 @@ function receipt(op: any, extra: Record<string, unknown> = {}) {
     status: 200,
     body: {
       operationId: op.id, kind: op.kind, userId: op.userId, companyId: op.companyId,
-      deviceId: op.deviceId, localRef: op.localRef, outcome: "cloud-applied", cloudRef: 91, ...extra,
+      deviceId: op.deviceId, localRef: op.localRef, outcome: "cloud-applied", cloudRef: 91,
+      businessDate: "2026-12-10", ...extra,
     },
   };
 }
@@ -264,7 +265,7 @@ describe("Browser offline delivery", () => {
     const other = (await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", { ...adjust, quantity: "2" })).record;
     await box.updateBrowserOperation(actor, other.id, { state: "rejected", attempts: 1 });
     const discard = cloud([
-      receipt(other, { outcome: "rejected-conflict", cloudRef: null }),
+      receipt(other, { outcome: "rejected-conflict", cloudRef: null, businessDate: null }),
     ]);
     expect(await engine.discardBrowserOperation(actor, other.id, discard.transport)).toBe("discarded");
     expect((await box.getBrowserOperation(actor, other.id))?.state).toBe("discarded");
@@ -300,6 +301,8 @@ describe("Browser offline delivery", () => {
   it.each([
     { companyId: 8 }, { userId: "u-2" }, { deviceId: "another-device" }, { localRef: 2 },
     { cloudRef: 0 }, { cloudRef: "91" }, { cloudRef: null }, { outcome: "rejected-conflict" },
+    { businessDate: undefined }, { businessDate: null }, { businessDate: "2026-02-30" },
+    { businessDate: "2026-12-10T00:00:00Z" }, { outcome: "rejected-conflict", cloudRef: null },
   ])("requires the exact scoped receipt for %o", async (extra) => {
     const box = await outbox();
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);

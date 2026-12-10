@@ -1,4 +1,5 @@
 import type { BrowserOperationRecord } from "../db";
+import { isBrowserReceiptDate } from "@shared/browserReceiptDate";
 
 /** The server compares these expectations with the live session before it binds a new device. */
 export function browserOperationRequest(
@@ -57,15 +58,16 @@ export function receiptPatch(
     conflictOverridable: false,
     lastError: null,
   };
-  const { outcome, cloudRef } = body;
-  if (outcome === "rejected-conflict" && cloudRef === null) {
+  const { outcome, cloudRef, businessDate } = body;
+  if (outcome === "rejected-conflict" && cloudRef === null && businessDate === null) {
     return { ...cleared, state: "discarded", outcome, cloudRef };
   }
   if (
     (outcome !== "cloud-applied" && outcome !== "already-present") ||
     typeof cloudRef !== "number" ||
     !Number.isSafeInteger(cloudRef) ||
-    cloudRef < 1
+    cloudRef < 1 ||
+    !isBrowserReceiptDate(businessDate)
   ) return null;
   return { ...cleared, state: "synced", outcome, cloudRef, syncedAt: Date.now() };
 }
