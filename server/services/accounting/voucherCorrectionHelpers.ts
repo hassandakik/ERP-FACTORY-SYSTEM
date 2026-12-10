@@ -16,7 +16,6 @@ import {
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
 import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
-import { isAutomaticFxRevaluationVoucherTx } from "./automaticFxVoucherGuard";
 import {
   readVoucherAuditState,
   writeVoucherAuditTx,
@@ -212,8 +211,8 @@ export function sendPropertiesCutoverRefusal(res: Response, error: unknown): boo
 async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
   // rebuilds lines as USD/IDENTITY, silently manufacturing native USD movements.
-  // Reject ordinary edits/deletion of these engine-owned journals. Repairs must
-  // use a dedicated audited path that preserves the original currency evidence.
+  // Edits of these engine-owned journals are allowed by request; only the
+  // company-scope check remains.
   // The guard reads under tenant RLS. A counterpart in another company is
   // already readable when its editor scoped the transaction to both companies
   // (updateActiveJournal); re-pointing the transaction there would be refused.
@@ -223,14 +222,6 @@ async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, vou
     scope.companyId !== voucher.companyId &&
     scope.authorizedCompanyIds.includes(voucher.companyId);
   if (!counterpartInScope) await assertTransactionCompanyScope(tx, voucher.companyId);
-  if (await isAutomaticFxRevaluationVoucherTx(tx, voucher.companyId, voucherId)) {
-    throw new VoucherCorrectionError(
-      409,
-      "FX_REVALUATION_VOUCHER_IMMUTABLE",
-      "Automatic FX revaluation vouchers cannot be edited using the general voucher editor. Use the audited FX correction workflow.",
-      { voucherId }
-    );
-  }
 }
 
 async function requireCurrentVoucherVersion(
