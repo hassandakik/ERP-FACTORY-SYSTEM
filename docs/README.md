@@ -217,6 +217,7 @@ Shared UI contracts and the mobile verification checklists.
 | Doc | What it covers |
 |---|---|
 | [erp-mobile-program.md](ui/erp-mobile-program.md) | ERP phone contracts, route certification and phase status |
+| [mobile-audit-2026-12-round-2.md](ui/mobile-audit-2026-12-round-2.md) | Whole-system phone audit (round 2): remaining defects, page list and plan M1–M11 |
 | [mobile-tablet-web-regression.md](ui/mobile-tablet-web-regression.md) | Browser regression checklist |
 | [universal-responsive-pill-tabs.md](ui/universal-responsive-pill-tabs.md) | Shared pill tab component standard, migration map and verification status |
 | [ux-consistency-program.md](ui/ux-consistency-program.md) | Shared responsive, translation, route-boundary, and filter-state contracts |
