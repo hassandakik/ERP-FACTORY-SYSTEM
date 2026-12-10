@@ -23436,7 +23436,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3504,
+      "total": 3482,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -24080,9 +24080,6 @@
         "client/src/pages/pos/RetailReturnDialog.tsx": 4,
         "client/src/pages/pos/hooks/submitPosSale.ts": 6,
         "client/src/pages/pos/hooks/usePosAutosave.ts": 2,
-        "client/src/pages/pos/hooks/usePosCheckout.ts": 1,
-        "client/src/pages/pos/hooks/usePosMutations.ts": 7,
-        "client/src/pages/pos/hooks/usePosQueries.ts": 14,
         "client/src/pages/pos/hooks/usePosZmwSaleRate.ts": 2,
         "client/src/pages/pos/posimport/usePosImportHandlers.ts": 2,
         "client/src/pages/pos/posimport/usePosImportState.ts": 6,
