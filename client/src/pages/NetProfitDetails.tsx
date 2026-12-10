@@ -1,5 +1,3 @@
-import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { ErpNetPositionMovement } from "./netprofitdetails/ErpNetPositionMovement";
 import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { GcLshiMovementRow } from "./netprofitdetails/GcLshiMovementRow";
@@ -57,7 +55,6 @@ export default function NetProfitDetails() {
     toDate,
   } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
 
-  const [explanationOpen, setExplanationOpen] = useState(false);
   const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
   const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
 
@@ -230,20 +227,6 @@ export default function NetProfitDetails() {
         isPositive={isPositive}
         netPos={netPos}
         assetPct={assetPct}
-        explanationOpen={explanationOpen}
-        onExplanationToggle={setExplanationOpen}
-        movement={
-          selectedCompany?.companyType === "erp" && roleReady ? (
-            <ErpNetPositionMovement
-              companyId={selectedCompany.id}
-              data={data}
-              fromDate={fromDate}
-              toDate={toDate}
-              formatAmount={formatAmount}
-              onToday={() => setPeriod(getDefaultPeriodValue("today"))}
-            />
-          ) : undefined
-        }
       />
 
       {selectedCompany?.companyType === "erp" && roleReady && (

@@ -13,7 +13,7 @@ type Props = {
 };
 
 /** Read the Sales Report itself, instead of deriving gross profit from balance-sheet movements. */
-export function useErpNetPositionSalesProfit({ companyId, fromDate, toDate }: Props) {
+function useErpNetPositionSalesProfit({ companyId, fromDate, toDate }: Props) {
   const today = getDefaultPeriodValue("today");
   const start = fromDate || toDate || today.fromDate;
   const end = toDate || today.toDate;
