@@ -130,6 +130,27 @@ const netProfitResilienceMiddleware: RequestHandler = async (req, res, next) => 
     return;
   }
 
+  // Net Position Details must show a newly committed stock adjustment immediately.
+  // Retain the concurrency gate, but do not share a calculation that started
+  // before the adjustment or serve a cached/stale balance to this explicit read.
+  if (req.query.stockAdjustments === "1") {
+    const release = await acquireCalculationSlot();
+    if (res.destroyed) {
+      release();
+      return;
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    res.once("finish", release);
+    res.once("close", release);
+    try {
+      next();
+    } catch (error: unknown) {
+      release();
+      next(error);
+    }
+    return;
+  }
+
   const fresh = getCached(cacheKey, FRESH_TTL_MS);
   if (fresh) {
     sendCachedPayload(res, fresh, "cached");
