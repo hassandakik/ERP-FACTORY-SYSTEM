@@ -52,4 +52,7 @@ export interface InvoiceOrderRowProps extends InvoiceOrderRowContext {
   onDragOver: (e: DragEvent) => void;
   onDrop: () => void;
   onDragEnd: () => void;
+  /** Touch alternative to dragging; undefined when the row is already first / last. */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }

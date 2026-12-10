@@ -27,6 +27,7 @@ export function FactoryInvoicesSection({
   handleDragOver,
   handleDragStart,
   handleDrop,
+  moveGroup,
   isColumnVisible,
   orderRowContext,
   orderedCustomerGroups,
@@ -42,6 +43,7 @@ export function FactoryInvoicesSection({
   | "handleDragOver"
   | "handleDragStart"
   | "handleDrop"
+  | "moveGroup"
   | "isColumnVisible"
   | "orderRowContext"
   | "orderedCustomerGroups"
@@ -149,6 +151,9 @@ export function FactoryInvoicesSection({
               const isDragging = dragIdxRef.current === groupIdx;
               const isDropTarget =
                 dropIdx === groupIdx && dragIdxRef.current !== null && dragIdxRef.current !== groupIdx;
+              const onMoveUp = groupIdx > 0 ? () => moveGroup(groupIdx, groupIdx - 1) : undefined;
+              const onMoveDown =
+                groupIdx < orderedCustomerGroups.length - 1 ? () => moveGroup(groupIdx, groupIdx + 1) : undefined;
 
               if (isSingle) {
                 return (
@@ -162,6 +167,8 @@ export function FactoryInvoicesSection({
                     onDragOver={(e) => handleDragOver(e, groupIdx)}
                     onDrop={() => handleDrop(groupIdx)}
                     onDragEnd={handleDragEnd}
+                    onMoveUp={onMoveUp}
+                    onMoveDown={onMoveDown}
                     {...orderRowContext}
                   />
                 );
@@ -179,6 +186,8 @@ export function FactoryInvoicesSection({
                   onDragOver={(e) => handleDragOver(e, groupIdx)}
                   onDrop={() => handleDrop(groupIdx)}
                   onDragEnd={handleDragEnd}
+                  onMoveUp={onMoveUp}
+                  onMoveDown={onMoveDown}
                   {...orderRowContext}
                 />
               );

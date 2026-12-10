@@ -180,7 +180,7 @@ export function VoucherEntriesTableSection({
                   <Plus className="h-3.5 w-3.5 mr-1.5" />
                   Add Row
                 </Button>
-                <p className="text-[11px] text-muted-foreground hidden xl:block">
+                <p className="text-[11px] text-muted-foreground hidden xl:block pointer-coarse:hidden">
                   <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">Tab</kbd> next field
                   <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ml-2">↵</kbd> new row
                   <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ml-2">↑↓</kbd> move

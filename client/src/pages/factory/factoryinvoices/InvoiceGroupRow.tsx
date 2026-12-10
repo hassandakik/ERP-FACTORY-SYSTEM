@@ -11,6 +11,7 @@
 import type { DragEvent } from "react";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MoveButtons } from "@/components/ui/move-buttons";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { computeGroupTotals, getLoadedBalesColorClass, type CustomerOrderGroup } from "./invoiceCalculations";
 import { fmtKg, InvoiceOrderRow, type InvoiceOrderRowContext } from "./InvoiceOrderRow";
@@ -25,6 +26,8 @@ interface InvoiceGroupRowProps extends InvoiceOrderRowContext {
   onDragOver: (e: DragEvent) => void;
   onDrop: () => void;
   onDragEnd: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
 export function InvoiceGroupRow({
@@ -37,6 +40,8 @@ export function InvoiceGroupRow({
   onDragOver,
   onDrop,
   onDragEnd,
+  onMoveUp,
+  onMoveDown,
   ...orderRowContext
 }: InvoiceGroupRowProps) {
   const totals = computeGroupTotals(group.orders);
@@ -59,7 +64,8 @@ export function InvoiceGroupRow({
       >
         {/* Drag handle */}
         <TableCell className="w-7 px-1" onClick={(e) => e.stopPropagation()}>
-          <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing" />
+          <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
+          <MoveButtons label={group.customerName} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
         </TableCell>
         <TableCell data-testid={`text-group-customer-${group.customerId}`}>
           <div className="flex items-center gap-2">
@@ -74,7 +80,9 @@ export function InvoiceGroupRow({
             </Badge>
           </div>
         </TableCell>
-        {orderRowContext.isColumnVisible("loading") && <TableCell className="text-muted-foreground text-sm">—</TableCell>}
+        {orderRowContext.isColumnVisible("loading") && (
+          <TableCell className="text-muted-foreground text-sm">—</TableCell>
+        )}
         {orderRowContext.isColumnVisible("proforma") && <TableCell />}
         {orderRowContext.isColumnVisible("container") && <TableCell />}
         {orderRowContext.isColumnVisible("bookingInfo") && <TableCell />}
@@ -83,19 +91,25 @@ export function InvoiceGroupRow({
         {orderRowContext.isColumnVisible("notes") && <TableCell />}
         {orderRowContext.isColumnVisible("date") && <TableCell />}
         {orderRowContext.isColumnVisible("status") && <TableCell />}
-        {orderRowContext.isColumnVisible("bales") && <TableCell className="text-right font-mono text-sm font-semibold tabular-nums">
-          <span className={getLoadedBalesColorClass(totals.totalBales)}>{totals.totalBales}</span>
-        </TableCell>}
-        {orderRowContext.isColumnVisible("weight") && <TableCell className="text-right font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>}
-        {orderRowContext.isColumnVisible("remaining") && <TableCell className="text-right font-mono">
-          {totals.totalRemaining > 0 ? (
-            <span className="text-red-600 dark:text-red-400">{totals.totalRemaining}</span>
-          ) : totals.totalOverloaded > 0 ? (
-            <span className="text-amber-600 dark:text-amber-400">+{totals.totalOverloaded}</span>
-          ) : (
-            <span className="text-green-600 dark:text-green-400">Done</span>
-          )}
-        </TableCell>}
+        {orderRowContext.isColumnVisible("bales") && (
+          <TableCell className="text-right font-mono text-sm font-semibold tabular-nums">
+            <span className={getLoadedBalesColorClass(totals.totalBales)}>{totals.totalBales}</span>
+          </TableCell>
+        )}
+        {orderRowContext.isColumnVisible("weight") && (
+          <TableCell className="text-right font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>
+        )}
+        {orderRowContext.isColumnVisible("remaining") && (
+          <TableCell className="text-right font-mono">
+            {totals.totalRemaining > 0 ? (
+              <span className="text-red-600 dark:text-red-400">{totals.totalRemaining}</span>
+            ) : totals.totalOverloaded > 0 ? (
+              <span className="text-amber-600 dark:text-amber-400">+{totals.totalOverloaded}</span>
+            ) : (
+              <span className="text-green-600 dark:text-green-400">Done</span>
+            )}
+          </TableCell>
+        )}
         {orderRowContext.isColumnVisible("extras") && <TableCell />}
         {orderRowContext.isColumnVisible("total") && (
           <TableCell className="text-right font-mono">

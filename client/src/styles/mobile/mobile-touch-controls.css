@@ -121,4 +121,22 @@
       font-size: 0.75rem;
     }
   }
+
+  /*
+   * Text cut with `truncate` whose full value is only in a `title` tooltip: touch screens never show
+   * the tooltip, so the text wraps instead. Controls (buttons, tabs, options, select values) keep
+   * their single line.
+   */
+  @media (hover: none) and (pointer: coarse) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      .truncate[title]:not(
+        :is(button, [role="tab"], [role="option"], [role="menuitem"], [data-slot="select-value"]),
+        :is(button, [role="tab"], [role="option"], [role="menuitem"]) *
+      ) {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+  }
 }
