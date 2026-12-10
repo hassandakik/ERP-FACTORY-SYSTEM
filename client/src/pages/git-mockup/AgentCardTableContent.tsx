@@ -53,10 +53,7 @@ export function AgentCardTableContent({
             </td>
             <td className="py-0.5 px-2 text-end text-muted-foreground">—</td>
             <td className="py-0.5 px-2 text-center">
-              <Badge
-                variant="outline"
-                className="text-[11px] text-purple-600 dark:text-purple-400 border-purple-300 dark:border-purple-700 no-default-active-elevate"
-              >
+              <Badge variant="info" className="text-[11px] no-default-active-elevate">
                 Manual
               </Badge>
             </td>

@@ -91,10 +91,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
               </span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge
-                    variant="outline"
-                    className="rounded-lg border-blue-200 bg-blue-50/70 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200"
-                  >
+                  <Badge variant="info" className="rounded-lg px-2 py-0.5 text-[11px] font-semibold">
                     {v.voucherType}
                   </Badge>
                   {v.locationName && <span className="text-xs text-muted-foreground">{v.locationName}</span>}

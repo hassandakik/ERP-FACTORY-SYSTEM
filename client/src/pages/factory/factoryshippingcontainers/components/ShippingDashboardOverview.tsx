@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { StatCard, statToneFromColor } from "@/components/StatCard";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
   const eta = (row._trackedEta || row.eta || "").slice(0, 10);

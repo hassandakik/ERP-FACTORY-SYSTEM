@@ -10,11 +10,9 @@ export function PropertyRentalTenantCell({ u }: { u: Unit }) {
       {u.contract ? (
         <span className="font-medium flex items-center gap-1.5 flex-wrap">
           {u.contract.tenantName}
-          {u.contract.isInternal && <Badge className="text-xs bg-violet-600 text-white">Internal</Badge>}
+          {u.contract.isInternal && <Badge className="text-xs">Internal</Badge>}
           {u.isInternalLeaseProjection && (
-            <Badge className="text-xs bg-violet-600 text-white">
-              {u.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}
-            </Badge>
+            <Badge className="text-xs">{u.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
           )}
           {u.isShared && !u.isInternalLeaseProjection && (
             <Badge

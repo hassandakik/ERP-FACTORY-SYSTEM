@@ -1,5 +1,6 @@
 // Extracted from ./AiValidationPage.tsx
 import { type SummaryCardProps } from "./useAiValidationPageState";
+import { StatCard, statToneFromColor, statValueToneFor } from "@/components/StatCard";
 
 export function SummaryCard({ label, value, variant = "default" }: SummaryCardProps) {
   const colors: Record<string, string> = {

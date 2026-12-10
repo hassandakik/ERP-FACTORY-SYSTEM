@@ -2,7 +2,6 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
@@ -37,7 +36,7 @@ function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boole
 export function KpiCard({
   title,
   value,
-  icon: Icon,
+  icon,
   color,
   isProfit,
 }: {
@@ -50,20 +49,14 @@ export function KpiCard({
   const isNeg = value < 0;
   const textColor = isProfit ? (isNeg ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "";
   return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-4">
-        <div className={`p-3 rounded-md shrink-0 ${color}`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">{title}</p>
-          <p className={`text-lg font-bold ${textColor}`}>
-            {isNeg ? "-" : ""}
-            {formatAmount(Math.abs(value))}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      compact
+      title={title}
+      value={`${isNeg ? "-" : ""}${formatAmount(Math.abs(value))}`}
+      icon={icon}
+      tone={statToneFromClass(color)}
+      valueTone={isProfit ? (isNeg ? "destructive" : "success") : "default"}
+    />
   );
 }
 

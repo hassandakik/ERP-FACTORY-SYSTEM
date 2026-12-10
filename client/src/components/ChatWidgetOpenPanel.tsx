@@ -109,10 +109,7 @@ export function ChatWidgetOpenPanel({
       </CardHeader>
 
       <div className="px-5 pt-2.5 pb-1 bg-background shrink-0">
-        <Badge
-          variant="secondary"
-          className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-800 font-medium px-2 py-0.5 flex items-center gap-1.5 w-fit text-[11px]"
-        >
+        <Badge variant="info" className="border font-medium px-2 py-0.5 flex items-center gap-1.5 w-fit text-[11px]">
           <Package className="h-3 w-3" />
           Context: {pageContext}
         </Badge>

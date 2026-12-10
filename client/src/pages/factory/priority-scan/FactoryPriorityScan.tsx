@@ -96,7 +96,7 @@ export default function FactoryPriorityScan() {
               <p className="text-xs text-muted-foreground">{tr("firstRowActive")}</p>
             </div>
           </div>
-          <Badge className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 font-semibold text-blue-800 shadow-none dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-200">
+          <Badge variant="info" className="rounded-lg border px-3 py-1 font-semibold shadow-none">
             {activeQueue.length} {tr("priorityQueue")}
           </Badge>
         </div>

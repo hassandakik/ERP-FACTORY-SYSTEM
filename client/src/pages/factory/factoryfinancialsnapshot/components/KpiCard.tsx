@@ -1,14 +1,11 @@
 /**
- * KpiCard — extracted sub-component.
- *
- * Extracted from FactoryFinancialSnapshot.tsx during the Phase 4 god-file split.
+ * KpiCard — Factory financial snapshot tile, on the shared StatCard.
  */
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { LucideIcon } from "lucide-react";
+import { StatCard, statToneFromColor, statValueToneFor } from "@/components/StatCard";
 
 export function KpiCard({
-  icon: Icon,
+  icon,
   title,
   value,
   sub,
@@ -57,24 +54,16 @@ export function KpiCard({
   }
 
   return (
-    <Card data-testid={`kpi-card-${title.toLowerCase().replace(/\s+/g, "-")}`}>
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <div className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${iconColors[color]}`}>
-            <Icon className="h-4 w-4" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium truncate">{title}</p>
-            <p
-              className={`text-lg font-semibold font-mono mt-0.5 ${valueColors[color]}`}
-              data-testid={`value-${title.toLowerCase().replace(/\s+/g, "-")}`}
-            >
-              {value}
-            </p>
-            {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      compact
+      title={title}
+      value={<span data-testid={`value-${slug}`}>{value}</span>}
+      hint={sub}
+      icon={icon}
+      tone={tone}
+      valueTone={statValueToneFor(tone)}
+      loading={loading}
+      data-testid={`kpi-card-${slug}`}
+    />
   );
 }

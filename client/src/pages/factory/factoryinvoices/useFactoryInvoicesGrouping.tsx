@@ -156,11 +156,7 @@ export function useFactoryInvoicesGrouping({
       case "DRAFT":
         return <Badge variant="secondary">Draft</Badge>;
       case "LOADING":
-        return (
-          <Badge variant="outline" className="border-blue-300 text-blue-700 dark:border-blue-600 dark:text-blue-400">
-            Loading
-          </Badge>
-        );
+        return <Badge variant="info">Loading</Badge>;
       case "PENDING_VERIFICATION":
       case "VERIFIED":
         return (

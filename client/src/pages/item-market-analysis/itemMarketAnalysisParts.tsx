@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber } from "@/lib/formatNumber";
+import { StatCard } from "@/components/StatCard";
 
 export interface MarketRow {
   companyId: number;
@@ -117,12 +118,7 @@ export function formatNativePurchase(value: number | null, currencies: string[])
 }
 
 export function MetricCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
-    </div>
-  );
+  return <StatCard compact title={label} value={value} />;
 }
 
 export function SalePriceBreakdown({

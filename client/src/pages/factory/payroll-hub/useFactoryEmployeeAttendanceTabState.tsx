@@ -7,7 +7,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { AttendancePrintKind } from "../factoryattendance/components/AttendanceActionsMenu";
 import {
@@ -115,7 +114,7 @@ export function SummaryCard({
   color: string;
   testId: string;
 }) {
-  const tone = SUMMARY_TONES[label] ?? SUMMARY_TONES.Total;
+  const tone = statToneFromClass(color);
   return (
     <Card className={`relative isolate overflow-hidden rounded-2xl shadow-sm ${tone.card}`}>
       <div

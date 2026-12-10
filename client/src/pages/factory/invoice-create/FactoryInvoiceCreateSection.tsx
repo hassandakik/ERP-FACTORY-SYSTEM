@@ -132,8 +132,8 @@ export function FactoryInvoiceCreateSection({
         {activeProforma && (
           <div className="flex items-center gap-2">
             <Badge
-              variant="default"
-              className="bg-green-600 text-white no-default-hover-elevate no-default-active-elevate"
+              variant="success"
+              className="no-default-hover-elevate no-default-active-elevate"
               data-testid="badge-active-proforma"
             >
               {activeProforma.name}

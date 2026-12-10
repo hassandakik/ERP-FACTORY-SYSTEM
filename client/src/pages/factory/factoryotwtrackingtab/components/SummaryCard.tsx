@@ -1,6 +1,6 @@
-/** Compact operational KPI card for OTW Tracking. */
+/** Compact operational KPI card for OTW Tracking, on the shared StatCard. */
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { StatCard, statToneFromClass } from "@/components/StatCard";
 
 export function SummaryCard({
   label,

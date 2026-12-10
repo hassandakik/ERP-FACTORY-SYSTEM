@@ -110,11 +110,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   }
   if (state === "starting") {
     return (
-      <Badge
-        variant="secondary"
-        className="gap-1 text-blue-700 bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
-        data-testid="badge-instance-state"
-      >
+      <Badge variant="info" className="gap-1" data-testid="badge-instance-state">
         <Loader2 className="h-3 w-3 animate-spin" />
         Starting up…
       </Badge>

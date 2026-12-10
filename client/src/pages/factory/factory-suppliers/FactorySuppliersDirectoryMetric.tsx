@@ -1,6 +1,7 @@
 // Extracted from ./FactorySuppliersDirectory.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { StatCard, statToneFromColor } from "@/components/StatCard";
 
 export type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 

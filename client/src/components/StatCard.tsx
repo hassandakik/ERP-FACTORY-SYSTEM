@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { isValidElement, memo, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LucideIcon, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
@@ -29,14 +29,78 @@ const toneStyles: Record<StatTone, { bg: string; fg: string }> = {
   "chart-5": { bg: "bg-[hsl(var(--chart-5)/0.12)]", fg: "text-[hsl(var(--chart-5))]" },
 };
 
+/** Colour of the big number when it carries meaning (good/bad/caution). */
+export type StatValueTone = "default" | "success" | "warning" | "destructive";
+
+const valueToneStyles: Record<StatValueTone, string> = {
+  default: "",
+  success: "text-success",
+  warning: "text-warning-soft-foreground",
+  destructive: "text-destructive",
+};
+
+/** Maps the colour names older page cards used to the shared tones. */
+export function statToneFromColor(color: string | undefined): StatTone {
+  switch (color) {
+    case "emerald":
+    case "green":
+    case "good":
+    case "success":
+      return "success";
+    case "amber":
+    case "orange":
+    case "yellow":
+    case "warn":
+    case "warning":
+      return "warning";
+    case "rose":
+    case "red":
+    case "bad":
+    case "danger":
+    case "destructive":
+      return "destructive";
+    case "cyan":
+    case "teal":
+    case "sky":
+    case "info":
+      return "info";
+    case "slate":
+    case "gray":
+    case "neutral":
+    case "muted":
+      return "default";
+    default:
+      return "primary";
+  }
+}
+
+/** Reads the colour family out of an old Tailwind class string, e.g. "text-emerald-600". */
+export function statToneFromClass(className: string | undefined): StatTone {
+  const match = /(?:^|\s)(?:[a-z-]+:)*(?:bg|text|border|from)-([a-z]+)-\d/.exec(className ?? "");
+  return statToneFromColor(match?.[1]);
+}
+
+/** Value colour for a tone that carries meaning; brand tones keep the default colour. */
+export function statValueToneFor(tone: StatTone): StatValueTone {
+  return tone === "success" || tone === "warning" || tone === "destructive" ? tone : "default";
+}
+
 export interface StatCardProps {
   title: string;
   value: React.ReactNode;
+  /** Small text after the value, e.g. "kg" or "bales". */
+  unit?: ReactNode;
+  valueTone?: StatValueTone;
+  /** Smaller type for dense grids inside panels. */
+  compact?: boolean;
   change?: string;
   changeType?: "positive" | "negative" | "neutral";
-  icon?: LucideIcon;
+  /** A lucide icon component, or an already-rendered icon element. */
+  icon?: LucideIcon | ReactNode;
   tone?: StatTone;
-  hint?: string;
+  hint?: ReactNode;
+  /** Extra content under the value, e.g. a breakdown row. */
+  footer?: ReactNode;
   loading?: boolean;
   onClick?: () => void;
   className?: string;
@@ -53,9 +117,13 @@ function StatCardComponent({
   value,
   change,
   changeType = "neutral",
-  icon: Icon,
+  icon,
+  unit,
+  valueTone = "default",
+  compact = false,
   tone = "primary",
   hint,
+  footer,
   loading,
   onClick,
   className,
@@ -64,6 +132,14 @@ function StatCardComponent({
   const isClickable = !!onClick;
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
+  const iconNode: ReactNode = !icon
+    ? null
+    : isValidElement(icon)
+      ? icon
+      : (() => {
+          const Icon = icon as LucideIcon;
+          return <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />;
+        })();
   const slug = title
     .toLowerCase()
     .replace(/\s+/g, "-")
@@ -78,13 +154,16 @@ function StatCardComponent({
   return (
     <Card
       className={cn(
-        "min-w-0 max-w-full p-3 sm:p-5",
+        "min-w-0 max-w-full",
+        compact ? "p-3" : "p-3 sm:p-5",
         isClickable && "cursor-pointer hover-elevate active-elevate-2",
         className
       )}
       role={isClickable ? "button" : undefined}
       tabIndex={isClickable ? 0 : undefined}
-      aria-label={isClickable ? `${title}: ${String(value)}` : undefined}
+      aria-label={
+        isClickable ? `${title}: ${typeof value === "string" || typeof value === "number" ? value : ""}` : undefined
+      }
       onClick={onClick}
       onKeyDown={handleKeyDown}
       data-responsive-stat-card="true"
@@ -99,10 +178,15 @@ function StatCardComponent({
             <Skeleton className="h-7 w-24 max-w-full" />
           ) : (
             <span
-              className="min-w-0 wrap-break-word text-xl font-semibold leading-tight tracking-tight tabular-nums min-[360px]:text-2xl sm:text-3xl"
+              className={cn(
+                "min-w-0 wrap-break-word font-semibold leading-tight tracking-tight tabular-nums",
+                compact ? "text-lg sm:text-xl" : "text-xl min-[360px]:text-2xl sm:text-3xl",
+                valueToneStyles[valueTone]
+              )}
               data-testid={`text-stat-value-${slug}`}
             >
               {value}
+              {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
             </span>
           )}
           {!loading && change && (
@@ -121,16 +205,20 @@ function StatCardComponent({
               <span className="min-w-0 wrap-break-word">{change}</span>
             </span>
           )}
-          {!loading && hint && !change && (
-            <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>
-          )}
+          {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
+          {!loading && footer ? <div className="mt-1 min-w-0 border-t pt-2 text-xs">{footer}</div> : null}
         </div>
-        {Icon && (
+        {iconNode && (
           <div
-            className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11", t.bg, t.fg)}
+            className={cn(
+              "flex shrink-0 items-center justify-center rounded-lg [&_svg]:h-4.5 [&_svg]:w-4.5",
+              compact ? "h-9 w-9" : "h-9 w-9 sm:h-11 sm:w-11 sm:[&_svg]:h-5 sm:[&_svg]:w-5",
+              t.bg,
+              t.fg
+            )}
             aria-hidden="true"
           >
-            <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            {iconNode}
           </div>
         )}
       </div>

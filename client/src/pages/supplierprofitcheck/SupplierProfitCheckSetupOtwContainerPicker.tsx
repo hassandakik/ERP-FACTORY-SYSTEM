@@ -28,9 +28,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
         <Container className="w-3.5 h-3.5 text-blue-500" />
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">OTW Containers</span>
         {model.otwContainerIds.length > 0 && (
-          <Badge className="bg-blue-500 text-white text-[11px] px-1.5 py-0 h-4">
-            {model.otwContainerIds.length} selected
-          </Badge>
+          <Badge className="text-[11px] px-1.5 py-0 h-4">{model.otwContainerIds.length} selected</Badge>
         )}
         {model.otwContainerIds.length > 0 && (
           <Button

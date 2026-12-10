@@ -47,7 +47,7 @@ export function FactoryPriorityScanSection({
               <p className="mt-1 text-sm text-muted-foreground dark:text-blue-100/75">{tr("scanDescription")}</p>
             </div>
           </div>
-          <Badge className="rounded-full border border-blue-300 bg-blue-100 px-3 py-1 text-blue-800 shadow-none dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-200">
+          <Badge variant="info" className="rounded-full border px-3 py-1 shadow-none">
             {tr(activeQueue.length === 1 ? "activePriority" : "activePriorities", { count: activeQueue.length })}
           </Badge>
         </div>

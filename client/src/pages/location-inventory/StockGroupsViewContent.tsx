@@ -168,10 +168,7 @@ export function StockGroupsViewContent({
                     </div>
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <Badge
-                      variant="secondary"
-                      className="rounded-lg border border-violet-200/50 bg-violet-50 px-3 py-1 font-semibold tabular-nums dark:border-violet-500/20 dark:bg-violet-500/15"
-                    >
+                    <Badge variant="info" className="rounded-lg border px-3 py-1 font-semibold tabular-nums">
                       {g.itemCount}
                     </Badge>
                   </td>

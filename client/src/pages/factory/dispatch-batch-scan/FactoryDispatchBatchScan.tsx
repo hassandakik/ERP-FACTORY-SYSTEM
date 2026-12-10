@@ -99,7 +99,7 @@ export default function FactoryDispatchBatchScan() {
             <Badge
               className={
                 thisRide.status === "LOADING"
-                  ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                  ? "border-transparent bg-info-soft text-info-soft-foreground"
                   : thisRide.status === "DISPATCHED"
                     ? "bg-warning-soft text-warning-soft-foreground"
                     : "bg-muted text-muted-foreground"

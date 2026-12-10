@@ -1,6 +1,7 @@
 // Extracted from ./FactoryLocationInventoryProductView.tsx
 import { type ReactNode } from "react";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
+import { StatCard, statToneFromClass } from "@/components/StatCard";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -16,8 +17,12 @@ type BreakdownStatCardProps = {
 
 export function BreakdownStatCard({ icon, label, total, regular, special, unit, accent }: BreakdownStatCardProps) {
   return (
-    <div
-      className="inventory-kpi-card min-w-0 rounded-xl border bg-card/40 shadow-xs"
+    <StatCard
+      compact
+      title={label}
+      value={total}
+      icon={icon}
+      tone={statToneFromClass(accent)}
       data-testid={`stat-${label.replace(/\s+/g, "-").toLowerCase()}`}
     >
       <div className="flex items-start gap-3 px-3.5 py-3">
@@ -36,7 +41,7 @@ export function BreakdownStatCard({ icon, label, total, regular, special, unit, 
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }

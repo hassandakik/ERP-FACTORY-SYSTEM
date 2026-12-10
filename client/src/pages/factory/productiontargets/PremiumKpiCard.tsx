@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { StatCard, statToneFromColor } from "@/components/StatCard";
 
-/** One Production Targets dashboard KPI card (approved redesign, #2659). */
+/** One Production Targets dashboard KPI card, on the shared StatCard. */
 export function PremiumKpiCard({
   label,
   value,
@@ -14,23 +15,5 @@ export function PremiumKpiCard({
   tone: "violet" | "green" | "blue" | "amber" | "red";
   subline: ReactNode;
 }) {
-  return (
-    <div className={`pt-kpi pt-kpi--${tone}`}>
-      <div className="pt-kpi-top">
-        <span className="pt-kpi-icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <div className="pt-kpi-label">{label}</div>
-          <div className="pt-kpi-value" title={String(value)}>
-            {value}
-          </div>
-        </div>
-      </div>
-      <div>
-        <div className="pt-kpi-rule" aria-hidden="true" />
-        <div className="pt-kpi-foot">{subline}</div>
-      </div>
-    </div>
-  );
+  return <StatCard title={label} value={value} icon={icon} tone={statToneFromColor(tone)} footer={subline} />;
 }

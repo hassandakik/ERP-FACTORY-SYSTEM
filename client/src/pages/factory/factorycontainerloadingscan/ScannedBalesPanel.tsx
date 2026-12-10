@@ -150,8 +150,8 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
 
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <Badge
-              variant="secondary"
-              className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-sky-300"
+              variant="info"
+              className="rounded-full border px-3 py-1 font-semibold"
               data-testid="badge-bale-count"
             >
               {bales.length} {model.tr("balesLower")}

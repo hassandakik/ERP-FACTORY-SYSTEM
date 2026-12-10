@@ -67,7 +67,7 @@ export function StatusBadge({ value }: { value: ArticleStatus }) {
 export function Metric({
   label,
   value,
-  icon: Icon,
+  icon,
   unit,
   emphasis = "default",
 }: {
