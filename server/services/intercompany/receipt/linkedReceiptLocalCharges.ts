@@ -50,8 +50,12 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  */
 export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false,sourceRevision?:string){
   if(!charges.length)return {total:"0.00",voucherId:null,vouchers:[]};
-  if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&hasRolePermission(actor.actorRole, "system.developer")))
-    throw new Error("Local linked charges are restricted to committed historical demo receipts");
+  const firstExcelReceipt = data.originKind === "excel" && basis === "git" && !sourceRevision;
+  const authorizedHistoricalReceipt = data.originKind === "historical-po" &&
+    (hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt") ||
+      disposableRehearsal && process.env.NODE_ENV === "test" && hasRolePermission(actor.actorRole, "system.developer"));
+  if (!firstExcelReceipt && !authorizedHistoricalReceipt)
+    throw new Error("Local linked charges require a first confirmed Excel receipt or an authorized historical receipt");
   const companyId=data.trade.destinationCompanyId;
   if(actor.initiatingCompanyId!==companyId)throw new Error("Post local offload charges from the receiving ERP company");
   await assertTransactionCompanyScope(tx,companyId);
