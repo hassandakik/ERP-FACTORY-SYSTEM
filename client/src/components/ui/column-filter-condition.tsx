@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  headerOperators,
+  headerOperatorsFor,
   parseHeaderCondition,
   type HeaderCondition,
   type HeaderKind,
@@ -12,17 +12,19 @@ import {
 export type ColumnFilterConditionProps = {
   kind: HeaderKind;
   current?: HeaderCondition;
+  strictComparisons?: boolean;
   save: (condition: HeaderCondition) => string | void;
 };
 
 const labels: Record<HeaderKind, Partial<Record<HeaderOperator, string>>> = {
   text: { contains: "Contains", equals: "Equals" },
-  number: { equals: "Equals", gte: "At least", lte: "At most", between: "Between (inclusive)" },
-  date: { equals: "On", gte: "On or after", lte: "On or before", between: "Between (inclusive)" },
+  number: { equals: "Equals", gte: "At least", lte: "At most", gt: "Greater than", lt: "Less than", between: "Between (inclusive)" },
+  date: { equals: "On", gte: "On or after", lte: "On or before", gt: "After", lt: "Before", between: "Between (inclusive)" },
 };
 
-export function ColumnFilterCondition({ kind, current, save }: ColumnFilterConditionProps) {
-  const [operator, setOperator] = useState(current?.operator ?? headerOperators[kind][0]);
+export function ColumnFilterCondition({ kind, current, save, strictComparisons = false }: ColumnFilterConditionProps) {
+  const operators = headerOperatorsFor(kind, strictComparisons);
+  const [operator, setOperator] = useState(current?.operator ?? operators[0]);
   const [value, setValue] = useState(current?.value ?? "");
   const [end, setEnd] = useState(current?.end ?? "");
   const [error, setError] = useState("");
@@ -36,7 +38,7 @@ export function ColumnFilterCondition({ kind, current, save }: ColumnFilterCondi
         aria-label="Condition operator"
         onChange={(event) => setOperator(event.target.value as HeaderOperator)}
       >
-        {headerOperators[kind].map((choice) => (
+        {operators.map((choice) => (
           <option key={choice} value={choice}>
             {labels[kind][choice]}
           </option>
@@ -68,7 +70,7 @@ export function ColumnFilterCondition({ kind, current, save }: ColumnFilterCondi
         size="sm"
         variant="outline"
         onClick={() => {
-          const parsed = parseHeaderCondition(kind, { operator, value, end: operator === "between" ? end : undefined });
+          const parsed = parseHeaderCondition(kind, { operator, value, end: operator === "between" ? end : undefined }, strictComparisons);
           if (!parsed) setError("Enter a valid value or range.");
           else setError(save(parsed) ?? "");
         }}

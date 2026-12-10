@@ -35,6 +35,18 @@ describe("ERP and Properties Daybook column contract", () => {
     expect(values).toEqual(["50\\%\\_\\\\path"]);
   });
 
+  it("binds literal Equals punctuation without LIKE escaping and uses strict numeric predicates", () => {
+    const headers = daybookColumnContract.parse(JSON.stringify({
+      filters: {},
+      conditions: { description: { operator: "equals", value: "REF_100%\\\\path" }, amount: { operator: "gt", value: "0" } },
+    }))!;
+    const values: unknown[] = [];
+    const where = daybookHeaderWhere(headers, (value) => "$" + values.push(value));
+    expect(where).not.toContain("LIKE");
+    expect(where).toContain("::numeric > $2");
+    expect(values).toEqual(["ref_100%\\\\path", "0"]);
+  });
+
   it("keeps blanks when excluding named values and ignores a facet's own rule", () => {
     const headers = daybookColumnContract.parse(
       '{"filters":{"description":{"mode":"exclude","values":["Internal"]},"type":{"mode":"include","values":["Receipt"]}}}'

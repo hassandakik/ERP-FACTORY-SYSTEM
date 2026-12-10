@@ -251,6 +251,7 @@ export default function FactoryStockQueryWorkspace() {
           maxTrend={maxTrend}
           trend={trend}
           itemSales={itemSales}
+          location={location}
         />
       )}
     </main>

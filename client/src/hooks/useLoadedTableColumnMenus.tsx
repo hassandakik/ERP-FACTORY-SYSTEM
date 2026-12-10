@@ -13,9 +13,10 @@ export function defineLoadedTableColumns<Row, const Field extends string>(
   fields: readonly Field[],
   labels: Readonly<Record<Field, string>>,
   kinds: Readonly<Record<Field, HeaderKind>>,
-  values: ColumnValues<Row, Field>
+  values: ColumnValues<Row, Field>,
+  strictComparisons = false
 ) {
-  return { fields, labels, kinds, values, contract: createColumnHeaderContract(fields, kinds) };
+  return { fields, labels, kinds, values, strictComparisons, contract: createColumnHeaderContract(fields, kinds, strictComparisons) };
 }
 
 /** Only accept a complete, already authorized list. The scope changes with the active dataset/company. */
@@ -26,9 +27,11 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   testIdPrefix: string,
   onChange?: () => void
 ) {
-  const { fields, labels, kinds, values, contract } = columns;
+  const { fields, labels, kinds, values, contract, strictComparisons } = columns;
   const [saved, setSaved] = useState({ scope, query: contract.empty });
   const instance = useId();
+  // Reset on scope change, even if the user switches back without applying another rule.
+  if (saved.scope !== scope) setSaved({ scope, query: contract.empty });
   const query = saved.scope === scope ? saved.query : contract.empty;
   const filteredRows = useMemo(
     () => applyLoadedColumnHeaders(rows, query, values, kinds),
@@ -51,11 +54,13 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   function render(field: Field, surface: "desktop" | "mobile") {
     return (
       <ColumnFilterMenu
+        key={JSON.stringify([scope, field, surface])}
         label={labels[field]}
         testId={`${testIdPrefix}-${surface}-${field}`}
         selection={query.filters[field]}
         condition={{
           kind: kinds[field],
+          strictComparisons,
           current: query.conditions?.[field],
           save: (condition) => {
             const next = {
@@ -85,6 +90,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   return {
     active: contract.encode(query) !== null,
     sorted: Boolean(query.sort),
+    sort: query.sort,
     filteredRows,
     render,
     clear: () => save(contract.empty),

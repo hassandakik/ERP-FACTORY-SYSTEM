@@ -27,7 +27,7 @@ function selectionPredicate(expression: string, selection: HeaderSelection, bind
   const strings = selection.values.filter((value): value is string => value !== null);
   const exact = strings.length ? `(${expression})::text IN (${strings.map(bind).join(", ")})` : "FALSE";
   const selected = selection.values.includes(null) ? `(${exact} OR (${expression}) IS NULL)` : exact;
-  return selection.mode === "exclude" ? `NOT (${selected})` : selected;
+  return selection.mode === "exclude" ? `NOT COALESCE(${selected}, FALSE)` : selected;
 }
 
 const activeFields = (headers: RetailCatalogHeaders): RetailCatalogHeaderField[] =>
@@ -61,6 +61,8 @@ export function retailCatalogHeaderPredicate(
       if (condition.operator === "equals") parts.push(`${expression} = ${low}`);
       if (condition.operator === "gte") parts.push(`${expression} >= ${low}`);
       if (condition.operator === "lte") parts.push(`${expression} <= ${low}`);
+      if (condition.operator === "gt") parts.push(`${expression} > ${low}`);
+      if (condition.operator === "lt") parts.push(`${expression} < ${low}`);
       if (condition.operator === "between")
         parts.push(`${expression} BETWEEN ${low} AND ${bind(parseHeaderOperand("number", condition.end!))}`);
     }

@@ -23,6 +23,7 @@ export const retailStockCountHistoryKinds = {
 } as const;
 export const retailStockCountHistoryContract = createColumnHeaderContract(
   retailStockCountHistoryFields,
-  retailStockCountHistoryKinds
+  retailStockCountHistoryKinds,
+  true
 );
 export type RetailStockCountHistoryHeaders = Exclude<ReturnType<typeof retailStockCountHistoryContract.parse>, null>;

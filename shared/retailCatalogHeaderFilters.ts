@@ -10,7 +10,8 @@ export const retailCatalogHeaderKinds = {
 } as const;
 export const retailCatalogHeaderContract = createColumnHeaderContract(
   retailCatalogHeaderFields,
-  retailCatalogHeaderKinds
+  retailCatalogHeaderKinds,
+  true
 );
 export type RetailCatalogHeaders =
   ReturnType<typeof retailCatalogHeaderContract.parse> extends infer Parsed ? Exclude<Parsed, null> : never;

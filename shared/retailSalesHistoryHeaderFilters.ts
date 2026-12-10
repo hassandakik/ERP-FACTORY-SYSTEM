@@ -10,6 +10,7 @@ export const retailSalesHistoryHeaderKinds = {
 } as const;
 export const retailSalesHistoryHeaderContract = createColumnHeaderContract(
   retailSalesHistoryHeaderFields,
-  retailSalesHistoryHeaderKinds
+  retailSalesHistoryHeaderKinds,
+  true
 );
 export type RetailSalesHistoryHeaders = Exclude<ReturnType<typeof retailSalesHistoryHeaderContract.parse>, null>;
