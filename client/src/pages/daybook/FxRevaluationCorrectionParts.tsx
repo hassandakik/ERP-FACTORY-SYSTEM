@@ -26,6 +26,7 @@ export type Preview = {
 };
 
 export const DEFAULT_AUDIT_REASON = "FX revaluation posted on the wrong business date";
+export const DEFAULT_AMOUNT_REASON = "Manual USD FX revaluation adjustment";
 
 export function accountKey(line: Preview["lines"][number]) {
   return line.accountKind + ":" + line.accountId;
@@ -86,7 +87,9 @@ function AdjustmentLines({
               <Label htmlFor={"fx-usd-" + key}>
                 {line.accountName} ({line.currency})
               </Label>
-              <p className="text-xs text-muted-foreground">Calculated USD: {line.automaticAdjustmentUsd}</p>
+              <p className="text-xs text-muted-foreground">
+                {preview.targetDate === preview.originalDate ? "Posted USD:" : "Calculated USD:"} {line.automaticAdjustmentUsd}
+              </p>
             </div>
             <Input
               id={"fx-usd-" + key}
@@ -131,7 +134,7 @@ export function FxCorrectionPreviewPanel({
       <div className="space-y-1">
         <p className="font-medium">Edit USD adjustments per account</p>
         <p className="text-muted-foreground">
-          Positive = debit. Negative = credit. These adjust USD book values only, not the actual CFA amount.
+          Positive = debit. Negative = credit. These adjust USD book values only, not the actual foreign-currency amount.
         </p>
       </div>
       <AdjustmentLines
