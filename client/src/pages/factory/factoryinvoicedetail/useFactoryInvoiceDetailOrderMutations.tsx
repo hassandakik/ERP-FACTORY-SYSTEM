@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { ToastAction } from "@/components/ui/toast";
-import { tripPath } from "../FactoryLoadingDispatchTripEditor";
+import { tripPath } from "../loading-dispatch/FactoryLoadingDispatchTripEditor";
 import { Badge } from "@/components/ui/badge";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";

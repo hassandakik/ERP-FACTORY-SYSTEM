@@ -5,7 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 import { API } from "@/lib/api/endpoints";
 
 const INVOICING_PAGE = FACTORY_ACCESS_REGISTRY.find((page) => page.key === "factory/invoicing")!;

@@ -4,7 +4,7 @@ import { memo } from "react";
 import { AlertTriangle, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 import type { V5Row } from "../types";
 
 export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({

@@ -9,7 +9,7 @@ const optionalText = z.string().nullable().optional();
 
 const optionalNumberLike = z.union([z.number(), z.string()]).nullable().optional();
 
-// client/src/pages/factory/GroundScan.tsx handleScan.
+// client/src/pages/factory/bale-stock-entry/GroundScan.tsx handleScan.
 export const createGroundScanInput = {
   query: emptyQuery,
   body: z.strictObject({
@@ -37,8 +37,8 @@ const bulkGroundScanItem = z.strictObject({
   status: optionalText,
   isInLoadingOrder: z.boolean().nullable().optional(),
   scannedAt: optionalText,
-  dateBaleProduced: z.unknown().optional(), // sent by client/src/pages/factory/GroundScan.tsx (ScannedBale); not used
-  workerName: z.unknown().optional(), // sent by client/src/pages/factory/GroundScan.tsx (ScannedBale); not used
+  dateBaleProduced: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/GroundScan.tsx (ScannedBale); not used
+  workerName: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/GroundScan.tsx (ScannedBale); not used
 });
 
 export const bulkGroundScanInput = {

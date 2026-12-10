@@ -6,7 +6,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import FactoryContainerTracking from "@/pages/factory/FactoryContainerTracking";
+import FactoryContainerTracking from "@/pages/factory/production-intel-hub/FactoryContainerTracking";
 import { renderPage } from "./pageHarness";
 import { emulateViewport } from "./viewport";
 import { openDashboard } from "./retail/retail-dashboard-page";

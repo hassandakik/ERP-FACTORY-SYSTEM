@@ -83,7 +83,7 @@ afterEach(() => cleanup());
 
 describe("Factory selections reset on a company switch", () => {
   it("closes an open transporter statement", async () => {
-    const { default: FactoryTransporters } = await import("@/pages/factory/FactoryTransporters");
+    const { default: FactoryTransporters } = await import("@/pages/factory/transporters/FactoryTransporters");
     const { api, switchCompany } = mount(<FactoryTransporters />, (fake) => {
       fake.get("/api/factory/transporters", [
         { id: 5, companyId: 71, name: "Atlas Haulage", phone: null, totalCharged: 0, totalPaid: 0, outstanding: 0 },

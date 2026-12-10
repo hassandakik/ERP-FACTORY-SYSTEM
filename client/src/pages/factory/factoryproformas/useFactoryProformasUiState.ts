@@ -10,7 +10,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
-import { factoryRecordChangeAccess } from "../factoryRecordChangeAccess";
+import { factoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { CatalogStockItem, Customer, Proforma, ProformaLine } from "./types";
 import { API } from "@/lib/api/endpoints";
 

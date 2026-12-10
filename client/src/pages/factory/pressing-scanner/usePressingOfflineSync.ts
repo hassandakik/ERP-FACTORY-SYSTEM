@@ -4,7 +4,7 @@
  * revalidates the signed-in company+operator before posting queued data.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PressingScanCapture, PressingScanOutcome } from "../ContinuousPressingScanner";
+import type { PressingScanCapture, PressingScanOutcome } from "../bale-stock-entry/ContinuousPressingScanner";
 import { queryClient } from "@/lib/queryClient";
 import { isPressingDuplicate, sendQueuedPressingScan, type PressingTransportResult } from "./pressingConfirmClient";
 import {

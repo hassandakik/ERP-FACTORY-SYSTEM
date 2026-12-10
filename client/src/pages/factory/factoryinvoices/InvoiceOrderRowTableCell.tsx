@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { TableCell } from "@/components/ui/table";
 import {
   AlertDialog,
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function InvoiceOrderRowTableCell({

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PressingHourlyTargets from "@/pages/factory/PressingHourlyTargets";
-import { localHour, resultStatus } from "@/pages/factory/usePressingHourlyTargetsState";
+import PressingHourlyTargets from "@/pages/factory/bale-stock-entry/PressingHourlyTargets";
+import { localHour, resultStatus } from "@/pages/factory/bale-stock-entry/usePressingHourlyTargetsState";
 
 const harness = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));

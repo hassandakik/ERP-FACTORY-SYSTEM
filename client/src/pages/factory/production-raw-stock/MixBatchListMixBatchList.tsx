@@ -13,7 +13,7 @@ import type { MixBatchListProps } from "./MixBatchListTypes";
 import { MixBatchListHeader } from "./MixBatchListHeader";
 import { MixBatchMobileActions } from "./MixBatchMobileActions";
 import { MixBatchRowActions } from "./MixBatchRowActions";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { useMixBatchListExport } from "./useMixBatchListExport";
 
 export function MixBatchList({

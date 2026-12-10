@@ -5,7 +5,7 @@
 import React from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryLocationInventory from "@/pages/factory/FactoryLocationInventory";
+import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const INVENTORY = [

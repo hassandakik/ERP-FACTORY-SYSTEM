@@ -147,7 +147,7 @@ describe("Factory Overview payroll reads", () => {
 
 describe("Factory Stock Entry production-session read", () => {
   async function mount(myAccess: FactoryMyAccess) {
-    const { default: BaleStockEntry } = await import("@/pages/factory/BaleStockEntry");
+    const { default: BaleStockEntry } = await import("@/pages/factory/bale-stock-entry/BaleStockEntry");
     renderWithProviders(<BaleStockEntry />, { seedQueries: seedAccess(myAccess) });
   }
 

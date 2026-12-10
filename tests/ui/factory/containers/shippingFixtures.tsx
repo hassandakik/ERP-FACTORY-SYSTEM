@@ -1,7 +1,7 @@
 /** Fixtures and the mount helper for the Factory shipping containers board. */
 import React from "react";
 import { vi } from "vitest";
-import FactoryShippingContainers from "@/pages/factory/FactoryShippingContainers";
+import FactoryShippingContainers from "@/pages/factory/dailyproductionreport/FactoryShippingContainers";
 import type { ShippingRow } from "@/pages/factory/factoryshippingcontainers/types";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

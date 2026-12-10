@@ -4,13 +4,13 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 import AccountsLegacy from "@/pages/AccountsLegacy";
-import FactoryBalesHub from "@/pages/factory/FactoryBalesHub";
-import FactoryDaybook from "@/pages/factory/FactoryDaybook";
-import FactoryImport from "@/pages/factory/FactoryImport";
+import FactoryBalesHub from "@/pages/factory/bales-hub/FactoryBalesHub";
+import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
+import FactoryImport from "@/pages/factory/factoryimport/FactoryImport";
 import FactoryPartiesHub from "@/pages/factory/FactoryPartiesHub";
-import FactoryPayrollHub from "@/pages/factory/FactoryPayrollHub";
-import FactoryProductionIntelHub from "@/pages/factory/FactoryProductionIntelHub";
-import FactorySupplierHub from "@/pages/factory/FactorySupplierHub";
+import FactoryPayrollHub from "@/pages/factory/payroll-hub/FactoryPayrollHub";
+import FactoryProductionIntelHub from "@/pages/factory/production-intel-hub/FactoryProductionIntelHub";
+import FactorySupplierHub from "@/pages/factory/supplier-hub/FactorySupplierHub";
 import { factoryFullAccess, pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
 const company = vi.hoisted(() => ({ id: 1 as number | undefined }));
@@ -40,11 +40,11 @@ function ProtectedPanel() {
   return <div data-testid="protected-factory-panel" />;
 }
 
-vi.mock("@/pages/factory/FactoryCustomers", () => ({ default: ProtectedPanel }));
-vi.mock("@/pages/factory/FactorySuppliers", () => ({ default: ProtectedPanel }));
-vi.mock("@/pages/factory/FactoryInsurance", () => ({ default: ProtectedPanel }));
-vi.mock("@/pages/factory/FactorySupplierStatement", () => ({ default: ProtectedPanel }));
-vi.mock("@/pages/factory/FactoryWaste", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/factory/factorycustomers/FactoryCustomers", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/factory/factory-suppliers/FactorySuppliers", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/factory/payroll-hub/FactoryInsurance", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/factory/supplier-statement/FactorySupplierStatement", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/factory/waste/FactoryWaste", () => ({ default: ProtectedPanel }));
 vi.mock("@/pages/BarcodeLookup", () => ({ default: ProtectedPanel }));
 vi.mock("@/pages/factory/factoryimport/components/SupplierImport", () => ({ SupplierImport: ProtectedPanel }));
 vi.mock("@/pages/factory/daybook/FactoryDaybookFilters", () => ({ FactoryDaybookFilters: () => null }));

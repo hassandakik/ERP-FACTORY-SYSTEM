@@ -17,7 +17,7 @@ import { getVoucherTypeBadge } from "@/lib/voucherTypeBadge";
 import { getFactoryTxTypeBadge } from "@/pages/factory/daybook/daybookUtils";
 import { voucherBadgeClass } from "@/pages/agents/AgentStatementPanelTypes";
 import { STATUS_COLORS as RANGE_SHEET_STATUS_COLORS } from "@/pages/factory/factoryattendance/utilsBuildRangeSheetHelpers";
-import { STATUS_COLORS as TAB_STATUS_COLORS } from "@/pages/factory/useFactoryEmployeeAttendanceTabState";
+import { STATUS_COLORS as TAB_STATUS_COLORS } from "@/pages/factory/payroll-hub/useFactoryEmployeeAttendanceTabState";
 
 describe("voucher type colours", () => {
   it.each([

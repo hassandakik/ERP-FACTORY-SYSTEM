@@ -5,9 +5,9 @@
  * request, and the supervisor's all-truck financial sign-off.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryLoadingDispatchCompare from "@/pages/factory/FactoryLoadingDispatchCompare";
-import type { Comparison } from "@/pages/factory/FactoryLoadingDispatchComparePartsTypes";
-import type { DispatchOrderReconciliation } from "@/pages/factory/FactoryDispatchOrderFinancialReview";
+import FactoryLoadingDispatchCompare from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare";
+import type { Comparison } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
+import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { LIST_URL } from "./loadingDispatchFixtures";
 

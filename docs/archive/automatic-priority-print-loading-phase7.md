@@ -78,7 +78,7 @@ On automatic recovery:
 - `server/routes/factory/stock/physicalBaleDeletion.ts` — ordered proforma locks and once-per-batch recovery after all physical deletions.
 - `server/routes/factory/customer-orders/bale-scanning/remove.ts` — once-per-emptied-loading recovery.
 - `server/routes/factory/customer-orders/priorityScanConfigRoutes.ts` — locked, atomic stale queue cleanup/compaction.
-- `client/src/pages/factory/bale-stock-entry/RemoveFromStockTab.tsx`, `client/src/pages/factory/baleshistory/useBalesHistoryModel.tsx`, `client/src/pages/factory/FactoryLocationInventoryModel.tsx` — immediately invalidate queue/loading query caches on physical deletion.
+- `client/src/pages/factory/bale-stock-entry/RemoveFromStockTab.tsx`, `client/src/pages/factory/baleshistory/useBalesHistoryModel.tsx`, `client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx` — immediately invalidate queue/loading query caches on physical deletion.
 - `tests/setup.ts` — Phase 7 factory test fixture.
 - `tests/automatic-priority-queue-recovery-phase7.test.ts` — **authored, not executed** integration regression suite.
 - `tests/automatic-priority-loading-progress-phase7.test.ts` — **authored, not executed** pure per-loading capacity regression suite.

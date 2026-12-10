@@ -49,7 +49,7 @@
 Added `tests/universal-excel-specialized.test.ts`: expected sheets/ordering, hidden formula support and editable ENTRY, true formulas and cached results, print/header preservation, strict import position, 30k+ rows without all-cell styling, sectioned per-container sheets, fail-closed invalid directives.
 
 Existing relevant tests:
-- `client/src/pages/factory/monthlyProductionExcelExport.test.ts` — production formulas/drilldowns and source totals.
+- `client/src/pages/factory/monthly-production-matrix/monthlyProductionExcelExport.test.ts` — production formulas/drilldowns and source totals.
 - `tests/export-excel-workbook-behavior.test.ts` and `tests/export-excel-sheets.test.ts` — dataset coverage, large exports and late-sparse keys.
 - `tests/stock-transfer-order-wa-workbook.test.ts` — no-cost columns and stored totals.
 - `tests/ui/order-workbook-exports-behavior.test.ts` — sale/customer bale order and grouped truck-trip layouts.

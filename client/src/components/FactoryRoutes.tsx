@@ -73,15 +73,15 @@ import {
 import { factoryPartiesAndAdminRoutes } from "./FactoryPartiesAndAdminRoutes";
 
 const FactoryOptionalVouchers = lazy(() => import("@/pages/OptionalVouchers"));
-const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/FactoryStockQueryWorkspace"));
-const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/FactoryMonthlyProductionMatrix"));
+const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace"));
+const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix"));
 const FactoryMonthlyProductionWorkers = lazy(() =>
-  import("@/pages/factory/FactoryMonthlyProductionDrilldown").then((module) => ({
+  import("@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown").then((module) => ({
     default: module.FactoryMonthlyProductionWorkers,
   }))
 );
 const FactoryMonthlyProductionBales = lazy(() =>
-  import("@/pages/factory/FactoryMonthlyProductionDrilldown").then((module) => ({
+  import("@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown").then((module) => ({
     default: module.FactoryMonthlyProductionBales,
   }))
 );
@@ -89,15 +89,15 @@ const FactoryHelpTraining = lazy(() =>
   import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
 );
 const AccountGroups = lazy(() => import("@/pages/AccountGroups"));
-const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/FactoryInvoiceDetailBilingual"));
+const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual"));
 const FactoryProductionBonuses = lazy(() => import("@/pages/factory/FactoryProductionBonuses"));
-const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/FactoryLoadingDispatch"));
-const FactoryLoadingDispatchCompare = lazy(() => import("@/pages/factory/FactoryLoadingDispatchCompare"));
-const FactoryLoadingDispatchReport = lazy(() => import("@/pages/factory/FactoryLoadingDispatchReport"));
+const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatch"));
+const FactoryLoadingDispatchCompare = lazy(() => import("@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare"));
+const FactoryLoadingDispatchReport = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport"));
 const FactoryStockAllocationV5CreateProforma = lazy(
-  () => import("@/pages/factory/FactoryStockAllocationV5CreateProforma")
+  () => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma")
 );
-const FactoryStockAllocationV5EditProforma = lazy(() => import("@/pages/factory/FactoryStockAllocationV5EditProforma"));
+const FactoryStockAllocationV5EditProforma = lazy(() => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma"));
 
 interface FactoryRoutesProps {
   user: ShellUser;

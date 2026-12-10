@@ -5,9 +5,9 @@
  * priority colour and every refusal are shown.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryPriorityScan from "@/pages/factory/FactoryPriorityScan";
-import type { PendingLoad, PriorityScanConfig } from "@/pages/factory/FactoryPriorityScanTypes";
-import type { SessionScan } from "@/pages/factory/priorityScanHistory";
+import FactoryPriorityScan from "@/pages/factory/priority-scan/FactoryPriorityScan";
+import type { PendingLoad, PriorityScanConfig } from "@/pages/factory/priority-scan/FactoryPriorityScanTypes";
+import type { SessionScan } from "@/pages/factory/priority-scan/priorityScanHistory";
 import type { FakeApi, FakeRequest } from "../../fakeApi";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 

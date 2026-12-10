@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { EditableShippingField } from "./InvoiceOrderRow";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 interface Props {

@@ -12,10 +12,10 @@ const [main, client, server, source] = await Promise.all([
   read("client/src/main.tsx"),
   read("client/src/lib/v5AllocationPaginationClient.ts"),
   read("server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts"),
-  read("client/src/pages/factory/FactoryStockAllocationV5.tsx"),
+  read("client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"),
 ]);
-const createPage = await read("client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx");
-const editPage = await read("client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx");
+const createPage = await read("client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx");
+const editPage = await read("client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx");
 const model = await read("client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx");
 
 assert.match(main, /import "\.\/lib\/v5AllocationPaginationClient";/, "main.tsx must install V5 pagination");
@@ -73,7 +73,7 @@ const exactSourceMarkers = [
 // Markers are checked per module: each must exist somewhere in the page or model
 // family, and must not repeat inside any single module (transforms work per file).
 const markerModules = [
-  ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/FactoryStockAllocationV5.tsx")),
+  ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx")),
   ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx")),
 ].map((file) => fs.readFileSync(file, "utf8"));
 for (const marker of exactSourceMarkers) {

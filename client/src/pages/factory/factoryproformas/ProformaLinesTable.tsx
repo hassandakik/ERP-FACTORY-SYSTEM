@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { effectivePricePerBale } from "./utils";
 import type { ProformaLine } from "./types";
-import { ghostIcon, SrTableHead } from "@/pages/factory/proformaA11y";
+import { ghostIcon, SrTableHead } from "@/pages/factory/shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
 
 interface ProformaLinesTableProps {

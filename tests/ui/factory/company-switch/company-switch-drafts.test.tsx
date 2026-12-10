@@ -18,9 +18,9 @@
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import FactoryMixOptimizer from "@/pages/factory/FactoryMixOptimizer";
-import { useFactoryStatusBuilderState } from "@/pages/factory/useFactoryStatusBuilderState";
-import { useFactoryInvoiceCreateData } from "@/pages/factory/useFactoryInvoiceCreateData";
+import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
+import { useFactoryStatusBuilderState } from "@/pages/factory/dailyproductionreport/useFactoryStatusBuilderState";
+import { useFactoryInvoiceCreateData } from "@/pages/factory/invoice-create/useFactoryInvoiceCreateData";
 import type { ApiSheet } from "@/pages/factory/factorystatusbuilder/types";
 import {
   COMPANY_A,

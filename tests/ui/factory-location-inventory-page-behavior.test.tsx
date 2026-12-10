@@ -181,7 +181,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
-import FactoryLocationInventory from "@/pages/factory/FactoryLocationInventory";
+import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
 
 describe("factory location inventory page behavior", () => {
   beforeEach(() => {

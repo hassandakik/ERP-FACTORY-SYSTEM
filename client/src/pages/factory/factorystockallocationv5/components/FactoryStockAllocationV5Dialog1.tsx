@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;

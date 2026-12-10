@@ -22,11 +22,11 @@
 import React from "react";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import FactoryOpeningBalanceEdit from "@/pages/factory/FactoryOpeningBalanceEdit";
-import FactoryMixOptimizer from "@/pages/factory/FactoryMixOptimizer";
+import FactoryOpeningBalanceEdit from "@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit";
+import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
 import FactoryStockBaleList from "@/pages/factory/FactoryStockBaleList";
-import WasteDispatch from "@/pages/factory/WasteDispatch";
-import { useFactoryDispatchBatchDetailState } from "@/pages/factory/useFactoryDispatchBatchDetailState";
+import WasteDispatch from "@/pages/factory/wastedispatch/WasteDispatch";
+import { useFactoryDispatchBatchDetailState } from "@/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState";
 import type { FakeApi, FakeHandler } from "../../fakeApi";
 import {
   COMPANY_A,

@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "wouter";
-import FactoryDocumentPriceComparison from "./FactoryDocumentPriceComparison";
+import FactoryDocumentPriceComparison from "./document-price-comparison/FactoryDocumentPriceComparison";
 import { PageHeader } from "@/components/PageHeader";
-import FactoryProformas from "@/pages/factory/FactoryProformas";
-import FactoryInvoices from "@/pages/factory/FactoryInvoices";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
-import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
-import FactoryPriorityScan from "@/pages/factory/FactoryPriorityScan";
+import FactoryProformas from "@/pages/factory/factory-proformas/FactoryProformas";
+import FactoryInvoices from "@/pages/factory/factoryinvoices/FactoryInvoices";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
+import FactoryPriorityScan from "@/pages/factory/priority-scan/FactoryPriorityScan";
 import { FileText, Truck } from "lucide-react";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";

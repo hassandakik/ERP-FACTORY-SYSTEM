@@ -7,8 +7,8 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import FactoryMixOptimizer from "@/pages/factory/FactoryMixOptimizer";
-import FactoryProductionIntelHub from "@/pages/factory/FactoryProductionIntelHub";
+import FactoryMixOptimizer from "@/pages/factory/production-intel-hub/FactoryMixOptimizer";
+import FactoryProductionIntelHub from "@/pages/factory/production-intel-hub/FactoryProductionIntelHub";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE, choose } from "../invoices/factoryTestKit";
 

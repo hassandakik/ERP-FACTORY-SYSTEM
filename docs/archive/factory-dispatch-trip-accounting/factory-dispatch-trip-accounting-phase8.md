@@ -72,9 +72,9 @@ Original order charges already posted as vouchers are included in the final comm
 
 **Frontend (new/updated)**
 
-- `client/src/pages/factory/FactoryDispatchCombinedInvoicePanel.tsx` — signed invoice preview, original charges, double-billing confirmations, finalization and completed invoice details.
-- `client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx` — mounts the final invoice panel after Phase 7 signature.
-- `client/src/pages/factory/FactoryLoadingDispatchCompare.tsx` — passes live Factory company context.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchCombinedInvoicePanel.tsx` — signed invoice preview, original charges, double-billing confirmations, finalization and completed invoice details.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx` — mounts the final invoice panel after Phase 7 signature.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx` — passes live Factory company context.
 - `server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts` — recognizes finalization as a legitimate signed state change and preserves the original signoff display.
 
 **Existing invoice/statement integrations updated**

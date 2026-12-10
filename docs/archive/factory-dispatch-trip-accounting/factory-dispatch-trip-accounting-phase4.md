@@ -66,9 +66,9 @@ The original order's `customer_orders.invoice_number` remains **NULL** until Pha
 
 ### UI
 
-- `client/src/pages/factory/FactoryLoadingDispatchPostingPanel.tsx` — confirmation dialog, posting/reversal action, voucher IDs, and status/history.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounts the panel on the existing dispatch detail page.
-- `client/src/pages/factory/FactoryLoadingDispatchFinance.tsx` — corrected internal-expense payable-account picker.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel.tsx` — confirmation dialog, posting/reversal action, voucher IDs, and status/history.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounts the panel on the existing dispatch detail page.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance.tsx` — corrected internal-expense payable-account picker.
 
 ### Staged SQL and regressions — not run
 

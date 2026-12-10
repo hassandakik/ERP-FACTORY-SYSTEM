@@ -6,7 +6,7 @@ import {
   transporterFields,
   transporterKinds,
   transporterValues,
-} from "../../client/src/pages/factory/factoryTransporterFilterModel";
+} from "../../client/src/pages/factory/transporters/factoryTransporterFilterModel";
 
 const fixture = [
   {

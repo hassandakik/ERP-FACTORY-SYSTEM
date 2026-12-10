@@ -9,7 +9,7 @@ import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../customerLoadingFormat";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import type { BaleGroup } from "./loadedBales";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 

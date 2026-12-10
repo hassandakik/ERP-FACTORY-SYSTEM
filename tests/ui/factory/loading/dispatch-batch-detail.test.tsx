@@ -5,7 +5,7 @@
  * invoice preview with final invoice generation.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryDispatchBatchDetail from "@/pages/factory/FactoryDispatchBatchDetail";
+import FactoryDispatchBatchDetail from "@/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail";
 import type { BatchDetail } from "@/pages/factory/factorydispatchbatchdetail/types";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { BATCH, detail, preview, scans } from "./dispatchBatchDetailFixtures";

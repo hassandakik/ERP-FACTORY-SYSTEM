@@ -1,5 +1,5 @@
 // Extracted from ./MixBatchListMixBatchList.tsx
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import { MixIntegrityAuditControls } from "./MixIntegrityAuditControls";
 import { Button } from "@/components/ui/button";
 import { CardHeader, CardTitle } from "@/components/ui/card";

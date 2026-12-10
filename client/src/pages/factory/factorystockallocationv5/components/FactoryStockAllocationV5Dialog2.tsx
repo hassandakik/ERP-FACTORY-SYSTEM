@@ -2,7 +2,7 @@ import { Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;

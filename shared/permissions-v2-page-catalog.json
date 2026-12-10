@@ -1007,11 +1007,11 @@
         "/factory/stock-otw"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryLocationInventory.tsx",
+        "client/src/pages/factory/factorylocationinventory/FactoryLocationInventory.tsx",
         "client/src/pages/factory/FactoryRawMaterialsHub.tsx",
-        "client/src/pages/factory/FactoryStockItemDetail.tsx",
-        "client/src/pages/factory/FactoryStockQueryWorkspace.tsx",
-        "client/src/pages/factory/ProductionRawStock.tsx"
+        "client/src/pages/factory/stock-item-detail/FactoryStockItemDetail.tsx",
+        "client/src/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace.tsx",
+        "client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1032,7 +1032,7 @@
         "/factory/raw-stock/opening-balance/:id/edit"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryOpeningBalanceEdit.tsx"
+        "client/src/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1071,7 +1071,7 @@
         "/factory/stock-allocation-v5"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5.tsx"
+        "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1091,7 +1091,7 @@
         "/factory/stock-allocation-v5/proformas/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx"
+        "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1111,8 +1111,8 @@
         "/factory/sales/proformas/:proformaId/add-line"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx",
-        "client/src/pages/factory/ProformaAddLine.tsx"
+        "client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx",
+        "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1132,9 +1132,9 @@
         "/factory/price-list"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryInvoiceDetailBilingual.tsx",
+        "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual.tsx",
         "client/src/pages/factory/FactoryInvoicing.tsx",
-        "client/src/pages/factory/FactoryPriceList.tsx"
+        "client/src/pages/factory/price-list/FactoryPriceList.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1159,7 +1159,7 @@
         "/factory/sales/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryInvoiceCreate.tsx"
+        "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1178,7 +1178,7 @@
         "/factory/sales/pending-invoices/:id/verify"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryPendingInvoiceVerify.tsx"
+        "client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify.tsx"
       ],
       "resource": "factory.customer_orders",
       "actions": [
@@ -1207,11 +1207,11 @@
       ],
       "pageFiles": [
         "client/src/pages/BaleProducts.tsx",
-        "client/src/pages/factory/BalesHistory.tsx",
+        "client/src/pages/factory/baleshistory/BalesHistory.tsx",
         "client/src/pages/factory/FactoryBaleProductHistory.tsx",
-        "client/src/pages/factory/FactoryBaleTracking.tsx",
-        "client/src/pages/factory/FactoryBalesHub.tsx",
-        "client/src/pages/factory/FactoryReprintLabels.tsx",
+        "client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx",
+        "client/src/pages/factory/bales-hub/FactoryBalesHub.tsx",
+        "client/src/pages/factory/reprint-labels/FactoryReprintLabels.tsx",
         "client/src/pages/factory/FactoryStockBaleList.tsx"
       ],
       "resource": "factory.bales",
@@ -1235,9 +1235,9 @@
         "/factory/merge-bale-products"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryBaleRelabeling.tsx",
-        "client/src/pages/factory/MergeBaleProducts.tsx",
-        "client/src/pages/factory/WipersReEntry.tsx"
+        "client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx",
+        "client/src/pages/factory/merge-bale-products/MergeBaleProducts.tsx",
+        "client/src/pages/factory/wipersreentry/WipersReEntry.tsx"
       ],
       "resource": "factory.bales",
       "actions": [
@@ -1256,7 +1256,7 @@
         "/factory/stock-entry"
       ],
       "pageFiles": [
-        "client/src/pages/factory/BaleStockEntry.tsx"
+        "client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx"
       ],
       "resource": "factory.production",
       "actions": [
@@ -1283,7 +1283,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/factory/PressingMachineManagement.tsx"
+        "client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx"
       ]
     },
     {
@@ -1314,11 +1314,11 @@
         "/factory/monthly-production-matrix/:productId/bales/:workerId"
       ],
       "pageFiles": [
-        "client/src/pages/factory/DailyProductionReport.tsx",
-        "client/src/pages/factory/FactoryMonthlyProductionDrilldown.tsx",
-        "client/src/pages/factory/FactoryMonthlyProductionMatrix.tsx",
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx",
-        "client/src/pages/factory/ProductionComparison.tsx"
+        "client/src/pages/factory/dailyproductionreport/DailyProductionReport.tsx",
+        "client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown.tsx",
+        "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx",
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx",
+        "client/src/pages/factory/productioncomparison/ProductionComparison.tsx"
       ],
       "resource": "factory.production",
       "actions": [
@@ -1345,7 +1345,7 @@
       "mode": "browse",
       "inPage": "gated_graph",
       "pageFiles": [
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx"
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx"
       ]
     },
     {
@@ -1374,7 +1374,7 @@
       "mode": "browse",
       "inPage": "component",
       "files": [
-        "client/src/pages/factory/FactoryShippingContainers.tsx"
+        "client/src/pages/factory/dailyproductionreport/FactoryShippingContainers.tsx"
       ]
     },
     {
@@ -1386,7 +1386,7 @@
         "/factory/containers/new"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryContainerCreate.tsx"
+        "client/src/pages/factory/container-create/FactoryContainerCreate.tsx"
       ],
       "resource": "factory.containers",
       "actions": [
@@ -1407,7 +1407,7 @@
         "/factory/dispatch-batches/:id"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryDispatchBatchDetail.tsx",
+        "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx",
         "client/src/pages/factory/FactoryDispatchLoadings.tsx",
         "client/src/pages/factory/FactoryLoadingsHub.tsx"
       ],
@@ -1431,9 +1431,9 @@
         "/factory/dispatch-batches/:batchId/rides/:rideId/scan"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryContainerLoadingScan.tsx",
-        "client/src/pages/factory/FactoryDispatchBatchScan.tsx",
-        "client/src/pages/factory/FactoryInvoiceLoadingScan.tsx"
+        "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx",
+        "client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx",
+        "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan.tsx"
       ],
       "resource": "factory.containers",
       "actions": [
@@ -1456,8 +1456,8 @@
         "/factory/insurance"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryEmployeeDetail.tsx",
-        "client/src/pages/factory/FactoryWorkerDetail.tsx"
+        "client/src/pages/factory/employee-detail/FactoryEmployeeDetail.tsx",
+        "client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx"
       ],
       "resource": "factory.employees",
       "actions": [
@@ -1483,7 +1483,7 @@
       ],
       "pageFiles": [
         "client/src/pages/Payroll.tsx",
-        "client/src/pages/factory/FactoryPayrollHub.tsx",
+        "client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx",
         "client/src/pages/factory/FactoryProductionBonuses.tsx"
       ],
       "resource": "factory.payroll",
@@ -1532,10 +1532,10 @@
         "client/src/pages/LedgerMonthlySummary.tsx",
         "client/src/pages/LedgerVouchers.tsx",
         "client/src/pages/factory/FactoryAccounts.tsx",
-        "client/src/pages/factory/FactoryContacts.tsx",
-        "client/src/pages/factory/FactoryCustomerStatement.tsx",
+        "client/src/pages/factory/contacts/FactoryContacts.tsx",
+        "client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx",
         "client/src/pages/factory/FactoryPartiesHub.tsx",
-        "client/src/pages/factory/FactoryTransporters.tsx"
+        "client/src/pages/factory/transporters/FactoryTransporters.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1556,7 +1556,7 @@
         "/factory/vouchers"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryVouchers.tsx"
+        "client/src/pages/factory/ref-stock-transfer/FactoryVouchers.tsx"
       ],
       "resource": "factory.accounting",
       "actions": [
@@ -1684,14 +1684,14 @@
       "pageFiles": [
         "client/src/pages/Analytics.tsx",
         "client/src/pages/factory/FactoryAlerts.tsx",
-        "client/src/pages/factory/FactoryBrokerVisualStatement.tsx",
-        "client/src/pages/factory/FactoryDashboard.tsx",
+        "client/src/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement.tsx",
+        "client/src/pages/factory/dashboard/FactoryDashboard.tsx",
         "client/src/pages/factory/FactoryFinancialHub.tsx",
-        "client/src/pages/factory/FactoryFinancialSnapshot.tsx",
-        "client/src/pages/factory/FactoryKpis.tsx",
-        "client/src/pages/factory/FactoryNetPositionDetails.tsx",
-        "client/src/pages/factory/FactoryProductionIntelHub.tsx",
-        "client/src/pages/factory/FactorySupplierHub.tsx"
+        "client/src/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot.tsx",
+        "client/src/pages/factory/kpis/FactoryKpis.tsx",
+        "client/src/pages/factory/factorynetposition/FactoryNetPositionDetails.tsx",
+        "client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx",
+        "client/src/pages/factory/supplier-hub/FactorySupplierHub.tsx"
       ],
       "resource": "factory.analytics",
       "actions": [
@@ -1709,7 +1709,7 @@
         "/factory/pos"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryPOS.tsx"
+        "client/src/pages/factory/factorypos/FactoryPOS.tsx"
       ],
       "resource": "retail.pos",
       "actions": [
@@ -1727,7 +1727,7 @@
         "/factory/import"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryImport.tsx"
+        "client/src/pages/factory/factoryimport/FactoryImport.tsx"
       ],
       "resource": "factory.raw_stock",
       "actions": [
@@ -1746,8 +1746,8 @@
         "/factory/rental/shops"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryRentalShops.tsx",
-        "client/src/pages/factory/FactoryRentalWarehouses.tsx"
+        "client/src/pages/factory/rental/FactoryRentalShops.tsx",
+        "client/src/pages/factory/rental/FactoryRentalWarehouses.tsx"
       ],
       "resource": "properties.units",
       "actions": [
@@ -1774,7 +1774,7 @@
         "/factory/rental/payments"
       ],
       "pageFiles": [
-        "client/src/pages/factory/FactoryRentalPayments.tsx"
+        "client/src/pages/factory/rental/FactoryRentalPayments.tsx"
       ],
       "resource": "properties.payments",
       "actions": [
@@ -1807,8 +1807,8 @@
         "client/src/pages/factory/BaleProductImages.tsx",
         "client/src/pages/factory/CustomerLogosSettings.tsx",
         "client/src/pages/factory/FactoryCatalogTranslations.tsx",
-        "client/src/pages/factory/FactorySettings.tsx",
-        "client/src/pages/factory/LabelBannersSettings.tsx"
+        "client/src/pages/factory/factorysettings/FactorySettings.tsx",
+        "client/src/pages/factory/label-banners-settings/LabelBannersSettings.tsx"
       ],
       "resource": "system.settings",
       "actions": [

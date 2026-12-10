@@ -297,7 +297,7 @@ describe("Settings", () => {
 // ── 9. FactoryWorkersHub ──────────────────────────────────────────────────────
 describe("FactoryWorkersHub", () => {
   it("renders the section tabs", async () => {
-    const { default: FactoryWorkersHub } = await import("@/pages/factory/FactoryWorkersHub");
+    const { default: FactoryWorkersHub } = await import("@/pages/factory/workers-hub/FactoryWorkersHub");
     // Hub tabs fail closed until access for the selected company (id 1) is known.
     renderWithProviders(<FactoryWorkersHub />, {
       seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
@@ -308,7 +308,7 @@ describe("FactoryWorkersHub", () => {
   });
 
   it("keeps the desktop roster table in a sideways scroll container and toggles its filters", async () => {
-    const { default: FactoryWorkersHub } = await import("@/pages/factory/FactoryWorkersHub");
+    const { default: FactoryWorkersHub } = await import("@/pages/factory/workers-hub/FactoryWorkersHub");
     renderWithProviders(<FactoryWorkersHub />, {
       seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
     });
@@ -334,7 +334,7 @@ describe("FactoryWorkersHub", () => {
 describe("FactoryCustomers page", () => {
   // Rendered only as the Parties hub "Customers" tab; the hub PageHeader owns the page title.
   it("renders the customers directory without a second page title", async () => {
-    const { default: FactoryCustomers } = await import("@/pages/factory/FactoryCustomers");
+    const { default: FactoryCustomers } = await import("@/pages/factory/factorycustomers/FactoryCustomers");
     renderWithProviders(<FactoryCustomers />);
     expect(await screen.findByTestId("factory-customers-directory")).toBeInTheDocument();
     expect(screen.queryByTestId("text-page-title")).not.toBeInTheDocument();
@@ -347,7 +347,7 @@ describe("FactoryCustomers page", () => {
 // extraction did not break the component graph.
 describe("FactoryDaybook page", () => {
   it("renders the page title heading", async () => {
-    const { default: FactoryDaybook } = await import("@/pages/factory/FactoryDaybook");
+    const { default: FactoryDaybook } = await import("@/pages/factory/daybook/FactoryDaybook");
     renderWithProviders(<FactoryDaybook />);
     const heading = await screen.findByTestId("text-page-title");
     expect(heading).toHaveTextContent("Factory Daybook");
@@ -356,7 +356,7 @@ describe("FactoryDaybook page", () => {
   it("opens the tab named in ?tab= once access is known and keeps it in the URL", async () => {
     window.history.replaceState({}, "", "/factory/daybook?tab=activity");
     try {
-      const { default: FactoryDaybook } = await import("@/pages/factory/FactoryDaybook");
+      const { default: FactoryDaybook } = await import("@/pages/factory/daybook/FactoryDaybook");
       renderWithProviders(<FactoryDaybook />, {
         seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
       });

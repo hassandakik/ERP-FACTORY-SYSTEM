@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TabsContent } from "@/components/ui/tabs";
 import { ChevronRight, ChevronLeft, CalendarDays, Tag } from "lucide-react";
 import type { Preset } from "../types";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";

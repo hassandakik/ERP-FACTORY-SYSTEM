@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useFactoryNetPositionReport } from "@/pages/factory/factorynetposition/useFactoryNetPositionReport";
-import { useFactoryNetPositionDetailsState } from "@/pages/factory/useFactoryNetPositionDetailsState";
+import { useFactoryNetPositionDetailsState } from "@/pages/factory/factorynetposition/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";
 import { accountsWithVisibilityKeys } from "@/pages/factory/factorynetposition/accountVisibility";
 import * as companyContext from "@/contexts/CompanyContext";

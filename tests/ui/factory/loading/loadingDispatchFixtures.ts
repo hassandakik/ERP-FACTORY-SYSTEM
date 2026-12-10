@@ -2,8 +2,8 @@
  * Shared data for the Loading Dispatch screens (/factory/sales/loading/dispatch/:orderId[/:dispatchId]):
  * one container loading (#42) with three loaded bales and two truck trips.
  */
-import type { DispatchList, DispatchTrip, LoadingOrder } from "@/pages/factory/FactoryLoadingDispatchTripEditor";
-import type { DispatchScan, ScanHistoryResponse } from "@/pages/factory/useFactoryLoadingDispatchScannerStateHelpers";
+import type { DispatchList, DispatchTrip, LoadingOrder } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
+import type { DispatchScan, ScanHistoryResponse } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchScannerStateHelpers";
 
 export const ORDER_ID = 42;
 export const TRIP_ID = 7;

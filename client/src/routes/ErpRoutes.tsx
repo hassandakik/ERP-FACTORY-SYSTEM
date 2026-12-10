@@ -8,7 +8,7 @@ const ErpHelpTraining = lazy(() =>
 );
 const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
 const BulkStockCorrection = lazy(() => import("@/pages/BulkStockCorrection"));
-const ErpSupplierReturns = lazy(() => import("@/pages/factory/FactorySupplierReturns"));
+const ErpSupplierReturns = lazy(() => import("@/pages/factory/supplier-returns/FactorySupplierReturns"));
 import { useErpRouteGuards, type ErpRouteUser, type RouteComponent } from "./useErpRouteGuards";
 import {
   AICommandCenter,

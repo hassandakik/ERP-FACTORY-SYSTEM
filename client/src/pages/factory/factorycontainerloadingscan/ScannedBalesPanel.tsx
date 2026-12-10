@@ -10,7 +10,7 @@ import { AlignJustify, ChevronDown, ChevronUp, History, Rows3, ScanLine, Trash2,
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../customerLoadingFormat";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";

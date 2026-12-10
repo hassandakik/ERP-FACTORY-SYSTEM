@@ -162,7 +162,7 @@ const protectedFilterModules = [
     controls: "client/src/pages/pos/POSCustomers.tsx",
   },
   {
-    file: "client/src/pages/factory/FactoryContainers.tsx",
+    file: "client/src/pages/factory/factory-containers/FactoryContainers.tsx",
     token: "usePaginatedFilterState",
     controls: "client/src/pages/factory/factory-containers/ContainerListView.tsx",
   },

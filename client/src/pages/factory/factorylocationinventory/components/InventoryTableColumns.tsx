@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from "react";
 import type { FactoryOwnedInventoryField } from "../ownedInventoryHeaderFilters";
-import { SrTh } from "@/pages/factory/proformaA11y";
+import { SrTh } from "@/pages/factory/shared/proformaA11y";
 
 export function InventoryTableColumns({
   proformaMode,

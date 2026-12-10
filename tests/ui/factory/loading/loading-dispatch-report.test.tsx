@@ -6,8 +6,8 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryLoadingDispatchReport from "@/pages/factory/FactoryLoadingDispatchReport";
-import type { Report } from "@/pages/factory/useFactoryLoadingDispatchReportStateTypes";
+import FactoryLoadingDispatchReport from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport";
+import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { LIST_URL } from "./loadingDispatchFixtures";
 

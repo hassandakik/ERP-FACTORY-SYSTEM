@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useSupplierCategoriesData } from "./useSupplierCategoriesData";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 
 const categoryTrigger = (id: number) => ({
   className: "h-7 w-40 text-xs",

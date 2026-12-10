@@ -15,7 +15,7 @@ import { Download, Upload, AlertCircle } from "lucide-react";
 import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { Customer } from "../../factoryproformas/types";
-import { EXCEL_FILE_INPUT } from "@/pages/factory/proformaA11y";
+import { EXCEL_FILE_INPUT } from "@/pages/factory/shared/proformaA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function ImportProformaExcelDialog({

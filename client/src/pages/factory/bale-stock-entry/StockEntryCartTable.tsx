@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 import {
   qtyInputProps,
   qtyMinusProps,

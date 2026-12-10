@@ -4,13 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
-import { FactoryRefSacReportPanel } from "@/pages/factory/FactoryRefSacReportPanel";
+import { FactoryRefSacReportPanel } from "@/pages/factory/stock-query-workspace/FactoryRefSacReportPanel";
 import type { StockOtwWirePayload } from "@/lib/stockOtwWirePayload";
 import { useContainerImportExport } from "@/pages/containers/useContainerImportExport";
 import { useStockOTWContentState } from "@/pages/useStockOTWContentState";
 import { ContainerToolbar } from "@/pages/containers/ContainerToolbar";
 import { SessionHistoryCard } from "@/pages/factory/factoryinvoiceloadingscan/components/SessionHistoryCard";
-import { useFactoryLocationInventoryProformaActions } from "@/pages/factory/useFactoryLocationInventoryProformaActions";
+import { useFactoryLocationInventoryProformaActions } from "@/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaActions";
 import { NetProfitDetailsPageHeaderSection } from "@/pages/NetProfitDetailsPageHeaderSection";
 
 const { downloadBlob, toast } = vi.hoisted(() => ({ downloadBlob: vi.fn(), toast: vi.fn() }));

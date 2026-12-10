@@ -20,7 +20,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { queryClient } from "@/lib/queryClient";
 import { ConfirmHost } from "@/components/ConfirmHost";
-import { useFactoryShippingContainersData } from "@/pages/factory/useFactoryShippingContainersData";
+import { useFactoryShippingContainersData } from "@/pages/factory/dailyproductionreport/useFactoryShippingContainersData";
 import { DocumentsModal } from "@/pages/factory/factoryshippingcontainers/components/DocumentsModal";
 import { LIST_KEY } from "@/pages/factory/factoryshippingcontainers/utils";
 

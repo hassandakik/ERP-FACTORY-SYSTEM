@@ -2,7 +2,7 @@
  * Fixtures and page helpers for the Factory customers directory.
  */
 import React from "react";
-import FactoryCustomers from "@/pages/factory/FactoryCustomers";
+import FactoryCustomers from "@/pages/factory/factorycustomers/FactoryCustomers";
 import type { Customer } from "@/pages/factory/factorycustomers/types";
 import { renderPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

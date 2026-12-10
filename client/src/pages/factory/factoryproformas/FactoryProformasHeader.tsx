@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Boxes, FileText, Plus, Upload, Users, Weight, Wallet } from "lucide-react";
 import type { Customer, Proforma } from "./types";
 import { SearchField } from "@/components/ui/search-field";
-import { CUSTOMER_TRIGGER } from "@/pages/factory/proformaA11y";
+import { CUSTOMER_TRIGGER } from "@/pages/factory/shared/proformaA11y";
 
 interface FactoryProformasHeaderProps {
   /** False for Create Only: proforma create/import controls are hidden. */

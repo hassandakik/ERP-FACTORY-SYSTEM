@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { confirmAction } from "@/components/ConfirmHost";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { labelled } from "./factoryA11yProps";
+import { labelled } from "./shared/factoryA11yProps";
 import { activationProps } from "@/lib/keyboardActivation";
 import { API } from "@/lib/api/endpoints";
 

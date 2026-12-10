@@ -18,7 +18,7 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 
 const optionalId = z.union([z.number(), z.string()]).nullable().optional();
 
-// client/src/pages/factory/FactoryWaste.tsx (also replayed from the legacy offline queue).
+// client/src/pages/factory/waste/FactoryWaste.tsx (also replayed from the legacy offline queue).
 const createWasteInput = {
   query: emptyQuery,
   body: z.strictObject({

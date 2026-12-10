@@ -5,7 +5,7 @@
  */
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryProductionTargets from "@/pages/factory/FactoryProductionTargets";
+import FactoryProductionTargets from "@/pages/factory/bale-stock-entry/FactoryProductionTargets";
 import type { ProductionResponse, ProductionRow } from "@/pages/factory/factoryProductionTargetsModel";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";

@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { V5ProformaMobileLines } from "@/pages/factory/V5ProformaMobileLines";
+import { V5ProformaMobileLines } from "@/pages/factory/stock-allocation-v5-proforma/V5ProformaMobileLines";
 
 const row = {
   articleCode: "BALE-001",

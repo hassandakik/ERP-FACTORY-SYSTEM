@@ -6,9 +6,9 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { invoicingProformaEditPath } from "@/lib/factoryProformaEditRoutes";
 import type { Proforma, ProformaLine } from "./types";
 import { ProformaLinesTable } from "./ProformaLinesTable";
-import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
+import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { useToast } from "@/hooks/use-toast";
-import { downloadFactoryPdf } from "../downloadFactoryPdf";
+import { downloadFactoryPdf } from "../shared/downloadFactoryPdf";
 
 export interface ProformaMutationLike<TArgs> {
   isPending: boolean;

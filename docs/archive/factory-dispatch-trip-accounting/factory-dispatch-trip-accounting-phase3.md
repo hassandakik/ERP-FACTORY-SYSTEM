@@ -33,8 +33,8 @@
   - Inserts one `DRAFT` parent financial control on first charge, never writes a voucher, daybook, customer balance, or stock.
   - Returns `503 TRIP_FINANCIAL_SCHEMA_PENDING` if the owner has not yet installed the manual Phase 2 TablePlus tables; it never runs DDL automatically.
 - `server/routes/factoryRoutes.ts` — registered Phase 3 API routes.
-- `client/src/pages/factory/FactoryLoadingDispatchFinance.tsx` — responsive light/dark charge list, editor, account pickers, preview, and friendly schema/source refusal messages; displays no financial-posting action.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounted financial card on trip detail, below existing physical closure review, without altering scanning.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance.tsx` — responsive light/dark charge list, editor, account pickers, preview, and friendly schema/source refusal messages; displays no financial-posting action.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounted financial card on trip detail, below existing physical closure review, without altering scanning.
 - `config/route-manifest.json` — added the four server routes in exact handler registration order.
 - `tests/factory-dispatch-financial-phase3.test.ts` — staged regression specifications for arithmetic, mapping, account classification, fingerprints and validation. **NOT EXECUTED**.
 

@@ -161,13 +161,13 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 
 describe("Phase 4 split pages mount", () => {
   it("FactoryLocationInventory", async () => {
-    const { default: Page } = await import("@/pages/factory/FactoryLocationInventory");
+    const { default: Page } = await import("@/pages/factory/factorylocationinventory/FactoryLocationInventory");
     renderWithProviders(<Page />);
     expect(await screen.findByTestId("input-search-locations")).toBeTruthy();
   });
 
   it("FactoryProformas", async () => {
-    const { default: Page } = await import("@/pages/factory/FactoryProformas");
+    const { default: Page } = await import("@/pages/factory/factory-proformas/FactoryProformas");
     renderWithProviders(<Page />);
     // Without a customer the page is deliberately an empty state, which is
     // still a successful mount - assert the empty state it documents.
@@ -175,7 +175,7 @@ describe("Phase 4 split pages mount", () => {
   });
 
   it("FactoryWorkerDetail", async () => {
-    const { default: Page } = await import("@/pages/factory/FactoryWorkerDetail");
+    const { default: Page } = await import("@/pages/factory/factoryworkerdetail/FactoryWorkerDetail");
     renderWithProviders(<Page />);
     expect(document.body.textContent?.length).toBeGreaterThan(0);
   });
@@ -247,7 +247,7 @@ describe("Phase 4 extracted dialogs open from their real triggers", () => {
     });
 
     it("opens the extracted Excel import dialog", async () => {
-      const { default: Page } = await import("@/pages/factory/FactoryProformas");
+      const { default: Page } = await import("@/pages/factory/factory-proformas/FactoryProformas");
       renderWithProviders(<Page />);
 
       fireEvent.click(await screen.findByTestId("button-import-excel-proforma"));
@@ -282,7 +282,7 @@ describe("Phase 4 extracted dialogs open from their real triggers", () => {
       });
 
       it("opens the extracted RenameProformaDialog from the row menu", async () => {
-        const { default: Page } = await import("@/pages/factory/FactoryProformas");
+        const { default: Page } = await import("@/pages/factory/factory-proformas/FactoryProformas");
         renderWithData(<Page />);
 
         const user = userEvent.setup();
@@ -297,7 +297,7 @@ describe("Phase 4 extracted dialogs open from their real triggers", () => {
       });
 
       it("opens the extracted TransferProformaDialog from the row menu", async () => {
-        const { default: Page } = await import("@/pages/factory/FactoryProformas");
+        const { default: Page } = await import("@/pages/factory/factory-proformas/FactoryProformas");
         renderWithData(<Page />);
 
         const user = userEvent.setup();
@@ -315,7 +315,7 @@ describe("Phase 4 extracted dialogs open from their real triggers", () => {
     // The create-proforma dialog is still inline in the parent, not one of the
     // extracted D* modules - kept as an interaction check, not extraction proof.
     it("opens its inline create dialog", async () => {
-      const { default: Page } = await import("@/pages/factory/FactoryProformas");
+      const { default: Page } = await import("@/pages/factory/factory-proformas/FactoryProformas");
       renderWithProviders(<Page />);
 
       fireEvent.click(await screen.findByTestId("button-create-proforma"));

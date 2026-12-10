@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookOpen, PenLine } from "lucide-react";
 import { AddPriceLineItemFields } from "./AddPriceLineItemFields";
-import { PRICE_PER_BALE_INPUT, QUANTITY_INPUT } from "@/pages/factory/proformaA11y";
+import { PRICE_PER_BALE_INPUT, QUANTITY_INPUT } from "@/pages/factory/shared/proformaA11y";
 
 export function AddPriceLineDialog({
   addLineMode,

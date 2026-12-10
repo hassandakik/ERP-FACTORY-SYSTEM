@@ -10,7 +10,7 @@
 
 import { ArrowRightLeft, ChevronDown, ChevronRight, MoreHorizontal, Package, Pencil, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -22,9 +22,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { effectivePricePerBale } from "./utils";
 import type { Proforma, ProformaLine } from "./types";
-import type { FactoryRecordChangeAccess } from "../factoryRecordChangeAccess";
+import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import { ProformaCardDetails, type ProformaMutationLike } from "./ProformaCardDetails";
-import { ghostIcon } from "@/pages/factory/proformaA11y";
+import { ghostIcon } from "@/pages/factory/shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
 
 interface ProformaCardProps {

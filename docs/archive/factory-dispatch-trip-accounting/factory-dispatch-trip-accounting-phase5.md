@@ -73,7 +73,7 @@ All require authenticated Factory Loadings permission, Excel export permission, 
 ## UI implementation
 
 - `client/src/pages/factory/FactoryLoadingDispatchPoExport.tsx` — responsive light/dark-mode editor for supplier, per-article ERP prices, editable PO charges and unmapped warning; server-confirmed preview, explicit acknowledgements and .xlsx download.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounts PO export below trip financial finalization in the selected truck details.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounts PO export below trip financial finalization in the selected truck details.
 - **No `Import into ERP` button**, import API call or automatic balance write.
 
 ## Idempotency and financial integrity

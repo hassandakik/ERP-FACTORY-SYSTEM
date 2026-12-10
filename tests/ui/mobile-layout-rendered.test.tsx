@@ -113,23 +113,23 @@ describe("Factory floor on phones", () => {
   });
 
   it("stacks the loading scanner and keeps wide strips scrollable", async () => {
-    await mountPage(() => import("@/pages/factory/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
+    await mountPage(() => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
     expect(screen.getByTestId("factory-container-loading-page")).toBeInTheDocument();
     expectSomeElement("flex min-h-0 min-w-0 flex-1 flex-col gap-4 xl:flex-row");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
+    await mountPage(() => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
     expectClasses(screen.getByTestId("relabeling-progress-strip"), "overflow-x-auto");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryImport"), "FactoryImport", true);
+    await mountPage(() => import("@/pages/factory/factoryimport/FactoryImport"), "FactoryImport", true);
     expectClasses(
       screen.getByTestId("factory-import-tabs").closest(".erp-mobile-scroll-tabs"),
       "erp-mobile-scroll-tabs"
     );
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/FactoryBaleTracking"), "FactoryBaleTracking", true);
+    await mountPage(() => import("@/pages/factory/bale-tracking/FactoryBaleTracking"), "FactoryBaleTracking", true);
     expectSomeElement("flex flex-col gap-2 min-[420px]:flex-row");
   });
 

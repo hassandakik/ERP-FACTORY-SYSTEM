@@ -4,7 +4,7 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { useFactoryLocationInventory } from "../../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FileText, X, Check } from "lucide-react";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { FinalizeProformaCustomerPicker } from "./FinalizeProformaCustomerPicker";
-import { ghostIcon, PRICE_INPUT, QTY_INPUT, SrTableHead } from "@/pages/factory/proformaA11y";
+import { ghostIcon, PRICE_INPUT, QTY_INPUT, SrTableHead } from "@/pages/factory/shared/proformaA11y";
 
 export function FinalizeProformaDialog({
   bulkCreateMutation,

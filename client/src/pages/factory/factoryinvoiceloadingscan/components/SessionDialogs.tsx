@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 import { StatusBadge } from "./StatusBadge";
 import type { InvoiceBale, SessionSummary } from "../types";

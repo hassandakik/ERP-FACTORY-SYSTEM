@@ -2161,19 +2161,19 @@
       },
       {
         "export": "ProductionSummary",
-        "target": "@/pages/factory/ProductionSummary",
+        "target": "@/pages/factory/production-summary/ProductionSummary",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactorySuppliers",
-        "target": "@/pages/factory/FactorySuppliers",
+        "target": "@/pages/factory/factory-suppliers/FactorySuppliers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryContainers",
-        "target": "@/pages/factory/FactoryContainers",
+        "target": "@/pages/factory/factory-containers/FactoryContainers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2197,19 +2197,19 @@
       },
       {
         "export": "FactoryWorkersHub",
-        "target": "@/pages/factory/FactoryWorkersHub",
+        "target": "@/pages/factory/workers-hub/FactoryWorkersHub",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryEmployeesHub",
-        "target": "@/pages/factory/FactoryEmployeesHub",
+        "target": "@/pages/factory/payroll-hub/FactoryEmployeesHub",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryInsurance",
-        "target": "@/pages/factory/FactoryInsurance",
+        "target": "@/pages/factory/payroll-hub/FactoryInsurance",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2221,37 +2221,37 @@
       },
       {
         "export": "FactorySupplierStatement",
-        "target": "@/pages/factory/FactorySupplierStatement",
+        "target": "@/pages/factory/supplier-statement/FactorySupplierStatement",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryCustomers",
-        "target": "@/pages/factory/FactoryCustomers",
+        "target": "@/pages/factory/factorycustomers/FactoryCustomers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryInvoices",
-        "target": "@/pages/factory/FactoryInvoices",
+        "target": "@/pages/factory/factoryinvoices/FactoryInvoices",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryInvoiceDetail",
-        "target": "@/pages/factory/FactoryInvoiceDetail",
+        "target": "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryProformas",
-        "target": "@/pages/factory/FactoryProformas",
+        "target": "@/pages/factory/factory-proformas/FactoryProformas",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryPendingLoadings",
-        "target": "@/pages/factory/FactoryPendingLoadings",
+        "target": "@/pages/factory/pendingloadings/FactoryPendingLoadings",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2263,13 +2263,13 @@
       },
       {
         "export": "FactorySupplierScoreboard",
-        "target": "@/pages/factory/FactorySupplierScoreboard",
+        "target": "@/pages/factory/supplier-hub/FactorySupplierScoreboard",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "FactoryMixOptimizer",
-        "target": "@/pages/factory/FactoryMixOptimizer",
+        "target": "@/pages/factory/production-intel-hub/FactoryMixOptimizer",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2281,7 +2281,7 @@
       },
       {
         "export": "FactoryWaste",
-        "target": "@/pages/factory/FactoryWaste",
+        "target": "@/pages/factory/waste/FactoryWaste",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },

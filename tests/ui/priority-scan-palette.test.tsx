@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PriorityScanLoadingControl } from "@/pages/factory/PriorityScanLoadingControl";
+import { PriorityScanLoadingControl } from "@/pages/factory/pendingloadings/PriorityScanLoadingControl";
 import { apiRequest } from "@/lib/queryClient";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
 import {
@@ -11,7 +11,7 @@ import {
   PRIORITY_SCAN_COLOR_LETTERS,
   PRIORITY_SCAN_COLORS,
 } from "@shared/priorityScanColors";
-import { PriorityScanColorLetter } from "@/pages/factory/PriorityScanColorLetter";
+import { PriorityScanColorLetter } from "@/pages/factory/priority-scan/PriorityScanColorLetter";
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({ useApplicationLanguage: () => ({ language: "en" }) }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));

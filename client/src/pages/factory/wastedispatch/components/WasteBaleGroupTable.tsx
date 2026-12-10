@@ -21,7 +21,7 @@ import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 

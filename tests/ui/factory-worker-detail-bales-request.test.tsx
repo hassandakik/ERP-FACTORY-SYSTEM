@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { waitFor } from "@testing-library/react";
-import FactoryWorkerDetail from "@/pages/factory/FactoryWorkerDetail";
+import FactoryWorkerDetail from "@/pages/factory/factoryworkerdetail/FactoryWorkerDetail";
 import { renderPage } from "./pageHarness";
 
 const BALES = "/api/factory/workers/7/bales";

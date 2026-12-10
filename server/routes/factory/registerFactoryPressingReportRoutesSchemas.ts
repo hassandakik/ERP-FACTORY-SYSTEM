@@ -15,7 +15,7 @@ const pressingCalendarDay = z
 
 /**
  * Body of PUT …/hourly-targets: either one date-scoped hourly target
- * (client/src/pages/factory/PressingHourlyTargets.tsx) or a legacy per-worker target.
+ * (client/src/pages/factory/bale-stock-entry/PressingHourlyTargets.tsx) or a legacy per-worker target.
  */
 export const pressingHourlyTargetBodySchema = z.union([
   z.strictObject({
@@ -31,7 +31,7 @@ export const pressingHourlyTargetBodySchema = z.union([
 
 export const hourlyTargetInput = { query: emptyQuery, body: pressingHourlyTargetBodySchema } satisfies RequestSchemas;
 
-// client/src/pages/factory/PressingHourlyTargets.tsx sends { weekday, targetsKg }.
+// client/src/pages/factory/bale-stock-entry/PressingHourlyTargets.tsx sends { weekday, targetsKg }.
 export const dailyScheduleInput = {
   query: emptyQuery,
   body: pressingWeeklyScheduleInputSchema,

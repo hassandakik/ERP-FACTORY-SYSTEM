@@ -10,7 +10,7 @@ const read = (relativePath) => fs.readFile(path.join(ROOT, relativePath), "utf8"
 
 const [client, source] = await Promise.all([
   readModuleFamily(path.join(ROOT, "client/src/lib/daybookPaginationClient.ts")),
-  read("client/src/pages/factory/FactoryDaybook.tsx"),
+  read("client/src/pages/factory/daybook/FactoryDaybook.tsx"),
 ]);
 assert.match(client, /const ENDPOINT = API\.factory\.daybook\.path;/, "Daybook endpoint must be targeted");
 assert.match(client, /const DEFAULT_LIMIT = 100;/, "Daybook initial page size must remain 100");

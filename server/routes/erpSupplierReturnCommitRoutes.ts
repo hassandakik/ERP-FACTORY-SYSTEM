@@ -14,7 +14,7 @@ import { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitReque
 import { lockSupplierReturnInventoryDemand } from "./lockSupplierReturnInventoryDemand";
 import { postSupplierReturnCommit } from "./postSupplierReturnCommit";
 
-// Sent by client/src/pages/factory/useFactorySupplierReturns.ts. Shape only: the
+// Sent by client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts. Shape only: the
 // handler and validateReturnCommitRows keep the request-key, date, quantity,
 // supplier and allocation checks with their RETURN_* codes.
 const commitReturnInput = {

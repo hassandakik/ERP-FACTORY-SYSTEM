@@ -10,7 +10,7 @@
 import { Eye, ExternalLink, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";

@@ -1,0 +1,9 @@
+{
+  "hubs": ["applicationRoutes.ts"],
+  "subfolderOwners": true,
+  "stripSuffixes": ["RouteRegistry", "RouteSchemas", "Routes", "Route"],
+  "external": [],
+  "names": {},
+  "merge": [],
+  "place": {}
+}

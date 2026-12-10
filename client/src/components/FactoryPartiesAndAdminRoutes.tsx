@@ -54,7 +54,7 @@ import {
   WipersReEntry,
 } from "@/lazyPages";
 
-const FactoryOthers = lazy(() => import("@/pages/factory/FactoryOthers"));
+const FactoryOthers = lazy(() => import("@/pages/factory/others/FactoryOthers"));
 const WasteDispatchPage = lazy(() => import("@/pages/factory/WasteDispatchOptimized"));
 
 export interface FactoryPartiesAndAdminRoutesArgs {

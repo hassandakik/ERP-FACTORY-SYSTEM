@@ -8,24 +8,24 @@ const read = (file) => readModuleFamily(path.join(ROOT, file));
 const failures = [];
 
 const sources = {
-  rawPage: await read("client/src/pages/factory/ProductionRawStock.tsx"),
+  rawPage: await read("client/src/pages/factory/production-raw-stock/ProductionRawStock.tsx"),
   rawTable: await read("client/src/pages/factory/production-raw-stock/RawStockTable.tsx"),
   mixBatches: await read("client/src/pages/factory/production-raw-stock/MixBatchList.tsx"),
-  containerLoading: await read("client/src/pages/factory/FactoryContainerLoadingScan.tsx"),
+  containerLoading: await read("client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx"),
   scannedPanel: await read("client/src/pages/factory/factorycontainerloadingscan/ScannedBalesPanel.tsx"),
-  dispatchScan: await read("client/src/pages/factory/FactoryDispatchBatchScan.tsx"),
+  dispatchScan: await read("client/src/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan.tsx"),
   images: await read("client/src/pages/factory/BaleProductImages.tsx"),
-  tracking: await read("client/src/pages/factory/FactoryBaleTracking.tsx"),
-  imports: await read("client/src/pages/factory/FactoryImport.tsx"),
-  relabeling: await read("client/src/pages/factory/FactoryBaleRelabeling.tsx"),
-  allocation: await read("client/src/pages/factory/FactoryStockAllocationV5.tsx"),
+  tracking: await read("client/src/pages/factory/bale-tracking/FactoryBaleTracking.tsx"),
+  imports: await read("client/src/pages/factory/factoryimport/FactoryImport.tsx"),
+  relabeling: await read("client/src/pages/factory/factorybalerelabeling/FactoryBaleRelabeling.tsx"),
+  allocation: await read("client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"),
   indexCss: await read("client/src/index.css"),
   // The phone card list lives in its own component since the page was split under
   // the 900-line god-file cap; the desktop table stayed on the page.
   allocationMobile: await read(
     "client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5MobileList.tsx"
   ),
-  locationProduct: await read("client/src/pages/factory/FactoryLocationInventoryProductView.tsx"),
+  locationProduct: await read("client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx"),
   mobileCompat: await read("client/src/styles/mobile/mobile-browser-compat.css"),
 };
 
@@ -55,7 +55,7 @@ requireTokens("Mix Batch history", sources.mixBatches, [
   "space-y-3 md:hidden",
   "hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden",
   // The report date input takes its aria-label and data-testid from the
-  // shared labelled() helper (client/src/pages/factory/factoryA11yProps.ts).
+  // shared labelled() helper (client/src/pages/factory/shared/factoryA11yProps.ts).
   'labelled("Report date", "input-mix-batch-date")',
   'data-testid={`button-edit-mix-batch-mobile-${batch.id}`}',
   'data-testid={`button-delete-mix-batch-mobile-${batch.id}`}',

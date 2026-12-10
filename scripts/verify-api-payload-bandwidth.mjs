@@ -111,7 +111,7 @@ requireText(gitServer, "readGitContinuousSnapshot", "GIT later chunks must read 
 
 const migratedPickerFiles = [
   "client/src/pages/factory/productioncomparison/useProductionComparisonModel.ts",
-  "client/src/pages/factory/FactoryWorkerBonusesTab.tsx",
+  "client/src/pages/factory/workers-hub/FactoryWorkerBonusesTab.tsx",
 ];
 for (const file of migratedPickerFiles) {
   requireText(read(file), "/api/factory/workers?profile=picker", `${file} must use the worker picker contract.`);
@@ -119,8 +119,8 @@ for (const file of migratedPickerFiles) {
 
 for (const file of [
   "client/src/pages/factory/productioncomparison/useProductionComparisonModel.ts",
-  "client/src/pages/factory/ProformaAddLine.tsx",
-  "client/src/pages/factory/FactoryMixOptimizer.tsx",
+  "client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx",
+  "client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx",
 ]) {
   requireText(read(file), "/api/factory/bale-products?profile=picker", `${file} must use the bale-product picker contract.`);
 }
@@ -157,7 +157,7 @@ for (const file of [
   "client/src/components/OffloadDialog.tsx",
   "client/src/pages/PurchaseOrderEdit.tsx",
   "client/src/pages/AccountTransfer.tsx",
-  "client/src/pages/factory/FactoryInvoiceCreate.tsx",
+  "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx",
 ]) {
   // Either the literal query or the registry endpoints that carry it
   // (API.ledgerAccounts.picker / pickerWithHidden in client/src/lib/api/endpoints.ts).
@@ -169,7 +169,7 @@ for (const file of [
   );
 }
 
-requireText(read("client/src/pages/factory/ProductionSummary.tsx"), "/api/factory/mix-batches?profile=summary", "Production Summary must use compact mix batches.");
+requireText(read("client/src/pages/factory/production-summary/ProductionSummary.tsx"), "/api/factory/mix-batches?profile=summary", "Production Summary must use compact mix batches.");
 
 if (!process.exitCode) {
   console.log("Wave 3 API payload and bandwidth verification passed.");

@@ -7,7 +7,7 @@ import { Layers3, PackageCheck, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "../customerLoadingFormat";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import type { ProformaLineStatus, ProformaProgressLine } from "@/lib/proformaCapacity";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { STATUS_ORDER, BADGE_BASE, StatusBadge } from "./ProformaProgressPanelStatusBadge";

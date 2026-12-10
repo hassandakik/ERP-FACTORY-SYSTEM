@@ -7,7 +7,7 @@ A single uploaded article-code/quantity row can be fulfilled by multiple origina
 
 ## Existing implementation verified
 - `server/routes/erpSupplierReturnRoutes.ts` resolves container offload candidates, including alias codes, and restricts ambiguous supplier/currency sources.
-- `client/src/pages/factory/FactorySupplierReturns.tsx` currently permits one offload item per imported row.
+- `client/src/pages/factory/supplier-returns/FactorySupplierReturns.tsx` currently permits one offload item per imported row.
 - Commit uses one transaction, advisory request-key lock, source row locks, inventory locks, audited return lines, idempotent stock movements, `adjustInventory`, and balanced vouchers.
 - Inventory reduction already comes from `adjustInventory(...).valueDelta` using the inventory valuation; supplier credit comes from source purchase rate. Do not replace authoritative valuation with container landed rate.
 

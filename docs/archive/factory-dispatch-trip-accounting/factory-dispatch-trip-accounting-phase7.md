@@ -89,8 +89,8 @@ The approval fingerprint intentionally ignores independent *manual ERP PO file-d
 - `server/routes/factoryRoutes.ts` and `config/route-manifest.json` — register exactly three new routes.
 
 **Frontend**
-- `client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx` — combined order/trip amounts, remaining differences, finance/voucher status, manual ERP file warnings, approval reason and signoff.
-- `client/src/pages/factory/FactoryLoadingDispatchCompare.tsx` — mounted the new panel on the existing **All Trips** comparison view; removed sequential DELETE calls, added one atomic, approved shortfall removal.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx` — combined order/trip amounts, remaining differences, finance/voucher status, manual ERP file warnings, approval reason and signoff.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx` — mounted the new panel on the existing **All Trips** comparison view; removed sequential DELETE calls, added one atomic, approved shortfall removal.
 
 **Schema and deferred SQL**
 - `shared/schema/factory/dispatch-financials.ts` — typed approval columns/check constraints; no new separate invoice or receivable table.

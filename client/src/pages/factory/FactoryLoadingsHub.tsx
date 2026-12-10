@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import FactoryContainerLoadingScan from "./FactoryContainerLoadingScan";
-import FactoryPendingLoadings from "./FactoryPendingLoadings";
-import FactoryPriorityScan from "./FactoryPriorityScan";
+import FactoryContainerLoadingScan from "./factorycontainerloadingscan/FactoryContainerLoadingScan";
+import FactoryPendingLoadings from "./pendingloadings/FactoryPendingLoadings";
+import FactoryPriorityScan from "./priority-scan/FactoryPriorityScan";
 import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import type { FactoryMyAccess } from "@shared/apiTypes";

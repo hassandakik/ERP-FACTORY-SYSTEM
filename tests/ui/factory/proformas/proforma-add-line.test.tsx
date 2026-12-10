@@ -5,7 +5,7 @@
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
-import ProformaAddLine from "@/pages/factory/ProformaAddLine";
+import ProformaAddLine from "@/pages/factory/proforma-add-line/ProformaAddLine";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const ITEMS = [

@@ -26,9 +26,9 @@ const mixOptimizeInput = {
       .array(z.strictObject({ supplierId: numberLike.nullable(), costPerKg: numberLike.nullable() }))
       .nullable()
       .optional(),
-    targetProduct: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
-    desiredMargin: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
-    materials: z.unknown().optional(), // sent by client/src/pages/factory/FactoryMixOptimizer.tsx; not used
+    targetProduct: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
+    desiredMargin: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
+    materials: z.unknown().optional(), // sent by client/src/pages/factory/production-intel-hub/FactoryMixOptimizer.tsx; not used
   }),
 } satisfies RequestSchemas;
 

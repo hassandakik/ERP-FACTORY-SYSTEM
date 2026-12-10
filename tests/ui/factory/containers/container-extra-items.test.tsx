@@ -6,7 +6,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { ExcelJS, readFromBuffer } from "@/lib/excelHelper";
-import { ContainerExtraItemsDialog } from "@/pages/factory/ContainerExtraItemsDialog";
+import { ContainerExtraItemsDialog } from "@/pages/factory/container-extra-items-dialog/ContainerExtraItemsDialog";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 
 const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));

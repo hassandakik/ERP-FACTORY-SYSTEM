@@ -15,7 +15,7 @@ import { PrintBarcodesDialog } from "../factory-location-inventory/dialogs/Print
 import { RemoveBalesDialog } from "../factory-location-inventory/dialogs/RemoveBalesDialog";
 import { RenameLocationDialog } from "../factory-location-inventory/dialogs/RenameLocationDialog";
 import { StockOverloadWarningDialog } from "../factory-location-inventory/dialogs/StockOverloadWarningDialog";
-import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 

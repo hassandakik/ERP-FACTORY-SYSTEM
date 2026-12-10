@@ -19,7 +19,7 @@ import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
 import { useBaleImportState } from "./useBaleImportState";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 
 export function BaleImport() {
   const {

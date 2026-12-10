@@ -1,6 +1,6 @@
 // Extracted from ./RawStockOperationsPanelSection.tsx
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 export function RawStockRecalcBatchesHeader() {
   return (

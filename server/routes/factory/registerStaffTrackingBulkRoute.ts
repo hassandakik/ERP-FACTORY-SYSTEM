@@ -33,7 +33,7 @@ const bulkTrackingInput = {
           targetBalesOverridden: z.boolean().optional(),
           producedBales: trackingNumber.nullable().optional(),
           notes: z.string().nullable().optional(),
-          groupName: z.unknown().optional(), // sent by client/src/pages/factory/useFactoryProductionTargetsState.ts; not used
+          groupName: z.unknown().optional(), // sent by client/src/pages/factory/bale-stock-entry/useFactoryProductionTargetsState.ts; not used
         })
       )
       .optional(),

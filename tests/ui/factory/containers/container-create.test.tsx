@@ -5,7 +5,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import FactoryContainerCreate from "@/pages/factory/FactoryContainerCreate";
+import FactoryContainerCreate from "@/pages/factory/container-create/FactoryContainerCreate";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { ATLAS, BROKER, FREIGHT_ACCOUNT, LINKED } from "./containerFixtures";
 

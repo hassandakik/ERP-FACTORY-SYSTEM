@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { PageHeader } from "@/components/PageHeader";
-import { FactorySalesDispatchSwitcher } from "./FactorySalesDispatchSwitcher";
+import { FactorySalesDispatchSwitcher } from "./shared/FactorySalesDispatchSwitcher";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt, fmtKg } from "./wastedispatch/utils";
 import { useWasteDispatchModel } from "./wastedispatch/useWasteDispatchModel";

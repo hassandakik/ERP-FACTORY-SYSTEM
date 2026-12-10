@@ -12,7 +12,7 @@ import { List, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 import { StatusBadge } from "./StatusBadge";
 import type { SessionSummary } from "../types";
@@ -20,7 +20,7 @@ import { fmtTime } from "../utils";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { downloadFactoryPdf } from "../../downloadFactoryPdf";
+import { downloadFactoryPdf } from "../../shared/downloadFactoryPdf";
 
 export function SessionHistoryCard({
   invoiceId,

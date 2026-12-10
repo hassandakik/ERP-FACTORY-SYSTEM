@@ -52,8 +52,8 @@ const updateEmployeeInput = {
     phone: text,
     monthlySalary: salary.optional(),
     active: z.boolean().optional(),
-    code: z.unknown().optional(), // sent by client/src/pages/factory/FactoryEmployees.tsx edit form; not used
-    joinDate: z.unknown().optional(), // sent by client/src/pages/factory/FactoryEmployees.tsx edit form; not used
+    code: z.unknown().optional(), // sent by client/src/pages/factory/employees/FactoryEmployees.tsx edit form; not used
+    joinDate: z.unknown().optional(), // sent by client/src/pages/factory/employees/FactoryEmployees.tsx edit form; not used
   }),
 } satisfies RequestSchemas;
 

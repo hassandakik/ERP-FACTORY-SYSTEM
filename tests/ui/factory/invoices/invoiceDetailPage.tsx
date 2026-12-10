@@ -4,7 +4,7 @@
 import React from "react";
 import { screen } from "@testing-library/react";
 import { ConfirmHost } from "@/components/ConfirmHost";
-import FactoryInvoiceDetailBilingual from "@/pages/factory/FactoryInvoiceDetailBilingual";
+import FactoryInvoiceDetailBilingual from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual";
 import type { OrderDetail } from "@/pages/factory/factoryinvoicedetail/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

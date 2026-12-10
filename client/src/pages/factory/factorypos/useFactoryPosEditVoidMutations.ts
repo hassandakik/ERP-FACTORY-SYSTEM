@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
-import { invalidateRefSacReports } from "../invalidateRefSacReports";
+import { invalidateRefSacReports } from "../bales-hub/invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
 import { API } from "@/lib/api/endpoints";

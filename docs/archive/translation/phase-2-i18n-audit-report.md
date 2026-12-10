@@ -46,22 +46,22 @@ The 17,923 unresolved literals are the explicit-key migration backlog for later 
 | `client/src/pages/factory/production-raw-stock/RawStockRecalculate.tsx` | 136 |
 | `client/src/pages/AnalyticsLegacy.tsx` | 128 |
 | `client/src/pages/ContainerDetail.tsx` | 127 |
-| `client/src/pages/factory/FactoryWorkers.tsx` | 122 |
+| `client/src/pages/factory/workers-hub/FactoryWorkers.tsx` | 122 |
 | `client/src/pages/SupplierProfitCheck.tsx` | 106 |
-| `client/src/pages/factory/FactoryPendingInvoiceVerify.tsx` | 105 |
+| `client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify.tsx` | 105 |
 | `client/src/components/CommandPalette.tsx` | 99 |
-| `client/src/pages/factory/FactorySettings.tsx` | 99 |
+| `client/src/pages/factory/factorysettings/FactorySettings.tsx` | 99 |
 | `client/src/pages/settings/DataToolsTab.tsx` | 96 |
-| `client/src/pages/factory/FactoryWorkerDetail.tsx` | 94 |
-| `client/src/pages/factory/BalesHistory.tsx` | 89 |
+| `client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetail.tsx` | 94 |
+| `client/src/pages/factory/baleshistory/BalesHistory.tsx` | 89 |
 | `client/src/pages/vouchers/StockTransferForm.tsx` | 85 |
-| `client/src/pages/factory/FactoryContainerLoadingScan.tsx` | 83 |
+| `client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx` | 83 |
 | `shared/permissionConfig.ts` | 83 |
 | `client/src/pages/ImportStockItems.tsx` | 79 |
-| `client/src/pages/factory/FactoryInvoiceDetail.tsx` | 78 |
+| `client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail.tsx` | 78 |
 | `client/src/pages/StockTransferOrder.tsx` | 77 |
 | `client/src/pages/BaleProducts.tsx` | 74 |
-| `client/src/pages/factory/DailyProductionReport.tsx` | 71 |
+| `client/src/pages/factory/dailyproductionreport/DailyProductionReport.tsx` | 71 |
 | `client/src/pages/factory/FactoryPayroll.tsx` | 70 |
 
 ## Classification rules

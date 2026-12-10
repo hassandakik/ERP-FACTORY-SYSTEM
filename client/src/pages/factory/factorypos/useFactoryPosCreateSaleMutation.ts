@@ -3,7 +3,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { emptyRow, formatNum } from "./utils";
-import { invalidateRefSacReports } from "../invalidateRefSacReports";
+import { invalidateRefSacReports } from "../bales-hub/invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
 import { API } from "@/lib/api/endpoints";

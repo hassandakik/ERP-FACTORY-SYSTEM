@@ -1,6 +1,6 @@
 // Extracted from ./FactoryPendingInvoiceVerifyDetailCard.tsx
 import { CardHeader, CardTitle } from "@/components/ui/card";
-import { ContainerExtraItemsDialog } from "../../ContainerExtraItemsDialog";
+import { ContainerExtraItemsDialog } from "../../container-extra-items-dialog/ContainerExtraItemsDialog";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
 import type { VerificationSummary } from "@/pages/factory/factorypendinginvoiceverify/types";
 import type { Dispatch } from "react";

@@ -1,7 +1,7 @@
 /** Mount Sheets & Sacks over a small packaging stock. */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import FactorySheetsAndSacks from "@/pages/factory/FactorySheetsAndSacks";
+import FactorySheetsAndSacks from "@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks";
 import type { SheetsAndSacksItem } from "@/pages/factory/factorysheetsandsacks/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 

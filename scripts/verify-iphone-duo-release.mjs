@@ -7,11 +7,11 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const root = process.cwd();
 const requirements = [
-  ["client/src/pages/factory/FactoryMonthlyProductionMatrix.tsx", [
+  ["client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx", [
     "monthly-matrix-mobile", "monthly-matrix-mobile-total", "phone-land:hidden",
     "downloadBlob(", "openWorkerBreakdown(",
   ]],
-  ["client/src/pages/factory/FactoryMonthlyProductionDrilldown.tsx", [
+  ["client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown.tsx", [
     "monthly-production-workers-mobile", "monthly-production-bales-mobile",
     "openBales(worker, month)", "phone-land:hidden",
   ]],
@@ -19,10 +19,10 @@ const requirements = [
     "production-bonus-mobile-workers", "bonus-mobile-amount",
     "renderDayActions?.(worker.workerId, date)", "phone-land:hidden",
   ]],
-  ["client/src/pages/factory/CreateProformaV5Drawer.tsx", [
+  ["client/src/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer.tsx", [
     "<V5ProformaMobileLines", 'variant="create"', "onQuantityChange={handleQtyChange}",
   ]],
-  ["client/src/pages/factory/EditProformaV5Drawer.tsx", [
+  ["client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx", [
     "<V5ProformaMobileLines", 'variant="edit"', "phone-land:hidden",
   ]],
   ["client/src/pages/pos/POSContainerTracking.tsx", [
@@ -33,7 +33,7 @@ const requirements = [
     'window.addEventListener("pagehide"', 'cameraTrack.addEventListener?.("ended"',
     "button-mobile-camera-retry",
   ]],
-  ["client/src/pages/factory/ContinuousPressingScanner.tsx", [
+  ["client/src/pages/factory/bale-stock-entry/ContinuousPressingScanner.tsx", [
     'window.addEventListener("pagehide"', 'window.addEventListener("pageshow"',
     'videoTrack.addEventListener?.("ended"', 'gateRef.current.suspend()',
   ]],

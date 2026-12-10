@@ -10,7 +10,7 @@ import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
 import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
 import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
 import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];

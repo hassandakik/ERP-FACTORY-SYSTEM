@@ -28,7 +28,7 @@ const correctionRequest = z
   })
   .strict();
 
-// client/src/pages/factory/PressingCorrectionReview.tsx posts {} to both routes.
+// client/src/pages/factory/bale-stock-entry/PressingCorrectionReview.tsx posts {} to both routes.
 const voidInput = {
   params: stringIdParams,
   query: emptyQuery,

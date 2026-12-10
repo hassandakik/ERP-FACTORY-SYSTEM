@@ -22,7 +22,7 @@ const phase5Targets = [
     requiredFreshness: [/staleTime:\s*15000/, /staleTime:\s*2\s*\*\s*60\s*\*\s*1000/],
   },
   {
-    path: "client/src/pages/factory/FactoryAdvancesTab.tsx",
+    path: "client/src/pages/factory/workers-hub/FactoryAdvancesTab.tsx",
     requiredFreshness: [/staleTime:\s*60000/, /staleTime:\s*5\s*\*\s*60000/],
   },
   {
@@ -38,7 +38,7 @@ const phase5Targets = [
     requiredFreshness: [/staleTime:\s*60_000/],
   },
   {
-    path: "client/src/pages/factory/FactoryDispatchBatchDetail.tsx",
+    path: "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx",
     requiredFreshness: [/staleTime:\s*15000/],
   },
 ];

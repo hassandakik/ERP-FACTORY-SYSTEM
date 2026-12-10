@@ -7,8 +7,8 @@
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
-import FactoryWorkersHub from "@/pages/factory/FactoryWorkersHub";
-import FactoryPayrollHub from "@/pages/factory/FactoryPayrollHub";
+import FactoryWorkersHub from "@/pages/factory/workers-hub/FactoryWorkersHub";
+import FactoryPayrollHub from "@/pages/factory/payroll-hub/FactoryPayrollHub";
 import { renderPage, type RenderPageOptions } from "./pageHarness";
 
 const access = (hiddenCostFields: string[] = []) => ({

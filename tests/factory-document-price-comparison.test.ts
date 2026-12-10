@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareDocument, proformaLine, numberOrNull } from "../client/src/pages/factory/factoryDocumentPriceComparison";
+import { compareDocument, proformaLine, numberOrNull } from "../client/src/pages/factory/document-price-comparison/factoryDocumentPriceComparison";
 
 describe("factory document current-price comparison", () => {
   it("uses document merchandise amounts and quantity-weighted current selling prices", () => {
