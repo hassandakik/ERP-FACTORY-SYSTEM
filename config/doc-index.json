@@ -766,6 +766,7 @@
     "docs/engineering/module-recomposition-settings-vouchers-offload.md": "reference",
     "docs/engineering/module-recomposition.md": "reference",
     "docs/engineering/multi-instance.md": "reference",
-    "docs/engineering/single-masters.md": "reference"
+    "docs/engineering/single-masters.md": "reference",
+    "docs/engineering/code-shape-baseline-exception-20261210.md": "reference"
   }
 }

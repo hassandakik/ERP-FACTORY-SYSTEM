@@ -197,6 +197,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
+| [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
 
 ## CI — [`ci/`](ci/)
 
