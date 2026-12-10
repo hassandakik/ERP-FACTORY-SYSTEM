@@ -12,9 +12,14 @@ import {
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../lib/money";
 import { fetchSpGitContainers } from "../../lib/spGitTracking";
+import { fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
+import { OFFLOADED_STATUSES } from "./_helpersFifoAllocate";
 
-export async function loadAgentDutyContainers(cid: number) {
-  // ── 1. Containers with non-zero duty ──
+export async function loadAgentDutyContainers(cid: number, activeRows?: RawContainerRow[]) {
+  // Preserve the existing company-owned, offloaded inputs to the duty ledger
+  // allocation. In-transit rows are previews, from Tracking's lifecycle-aware
+  // read model (including authorized Properties-to-destination links).
+  const active = activeRows ?? (await fetchActiveContainers([cid]));
   const rawContainers = await db
     .select({
       id: containers.id,
@@ -37,6 +42,7 @@ export async function loadAgentDutyContainers(cid: number) {
     .where(
       and(
         eq(containers.companyId, cid),
+        inArray(containers.status, [...OFFLOADED_STATUSES]),
         isNotNull(containers.agent),
         isNotNull(containers.dutyFee),
         sql`${containers.agent} <> ''`,
@@ -47,25 +53,33 @@ export async function loadAgentDutyContainers(cid: number) {
   // Use the same GIT source projection for Supplier Partner companies.
   // These duty fees are logistics estimates, not voucher entries. Existing
   // ledger matching and FIFO logic below remain the sole settlement logic.
+  const hasDuty = (row: RawContainerRow) => !!row.agent?.trim() && Number(row.dutyFee) > 0;
+  const project = (row: RawContainerRow) => ({
+    id: row.id,
+    containerNumber: row.containerNumber,
+    companyId: row.companyId,
+    numberPlate: row.numberPlate,
+    offloadDate: row.offloadDate,
+    borderDate: row.borderDate,
+    createdAt: row.createdAt,
+    transporter: row.transporter,
+    location: row.trackingLocation,
+    dutyFee: row.dutyFee,
+    agent: row.agent,
+    status: row.status,
+    supplierName: row.supplierName,
+    supplierCode: row.supplierCode,
+  });
   const spContainers = (await fetchSpGitContainers([cid], { includeOffloaded: true }))
-    .filter((row) => !!row.agent?.trim() && Number(row.dutyFee) > 0)
-    .map((row) => ({
-      id: row.id,
-      containerNumber: row.containerNumber,
-      companyId: row.companyId,
-      numberPlate: row.numberPlate,
-      offloadDate: row.offloadDate,
-      borderDate: row.borderDate,
-      createdAt: row.createdAt,
-      transporter: row.transporter,
-      location: row.trackingLocation,
-      dutyFee: row.dutyFee,
-      agent: row.agent,
-      status: row.status,
-      supplierName: row.supplierName,
-      supplierCode: row.supplierCode,
-    }));
-  const allAgentContainers = [...rawContainers, ...spContainers];
+    .filter((row) => OFFLOADED_STATUSES.has(row.status) && hasDuty(row))
+    .map(project);
+  const transit = active.filter(
+    (row) => (row.companyId === cid || row.linkedDestinationCompanyIds?.includes(cid)) && hasDuty(row)
+  );
+  const trackingOnlyIds = new Set(
+    transit.filter((row) => row.companyId !== cid || !(row.numberPlate ?? "").trim()).map((row) => row.id)
+  );
+  const allAgentContainers = [...rawContainers, ...spContainers, ...transit.map(project)];
   if (allAgentContainers.length === 0) return { done: true as const, value: [] };
 
   // ── 2. Unique agent names ──
@@ -209,5 +223,5 @@ export async function loadAgentDutyContainers(cid: number) {
 
     return balance;
   }
-  return { done: false as const, allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance };
+  return { done: false as const, allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance, trackingOnlyIds };
 }

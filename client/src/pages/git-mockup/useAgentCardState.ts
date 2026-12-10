@@ -64,10 +64,7 @@ export function useAgentCardState({
     partialRows,
     openRows,
   } = cardData;
-  const activePreviewRows = useMemo(
-    () => agent.activePreviewRows.filter((r) => !!(r.numberPlate ?? "").trim()),
-    [agent.activePreviewRows]
-  );
+  const activePreviewRows = agent.activePreviewRows;
   const allOpenPartial = useMemo(() => [...partialRows, ...openRows], [partialRows, openRows]);
   const clearedTotal = useMemo(() => clearedRows.reduce((s, r) => s + r.dutyFee, 0), [clearedRows]);
   const remainderForOP = Math.max(clearedByPayments - clearedTotal, 0);
@@ -122,11 +119,11 @@ export function useAgentCardState({
   const effectivePrepaidIds = dbPrepaidIds;
   const prepaidTransitSet = useMemo(() => new Set(effectivePrepaidIds), [effectivePrepaidIds]);
   const prepaidTransitRows = useMemo(
-    () => activePreviewRows.filter((r) => prepaidTransitSet.has(r.id)),
+    () => activePreviewRows.filter((r) => !r.trackingOnly && prepaidTransitSet.has(r.id)),
     [activePreviewRows, prepaidTransitSet]
   );
   const remainingTransitRows = useMemo(
-    () => activePreviewRows.filter((r) => !prepaidTransitSet.has(r.id)),
+    () => activePreviewRows.filter((r) => r.trackingOnly || !prepaidTransitSet.has(r.id)),
     [activePreviewRows, prepaidTransitSet]
   );
   const designatedPrepaidSum = useMemo(

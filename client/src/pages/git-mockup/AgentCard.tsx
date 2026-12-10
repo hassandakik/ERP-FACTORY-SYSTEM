@@ -256,7 +256,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
         setReplaceTarget={setReplaceTarget}
         setReplaceAmountWarning={setReplaceAmountWarning}
         replaceAmountWarning={replaceAmountWarning}
-        remainingTransitRows={remainingTransitRows}
+        remainingTransitRows={remainingTransitRows.filter((row) => !row.trackingOnly)}
         replacePrepaidMutation={replacePrepaidMutation}
       />
     </>

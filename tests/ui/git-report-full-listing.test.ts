@@ -39,7 +39,7 @@ const REPORT_TABS: ReportTab[] = [
     name: "TabTruckLocation",
     load: () => import("@/pages/git-mockup/TabTruckLocation"),
     allCompaniesButton: "btn-truck-mode-all",
-    includeOffloaded: true,
+    includeOffloaded: false,
   },
 ];
 

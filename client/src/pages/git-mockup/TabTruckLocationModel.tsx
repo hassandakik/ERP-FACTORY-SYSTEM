@@ -118,12 +118,12 @@ export function useTabTruckLocationModel() {
 
   const companyMode = restrictedViewer ? "session" : selectedMode;
   const reportScope = JSON.stringify([viewer?.id, role, companyId, companyMode]);
-  const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all", includeOffloaded: true });
+  const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all" });
 
   const { data, isPending, isError, isFetching, error, refetch } = useQuery<GitContainersResponse>({
     queryKey: [queryUrl, reportScope],
     enabled: !!viewer && companyId !== undefined,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 

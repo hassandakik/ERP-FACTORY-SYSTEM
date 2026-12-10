@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,22 +17,30 @@ import type {
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
+const showAgent = (agent: AgentDutySummary) =>
+  agent.activePreviewRows.length > 0 ||
+  ((agent.openRows.length > 0 || agent.partialRows.length > 0) && agent.openBalance !== 0);
+
 const CONF_RANK: Record<AgentDutySummary["matchConfidence"], number> = { exact: 0, fuzzy: 1, unmapped: 2 };
 
 export function TabAgentDuty() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
   const isTester = role === "ERP Tester";
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
-  const [companyMode, setCompanyMode] = useState<CompanyViewMode>("session");
+  const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");
 
+  const companyMode = restrictedViewer ? "session" : selectedMode;
   const queryUrl =
     companyMode === "all" ? "/api/git/agent-duty-summary?allCompanies=true" : "/api/git/agent-duty-summary";
 
   const { data, isLoading, isError, error } = useQuery<AgentDutyResponse>({
-    queryKey: [queryUrl],
-    staleTime: 60_000,
+    queryKey: [queryUrl, viewer?.id, role, companyId],
+    enabled: !!viewer && companyId !== undefined,
+    staleTime: 0,
     retry: 1,
   });
 
@@ -231,41 +240,31 @@ export function TabAgentDuty() {
       {modeSelector}
       {displaySections.map((section) => (
         <div key={section.companyId} className="space-y-4" data-testid={`company-section-${section.companyId}`}>
-          {section.agents.filter(
-            (a) =>
-              (a.activePreviewRows.length > 0 || a.openRows.length > 0 || a.partialRows.length > 0) &&
-              (a.openBalance === null || a.openBalance !== 0)
-          ).length === 0 ? (
+          {!section.agents.some(showAgent) ? (
             <div className="rounded-md border border-dashed px-4 py-6 text-center text-muted-foreground text-sm">
               <FileX className="h-6 w-6 mx-auto mb-1.5 opacity-40" />
               <div className="text-xs">No agent / duty data for {section.companyName}</div>
             </div>
           ) : (
-            section.agents
-              .filter(
-                (agent) =>
-                  (agent.activePreviewRows.length > 0 || agent.openRows.length > 0 || agent.partialRows.length > 0) &&
-                  (agent.openBalance === null || agent.openBalance !== 0)
-              )
-              .map((agent) => {
-                if (isViewer) {
-                  return <AgentCardReadOnly key={`${section.companyId}-${agent.agentName}`} agent={agent} />;
-                }
-                return (
-                  <AgentCard
-                    key={`${section.companyId}-${agent.agentName}`}
-                    agent={agent}
-                    companyId={section.companyId}
-                    waGroupChatId={
-                      !restrictedViewer
-                        ? waSettings?.groups?.[agent.agentName] ||
-                          waSettings?.groups?.[agent.agentName.toUpperCase()] ||
-                          undefined
-                        : undefined
-                    }
-                  />
-                );
-              })
+            section.agents.filter(showAgent).map((agent) => {
+              if (isViewer) {
+                return <AgentCardReadOnly key={`${section.companyId}-${agent.agentName}`} agent={agent} />;
+              }
+              return (
+                <AgentCard
+                  key={`${section.companyId}-${agent.agentName}`}
+                  agent={agent}
+                  companyId={section.companyId}
+                  waGroupChatId={
+                    !restrictedViewer
+                      ? waSettings?.groups?.[agent.agentName] ||
+                        waSettings?.groups?.[agent.agentName.toUpperCase()] ||
+                        undefined
+                      : undefined
+                  }
+                />
+              );
+            })
           )}
         </div>
       ))}
