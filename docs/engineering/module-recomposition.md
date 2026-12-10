@@ -271,3 +271,46 @@ resets after saving, grades dialog open/create/rename/delete), plus the existing
 Behaviour notes: no intended change. Unused `activeCount`/`inactiveCount` were dropped; invalidations after writes
 are explicitly fire-and-forget (`void`), as they were. `scripts/audit-ux-module-consistency.mjs` now finds the
 persisted filter contract in `StockItems.tsx` and the reset control in `StockItemsFilterBar.tsx`.
+
+## Stock Items (server, item 4.2)
+
+Paths: `server/routes/stock/groups-items/**`, `server/routes/stock/merge/**`, `server/services/stockItems/**`.
+Counts are files, from the `layering-debt` and `code-shape-ratchet` baselines (groups-items / merge).
+
+| Metric                                                  | Before (20451ea8) | After  |
+| ------------------------------------------------------- | ----------------- | ------ |
+| route files using the `{ done, value }` sentinel        | 0 / 2             | 0 / 0  |
+| route files writing to the db (`route-business-logic`)  | 5 / 6             | 2 / 5  |
+| route files importing `server/db` (`route-db`)          | 7 / 10            | 4 / 8  |
+| route files over the long-function threshold           | 6 / 5             | 3 / 4  |
+| lines in the five rewired route files                   | 913               | 354 (one deleted) |
+| longest handler among them                              | 260 lines (`POST /api/stock-items/bulk-merge`) | under 30 |
+| unbounded-list baseline (repo)                          | 134               | 132 (grade/category lists now read in the service) |
+
+`bulk-merge-parts.ts` threaded the request through `readBulkMergeRequest` and a `{ done, value }` sentinel before a
+per-pair transaction; the grade, category and bulk-ops handlers held their reads, refusals, transactions and audit
+rows inline. They moved to services with explicit inputs (`companyId`, ids or the validated body, a `StockItemActor`)
+that return the response value or throw `StockItemServiceError` (an `HttpError` whose `body()` is `{ message }`):
+
+| Route | Service |
+| ----- | ------- |
+| `GET/POST/PATCH/DELETE /api/stock-grades`, `/api/stock-categories` | `stockTaxonomy.ts`: `listStockTaxonomy`, `createStockTaxonomyEntry`, `updateStockTaxonomyEntry`, `deactivateStockTaxonomyEntry`, one implementation over `STOCK_GRADES` / `STOCK_CATEGORIES` |
+| `POST /api/stock-items/bulk-delete`, `bulk-assign-category`, `bulk-rename` | `stockItemBulkWrites.ts`: `bulkDeleteStockItems`, `bulkAssignStockItemCategory`, `bulkRenameStockItems` (offline edit capture keeps its request source) |
+| `POST /api/stock-items/bulk-merge` | `stockItemBulkMerge.ts`: `bulkMergeStockItems({ companyId, userId, pairs })` → `{ results }`, one transaction per pair, per-pair refusals reported in `results` as before |
+
+Handlers call one service and answer through `routes/stock/stockItemServiceAnswers.ts` (`stockItemActor(req)`,
+`answerStockItemRefusal(res, error)`); schemas, middleware, registration order and the catch-all answers (400 on
+create, 500 elsewhere) are unchanged, so the route manifest is unchanged.
+
+Tests: `tests/stock-item-services-db.test.ts` (new, real database, no mocks: taxonomy create/list/rename/
+deactivate with audit rows and refusals, bulk delete/assign/rename refusals and outcomes, merge refusals and per-pair
+skips, a successful merge that deactivates the duplicate, keeps its code as an alias and writes the merge log), plus the existing `stock-items-bulk-ops-coverage`, `stock-bulk-merge-coverage`,
+`stock-items-list-rename-create`, `offline-stock-item-*`, `pc-sync-offline-stock-item-edits`,
+`cross-company-row-id-write-scope`, `audit-in-transaction`, `route-manifest` and `priority-route-handler-sweep`.
+
+Behaviour notes: no intended change in statuses or bodies.
+
+Left in route files: `items.ts`, `registerStockItemBulkUpdateRoutes.ts`, `item-edits.ts`, `merge-logs.ts`,
+`reconcile.ts`, the single-merge commit and unmerge routes still write to the database; `stockItemBulkMerge.ts` still
+imports `repointMergedItemLinesTx` from `routes/stock/merge/repointDocumentLines.ts` (left in place so its raw-SQL
+allowlist entries do not churn).

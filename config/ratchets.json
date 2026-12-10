@@ -3672,19 +3672,14 @@
           "server/routes/stock-summary-location/monthly-detail.ts": 1,
           "server/routes/stock-summary-location/monthly-summary.ts": 1,
           "server/routes/stock-summary-location/posInventoryCostBoundary.ts": 1,
-          "server/routes/stock/groups-items/bulk-ops.ts": 1,
-          "server/routes/stock/groups-items/categories.ts": 1,
-          "server/routes/stock/groups-items/grades.ts": 1,
           "server/routes/stock/groups-items/items.ts": 1,
           "server/routes/stock/groups-items/location-prices.ts": 1,
           "server/routes/stock/groups-items/lookups.ts": 1,
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
           "server/routes/stock/merge/item-edits.ts": 1,
           "server/routes/stock/merge/merge-logs.ts": 1,
           "server/routes/stock/merge/merge.ts": 1,
           "server/routes/stock/merge/query.ts": 1,
-          "server/routes/stock/merge/readBulkMergeRequest.ts": 1,
           "server/routes/stock/merge/reconcile.ts": 1,
           "server/routes/stock/merge/registerStockItemMergeCommitRoutes.ts": 1,
           "server/routes/stock/merge/registerStockUnmergeRoutes.ts": 1,
@@ -4813,8 +4808,6 @@
           "server/routes/stock-summary-location/monthly-summary.ts": 1,
           "server/routes/stock-summary-location/monthly-vouchers.ts": 1,
           "server/routes/stock-summary-location/transactions.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
-          "server/routes/stock/merge/readBulkMergeRequest.ts": 1,
           "server/routes/stockSummaryRoutes.ts": 1,
           "server/routes/validatePosImportRequest.ts": 1,
           "server/routes/voucher-entries/loadVoucherViewEntries.ts": 1,
@@ -5404,12 +5397,8 @@
           "server/routes/sp/spSalesRoutes.ts": 1,
           "server/routes/sp/spSetupRoutes.ts": 1,
           "server/routes/sp/spSupplierVoucherSync.ts": 1,
-          "server/routes/stock/groups-items/bulk-ops.ts": 1,
-          "server/routes/stock/groups-items/categories.ts": 1,
-          "server/routes/stock/groups-items/grades.ts": 1,
           "server/routes/stock/groups-items/items.ts": 1,
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": 1,
-          "server/routes/stock/merge/bulk-merge-parts.ts": 1,
           "server/routes/stock/merge/item-edits.ts": 1,
           "server/routes/stock/merge/merge-logs.ts": 1,
           "server/routes/stock/merge/reconcile.ts": 1,
@@ -15169,18 +15158,6 @@
             "count": 2,
             "max": 159
           },
-          "server/routes/stock/groups-items/bulk-ops.ts": {
-            "count": 1,
-            "max": 213
-          },
-          "server/routes/stock/groups-items/categories.ts": {
-            "count": 1,
-            "max": 147
-          },
-          "server/routes/stock/groups-items/grades.ts": {
-            "count": 1,
-            "max": 149
-          },
           "server/routes/stock/groups-items/items.ts": {
             "count": 1,
             "max": 289
@@ -15192,10 +15169,6 @@
           "server/routes/stock/groups-items/registerStockItemBulkUpdateRoutes.ts": {
             "count": 1,
             "max": 241
-          },
-          "server/routes/stock/merge/bulk-merge-parts.ts": {
-            "count": 2,
-            "max": 260
           },
           "server/routes/stock/merge/merge-logs.ts": {
             "count": 1,
@@ -24909,7 +24882,7 @@
     },
     "unbounded-list-endpoints": {
       "description": "GET handlers under server/routes that return an array read with select() and no LIMIT (system audit BP-05). The list may only shrink: answer a list through sendBoundedList (server/lib/sqlListPage.ts), then npm run audit:unbounded-lists -- --update.",
-      "total": 134,
+      "total": 132,
       "endpoints": {
         "/api/accounts/payables  server/routes/accounts/payables.ts": 1,
         "/api/freight-accounts  server/routes/admin/import-export/accounts.ts": 1,
@@ -25036,8 +25009,6 @@
         "/api/sp/prepaid  server/routes/sp/spContainerRoutes.ts": 1,
         "/api/sp/sales-form/export  server/routes/sp/spExportRoutes.ts": 1,
         "/api/sp/sales-form/export-v2  server/routes/sp/spExportRoutes.ts": 1,
-        "/api/stock-categories  server/routes/stock/groups-items/categories.ts": 1,
-        "/api/stock-grades  server/routes/stock/groups-items/grades.ts": 1,
         "/api/stock-items/export-grade-category-template  server/routes/stock/groups-items/lookups.ts": 1,
         "/api/stock-query  server/routes/stock/merge/query.ts": 1,
         "/api/stock-items/light  server/routes/stock/stockLightRoutes.ts": 1,
