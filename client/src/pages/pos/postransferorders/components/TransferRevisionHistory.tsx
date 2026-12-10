@@ -73,7 +73,7 @@ function TransferRevisionItems({
           return (
             <div
               key={i}
-              className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-4 bg-card border-b last:border-b-0"
+              className="grid grid-cols-[1fr_auto_auto_auto] items-center px-3 py-2 text-xs gap-x-2 sm:gap-x-4 bg-card border-b last:border-b-0"
               data-testid={`text-rev-item-${revisionId}-${i}`}
             >
               <span className="font-medium">{ri.stockItemName}</span>

@@ -24,7 +24,7 @@ export function TransferLocationSelects({
   destOptions: { id: number; name: string }[];
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
       <div className="space-y-1">
         <label htmlFor="transfer-source-location" className="text-xs font-medium text-muted-foreground">
           From (Source)
