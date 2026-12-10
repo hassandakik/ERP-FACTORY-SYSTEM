@@ -19,7 +19,7 @@ describe("Net Profit detail period requests", () => {
     const fetch = vi.fn().mockResolvedValue(Response.json({ netProfit: 120 }));
     vi.stubGlobal("fetch", fetch);
     const [closing, opening] = await loadNetProfitSnapshots(context(), "", "", false);
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stats/net-profit"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stats/net-profit?stockAdjustments=1"]);
     expect(closing.netProfit).toBe(120);
     expect(opening).toBeUndefined();
   });
@@ -32,10 +32,10 @@ describe("Net Profit detail period requests", () => {
       .mockResolvedValueOnce(Response.json({ netProfit: 100 }));
     vi.stubGlobal("fetch", fetch);
     const snapshots = loadNetProfitSnapshots(context(), "2024-03-01", "2024-03-31", true);
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stats/net-profit?reconcile=1&toDate=2024-03-31"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stats/net-profit?stockAdjustments=1&reconcile=1&toDate=2024-03-31"]);
     closing.resolve(Response.json({ netProfit: 120 }));
     expect((await snapshots).map((x) => x?.netProfit)).toEqual([120, 100]);
-    expect(fetch.mock.calls[1][0]).toBe("/api/stats/net-profit?reconcile=1&toDate=2024-02-29");
+    expect(fetch.mock.calls[1][0]).toBe("/api/stats/net-profit?stockAdjustments=1&reconcile=1&toDate=2024-02-29");
   });
 
   it("skips the opening snapshot when the closing read fails", async () => {

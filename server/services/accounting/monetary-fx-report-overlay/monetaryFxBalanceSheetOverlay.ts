@@ -72,7 +72,7 @@ export function applyCurrentBalanceSheetFxOverlay(
   const liabilities = [...payload.liabilities.lines];
   let difference = new Decimal(0);
   for (const val of valuation.accounts) {
-    if (val.eligibility === "needs_review") continue;
+    if (val.eligibility === "needs_review" || val.manualFxBookOverride) continue;
     if (val.provisional || val.currentTranslatedUsd === null || val.historicalBaseUsd === null) {
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       continue;

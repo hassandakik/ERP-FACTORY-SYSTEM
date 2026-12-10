@@ -22,6 +22,12 @@ type Source = {
 
 type OriginalEntry = {
   id: number;
+  ledger_account_id: number | null;
+  bank_account_id: number | null;
+  customer_id: number | null;
+  base_debit_amount: string | null;
+  base_credit_amount: string | null;
+  narration: string | null;
   rate_convention: string | null;
   transaction_currency: string | null;
   transaction_debit_amount: string | null;
@@ -64,7 +70,9 @@ async function readSource(companyId: number, voucherId: number) {
       EXISTS (SELECT 1 FROM accounting_posting_requests p2
         JOIN vouchers v2 ON v2.id=p2.voucher_id
         WHERE p2.company_id=v.company_id AND p2.source_type=${FX_REVALUATION_SOURCE_TYPE}
-          AND v2.deleted_at IS NULL AND v2.id<>v.id
+          AND v2.deleted_at IS NULL AND v2.optional=false AND v2.id<>v.id
+          AND NOT EXISTS (SELECT 1 FROM vouchers r2 WHERE r2.company_id=v2.company_id
+            AND r2.reversal_of_voucher_id=v2.id AND r2.deleted_at IS NULL)
           AND (v2.voucher_date>v.voucher_date
             OR (v2.voucher_date=v.voucher_date AND v2.id>v.id))) AS later_fx
     FROM vouchers v JOIN accounting_posting_requests p ON p.voucher_id=v.id
@@ -80,9 +88,11 @@ async function readSource(companyId: number, voucherId: number) {
     );
   const originalEntries = resultRows<OriginalEntry>(
     await db.execute(sql`
-    SELECT id, rate_convention, transaction_currency, transaction_debit_amount::text,
+    SELECT id, ledger_account_id, bank_account_id, customer_id, narration,
+      base_debit_amount::text, base_credit_amount::text, rate_convention,
+      transaction_currency, transaction_debit_amount::text,
       transaction_credit_amount::text, historical_exchange_rate::text
-    FROM voucher_entries WHERE voucher_id=${voucherId} ORDER BY id
+    FROM voucher_entries WHERE voucher_id=${voucherId} AND company_id=${companyId} ORDER BY id
   `)
   );
   return { source, originalEntries };
@@ -104,12 +114,17 @@ export async function loadFxCorrectionSource(companyId: number, voucherId: numbe
   if (source.later_fx) blockers.push("Later FX revaluations depend on this journal. Review those first.");
   if (originalDate !== reversalDate)
     blockers.push("Original voucher has a different effective date; an accountant must review it.");
-  if (targetDate >= originalDate) blockers.push("Choose an accounting date before the original journal.");
+  if (targetDate > originalDate) blockers.push("Choose an accounting date on or before the original journal.");
   if (targetDate > today) blockers.push("Future dates cannot be used.");
   if (closedThrough && (targetDate <= closedThrough || reversalDate <= closedThrough)) {
     blockers.push("Original or replacement date is in a closed accounting period.");
   }
   const sourceFx = originalEntries.filter((e) => e.rate_convention === FX_REVALUATION_RATE_CONVENTION);
+  const sameDate = targetDate === originalDate;
+  // Same-day amount editing is requested for Zambia's ZMW revaluations.
+  if (sameDate && !sourceFx.some((entry) => entry.transaction_currency === "ZMW")) {
+    blockers.push("Choose an accounting date before the original journal.");
+  }
   if (
     originalEntries.length < 2 ||
     !sourceFx.length ||
@@ -127,14 +142,20 @@ export async function loadFxCorrectionSource(companyId: number, voucherId: numbe
       blockers.push("An original FX line has unverified native-currency amounts.");
     }
   }
-  // The dated ledger excludes this later-dated original journal. No current
-  // balance is substituted for the selected accounting date.
+  // Backdated corrections use the historical valuation; same-day edits instead
+  // reuse the actual original posted account adjustments (the ledger includes them).
   const valuation = await getMonetaryFxValuation(companyId, {}, targetDate);
   if (valuation.baseCurrency !== "USD") blockers.push("Only USD-base companies are supported.");
   const rates = new Map(valuation.rates.map((r) => [r.currency, r]));
   for (const entry of sourceFx) {
     const c = entry.transaction_currency ?? "";
     const rate = rates.get(c);
+    if (sameDate) {
+      if (!entry.historical_exchange_rate || !new Decimal(entry.historical_exchange_rate).gt(0)) {
+        blockers.push("An original FX line has an invalid recorded rate.");
+      }
+      continue;
+    }
     if (
       !rate ||
       !entry.historical_exchange_rate ||

@@ -11,6 +11,13 @@ import { ChevronRight, ChevronLeft, CalendarDays, Tag } from "lucide-react";
 import type { Preset } from "../types";
 import { labelled } from "../../shared/factoryA11yProps";
 import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
+
+// Same grade grouping, but Wipers & Garbage is dropped so the remaining grades
+// add up to 100% of saleable production.
+const classifyByGradeExclWipers = (name: string): string => {
+  const group = classifyByGrade(name);
+  return group === "Wipers & Garbage" ? "__skip__" : group;
+};
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
@@ -193,6 +200,14 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   order={GRADE_ORDER}
                   colors={GRADE_COLORS}
                   testId="card-grade-pie"
+                />
+                <MiniPieChart
+                  title="Production by Grade (excl. Wipers & Garbage)"
+                  allRows={gradeRows}
+                  classifyFn={classifyByGradeExclWipers}
+                  order={GRADE_ORDER}
+                  colors={GRADE_COLORS}
+                  testId="card-grade-pie-no-wipers"
                 />
               </div>
             );

@@ -232,6 +232,36 @@ describe("applyFxCorrection", () => {
     ]);
   });
 
+  it("replaces a same-date Zambia journal atomically with a balanced manual amount", async () => {
+    const zmwRows = [
+      { ...sourceLines[0], transaction_currency: "ZMW", historical_exchange_rate: "20.9000000000",
+        ledger_account_id: 10, bank_account_id: null, customer_id: null, base_debit_amount: "0",
+        base_credit_amount: "2.00", narration: "FX revaluation" },
+      sourceLines[1],
+    ];
+    mocks.execute.mockImplementation(async () => ({
+      rows: mocks.execute.mock.calls.length % 2 === 1 ? [source] : zmwRows,
+    }));
+    mocks.getValuation.mockResolvedValue({ ...valuation, accounts: [{ ...valuation.accounts[0],
+      nativeBalancesByCurrency: { ZMW: "209.00" }, bookClosingUsd: "10.00",
+      currentTranslatedUsd: "10.00", translationDifferenceUsd: "0.00" }] });
+    const targetDate = "2026-11-20";
+    const amountOverrides = [{ accountKind: "ledger" as const, accountId: 10, adjustmentUsd: "3.25" }];
+    const key = (await previewFxCorrection(19, 130, targetDate, amountOverrides)).preview.previewKey as string;
+    mocks.execute.mockClear();
+    await apply({ companyId: 19, targetDate, previewKey: key, amountOverrides,
+      reason: "Manual USD FX revaluation adjustment" });
+    expect(mocks.reverse).toHaveBeenCalledTimes(1);
+    expect(mocks.reverse.mock.calls[0][1]).toMatchObject({ voucherId: 130, reversalDate: targetDate });
+    expect(mocks.post.mock.calls[0][1]).toMatchObject({ companyId: 19, voucherDate: targetDate,
+      entries: [
+        { ledgerAccountId: 10, baseDebitAmount: "3.25", transactionCurrency: "ZMW",
+          transactionDebitAmount: "0", transactionCreditAmount: "0" },
+        { ledgerAccountId: 77, baseCreditAmount: "3.25", transactionCurrency: "USD" },
+      ] });
+    expect(mocks.audit.mock.calls[0][0].changes.fxCorrection.new.bookOverrideKeys).toEqual(["ledger:10"]);
+  });
+
   it("adds no gain/loss line when the account adjustments offset each other", async () => {
     const [cash] = valuation.accounts;
     const bank = { ...cash, id: 11, name: "BANK", bookClosingUsd: "8.000000", translationDifferenceUsd: "2.000000" };

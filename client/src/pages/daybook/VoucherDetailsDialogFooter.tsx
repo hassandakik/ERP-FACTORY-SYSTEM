@@ -34,7 +34,7 @@ export function VoucherDetailsDialogFooter({
       </Button>
       {mayCorrectFx && (
         <Button onClick={startFxCorrection} data-testid="button-correct-automatic-fx">
-          Correct FX
+          Edit / Correct FX
         </Button>
       )}
       {!isAutomaticFx && canEdit(selectedVoucher) && (
