@@ -40,14 +40,14 @@ export function CombinedStockViewContent({
           )}
           {visibleLocations.map((loc) => (
             <th key={loc.name} className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-              {loc.name}
+              {renderColumnHeader(`location:${loc.id}`)}
             </th>
           ))}
           <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-s">
             {renderColumnHeader("totalQty")}
           </th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Avg Cost</th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">Total Value</th>
+          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">{renderColumnHeader("avgCost")}</th>
+          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">{renderColumnHeader("totalValue")}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
