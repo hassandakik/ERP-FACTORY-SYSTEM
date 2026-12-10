@@ -1,4 +1,4 @@
-/** Controlled, audited replacement of a misdated automatic FX journal. */
+/** Controlled, audited replacement of an automatic FX journal (date or USD amounts). */
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -72,6 +72,9 @@ export async function applyFxCorrection(input: {
         "FX_CORRECTION_PREVIEW_STALE",
         "The rate, voucher or ledger changed. Refresh the preview before confirming."
       );
+    }
+    if (preview.targetDate === preview.originalDate && !preview.lines.some((line) => line.manuallyOverridden)) {
+      throw new FxCorrectionError(400, "FX_CORRECTION_NO_AMOUNT_CHANGE", "Change at least one USD amount before saving.");
     }
     const status = (await ensureSystemAccounts(tx, input.companyId, ["FX-REVALUATION"]))[0];
     if (!status || !("accountId" in status) || !["ok", "created", "reused_by_name"].includes(status.state)) {
@@ -160,6 +163,7 @@ export async function applyFxCorrection(input: {
               replacementVoucherId: corrected.voucher.id,
               targetDate: preview.targetDate,
               previewKey: preview.previewKey,
+              bookOverrideKeys: preview.bookOverrideKeys,
               reason: input.reason,
               manualUsdAdjustments: preview.lines
                 .filter((line) => line.manuallyOverridden)
