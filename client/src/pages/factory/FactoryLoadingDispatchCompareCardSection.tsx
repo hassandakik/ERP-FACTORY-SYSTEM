@@ -142,7 +142,7 @@ export function FactoryLoadingDispatchCompareCardSection({
           </div>
         </div>
         <div className="overflow-x-auto rounded-xl border dark:border-slate-700">
-          <MobileCardsTable className="w-full min-w-[900px] text-left text-xs">
+          <MobileCardsTable className="w-full min-w-[900px] text-left text-xs" data-mobile-card-density="compact">
             <thead className="sticky top-0 bg-slate-100 text-muted-foreground dark:bg-[hsl(var(--factory-hue)_59%_11%)]">
               <tr>
                 <th className="px-3 py-3 font-semibold">Article</th>

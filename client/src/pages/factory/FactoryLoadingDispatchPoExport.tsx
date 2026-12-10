@@ -169,7 +169,7 @@ export default function FactoryLoadingDispatchPoExport({ orderId, dispatchId, co
                   </p>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                 {chargeFields.map((field) => (
                   <div key={field.key} className="space-y-1">
                     <Label htmlFor={"po-charge-" + dispatchId + "-" + field.key} className="text-[11px]">
