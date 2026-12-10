@@ -155,7 +155,7 @@ export function HistoricalReplaySafetyPanel() {
             established starting stock.
           </p>
           <div className="overflow-x-auto rounded-md border bg-card">
-            <Table mobileLayout="cards">
+            <Table mobileLayout="cards" data-mobile-card-density="compact">
               <TableHeader>
                 <TableRow>
                   <TableHead>Supplier / reference</TableHead>
@@ -257,7 +257,7 @@ export function HistoricalReplaySafetyPanel() {
       )}
 
       <div className="overflow-x-auto rounded-lg border">
-        <Table mobileLayout="cards">
+        <Table mobileLayout="cards" data-mobile-card-density="compact">
           <TableHeader>
             <TableRow>
               <TableHead>Supplier</TableHead>

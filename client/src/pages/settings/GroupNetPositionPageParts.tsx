@@ -160,7 +160,7 @@ export function CompanyCard({
               <p className="text-xs text-muted-foreground mt-0.5">{company.companyType.replace(/_/g, " ")}</p>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-6 text-right lg:min-w-[500px]">
+          <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3 sm:gap-6 text-right lg:min-w-[500px]">
             <div>
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">What We Have</div>
               <div className="font-mono tabular-nums text-sm font-semibold text-emerald-600 dark:text-emerald-400">

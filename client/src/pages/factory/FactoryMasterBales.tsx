@@ -366,7 +366,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       )}
       {!invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
         <>
-          <Table mobileLayout="cards" scrollLabel="Master bale inventory">
+          <Table mobileLayout="cards" data-mobile-card-density="compact" scrollLabel="Master bale inventory">
             <TableHeader>
               <TableRow>
                 <TableHead>Reference</TableHead>

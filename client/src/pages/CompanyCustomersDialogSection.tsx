@@ -86,7 +86,7 @@ export function CompanyCustomersDialogSection({
                 />
               ) : (
                 <div className="border rounded-xl overflow-hidden">
-                  <Table mobileLayout="cards">
+                  <Table mobileLayout="cards" data-mobile-card-density="compact">
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
@@ -203,7 +203,7 @@ export function CompanyCustomersDialogSection({
                 <p className="text-xs text-muted-foreground">No Retail POS purchases or returns yet.</p>
               ) : (
                 <div className="overflow-x-auto rounded-lg border">
-                  <Table mobileLayout="cards">
+                  <Table mobileLayout="cards" data-mobile-card-density="compact">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="text-xs">Date</TableHead>

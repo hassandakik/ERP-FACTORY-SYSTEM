@@ -210,7 +210,11 @@ function VariantReportRows({
       ) : kind === "stock" ? (
         <StockReportTable stockRows={stockRows} />
       ) : (
-        <MobileCardsTable className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="sales-report">
+        <MobileCardsTable
+          data-mobile-card-density="compact"
+          className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2"
+          data-testid="sales-report"
+        >
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
               <th className="py-2">Brand</th>
@@ -259,7 +263,11 @@ function VariantReportRows({
 
 function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
   return (
-    <MobileCardsTable className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2" data-testid="stock-report">
+    <MobileCardsTable
+      data-mobile-card-density="compact"
+      className="w-full min-w-[900px] text-sm [&_td]:px-2 [&_th]:px-2"
+      data-testid="stock-report"
+    >
       <thead>
         <tr className="border-b text-left text-xs text-muted-foreground">
           <th className="py-2">Brand</th>

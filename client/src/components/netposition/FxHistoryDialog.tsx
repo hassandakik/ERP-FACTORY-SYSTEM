@@ -157,7 +157,7 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             {asOf ? ` · As of ${asOf}` : ""} · USD
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 sm:gap-3">
           {[
             { label: "Total gains", value: totalGain, tint: color(totalGain) },
             { label: "Total losses", value: totalLoss === 0 ? 0 : -totalLoss, tint: color(-totalLoss) },

@@ -130,7 +130,12 @@ export function BatchRow({
 
       {isExpanded && (
         <div className="overflow-x-auto border-t border-border/60 bg-background/50">
-          <Table mobileLayout="cards" minimumWidth="76rem" scrollLabel="Payroll batch workers">
+          <Table
+            mobileLayout="cards"
+            data-mobile-card-density="compact"
+            minimumWidth="76rem"
+            scrollLabel="Payroll batch workers"
+          >
             <TableHeader>
               <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
                 <TableHead className="h-9 w-10 pl-8 text-xs font-semibold" />

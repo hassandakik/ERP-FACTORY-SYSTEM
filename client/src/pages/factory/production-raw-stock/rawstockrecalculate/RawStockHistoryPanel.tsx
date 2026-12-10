@@ -108,7 +108,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                 )}
 
                 <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                  <Table mobileLayout="cards">
+                  <Table mobileLayout="cards" data-mobile-card-density="compact">
                     <TableHeader className="bg-muted">
                       <TableRow>
                         <TableHead className="w-8">
@@ -215,7 +215,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
               </div>
             ) : (
               <div className="border rounded-md overflow-hidden bg-card shadow-xs">
-                <Table mobileLayout="cards">
+                <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader className="bg-muted">
                     <TableRow>
                       <TableHead>Applied at</TableHead>

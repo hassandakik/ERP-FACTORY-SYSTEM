@@ -116,7 +116,7 @@ export default function FactoryKpis() {
                     <EmptyState title="No daily production data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-daily-table">
+                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-daily-table">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>Date</TableHead>
@@ -160,7 +160,7 @@ export default function FactoryKpis() {
                     <EmptyState title="No worker performance data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-workers-table">
+                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-workers-table">
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>#</TableHead>
@@ -205,7 +205,11 @@ export default function FactoryKpis() {
                     <EmptyState title="No mix efficiency data for selected range" data-testid="text-no-data" />
                   ) : (
                     <div className="table-responsive">
-                      <Table mobileLayout="cards" data-testid="kpi-mix-batches-table">
+                      <Table
+                        mobileLayout="cards"
+                        data-mobile-card-density="compact"
+                        data-testid="kpi-mix-batches-table"
+                      >
                         <TableHeader className="sticky top-0 z-30 bg-background">
                           <TableRow>
                             <TableHead>Mix Batch ID</TableHead>

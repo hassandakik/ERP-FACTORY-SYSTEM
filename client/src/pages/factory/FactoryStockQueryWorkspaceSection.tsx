@@ -115,7 +115,7 @@ export function FactoryStockQueryWorkspaceSection({
         </details>
       </div>
       <div className="max-h-[440px] overflow-auto" data-horizontal-scroll="true">
-        <MobileCardsTable className="w-full min-w-[560px] text-left">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full min-w-[560px] text-left">
           <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className={cell}>Item / Product</th>
@@ -178,7 +178,7 @@ export function FactoryStockQuerySalesTable({
         <CalendarDays className="h-4 w-4" /> Sales details for this item
       </h3>
       <div className="max-h-72 overflow-auto rounded-xl border">
-        <MobileCardsTable className="w-full min-w-[680px] text-sm">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full min-w-[680px] text-sm">
           <thead className="sticky top-0 bg-muted">
             <tr>
               <th className={cell + " text-left"}>Date</th>
