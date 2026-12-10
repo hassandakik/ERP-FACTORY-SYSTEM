@@ -22,6 +22,8 @@ export function selectOfflinePrepPacks(companyType: CompanyType): string[] {
       return ["shared", "erp", "factory"];
     case "retail":
       return ["shared", "pos"];
+    case "properties":
+      return ["shared"];
     default:
       return [];
   }
@@ -33,6 +35,9 @@ export async function downloadCompleteOfflineDataset(url: string, transport: typ
   const getPage = async (pageUrl: string): Promise<{ payload: unknown; headers: Headers }> => {
     const result = await transport(pageUrl, { credentials: "include", cache: "no-store" });
     if (!result.ok) throw offlineError(`OFFLINE_PREP_HTTP_${result.status}`);
+    if (result.headers.has("X-ERP-Offline-Snapshot") || result.redirected) {
+      throw offlineError("OFFLINE_PREP_NOT_CONNECTED");
+    }
     if (!(result.headers.get("content-type") ?? "").includes("json")) {
       throw offlineError("OFFLINE_PREP_EXPECTED_JSON");
     }
