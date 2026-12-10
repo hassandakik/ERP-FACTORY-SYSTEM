@@ -13,6 +13,7 @@ import { CompaniesTabAlertDialogSection, CompaniesTabSection } from "./useCompan
 import { CompanyTypeField } from "./CompanyTypeField";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { renderCompanyCards } from "./renderCompanyCards";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function CompaniesTab() {
   const tabModel = useCompaniesTabModel();
@@ -60,10 +61,10 @@ export function CompaniesTab() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-2xl font-semibold flex items-center gap-2">
+          <SectionHeading>
             <Building2 className="h-6 w-6" />
             Company Management
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-muted-foreground mt-0.5">
             {companies.filter((company) => company.active).length} active companies
           </p>

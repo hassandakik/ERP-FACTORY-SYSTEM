@@ -6,6 +6,7 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
 import { useFactoryPriorityScanState } from "./useFactoryPriorityScanState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
 

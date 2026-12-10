@@ -29,6 +29,7 @@ import { ContainersWhatsAppSection } from "./ContainersWhatsAppSection";
 import { TransferWhatsAppSection } from "./TransferWhatsAppSection";
 import { StockTransferExportWhatsAppSection } from "./StockTransferExportWhatsAppSection";
 import { AgentDutyWhatsAppSection } from "./AgentDutyWhatsAppSection";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
@@ -147,9 +148,9 @@ export function ExportCenter() {
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto pb-20">
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-bold flex items-center gap-2">
+        <SectionHeading>
           <Zap className="h-6 w-6 text-blue-500" /> Export Center
-        </h2>
+        </SectionHeading>
         <p className="text-muted-foreground">Manage automatic backups, scheduled reports, and WhatsApp delivery.</p>
       </div>
 

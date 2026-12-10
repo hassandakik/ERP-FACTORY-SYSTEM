@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const ICON_BUTTON = { variant: "ghost", size: "icon" } as const;
 

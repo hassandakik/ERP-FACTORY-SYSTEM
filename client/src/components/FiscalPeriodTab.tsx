@@ -60,7 +60,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
       {/* Header */}
       <div className="flex items-center gap-2">
         <CalendarRange className="h-5 w-5" />
-        <h2 className="text-2xl font-semibold">Fiscal Period Closing</h2>
+        <SectionHeading>Fiscal Period Closing</SectionHeading>
       </div>
 
       {/* Authorization Warning */}

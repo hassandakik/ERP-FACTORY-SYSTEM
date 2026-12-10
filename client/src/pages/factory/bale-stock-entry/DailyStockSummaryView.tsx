@@ -111,7 +111,7 @@ export function DailyStockSummaryView({
       className="min-w-0 space-y-2"
     >
       <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
         {isToday ? "Today" : "Production"}
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">

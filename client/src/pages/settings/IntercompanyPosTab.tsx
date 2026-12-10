@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 
 import { Loader2, ArrowLeftRight } from "lucide-react";
 import { useIntercompanyPosTabState } from "./useIntercompanyPosTabState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function IntercompanyPosTab() {
   const {
@@ -42,7 +43,7 @@ export function IntercompanyPosTab() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <ArrowLeftRight className="h-5 w-5" />
-        <h2 className="text-2xl font-semibold">POS Auto-Transfer</h2>
+        <SectionHeading>POS Auto-Transfer</SectionHeading>
       </div>
       <p className="text-muted-foreground text-sm">
         When enabled, each cash POS sale in this company automatically creates a consolidated journal voucher

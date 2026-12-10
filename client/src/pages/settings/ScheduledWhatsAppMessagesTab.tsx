@@ -11,6 +11,7 @@ import { ScheduledWhatsAppGroupPicker } from "./ScheduledWhatsAppGroupPicker";
 import { confirmAction } from "@/components/ConfirmHost";
 import { days, formatDays } from "./ScheduledWhatsAppMessagesTabHelpers";
 import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMessagesTabState";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function ScheduledWhatsAppMessagesTab() {
   const {
@@ -40,9 +41,9 @@ export function ScheduledWhatsAppMessagesTab() {
     <div className="space-y-6 max-w-5xl" data-testid="scheduled-whatsapp-messages-settings">
       <div className="flex flex-wrap gap-3 items-start justify-between">
         <div>
-          <h2 className="text-2xl font-semibold flex gap-2 items-center">
+          <SectionHeading>
             <MessageSquare className="h-6 w-6" /> Scheduled WhatsApp Messages
-          </h2>
+          </SectionHeading>
           <p className="text-sm text-muted-foreground mt-2">
             Create custom text messages, choose different times for each day, and send automatically to multiple groups.
             Schedules follow the selected timezone, even when you are not logged in.

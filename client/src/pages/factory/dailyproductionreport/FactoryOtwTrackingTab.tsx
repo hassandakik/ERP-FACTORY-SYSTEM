@@ -24,6 +24,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { SearchField } from "@/components/ui/search-field";
 import { useFactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { FactoryOtwTrackingTable } from "./FactoryOtwTrackingTable";
+import { SectionHeading } from "@/components/ui/section-heading";
 const IMPORT_INPUT = {
   id: "otw-import-input",
   "aria-label": "Choose File",

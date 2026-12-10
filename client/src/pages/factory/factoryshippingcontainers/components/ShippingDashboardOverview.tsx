@@ -5,6 +5,7 @@ import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { StatCard, statToneFromColor } from "@/components/StatCard";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
   const eta = (row._trackedEta || row.eta || "").slice(0, 10);
@@ -106,7 +107,7 @@ export function ShippingDashboardOverview({
               <Truck className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Shipping</h2>
+              <SectionHeading>Shipping</SectionHeading>
               <p className="text-xs text-muted-foreground sm:text-sm">
                 Track orders, containers and deliveries from factory to destination
               </p>
