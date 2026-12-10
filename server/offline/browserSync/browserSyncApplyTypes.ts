@@ -69,6 +69,8 @@ export interface BrowserApplyOptions {
   preApprovedOverrides?: readonly string[];
   /** Accept a finished envelope (PC_ENVELOPE_KINDS); only the PC route sets this. */
   allowEnvelope?: boolean;
+  /** Production browser pilot requires the live cashier/location/cashbox mapping. */
+  restrictToPosCash?: boolean;
   /** Runs inside the apply transaction, after the receipt is written. */
   afterApply?: (client: PoolClient, receipt: BrowserReceipt, override: string | null) => Promise<void>;
 }

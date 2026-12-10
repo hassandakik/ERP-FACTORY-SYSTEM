@@ -234,6 +234,13 @@ export async function submitPosSale(
     };
   }
 
-  const res = await apiRequest("POST", "/api/pos/sales", saleData);
+  // Match the ordinary JSON request: absent optional fields are omitted.
+  // The offline queue intentionally rejects non-JSON values such as undefined.
+  const omitUndefined = (data: object) =>
+    Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+  const res = await apiRequest("POST", "/api/pos/sales", {
+    ...omitUndefined(saleData),
+    items: saleData.items.map(omitUndefined),
+  });
   return res.json();
 }

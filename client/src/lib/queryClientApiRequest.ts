@@ -3,7 +3,8 @@ import { offlineError } from "./offline/offlineError";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
 import { coldStartReadOnlyActive } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
@@ -44,6 +45,21 @@ export async function apiRequest(
     // Standalone offline mode: known to be offline BEFORE sending. Supported
     // writes are saved on this device for later delivery to the cloud; every
     // other write is refused with its reason. Never after a send was cut off.
+    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
+    return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
+  }
+  if (
+    OFFLINE_POS_CASH_ENABLED &&
+    method.toUpperCase() === "POST" &&
+    url === OFFLINE_POS_SALE_ROUTE &&
+    isKnownOffline()
+  ) {
+    if (
+      queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role !== "POS" ||
+      !isOfflinePosCashInput(data)
+    ) {
+      throw new Error("Offline POS supports new USD cash sales without a shift. Reconnect to save this sale.");
+    }
     const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
     return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
   }

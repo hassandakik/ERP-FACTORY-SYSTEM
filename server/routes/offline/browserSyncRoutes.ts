@@ -21,6 +21,11 @@ import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
+import { getClientDate } from "../../lib/dateUtils";
+import { broadcast } from "../../wsServer";
+import { invalidateCommittedReadCaches } from "../performance/readMicrocache";
+import type { RealtimeInvalidationTopic } from "@shared/realtimeInvalidation";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import {
   BrowserSyncRefusal,
   applyBrowserOperation,
@@ -32,6 +37,10 @@ import { BrowserOperationRefusal, type BrowserActor } from "../../offline/browse
 
 export function browserSyncEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.OFFLINE_BROWSER_SYNC_ENABLED === "1";
+}
+
+function posCashSyncEnabled(): boolean {
+  return process.env.OFFLINE_BROWSER_POS_CASH_ENABLED === "1";
 }
 
 export const operationSchema = z
@@ -66,7 +75,7 @@ export function actorOf(req: Request): BrowserActor | null {
 }
 
 export async function guard(req: Request, res: Response): Promise<BrowserActor | null> {
-  if (!browserSyncEnabled()) {
+  if (!browserSyncEnabled() && !posCashSyncEnabled()) {
     res.status(404).json({ code: "OFFLINE_BROWSER_SYNC_DISABLED" });
     return null;
   }
@@ -100,9 +109,28 @@ export function registerBrowserSyncRoutes(app: Express): void {
       if (!actor) return;
       const parsed = operationSchema.safeParse(req.body);
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
+      if (
+        posCashSyncEnabled() &&
+        (parsed.data.kind !== OFFLINE_POS_SALE_KIND ||
+          !isOfflinePosCashInput(parsed.data.input) ||
+          parsed.data.operationId !== parsed.data.input.clientSaleId ||
+          parsed.data.input.voucherDate !== getClientDate(req))
+      ) {
+        return res.status(422).json({ code: "OFFLINE_BROWSER_KIND_NOT_SUPPORTED" });
+      }
       try {
-        const result = await applyBrowserOperation(actor, parsed.data);
-        if (result.status === "applied") return res.status(200).json(result.receipt);
+        const result = await applyBrowserOperation(actor, parsed.data, { restrictToPosCash: posCashSyncEnabled() });
+        if (result.status === "applied") {
+          if (result.receipt.kind === "pos.sale.v1" && result.receipt.outcome !== "rejected-conflict") {
+            // This route is registered before the standard write middleware.
+            // Invalidate only this session's company, after the sale commits
+            // but before this device can refetch upon seeing its receipt.
+            const topics: RealtimeInvalidationTopic[] = ["pos", "inventory", "accounting"];
+            invalidateCommittedReadCaches({ companyIds: [actor.companyId], topics });
+            broadcast({ type: "invalidate", topics }, { companyId: actor.companyId });
+          }
+          return res.status(200).json(result.receipt);
+        }
         if (result.status === "conflict") {
           return res.status(409).json({ code: result.code, overridable: result.overridable, detail: result.detail });
         }

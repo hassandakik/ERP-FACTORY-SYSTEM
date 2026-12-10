@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
@@ -46,8 +46,8 @@ function operationSummary(state: OfflineOperation["state"]): string {
  * transactionally idempotent. Phase 9 MUST NEVER replay them from this panel.
  * The only delivery action uses the versioned, validated durable outbox.
  */
-export function OfflineBanner() {
-  if (!OFFLINE_MODE_ENABLED) return null;
+export function OfflineBanner({ allowPosCashPilot = false }: { allowPosCashPilot?: boolean } = {}) {
+  if (!OFFLINE_MODE_ENABLED && !(allowPosCashPilot && OFFLINE_POS_CASH_ENABLED)) return null;
   return <OfflineBannerInner />;
 }
 
@@ -64,6 +64,7 @@ function OfflineBannerInner() {
   }, []);
 
   const refresh = useCallback(async () => {
+    if (!OFFLINE_MODE_ENABLED) return;
     const current = ++revision.current;
     const actor = getVerifiedOfflineReadScope();
     try {
