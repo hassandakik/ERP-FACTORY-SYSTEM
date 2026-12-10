@@ -54,6 +54,7 @@ export default function SalesReportDetail() {
     configuredProfit,
     voucherGroups,
     toggleVoucher,
+    lineRules,
   } = useSalesReportDetailModel();
 
   const hasVisibleSales = viewMode === "items" ? itemGroups.length > 0 : voucherGroups.length > 0;
@@ -95,6 +96,7 @@ export default function SalesReportDetail() {
           actionPending={isFetching}
         />
       )}
+      {hasSelectedPeriod && !isPending && lineRules.controls}
       {!hasSelectedPeriod ? (
         <EmptyState title="Select a period from the Sales Report" />
       ) : isPending ? (
@@ -102,14 +104,21 @@ export default function SalesReportDetail() {
       ) : !hasVisibleSales ? (
         !isError && (
           <EmptyState
-            title={items.length === 0 ? "No sales data found for this period." : "No sales match the selected filters."}
+            title={
+              items.length === 0
+                ? "No sales data found for this period."
+                : lineRules.noMatches
+                  ? "No sales match the column filters."
+                  : "No sales match the selected filters."
+            }
           />
         )
       ) : (
         <div className="space-y-4">
           {hasUnverifiedZmw && (
             <p className="text-sm text-muted-foreground" role="status">
-              Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values are estimates.
+              Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values
+              are estimates.
             </p>
           )}
           <SalesReportSummaryCards

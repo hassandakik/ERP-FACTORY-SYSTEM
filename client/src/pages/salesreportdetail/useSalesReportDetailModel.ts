@@ -1,5 +1,8 @@
 import { searchAny } from "@shared/searchNormalization";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { salesReportDetailColumns } from "./salesReportDetailColumns";
 import { useQuery } from "@tanstack/react-query";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
@@ -11,6 +14,7 @@ import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDeta
 
 export function useSalesReportDetailModel() {
   const handleBack = useBackToParent();
+  const { selectedCompany } = useCompany();
   const { formatAmount: formatBaseAmount, formatAmountRaw, selectedCurrency, exchangeRate } = useCurrencyContext();
   const [plFilter, setPlFilter] = useState<PLFilter>("all");
   const [plBasis, setPlBasis] = useState<PLBasis>("config");
@@ -85,25 +89,38 @@ export function useSalesReportDetailModel() {
 
   const rate = Number(exchangeRate);
   const validRate = Number.isFinite(rate) && rate > 0;
-  const allLocked = baseItems.length > 0 && baseItems.every((item) =>
-    item.voucherCurrency === "ZMW" && Number.isFinite(Number(item.voucherExchangeRate)) && Number(item.voucherExchangeRate) > 0
-  );
+  const allLocked =
+    baseItems.length > 0 &&
+    baseItems.every(
+      (item) =>
+        item.voucherCurrency === "ZMW" &&
+        Number.isFinite(Number(item.voucherExchangeRate)) &&
+        Number(item.voucherExchangeRate) > 0
+    );
   const showZmw = selectedCurrency === "ZMW" && (validRate || allLocked);
   const formatAmount = showZmw ? formatAmountRaw : formatBaseAmount;
   const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
-  const hasUnverifiedZmw = showZmw && baseItems.some((item) =>
-    item.voucherCurrency === "ZMW" && item.nativeZmwVerified !== true
-  );
+  const hasUnverifiedZmw =
+    showZmw && baseItems.some((item) => item.voucherCurrency === "ZMW" && item.nativeZmwVerified !== true);
 
-  // Apply P/L filter, credit sale filter, and optional search term filter
-  const filteredItems = items.filter((item) => {
-    // Separate credit vs cash items based on which row was clicked
+  // Credit and search scope come from the report row that opened this page.
+  const scopedItems = items.filter((item) => {
     if (isCreditSaleParam === "true" && !item.isCreditSale) return false;
     if (isCreditSaleParam === "false" && item.isCreditSale) return false;
-    if (searchTerm) {
-      const matches = searchAny(searchTerm, item.stockItemName, item.locationName);
-      if (!matches) return false;
-    }
+    return !searchTerm || searchAny(searchTerm, item.stockItemName, item.locationName);
+  });
+  const lineColumns = useMemo(() => salesReportDetailColumns(allCompanies), [allCompanies]);
+  const lineRules = useToolbarColumnRules(
+    isPending ? [] : scopedItems,
+    lineColumns,
+    `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`,
+    "sales-report-lines",
+    "Sale line column filters"
+  );
+  const ruledItems = isPending ? scopedItems : lineRules.filteredRows;
+
+  // Apply the P/L filter to the column-filtered lines
+  const filteredItems = ruledItems.filter((item) => {
     if (plFilter === "all") return true;
     const value = plBasis === "cost" ? parseFloat(item.costProfit) : item.configuredProfit;
     if (plFilter === "gain") return value > 0;
@@ -174,17 +191,7 @@ export function useSalesReportDetailModel() {
   const configuredProfit = totalSales - totalConfiguredCost;
 
   // By-Sale view: group items by voucher, applying plFilter at the voucher level
-  const baseFilteredItems = items.filter((item) => {
-    if (isCreditSaleParam === "true" && !item.isCreditSale) return false;
-    if (isCreditSaleParam === "false" && item.isCreditSale) return false;
-    if (searchTerm) {
-      const matches = searchAny(searchTerm, item.stockItemName, item.locationName);
-      if (!matches) return false;
-    }
-    return true;
-  });
-
-  const allVoucherGroups = groupItemsByVoucher(baseFilteredItems);
+  const allVoucherGroups = groupItemsByVoucher(ruledItems);
 
   const voucherGroups = allVoucherGroups.filter((vg) => {
     if (plFilter === "all") return true;
@@ -250,6 +257,7 @@ export function useSalesReportDetailModel() {
     costProfit,
     configuredProfit,
     voucherGroups,
+    lineRules,
     toggleVoucher,
   };
 }

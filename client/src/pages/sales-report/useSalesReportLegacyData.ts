@@ -128,6 +128,8 @@ export function useSalesReportLegacyData() {
     placeholderData: (previous) => previous,
   });
   return {
+    singleSummaryUrl,
+    multiSummaryUrl,
     selectedCompany,
     periodFilter,
     setPeriodFilter,

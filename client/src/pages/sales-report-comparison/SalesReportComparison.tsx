@@ -60,6 +60,8 @@ export default function SalesReportComparison() {
               />
             </div>
 
+            {sc.columnRules.controls}
+
             {sc.isFetching && !sc.isLoading && (
               <div className="h-0.5 w-full bg-muted overflow-hidden mb-3 rounded-full">
                 <div className="h-full bg-primary w-1/2 rounded-full animate-pulse" />
@@ -71,7 +73,14 @@ export default function SalesReportComparison() {
             ) : sc.isError && sc.rawItems.length === 0 ? (
               <ErrorState onAction={() => void sc.refetch()} actionLabel="Try again" className="py-16" />
             ) : sc.tableData.length === 0 ? (
-              <EmptyState title="No data found for the selected filters" className="py-16" />
+              <EmptyState
+                title={
+                  sc.columnRules.noMatches
+                    ? "No items match the column filters"
+                    : "No data found for the selected filters"
+                }
+                className="py-16"
+              />
             ) : (
               <DataTable
                 rows={sc.tableData}

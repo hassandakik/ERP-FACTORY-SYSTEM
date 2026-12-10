@@ -6,10 +6,25 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { ErrorState } from "@/components/ui/page-state";
 import type { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
+import { useMemo } from "react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { salesReportGroupColumns } from "./salesReportGroupColumns";
 
 export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSalesReportLegacyModel> }) {
+  const multi = sr.isMultiCompanyMode;
+  const columns = useMemo(() => salesReportGroupColumns(sr.grouping, multi), [sr.grouping, multi]);
+  const rules = useToolbarColumnRules(
+    sr.isLoading || sr.isError ? [] : sr.filteredGroupedData,
+    columns,
+    // A new report request is a new dataset: its rules start empty.
+    [sr.selectedCompany?.id ?? "none", multi ? "all" : "one", sr.reportScopeKey].join("|"),
+    "sales-report-groups",
+    "Sales report column filters"
+  );
   return (
-    <div>
+    <div className="space-y-2">
+      {rules.controls}
       <p className="text-xs text-muted-foreground mb-3">
         Sales by {sr.grouping.charAt(0).toUpperCase() + sr.grouping.slice(1)}
         {sr.filteredGroupedData.length > 0 &&
@@ -92,7 +107,8 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                 </TableRow>
               ) : (
                 <>
-                  {sr.filteredGroupedData.map((group) => (
+                  {rules.noMatches && <NoMatches colSpan={9} />}
+                  {rules.filteredRows.map((group) => (
                     <TableRow
                       key={group.date}
                       data-testid={`row-sale-${group.date}`}
@@ -151,7 +167,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                       </TableCell>
                     </TableRow>
                   ))}
-                  {/* Totals Row */}
+                  {/* Totals Row: the report's server totals, not the column-filtered rows */}
                   <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold">
                     <TableCell className="py-3 text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
                     <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
