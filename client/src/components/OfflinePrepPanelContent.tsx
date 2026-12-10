@@ -12,6 +12,7 @@ import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
+import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -134,6 +135,8 @@ export function OfflinePrepPanelContent() {
           You must be online to download offline data.
         </p>
       )}
+
+      <OfflineAutomaticPreparationCard />
 
       {/* Progress section */}
       {progress && progress.phase !== "idle" && (
