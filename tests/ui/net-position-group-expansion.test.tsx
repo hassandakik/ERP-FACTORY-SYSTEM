@@ -18,6 +18,24 @@ const view = () => (
 );
 
 describe("Net Position group expansion", () => {
+  it("preserves signed group changes in a dated report", () => {
+    render(
+      <SidePanel
+        id="assets"
+        title="What We Have"
+        side="asset"
+        total={-11800}
+        accounts={[{ id: 1, code: "KDOUH", category: "Transporters", name: "KDOUH", value: -11800 }]}
+        formatAmount={(n) => n.toFixed(2)}
+        showSignedMovement
+      />
+    );
+    const group = screen.getByTestId("button-category-transporters");
+    expect(within(group).getByText("-11800.00")).toBeVisible();
+    fireEvent.click(group);
+    expect(within(screen.getByTestId("row-account-0")).getByText("-11800.00")).toBeVisible();
+  });
+
   it("shows balances while keeping groups closed, and toggles each group separately", () => {
     const { unmount } = render(view());
     const cash = () => screen.getByTestId("button-category-cash");
