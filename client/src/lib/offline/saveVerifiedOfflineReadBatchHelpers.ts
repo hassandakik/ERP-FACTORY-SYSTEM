@@ -212,6 +212,11 @@ export async function deleteColdStartAccess(userId: string, companyId?: number):
     const tickets = await db.offlineColdStartTickets.toArray();
     const doomed = tickets.filter((t) => t.userId === userId && (companyId === undefined || t.companyId === companyId));
     await db.offlineColdStartTickets.bulkDelete(doomed.map((t) => t.key));
+    // Phase 2 page snapshots are always encrypted and must also be removed
+    // on explicit logout across all companies, not only when a company is revoked.
+    if (companyId === undefined) {
+      await db.offlineReadSnapshots.filter((row) => row.userId === userId && row.key.startsWith("page:v1:")).delete();
+    }
     if (companyId !== undefined) {
       await db.offlineReadGrants.delete(offlineReadinessKey(companyId, userId));
       await db.offlineReadSnapshots.where("[companyId+userId]").equals([companyId, userId]).delete();
