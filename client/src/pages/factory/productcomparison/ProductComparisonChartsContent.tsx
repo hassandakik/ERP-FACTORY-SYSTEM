@@ -2,10 +2,10 @@
 import { ArrowLeftRight, Package, Scale } from "lucide-react";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { pctChange } from "@/pages/factory/productioncomparison/utils";
-import { Button } from "@/components/ui/button";
 import { type ProductComparisonPeriod } from "./utils";
 import { localizedProductName, metricValue, productKey } from "./ProductComparisonChartsStat";
 import { useProductComparisonChartsState } from "./useProductComparisonChartsState";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function ProductComparisonChartsContent({
   comparisonLabel,
@@ -43,54 +43,44 @@ export function ProductComparisonChartsContent({
 >) {
   return (
     <div className="pc-toolbar flex flex-wrap items-center gap-2">
-      {(
-        [
-          ["day", copy.daily],
-          ["month", copy.monthly],
-          ["year", copy.yearly],
-          ["custom", copy.custom],
-        ] as [ProductComparisonPeriod, string][]
-      ).map(([value, label]) => (
-        <Button
-          key={value}
-          type="button"
-          size="sm"
-          variant={period === value ? "default" : "outline"}
-          className="pc-control-button"
-          aria-pressed={period === value}
-          onClick={() => setPeriod(value)}
-          data-testid={`product-comparison-period-${value}`}
-        >
-          {label}
-        </Button>
-      ))}
+      <ToggleGroup aria-label="Comparison period">
+        {(
+          [
+            ["day", copy.daily],
+            ["month", copy.monthly],
+            ["year", copy.yearly],
+            ["custom", copy.custom],
+          ] as [ProductComparisonPeriod, string][]
+        ).map(([value, label]) => (
+          <ToggleGroupItem
+            pressed={period === value}
+            key={value}
+            onClick={() => setPeriod(value)}
+            data-testid={`product-comparison-period-${value}`}
+          >
+            {label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
 
       {period !== "custom" ? (
-        <div className="pc-switch-group ml-0 flex items-center gap-1 rounded-xl border p-1 sm:ml-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={direction === "previous" ? "secondary" : "ghost"}
-            className="pc-control-button"
-            aria-pressed={direction === "previous"}
+        <ToggleGroup className="sm:ml-2" aria-label="Comparison direction">
+          <ToggleGroupItem
+            pressed={direction === "previous"}
             onClick={() => setDirection("previous")}
             data-testid="product-comparison-direction-previous"
           >
             {copy.previous}
-          </Button>
+          </ToggleGroupItem>
           <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
-          <Button
-            type="button"
-            size="sm"
-            variant={direction === "next" ? "secondary" : "ghost"}
-            className="pc-control-button"
-            aria-pressed={direction === "next"}
+          <ToggleGroupItem
+            pressed={direction === "next"}
             onClick={() => setDirection("next")}
             data-testid="product-comparison-direction-next"
           >
             {copy.next}
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       ) : null}
 
       <RowsExportMenu
@@ -132,32 +122,24 @@ export function ProductComparisonChartsContent({
         className="pc-control-button"
       />
 
-      <div className="pc-switch-group ml-0 flex items-center gap-1 rounded-xl border p-1 sm:ml-auto">
-        <Button
-          type="button"
-          size="sm"
-          variant={metric === "bales" ? "secondary" : "ghost"}
-          className="pc-control-button"
-          aria-pressed={metric === "bales"}
+      <ToggleGroup className="sm:ml-auto" aria-label="Comparison metric">
+        <ToggleGroupItem
+          pressed={metric === "bales"}
           onClick={() => setMetric("bales")}
           data-testid="product-comparison-metric-bales"
         >
           <Package className="mr-1.5 h-4 w-4" />
           {copy.bales}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={metric === "weight" ? "secondary" : "ghost"}
-          className="pc-control-button"
-          aria-pressed={metric === "weight"}
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          pressed={metric === "weight"}
           onClick={() => setMetric("weight")}
           data-testid="product-comparison-metric-weight"
         >
           <Scale className="mr-1.5 h-4 w-4" />
           {copy.weight}
-        </Button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
     </div>
   );
 }

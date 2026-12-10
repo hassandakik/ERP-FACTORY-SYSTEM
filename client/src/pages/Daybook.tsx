@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { DaybookOverview } from "./daybook/DaybookOverview";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Plus, LayoutList, Layers } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { DaybookUser } from "./daybook/types";
 import { saveDaybookState } from "./daybook/state";
 import { DaybookFilters } from "./daybook/DaybookFilters";
@@ -24,6 +23,7 @@ import { RetailTransferVoucherDialog } from "./daybook/RetailTransferVoucherDial
 import { RetailSupplierReceiptDialog } from "./daybook/RetailSupplierReceiptDetails";
 import { DaybookColumnFilter } from "./daybook/DaybookColumnFilter";
 import { daybookColumnFields } from "@shared/daybookColumnHeaders";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
   const m = useDaybookModel({ user });
@@ -105,40 +105,34 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
                   Clear column filters
                 </Button>
               )}
-              <div className="daybook-view-toggle" role="group" aria-label="Transaction layout">
-                <Button
-                  variant="ghost"
-                  size="sm"
+              <ToggleGroup aria-label="Transaction layout">
+                <ToggleGroupItem
+                  pressed={m.viewMode === "detailed"}
                   onClick={() => {
                     m.setViewMode("detailed");
                     saveDaybookState({ viewMode: "detailed" });
                   }}
-                  className={cn("gap-1.5", m.viewMode === "detailed" && "daybook-toggle-active")}
-                  aria-pressed={m.viewMode === "detailed"}
                   data-testid="button-view-detailed"
                   data-remote-control-safe="true"
                   data-remote-control-action="toggle-view"
                 >
                   <LayoutList className="w-4 h-4" />
                   Detailed
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  pressed={m.viewMode === "condensed"}
                   onClick={() => {
                     m.setViewMode("condensed");
                     saveDaybookState({ viewMode: "condensed" });
                   }}
-                  className={cn("gap-1.5", m.viewMode === "condensed" && "daybook-toggle-active")}
-                  aria-pressed={m.viewMode === "condensed"}
                   data-testid="button-view-condensed"
                   data-remote-control-safe="true"
                   data-remote-control-action="toggle-view"
                 >
                   <Layers className="w-4 h-4" />
                   Condensed
-                </Button>
-              </div>
+                </ToggleGroupItem>
+              </ToggleGroup>
             </>
           }
           footer={

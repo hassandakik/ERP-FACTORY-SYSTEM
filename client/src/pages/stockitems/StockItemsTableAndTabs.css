@@ -193,8 +193,4 @@
   .stock-items-select {
     min-height: 44px !important;
   }
-  .stock-items-layout-switch button {
-    width: 44px;
-    height: 44px;
-  }
 }

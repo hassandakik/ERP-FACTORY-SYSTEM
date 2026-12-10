@@ -11,6 +11,7 @@ import {
   workerName,
 } from "./usePressingHistoryReportState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function PressingHistoryReportSection({
   canCorrect,
@@ -45,30 +46,16 @@ export function PressingHistoryReportSection({
   return (
     <div id="pressing-history-content" className="space-y-3 border-t p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-lg border bg-muted/40 p-1" aria-label="Pressing report view">
-          <Button
-            type="button"
-            size="sm"
-            variant={filters.mode === "condensed" ? "secondary" : "ghost"}
-            className="h-8"
-            aria-pressed={filters.mode === "condensed"}
-            onClick={() => update({ mode: "condensed" })}
-          >
+        <ToggleGroup aria-label="Pressing report view">
+          <ToggleGroupItem pressed={filters.mode === "condensed"} onClick={() => update({ mode: "condensed" })}>
             <LayoutList className="mr-1.5 h-4 w-4" />
             Condensed
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={filters.mode === "detailed" ? "secondary" : "ghost"}
-            className="h-8"
-            aria-pressed={filters.mode === "detailed"}
-            onClick={() => update({ mode: "detailed" })}
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem pressed={filters.mode === "detailed"} onClick={() => update({ mode: "detailed" })}>
             <List className="mr-1.5 h-4 w-4" />
             Detailed
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
         <span className="text-xs text-muted-foreground">Server-confirmed history</span>
       </div>
       {report.isLoading && <p className="text-sm text-muted-foreground">Loading scans…</p>}

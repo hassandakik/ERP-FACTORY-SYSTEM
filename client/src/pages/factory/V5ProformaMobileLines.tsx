@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type PricingMode = "per_bale" | "per_kg";
 export type MobileProformaRow = {
@@ -80,7 +81,10 @@ export function V5ProformaMobileLines({
         return (
           <article
             key={row.articleCode}
-            className={cn("min-w-0 rounded-xl border bg-background p-3 shadow-sm", quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]")}
+            className={cn(
+              "min-w-0 rounded-xl border bg-background p-3 shadow-sm",
+              quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]"
+            )}
             data-testid={`v5-${variant}-mobile-line-${row.articleCode}`}
           >
             <div className="flex min-w-0 items-start justify-between gap-2">
@@ -106,18 +110,30 @@ export function V5ProformaMobileLines({
             <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
               <div>
                 <span className="block text-muted-foreground">{tx("availableBalance")}</span>
-                <strong className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>
-                  {row.freeToPromise > 0 ? "+" : ""}{row.freeToPromise.toLocaleString()}
+                <strong
+                  className={cn(
+                    "tabular-nums",
+                    row.freeToPromise < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"
+                  )}
+                >
+                  {row.freeToPromise > 0 ? "+" : ""}
+                  {row.freeToPromise.toLocaleString()}
                 </strong>
               </div>
               <div>
                 <span className="block text-muted-foreground">{tx("totalWeight")}</span>
-                <strong className="tabular-nums">{totalWeight ? `${totalWeight.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg` : "—"}</strong>
+                <strong className="tabular-nums">
+                  {totalWeight ? `${totalWeight.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg` : "—"}
+                </strong>
               </div>
               {multiplier > 1 ? (
                 <div className="col-span-2">
-                  <span className="block text-muted-foreground">{tx("expectedAcrossContainers")} · {multiplier}</span>
-                  <strong className="tabular-nums">{requested.toLocaleString()} {tx("bales")}</strong>
+                  <span className="block text-muted-foreground">
+                    {tx("expectedAcrossContainers")} · {multiplier}
+                  </span>
+                  <strong className="tabular-nums">
+                    {requested.toLocaleString()} {tx("bales")}
+                  </strong>
                 </div>
               ) : null}
             </div>
@@ -140,29 +156,29 @@ export function V5ProformaMobileLines({
               <div className="min-w-0">
                 <span className="block text-sm font-medium">{tx("price")}</span>
                 <div className="mt-1 flex min-w-0 items-center gap-2">
-                  <div className="flex shrink-0 overflow-hidden rounded-lg border" role="group" aria-label={`${tx("price")}: ${row.productName}`}>
+                  <ToggleGroup className="shrink-0" aria-label={`${tx("price")}: ${row.productName}`}>
                     {(["per_bale", "per_kg"] as const).map((nextMode) => (
-                      <button
+                      <ToggleGroupItem
+                        pressed={mode === nextMode}
                         key={nextMode}
-                        type="button"
-                        className={cn("min-h-11 px-3 text-xs font-semibold", mode === nextMode ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground")}
-                        aria-pressed={mode === nextMode}
                         onClick={() => onModeChange(row.articleCode, nextMode)}
                         data-testid={`v5-${variant}-mobile-mode-${nextMode}-${row.articleCode}`}
                       >
                         {tx(nextMode === "per_kg" ? "perKg" : "perBale")}
-                      </button>
+                      </ToggleGroupItem>
                     ))}
-                  </div>
+                  </ToggleGroup>
                   <Input
                     type="number"
                     inputMode="decimal"
                     min={0}
                     step={mode === "per_kg" ? "0.001" : "0.01"}
-                    value={mode === "per_kg" ? kgPrices[row.articleCode] ?? "" : prices[row.articleCode] ?? ""}
-                    onChange={(event) => mode === "per_kg"
-                      ? onKgPriceChange(row.articleCode, event.target.value)
-                      : onPriceChange(row.articleCode, event.target.value)}
+                    value={mode === "per_kg" ? (kgPrices[row.articleCode] ?? "") : (prices[row.articleCode] ?? "")}
+                    onChange={(event) =>
+                      mode === "per_kg"
+                        ? onKgPriceChange(row.articleCode, event.target.value)
+                        : onPriceChange(row.articleCode, event.target.value)
+                    }
                     onFocus={(event) => event.target.select()}
                     aria-label={`${tx("price")} ${tx(mode === "per_kg" ? "perKg" : "perBale")}: ${row.productName}`}
                     className="h-11 min-w-0 flex-1 text-base tabular-nums"
@@ -171,7 +187,11 @@ export function V5ProformaMobileLines({
                 </div>
               </div>
             </div>
-            {error ? <p className="mt-2 text-xs text-destructive" role="alert">{error}</p> : null}
+            {error ? (
+              <p className="mt-2 text-xs text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
             {short > 0 ? (
               <p className="mt-2 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />

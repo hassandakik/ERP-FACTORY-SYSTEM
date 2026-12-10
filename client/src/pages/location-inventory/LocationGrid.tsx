@@ -7,6 +7,7 @@ import type { InventoryLocation as Location } from "./locationInventoryTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
 import { activationProps } from "@/lib/keyboardActivation";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface LocationGridProps {
   locations: Location[];
@@ -71,40 +72,26 @@ export function LocationGrid({
             onValueChange={setLocationSearchTerm}
             data-testid="input-location-search"
           />
-          <div className="flex shrink-0 items-center gap-1 rounded-xl border border-violet-200/80 bg-white/80 p-1 shadow-sm dark:border-violet-300/20 dark:bg-[#14152e]">
-            <button
-              type="button"
+          <ToggleGroup className="shrink-0" aria-label="Location layout">
+            <ToggleGroupItem
+              pressed={layout === "grid"}
               onClick={() => setLayout("grid")}
               title="Grid view"
               aria-label="Grid view"
-              aria-pressed={layout === "grid"}
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-violet-500",
-                layout === "grid"
-                  ? "bg-violet-600 text-white shadow-md dark:bg-gradient-to-br dark:from-violet-600 dark:to-fuchsia-600"
-                  : "text-muted-foreground hover:bg-violet-100 dark:hover:bg-violet-500/20"
-              )}
               data-testid="button-locations-grid-view"
             >
               <LayoutGrid className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              pressed={layout === "list"}
               onClick={() => setLayout("list")}
               title="List view"
               aria-label="List view"
-              aria-pressed={layout === "list"}
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-violet-500",
-                layout === "list"
-                  ? "bg-violet-600 text-white shadow-md dark:bg-gradient-to-br dark:from-violet-600 dark:to-fuchsia-600"
-                  : "text-muted-foreground hover:bg-violet-100 dark:hover:bg-violet-500/20"
-              )}
               data-testid="button-locations-list-view"
             >
               <List className="h-4 w-4" />
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 

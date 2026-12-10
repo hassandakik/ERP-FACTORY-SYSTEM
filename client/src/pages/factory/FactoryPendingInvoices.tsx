@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/page-state";
 import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function FactoryPendingInvoices() {
   const {
@@ -42,26 +43,18 @@ export default function FactoryPendingInvoices() {
             icon={<ClipboardCheck className="h-5 w-5" />}
           />
         </div>
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label="Invoice status filters"
-          data-testid="filter-tabs"
-        >
+        <ToggleGroup aria-label="Invoice status filters" data-testid="filter-tabs">
           {filters.map((f) => (
-            <Button
+            <ToggleGroupItem
+              pressed={statusFilter === f.key}
               key={f.key}
-              variant={statusFilter === f.key ? "default" : "outline"}
-              size="sm"
-              className="min-h-11 sm:min-h-8"
-              aria-pressed={statusFilter === f.key}
               onClick={() => setStatusFilter(f.key)}
               data-testid={`button-filter-${f.key.toLowerCase()}`}
             >
               {f.label} ({f.count})
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
       {!isLoading && !hasLoadError && allOrders.length > 0 && <InvoiceSummaryBar orders={allOrders} />}

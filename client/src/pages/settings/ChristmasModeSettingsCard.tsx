@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { type ChristmasEffectKey } from "@/hooks/useChristmasMode";
 import { useChristmasModeSettingsCardState } from "./useChristmasModeSettingsCardState";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const EFFECT_CONTROLS = [
   {
@@ -159,22 +160,19 @@ export function ChristmasModeSettingsCard() {
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <Layers3 className="h-4 w-4 text-muted-foreground" /> Intensity
                 </span>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Christmas animation intensity">
+                <ToggleGroup aria-label="Christmas animation intensity">
                   {(["subtle", "balanced", "full"] as const).map((intensity) => (
-                    <Button
+                    <ToggleGroupItem
+                      pressed={visuals.intensity === intensity}
                       key={intensity}
-                      type="button"
-                      size="sm"
-                      variant={visuals.intensity === intensity ? "default" : "outline"}
-                      aria-pressed={visuals.intensity === intensity}
                       disabled={loading || saving}
                       data-testid={`christmas-intensity-${intensity}`}
                       onClick={() => edit({ visuals: { ...visuals, intensity } })}
                     >
                       {intensity === "full" ? "Full Christmas" : intensity[0].toUpperCase() + intensity.slice(1)}
-                    </Button>
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Balanced is the default. Scanner cameras, reduced-motion and data-saver preferences take priority over

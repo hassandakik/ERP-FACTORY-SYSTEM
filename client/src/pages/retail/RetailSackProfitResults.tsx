@@ -9,6 +9,7 @@ import {
   reportNumber,
 } from "./RetailSackProfitTables";
 import { profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type ResultsProps = { view: ProfitReportView; data: SackProfitReport };
 
@@ -42,19 +43,13 @@ function GroupControls({ view }: { view: ProfitReportView }) {
   const { group, selection, setGroup, open, applied } = view;
   return (
     <>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Compare by">
+      <ToggleGroup aria-label="Compare by">
         {profitGroups.map((name) => (
-          <Button
-            key={name}
-            variant={group === name ? "default" : "outline"}
-            size="sm"
-            aria-pressed={group === name}
-            onClick={() => setGroup(name)}
-          >
+          <ToggleGroupItem pressed={group === name} key={name} onClick={() => setGroup(name)}>
             {name}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {group === "Sacks" && selection.selected.length > 0 && (
         <Button
           size="sm"

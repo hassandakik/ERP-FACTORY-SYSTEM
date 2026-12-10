@@ -12,6 +12,7 @@ import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-re
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 export type { FxHistoryBreakdown } from "./fxReportAccounts";
 
 interface FxActivityEntry {
@@ -172,24 +173,19 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
           ))}
         </div>
         <div className="flex flex-wrap gap-1 items-center border-b pb-2">
-          {(
-            [
-              ["accounts", "Accounts"],
-              ["transactions", "Transaction history"],
-              ["rates", "Exchange rates"],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={tab === value ? "secondary" : "ghost"}
-              aria-pressed={tab === value}
-              onClick={() => setTab(value)}
-            >
-              {label}
-            </Button>
-          ))}
+          <ToggleGroup aria-label="FX history view">
+            {(
+              [
+                ["accounts", "Accounts"],
+                ["transactions", "Transaction history"],
+                ["rates", "Exchange rates"],
+              ] as const
+            ).map(([value, label]) => (
+              <ToggleGroupItem pressed={tab === value} key={value} onClick={() => setTab(value)}>
+                {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           <Button
             type="button"
             size="icon"

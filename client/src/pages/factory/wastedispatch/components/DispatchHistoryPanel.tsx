@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { fmt, fmtKg } from "../utils";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
   const {
@@ -68,31 +69,22 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            className="flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950/30"
-            aria-label="History display mode"
-          >
-            <Button
-              size="sm"
-              variant={historyView === "condensed" ? "secondary" : "ghost"}
-              className="h-8 px-3 text-xs"
-              aria-pressed={historyView === "condensed"}
+          <ToggleGroup aria-label="History display mode">
+            <ToggleGroupItem
+              pressed={historyView === "condensed"}
               onClick={() => setHistoryView("condensed")}
               data-testid="button-history-condensed"
             >
               Condensed
-            </Button>
-            <Button
-              size="sm"
-              variant={historyView === "detailed" ? "secondary" : "ghost"}
-              className="h-8 px-3 text-xs"
-              aria-pressed={historyView === "detailed"}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              pressed={historyView === "detailed"}
               onClick={() => setHistoryView("detailed")}
               data-testid="button-history-detailed"
             >
               Detailed
-            </Button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
           {/* Use the exact Analytics period dropdown and two-date custom calendar. */}
           <PeriodFilter
             value={historyPeriod}
