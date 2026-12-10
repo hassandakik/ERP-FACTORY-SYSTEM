@@ -94,7 +94,7 @@ export default function AccountSidebar({
               ? `Showing ${filteredAccounts.length} of ${_accounts.length}`
               : `${_accounts.length} accounts`}
           </p>
-          <p className="text-[11px] text-muted-foreground hidden sm:block">
+          <p className="text-[11px] text-muted-foreground hidden sm:block pointer-coarse:hidden">
             <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">↑↓</kbd> move{" "}
             <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ml-1">↵</kbd> select
           </p>
@@ -124,7 +124,7 @@ export default function AccountSidebar({
                     )}
                     Create "{searchValue.trim()}"
                   </Button>
-                  <p className="text-xs">
+                  <p className="text-xs pointer-coarse:hidden">
                     or press <kbd className="px-1.5 py-0.5 bg-muted rounded-sm">Enter</kbd>
                   </p>
                 </div>

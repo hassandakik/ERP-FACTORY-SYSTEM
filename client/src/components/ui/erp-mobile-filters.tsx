@@ -41,7 +41,7 @@ export interface ErpMobileFiltersProps {
 }
 
 /**
- * Standard ERP filter experience.
+ * Standard phone filter experience for every shell (also exported as `MobileFilters`).
  *
  * Tablet and desktop keep each page's existing filter bar untouched. Phones get
  * a compact row with the page's quick controls and a Filters trigger carrying

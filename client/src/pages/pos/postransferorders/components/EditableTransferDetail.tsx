@@ -142,7 +142,7 @@ function EditableTransferDetail(props: {
           </div>
           {/* Mobile: bottom sheet */}
           <div
-            className="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-card border-t flex flex-col shadow-lg pb-[env(safe-area-inset-bottom)]"
+            className="sm:hidden fixed inset-x-0 bottom-[var(--mobile-bottom-nav-height,0px)] z-40 bg-card border-t flex flex-col shadow-lg pb-[env(safe-area-inset-bottom)]"
             style={{ height: "55dvh" }}
           >
             <ItemSearchPanel

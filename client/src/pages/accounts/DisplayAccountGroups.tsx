@@ -76,7 +76,10 @@ export default function DisplayAccountGroups() {
         className={`flex flex-wrap items-center gap-2 border-b last:border-b-0 px-3 py-2 ${isGroup ? "bg-muted/40 font-semibold" : ""} ${depth ? "pl-9" : ""}`}
         data-testid={`display-layout-${item.key}`}
       >
-        <GripVertical className="h-4 w-4 text-muted-foreground shrink-0 cursor-grab" aria-hidden="true" />
+        <GripVertical
+          className="h-4 w-4 text-muted-foreground shrink-0 cursor-grab max-sm:hidden pointer-coarse:hidden"
+          aria-hidden="true"
+        />
         {isGroup && <Folder className="h-4 w-4 text-primary shrink-0" />}
         <span className="text-sm min-w-0 flex-1">{displayName}</span>
         {account && <span className="text-xs text-muted-foreground">#{account.id}</span>}

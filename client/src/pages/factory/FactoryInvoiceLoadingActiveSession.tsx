@@ -152,8 +152,8 @@ export function FactoryInvoiceLoadingActiveSession({
             </strong>{" "}
             remaining overall
           </span>
-          <span>·</span>
-          <span>
+          <span className="pointer-coarse:hidden">·</span>
+          <span className="pointer-coarse:hidden">
             Press <kbd className="text-xs border rounded-sm px-1">Enter</kbd> to submit
           </span>
         </div>

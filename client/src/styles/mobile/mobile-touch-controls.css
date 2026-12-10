@@ -93,4 +93,67 @@
       max-width: calc(100vw - 1rem);
     }
   }
+
+  /* Every shell's workspace and every dialog: a button is never narrower than a 44px touch target on phones. */
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    :is([data-erp-route], [data-factory-workspace], [data-pos-workspace], [role="dialog"], [role="alertdialog"])
+      button:not([data-compact-control="true"]) {
+      min-width: 44px;
+    }
+  }
+
+  /*
+   * A single-column phone grid (`grid-cols-1 sm:grid-cols-2`) whose full-width rows use a bare
+   * `col-span-2` gains an implicit auto-sized second column, squeezing every field beside it.
+   * Below `sm` those rows span the one explicit column instead.
+   */
+  @media (max-width: 639px) {
+    html[data-app-shell] .grid-cols-1 > .col-span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /*
+   * Arabic script rises to 12px on phones in every shell, where the 11px floor the whole app uses
+   * for badges, stat labels and Dr/Cr suffixes loses legibility.
+   */
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    html[dir="rtl"] :is([data-erp-route], [data-factory-workspace], [data-pos-workspace]) .text-\[11px\] {
+      font-size: 0.75rem;
+    }
+  }
+
+  /*
+   * Text cut with `truncate` whose full value is only in a `title` tooltip: touch screens never show
+   * the tooltip, so the text wraps instead. Controls (buttons, tabs, options, select values) keep
+   * their single line.
+   */
+  @media (hover: none) and (pointer: coarse) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      .truncate[title]:not(
+        :is(button, [role="tab"], [role="option"], [role="menuitem"], [data-slot="select-value"]),
+        :is(button, [role="tab"], [role="option"], [role="menuitem"]) *
+      ) {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /*
+   * The 11px phone text floor: 9px and 10px utility text (barcodes, badges, captions) rises to 11px
+   * on phone screens, 12px in Arabic. Print layouts are untouched (screen only).
+   */
+  @media screen and (max-width: 767px) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      :is(.text-\[9px\], .text-\[10px\]) {
+      font-size: 0.6875rem;
+    }
+    html[dir="rtl"]
+      :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      :is(.text-\[9px\], .text-\[10px\]) {
+      font-size: 0.75rem;
+    }
+  }
 }

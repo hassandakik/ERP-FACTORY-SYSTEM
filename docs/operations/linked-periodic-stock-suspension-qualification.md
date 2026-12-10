@@ -1,21 +1,13 @@
-# Linked periodic receipt suspension: qualification handoff
+# Linked historical-periodic offload suspension
 
-This draft contains a verified inventory planning step. It intentionally does not change the Suspend route,
-post a stock movement, toggle a voucher, or deploy. It covers historical-periodic receipts only.
+Ordinary ERP Suspend returns a container to Tracking, removes its bales and the exact inventory value originally posted, and marks its own offload charges optional. A later Restore posts those charges again. It does not delete the original records or prohibit a genuine negative quantity.
 
-- **Invariants:** Use the immutable receipt identity, original canonical movement, current locked location row,
-  and the independently posted dated settlement when the receipt previously covered negative stock. Subtract
-  the original net inventory delta from current inventory; do not restore the old preimage over intervening
-  sales/transfers. Permit signed balances, keep the negative layer at its verified cost, and reject inconsistent
-  resulting signs instead of inserting a balancing value. Receipts with perpetual GIT posting are a separate case.
-- **Remaining integration:** Add a versioned, idempotent stock suspension action under the existing receiving
-  permission and durable transaction. Bind original receipt and lifecycle identities under lock, prevent double
-  reversals, append the canonical compensation and dated inventory-value evidence, and create any incremental
-  shortage layer. Stock quantity/value, shortage layers, accounting period, and lifecycle event must commit or
-  roll back together. Do not make duty/transport optional as a side effect. Old status-only holds need explicitly
-  authorized reconciliation, with only their verified still-owed charges put back into posting.
-- **Required end-to-end tests:** Signed route, approval/role and cross-company isolation, stale read, replay and
-  concurrent attempts, exact negative cost and layer, later sales/transfers untouched, failure on one item
-  rolls back all, preview vs. committed value, fiscal lock, and restore with no duplicate receipt. Reconcile
-  live/as-of Stock in Hand, Stock On The Way, and Net Position; do not count the same goods twice. Verify
-  actual charges and postings independently before attempting a live data correction.
+Linked historical-periodic receipts now use the same inventory policy, with these additional controls:
+
+- Use the immutable receipt and canonical movement plus the verified original net inventory delta. Under shortage settlement the gross landed cost and measured inventory delta can differ. Do not undo later sales or transfers.
+- Keep any incremental shortage at the correct provisional cost and append a dated canonical movement, dated inventory evidence and versioned lifecycle evidence within the same authorized transaction as the charge flags. A failed update rolls back the entire change.
+- On older status-only holds, **Complete stock suspension** applies the missing inventory leg once. Restore of an old hold that has never applied a stock leg does not add inventory. Restore of a completed stock suspension must still match the protected suspended image at the receiving shop.
+- Report the original-cost goods in Stock On The Way while the stock leg is suspended, and return it to the received basis on restore. Do not create a periodic inventory journal. A company that now uses perpetual inventory requires a separate reviewed correction.
+- Unchanged: linked GIT holds, legacy ordinary offloads, permissions, accounting period locks, existing invoice payments and original voucher numbers.
+
+No data repair runs when this code deploys. Existing holds are updated only when an authorized user explicitly applies **Complete stock suspension**.

@@ -125,7 +125,7 @@ export function RetailSupplierImportHistory({
                   {data.rows.map((entry) => (
                     <tr key={entry.operationId} className="border-t">
                       <td className="whitespace-nowrap p-2">{formatDisplayDate(entry.invoiceDate)}</td>
-                      <td className="p-2">
+                      <td className="p-2" data-mobile-cell="title">
                         <div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>
                         {entry.sackReference && <div>{entry.sackReference}</div>}
                       </td>
@@ -267,8 +267,10 @@ export function RetailSupplierImportHistory({
                 <tbody>
                   {receipt.items.map((item) => (
                     <tr key={item.rowNumber} className="border-t">
-                      <td className="p-2">{item.rowNumber}</td>
-                      <td className="p-2">
+                      <td className="p-2" data-mobile-cell="hidden">
+                        {item.rowNumber}
+                      </td>
+                      <td className="p-2" data-mobile-cell="title" data-mobile-card-suffix={` · Row ${item.rowNumber}`}>
                         <strong>
                           {item.brand} · {item.name || `Variant #${item.variantId}`}
                         </strong>

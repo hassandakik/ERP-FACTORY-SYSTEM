@@ -161,12 +161,17 @@ export default function FactoryWorkerAttendanceReport() {
           {editMode && (
             <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-muted-foreground dark:border-blue-800/50 dark:bg-blue-900/20 print:hidden">
               <Pencil className="h-3.5 w-3.5 shrink-0" />
-              Click a cell to cycle: P → A → L → H → Clear. Or press{" "}
-              <kbd className="mx-1 px-1 rounded-sm border text-[11px]">P</kbd>{" "}
-              <kbd className="mx-1 px-1 rounded-sm border text-[11px]">A</kbd>{" "}
-              <kbd className="mx-1 px-1 rounded-sm border text-[11px]">L</kbd>{" "}
-              <kbd className="mx-1 px-1 rounded-sm border text-[11px]">H</kbd> when focused.{" "}
-              <kbd className="mx-1 px-1 rounded-sm border text-[11px]">Del</kbd> clears.
+              <span>
+                Click or tap a cell to cycle: P → A → L → H → Clear.
+                <span className="pointer-coarse:hidden">
+                  {" "}
+                  Or press <kbd className="mx-1 px-1 rounded-sm border text-[11px]">P</kbd>{" "}
+                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">A</kbd>{" "}
+                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">L</kbd>{" "}
+                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">H</kbd> when focused.{" "}
+                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">Del</kbd> clears.
+                </span>
+              </span>
             </div>
           )}
 

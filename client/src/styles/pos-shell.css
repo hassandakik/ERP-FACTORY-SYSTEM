@@ -4,10 +4,10 @@
  * Only the two controls PosShell adds to the top bar are styled here, with theme tokens only.
  */
 [data-pos-shell="true"] .pos-top-search {
-  width: min(32rem, 39vw);
-  margin-inline: auto;
-  height: 2.25rem;
-  padding: 0 0.75rem;
+  /* Phones and tablets: a 44px search icon button; the full search field from lg up. */
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   color: hsl(var(--muted-foreground));
@@ -16,6 +16,14 @@
   transition:
     border-color 160ms ease,
     box-shadow 160ms ease;
+}
+@media (min-width: 1024px) {
+  [data-pos-shell="true"] .pos-top-search {
+    width: min(32rem, 39vw);
+    margin-inline: auto;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+  }
 }
 [data-pos-shell="true"] .pos-top-search:hover,
 [data-pos-shell="true"] .pos-top-search:focus-visible {

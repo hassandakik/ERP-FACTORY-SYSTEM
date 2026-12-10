@@ -1,4 +1,5 @@
 // Extracted from ./DashboardFinancePanel.tsx to keep that module under the source-size cap.
+import { MoveButtons } from "@/components/ui/move-buttons";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -190,7 +191,7 @@ export function DashboardFinancePanelSection({
           <EmptyState title="No accounts added yet" className="min-h-0 py-6" />
         ) : (
           <div className="space-y-1">
-            {dashboardPayableAccounts.map((account) => (
+            {dashboardPayableAccounts.map((account, index, list) => (
               <div
                 key={account.id}
                 draggable={!isViewer}
@@ -203,8 +204,29 @@ export function DashboardFinancePanelSection({
                 className="flex items-center gap-2 py-2 px-2 rounded-sm hover-elevate group cursor-grab active:cursor-grabbing"
                 data-testid={`payable-account-row-${account.id}`}
               >
-                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0 max-sm:hidden pointer-coarse:hidden" />
                 <span className="flex-1 text-sm font-medium truncate">{account.name}</span>
+                {!isViewer && (
+                  <MoveButtons
+                    label={account.name}
+                    onMoveUp={
+                      index > 0
+                        ? () => {
+                            dragPayableRef.current = account.id;
+                            handlePayableDrop(list[index - 1].id);
+                          }
+                        : undefined
+                    }
+                    onMoveDown={
+                      index < list.length - 1
+                        ? () => {
+                            dragPayableRef.current = account.id;
+                            handlePayableDrop(list[index + 1].id);
+                          }
+                        : undefined
+                    }
+                  />
+                )}
                 <span
                   className="text-sm font-bold font-mono text-destructive shrink-0"
                   data-testid={`text-payable-${account.id}`}

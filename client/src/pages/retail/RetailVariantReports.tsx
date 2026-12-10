@@ -228,10 +228,20 @@ function VariantReportRows({
           <tbody>
             {salesRows.map((row) => (
               <tr key={row.variantId} className="border-b last:border-0">
-                <td className="py-1.5">{row.brand}</td>
-                <td>{row.style}</td>
-                <td>{row.color}</td>
-                <td>{row.size}</td>
+                <td
+                  className="py-1.5"
+                  data-mobile-cell="title"
+                  // Phone cards fold the variant into the title; the table keeps its own columns.
+                  data-mobile-card-suffix={[row.style, row.color, row.size]
+                    .filter(Boolean)
+                    .map((part) => ` · ${part}`)
+                    .join("")}
+                >
+                  {row.brand}
+                </td>
+                <td data-mobile-cell="hidden">{row.style}</td>
+                <td data-mobile-cell="hidden">{row.color}</td>
+                <td data-mobile-cell="hidden">{row.size}</td>
                 <td className="font-mono text-xs">{row.barcode}</td>
                 <td className="text-right">{row.soldQuantity}</td>
                 <td className="text-right">{row.returnedQuantity}</td>
@@ -267,10 +277,20 @@ function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
       <tbody>
         {stockRows.map((row) => (
           <tr key={row.variantId} className="border-b last:border-0">
-            <td className="py-1.5">{row.brand}</td>
-            <td>{row.style}</td>
-            <td>{row.color}</td>
-            <td>{row.size}</td>
+            <td
+              className="py-1.5"
+              data-mobile-cell="title"
+              // Phone cards fold the variant into the title; the table keeps its own columns.
+              data-mobile-card-suffix={[row.style, row.color, row.size]
+                .filter(Boolean)
+                .map((part) => ` · ${part}`)
+                .join("")}
+            >
+              {row.brand}
+            </td>
+            <td data-mobile-cell="hidden">{row.style}</td>
+            <td data-mobile-cell="hidden">{row.color}</td>
+            <td data-mobile-cell="hidden">{row.size}</td>
             <td className="font-mono text-xs">{row.barcode}</td>
             <td className="text-xs">{row.sku ?? "—"}</td>
             <td
