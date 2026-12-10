@@ -15,6 +15,7 @@ import {
 } from "./RetailCatalogItemParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { formatNumber } from "@/lib/format";
 
 type CatalogView = "grid" | "table";
 
@@ -189,7 +190,7 @@ export function CatalogItem({ product, state, view }: { product: RetailProduct; 
           )}
           <span className="flex items-center gap-1 text-muted-foreground">
             <Package className="h-4 w-4" />
-            {tNode("retail.retailInventoryCatalog.units", { qty: qty.toLocaleString() })}
+            {tNode("retail.retailInventoryCatalog.units", { qty: formatNumber(qty) })}
           </span>
           <span className="text-xs text-muted-foreground">
             {tNode("retail.retailInventoryCatalog.variants", { count: rows.length })}

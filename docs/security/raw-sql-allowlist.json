@@ -13087,6 +13087,110 @@
         }
       ],
       "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "1872ebee6c3d2f19c3a1",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "visiblePairs",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "left",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "right",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "9db49bdd44532320bc77",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "left",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "right",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "8f0b4a50907f3d81fd36",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "left",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "right",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "7cf0b71ad9dce5eb37f2",
+      "path": "tests/db-guards-row-level-security.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "left",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        },
+        {
+          "expression": "right",
+          "source": "table and the [left, right] column pair come from describe.each(Object.entries(TWO_PARTY_SCOPED)), a literal map of four tables to their two company columns (tests/db-guards-row-level-security.test.ts:112-117).",
+          "validation": "Literal identifiers, double-quoted; company ids are bound parameters."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

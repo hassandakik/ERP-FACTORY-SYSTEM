@@ -16,6 +16,7 @@ import {
 } from "./RetailCatalogItemParts";
 import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
 import { retailText, RetailMessage } from "@/i18n/catalog/retail";
+import { formatNumber } from "@/lib/format";
 
 type CatalogRow = ReturnType<typeof catalogRow>;
 
@@ -171,7 +172,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
       label: "Units",
       className: ({ qty }) =>
         cn("font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-success-soft-foreground"),
-      cell: ({ qty }) => qty.toLocaleString(),
+      cell: ({ qty }) => formatNumber(qty),
     },
     {
       id: "location",

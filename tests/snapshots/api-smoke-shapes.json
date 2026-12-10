@@ -160,7 +160,7 @@
     },
     "/api/accounting/stock-adjustment-inventory-side/plan": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/accounting/system-accounts": {
       "status": 200,
@@ -332,7 +332,7 @@
     },
     "/api/chat/users": {
       "status": 200,
-      "shape": "[]"
+      "shape": "[{active:scalar,hasMessages:scalar,id:scalar,isOnline:scalar,lastSeen:scalar,unreadCount:scalar,username:scalar}]"
     },
     "/api/chatbot/alerts": {
       "status": 200,
@@ -508,7 +508,7 @@
     },
     "/api/erp/rental/admin/legacy-prepaid-recognition/plan": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/erp/rental/auto-transfer-config": {
       "status": 200,
@@ -1568,7 +1568,7 @@
     },
     "/api/insurance/admin/journal-direction/plan": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/insurance/members": {
       "status": 200,
@@ -1584,7 +1584,7 @@
     },
     "/api/intercompany-container-trading/existing-po-review": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/intercompany-container-trading/lifecycle": {
       "status": 200,
@@ -1604,15 +1604,15 @@
     },
     "/api/intercompany-container-trading/supplier-history": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/intercompany-container-trading/supplier-parent-review": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/intercompany-container-trading/trades": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/intercompany-links": {
       "status": 200,
@@ -1848,7 +1848,7 @@
     },
     "/api/pos/containers-otw": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/pos/customers": {
       "status": 403,
@@ -1964,7 +1964,7 @@
     },
     "/api/properties/rental/admin/deferred-rent-reclassification/plan": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/properties/rental/auto-transfer-config": {
       "status": 200,
@@ -2256,7 +2256,7 @@
     },
     "/api/seasonal/christmas-mode/config": {
       "status": 403,
-      "shape": "{message:scalar}"
+      "shape": "{code:scalar,message:scalar}"
     },
     "/api/sessions": {
       "status": 200,
@@ -2433,6 +2433,10 @@
     "/api/stats/monthly-data": {
       "status": 200,
       "shape": "[{month:scalar,profit:scalar,sales:scalar,yearMonth:scalar}]"
+    },
+    "/api/stats/net-position/gc-lshi-movement": {
+      "status": 403,
+      "shape": "{message:scalar}"
     },
     "/api/stats/net-profit": {
       "status": 200,
