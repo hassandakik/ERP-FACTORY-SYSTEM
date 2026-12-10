@@ -1,0 +1,74 @@
+# Browser offline Phase 5
+
+This development branch starts from the Phase 4 saved workspace at `206d47e0`.
+It leaves the production flags and deployment unchanged. The browser feature
+flag remains off. Delivery also requires the existing server setting
+`OFFLINE_BROWSER_SYNC_ENABLED=1`. No database migration is included.
+
+## When a connection is lost
+
+A user already working in a verified ERP company can capture supported new
+entries after preparing and unlocking the encrypted data in that tab. A fresh
+offline restart still opens the separate read-only viewer. Its passphrase gives
+no authority to submit transactions. Loading the regular ERP interface after
+an offline restart and preloading the complete release remain Phase 4 work.
+
+| New entry | What the browser can save | Cases that need a connection |
+| --- | --- | --- |
+| Payment or receipt | A single-company voucher with account IDs, date, amount lines and notes | Paired transfers, wallet payments, special supplier workflows and separate line or account narrations |
+| Quick adjustment | One item, location, direction and positive quantity | Corrections to existing records |
+| Transfer | One transfer with its effective date, source locations, destination and lines | Imports, revisions and transfers attached to an existing voucher |
+| Stock item | A standard item with its group, unit and supported opening fields | Additional side effects such as alias imports |
+| ERP POS sale | An eligible sale with an explicit payment account, location and preserved cart ID | Shift-linked sales, partner companies, separate retail workflows and unsupported tender combinations |
+
+The browser rejects unsupported fields before saving. The same input rules apply
+to browser submissions on the server, in addition to the posting handler.
+New entries require a valid assignment and eligible role. The client limits
+cashier actions to the prepared location and applicable payment account. The
+server reads current assignments, till mappings and applicable date restrictions.
+A user who needs an online approval must reconnect.
+
+## Following a saved entry
+
+1. A local save shows a short reference and pending status. It does not issue
+   a receipt, send a message, alter server stock or add a posted voucher row.
+2. Open the offline panel to review a saved entry. Unlock the company before
+   viewing details. Where editing is permitted, save corrected amounts, quantities,
+   supported rates or notes using the original reference. A stale tab cannot
+   replace a newer edit, claim or receipt.
+3. On reconnection the client checks the signed-in identity and company and
+   reuses the original operation ID. Operations in each stream wait behind
+   an unresolved earlier entry. The panel allows pausing and resuming delivery.
+4. A matching server receipt links the operation to the committed record. A
+   missing or mismatched acknowledgement is held for review. Retry the original
+   entry instead of entering it again. Server-approved conflict codes can be
+   requested by an Admin or Developer. The server checks the role again.
+5. A discard never reverses a posting. If a sale committed before its receipt
+   was saved, retry the original sale so the server can compare its details.
+   If the discard itself loses its acknowledgement, retry discard.
+
+## Storage and compatibility
+
+New entries use a non-extractable device key for authenticated encryption.
+The authenticated fields include the owner, company, device, reference, kind,
+stream, timestamps and keyed input fingerprint. Status, references, operation
+type and timestamps remain visible locally. The device key and the passphrase
+used for prepared reads serve different purposes. Existing browser entries
+without authenticated metadata are held for recovery. A confirmed recovery
+export contains plaintext and requires private handling.
+
+The browser submit and shared discard requests require the expected user,
+company and operation ID headers. Deploy the matching PC client before using
+the updated discard endpoint. Older clients missing the headers will be refused.
+The separate PC apply route keeps its existing envelope handling.
+
+## Validation outstanding
+
+Regression cases are included but were not run for this development increment.
+Before rollout, exercise two tabs, a company switch, a locked device, revoked
+permissions, dropped responses, expired leases and a browser restart. In an
+isolated PostgreSQL database, reconcile payments and receipts to both sides of
+the ledger, transfers to both locations, sales to inventory and the payment
+account, and retries to the original receipt. Rehearse the existing schema
+prerequisites and PC compatibility. No browser, database, CI or deployment
+acceptance is claimed here.

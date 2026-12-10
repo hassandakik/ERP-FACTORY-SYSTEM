@@ -64,6 +64,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     currency,
     focusLine: grid.focusLine,
     onSaved: receipt.onSaved,
+    onQueued: () => startNewSale(),
   });
   const exports = usePosSaleExports({
     rows: cart.rows,

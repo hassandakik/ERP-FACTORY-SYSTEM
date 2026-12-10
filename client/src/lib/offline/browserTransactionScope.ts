@@ -1,0 +1,109 @@
+import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { captureCompanyMutationSnapshot, assertCompanyMutationSnapshot, captureCompanyReadSnapshot } from "../companyCacheScope";
+import { isCreateOnlyClientWriteBlocked } from "../createOnlyRequestGuard";
+import type { BrowserActor } from "./browserOutbox";
+import { offlineWritesBlocked } from "./coldStartState";
+import { getVerifiedOfflineReadScope, isVerifiedOfflineReadVaultUnlocked } from "./offlineReadCache";
+import { COLD_START_WINDOW_MS, getOfflineReadGrant, VAULT_CHECK_VALUE } from "./offlineReadCacheFindColdStartTicket";
+import { isSameOfflineReadActor, isUnlockableVaultGrant } from "./offlineReadScopeChecks";
+import { unlockedVault, verificationVersion, verifiedTransactionIdentity } from "./saveVerifiedOfflineReadBatch";
+import { openOfflineVaultBody, vaultCheckScope } from "./secureSnapshotVault";
+import { offlineError } from "./offlineError";
+import { supportedOfflineKind } from "./offlineCoverage";
+
+type Fields = Record<string, unknown>;
+function fields(value: unknown): Fields {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Fields : {};
+}
+
+// Read the actor only from live verification in this tab. The cached user and
+// the selected company must agree, even if another tab just changed storage.
+export function verifiedBrowserActor(signedInUser: unknown): BrowserActor | null {
+  if (offlineWritesBlocked()) return null;
+  const scope = getVerifiedOfflineReadScope();
+  const company = captureCompanyReadSnapshot();
+  const user = fields(signedInUser);
+  if (!scope || company.transitioning || company.companyId !== scope.companyId ||
+      String(user.id ?? "") !== scope.userId || user.active === false ||
+      !verifiedTransactionIdentity(scope)) return null;
+  return scope;
+}
+
+export function requireBrowserKindAccess(actor: BrowserActor, kind: string, input: unknown): void {
+  const identity = verifiedTransactionIdentity(actor);
+  const user = fields(identity?.["/api/auth/me"]);
+  const companies = identity?.["/api/user/companies"];
+  const assignment = Array.isArray(companies)
+    ? companies.map(fields).find((item) => Number(item.companyId) === actor.companyId)
+    : undefined;
+  const write = supportedOfflineKind(kind);
+  const role = assignment?.role ?? user.currentRole ?? user.role;
+  const pos = kind === "pos.sale.v1";
+  // Keep capture aligned with the role checks in the existing replay handlers.
+  const restricted = (value: unknown) => hasRolePermission(value, "restricted.view_only") ||
+    hasRolePermission(value, "restricted.create_only") || hasRolePermission(value, "restricted.erp_tester");
+  if (!write || !assignment || assignment.companyActive === false || user.active === false ||
+      String(user.id ?? "") !== actor.userId || !COMPANY_ROLE_NAMES.some((name) => name === role) ||
+      restricted(role) || restricted(user.currentRole ?? user.role) ||
+      isCreateOnlyClientWriteBlocked(String(role), write.method, write.path) ||
+      assignment.companyType !== "erp" || user.posViewOnly === true || assignment.posViewOnly === true) {
+    throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+  }
+  if (hasRolePermission(role, "pos.terminal") || hasRolePermission(user.currentRole ?? user.role, "pos.terminal")) {
+    const location = assignment.assignedLocationId ?? user.assignedLocationId ?? user.currentLocationId;
+    const sale = fields(input);
+    if (kind === "stock.transfer.v1" && location && Array.isArray(sale.items) && sale.items.length &&
+        sale.items.every((line) => Number(fields(line).sourceLocationId ?? sale.sourceLocationId) === Number(location))) {
+      return;
+    }
+    if (!pos || !location || Number(location) !== Number(sale.locationId)) {
+      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+    }
+    if (sale.paymentAccountType === "bank" || sale.paymentMethod === "bank") {
+      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+    }
+    const cash = assignment.cashAccountId ?? user.cashAccountId;
+    if (!sale.isCreditSale && (sale.paymentAccountType ?? sale.paymentMethod ?? "cash") === "cash" &&
+        (!cash || Number(cash) !== Number(sale.paymentAccountId ?? sale.cashAccountId))) {
+      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+    }
+  }
+}
+
+/** Remains valid only for this tab's original login, selected company and
+ * unlocked generation. Run the returned synchronous check again in Dexie. */
+export async function prepareBrowserWrite(
+  actor: BrowserActor, kind: string, input: unknown
+): Promise<() => void> {
+  const write = supportedOfflineKind(kind);
+  const vault = unlockedVault;
+  if (!write || offlineWritesBlocked() || !vault || !isVerifiedOfflineReadVaultUnlocked(actor)) {
+    throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  }
+  const snapshot = captureCompanyMutationSnapshot(write.method, write.path);
+  const version = verificationVersion;
+  if (!snapshot || snapshot.companyId !== actor.companyId) throw offlineError("OFFLINE_SCOPE_MISMATCH");
+  requireBrowserKindAccess(actor, kind, input);
+  const grant = await getOfflineReadGrant(actor);
+  if (!isUnlockableVaultGrant(grant) || grant.vaultSalt !== vault.vault.salt ||
+      !Number.isSafeInteger(grant.preparedAt) || !Number.isSafeInteger(grant.expiresAt) ||
+      grant.preparedAt > Date.now() || grant.expiresAt - grant.preparedAt > COLD_START_WINDOW_MS ||
+      grant.completed <= 0 || grant.completed !== grant.total) {
+    throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  }
+  const check = await openOfflineVaultBody(
+    grant.vaultCheck, vault.vault, vaultCheckScope(actor, grant.preparedAt, grant.expiresAt)
+  );
+  if (check !== VAULT_CHECK_VALUE) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  const guard = () => {
+    assertCompanyMutationSnapshot(snapshot);
+    if (offlineWritesBlocked() || version !== verificationVersion || unlockedVault !== vault ||
+        grant.expiresAt <= Date.now() || grant.preparedAt > Date.now() ||
+        !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor)) {
+      throw offlineError("OFFLINE_SCOPE_MISMATCH");
+    }
+    requireBrowserKindAccess(actor, kind, input);
+  };
+  guard();
+  return guard;
+}

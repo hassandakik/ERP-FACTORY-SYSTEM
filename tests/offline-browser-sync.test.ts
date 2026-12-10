@@ -34,6 +34,17 @@ function op(kind: string, input: Record<string, unknown>, extra: Record<string, 
   };
 }
 
+const OPERATIONS = "/api/offline/browser-sync/operations";
+
+function deliver(body: { operationId: string; [key: string]: unknown }, discard = false) {
+  return agent
+    .post(discard ? OPERATIONS + "/discard" : OPERATIONS)
+    .set("X-Offline-Company-Id", String(ctx.companyId))
+    .set("X-Offline-User-Id", String(ctx.userId))
+    .set("X-Idempotency-Key", body.operationId)
+    .send(body);
+}
+
 async function quantity(stockItemId: number, locationId = ctx.locationId): Promise<number> {
   const row = await pool.query(
     "SELECT quantity::numeric AS q FROM inventory WHERE company_id = $1 AND location_id = $2 AND stock_item_id = $3",
@@ -75,7 +86,7 @@ describe("Browser offline sync: switched off", () => {
   it("answers 404 and writes nothing unless OFFLINE_BROWSER_SYNC_ENABLED=1", async () => {
     process.env.OFFLINE_BROWSER_SYNC_ENABLED = "0";
     try {
-      const res = await agent.post("/api/offline/browser-sync/operations").send(
+      const res = await deliver(
         op("stock.quick-adjust.v1", {
           stockItemId: ctx.stockItemIds[0],
           locationId: ctx.locationId,
@@ -100,19 +111,17 @@ describe("Browser offline sync: exactly once", () => {
       quantity: "4",
       type: "add",
     });
-    const first = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const first = await deliver(body);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
     expect(first.body).toMatchObject({ operationId: body.operationId, outcome: "cloud-applied", replayed: false });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before + 4);
 
-    const again = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const again = await deliver(body);
     expect(again.status).toBe(200);
     expect(again.body).toMatchObject({ operationId: body.operationId, cloudRef: first.body.cloudRef, replayed: true });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before + 4);
 
-    const changed = await agent
-      .post("/api/offline/browser-sync/operations")
-      .send({ ...body, input: { ...body.input, quantity: "9" } });
+    const changed = await deliver({ ...body, input: { ...body.input, quantity: "9" } });
     expect(changed.status).toBe(409);
     expect(changed.body.code).toBe("OFFLINE_BROWSER_DIVERGENT_REPLAY");
 
@@ -123,26 +132,83 @@ describe("Browser offline sync: exactly once", () => {
     expect(receipts.body.receipts).toEqual([expect.objectContaining({ operationId: body.operationId })]);
   });
 
-  it("takes the actor from the session, not the browser", async () => {
-    const res = await agent.post("/api/offline/browser-sync/operations").send(
-      op("stock.quick-adjust.v1", {
-        stockItemId: ctx.stockItemIds[0],
-        locationId: ctx.locationId,
-        quantity: "1",
-        type: "add",
-        actorUserId: "someone-else",
-      })
-    );
-    expect(res.status).toBe(200);
-    const row = await pool.query(
-      "SELECT actor_user_id, company_id FROM factory_edge_applied_events WHERE site_id = $1 AND operation_id = $2",
-      [DEVICE, res.body.operationId]
-    );
-    expect(row.rows[0]).toMatchObject({ actor_user_id: ctx.userId, company_id: ctx.companyId });
+  it("rejects a missing or stale owner and a changed key even on the device's first submission", async () => {
+    const body = op("stock.quick-adjust.v1", {
+      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
+    }, { deviceId: randomUUID() });
+    const before = await quantity(ctx.stockItemIds[0]);
+    for (const route of [OPERATIONS, OPERATIONS + "/discard"]) {
+      const headers = {
+        "X-Offline-Company-Id": String(ctx.companyId),
+        "X-Offline-User-Id": String(ctx.userId),
+        "X-Idempotency-Key": body.operationId,
+      };
+      for (const wrong of [
+        {},
+        { ...headers, "X-Offline-Company-Id": String(ctx.companyId + 1) },
+        { ...headers, "X-Offline-User-Id": "other-user" },
+        { ...headers, "X-Idempotency-Key": randomUUID() },
+      ]) {
+        const res = await agent.post(route).set(wrong).send(body);
+        expect(res.status).toBe(409);
+        expect(res.body.code).toBe("OFFLINE_SCOPE_MISMATCH");
+      }
+    }
+    const row = await pool.query("SELECT 1 FROM factory_edge_applied_events WHERE site_id = $1", [body.deviceId]);
+    expect(row.rows).toHaveLength(0);
+    expect(await quantity(ctx.stockItemIds[0])).toBe(before);
+  });
+
+  it("serializes two submissions and refuses to reuse the device reference or move a receipt", async () => {
+    const before = await quantity(ctx.stockItemIds[0]);
+    const body = op("stock.quick-adjust.v1", {
+      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
+    });
+    const pair = await Promise.all([deliver(body), deliver(body)]);
+    for (const res of pair) {
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body).toMatchObject({
+        companyId: ctx.companyId,
+        userId: String(ctx.userId),
+        deviceId: body.deviceId,
+        localRef: body.localRef,
+        operationId: body.operationId,
+        kind: body.kind,
+        outcome: "cloud-applied",
+      });
+    }
+    expect(pair.filter((res) => res.body.replayed)).toHaveLength(1);
+    expect(pair[0].body.cloudRef).toBe(pair[1].body.cloudRef);
+    for (const other of [{ ...body, operationId: randomUUID() }, { ...body, deviceId: randomUUID() }]) {
+      const collision = await deliver(other);
+      expect(collision.status).toBe(409);
+      expect(collision.body.code).toBe("OFFLINE_BROWSER_DIVERGENT_REPLAY");
+    }
+    const discard = await deliver(body, true);
+    expect(discard.body).toMatchObject({ ...pair[0].body, replayed: true });
+    expect(await quantity(ctx.stockItemIds[0])).toBe(before + 1);
+  });
+
+  it("rejects spoofed identities and unsupported side effects without writing a receipt", async () => {
+    const before = await quantity(ctx.stockItemIds[0]);
+    for (const spoof of [{ actorUserId: "other" }, { targetCompanyId: ctx.companyId + 1 }, { voucherId: 42 }]) {
+      const body = op("stock.quick-adjust.v1", {
+        stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add", ...spoof,
+      });
+      const res = await deliver(body);
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe("OFFLINE_BROWSER_INPUT_INVALID");
+      const found = await pool.query(
+        "SELECT 1 FROM factory_edge_applied_events WHERE site_id = $1 AND operation_id = $2",
+        [body.deviceId, body.operationId]
+      );
+      expect(found.rows).toHaveLength(0);
+    }
+    expect(await quantity(ctx.stockItemIds[0])).toBe(before);
   });
 
   it("refuses input it cannot accept, without writing", async () => {
-    const res = await agent.post("/api/offline/browser-sync/operations").send(
+    const res = await deliver(
       op("stock.quick-adjust.v1", {
         stockItemId: ctx.stockItemIds[0],
         locationId: ctx.locationId,
@@ -151,7 +217,7 @@ describe("Browser offline sync: exactly once", () => {
       })
     );
     expect(res.status).toBe(422);
-    const unknown = await agent.post("/api/offline/browser-sync/operations").send(op("factory.payroll.v1", {}));
+    const unknown = await deliver(op("factory.payroll.v1", {}));
     expect(unknown.status).toBe(422);
     expect(unknown.body.code).toBe("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
   });
@@ -167,19 +233,15 @@ describe("Browser offline sync: conflicts", () => {
       quantity: String(before + 50),
       type: "subtract",
     });
-    const held = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const held = await deliver(body);
     expect(held.status, JSON.stringify(held.body)).toBe(409);
     expect(held.body).toMatchObject({ code: "PHASE9_STOCK_WOULD_GO_NEGATIVE", overridable: true });
     expect(await quantity(item)).toBe(before);
 
-    const wrong = await agent
-      .post("/api/offline/browser-sync/operations")
-      .send({ ...body, override: "PHASE9_STOCK_ITEM_MISSING" });
+    const wrong = await deliver({ ...body, override: "PHASE9_STOCK_ITEM_MISSING" });
     expect(wrong.status).toBe(403);
 
-    const approved = await agent
-      .post("/api/offline/browser-sync/operations")
-      .send({ ...body, override: "PHASE9_STOCK_WOULD_GO_NEGATIVE" });
+    const approved = await deliver({ ...body, override: "PHASE9_STOCK_WOULD_GO_NEGATIVE" });
     expect(approved.status, JSON.stringify(approved.body)).toBe(200);
     expect(await quantity(item)).toBe(before - (before + 50));
   });
@@ -192,12 +254,12 @@ describe("Browser offline sync: conflicts", () => {
       type: "add",
     });
     const before = await quantity(ctx.stockItemIds[0]);
-    const res = await agent.post("/api/offline/browser-sync/operations/discard").send(body);
+    const res = await deliver(body, true);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ outcome: "rejected-conflict", cloudRef: null });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before);
     // Sending it afterwards returns the rejection, never applies it.
-    const later = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const later = await deliver(body);
     expect(later.body).toMatchObject({ outcome: "rejected-conflict", replayed: true });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before);
   });
@@ -215,11 +277,11 @@ describe("Browser offline sync: records the browser created offline", () => {
       allowNegativeInventory: true,
       items: [{ stockItemId: create.localRef, quantity: "1", rate: "2" }],
     });
-    const early = await agent.post("/api/offline/browser-sync/operations").send(transfer);
+    const early = await deliver(transfer);
     expect(early.status, JSON.stringify(early.body)).toBe(202);
     expect(early.body.code).toBe("PHASE9_STOCK_ITEM_NOT_YET_SYNCED");
 
-    const created = await agent.post("/api/offline/browser-sync/operations").send(create);
+    const created = await deliver(create);
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     const item = await pool.query("SELECT id FROM stock_items WHERE company_id = $1 AND code = $2", [
       ctx.companyId,
@@ -228,7 +290,7 @@ describe("Browser offline sync: records the browser created offline", () => {
     expect(Number(item.rows[0].id)).toBe(created.body.cloudRef);
 
     // Stock added offline to the new item, named by its local id too.
-    const stocked = await agent.post("/api/offline/browser-sync/operations").send(
+    const stocked = await deliver(
       op("stock.quick-adjust.v1", {
         stockItemId: create.localRef,
         locationId: ctx.locationId,
@@ -239,7 +301,7 @@ describe("Browser offline sync: records the browser created offline", () => {
     expect(stocked.status, JSON.stringify(stocked.body)).toBe(200);
     expect(await quantity(created.body.cloudRef)).toBe(5);
 
-    const moved = await agent.post("/api/offline/browser-sync/operations").send(transfer);
+    const moved = await deliver(transfer);
     expect(moved.status, JSON.stringify(moved.body)).toBe(200);
     const line = await pool.query("SELECT stock_item_id FROM stock_transfer_items WHERE transfer_id = $1", [
       moved.body.cloudRef,
@@ -268,9 +330,9 @@ describe("Browser offline sync: money and sales", () => {
       entries: [{ accountType: "bank", accountId: Number(bank.rows[0].id), amount: "37.50" }],
       notes: "Paid while offline",
     });
-    const first = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const first = await deliver(body);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
-    const again = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const again = await deliver(body);
     expect(again.body).toMatchObject({ cloudRef: first.body.cloudRef, replayed: true });
     const vouchers = await pool.query(
       "SELECT count(*)::int AS n, max(total_amount)::numeric AS total FROM vouchers WHERE company_id = $1 AND id = $2",
@@ -280,6 +342,69 @@ describe("Browser offline sync: money and sales", () => {
     expect(Number(vouchers.rows[0].total)).toBe(37.5);
   });
 
+  it("refuses a POS sale when the original sale ID changed or a shift would be lost", async () => {
+    const before = await quantity(ctx.stockItemIds[0]);
+    const body = op("pos.sale.v1", {
+      locationId: ctx.locationId,
+      cashAccountId: ctx.cashAccountId,
+      items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 10 }],
+    });
+    const changed = await deliver({ ...body, input: { ...body.input, clientSaleId: randomUUID() } });
+    expect(changed.status).toBe(409);
+    expect(changed.body.code).toBe("OFFLINE_BROWSER_DIVERGENT_REPLAY");
+    const shift = await deliver({ ...body, input: { ...body.input, shiftId: 123 } });
+    expect(shift.status).toBe(422);
+    expect(shift.body.code).toBe("OFFLINE_BROWSER_INPUT_INVALID");
+    expect(await quantity(ctx.stockItemIds[0])).toBe(before);
+  });
+
+  it("cannot discard a committed sale without a receipt or recover different lines with the same total", async () => {
+    const before = await quantity(ctx.stockItemIds[0]);
+    const clientSaleId = randomUUID();
+    const input = {
+      clientSaleId,
+      locationId: ctx.locationId,
+      cashAccountId: ctx.cashAccountId,
+      voucherDate: new Date().toISOString().slice(0, 10),
+      items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 10 }],
+    };
+    // The independent sale service committed, but there is no offline receipt.
+    const live = await agent.post("/api/pos/sales").send(input);
+    expect(live.status, JSON.stringify(live.body)).toBe(200);
+    const body = op("pos.sale.v1", input, { operationId: clientSaleId });
+    const discard = await deliver(body, true);
+    expect(discard.status).toBe(409);
+    expect(discard.body.code).toBe("OFFLINE_BROWSER_SALE_UNCONFIRMED");
+    const different = await deliver({
+      ...body,
+      input: { ...input, items: [{ stockItemId: ctx.stockItemIds[0], quantity: 2, rate: 5 }] },
+    });
+    expect(different.status).toBe(409);
+    expect(different.body.code).toBe("OFFLINE_BROWSER_DIVERGENT_REPLAY");
+    expect(await quantity(ctx.stockItemIds[0])).toBe(before - 1);
+    const found = await pool.query(
+      "SELECT 1 FROM factory_edge_applied_events WHERE site_id = $1 AND operation_id = $2",
+      [body.deviceId, body.operationId]
+    );
+    expect(found.rows).toHaveLength(0);
+  });
+
+  it("rechecks view-only status after the operation was captured", async () => {
+    const before = await quantity(ctx.stockItemIds[0]);
+    const body = op("stock.quick-adjust.v1", {
+      stockItemId: ctx.stockItemIds[0], locationId: ctx.locationId, quantity: "1", type: "add",
+    });
+    const change = "UPDATE user_company_roles SET pos_view_only = $3 WHERE user_id = $1 AND company_id = $2";
+    await pool.query(change, [ctx.userId, ctx.companyId, true]);
+    try {
+      const res = await deliver(body);
+      expect(res.status).toBe(403);
+      expect(await quantity(ctx.stockItemIds[0])).toBe(before);
+    } finally {
+      await pool.query(change, [ctx.userId, ctx.companyId, false]);
+    }
+  });
+
   it("records a POS cash sale saved offline once, and refuses one that names no payment account", async () => {
     const before = await quantity(ctx.stockItemIds[0]);
     const body = op("pos.sale.v1", {
@@ -287,13 +412,13 @@ describe("Browser offline sync: money and sales", () => {
       cashAccountId: ctx.cashAccountId,
       items: [{ stockItemId: ctx.stockItemIds[0], quantity: 2, rate: 12.5 }],
     });
-    const first = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const first = await deliver(body);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
-    const again = await agent.post("/api/offline/browser-sync/operations").send(body);
+    const again = await deliver(body);
     expect(again.body).toMatchObject({ cloudRef: first.body.cloudRef, replayed: true });
     expect(await quantity(ctx.stockItemIds[0])).toBe(before - 2);
 
-    const noAccount = await agent.post("/api/offline/browser-sync/operations").send(
+    const noAccount = await deliver(
       op("pos.sale.v1", {
         locationId: ctx.locationId,
         items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 1 }],
@@ -315,7 +440,7 @@ describe("Browser offline sync: device binding", () => {
       [foreignDevice, randomUUID(), ctx.companyId, "0".repeat(64)]
     );
     try {
-      const res = await agent.post("/api/offline/browser-sync/operations").send({
+      const res = await deliver({
         ...op("stock.quick-adjust.v1", {
           stockItemId: ctx.stockItemIds[0],
           locationId: ctx.locationId,

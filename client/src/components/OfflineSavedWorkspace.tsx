@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { db, type OfflineColdStartTicket } from "@/lib/db";
 import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStartTicket";
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
+import { enterSavedWorkspace } from "@/lib/offline/coldStartState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -62,6 +63,7 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
 export function OfflineSavedWorkspace() {
+  useLayoutEffect(enterSavedWorkspace, []);
   const generation = useRef(0);
   const [tickets, setTickets] = useState<OfflineColdStartTicket[]>([]);
   const [selected, setSelected] = useState("");

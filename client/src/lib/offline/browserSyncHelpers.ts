@@ -1,10 +1,12 @@
-// Extracted from ./browserSync.ts
-import { type BrowserOperationRecord } from "../db";
+import type { BrowserOperationRecord } from "../db";
+import { captureCompanyReadSnapshot } from "../companyCacheScope";
+import { offlineWritesBlocked } from "./coldStartState";
+import { getVerifiedOfflineReadScope, verificationVersion } from "./saveVerifiedOfflineReadBatch";
+import { isSameOfflineReadActor } from "./offlineReadScopeChecks";
 import { offlineRetryDelay } from "./operationContract";
 import { getBrowserOperation, openBrowserOperation, updateBrowserOperation, type BrowserActor } from "./browserOutbox";
+import { browserOperationRequest, receiptPatch, responseCode } from "./browserSyncProtocol";
 import { API } from "@/lib/api/endpoints";
-
-export const COMMITTED = new Set(["cloud-applied", "already-present"]);
 
 export interface BrowserSyncSummary {
   synced: number;
@@ -12,7 +14,6 @@ export interface BrowserSyncSummary {
   rejected: number;
   waiting: number;
   retried: number;
-  /** Why delivery stopped early, if it did. */
   stopped: null | "paused" | "signed-out" | "offline" | "disabled" | "busy";
 }
 
@@ -20,16 +21,50 @@ export function pauseKey(actor: BrowserActor): string {
   return `erp_offline_sync_paused:${actor.companyId}:${actor.userId}`;
 }
 
+/** Pin this attempt to one live tab generation, including a switch away and back. */
+export function browserSyncScope(expected?: BrowserActor) {
+  const version = verificationVersion;
+  const snapshot = captureCompanyReadSnapshot();
+  const actor = getVerifiedOfflineReadScope();
+  if (!actor || (expected && !isSameOfflineReadActor(actor, expected))) return null;
+  const current = () => {
+    const tab = captureCompanyReadSnapshot();
+    return (
+      !offlineWritesBlocked() &&
+      !tab.transitioning &&
+      tab.revision === snapshot.revision &&
+      tab.companyId === actor.companyId &&
+      version === verificationVersion &&
+      isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor)
+    );
+  };
+  return current() ? { actor, current } : null;
+}
+
+function live(response: Response): boolean {
+  return response.ok && !response.redirected && !response.headers.has("X-ERP-Offline-Snapshot");
+}
+
+function sessionRead(): RequestInit {
+  return {
+    credentials: "include", cache: "no-store", redirect: "error",
+    signal: AbortSignal.timeout?.(15_000),
+  };
+}
+
 export async function sessionActor(transport: typeof fetch): Promise<BrowserActor | null> {
   try {
     const [me, company] = await Promise.all([
-      transport(API.auth.me.path, { credentials: "include", cache: "no-store" }),
-      transport("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
+      transport(API.auth.me.path, sessionRead()),
+      transport("/api/auth/session-company", sessionRead()),
     ]);
-    if (!me.ok || !company.ok) return null;
-    const user = (await me.json()) as { id?: unknown };
-    const scope = (await company.json()) as { companyId?: unknown };
-    const actor = { userId: String(user?.id ?? ""), companyId: Number(scope?.companyId) };
+    if (!live(me) || !live(company)) return null;
+    const [user, scope] = await Promise.all([readJson(me), readJson(company)]);
+    const id = user.id;
+    if (typeof id !== "string" && typeof id !== "number") return null;
+    if (user.active === false || user.isActive === false) return null;
+    if (typeof scope.companyId !== "number" && typeof scope.companyId !== "string") return null;
+    const actor = { userId: String(id), companyId: Number(scope.companyId) };
     return actor.userId && Number.isSafeInteger(actor.companyId) && actor.companyId > 0 ? actor : null;
   } catch {
     return null;
@@ -38,10 +73,10 @@ export async function sessionActor(transport: typeof fetch): Promise<BrowserActo
 
 export async function csrfToken(transport: typeof fetch): Promise<string | null> {
   try {
-    const res = await transport("/api/csrf-token", { credentials: "include", cache: "no-store" });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { csrfToken?: unknown };
-    return typeof body.csrfToken === "string" ? body.csrfToken : null;
+    const res = await transport("/api/csrf-token", sessionRead());
+    if (!live(res)) return null;
+    const body = await readJson(res);
+    return typeof body.csrfToken === "string" && body.csrfToken.trim() ? body.csrfToken : null;
   } catch {
     return null;
   }
@@ -54,53 +89,82 @@ export function backoff(record: BrowserOperationRecord, error: string): Partial<
 
 export async function readJson(res: Response): Promise<Record<string, unknown>> {
   try {
-    const body = (await res.json()) as unknown;
+    const body: unknown = await res.json();
     return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
   } catch {
     return {};
   }
 }
 
+type DiscardResult = "discarded" | "already-applied" | "needs-connection" | "needs-review" | "busy";
+
 /**
- * Give a record up. If it was ever sent, the cloud records it as rejected so
- * records that depend on it fail cleanly; the cloud's data is not touched.
+ * Only a never-sent row may be abandoned locally. Reserve any cloud discard
+ * before dispatch, so a tab crash leaves it on hold for another explicit
+ * discard instead of accidentally posting it on reconnect.
  */
 export async function discardBrowserOperation(
   actor: BrowserActor,
   id: string,
-  transport: typeof fetch = fetch
-): Promise<"discarded" | "needs-connection"> {
+  transport: typeof fetch = fetch,
+  expected?: BrowserOperationRecord
+): Promise<DiscardResult> {
+  const scope = browserSyncScope(actor);
+  if (!scope) return "needs-review";
   const record = await getBrowserOperation(actor, id);
-  if (!record || record.state === "synced") return "discarded";
-  if (record.attempts === 0 && record.state === "saved") {
-    await updateBrowserOperation(actor, id, { state: "discarded", lastError: null });
-    return "discarded";
+  if (!record || !scope.current()) return "needs-review";
+  if (record.state === "synced") return "already-applied";
+  if (record.state === "discarded") return "discarded";
+  if (record.state === "sending") return "busy";
+  const version = expected ?? record;
+  const heldUnsent = record.state === "needs_review" &&
+    (record.lastError === "OFFLINE_UNSENT_LEGACY" || record.lastError === "OFFLINE_UNSENT_UNREADABLE");
+  if (record.attempts === 0 && (record.state === "saved" || heldUnsent)) {
+    const saved = await updateBrowserOperation(actor, id, { state: "discarded", lastError: null }, version, scope.current);
+    return saved ? "discarded" : "busy";
   }
+  if (record.state === "needs_review" && record.lastError !== "OFFLINE_DISCARD_PENDING") return "needs-review";
+  if (!isSameOfflineReadActor(await sessionActor(transport), actor) || !scope.current()) return "needs-connection";
+  const token = await csrfToken(transport);
+  if (!token || !scope.current()) return "needs-connection";
+  let input: Record<string, unknown>;
   try {
-    const token = await csrfToken(transport);
-    const res = await transport("/api/offline/browser-sync/operations/discard", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", ...(token ? { "X-CSRF-Token": token } : {}) },
-      body: JSON.stringify({
-        deviceId: record.deviceId,
-        operationId: record.id,
-        kind: record.kind,
-        localRef: record.localRef,
-        capturedAt: record.capturedAt,
-        input: await openBrowserOperation(actor, record),
-      }),
-    });
+    input = await openBrowserOperation(actor, record, { forDelivery: true });
+  } catch {
+    return "needs-review";
+  }
+  if (!scope.current()) return "needs-review";
+  const reserved = await updateBrowserOperation(actor, id, {
+    state: "needs_review",
+    lastError: "OFFLINE_DISCARD_PENDING",
+    conflictCode: null,
+    conflictOverridable: false,
+    overrideCode: null,
+  }, version, scope.current);
+  if (!reserved) return "busy";
+  if (!scope.current()) return "needs-review";
+  try {
+    const res = await transport(
+      "/api/offline/browser-sync/operations/discard",
+      browserOperationRequest(reserved, input, token, true)
+    );
     const body = await readJson(res);
-    if (res.ok && body.operationId === record.id) {
-      const applied = COMMITTED.has(String(body.outcome));
-      await updateBrowserOperation(actor, id, {
-        state: applied ? "synced" : "discarded",
-        outcome: String(body.outcome),
-        cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
-        lastError: applied ? "OFFLINE_ALREADY_APPLIED" : null,
-      });
-      return "discarded";
+    if (res.status === 200 && live(res)) {
+      const patch = receiptPatch(reserved, body);
+      if (!patch) return "needs-review";
+      const applied = patch.state === "synced";
+      if (applied) patch.lastError = "OFFLINE_ALREADY_APPLIED";
+      if (!(await updateBrowserOperation(actor, id, patch, reserved))) return "busy";
+      return applied ? "already-applied" : "discarded";
+    }
+    if (res.status === 409) {
+      const code = responseCode(res.status, body);
+      if (!["OFFLINE_SCOPE_MISMATCH", "COMPANY_SCOPE_INVALID", "COMPANY_SESSION_CHANGED"].includes(code)) {
+        await updateBrowserOperation(actor, id, {
+          lastError: code === "OFFLINE_BROWSER_SALE_UNCONFIRMED" ? "OFFLINE_DELIVERY_UNCERTAIN" : code,
+        }, reserved);
+        return "needs-review";
+      }
     }
     return "needs-connection";
   } catch {

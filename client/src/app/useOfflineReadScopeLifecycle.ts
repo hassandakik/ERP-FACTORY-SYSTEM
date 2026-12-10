@@ -16,7 +16,11 @@ export function useOfflineReadScopeLifecycle(
       .then(async ({ revokeOfflineReadScope, verifyOfflineReadScope }) => {
         if (stopped) return;
         revokeOfflineReadScope();
-        if (selectedCompanyId && navigator.onLine) await verifyOfflineReadScope(selectedCompanyId);
+        if (selectedCompanyId && navigator.onLine) {
+          // Load the capture module in the verified session, before losing connectivity.
+          void import("@/lib/offline/browserCapture").catch(() => {});
+          await verifyOfflineReadScope(selectedCompanyId);
+        }
         if (stopped || !selectedCompanyId || !authenticatedUserId || !companyType) return;
         const { startOfflineBackgroundPreparation } = await import("@/lib/offline/offlineBackgroundPreparation");
         if (!stopped) stopPreparation = startOfflineBackgroundPreparation(

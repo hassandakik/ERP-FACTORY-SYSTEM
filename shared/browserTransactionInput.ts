@@ -1,0 +1,103 @@
+import { z } from "zod";
+
+
+// Only values the server replay envelope can preserve. Fail before saving if a
+// form asks for a different workflow, such as an edit, wallet or paired entry.
+const id = z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,9}$/)])
+  .refine((value) => Number(value) <= 2_147_483_647);
+const decimal = (digits: number, places = 6, positive = false) => {
+  const pattern = new RegExp("^(?:0|[1-9]\\d{0," + (digits - 1) + "})(?:\\.\\d{1," + places + "})?$");
+  return z.union([z.number().finite(), z.string()]).refine((v) =>
+    pattern.test(String(v)) && (!positive || Number(v) > 0));
+};
+const positiveQty = decimal(12, 6, true);
+const lineQty = decimal(12, 3, true);
+const amount = decimal(15, 6, true);
+const rate = decimal(12, 12, true);
+const optionalAmount = z.union([decimal(15), z.literal("")]).nullish();
+const day = z.iso.date();
+const account = z.enum(["ledger", "bank", "supplier", "customer", "factorySupplier", "employee", "fixedAsset"]);
+const notes = z.string().max(2000).nullish();
+const blankOnly = z.literal("").nullish();
+const currency = z.string().regex(/^[A-Z]{3}$/).optional();
+const moneyFields = { currency, exchangeRate: rate.nullish() };
+
+function validExchange(value: { currency?: string; exchangeRate?: string | number | null }) {
+  return (value.currency ?? "USD") === "USD" ? value.exchangeRate == null : value.exchangeRate != null;
+}
+
+const payment = z.strictObject({
+  voucherType: z.enum(["Payment", "Receipt"]),
+  voucherDate: day,
+  effectiveDate: day.nullish(),
+  paymentAccountType: account,
+  paymentAccountId: id,
+  paymentAccountName: z.string().optional(),
+  // These narrations are not preserved by the server payment envelope.
+  paymentAccountNarration: blankOnly,
+  entries: z.array(z.strictObject({
+    accountType: account, accountId: id, accountName: z.string().optional(),
+    amount, narration: blankOnly,
+  })).min(1).max(200),
+  notes, optional: z.boolean().optional(), ...moneyFields,
+}).refine(validExchange);
+
+const adjustment = z.strictObject({
+  type: z.enum(["add", "subtract"]), stockItemId: id, locationId: id, quantity: positiveQty,
+});
+
+const transfer = z.strictObject({
+  sourceLocationId: id.nullish(), destinationLocationId: id,
+  effectiveDate: day.optional(), transferDate: day.optional(),
+  optional: z.boolean().optional(), allowNegativeInventory: z.boolean().optional(), notes,
+  items: z.array(z.strictObject({
+    stockItemId: id, sourceLocationId: id.nullish(), quantity: lineQty, rate: optionalAmount,
+  })).min(1).max(1000),
+}).refine((value) => (!value.effectiveDate || !value.transferDate || value.effectiveDate === value.transferDate) &&
+  value.items.every((line) => {
+    const source = line.sourceLocationId ?? value.sourceLocationId;
+    return source != null && Number(source) !== Number(value.destinationLocationId);
+  }));
+
+const requiredText = (max: number) => z.string().max(max).refine((text) => text.trim().length > 0);
+const stockItem = z.strictObject({
+  companyId: id.optional(), stockGroupId: id, categoryId: id.nullish(), gradeId: id.nullish(),
+  code: requiredText(50), name: requiredText(500), uom: requiredText(50),
+  sellingPrice: optionalAmount, openingQty: optionalAmount, openingRate: optionalAmount,
+  openingValue: optionalAmount, reorderLevel: optionalAmount, active: z.boolean().optional(),
+});
+
+const sale = z.strictObject({
+  clientSaleId: z.uuid().optional(),
+  locationId: id, paymentAccountId: id.optional(), cashAccountId: id.optional(),
+  paymentAccountType: z.enum(["cash", "bank", "credit"]).optional(),
+  paymentMethod: z.enum(["cash", "bank"]).optional(),
+  isCreditSale: z.boolean().optional(), voucherDate: day.optional(), ...moneyFields,
+  notes: z.string().max(500).nullish(),
+  items: z.array(z.strictObject({
+    stockItemId: id, quantity: lineQty, rate: positiveQty, originalCurrencyRate: positiveQty.nullish(),
+    stockItemName: z.string().optional(), stockItemCode: z.string().optional(),
+    configuredPrice: z.number().finite().nullish(),
+  })).min(1).max(200),
+}).refine(validExchange).refine((input) => {
+  if ((input.paymentAccountId == null) === (input.cashAccountId == null)) return false;
+  if (input.paymentAccountType && input.paymentMethod && input.paymentAccountType !== input.paymentMethod) return false;
+  const type = input.paymentAccountType ?? input.paymentMethod ?? (input.isCreditSale ? "credit" : "cash");
+  return (type === "credit") === Boolean(input.isCreditSale) && (type === "cash" || input.paymentAccountId != null);
+});
+
+const schemas = new Map<string, z.ZodType>([
+  ["voucher.payment-receipt.v1", payment],
+  ["stock.quick-adjust.v1", adjustment],
+  ["stock.transfer.v1", transfer],
+  ["stock.item-create.v1", stockItem],
+  ["pos.sale.v1", sale],
+]);
+
+export function assertBrowserTransactionInput(kind: string, input: Record<string, unknown>, companyId: number): void {
+  if (!Number.isSafeInteger(companyId) || companyId < 1 ||
+      ("companyId" in input && Number(input.companyId) !== companyId)) {
+    throw new Error("OFFLINE_SCOPE_MISMATCH");
+  }
+  if (!schemas.get(kind)?.safeParse(input).success) throw new Error("OFFLINE_BROWSER_INPUT_INVALID");
+}

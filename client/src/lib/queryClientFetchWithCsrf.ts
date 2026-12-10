@@ -3,7 +3,7 @@ import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "./companyCa
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { getRealtimeClientId } from "./realtimeClientIdentity";
 import { factoryPageOwnsAccountsAllRead, factoryPageOwnsSharedAccountingRead } from "./factoryClientAccess";
-import { coldStartReadOnlyActive, coldStartReadOnlyResponse } from "./offline/coldStartState";
+import { offlineWritesBlocked, coldStartReadOnlyResponse } from "./offline/coldStartState";
 import {
   emptyAccountsEnvelopeResponse,
   emptyJsonArrayResponse,
@@ -26,7 +26,7 @@ export function fetchWithCsrfColdStartStep(
   // before it can be sent or queued anywhere. Signing in again is allowed.
   if (
     OFFLINE_MODE_ENABLED &&
-    coldStartReadOnlyActive() &&
+    offlineWritesBlocked() &&
     !["GET", "HEAD", "OPTIONS"].includes(method) &&
     !!pathname &&
     pathname.startsWith("/api/") &&

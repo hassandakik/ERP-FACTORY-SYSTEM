@@ -1,6 +1,8 @@
 // Saves (or updates) a POS sale and refreshes what the sale changed. What the
 // screen shows afterwards (receipt dialog, WhatsApp sends) is the caller's
 // business: it is told through onSaved.
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
@@ -27,6 +29,7 @@ export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   clientSaleIdRef: React.MutableRefObject<string>;
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
+  onQueued?: () => void;
 }
 
 export function usePosSaleSubmission({
@@ -42,11 +45,17 @@ export function usePosSaleSubmission({
   writesDisabled = false,
   toast,
   onSaved,
+  onQueued,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
 
   return useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
+      if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
+          (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
+        throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
+      }
       return await submitPosSale(
         writesDisabled,
         editVoucherId,
@@ -92,7 +101,16 @@ export function usePosSaleSubmission({
             : null,
       });
     },
-    onError: (error: ClientErrorLike) => {
+    onError: (error: ClientErrorLike, saleData: PosSalePayload) => {
+      if (error.name === "OfflineQueued") {
+        if (saleData.clientSaleId === clientSaleIdRef.current) {
+          // No receipt, printing, WhatsApp or inventory update until server confirmation.
+          clientSaleIdRef.current = crypto.randomUUID();
+          onQueued?.();
+        }
+        return;
+      }
+      if (error._handledGlobally) return;
       if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
         clientSaleIdRef.current = crypto.randomUUID();
         toast({

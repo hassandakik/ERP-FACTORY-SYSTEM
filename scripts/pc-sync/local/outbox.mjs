@@ -337,9 +337,33 @@ export async function resolveConflict(local, cloud, operationId, decision, { mer
   };
   const path =
     decision === "approve" ? "/api/offline/pc-sync/operations" : "/api/offline/browser-sync/operations/discard";
-  const res = await cloud.post(path, body);
+  // The shared browser discard route checks the original owner after a switch.
+  const res = decision === "discard"
+    ? await cloud.post(path, body, {
+        "X-Offline-Company-Id": String(op.company_id),
+        "X-Offline-User-Id": op.user_id,
+        "X-Idempotency-Key": op.operation_id,
+      })
+    : await cloud.post(path, body);
   if (res.status !== 200) {
     throw new PcSyncAgentError(res.body?.code || "PC_SYNC_DECISION_REFUSED", { status: res.status });
+  }
+  if (decision === "discard") {
+    const receipt = res.body;
+    const posted = receipt?.outcome === "cloud-applied" || receipt?.outcome === "already-present";
+    const valid = posted
+      ? Number.isSafeInteger(receipt.cloudRef) && receipt.cloudRef > 0
+      : receipt?.outcome === "rejected-conflict" && receipt.cloudRef === null;
+    if (!valid || receipt.operationId !== body.operationId || receipt.deviceId !== body.deviceId ||
+        receipt.kind !== body.kind || receipt.localRef !== Number(body.localRef) ||
+        receipt.companyId !== Number(op.company_id) || receipt.userId !== String(op.user_id)) {
+      throw new PcSyncAgentError("PC_SYNC_RECEIPT_INVALID");
+    }
+    // The original posting may already have committed before a discard request.
+    if (posted) {
+      await mark(local, op.id, "applied", { code: null, receipt });
+      return receipt;
+    }
   }
   await mark(local, op.id, decision === "approve" ? "applied" : "refused", {
     code: decision === "approve" ? null : "DISCARDED",

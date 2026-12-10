@@ -96,7 +96,12 @@ describe("PC offline journals: in the cloud", () => {
     expect(res.body).toMatchObject({ code: "PHASE9_JOURNAL_REFUSED", overridable: false });
     expect(await journalsNamed("Offline journal unbalanced")).toEqual([]);
     // The PC's "discard" goes through the shared discard path: recorded, nothing posted.
-    const discarded = await agent.post("/api/offline/browser-sync/operations/discard").send(sent);
+    const discarded = await agent
+      .post("/api/offline/browser-sync/operations/discard")
+      .set("X-Offline-Company-Id", String(ctx.companyId))
+      .set("X-Offline-User-Id", String(ctx.userId))
+      .set("X-Idempotency-Key", sent.operationId)
+      .send(sent);
     expect(discarded.status, JSON.stringify(discarded.body)).toBe(200);
     expect(await journalsNamed("Offline journal unbalanced")).toEqual([]);
   });

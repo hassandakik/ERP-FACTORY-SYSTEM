@@ -14,7 +14,8 @@
  * - POST /api/offline/browser-sync/receipts: receipts this device already has
  *   (recovers an acknowledgement lost in transit).
  *
- * The signed-in session is the actor: user, company and username come from it.
+ * The session supplies user, company and username. Every write must also name
+ * its original owner and operation, even before this device has a receipt.
  */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -28,7 +29,11 @@ import {
   discardBrowserOperation,
   listBrowserReceipts,
 } from "../../offline/browserSync/browserSyncApply";
-import { BrowserOperationRefusal, type BrowserActor } from "../../offline/browserSync/browserOperationKinds";
+import {
+  BrowserOperationRefusal,
+  browserOperationKind,
+  type BrowserActor,
+} from "../../offline/browserSync/browserOperationKinds";
 
 export function browserSyncEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.OFFLINE_BROWSER_SYNC_ENABLED === "1";
@@ -63,6 +68,18 @@ export function actorOf(req: Request): BrowserActor | null {
   const userId = req.session.userId == null ? "" : String(req.session.userId);
   if (!Number.isSafeInteger(companyId) || companyId < 1 || !userId) return null;
   return { companyId, userId, username: req.session.username || "unknown" };
+}
+
+// These headers are preconditions only. Never construct the posting actor
+// from the request body, the device ID or a previous client-side session read.
+function assertOperationScope(req: Request, actor: BrowserActor, operationId: string): void {
+  if (
+    req.get("X-Offline-Company-Id") !== String(actor.companyId) ||
+    req.get("X-Offline-User-Id") !== actor.userId ||
+    req.get("X-Idempotency-Key") !== operationId
+  ) {
+    throw new BrowserSyncRefusal("OFFLINE_SCOPE_MISMATCH", 409);
+  }
 }
 
 export async function guard(req: Request, res: Response): Promise<BrowserActor | null> {
@@ -101,6 +118,9 @@ export function registerBrowserSyncRoutes(app: Express): void {
       const parsed = operationSchema.safeParse(req.body);
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
       try {
+        const kind = browserOperationKind(parsed.data.kind);
+        if (!kind || kind.pcOnly) return res.status(422).json({ code: "OFFLINE_BROWSER_KIND_NOT_SUPPORTED" });
+        assertOperationScope(req, actor, parsed.data.operationId);
         const result = await applyBrowserOperation(actor, parsed.data);
         if (result.status === "applied") return res.status(200).json(result.receipt);
         if (result.status === "conflict") {
@@ -124,6 +144,7 @@ export function registerBrowserSyncRoutes(app: Express): void {
       const parsed = operationSchema.safeParse(req.body);
       if (!parsed.success) return res.status(422).json({ code: "OFFLINE_BROWSER_REQUEST_INVALID" });
       try {
+        assertOperationScope(req, actor, parsed.data.operationId);
         return res.status(200).json(await discardBrowserOperation(actor, parsed.data));
       } catch (error) {
         return refusal(res, error);

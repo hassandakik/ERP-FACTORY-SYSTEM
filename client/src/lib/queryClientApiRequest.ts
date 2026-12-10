@@ -4,7 +4,7 @@ import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import { coldStartReadOnlyActive } from "./offline/coldStartState";
+import { offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -24,30 +24,34 @@ export async function apiRequest(
   timeoutMs = 300000
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
-    // The existing authenticated query cache holds the user identity. The
-    // selected company is only a proposed scope: the sync transport always
-    // revalidates it against the active server session before delivery.
-    const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
-    const companyId = Number(localStorage.getItem("selectedCompanyId"));
-    if (!user?.id || !Number.isSafeInteger(companyId) || companyId <= 0) {
-      throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
-    }
-    const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
-    return submitDurableVoucherWithEntries({ companyId, userId: String(user.id) }, data, getAppDate());
-  }
-  if (
-    OFFLINE_MODE_ENABLED &&
-    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
-    (isKnownOffline() || coldStartReadOnlyActive())
-  ) {
-    // Standalone offline mode: known to be offline BEFORE sending. Supported
-    // writes are saved on this device for later delivery to the cloud; every
-    // other write is refused with its reason. Never after a send was cut off.
-    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
-    return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
+  const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
+  if (OFFLINE_MODE_ENABLED && changing && offlineWritesBlocked() &&
+      !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) {
+    throw offlineError("OFFLINE_COLD_START_READ_ONLY");
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
+  if (OFFLINE_MODE_ENABLED && changing && isKnownOffline()) {
+    // Never convert a transport retry into a new offline transaction. Pin
+    // identity before loading the module, even on a very slow connection.
+    if (_isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");
+    const user = queryClient.getQueryData([API.auth.me.path]);
+    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
+    assertCompanyMutationSnapshot(actionScope);
+    if (!actionScope || queryClient.getQueryData([API.auth.me.path]) !== user) {
+      throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+    }
+    return captureOfflineWriteForSignedInUser(user, method, url, data);
+  }
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
+    // Existing connected journal path. Never let the saved viewer enter it.
+    const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
+    if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+    const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
+    assertCompanyMutationSnapshot(actionScope);
+    if (offlineWritesBlocked() || isKnownOffline() ||
+        queryClient.getQueryData([API.auth.me.path]) !== user) throw offlineError("OFFLINE_CONNECTION_CHANGED");
+    return submitDurableVoucherWithEntries({ companyId: actionScope.companyId, userId: String(user.id) }, data, getAppDate());
+  }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);
 
   try {

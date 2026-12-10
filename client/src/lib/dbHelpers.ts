@@ -42,6 +42,8 @@ export interface BrowserDeviceKey {
   /** `${companyId}:${userId}` */
   id: string;
   key: CryptoKey;
+  /** Non-extractable HMAC key for local duplicate detection on new records. */
+  fingerprintKey?: CryptoKey;
   deviceId: string;
   /** Next local reference to hand out on this device. */
   nextLocalRef: number;

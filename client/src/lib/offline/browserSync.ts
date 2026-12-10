@@ -1,31 +1,19 @@
 /**
- * Standalone browser offline mode (Phase 14): delivers the operations this
- * laptop saved offline straight to the cloud (/api/offline/browser-sync/*).
- *
- * - Only the signed-in user's records in the session's active company are sent;
- *   the session is re-checked against the server before every run.
- * - Each record keeps its operation id across attempts, so a lost
- *   acknowledgement or a crash mid-send returns the cloud's stored receipt
- *   instead of a second posting.
- * - A record counts as synced only when the cloud's receipt names this exact
- *   operation and kind with a committed outcome: a bare HTTP 2xx is not proof.
- * - Records in one stream go in the order they were saved; after a conflict or
- *   refusal, later records of that stream wait for the user's decision.
- * - Network and server failures retry with exponential backoff; an expired
- *   session pauses delivery; revoked access stops the record for review.
- * - The user can pause and resume delivery, retry, approve (Admin/Developer,
- *   overridable codes only) or discard.
+ * Standalone browser sync. A lost response is retried using the original
+ * operation id. No later operation in the same stream may overtake a hold,
+ * a pending acknowledgement or an active lease in a second tab.
  */
-import { db, type BrowserOperationRecord } from "../db";
+import type { BrowserOperationRecord } from "../db";
 import {
   getBrowserOperation,
+  isLegacyBrowserOperation,
   listBrowserOperations,
   openBrowserOperation,
   updateBrowserOperation,
   type BrowserActor,
 } from "./browserOutbox";
 import {
-  COMMITTED,
+  browserSyncScope,
   pauseKey,
   sessionActor,
   csrfToken,
@@ -33,6 +21,8 @@ import {
   readJson,
   type BrowserSyncSummary,
 } from "./browserSyncHelpers";
+import { isSameOfflineReadActor } from "./offlineReadScopeChecks";
+import { browserOperationRequest, receiptPatch, responseCode } from "./browserSyncProtocol";
 export { discardBrowserOperation, type BrowserSyncSummary } from "./browserSyncHelpers";
 
 const LEASE_MS = 2 * 60 * 1000;
@@ -42,185 +32,160 @@ export function isBrowserSyncPaused(actor: BrowserActor): boolean {
   try {
     return localStorage.getItem(pauseKey(actor)) === "1";
   } catch {
-    return false;
+    return true;
   }
 }
 
 export function setBrowserSyncPaused(actor: BrowserActor, paused: boolean): void {
+  if (!browserSyncScope(actor)) return;
   try {
     if (paused) localStorage.setItem(pauseKey(actor), "1");
     else localStorage.removeItem(pauseKey(actor));
   } catch {
-    // Storage blocked: delivery stays as it was.
+    // If the pause preference is unavailable, delivery stays paused.
   }
   window.dispatchEvent(new CustomEvent("erp:browser-sync-changed"));
 }
 
-async function claim(actor: BrowserActor, record: BrowserOperationRecord): Promise<BrowserOperationRecord | null> {
-  return db.transaction("rw", db.browserOperations, async () => {
-    const current = await db.browserOperations.get(record.id);
-    if (!current || current.companyId !== actor.companyId || current.userId !== actor.userId) return null;
-    const now = Date.now();
-    if (!["saved", "pending", "waiting", "sending"].includes(current.state)) return null;
-    if (current.nextAttemptAt > now) return null;
-    // Another tab (or a run that crashed moments ago) is sending it: let that
-    // lease expire first. Resending later is safe: the id is the same.
-    if (current.state === "sending" && current.updatedAt + LEASE_MS > now) return null;
-    const claimed: BrowserOperationRecord = { ...current, state: "sending", updatedAt: now };
-    await db.browserOperations.put(claimed);
-    return claimed;
-  });
+function ready(record: BrowserOperationRecord, now: number): boolean {
+  if (record.nextAttemptAt > now) return false;
+  if (record.state === "sending") return record.updatedAt + LEASE_MS <= now;
+  return record.state === "saved" || record.state === "pending" || record.state === "waiting";
 }
 
-/** Deliver this user's saved operations. Safe to call often; one run at a time per tab. */
+type Decision = {
+  patch: Partial<BrowserOperationRecord>;
+  counter?: Exclude<keyof BrowserSyncSummary, "stopped">;
+  stop?: BrowserSyncSummary["stopped"];
+};
+
+function decide(
+  candidate: BrowserOperationRecord,
+  status: number,
+  body: Record<string, unknown>
+): Decision {
+  const code = responseCode(status, body);
+  const attempts = candidate.attempts + 1;
+  const held = { attempts, overrideCode: null, conflictCode: null, conflictOverridable: false };
+  const review = (lastError: string): Decision => ({
+    patch: { ...held, state: "needs_review", lastError }, counter: "rejected",
+  });
+  if (status === 200) {
+    const patch = receiptPatch(candidate, body);
+    if (!patch) return review("OFFLINE_RECEIPT_UNVERIFIED");
+    return patch.state === "synced" ? { patch, counter: "synced" } : { patch };
+  }
+  if (status === 202 && (code === "PHASE9_STOCK_ITEM_NOT_YET_SYNCED" || code === "PHASE9_PC_RECORD_NOT_YET_SYNCED")) {
+    return { patch: { ...backoff(candidate, code), state: "waiting" }, counter: "waiting" };
+  }
+  if (status >= 200 && status < 300) return review("OFFLINE_RECEIPT_UNVERIFIED");
+  if (
+    status === 401 ||
+    ["OFFLINE_SCOPE_MISMATCH", "OFFLINE_BROWSER_COMPANY_REQUIRED", "COMPANY_SCOPE_INVALID",
+      "COMPANY_SESSION_CHANGED", "CSRF_TOKEN_REQUIRED", "CSRF_TOKEN_MISMATCH"].includes(code)
+  ) {
+    return { patch: { state: "pending", attempts, lastError: "OFFLINE_SIGN_IN_REQUIRED" }, stop: "signed-out" };
+  }
+  if (status === 404 && code === "OFFLINE_BROWSER_SYNC_DISABLED") {
+    return { patch: { state: "pending", attempts, lastError: code }, stop: "disabled" };
+  }
+  if (status === 409) {
+    // A replay mismatch or a company fence failure is not an editable conflict.
+    if (!code.startsWith("PHASE9_") || code.endsWith("_DIVERGED") || typeof body.overridable !== "boolean") {
+      return review(code);
+    }
+    return {
+      patch: {
+        state: "conflict", attempts, conflictCode: code, conflictOverridable: body.overridable,
+        overrideCode: null, lastError: code,
+      },
+      counter: "conflicts",
+    };
+  }
+  if (status === 403 || status === 422 || status === 400) {
+    if (code === "OFFLINE_BROWSER_DEVICE_BOUND") return review(code);
+    // A later permission or request failure cannot disprove a previous commit.
+    if (candidate.state === "pending" || candidate.state === "sending") return review("OFFLINE_DELIVERY_UNCERTAIN");
+    return { patch: { ...held, state: "rejected", lastError: code }, counter: "rejected" };
+  }
+  return { patch: backoff(candidate, code), counter: "retried" };
+}
+
+/** Only a matching receipt can release the next operation in the stream. */
 export async function syncBrowserOperations(transport: typeof fetch = fetch): Promise<BrowserSyncSummary> {
   const summary: BrowserSyncSummary = { synced: 0, conflicts: 0, rejected: 0, waiting: 0, retried: 0, stopped: null };
   if (running) return { ...summary, stopped: "busy" };
+  const scope = browserSyncScope();
+  if (!scope) return { ...summary, stopped: "signed-out" };
+  const { actor, current } = scope;
   running = true;
   try {
-    const actor = await sessionActor(transport);
-    if (!actor) return { ...summary, stopped: "signed-out" };
     if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
     const records = await listBrowserOperations(actor, [
-      "saved",
-      "pending",
-      "waiting",
-      "sending",
-      "conflict",
-      "rejected",
-      "needs_review",
+      "saved", "pending", "waiting", "sending", "conflict", "rejected", "needs_review",
     ]);
-    if (!records.some((record) => ["saved", "pending", "waiting", "sending"].includes(record.state))) return summary;
+    // Do not poll the session and CSRF endpoint for records blocked behind a hold.
+    const seen = new Set<string>();
+    if (!records.some((record) => {
+      if (seen.has(record.stream)) return false;
+      seen.add(record.stream);
+      return ready(record, Date.now());
+    })) return summary;
+    if (!current() || !isSameOfflineReadActor(await sessionActor(transport), actor) || !current()) {
+      return { ...summary, stopped: "signed-out" };
+    }
     const token = await csrfToken(transport);
+    if (!token) return { ...summary, stopped: "offline" };
     const blocked = new Set<string>();
-
     for (const candidate of records) {
+      if (!current()) return { ...summary, stopped: "signed-out" };
+      if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
       if (blocked.has(candidate.stream)) continue;
-      if (["conflict", "rejected", "needs_review"].includes(candidate.state)) {
-        // Later records of this stream may depend on this one.
-        blocked.add(candidate.stream);
-        continue;
-      }
-      if (candidate.nextAttemptAt > Date.now()) {
-        blocked.add(candidate.stream);
-        continue;
-      }
-      const record = await claim(actor, candidate);
-      if (!record) {
-        blocked.add(candidate.stream);
-        continue;
-      }
+      blocked.add(candidate.stream);
+      if (!ready(candidate, Date.now())) continue;
+      // Open before claiming. Any edit, discard or competing claim during
+      // decryption invalidates the compare-and-swap below.
       let input: Record<string, unknown>;
       try {
-        input = await openBrowserOperation(actor, record);
+        input = await openBrowserOperation(actor, candidate, { forDelivery: true });
       } catch {
-        await updateBrowserOperation(actor, record.id, {
-          state: "needs_review",
-          lastError: "OFFLINE_RECORD_UNREADABLE",
-        });
-        summary.rejected += 1;
-        blocked.add(record.stream);
-        continue;
-      }
-      let res: Response;
-      try {
-        res = await transport("/api/offline/browser-sync/operations", {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { "X-CSRF-Token": token } : {}),
-            "X-Idempotency-Key": record.id,
-          },
-          body: JSON.stringify({
-            deviceId: record.deviceId,
-            operationId: record.id,
-            kind: record.kind,
-            localRef: record.localRef,
-            capturedAt: record.capturedAt,
-            input,
-            override: record.overrideCode,
-          }),
-        });
-      } catch {
-        // The connection dropped: the cloud may or may not have it. The same
-        // operation id makes the next attempt safe either way.
-        await updateBrowserOperation(actor, record.id, backoff(record, "OFFLINE_CONNECTION_LOST"));
-        summary.retried += 1;
-        return { ...summary, stopped: "offline" };
-      }
-      const body = await readJson(res);
-      const code = typeof body.code === "string" ? body.code : `HTTP_${res.status}`;
-
-      if (res.status === 200) {
-        if (body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome))) {
-          await updateBrowserOperation(actor, record.id, {
-            state: "synced",
-            outcome: String(body.outcome),
-            cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
-            syncedAt: Date.now(),
-            lastError: null,
-            attempts: record.attempts + 1,
-          });
-          summary.synced += 1;
-        } else if (body.operationId === record.id && body.outcome === "rejected-conflict") {
-          await updateBrowserOperation(actor, record.id, {
-            state: "discarded",
-            outcome: "rejected-conflict",
-            lastError: null,
-          });
-        } else {
-          // A 2xx that does not prove this posting: never retried automatically.
-          await updateBrowserOperation(actor, record.id, {
-            state: "needs_review",
-            lastError: "OFFLINE_RECEIPT_UNVERIFIED",
-          });
-          summary.rejected += 1;
-          blocked.add(record.stream);
+        const unsent = candidate.state === "saved" && candidate.attempts === 0;
+        const legacy = isLegacyBrowserOperation(candidate);
+        const lastError = unsent
+          ? (legacy ? "OFFLINE_UNSENT_LEGACY" : "OFFLINE_UNSENT_UNREADABLE")
+          : (legacy ? "OFFLINE_RECORD_LEGACY" : "OFFLINE_RECORD_UNREADABLE");
+        if (await updateBrowserOperation(actor, candidate.id, { state: "needs_review", lastError }, candidate, current)) {
+          summary.rejected++;
         }
         continue;
       }
-      if (res.status === 202) {
-        await updateBrowserOperation(actor, record.id, { ...backoff(record, code), state: "waiting" });
-        summary.waiting += 1;
-        continue;
+      if (!current()) return { ...summary, stopped: "signed-out" };
+      const record = await updateBrowserOperation(actor, candidate.id, { state: "sending" }, candidate, current);
+      if (!record) continue;
+      if (!current() || isBrowserSyncPaused(actor)) {
+        // No POST happened on this lease. Restore eligibility immediately.
+        const state = candidate.state === "sending" ? "pending" : candidate.state;
+        await updateBrowserOperation(actor, record.id, { state }, record);
+        return { ...summary, stopped: current() ? "paused" : "signed-out" };
       }
-      if (res.status === 409) {
-        const diverged = code === "OFFLINE_BROWSER_DIVERGENT_REPLAY";
-        await updateBrowserOperation(actor, record.id, {
-          state: diverged ? "needs_review" : "conflict",
-          conflictCode: diverged ? null : code,
-          conflictOverridable: body.overridable === true,
-          overrideCode: null,
-          lastError: code,
-          attempts: record.attempts + 1,
-        });
-        summary.conflicts += 1;
-        blocked.add(record.stream);
-        continue;
+      let decision: Decision;
+      try {
+        const res = await transport(
+          "/api/offline/browser-sync/operations",
+          browserOperationRequest(record, input, token)
+        );
+        const body = res.redirected || res.headers.has("X-ERP-Offline-Snapshot") ? {} : await readJson(res);
+        decision = decide(candidate, res.status, body);
+      } catch {
+        decision = { patch: backoff(record, "OFFLINE_CONNECTION_LOST"), counter: "retried", stop: "offline" };
       }
-      if (res.status === 401) {
-        await updateBrowserOperation(actor, record.id, { state: "pending", lastError: "OFFLINE_SIGN_IN_REQUIRED" });
-        return { ...summary, stopped: "signed-out" };
+      // A late acknowledgement must never replace a newer lease or decision.
+      const saved = await updateBrowserOperation(actor, record.id, decision.patch, record);
+      if (saved) {
+        if (decision.counter) summary[decision.counter]++;
+        if (saved.state === "synced" || saved.state === "discarded") blocked.delete(candidate.stream);
       }
-      if (res.status === 404 && code === "OFFLINE_BROWSER_SYNC_DISABLED") {
-        await updateBrowserOperation(actor, record.id, { state: "pending", lastError: code });
-        return { ...summary, stopped: "disabled" };
-      }
-      if (res.status === 403 || res.status === 422 || res.status === 400) {
-        await updateBrowserOperation(actor, record.id, {
-          state: code === "OFFLINE_BROWSER_DEVICE_BOUND" ? "needs_review" : "rejected",
-          lastError: code,
-          attempts: record.attempts + 1,
-        });
-        summary.rejected += 1;
-        blocked.add(record.stream);
-        continue;
-      }
-      // 408, 429, 5xx: the server could not decide now; try again later.
-      await updateBrowserOperation(actor, record.id, backoff(record, code));
-      summary.retried += 1;
-      blocked.add(record.stream);
+      if (decision.stop) return { ...summary, stopped: decision.stop };
     }
     return summary;
   } finally {
@@ -229,34 +194,46 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
   }
 }
 
-/** Try a record again now (after a fix, or when the user asks). */
-export async function retryBrowserOperation(actor: BrowserActor, id: string): Promise<void> {
+/** A stale button, active send, discard hold or damaged envelope cannot be released. */
+async function release(
+  actor: BrowserActor,
+  id: string,
+  approve: boolean,
+  expected?: BrowserOperationRecord
+): Promise<void> {
+  const scope = browserSyncScope(actor);
+  if (!scope) return;
   const record = await getBrowserOperation(actor, id);
-  if (!record || record.state === "synced" || record.state === "discarded") return;
-  await updateBrowserOperation(actor, id, {
-    state:
-      record.state === "conflict" || record.state === "rejected"
-        ? "pending"
-        : record.state === "saved"
-          ? "saved"
-          : "pending",
-    nextAttemptAt: 0,
-    lastError: null,
-  });
-}
-
-/**
- * Apply a held record anyway (the laptop's version wins). Only codes the kind
- * declares overridable, and only Admin/Developer users: the cloud checks both
- * again before it writes anything.
- */
-export async function approveBrowserOperation(actor: BrowserActor, id: string): Promise<void> {
-  const record = await getBrowserOperation(actor, id);
-  if (!record || record.state !== "conflict" || !record.conflictOverridable || !record.conflictCode) return;
+  if (!record || isLegacyBrowserOperation(record)) return;
+  if (approve) {
+    if (record.state !== "conflict" || !record.conflictOverridable || !record.conflictCode) return;
+  } else {
+    const uncertain = record.lastError === "OFFLINE_RECEIPT_UNVERIFIED" ||
+      record.lastError === "OFFLINE_DELIVERY_UNCERTAIN";
+    if (!(record.state === "needs_review" && uncertain) &&
+        !["pending", "waiting", "conflict", "rejected"].includes(record.state)) return;
+  }
+  try {
+    await openBrowserOperation(actor, record, { forDelivery: true });
+  } catch {
+    return;
+  }
+  if (!scope.current()) return;
   await updateBrowserOperation(actor, id, {
     state: "pending",
-    overrideCode: record.conflictCode,
+    overrideCode: approve ? record.conflictCode : null,
+    conflictCode: null,
+    conflictOverridable: false,
     nextAttemptAt: 0,
     lastError: null,
-  });
+  }, expected ?? record, scope.current);
+}
+
+export function retryBrowserOperation(actor: BrowserActor, id: string, expected?: BrowserOperationRecord) {
+  return release(actor, id, false, expected);
+}
+
+/** The cloud rechecks both the reviewer role and the exact overridable code. */
+export function approveBrowserOperation(actor: BrowserActor, id: string, expected?: BrowserOperationRecord) {
+  return release(actor, id, true, expected);
 }

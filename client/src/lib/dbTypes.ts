@@ -140,9 +140,9 @@ export interface BrowserOperationRecord {
   /** Local id from 1,000,000,000 that names the record before the cloud has it. */
   localRef: number;
   capturedAt: string;
-  /** Short label for lists: what it is and its amount, never notes or parties. */
+  /** New records store the generic operation title only. */
   label: string;
-  /** SHA-256 of the entered values: spots a double click without decrypting. */
+  /** Per-device keyed fingerprint of canonical input. Legacy rows used SHA-256. */
   inputHash: string;
   sealed: string;
   iv: string;

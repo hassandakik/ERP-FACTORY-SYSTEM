@@ -13,6 +13,9 @@ import {
 } from "@/lib/offline/browserOutbox";
 import { approveBrowserOperation, discardBrowserOperation, retryBrowserOperation } from "@/lib/offline/browserSync";
 import { OFFLINE_UNAVAILABLE_CATEGORIES, SUPPORTED_OFFLINE_WRITES } from "@/lib/offline/offlineCoverage";
+import { browserText } from "@/lib/offline/browserTransactionMessages";
+import { isVerifiedOfflineReadVaultUnlocked } from "@/lib/offline/offlineReadCache";
+import { OfflineTransactionDetails } from "./OfflineTransactionDetails";
 import { statusPillClass } from "@/lib/statusColors";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
@@ -68,60 +71,46 @@ function OfflineRecordActions({
   reviewer: boolean;
   setNotice: Dispatch<SetStateAction<string | null>>;
 }) {
+  if (status === "synced" || status === "discarded" || record.state === "sending") return null;
+  const review = record.state === "needs_review";
+  const code = record.lastError;
+  const retry = review
+    ? code === "OFFLINE_RECEIPT_UNVERIFIED" || code === "OFFLINE_DELIVERY_UNCERTAIN"
+    : record.state !== "saved";
+  const discard = review
+    ? code === "OFFLINE_DISCARD_PENDING" ||
+      (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
+    : status === "failed" || record.state === "saved";
+  const confirm = (action: "approve" | "discard") =>
+    window.confirm(browserText(action) + " · " + record.id.slice(0, 8));
+  const run = (task: () => Promise<unknown>) => void act(async () => {
+    if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+    await task();
+  });
   return (
-    <>
-      {(status === "failed" || record.state === "waiting" || record.state === "pending") && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void act(() => retryBrowserOperation(actor, record.id))}
-          >
-            {t("offlineMode.retry")}
-          </Button>
-          {record.state === "conflict" && record.conflictOverridable && reviewer && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => void act(() => approveBrowserOperation(actor, record.id))}
-              data-testid="offline-mode-approve"
-            >
-              {t("offlineMode.approve")}
-            </Button>
-          )}
-          {status === "failed" && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void act(async () => {
-                  const result = await discardBrowserOperation(actor, record.id);
-                  if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
-                })
-              }
-              data-testid="offline-mode-discard"
-            >
-              {t("offlineMode.discard")}
-            </Button>
-          )}
-        </div>
+    <div className="flex flex-wrap gap-2 pt-1">
+      {retry && <Button size="sm" variant="ghost" disabled={busy}
+        onClick={() => run(() => retryBrowserOperation(actor, record.id, record))}>
+        {t("offlineMode.retry")}
+      </Button>}
+      {record.state === "conflict" && record.conflictOverridable && reviewer && (
+        <Button size="sm" variant="ghost" disabled={busy}
+          onClick={() => confirm("approve") && run(() => approveBrowserOperation(actor, record.id, record))}
+          data-testid="offline-mode-approve">
+          {t("offlineMode.approve")}
+        </Button>
       )}
-      {record.state === "saved" && (
-        <div className="flex pt-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void act(() => discardBrowserOperation(actor, record.id))}
-          >
-            {t("offlineMode.discard")}
-          </Button>
-        </div>
-      )}
-    </>
+      {discard && <Button size="sm" variant="ghost" disabled={busy} data-testid="offline-mode-discard"
+        onClick={() => confirm("discard") && run(async () => {
+          const result = await discardBrowserOperation(actor, record.id, undefined, record);
+          if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
+          if (result === "already-applied") setNotice(browserText("posted"));
+          if (result === "needs-review") setNotice(browserText("review"));
+          if (result === "busy") setNotice(browserText("changed"));
+        })}>
+        {t("offlineMode.discard")}
+      </Button>}
+    </div>
   );
 }
 
@@ -153,7 +142,7 @@ export function OfflineRecordItem({
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">
           {kindTitle(record.kind)}
-          <span className="text-muted-foreground font-normal"> · {record.label}</span>
+          <span className="text-muted-foreground font-normal"> · #{record.localRef}</span>
         </span>
         <StatusBadge
           status={STATUS_KIND[status]}
@@ -168,6 +157,7 @@ export function OfflineRecordItem({
         {record.cloudRef ? ` · ${t("offlineMode.cloudRef")} #${record.cloudRef}` : ""}
       </p>
       {reason && <p className="text-xs">{reason}</p>}
+      <OfflineTransactionDetails actor={actor} record={record} busy={busy} act={act} />
       <OfflineRecordActions
         record={record}
         status={status}

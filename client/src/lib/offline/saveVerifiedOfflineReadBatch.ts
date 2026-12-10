@@ -42,6 +42,15 @@ export let verifiedScope: (OfflineReadActor & { expiresAt: number; verifiedAt: n
 /** The identity responses of the last live verification (memory only; sealed into the ticket). */
 let lastVerifiedIdentity: (OfflineReadActor & { identity: ColdStartIdentity }) | null = null;
 
+/** A saved ticket or cached query result never provides write authority. */
+export function verifiedTransactionIdentity(actor: OfflineReadActor): ColdStartIdentity | null {
+  if (!lastVerifiedIdentity || !isSameOfflineReadActor(lastVerifiedIdentity, actor) ||
+      !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor) || verifiedScope?.coldStart !== false) {
+    return null;
+  }
+  return lastVerifiedIdentity.identity;
+}
+
 export let coldStartIdentity: ColdStartIdentity | null = null;
 
 export let verificationVersion = 0;
@@ -94,6 +103,7 @@ export function activateVerifiedOfflineReadScope(actor: OfflineReadActor, ttlMs 
     throw offlineError("OFFLINE_READ_ACTOR_INVALID");
   }
   // A fresh verification invalidates in-flight reads and unlocks.
+  lastVerifiedIdentity = null;
   verificationVersion++;
   lockVerifiedOfflineReadVault();
   const now = Date.now();
@@ -111,6 +121,7 @@ export function activateVerifiedOfflineReadScope(actor: OfflineReadActor, ttlMs 
 export function revokeOfflineReadScope(): void {
   verificationVersion++;
   verifiedScope = null;
+  lastVerifiedIdentity = null;
   coldStartIdentity = null;
   setColdStartReadOnlyUntil(null);
   lockVerifiedOfflineReadVault();
@@ -133,7 +144,8 @@ async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unkn
     fetch("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
     fetch("/api/user/companies", { credentials: "include", cache: "no-store" }),
   ]);
-  if (!userRes.ok || !companyRes.ok || !assignmentsRes.ok) return null;
+  if ([userRes, companyRes, assignmentsRes].some((res) =>
+    !res.ok || res.redirected || res.headers.has("X-ERP-Offline-Snapshot"))) return null;
   const user: unknown = await userRes.json();
   const selected: unknown = await companyRes.json();
   const assignments: unknown = await assignmentsRes.json();
@@ -166,7 +178,8 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     const facts = parseVerifiedIdentityResponses(user, selected, assignments, companyId);
     if (requestVersion !== verificationVersion) return null;
     if (await wipeRevokedColdStartAccess(facts, companyId)) return null;
-    if (!facts.userId || facts.selectedId !== companyId) return null;
+    if (requestVersion !== verificationVersion || !facts.userId || !facts.userActive ||
+        !facts.assigned || facts.selectedId !== companyId) return null;
 
     const actor = { companyId, userId: facts.userId };
     activateVerifiedOfflineReadScope(actor);
@@ -322,6 +335,7 @@ export async function reverifyUnlockedOfflineScope(
     scope.verifiedAt = now;
     scope.expiresAt = now + MAX_OFFLINE_READ_AGE;
     lastVerifiedIdentity = { ...actor, identity };
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return true;
   } catch { return false; }
 }
