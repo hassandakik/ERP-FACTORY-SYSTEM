@@ -47,7 +47,7 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  * the same expense codes as ordinary offload; perpetual/GIT capitalizes
  * the extra value directly in inventory. No Properties or supplier leg.
  */
-export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false){
+export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false,sourceRevision?:string){
   if(!charges.length)return {total:"0.00",voucherId:null,vouchers:[]};
   if(data.originKind!=="historical-po"||!(hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt")||disposableRehearsal&&process.env.NODE_ENV==="test"&&actor.actorRole==="Developer"))
     throw new Error("Local linked charges are restricted to committed historical demo receipts");
@@ -83,7 +83,7 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
     const narration=linkedLocalChargePhrase(c,data.physical.containerNumber);
     const lines:ErpVoucherLine[]=[{ledgerAccountId:debitAccountId,debit:c.amount,narration},{ledgerAccountId:c.creditAccountId,credit:c.amount,narration}];
     const posted=await postErpVoucherTx(tx,{companyId,voucherType:"Payment",voucherDate:day,sourceModule:"INTERCOMPANY_CONTAINER",
-      description:narration,source:{type:"ic-linked-local-offload-charge",id:`${data.trade.id}:${position}`},
+      description:narration,source:{type:"ic-linked-local-offload-charge",id:`${data.trade.id}:${position}`,revision:sourceRevision},
       actor:{userId:actor.actorUserId,reason:"Confirmed local offload charges"},lines});
     if(posted.replayed)throw new Error("Local charge payment exists without matching completed receipt; reconcile before retry");
     await tx.insert(intercompanyReceiptLocalChargeVouchers).values({tradeId:data.trade.id,destinationCompanyId:companyId,

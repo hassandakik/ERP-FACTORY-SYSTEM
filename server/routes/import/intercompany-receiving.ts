@@ -14,6 +14,7 @@ import {
 } from "../../services/intercompany/linkedTradePhysicalDelete";
 import { normalizeLegacyIntercompanyProfit } from "../../services/intercompany/legacyProfitNetting";
 import { receiveLinkedTrade } from "../../services/intercompany/receipt";
+import { correctLinkedReceipt } from "../../services/intercompany/correctLinkedReceipt";
 import { requireReceivingPairPermission } from "../../services/intercompany/receivingAccess";
 import { assertTradeAccess, IntercompanyEditError, withTradeScope } from "../../services/intercompany/tradeSync";
 import { actor, lifecycleList } from "./intercompany-receiving-helpers";
@@ -44,6 +45,12 @@ const receive = z
     localCharges:z.array(z.strictObject({kind:z.enum(["duties","transport","additional"]),description:z.string().trim().min(1).max(180),amount:z.string().regex(/^\d+(?:\.\d{1,2})?$/).max(20),creditAccountId:id})).max(100).optional(),
   })
   .strict();
+const correction = z.object({
+  action:z.enum(["reverse","replace"]),expectedVersion:id,receiptId:id,requestKey:key,postingDate:day,reason,
+  confirmedLocalChargeCorrection:z.boolean(),localChargeEvidence:z.string().trim().max(2000).optional(),
+  replacement:receive.omit({expectedVersion:true,requestKey:true,postingDate:true,reason:true}).optional(),
+}).strict().refine(v=>(v.action==="replace")===Boolean(v.replacement),"Replacement evidence must match the selected correction action");
+const receiveOrCorrect=z.union([receive,correction]);
 const cancel = z
   .object({
     expectedVersion: id,
@@ -74,7 +81,7 @@ const normalize = z
 // The same strict schemas the handlers parse with; the handlers also check
 // the ids (z.coerce) and the session themselves.
 const tradeParams = z.strictObject({ tradeId: stringParam });
-const receiveInput = { params: tradeParams, query: emptyQuery, body: receive } satisfies RequestSchemas;
+const receiveInput = { params: tradeParams, query: emptyQuery, body: receiveOrCorrect } satisfies RequestSchemas;
 const daybookDeleteInput = {
   params: z.strictObject({ voucherId: stringParam }),
   query: emptyQuery,
@@ -179,7 +186,8 @@ export function registerIntercompanyPhase5Routes(app: Express) {
     validateRequest(receiveInput),
     async (req, res) => {
       try {
-        const parsed = receive.parse(req.body);
+        const parsed = receiveOrCorrect.parse(req.body);
+        if("action" in parsed)return res.status(201).json(await correctLinkedReceipt({tradeId:routeId.parse(req.params.tradeId),...parsed},actor(req)));
         return res.status(201).json(
           await receiveLinkedTrade(
             {

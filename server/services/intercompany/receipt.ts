@@ -49,7 +49,7 @@ export async function rehearseHistoricalLinkedReceiptTx(
   return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint:receiptFingerprint(input)},true,true);
 }
 
-async function applyLinkedTradeReceiptTx(
+export async function applyLinkedTradeReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   {trade,fingerprint}:Pick<Awaited<ReturnType<typeof loadReceivableLinkedTrade>>,"trade"|"fingerprint">,
   historicalReceiptRehearsal:boolean,
@@ -57,11 +57,11 @@ async function applyLinkedTradeReceiptTx(
 ){
       const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input, historicalReceiptRehearsal);
       if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
-      const { data, account, rows:baseRows, accountingBasis } = linkedTradeReceipt;
+      const { data, account, rows:baseRows, accountingBasis, sourceRevision } = linkedTradeReceipt;
       await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
       const charges=normalizeLinkedLocalCharges(input.localCharges);
-      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges,disposableRehearsal);
+      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges,disposableRehearsal,sourceRevision);
       const rows=addLinkedLocalChargesToReceipt(baseRows,local.total);
       const inventoryValue=cents(value).plus(local.total).toFixed(2);
       const voucher = accountingBasis==="git"?await postErpVoucherTx(tx, {
@@ -70,7 +70,7 @@ async function applyLinkedTradeReceiptTx(
         voucherDate: input.postingDate,
         sourceModule: "INTERCOMPANY_CONTAINER",
         description: "Receive canonical linked container " + data.physical.containerNumber + " into ERP stock",
-        source: { type: "ic-phase5-destination-receipt", id: data.trade.id },
+        source: { type: "ic-phase5-destination-receipt", id: data.trade.id, revision:sourceRevision },
         actor: { userId: actor.actorUserId, reason: input.reason.trim() },
         lines: [
           { ledgerAccountId: account.id, debit: value, narration: "Confirmed inventory received" },
@@ -144,7 +144,7 @@ async function applyLinkedTradeReceiptTx(
             source: {
               sourceType: "intercompany-destination-receipt",
               sourceId: String(data.trade.id),
-              idempotencyKey: "ic-destination-receipt:" + data.trade.id + ":" + row.stockItemId,
+              idempotencyKey: "ic-destination-receipt:" + data.trade.id + ":" + row.stockItemId + (sourceRevision?":"+sourceRevision:""),
             },
             actor: { userId: actor.actorUserId, reason: input.reason.trim() },
             allowNegativeStock: false,

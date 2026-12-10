@@ -19,6 +19,8 @@ interface CompanyContextType {
   isLoading: boolean;
   /** True while verifying another tab's switch, without discarding unchanged forms. */
   isCheckingCompanySession: boolean;
+  /** True while the server session is being moved to another company. */
+  isSyncingCompany?: boolean;
   error: Error | null;
   selectCompany: (company: Company, options?: CompanySelectionOptions) => Promise<boolean>;
 }
@@ -203,6 +205,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         // A confirmed external company mismatch still hard-gates the workspace.
         isCheckingCompanySession:
           isSyncingCompany || (externalSessionState === "checking" && showResumeVerificationCover),
+        isSyncingCompany,
         error: companyAssignmentsError instanceof Error ? companyAssignmentsError : null,
         selectCompany,
       }}

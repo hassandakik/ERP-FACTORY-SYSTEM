@@ -6,7 +6,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import type { EditIdentity, Trade } from "./tradeSyncLoadTradeTx";
 
-type Operation="receipt"|"receipt-correction"|"goods-adjustment";
+type Operation="receipt"|"receipt-correction"|"goods-adjustment"|"payment"|"sale";
 const active=new WeakMap<DbTransaction,{tradeId:number;operation:Operation}>();
 
 /** A verified committed conversion may be received on its original database.

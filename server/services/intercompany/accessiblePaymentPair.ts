@@ -1,6 +1,8 @@
+import { validCutoverDate } from "./cutoverAuditCore";
 import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
 import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
+import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -52,6 +54,7 @@ type Policy = typeof intercompanyRelationshipPolicies.$inferSelect;
 
 export function validatePayment(input: MirroredPaymentInput) {
   postingDay(input.paymentDate);
+  if (!validCutoverDate(input.paymentDate)) rejectEdit("Invalid payment calendar date");
   validateRequestKey(input.requestKey);
   if (
     !Number.isSafeInteger(input.relationshipId) ||
@@ -225,8 +228,8 @@ export async function activePaymentPairTx(tx: DbTransaction, id: number) {
   return pair;
 }
 
-export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: ManualPoChoice[], base: string, historicalPaymentDay?:string) {
-  if(historicalPaymentDay!==undefined&&process.env.NODE_ENV!=="test")rejectEdit("Historical payment is rehearsal-only");
+export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: ManualPoChoice[], base: string, historicalPaymentDay?:string, committedActor?: EditIdentity) {
+  if(historicalPaymentDay!==undefined&&process.env.NODE_ENV!=="test"&&!committedActor)rejectEdit("Historical payment requires verified committed lifecycle authority");
   const amounts = choices.map((c) => cents(c.amount)),
     available = [];
   for (const choice of choices) {
@@ -248,8 +251,12 @@ export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: M
     if(historical&&historicalPaymentDay===undefined)rejectEdit("Historical PO payment allocation is held until migration clearing is reconciled", "IC_HISTORICAL_LIFECYCLE_HELD");
     if(historicalPaymentDay!==undefined){
       if(!historical)rejectEdit("Historical payment rehearsal cannot allocate to a regular trade");
-      const data=await loadTradeTx(tx,trade.id,true,true);
-      await assertHistoricalReceiptAccountingTx(tx,data,historicalPaymentDay);
+      const verify = async () => {
+        const data = await loadTradeTx(tx, trade.id, true, true);
+        await assertHistoricalReceiptAccountingTx(tx, data, historicalPaymentDay);
+      };
+      if (committedActor) await withCommittedHistoricalLifecycleTx(tx, trade, committedActor, "payment", verify);
+      else await verify();
     }
     if (trade.version !== choice.expectedVersion)
       rejectEdit("PO changed; refresh allocation before confirmation", "IC_PAYMENT_PO_STALE");
