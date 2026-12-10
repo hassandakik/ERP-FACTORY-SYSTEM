@@ -60,6 +60,9 @@ export const API = {
   containers: {
     list: list("/api/containers"),
   },
+  containerSales: {
+    root: resource("/api/container-sales"),
+  },
   customers: {
     list: list("/api/customers"),
   },
@@ -68,6 +71,9 @@ export const API = {
   },
   employees: {
     list: list("/api/employees"),
+  },
+  intercompanyContainerTrading: {
+    lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
   },
   ledgerAccounts: {
     list: list("/api/ledger-accounts"),
@@ -79,6 +85,9 @@ export const API = {
     list: endpoint<ApiRow<Location>[]>()("/api/locations"),
     /** The POS user's assigned shops. */
     mine: endpoint<ApiRow<Location>[]>()("/api/my-locations"),
+  },
+  offloads: {
+    root: resource("/api/offloads"),
   },
   pos: {
     customers: list("/api/pos/customers"),

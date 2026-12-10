@@ -4,6 +4,48 @@ import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 
+type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
+
+function PurchaseOrderActions({
+  m,
+  v,
+  po,
+}: {
+  m: ContainerDetailErpViewModel;
+  v: ContainerErpView;
+  po: ErpPurchaseOrder;
+}) {
+  if ((m.isPropertiesContainer && !m.linkedTrade) || !m.canChangeExistingRecords) return null;
+  if (m.linkedTrade && v.container.status !== "OTW") return null;
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() =>
+          m.setLocation(`${m.backUrl.startsWith("/properties") ? "/properties" : ""}/purchase-orders/${po.id}/edit`)
+        }
+        aria-label="Edit"
+        data-testid={`button-edit-po-${po.id}`}
+      >
+        <Edit className="h-4 w-4" />
+      </Button>
+      {!m.linkedTrade && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => m.handleDeletePO(po.id, po.poNumber)}
+          disabled={m.deletePOMutation.isPending}
+          aria-label="Delete"
+          data-testid={`button-delete-po-${po.id}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      )}
+    </>
+  );
+}
+
 export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
   return (
     <>
@@ -25,35 +67,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums">{m.formatAmount(po.itemsTotal)}</span>
-                  {(!m.isPropertiesContainer || m.linkedTrade) &&
-                    m.canChangeExistingRecords &&
-                    (!m.linkedTrade || v.container.status === "OTW") && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() =>
-                            m.setLocation(
-                              `${m.backUrl.startsWith("/properties") ? "/properties" : ""}/purchase-orders/${po.id}/edit`
-                            )
-                          }
-                          data-testid={`button-edit-po-${po.id}`}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        {!m.linkedTrade && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => m.handleDeletePO(po.id, po.poNumber)}
-                            disabled={m.deletePOMutation.isPending}
-                            data-testid={`button-delete-po-${po.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </>
-                    )}
+                  <PurchaseOrderActions m={m} v={v} po={po} />
                 </div>
               </div>
 

@@ -155,7 +155,7 @@ export function useOffloadDialogModel({
             reason:correctionReason.trim(),confirmedLocalChargeCorrection,localChargeEvidence:localChargeEvidence.trim()};
           const fingerprint=JSON.stringify(payload);
           if(receiptKey.current?.fingerprint!==fingerprint)receiptKey.current={fingerprint,key:crypto.randomUUID()};
-          return await (await apiRequest("POST","/api/intercompany-container-trading/lifecycle/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000)).json();
+          return await (await apiRequest("POST",API.intercompanyContainerTrading.lifecycle.path+"/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000)).json();
         }
         if(!receivingOptions.data?.inventoryAccountId||!locationId)throw new Error("Select a verified receiving warehouse and inventory account");
         const localCharges: {kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]=[];
