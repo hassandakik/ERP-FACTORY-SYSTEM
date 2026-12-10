@@ -10,6 +10,8 @@ import {
   type OfflineReadActor,
 } from "./offlineReadCache";
 import { mergeOfflinePages, normalizeOfflineReadUrl, readPaginationPlan } from "./offlineReadPolicy";
+import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 
 const activePreparations = new Set<number>();
 
@@ -140,13 +142,34 @@ export async function runScopedOfflinePrep(
     emit("preparing", "OFFLINE_PREP_AUTH_CHECK");
     const actor = await verifyOfflineReadScope(companyId);
     if (!actor) throw offlineError("OFFLINE_PREP_AUTH_REQUIRED");
+    const company = captureCompanyReadSnapshot();
+    const liveTransport = getOfflineBackgroundTransport();
+    const expectedScope = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
+    const scopedTransport: typeof fetch = liveTransport ? async (url, init) => {
+      assertCompanyReadSnapshot(company);
+      const current = getVerifiedOfflineReadScope();
+      if (company.companyId !== actor.companyId || current?.userId !== actor.userId || current.companyId !== actor.companyId) {
+        throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
+      }
+      const response = await liveTransport(url, {
+        ...init, method: "GET", credentials: "include", cache: "no-store", redirect: "error",
+        headers: { "X-ERP-Offline-Core-Read": "1" },
+      });
+      assertCompanyReadSnapshot(company);
+      if (!response.ok) return response;
+      if (response.headers.get("X-ERP-Offline-Core-Scope") !== expectedScope) {
+        void response.body?.cancel().catch(() => {});
+        throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
+      }
+      return response;
+    } : fetch;
     const generation: Array<{ url: string; body: string }> = [];
     const packSummary: Record<string, { label: string; count: number; completedAt: number }> = {};
     for (const dataset of datasets) {
       const url = dataset.endpoint;
       emit("preparing", dataset.label);
       try {
-        const body = await downloadCompleteOfflineDataset(url);
+        const body = await downloadCompleteOfflineDataset(url, scopedTransport);
         // The response must have the expected business wrapper. The offline
         // GET path replays this exact response, not legacy CachedEntity tables.
         const parsed: unknown = JSON.parse(body);
