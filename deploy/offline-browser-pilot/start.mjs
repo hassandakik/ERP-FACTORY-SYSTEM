@@ -58,6 +58,8 @@ if (password) {
       await db.query(`INSERT INTO user_company_roles(user_id,company_id,role,assigned_location_id,cash_account_id,pos_station)
         VALUES ($1,$2,'POS',$3,$4,1)`, [user, company, location, cash]);
       await db.query("INSERT INTO user_locations(user_id,company_id,location_id) VALUES ($1,$2,$3)", [user, company, location]);
+      await db.query(`INSERT INTO user_location_cash_accounts(user_id,company_id,location_id,cash_account_id,pos_station)
+        VALUES ($1,$2,$3,$4,1)`, [user, company, location, cash]);
     }
     await db.query("COMMIT");
   } catch (error) {
