@@ -12914,7 +12914,7 @@
       "reason": "Executes the statements of a committed, checksum-locked migration file one at a time (CONCURRENTLY cannot run in a multi-statement string). Runs only in the operator migration CLI; no request or user input reaches this text."
     },
     {
-      "id": "5db3102c90a0b5b73fbd",
+      "id": "27b883115b6222a609b7",
       "path": "migrations/0067_validate_historical_constraints.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
@@ -12977,7 +12977,7 @@
       "reason": "Re-adds the constraint NOT VALID inside a rolled-back test transaction. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "19fc115ca63d1986b71e",
+      "id": "8b2035030b2bb4ec7b01",
       "path": "migrations/0068_tenant_row_security_extension.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
@@ -12993,7 +12993,7 @@
       "userControlled": "no"
     },
     {
-      "id": "18ffffcf6b1c97b3a7ba",
+      "id": "14182161ed62990b263d",
       "path": "migrations/0068_tenant_row_security_extension.sql",
       "kind": "plpgsql-execute",
       "context": "<sql>",
@@ -13191,6 +13191,86 @@
         }
       ],
       "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "3880e8995cf6077a4c4e",
+      "path": "server/routes/containers/containerCrudRoutes.ts",
+      "kind": "sql.raw",
+      "context": "registerContainerCrudRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
+    },
+    {
+      "id": "6fb1412376d756429d35",
+      "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
+    },
+    {
+      "id": "bb73e17a126cb4432374",
+      "path": "server/services/intercompany/holdLinkedReceiptTx.ts",
+      "kind": "sql.raw",
+      "context": "loadLinkedReceiptHoldStateTx",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
+    },
+    {
+      "id": "40c092d532b696a12545",
+      "path": "server/services/intercompany/linkedReceiptEffectiveFields.ts",
+      "kind": "sql.raw",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
+    },
+    {
+      "id": "77731a28f4b4afcebaea",
+      "path": "migrations/0061_linked_local_charge_payments.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('INSERT INTO public.vouchers (%s, voucher_number, voucher_type, description, total_amount) SELECT %s, $1, ''Payment'', $2, $3 FROM public.vouchers WHERE id=$4 RETURNING id', cols, cols) INTO ta",
+          "source": "cols is built in the same block from information_schema/pg_attribute column names of public.vouchers, each quoted with quote_ident/%I.",
+          "validation": "Only the table's own catalog column names are spliced; every value (voucher number, description, amount, source id) is passed with USING as a bound parameter."
+        }
+      ],
+      "reason": "Splits one combined local-charge payment voucher into one voucher per charge by copying the source row's columns (main's migration 0061)."
     }
   ]
 }

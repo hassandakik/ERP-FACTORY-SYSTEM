@@ -2,11 +2,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle, AlertTriangle, Package, Scale, DollarSign } from "lucide-react";
 import { FactoryDispatchBatchScanSection, fmt } from "./useFactoryDispatchBatchScanState";
-import { FactoryDispatchBatchScannedBales } from "../FactoryDispatchBatchScannedBales";
+import { FactoryDispatchBatchScannedBales } from "./FactoryDispatchBatchScannedBales";
 import {
   FactoryDispatchBatchScanProformaSidebar,
   type DispatchRideProformaProgress,
-} from "../FactoryDispatchBatchScanProformaSidebar";
+} from "./FactoryDispatchBatchScanProformaSidebar";
 import type { AuditScan } from "@/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanStateTypes";
 import type { useFactoryDispatchBatchScanState } from "./useFactoryDispatchBatchScanState";
 import type { RefObject } from "react";
