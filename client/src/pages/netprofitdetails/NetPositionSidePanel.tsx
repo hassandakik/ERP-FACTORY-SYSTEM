@@ -93,10 +93,10 @@ export function SidePanel({
   const isAsset = side === "asset";
   const isEquity = side === "equity";
   const headerGradient = isAsset
-    ? "from-emerald-500/10 to-transparent dark:from-emerald-500/15"
+    ? "bg-emerald-500/10 dark:bg-emerald-500/15"
     : isEquity
-      ? "from-violet-500/10 to-transparent dark:from-violet-500/15"
-      : "from-rose-500/10 to-transparent dark:from-rose-500/15";
+      ? "bg-blue-500/10 dark:bg-blue-500/15"
+      : "bg-rose-500/10 dark:bg-rose-500/15";
   const totalColor = isAsset
     ? "text-success-soft-foreground"
     : isEquity
@@ -118,7 +118,7 @@ export function SidePanel({
   return (
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
       <div
-        className={`bg-linear-to-r ${headerGradient} px-5 py-4 cursor-pointer select-none`}
+        className={` ${headerGradient} px-5 py-4 cursor-pointer select-none`}
         {...activationProps(() => setManual({ ...current, panelOpen: !open }))}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">

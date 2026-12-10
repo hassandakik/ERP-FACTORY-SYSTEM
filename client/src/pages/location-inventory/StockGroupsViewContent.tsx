@@ -102,7 +102,7 @@ export function StockGroupsViewContent({
       />
 
       {/* Search + categories */}
-      <div className="rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/80 to-background p-3 shadow-sm dark:border-violet-500/20 dark:from-[#10182f] dark:to-[#0d152b] sm:p-4">
+      <div className="rounded-2xl border border-violet-200/80 bg-blue-50/80 p-3 shadow-sm dark:border-violet-500/20 dark:bg-card sm:p-4">
         {groupSearchControls}
       </div>
 
@@ -121,7 +121,7 @@ export function StockGroupsViewContent({
           {emptyMessage}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-[#0a1429]">
+        <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-card">
           <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-[#172447]">
@@ -159,7 +159,7 @@ export function StockGroupsViewContent({
                   <td className="px-4 py-3 font-semibold">
                     <div className="flex items-center gap-3">
                       <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-xs font-bold text-white shadow-sm"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-xs font-bold text-white shadow-sm"
                         aria-hidden="true"
                       >
                         {g.groupName.trim().slice(0, 2).toUpperCase()}

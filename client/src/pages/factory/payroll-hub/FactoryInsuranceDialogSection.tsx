@@ -211,7 +211,7 @@ export function FactoryInsuranceSection({
 }: Pick<ReturnType<typeof useFactoryInsuranceState>, "insExpenseBalance" | "insuranceExpenseAccount" | "stats">) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Card className="relative overflow-hidden rounded-2xl border-blue-200 bg-gradient-to-br from-blue-50 via-white to-blue-100/70 shadow-sm dark:border-blue-500/40 dark:from-[hsl(var(--factory-hue)_67%_23%)] dark:via-[hsl(var(--factory-hue)_70%_18%)] dark:to-[hsl(var(--factory-hue)_67%_13%)]">
+      <Card className="relative overflow-hidden rounded-2xl border-blue-200 bg-blue-50 shadow-sm dark:border-blue-500/40 dark:bg-[hsl(var(--factory-hue)_67%_23%)]  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <Users className="h-10 w-10 shrink-0 rounded-xl bg-blue-500/15 p-2 text-blue-600 dark:bg-blue-400/20 dark:text-sky-300" />
@@ -239,7 +239,7 @@ export function FactoryInsuranceSection({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative overflow-hidden rounded-2xl border-violet-200 bg-gradient-to-br from-violet-50 via-white to-violet-100/70 shadow-sm dark:border-violet-500/40 dark:from-[hsl(var(--factory-hue)_42%_26%)] dark:via-[hsl(var(--factory-hue)_41%_21%)] dark:to-[hsl(var(--factory-hue)_44%_16%)]">
+      <Card className="relative overflow-hidden rounded-2xl border-violet-200 bg-blue-50 shadow-sm dark:border-violet-500/40 dark:bg-[hsl(var(--factory-hue)_42%_26%)]  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <DollarSign className="h-10 w-10 shrink-0 rounded-xl bg-violet-500/15 p-2 text-violet-600 dark:bg-violet-400/20 dark:text-violet-300" />

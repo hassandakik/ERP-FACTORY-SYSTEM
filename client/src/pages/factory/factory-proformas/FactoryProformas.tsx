@@ -37,7 +37,7 @@ export default function FactoryProformas() {
   } = useFactoryProformasState();
 
   return (
-    <div className="flex h-full flex-col bg-gradient-to-b from-violet-500/[0.035] via-background to-background dark:from-violet-600/[0.08]">
+    <div className="flex h-full flex-col bg-blue-500/[0.035] dark:bg-blue-600/[0.08]">
       <FactoryProformasHeader
         canCreate={!recordChanges.isCreateOnly}
         customerId={customerId}

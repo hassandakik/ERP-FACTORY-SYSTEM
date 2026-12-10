@@ -22,12 +22,12 @@ export function PressingHistoryReportContent({
         const selected = !!worker.userId && filters.userId === worker.userId;
         const theme = [
           {
-            card: "border-sky-500/35 bg-gradient-to-br from-sky-500/15 via-card to-card shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.5)]",
+            card: "border-sky-500/35 bg-blue-500/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.5)]",
             tag: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
             icon: "text-sky-500",
           },
           {
-            card: "border-violet-500/30 bg-gradient-to-br from-violet-500/15 via-card to-card shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_91%_65%_/_0.5)]",
+            card: "border-violet-500/30 bg-blue-500/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_91%_65%_/_0.5)]",
             tag: "bg-violet-500/15 text-violet-600 dark:text-violet-300",
             icon: "text-violet-500",
           },

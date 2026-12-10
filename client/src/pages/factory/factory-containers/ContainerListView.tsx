@@ -44,7 +44,7 @@ export function ContainerListView({
       className="overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/60"
       aria-label="All factory containers"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-gradient-to-r from-blue-500/5 via-background/40 to-violet-500/5 px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-4 sm:px-5">
         <div className="flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
             <Container className="h-5 w-5" />

@@ -28,7 +28,7 @@ function Card({
 }) {
   const styles = {
     blue: [
-      "border-blue-500/30 dark:from-[hsl(var(--factory-hue)_63%_17%)] dark:to-[hsl(var(--factory-hue)_55%_16%)]",
+      "border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ",
       "bg-blue-500/15 text-blue-700 dark:text-blue-300",
     ],
     green: [
@@ -40,19 +40,17 @@ function Card({
       "bg-warning-soft text-warning-soft-foreground",
     ],
     violet: [
-      "border-violet-500/30 dark:from-[hsl(var(--factory-hue)_42%_18%)] dark:to-[hsl(var(--factory-hue)_33%_16%)]",
+      "border-violet-500/30 dark:bg-[hsl(var(--factory-hue)_42%_18%)] ",
       "bg-violet-500/15 text-violet-700 dark:text-violet-300",
     ],
     cyan: [
-      "border-cyan-500/30 dark:from-[hsl(var(--factory-hue)_59%_17%)] dark:to-[hsl(var(--factory-hue)_45%_16%)]",
+      "border-cyan-500/30 dark:bg-[hsl(var(--factory-hue)_59%_17%)] ",
       "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
     ],
   } as const;
   const [border, iconClass] = styles[tone];
   return (
-    <div
-      className={cn("min-w-0 rounded-xl border bg-gradient-to-br from-card to-muted/30 px-3.5 py-3 shadow-sm", border)}
-    >
+    <div className={cn("min-w-0 rounded-xl border bg-card px-3.5 py-3 shadow-sm", border)}>
       <div className="flex items-center gap-2.5">
         <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", iconClass)}>{icon}</div>
         <div className="min-w-0">

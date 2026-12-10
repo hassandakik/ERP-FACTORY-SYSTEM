@@ -1,4 +1,14 @@
-import { Boxes, CalendarDays, CheckSquare, DollarSign, MessageSquareText, ScanLine, Trash2, Weight, X } from "lucide-react";
+import {
+  Boxes,
+  CalendarDays,
+  CheckSquare,
+  DollarSign,
+  MessageSquareText,
+  ScanLine,
+  Trash2,
+  Weight,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";

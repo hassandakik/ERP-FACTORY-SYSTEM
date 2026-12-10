@@ -30,7 +30,7 @@ export default function FactoryPriorityScan() {
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-slate-50 via-slate-50 to-blue-50/40 p-3 text-foreground dark:from-[hsl(var(--factory-hue)_69%_9%)] dark:via-[hsl(var(--factory-hue)_66%_11%)] dark:to-[hsl(var(--factory-hue)_57%_12%)] sm:p-5">
       {/* These counters are derived from the same queue and daily history as the scanner. */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-blue-400/25 dark:bg-gradient-to-r dark:from-[hsl(var(--factory-hue)_59%_19%)] dark:to-[hsl(var(--factory-hue)_58%_15%)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_59%_19%)] ">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
             <Layers className="h-5 w-5" />
           </span>
@@ -57,7 +57,7 @@ export default function FactoryPriorityScan() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-violet-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-violet-400/25 dark:bg-gradient-to-r dark:from-[hsl(var(--factory-hue)_35%_19%)] dark:to-[hsl(var(--factory-hue)_43%_17%)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-violet-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-violet-400/25 dark:bg-[hsl(var(--factory-hue)_35%_19%)] ">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
             <ListOrdered className="h-5 w-5" />
           </span>

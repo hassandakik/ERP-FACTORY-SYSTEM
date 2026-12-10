@@ -109,7 +109,7 @@ export function useFactoryContactsState() {
       label: "Total Contacts",
       value: contacts.length,
       icon: UsersRound,
-      tone: "border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:border-blue-400/30 dark:from-blue-900/60 dark:via-blue-950/65 dark:to-slate-950",
+      tone: "border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-900/60  ",
       iconTone: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
     },
     {
@@ -130,7 +130,7 @@ export function useFactoryContactsState() {
       label: "Unique Roles",
       value: new Set(contacts.map((c) => c.role?.trim().toLocaleLowerCase()).filter(Boolean)).size,
       icon: Tags,
-      tone: "border-violet-200 bg-gradient-to-br from-violet-50 via-white to-fuchsia-50 dark:border-violet-400/30 dark:from-violet-900/50 dark:via-violet-950/65 dark:to-slate-950",
+      tone: "border-violet-200 bg-blue-50 dark:border-violet-400/30 dark:bg-blue-900/50  ",
       iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
     },
   ];

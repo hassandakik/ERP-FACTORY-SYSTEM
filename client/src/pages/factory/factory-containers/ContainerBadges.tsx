@@ -42,7 +42,7 @@ export function OtwNotes() {
       className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/55"
       aria-label="Container notes"
     >
-      <div className="flex items-center gap-3 border-b border-border/60 bg-gradient-to-r from-blue-500/5 to-transparent px-4 py-3 sm:px-5">
+      <div className="flex items-center gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-3 sm:px-5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
           <StickyNote className="h-4 w-4" />
         </span>

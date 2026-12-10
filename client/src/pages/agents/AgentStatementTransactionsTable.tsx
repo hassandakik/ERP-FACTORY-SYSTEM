@@ -61,7 +61,7 @@ export function AgentStatementTransactionsTable({
         <TableBody>
           {/* Opening Balance row */}
           <TableRow
-            className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-[#10243e] dark:hover:bg-[#10243e]"
+            className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-card dark:hover:bg-card"
             data-testid="row-opening-balance"
           >
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
@@ -155,7 +155,7 @@ export function AgentStatementTransactionsTable({
           {/* Closing Balance row */}
           {vouchersWithBalance.length > 0 && (
             <TableRow
-              className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-[#142b4d] dark:hover:bg-[#142b4d]"
+              className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-card dark:hover:bg-card"
               data-testid="row-closing-balance"
             >
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">

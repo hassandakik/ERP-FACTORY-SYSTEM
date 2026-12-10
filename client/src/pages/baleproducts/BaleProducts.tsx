@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { Plus, Package, Upload, Download, ChevronDown, Layers3, Archive, Tags, FileSpreadsheet, Palette } from "lucide-react";
+import {
+  Plus,
+  Package,
+  Upload,
+  Download,
+  ChevronDown,
+  Layers3,
+  Archive,
+  Tags,
+  FileSpreadsheet,
+  Palette,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,

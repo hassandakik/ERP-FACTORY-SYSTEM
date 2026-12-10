@@ -139,7 +139,7 @@ export function BaleGroups({
   if (model.orderedGroups.length === 0) {
     return (
       <div
-        className="relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-blue-200 bg-gradient-to-b from-blue-50/80 to-white px-4 py-12 text-center text-muted-foreground dark:border-blue-500/35 dark:from-[hsl(var(--factory-hue)_69%_16%)] dark:via-[hsl(var(--factory-hue)_67%_13%)] dark:to-[hsl(var(--factory-hue)_60%_10%)]"
+        className="relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-blue-200 bg-blue-50/80 px-4 py-12 text-center text-muted-foreground dark:border-blue-500/35 dark:bg-[hsl(var(--factory-hue)_69%_16%)]  "
         data-testid="text-no-bales"
       >
         <div

@@ -50,7 +50,7 @@ function WeeklyScheduleDialog({
       }}
     >
       <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-border/70 bg-background p-0 shadow-2xl">
-        <DialogHeader className="shrink-0 border-b border-border/60 bg-gradient-to-r from-sky-500/10 via-background to-violet-500/5 px-5 pb-4 pt-5">
+        <DialogHeader className="shrink-0 border-b border-border/60 bg-blue-500/10 px-5 pb-4 pt-5">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <CalendarClock className="h-5 w-5 text-sky-500" />
             Weekly KG schedule
@@ -102,7 +102,7 @@ export default function PressingHourlyTargets(props: {
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-sky-500/[0.035] shadow-[0_12px_38px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.25)]"
+      className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_12px_38px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.25)]"
       data-testid="pressing-hourly-targets"
     >
       <PressingHourlyTargetsHeader

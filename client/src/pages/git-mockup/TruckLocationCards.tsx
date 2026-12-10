@@ -14,9 +14,7 @@ export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLoca
             <h3
               className={cn(
                 "rounded-xl border px-3 py-3 text-center text-sm font-bold uppercase tracking-wide text-white shadow-sm",
-                shopIndex % 2 === 0
-                  ? "border-violet-500/40 bg-gradient-to-r from-violet-800 to-purple-600"
-                  : "border-blue-500/40 bg-gradient-to-r from-blue-800 to-blue-600"
+                shopIndex % 2 === 0 ? "border-violet-500/40 bg-blue-800 " : "border-blue-500/40 bg-blue-800 "
               )}
             >
               <span className="block">{shop}</span>

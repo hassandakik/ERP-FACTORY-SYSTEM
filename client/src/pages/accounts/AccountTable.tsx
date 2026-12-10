@@ -90,7 +90,7 @@ export function AccountTable(props: AccountTableProps) {
         {headers.render("accountId", "mobile")}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-[#2c4267] dark:bg-[#0b1425]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-border dark:bg-card">
         {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen. */}
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel="ERP accounts">
           <TableHeader>

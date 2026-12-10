@@ -49,7 +49,7 @@ export function AgentStatementPanel({
       className={
         phone
           ? "min-w-0 space-y-4"
-          : "relative isolate min-h-full min-w-0 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-blue-400/20 dark:bg-[#07152b] lg:p-6 max-md:rounded-none max-md:border-0 max-md:p-3"
+          : "relative isolate min-h-full min-w-0 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-blue-400/20 dark:bg-card lg:p-6 max-md:rounded-none max-md:border-0 max-md:p-3"
       }
       data-testid="agent-statement-panel"
     >
@@ -164,7 +164,7 @@ function AgentStatementBody({
     <>
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-sky-50 p-4 shadow-sm dark:border-sky-500/35 dark:from-[#163e68] dark:to-[#0d2545]">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm dark:border-sky-500/35 dark:bg-card ">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-200">Opening</p>
             <span className="rounded-xl bg-sky-100 p-2 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300">

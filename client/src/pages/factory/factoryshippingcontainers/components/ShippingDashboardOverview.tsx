@@ -102,7 +102,7 @@ export function ShippingDashboardOverview({
         <div className="pointer-events-none absolute -end-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20">
               <Truck className="h-6 w-6" />
             </div>
             <div className="min-w-0">

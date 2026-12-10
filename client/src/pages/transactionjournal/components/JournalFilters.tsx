@@ -191,7 +191,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
         />
         <Button
           variant="default"
-          className="h-9 w-full shrink-0 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 px-5 text-white shadow-sm hover:from-violet-700 hover:to-purple-700 sm:w-auto"
+          className="h-9 w-full shrink-0 rounded-lg bg-blue-600 px-5 text-white shadow-sm hover:bg-blue-700 sm:w-auto"
           onClick={model.handleSearch}
           data-testid="button-search"
         >

@@ -61,7 +61,7 @@ export function StockGroupItemsView({
     <>
       {/* Group identity and restricted actions */}
       <section
-        className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-gradient-to-r from-violet-50 via-background to-blue-50/70 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:from-violet-950/40 dark:via-slate-950/70 dark:to-blue-950/30 sm:px-5"
+        className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-blue-50 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:bg-blue-950/40 sm:px-5"
         aria-label="Selected stock group"
       >
         <div
@@ -103,7 +103,7 @@ export function StockGroupItemsView({
         className={canViewCost ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-3"}
         aria-label="Group inventory summary"
       >
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50 to-sky-100/60 p-3 shadow-sm dark:border-blue-400/25 dark:from-blue-950/60 dark:to-sky-900/25 sm:p-4">
+        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-blue-50 p-3 shadow-sm dark:border-blue-400/25 dark:bg-blue-950/60 sm:p-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300">
             <Package className="h-5 w-5" aria-hidden="true" />
           </span>
@@ -114,7 +114,7 @@ export function StockGroupItemsView({
             </p>
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-gradient-to-br from-violet-50 to-purple-100/60 p-3 shadow-sm dark:border-violet-400/25 dark:from-violet-950/60 dark:to-purple-900/25 sm:p-4">
+        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-blue-50 p-3 shadow-sm dark:border-violet-400/25 dark:bg-blue-950/60 sm:p-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300">
             <Boxes className="h-5 w-5" aria-hidden="true" />
           </span>

@@ -33,9 +33,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                     <div
                       className={cn(
                         "relative flex min-h-10 items-center rounded-lg border px-3 py-2 text-white shadow-sm",
-                        shopIndex % 2 === 0
-                          ? "border-violet-500/40 bg-gradient-to-r from-violet-800 via-purple-700 to-violet-700"
-                          : "border-blue-500/40 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700"
+                        shopIndex % 2 === 0 ? "border-violet-500/40 bg-blue-800  " : "border-blue-500/40 bg-blue-800  "
                       )}
                     >
                       <Warehouse className="absolute start-3 h-4 w-4 opacity-85" aria-hidden="true" />

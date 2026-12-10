@@ -72,7 +72,9 @@ function FactoryPOSScreen() {
               <Button
                 size="sm"
                 onClick={model.handleSubmit}
-                disabled={model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs}
+                disabled={
+                  model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs
+                }
                 className="gap-1 bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 sm:gap-2"
                 data-testid="button-complete-sale"
               >
@@ -95,27 +97,44 @@ function FactoryPOSScreen() {
         </div>
       </section>
 
-      {model.editSaleData?.hasRefSacs && <p role="alert" className="rounded-lg border p-3 text-sm">This sale contains REF SACs. Reverse it from Sales History and create a new sale instead of editing.</p>}
+      {model.editSaleData?.hasRefSacs && (
+        <p role="alert" className="rounded-lg border p-3 text-sm">
+          This sale contains REF SACs. Reverse it from Sales History and create a new sale instead of editing.
+        </p>
+      )}
       {/* Display-only KPIs reuse the existing cart totals, without recalculating them. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Current sale overview">
-        <div className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-600/15 to-blue-500/5 p-4 shadow-sm" data-testid="pos-kpi-items">
+        <div
+          className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-blue-600/15 p-4 shadow-sm"
+          data-testid="pos-kpi-items"
+        >
           <div>
             <p className="text-xs font-medium text-muted-foreground">Items</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{model.validRows.length}</p>
           </div>
-          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-blue-400"><Package className="h-6 w-6" /></span>
+          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-blue-400">
+            <Package className="h-6 w-6" />
+          </span>
         </div>
-        <div className="flex items-center justify-between rounded-2xl border border-violet-500/25 bg-gradient-to-r from-violet-600/15 to-violet-500/5 p-4 shadow-sm" data-testid="pos-kpi-qty">
+        <div
+          className="flex items-center justify-between rounded-2xl border border-violet-500/25 bg-blue-600/15 p-4 shadow-sm"
+          data-testid="pos-kpi-qty"
+        >
           <div>
             <p className="text-xs font-medium text-muted-foreground">Qty</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{model.totalQty}</p>
           </div>
-          <span className="rounded-xl bg-violet-500/15 p-3 text-violet-600 dark:text-violet-400"><Layers3 className="h-6 w-6" /></span>
+          <span className="rounded-xl bg-violet-500/15 p-3 text-violet-600 dark:text-violet-400">
+            <Layers3 className="h-6 w-6" />
+          </span>
         </div>
         <div className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-gradient-to-r from-emerald-600/15 to-emerald-500/5 p-4 shadow-sm" data-testid="pos-kpi-total">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Total</p>
-            <p className="mt-1 truncate text-2xl font-bold tabular-nums">{model.ccPrefix}{formatNum(model.total)}</p>
+            <p className="mt-1 truncate text-2xl font-bold tabular-nums">
+              {model.ccPrefix}
+              {formatNum(model.total)}
+            </p>
           </div>
           <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground"><Wallet className="h-6 w-6" /></span>
         </div>

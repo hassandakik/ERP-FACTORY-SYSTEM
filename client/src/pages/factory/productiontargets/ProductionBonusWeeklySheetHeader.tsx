@@ -8,7 +8,7 @@ export function ProductionBonusWeeklySheetHeader({
   totalWorkdays,
 }: Pick<ReturnType<typeof useProductionBonusWeeklySheetState>, "rangeLabel" | "t" | "totalWorkdays">) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 bg-gradient-to-r from-emerald-500/[0.07] via-card to-card px-4 py-4 sm:px-6">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 bg-emerald-500/[0.07] px-4 py-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-success-soft-border bg-success-soft text-success-soft-foreground shadow-sm">
           <BarChart3 className="h-5 w-5" aria-hidden="true" />

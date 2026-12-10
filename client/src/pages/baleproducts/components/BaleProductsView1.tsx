@@ -58,7 +58,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
     toggleSelectId,
   } = useBaleProductsView1State(props);
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-[#111c2e]">
+    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
       {/* Toolbar */}
       <BaleProductsView1Section
         bulkToggleActiveMutation={bulkToggleActiveMutation}
@@ -178,17 +178,13 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                     />
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">
-                      {hiddenHeaders.render("articleCode", "desktop")}
-                    </span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("articleCode", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">
-                      {hiddenHeaders.render("category", "desktop")}
-                    </span>
+                    <span className="flex items-center gap-1">{hiddenHeaders.render("category", "desktop")}</span>
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>

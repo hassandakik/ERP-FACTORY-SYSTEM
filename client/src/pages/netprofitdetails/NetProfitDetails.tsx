@@ -328,7 +328,7 @@ export default function NetProfitDetails() {
       {/* SP Partner: Realized POS Profit */}
       {((data?.spPosProfit ?? 0) !== 0 || hasSpPosProfitBaseline) && (
         <Card data-testid="card-sp-pos-profit" className="overflow-hidden">
-          <div className="bg-linear-to-r from-blue-500/10 to-transparent dark:from-blue-500/15 px-5 py-4">
+          <div className=" bg-blue-500/10 dark:bg-blue-500/15 px-5 py-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">

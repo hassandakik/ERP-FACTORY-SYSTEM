@@ -104,8 +104,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: stats.sheets.toLocaleString(),
               detail: `${formatUsd(stats.sheetValue, 2)} value`,
               icon: Layers,
-              colors:
-                "from-blue-50 to-cyan-50 border-blue-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-blue-500/40",
+              colors: "bg-blue-50 border-blue-200/80 dark:bg-blue-950 dark:border-blue-500/40",
               iconColors: "bg-blue-600 text-white",
             },
             {
@@ -113,8 +112,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: stats.sacks.toLocaleString(),
               detail: `${formatUsd(stats.sackValue, 2)} value`,
               icon: ShoppingBag,
-              colors:
-                "from-emerald-50 to-teal-50 border-emerald-200/80 dark:from-[#053c38] dark:to-[#07564a] dark:border-emerald-500/40",
+              colors: "bg-emerald-50 border-emerald-200/80 dark:bg-card dark:border-emerald-500/40",
               iconColors: "bg-emerald-600 text-white",
             },
             {
@@ -122,8 +120,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: items.length.toLocaleString(),
               detail: "Active inventory entries",
               icon: Package,
-              colors:
-                "from-violet-50 to-purple-50 border-violet-200/80 dark:from-blue-950 dark:to-blue-900 dark:border-violet-500/40",
+              colors: "bg-blue-50 border-violet-200/80 dark:bg-blue-950 dark:border-violet-500/40",
               iconColors: "bg-violet-600 text-white",
             },
             {
@@ -131,14 +128,13 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: formatUsd(stats.totalValue, 2),
               detail: "Current inventory value",
               icon: Wallet,
-              colors:
-                "from-amber-50 to-orange-50 border-amber-200/80 dark:from-[#423016] dark:to-[#563b18] dark:border-amber-500/40",
+              colors: "bg-amber-50 border-amber-200/80 dark:bg-card dark:border-amber-500/40",
               iconColors: "bg-amber-600 text-white",
             },
           ].map((metric) => (
             <Card
               key={metric.label}
-              className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br shadow-sm ${metric.colors}`}
+              className={`relative overflow-hidden rounded-2xl border shadow-sm ${metric.colors}`}
             >
               <CardContent className="relative flex min-h-32 flex-col justify-between p-4 sm:p-5">
                 <div

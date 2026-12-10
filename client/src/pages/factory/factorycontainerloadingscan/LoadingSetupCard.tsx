@@ -49,8 +49,8 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
   return (
     <div className="overflow-hidden rounded-[22px] border border-blue-100/90 bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_50%_13%)]">
-      <div className="flex items-center gap-3 border-b border-blue-100 bg-gradient-to-r from-blue-50/90 to-white px-4 py-3.5 dark:border-blue-500/20 dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:to-[hsl(var(--factory-hue)_50%_13%)] sm:px-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 text-white shadow-md shadow-blue-500/20">
+      <div className="flex items-center gap-3 border-b border-blue-100 bg-blue-50/90 px-4 py-3.5 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_58%_18%)] sm:px-5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20">
           <ClipboardList className="h-5 w-5" />
         </div>
         <div className="min-w-0">
@@ -61,7 +61,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         </div>
       </div>
 
-      <div className="space-y-4 bg-gradient-to-b from-white to-slate-50/30 p-4 dark:from-[hsl(var(--factory-hue)_50%_13%)] dark:to-[hsl(var(--factory-hue)_53%_12%)] sm:p-5">
+      <div className="space-y-4 bg-white p-4 dark:bg-[hsl(var(--factory-hue)_50%_13%)] sm:p-5">
         <div>
           <SetupLabel htmlFor="loading-setup-customer" icon={UserRound}>
             {model.tr("customer")}
@@ -84,7 +84,11 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-location" icon={MapPin}>
             {model.tr("loadingLocation")}
           </SetupLabel>
-          <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId} disabled={!!orderId || model.locations.length <= 1}>
+          <Select
+            value={model.selectedLocationId}
+            onValueChange={model.setSelectedLocationId}
+            disabled={!!orderId || model.locations.length <= 1}
+          >
             <SelectTrigger {...LOCATION_TRIGGER}>
               <SelectValue placeholder={model.tr("selectLocation")} />
             </SelectTrigger>
@@ -172,7 +176,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
 
         {!orderId && model.canCreateLoading && (
           <Button
-            className="h-12 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:from-sky-600 hover:to-blue-800 disabled:opacity-50"
+            className="h-12 w-full rounded-xl bg-blue-500 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-600 disabled:opacity-50"
             onClick={model.handleStartLoading}
             disabled={
               !customerId ||

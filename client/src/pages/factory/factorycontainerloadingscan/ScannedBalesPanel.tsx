@@ -208,7 +208,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gradient-to-b from-white to-slate-50/40 p-3 dark:from-[hsl(var(--factory-hue)_55%_12%)] dark:to-[hsl(var(--factory-hue)_57%_10%)] sm:p-4">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white p-3 dark:bg-[hsl(var(--factory-hue)_55%_12%)] sm:p-4">
           <ScanControls model={model} />
 
           {viewMode === "detailed" && lastScannedRef && (

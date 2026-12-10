@@ -14,11 +14,11 @@
   }
   .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {
     background: rgba(30, 34, 60, 0.84);
-    border-color: rgba(137, 120, 212, 0.36);
+    border-color: rgba(120, 155, 212, 0.36);
     border-radius: 14px;
   }
   .account-ledger-modern [data-testid="account-statement-cards"] > div {
-    border-color: rgba(139, 116, 211, 0.35);
+    border-color: rgba(116, 152, 211, 0.35);
   }
 }
 @media (max-width: 420px) {
@@ -40,7 +40,7 @@
     border-color: #dce3f1;
     background:
       radial-gradient(ellipse 58% 260px at 74% -30px, rgba(124, 167, 235, 0.13), transparent 70%),
-      linear-gradient(135deg, #ffffff 0%, #f9fbff 65%, #f8f7ff 100%);
+      linear-gradient(135deg, #ffffff 0%, #f9fbff 65%, #f7faff 100%);
     color: var(--ledger-ink);
     box-shadow: 0 10px 32px rgba(30, 47, 83, 0.06);
   }
@@ -57,7 +57,7 @@
     color: #17213a;
   }
   html:not(.dark) .account-ledger-modern .account-ledger-subtitle {
-    color: #7065a5;
+    color: #657ea5;
   }
   html:not(.dark) .account-ledger-modern .account-ledger-account-bar {
     border-color: var(--ledger-border);
@@ -69,7 +69,7 @@
   }
   html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:hover {
     background: #eef0fc;
-    color: #433b8e;
+    color: #3b5b8e;
   }
   html:not(.dark) .account-ledger-modern .account-ledger-heading-row button,
   html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"] {
@@ -84,7 +84,7 @@
   html:not(.dark) .account-ledger-modern .account-ledger-heading-row button:focus-visible,
   html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"]:focus-visible,
   html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:focus-visible {
-    outline: 2px solid #6858bd;
+    outline: 2px solid #587fbd;
     outline-offset: 2px;
   }
   html:not(.dark) .account-ledger-modern .account-ledger-stat {
@@ -146,11 +146,11 @@
     scrollbar-color: #b7c0d5 #eef2fa;
   }
   html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr {
-    background: linear-gradient(100deg, #ecf1fa, #f0f4fb 65%, #f0edfa) !important;
+    background: linear-gradient(100deg, #ecf1fa, #f0f4fb 65%, #edf2fa) !important;
   }
   html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead th {
     color: #46516d;
-    border-bottom-color: #dedaf1;
+    border-bottom-color: #dae3f1;
   }
   html:not(.dark)
     .account-ledger-modern
@@ -219,19 +219,19 @@
   }
   html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
     background: linear-gradient(90deg, #e2eaf8, #ebf1fb) !important;
-    color: #292046;
+    color: #202f46;
   }
   html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child td {
     border-top-color: #ccdbf2;
   }
   html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"] {
-    border-color: #7867bd;
+    border-color: #6788bd;
   }
   html:not(.dark)
     .account-ledger-modern
     [data-testid="account-statement-scroll-region"]
     [role="checkbox"]:focus-visible {
-    outline-color: #6858bd;
+    outline-color: #587fbd;
   }
   @media (max-width: 767px) {
     html:not(.dark) .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {

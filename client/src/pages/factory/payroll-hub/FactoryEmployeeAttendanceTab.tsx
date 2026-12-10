@@ -102,7 +102,7 @@ export default function FactoryEmployeeAttendanceTab() {
                   />
                   {recordChanges.allowed && (
                     <Button
-                      className="rounded-xl border border-blue-500 bg-gradient-to-r from-sky-500 to-blue-600 px-5 text-white shadow-md shadow-blue-500/20 hover:from-sky-600 hover:to-blue-700"
+                      className="rounded-xl border border-blue-500 bg-blue-500 px-5 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
                       onClick={handleSave}
                       disabled={!emps.length || saveMutation.isPending || selectedDate > attendanceToday()}
                       data-testid="button-save-attendance"
