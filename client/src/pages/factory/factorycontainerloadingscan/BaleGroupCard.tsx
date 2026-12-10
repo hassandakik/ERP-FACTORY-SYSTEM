@@ -71,7 +71,7 @@ export const BaleGroupCard = memo(function BaleGroupCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <Badge
             variant="outline"
-            className="shrink-0 rounded-md border-blue-200 bg-blue-50 font-mono text-blue-700 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-sky-300"
+            className="border-transparent bg-info-soft text-info-soft-foreground shrink-0 rounded-md font-mono"
             data-testid={`badge-article-${group.articleCode}`}
           >
             {group.articleCode}
