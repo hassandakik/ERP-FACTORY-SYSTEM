@@ -87,7 +87,8 @@ export function pageReadContext(
     // guessing which query/page fields a business report depends on.
     const variants: [string, string][] = [];
     headers.forEach((value, name) => {
-      if (name !== "x-realtime-client-id" && name !== "x-erp-offline-read") variants.push([name, value]);
+      if (name !== "x-realtime-client-id" && name !== "x-erp-offline-read" && name !== "x-request-id")
+        variants.push([name, value]);
     });
     const representation = JSON.stringify([pagePath, url.pathname + url.search, variants]);
     if (representation.length > MAX_HEADERS) return null;

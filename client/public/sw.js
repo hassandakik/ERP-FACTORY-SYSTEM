@@ -3,6 +3,10 @@
 // Future routine releases must not bump this marker unnecessarily.
 const CACHE_VERSION = "erp-v17";
 const CACHE_PREFIX = "erp-";
+const OFFLINE_SHELL_CACHE = `${CACHE_VERSION}-prepared-shell`;
+// Only public, versioned JS/CSS is retained here, separate from business data
+// and from the ordinary asset cache, whose size cap can evict the app shell.
+const MAX_PREPARED_BOOT_ASSETS = 140;
 // One-time campaign marker kept outside CACHE_PREFIX so normal ERP cache cleanup
 // cannot erase it and accidentally trigger this migration again later.
 // iOS home-screen PWAs sometimes miss controllerchange. Keep their fallback
@@ -48,6 +52,13 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "PREPARE_OFFLINE_SHELL") {
+    const port = event.ports?.[0];
+    if (!port) return;
+    event.waitUntil(
+      prepareOfflineShell(event.data).then(() => port.postMessage({ ready: true })).catch(() => port.postMessage({ ready: false }))
+    );
+  }
   if (event.data?.type === "CLEAR_APP_CACHES") {
     event.waitUntil(
       deleteAllErpCaches().then(() => {
@@ -94,7 +105,7 @@ function isVersionedLabelAsset(url) {
 async function deleteErpCachesExcept(keepName) {
   const keys = await caches.keys();
   await Promise.all(
-    keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== keepName).map((key) => caches.delete(key))
+    keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== keepName && key !== OFFLINE_SHELL_CACHE).map((key) => caches.delete(key))
   );
 }
 
@@ -167,6 +178,29 @@ async function revalidateRetailMedia(request) {
   }
 }
 
+function isPreparedAsset(path) {
+  return typeof path === "string" && HASHED_ASSET_RE.test(path) && /\.(js|css)$/.test(path);
+}
+
+async function prepareOfflineShell({ entry, assets }) {
+  if (!isPreparedAsset(entry) || !entry.endsWith(".js") || !Array.isArray(assets) ||
+      assets.length > MAX_PREPARED_BOOT_ASSETS || !assets.every(isPreparedAsset)) {
+    throw new Error("Invalid offline shell assets");
+  }
+  const shell = await fetch(new Request("/", { cache: "reload", credentials: "omit", redirect: "error" }));
+  if (!shell.ok || !(shell.headers.get("content-type") || "").includes("text/html") || !(await shell.clone().text()).includes(entry)) {
+    throw new Error("The online build no longer matches this tab");
+  }
+  const cache = await caches.open(OFFLINE_SHELL_CACHE);
+  const paths = [...new Set([entry, ...assets])];
+  await cache.addAll(paths.map((path) => new Request(path, { credentials: "omit", redirect: "error" })));
+  await cache.put("/", shell);
+  // Commit the shell only after the chunks are available. Retire superseded chunks last.
+  const keep = new Set(["/", ...paths]);
+  const old = await cache.keys();
+  await Promise.all(old.filter((request) => !keep.has(new URL(request.url).pathname)).map((request) => cache.delete(request)));
+}
+
 async function networkOnlyApi(request) {
   try {
     return await fetch(request.clone(), { cache: "no-store" });
@@ -194,6 +228,8 @@ async function navigationHandler(event) {
     if (![502, 503, 504].includes(response.status)) return response;
     throw new Error("Network response not ok");
   } catch {
+    const pinned = await (await caches.open(OFFLINE_SHELL_CACHE)).match("/");
+    if (pinned) return pinned;
     const cached = await caches.match("/");
     if (cached) return cached;
     return new Response("Offline — please check your connection.", {
@@ -205,7 +241,7 @@ async function navigationHandler(event) {
 
 async function cacheFirstHashedAsset(request) {
   const cache = await caches.open(CACHE_VERSION);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request) || await (await caches.open(OFFLINE_SHELL_CACHE)).match(request);
   if (cached) return cached;
 
   try {

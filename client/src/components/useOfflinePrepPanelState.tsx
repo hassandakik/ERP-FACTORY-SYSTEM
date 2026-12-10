@@ -17,7 +17,7 @@ import {
 } from "@/lib/offline/offlineReadCache";
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
 
-import { loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
+import { prepareSavedWorkspaceAssets } from "@/lib/offline/prepareSavedWorkspaceAssets";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 
 export function useOfflinePrepPanelState() {
@@ -108,7 +108,7 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
-        if (OFFLINE_PAGE_READS_ENABLED) await loadOfflineSavedWorkspace();
+        if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
         toast({

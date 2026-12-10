@@ -7,7 +7,7 @@ import { queryClient } from "./lib/queryClient";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { ConnectivityProvider } from "@/contexts/ConnectivityContext";
+import { ConnectivityProvider, useConnectivity } from "@/contexts/ConnectivityContext";
 import { CompanyProvider } from "@/contexts/CompanyContext";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 import { useServerRestart } from "@/hooks/use-server-restart";
@@ -23,6 +23,8 @@ import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBu
 import { CompanyWorkspaceBoundary } from "./AppHelpers";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
+
+import { canTrySavedWorkspace } from "@/app/offlineWorkspaceAvailability";
 
 const OfflineSavedWorkspace = lazy(loadOfflineSavedWorkspace);
 const Toaster = lazy(() => import("@/components/ui/toaster").then((module) => ({ default: module.Toaster })));
@@ -108,7 +110,8 @@ function ServerRestartWatcher() {
  * may open its prepared data read-only instead of waiting to reconnect.
  */
 function useColdStartFallbackAvailable(error: unknown, user: AuthenticatedUser | null | undefined): boolean {
-  const offlineWithoutUser = Boolean(error) && !user;
+  const { isOnline } = useConnectivity();
+  const offlineWithoutUser = canTrySavedWorkspace(user, error, isOnline);
   const coldStartAvailable = useColdStartTicketAvailable(offlineWithoutUser);
   return offlineWithoutUser && coldStartAvailable;
 }

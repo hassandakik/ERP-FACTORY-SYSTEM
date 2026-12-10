@@ -10,3 +10,9 @@ Leave the legacy full offline posting toggle and PC/LAN sync flags unchanged. Th
 Use Offline data while online, choose a passphrase, and prepare each company on each device. Offline pages can use only current encrypted snapshots of supported representations. An unvisited route, an unsaved date/filter, uncached assets, or an expired vault can still be unavailable. Reopening without an Internet connection uses a read-only saved workspace, not the normal posting screens. Permissions, settings, attachments, live integrations, and writes are not made available by enabling page reads.
 
 For rollout qualification, verify at least one real screen and distinct date/filter presentations in each in-scope app mode against disposable fixtures; then repeat reload, offline unlock, locked vault, role/company change and reconnect. A nonempty saved result must match the authorized online result, and unavailable results must not look like successful empty collections. Do not use real company data in the pilot. Restore both page-read settings to zero and rebuild for rollback without touching the two existing POS cash settings.
+
+## Offline browser regression coverage
+
+The cache key excludes per-request tracing IDs, but keeps URL pagination, date, screen and representation headers. A repeat request while disconnected must return the same authorized data, including pagination metadata; a different unsaved page is not substituted. Prepared public app assets are retained in a separate service-worker cache so ordinary asset eviction does not prevent the saved workspace from opening. No business response is stored in Cache Storage.
+
+On reload with the device offline, a paused live-auth query is not a reason to hide the read-only saved workspace. A confirmed sign-out still takes precedence. Company switching from the live shell is disabled during disconnection; use the encrypted saved-workspace chooser, which requires each company's own prepared ticket.
