@@ -16,7 +16,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "vedeng";
 const DATE = new Date().toISOString().split("T")[0];
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 /** The voucher's lines by account name, in a fixed order (row ids may differ). */
 async function lines(voucherId: number) {

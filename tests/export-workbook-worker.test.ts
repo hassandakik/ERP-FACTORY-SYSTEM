@@ -25,7 +25,10 @@ function sampleWorkbook() {
   sheet.getRow(1).font = { bold: true };
   sheet.mergeCells("D1:F1");
   sheet.getCell("D1").value = "Merged title";
-  const image = workbook.addImage({ buffer: Buffer.from(PIXEL_PNG, "base64"), extension: "png" });
+  const image = workbook.addImage({
+    buffer: Buffer.from(PIXEL_PNG, "base64") as unknown as ArrayBuffer,
+    extension: "png",
+  });
   sheet.addImage(image, "H2:I3");
   return workbook;
 }

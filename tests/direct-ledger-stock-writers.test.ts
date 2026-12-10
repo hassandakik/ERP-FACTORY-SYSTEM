@@ -13,7 +13,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error - plain ESM audit script shared with the command line.
 import { directWriterCounts, findDirectWriters } from "../scripts/audit-direct-ledger-stock-writers.mjs";
 import remaining from "./direct-ledger-stock-writers.remaining.json";
 

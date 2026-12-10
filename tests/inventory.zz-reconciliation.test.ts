@@ -319,6 +319,7 @@ describe("Container Offload Inventory Tests", () => {
     const [supplier] = await db
       .insert(schema.suppliers)
       .values({
+        companyId: ctx.companyId,
         code: supplierCode,
         legalName: `${TEST_PREFIX} Test Supplier`,
         email: "supplier@test.com",

@@ -9,7 +9,6 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error -- plain .mjs script helper without type declarations
 import { scanLiterals } from "../scripts/codemods/lib/i18nLiteralScan.mjs";
 
 const FIXTURE = `import { useMemo } from "react";

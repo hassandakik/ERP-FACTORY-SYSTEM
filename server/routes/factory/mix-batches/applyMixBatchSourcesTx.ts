@@ -1,5 +1,5 @@
 // Extracted from ./applyMixBatchUpdateTx.ts
-import { factoryMixBatches, factoryRawStock } from "@shared/schema";
+import { factoryMixBatches } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
 import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";

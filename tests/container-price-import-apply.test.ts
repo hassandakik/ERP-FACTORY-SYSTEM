@@ -94,6 +94,7 @@ beforeAll(async () => {
   const [supplier] = await db
     .insert(schema.suppliers)
     .values({
+      companyId: ctx.companyId,
       code: `${TEST_PREFIX.toUpperCase()}SUP`,
       legalName: `${TEST_PREFIX} Supplier`,
       email: `${TEST_PREFIX}@example.test`,

@@ -1,4 +1,4 @@
-import { loadESLint } from "eslint";
+import { loadESLint, type Linter } from "eslint";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -42,8 +42,8 @@ describe("promise lint ratchet", () => {
       ].join("\n"),
       "server/jobs.test.ts": "async function s() {}\ns();\n",
     });
-    const ESLint = await loadESLint({ useFlatConfig: true });
-    const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: promiseLintConfig(root) });
+    const ESLint = await loadESLint();
+    const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: promiseLintConfig(root) as Linter.Config[] });
     const results = await eslint.lintFiles(["server/**/*.ts"]);
     expect(countFindings(results, root)).toEqual({
       "@typescript-eslint/no-floating-promises": { "server/jobs.ts": 1 },

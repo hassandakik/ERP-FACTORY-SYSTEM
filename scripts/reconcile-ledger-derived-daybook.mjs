@@ -36,6 +36,10 @@ export function parseArgs(argv) {
   return options;
 }
 
+/**
+ * @param {import("pg").ClientBase} client
+ * @param {{ companyId?: number | null; limit?: number }} [options]
+ */
 export async function reconcileLedgerDerivedDaybook(client, { companyId = null, limit = 200 } = {}) {
   await client.query("BEGIN READ ONLY");
   try {

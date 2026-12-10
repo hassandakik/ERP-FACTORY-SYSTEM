@@ -83,8 +83,8 @@ export function StockMovementDialog({
       return res.json();
     },
     onSuccess: (_result, body) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks/log"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks/log"] });
       toast({ title: text.done, description: text.doneText(body.pieces, item.name) });
       onClose();
     },

@@ -52,7 +52,7 @@ describe("GET /api/factory/bales/export-full.xlsx", () => {
       expect(res!.headers["content-disposition"]).toBe('attachment; filename="bales_export_2026-05-04.xlsx"');
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as Buffer);
+      await workbook.xlsx.load(res!.body as unknown as ArrayBuffer);
       const sheet = workbook.getWorksheet("Bales")!;
       const header = (sheet.getRow(1).values as unknown[]).slice(1);
       expect(header).toEqual([
@@ -130,7 +130,7 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
       expect(res!.headers["content-disposition"]).toBe('attachment; filename="stock_register_all.xlsx"');
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as Buffer);
+      await workbook.xlsx.load(res!.body as unknown as ArrayBuffer);
       const sheet = workbook.getWorksheet("Stock Register")!;
       const refs: string[] = [];
       sheet.eachRow((row, n) => {
@@ -192,7 +192,7 @@ describe("GET /api/factory/bales/export-names.xlsx", () => {
       expect(res!.headers["content-disposition"]).toBe(`attachment; filename="bale_names_${w.companyId}.xlsx"`);
 
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res!.body as Buffer);
+      await workbook.xlsx.load(res!.body as unknown as ArrayBuffer);
       const sheet = workbook.getWorksheet("Bales")!;
       expect((sheet.getRow(1).values as unknown[]).slice(1)).toEqual([
         "ID (do not edit)",
@@ -214,7 +214,8 @@ describe("GET /api/factory/bales/export-names.xlsx", () => {
       const second = sheet.getRow(3);
       expect([second.getCell(4).value, second.getCell(6).value]).toEqual(["Shirts", "Name 2"]);
       expect((second.getCell(1).fill as ExcelJS.FillPattern).fgColor?.argb).toBe("FFF3F4F6");
-      expect(sheet.sheetProtection).toMatchObject({ sheet: true });
+      // ExcelJS keeps the protection settings on the worksheet but does not type them.
+      expect((sheet as unknown as { sheetProtection: unknown }).sheetProtection).toMatchObject({ sheet: true });
 
       const baleReads = issued.filter((sql) => /^select .* from "factory_bales"/i.test(sql));
       expect(baleReads.length).toBe(2);

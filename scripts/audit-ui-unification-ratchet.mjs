@@ -419,6 +419,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
   return { files: files.length, measured };
 }
 
+/** @param {{ root?: string; configPath?: string }} [options] */
 export function auditUiUnificationRatchet({ root = projectRoot, configPath } = {}) {
   // Fixtures pass their own standalone config file; the repository's baseline
   // lives in its section of config/ratchets.json.

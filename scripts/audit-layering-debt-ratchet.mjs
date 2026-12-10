@@ -122,6 +122,10 @@ export const CHECKS = {
   },
 };
 
+/**
+ * @param {string} [root]
+ * @returns {Record<string, Record<string, number>>} per check id, { file: count }
+ */
 export function measure(root = projectRoot) {
   const result = {};
   for (const [id, check] of Object.entries(CHECKS)) {

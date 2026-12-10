@@ -150,9 +150,10 @@ export function transformClassText(text) {
     const rest = variants.slice(1).join(":");
     if (!mapped.has(`${rest}|${kindKey(kind)}|${GROUPS[family]}`)) return match;
     changed += 1;
-    return "\u0000";
+    return "\uE000";
   });
-  if (changed > 0) output = output.replace(/[ \t]+\u0000|\u0000[ \t]*/g, "");
+  // U+E000 (private use) marks a removed class; it does not occur in source text.
+  if (changed > 0) output = output.replace(/[ \t]+\uE000|\uE000[ \t]*/g, "");
   return { text: output, changed };
 }
 

@@ -102,12 +102,12 @@ describe("DataTable on desktop", () => {
 
   it("shows empty, loading and error states", () => {
     const { rerender } = render(
-      <DataTable columns={columns} rows={[]} rowKey={(row) => row.id} emptyMessage="Nothing to review." />
+      <DataTable columns={columns} rows={[] as Item[]} rowKey={(row) => row.id} emptyMessage="Nothing to review." />
     );
     expect(screen.getByText("Nothing to review.")).toBeInTheDocument();
     expect(screen.queryByText("55")).toBeNull();
 
-    rerender(<DataTable columns={columns} rows={[]} rowKey={(row) => row.id} loading />);
+    rerender(<DataTable columns={columns} rows={[] as Item[]} rowKey={(row) => row.id} loading />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
 
     rerender(<DataTable columns={columns} rows={items} rowKey={(row) => row.id} error={new Error("boom")} />);

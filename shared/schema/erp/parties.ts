@@ -2,7 +2,6 @@ import { pgTable, text, varchar, serial, integer, decimal, date, boolean, timest
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { companies, locations } from "../common";
-import { stockGroups } from "../inventory";
 import { companyScopedSuppliers } from "../supplierCompanyScope";
 
 export const employees = pgTable(

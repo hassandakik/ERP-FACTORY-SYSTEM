@@ -8,9 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error -- plain .mjs script helpers without type declarations
 import { convertClassList } from "../scripts/codemods/lib/rtlUtilities.mjs";
-// @ts-expect-error -- plain .mjs script helpers without type declarations
 import { countPhysicalUtilities } from "../scripts/codemods/lib/rtlSourceScan.mjs";
 
 describe("convertClassList", () => {
