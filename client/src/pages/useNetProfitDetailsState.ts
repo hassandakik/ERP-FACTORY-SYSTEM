@@ -61,11 +61,6 @@ export function useNetProfitDetailsState(
       const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
       return {
         ...closing,
-        periodBalances: {
-          opening: opening.netPosition,
-          closing: closing.netPosition,
-          provisional: Boolean(opening.currency?.totalsProvisional || closing.currency?.totalsProvisional),
-        },
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
         stockAdjustmentNet:
           closing.stockAdjustmentNet !== undefined && opening.stockAdjustmentNet !== undefined

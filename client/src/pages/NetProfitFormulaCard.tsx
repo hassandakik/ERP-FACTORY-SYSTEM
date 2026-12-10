@@ -1,10 +1,8 @@
 // Extracted from ./NetProfitDetails.tsx
-import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Minus, TrendingUp, Wallet, Scale } from "lucide-react";
 import type { NetProfitData } from "@/pages/NetProfitDetailsTypes";
-import { NetPositionCalculationEvidence } from "./netprofitdetails/NetPositionCalculationEvidence";
 
 export function NetProfitFormulaCard({
   formatAmount,
@@ -14,9 +12,6 @@ export function NetProfitFormulaCard({
   isPositive,
   netPos,
   assetPct,
-  movement,
-  explanationOpen,
-  onExplanationToggle,
 }: {
   formatAmount: (amount: number | string | null | undefined) => string;
   forUsTotal: number;
@@ -25,9 +20,6 @@ export function NetProfitFormulaCard({
   isPositive: boolean;
   netPos: number;
   assetPct: number;
-  movement?: ReactNode;
-  explanationOpen?: boolean;
-  onExplanationToggle?: (open: boolean) => void;
 }) {
   return (
     <Card data-testid="card-formula" className="overflow-hidden">
@@ -92,15 +84,6 @@ export function NetProfitFormulaCard({
         </div>
 
         <NetPositionRatioBar assetPct={assetPct} />
-        {data && (
-          <NetPositionCalculationEvidence
-            data={data}
-            formatAmount={formatAmount}
-            movement={movement}
-            open={explanationOpen}
-            onOpenChange={onExplanationToggle}
-          />
-        )}
       </CardContent>
     </Card>
   );
