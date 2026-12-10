@@ -76,9 +76,7 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
   const transit = active.filter(
     (row) => (row.companyId === cid || row.linkedDestinationCompanyIds?.includes(cid)) && hasDuty(row)
   );
-  const trackingOnlyIds = new Set(
-    transit.filter((row) => row.companyId !== cid || !(row.numberPlate ?? "").trim()).map((row) => row.id)
-  );
+  const trackingOnlyIds = new Set(transit.filter((row) => row.companyId !== cid).map((row) => row.id));
   const allAgentContainers = [...rawContainers, ...spContainers, ...transit.map(project)];
   if (allAgentContainers.length === 0) return { done: true as const, value: [] };
 
