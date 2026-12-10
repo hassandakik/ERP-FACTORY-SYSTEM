@@ -29,10 +29,22 @@ const BUSINESS_ROOTS = new Set([
 const DENIED_PATH = /(?:^|\/)(?:[^/]*(?:password|credential|secret|token|api[-_]?key|private[-_]?key|session|auth|permission|role|user[-_]?access|whatsapp|webhook|integration|screen[-_]?feed|notification|email|sms)[^/]*|users?|admin|developer|settings|config|audit[-_]?log|debug|files?|attachments?|uploads?|media|photos?|images?|(?:[^/]*[-_.])?(?:export|download|print|pdf|xlsx|zip)(?:[-_.][^/]*)?|refresh|sync|recalculate|repair|rebuild|generate|send|verify|check|copy-previous)(?:\/|$)/i;
 const DENIED_QUERY = /password|credential|secret|token|api[-_]?key|authorization|session|signature|cookie|othercompany|sourcecompany|targetcompany|destinationcompany/i;
 
+// The original prepared-read generation is separate from the expanded page cache.
+const CORE_READ_PATHS = new Set([
+  "/api/company-settings", "/api/my-erp-pages", "/api/exchange-rates", "/api/locations",
+  "/api/ledger-accounts", "/api/suppliers", "/api/customers", "/api/stock-items/light",
+  "/api/inventory", "/api/pos/drafts", "/api/bale-products", "/api/employees",
+  "/api/factory/suppliers", "/api/factory/categories", "/api/factory/bale-products",
+  "/api/factory/containers", "/api/factory/raw-stock", "/api/factory/suppliers/with-balances",
+  "/api/factory/daybook", "/api/factory/fx-rates",
+]);
+
 export function markOfflinePageRead(
   req: Request, res: Response, access: EffectiveRouteAccess, context: ActiveCompanyPermissionContext
 ): void {
-  if (req.method !== "GET" || req.get("X-ERP-Offline-Read") !== "1") return;
+  const pageRequested = req.get("X-ERP-Offline-Read") === "1";
+  const coreRequested = req.get("X-ERP-Offline-Core-Read") === "1";
+  if (req.method !== "GET" || (!pageRequested && !coreRequested)) return;
   if (access.methodFallback || access.crossCompany.size !== 0 ||
       !["active-company", "pinned-company"].includes(access.companyScope)) return;
   // Pinned Factory/Properties can differ from the active ERP session. Never
@@ -41,6 +53,12 @@ export function markOfflinePageRead(
   if (req.path.startsWith("/api/factory/") && req.session.factoryCompanyId &&
       req.session.factoryCompanyId !== context.companyId) return;
   const path = req.path;
+  if (coreRequested && CORE_READ_PATHS.has(path) &&
+      Object.entries(req.query ?? {}).every(([key, value]) =>
+        ["page", "pageSize", "limit"].includes(key) && typeof value === "string" && /^[1-9][0-9]{0,6}$/.test(value))) {
+    res.setHeader("X-ERP-Offline-Core-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
+  }
+  if (!pageRequested) return;
   if (!BUSINESS_ROOTS.has(path.split("/")[2] ?? "") || DENIED_PATH.test(path)) return;
   if (Object.keys(req.query ?? {}).some((key) => DENIED_QUERY.test(key))) return;
   res.setHeader("X-ERP-Offline-Read-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
