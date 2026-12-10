@@ -106,21 +106,19 @@ export function useProductEditorState({
     hideInitialStock,
     draft,
     setDraft,
-    addingBrand,
-    setAddingBrand,
-    newBrandName,
-    setNewBrandName,
     uploadingImages,
     uploadingVariantIndex,
     unlockedBarcodes,
     setUnlockedBarcodes,
     createBrandMutation,
+    createdBrands,
     uploadImages,
   } = draftState;
 
   const uploadVariantImages = variantImageUploader(draftState);
 
-  const saveMutation = useSaveProductMutation({ draft, brands, hideInitialStock, product, toast, onOpenChange });
+  const brandOptions = [...new Map([...createdBrands, ...brands].map((brand) => [brand.id, brand])).values()];
+  const saveMutation = useSaveProductMutation({ draft, brands: brandOptions, hideInitialStock, product, toast, onOpenChange });
 
   const updateVariant = (index: number, patch: Partial<DraftVariant>) => {
     setDraft((current) => ({
@@ -129,21 +127,17 @@ export function useProductEditorState({
     }));
   };
   return {
-    addingBrand,
-    brands,
+    brands: brandOptions,
     createBrandMutation,
     draft,
     hideInitialStock,
     isCreateOnly,
     locations,
-    newBrandName,
     onOpenChange,
     open,
     product,
     saveMutation,
-    setAddingBrand,
     setDraft,
-    setNewBrandName,
     setUnlockedBarcodes,
     unlockedBarcodes,
     updateVariant,

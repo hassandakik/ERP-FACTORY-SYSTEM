@@ -100,7 +100,7 @@ describe("Retail inventory actions", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await page.user.click(screen.getByRole("button", { name: "Add Product" }));
     expect(await screen.findByRole("dialog", { name: "Add Retail Product" })).toBeTruthy();
-    expect((screen.getByLabelText("Item name *") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Item name *")).toBeNull();
   });
 
   it("lets a View Only user browse but not edit, archive, re-price, photograph or import", async () => {
