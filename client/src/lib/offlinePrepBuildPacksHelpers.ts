@@ -29,6 +29,7 @@ export interface DatasetResult {
   label: string;
   packId: string;
   success: boolean;
+  skipped?: boolean;
   count: number;
   error?: string;
 }
@@ -39,6 +40,7 @@ export interface PrepProgress {
   totalDatasets: number;
   completedDatasets: number;
   failedDatasets: number;
+  skippedDatasets?: number;
   percent: number;
   results: DatasetResult[];
   errors: string[];

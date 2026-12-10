@@ -17,6 +17,9 @@ import {
 } from "@/lib/offline/offlineReadCache";
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
 
+import { loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
+
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
@@ -57,7 +60,13 @@ export function useOfflinePrepPanelState() {
   useEffect(() => {
     void loadReadiness();
     window.addEventListener("erp:offline-read-scope-verified", loadReadiness);
-    return () => window.removeEventListener("erp:offline-read-scope-verified", loadReadiness);
+    window.addEventListener("erp:offline-core-refreshed", loadReadiness);
+    window.addEventListener("erp:offline-vault-state-changed", loadReadiness);
+    return () => {
+      window.removeEventListener("erp:offline-read-scope-verified", loadReadiness);
+      window.removeEventListener("erp:offline-core-refreshed", loadReadiness);
+      window.removeEventListener("erp:offline-vault-state-changed", loadReadiness);
+    };
   }, [loadReadiness]);
 
   const handlePrepare = async () => {
@@ -99,6 +108,7 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
+        if (OFFLINE_PAGE_READS_ENABLED) await loadOfflineSavedWorkspace();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
         toast({

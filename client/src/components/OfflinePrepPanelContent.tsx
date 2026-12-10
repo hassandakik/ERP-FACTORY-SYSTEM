@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { lockVerifiedOfflineReadVault } from "@/lib/offline/offlineReadCache";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
@@ -12,6 +13,7 @@ import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
+import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -135,6 +137,8 @@ export function OfflinePrepPanelContent() {
         </p>
       )}
 
+      <OfflineAutomaticPreparationCard />
+
       {/* Progress section */}
       {progress && progress.phase !== "idle" && (
         <div className="space-y-3 rounded-md border p-4">
@@ -150,6 +154,7 @@ export function OfflinePrepPanelContent() {
               {progress.failedDatasets > 0 && (
                 <span className="text-destructive">{progress.failedDatasets} failed</span>
               )}
+              {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
               <span>of {progress.totalDatasets} datasets</span>
             </div>
           </div>
@@ -200,11 +205,13 @@ export function OfflinePrepPanelContent() {
         </div>
       )}
 
-      <OfflineWriteStatusPanel />
-
-      <FactoryEdgeOperatorPanel />
-
-      <FactoryEdgeConflictsPanel />
+      {OFFLINE_MODE_ENABLED && (
+        <>
+          <OfflineWriteStatusPanel />
+          <FactoryEdgeOperatorPanel />
+          <FactoryEdgeConflictsPanel />
+        </>
+      )}
 
       {/* Pages that still need server */}
       <Collapsible>

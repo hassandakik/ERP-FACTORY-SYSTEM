@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
@@ -11,8 +11,13 @@ import { getQueue } from "@/lib/offlineQueue";
 import { getVerifiedOfflineReadScope } from "@/lib/offline/offlineReadCache";
 import { listOfflineOperations } from "@/lib/offline/durableOutbox";
 import { runSync } from "@/lib/syncEngine";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
 import type { OfflineOperation } from "@/lib/offline/operationContract";
+
+const OfflinePrepPanel = lazy(() =>
+  import("@/components/OfflinePrepPanel").then((module) => ({ default: module.OfflinePrepPanel }))
+);
 
 interface VisibleQueue {
   operations: OfflineOperation[];
@@ -47,7 +52,8 @@ function operationSummary(state: OfflineOperation["state"]): string {
  * The only delivery action uses the versioned, validated durable outbox.
  */
 export function OfflineBanner({ allowPosCashPilot = false }: { allowPosCashPilot?: boolean } = {}) {
-  if (!OFFLINE_MODE_ENABLED && !(allowPosCashPilot && OFFLINE_POS_CASH_ENABLED)) return null;
+  if (!OFFLINE_MODE_ENABLED && !OFFLINE_PAGE_READS_ENABLED && !(allowPosCashPilot && OFFLINE_POS_CASH_ENABLED))
+    return null;
   return <OfflineBannerInner />;
 }
 
@@ -58,6 +64,22 @@ function OfflineBannerInner() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<VisibleQueue>(EMPTY);
+  const [cachedPageAt, setCachedPageAt] = useState<number | null>(null);
+  useEffect(() => {
+    const onCachedPage = (event: Event) => {
+      const at = (event as CustomEvent<{ cachedAt?: number }>).detail?.cachedAt;
+      if (typeof at === "number" && Number.isFinite(at)) {
+        setCachedPageAt((previous) => (previous === null ? at : Math.min(previous, at)));
+      }
+    };
+    const clear = () => setCachedPageAt(null);
+    window.addEventListener("erp:offline-page-served", onCachedPage);
+    window.addEventListener("erp:offline-read-scope-verified", clear);
+    return () => {
+      window.removeEventListener("erp:offline-page-served", onCachedPage);
+      window.removeEventListener("erp:offline-read-scope-verified", clear);
+    };
+  }, []);
   const revision = useRef(0);
   const invalidatePendingReads = useCallback(() => {
     revision.current += 1;
@@ -119,6 +141,7 @@ function OfflineBannerInner() {
   const laptopReview = Math.max(0, failedCount - review - legacy);
   const visible =
     !isOnline ||
+    cachedPageAt !== null ||
     pending > 0 ||
     review > 0 ||
     legacy > 0 ||
@@ -138,18 +161,24 @@ function OfflineBannerInner() {
     }
   };
 
-  if (!visible) return null;
+  if (!visible && !OFFLINE_PAGE_READS_ENABLED) return null;
   return (
     <>
       <button
         type="button"
         className="w-full px-3 py-2 flex items-center gap-2 text-sm border-b bg-warning-soft text-warning-soft-foreground text-start"
         onClick={() => setDrawerOpen(true)}
-        data-testid="offline-banner"
+        data-testid={visible ? "offline-banner" : "offline-read-preparation"}
       >
         {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <span className="flex-1">
-          {!isOnline ? "Connection unavailable" : "Offline work requires review"}
+          {cachedPageAt !== null
+            ? `Saved data · as old as ${new Date(cachedPageAt).toLocaleString()}`
+            : !isOnline
+              ? "Connection unavailable · saved data where available"
+              : visible
+                ? "Offline work requires review"
+                : "Offline data"}
           {pending > 0 ? ` · ${pending} device-pending` : ""}
           {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
           {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
@@ -164,7 +193,12 @@ function OfflineBannerInner() {
             <SheetDescription>{t("offlineDelivery.evidenceDetail")}</SheetDescription>
           </SheetHeader>
           <div className="space-y-3 overflow-y-auto flex-1 py-3">
-            <OfflineModePanel />
+            {OFFLINE_PAGE_READS_ENABLED && drawerOpen && (
+              <Suspense fallback={<p role="status">Loading…</p>}>
+                <OfflinePrepPanel />
+              </Suspense>
+            )}
+            {(OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) && <OfflineModePanel />}
             {legacy > 0 && (
               <div role="alert" className="border rounded-md p-3 space-y-1" data-testid="offline-legacy-blocked">
                 <p className="font-medium text-sm flex items-center gap-2">

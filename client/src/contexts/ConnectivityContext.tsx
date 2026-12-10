@@ -9,6 +9,7 @@ import {
   type MutableRefObject,
 } from "react";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { queryClient } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
@@ -287,6 +288,7 @@ function FullConnectivityProvider({ children }: Props) {
 }
 
 export function ConnectivityProvider({ children }: Props) {
-  if (!SHOW_BROWSER_OFFLINE_CONTROLS) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
+  if (!SHOW_BROWSER_OFFLINE_CONTROLS && !SHOW_ENCRYPTED_OFFLINE_READS)
+    return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
   return <FullConnectivityProvider>{children}</FullConnectivityProvider>;
 }

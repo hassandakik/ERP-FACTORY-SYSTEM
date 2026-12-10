@@ -1,6 +1,6 @@
 // Extracted from ./queryClient.ts
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "./companyCacheScope";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { getRealtimeClientId } from "./realtimeClientIdentity";
 import { factoryPageOwnsAccountsAllRead, factoryPageOwnsSharedAccountingRead } from "./factoryClientAccess";
 import { coldStartReadOnlyActive, coldStartReadOnlyResponse } from "./offline/coldStartState";
@@ -25,7 +25,7 @@ export function fetchWithCsrfColdStartStep(
   // the factory server is a read-only viewer. Every write is refused here,
   // before it can be sent or queued anywhere. Signing in again is allowed.
   if (
-    OFFLINE_MODE_ENABLED &&
+    SHOW_ENCRYPTED_OFFLINE_READS &&
     coldStartReadOnlyActive() &&
     !["GET", "HEAD", "OPTIONS"].includes(method) &&
     !!pathname &&
@@ -110,16 +110,14 @@ export async function fetchWithCsrfFallback({
   originalFetch,
   applyReferenceMutation,
 }: FetchWithCsrfFallbackArgs): Promise<Response> {
-  const exactReadUrl = method === "GET" && typeof input === "string" && input.startsWith("/api/") ? input : null;
-  const fromOfflineRead = async (): Promise<Response | null> => {
-    if (!OFFLINE_MODE_ENABLED || !exactReadUrl || effectiveInit?.signal?.aborted) return null;
-    const { readColdStartIdentityResponse, readPreparedOfflineResponse } = await import("./offline/offlineReadCache");
-    // A read-only cold start (plan batch 5) also answers the identity reads from its sealed ticket.
-    const cached =
-      readColdStartIdentityResponse(method, exactReadUrl) ?? (await readPreparedOfflineResponse(method, exactReadUrl));
-    if (readScope) assertCompanyReadSnapshot(readScope);
-    return cached;
-  };
+  // Keep page caching off the critical JS path and away from every write.
+  const offlineRead =
+    SHOW_ENCRYPTED_OFFLINE_READS && method === "GET"
+      ? await import("./offline/offlinePageTransport").then(({ prepareOfflinePageTransport }) =>
+          prepareOfflinePageTransport(input, effectiveInit, readScope)
+        )
+      : null;
+  if (offlineRead) effectiveInit = offlineRead.init;
   let fallbackRes: Response;
   try {
     fallbackRes = await recoverDeploymentRead({
@@ -135,18 +133,13 @@ export async function fetchWithCsrfFallback({
     const networkFailure =
       error instanceof TypeError || (error instanceof DOMException && error.name === "NetworkError");
     if (networkFailure) {
-      const cached = await fromOfflineRead();
+      const cached = await offlineRead?.fromOfflineRead();
       if (cached) return cached;
     }
     throw error;
   }
-  if (OFFLINE_MODE_ENABLED && exactReadUrl && fallbackRes.status === 503) {
-    const { isServiceWorkerOfflineResponse } = await import("./offline/offlineReadCache");
-    if (await isServiceWorkerOfflineResponse(fallbackRes)) {
-      const cached = await fromOfflineRead();
-      if (cached) return cached;
-    }
-  }
+  const saved = await offlineRead?.handleResponse(fallbackRes);
+  if (saved) return saved;
   await applyReferenceMutation(fallbackRes);
   await handlePossibleSessionExpiry(fallbackRes, pathname, originalFetch);
   if (readScope) assertCompanyReadSnapshot(readScope);

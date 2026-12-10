@@ -191,6 +191,7 @@ async function navigationHandler(event) {
       }
       return response;
     }
+    if (![502, 503, 504].includes(response.status)) return response;
     throw new Error("Network response not ok");
   } catch {
     const cached = await caches.match("/");

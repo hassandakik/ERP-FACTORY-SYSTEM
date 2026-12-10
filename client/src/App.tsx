@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef } from "react";
 import { Redirect, Switch, Route } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
-import { Toaster } from "@/components/ui/toaster";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -18,16 +17,15 @@ import { AppLoadingState } from "@/app/AppLoadingState";
 import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-import {
-  ColdStartReadOnlyBanner,
-  ColdStartUnlockRoute,
-  useColdStartTicketAvailable,
-} from "@/components/OfflineColdStartGate";
-import { authenticatedUserQueryKey } from "@/contracts/sessionQueryContracts";
+import { ColdStartReadOnlyBanner, useColdStartTicketAvailable } from "@/components/OfflineColdStartGate";
 import { resetGlobalForceRefreshBaseline } from "@/lib/globalForceRefresh";
 import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBuildInfoChecks } from "./buildInfoWatch";
 import { CompanyWorkspaceBoundary } from "./AppHelpers";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
 
+const OfflineSavedWorkspace = lazy(loadOfflineSavedWorkspace);
+const Toaster = lazy(() => import("@/components/ui/toaster").then((module) => ({ default: module.Toaster })));
 const Login = lazy(() => import("@/pages/Login"));
 
 function clearRecoveryMarkersAndReload() {
@@ -124,7 +122,9 @@ function AuthenticatedRoot() {
   if (!isLoading && !error && user === null) return <Redirect to="/login" />;
   if (coldStartAvailable) {
     return (
-      <ColdStartUnlockRoute onUnlocked={() => void queryClient.resetQueries({ queryKey: authenticatedUserQueryKey })} />
+      <Suspense fallback={<AppLoadingState />}>
+        <OfflineSavedWorkspace />
+      </Suspense>
     );
   }
   if (isLoading || error || !user) {
@@ -135,7 +135,7 @@ function AuthenticatedRoot() {
     <ApplicationLanguageProvider>
       <CompanyProvider>
         <ServerRestartWatcher />
-        <ColdStartReadOnlyBanner />
+        {OFFLINE_MODE_ENABLED && <ColdStartReadOnlyBanner />}
         <CompanyWorkspaceBoundary user={user} handleLogout={handleLogout} />
         <UpdateBanner key={`${user.id}:${user.role}`} />
       </CompanyProvider>
@@ -161,7 +161,9 @@ export default function App() {
                 <AuthenticatedRoot />
               </Route>
             </Switch>
-            <Toaster />
+            <Suspense fallback={null}>
+              <Toaster />
+            </Suspense>
             <ConfirmHost />
           </ConnectivityProvider>
         </ThemeProvider>
