@@ -1,6 +1,6 @@
 // Extracted from ./ProductEditorSection.tsx: the editor card of one color/size variant.
 import { useId } from "react";
-import { X } from "lucide-react";
+import { MapPin, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,12 +29,12 @@ function VariantBarcodeField({
 }: VariantProps & Pick<EditorState, "unlockedBarcodes" | "setUnlockedBarcodes">) {
   const id = useId();
   return (
-    <div className="space-y-1 md:col-span-2">
+    <div className="col-span-2 min-w-0 space-y-1.5">
       <Label htmlFor={id}>Barcode</Label>
       <div className="flex gap-1">
         <Input
           id={id}
-          className="font-mono"
+          className="h-10 min-w-0 font-mono"
           placeholder="Auto-generate"
           value={variant.barcode}
           // Existing barcodes are printed on labels; editing requires an explicit unlock.
@@ -72,28 +72,32 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
   const { variant, variantIndex, updateVariant } = props;
   const id = useId();
   return (
-    <div className="grid gap-3 md:grid-cols-7">
-      <div className="space-y-1">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-color`}>Color *</Label>
         <Input
           id={`${id}-color`}
+          className="h-10"
           value={variant.color}
           onChange={(e) => updateVariant(variantIndex, { color: e.target.value })}
         />
       </div>
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-size`}>Size *</Label>
         <Input
           id={`${id}-size`}
+          className="h-10"
+          placeholder="e.g. M"
           value={variant.size}
           onChange={(e) => updateVariant(variantIndex, { size: e.target.value })}
         />
       </div>
       <VariantBarcodeField {...props} />
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-cost`}>Cost</Label>
         <Input
           id={`${id}-cost`}
+          className="h-10"
           type="number"
           min="0"
           step="0.01"
@@ -101,26 +105,16 @@ function VariantFields(props: VariantProps & Pick<EditorState, "unlockedBarcodes
           onChange={(e) => updateVariant(variantIndex, { cost: Number(e.target.value) })}
         />
       </div>
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-price`}>Selling price</Label>
         <Input
           id={`${id}-price`}
+          className="h-10"
           type="number"
           min="0"
           step="0.01"
           value={variant.sellingPrice}
           onChange={(e) => updateVariant(variantIndex, { sellingPrice: Number(e.target.value) })}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={`${id}-low-stock`}>Low stock</Label>
-        <Input
-          id={`${id}-low-stock`}
-          type="number"
-          min="0"
-          step="1"
-          value={variant.lowStockThreshold}
-          onChange={(e) => updateVariant(variantIndex, { lowStockThreshold: Number(e.target.value) })}
         />
       </div>
     </div>
@@ -136,7 +130,9 @@ function VariantStockRow({
 }: VariantProps & { stockIndex: number; locations: EditorState["locations"] }) {
   const stock = variant.stocks[stockIndex];
   return (
-    <div className="flex gap-2">
+    <div className="flex items-end gap-2">
+      <div className="min-w-0 flex-1 space-y-1.5">
+      <span className="block text-xs font-medium text-muted-foreground">Location</span>
       <Select
         value={stock.locationId === "" ? "__none__" : String(stock.locationId)}
         onValueChange={(v) => {
@@ -160,8 +156,11 @@ function VariantStockRow({
             ))}
         </SelectContent>
       </Select>
+      </div>
+      <div className="w-24 shrink-0 space-y-1.5 sm:w-32">
+      <span className="block text-xs font-medium text-muted-foreground">Quantity</span>
       <Input
-        className="w-36"
+        className="h-10 text-center font-semibold tabular-nums"
         aria-label="Quantity at this location"
         type="number"
         step="0.001"
@@ -173,11 +172,13 @@ function VariantStockRow({
           updateVariant(variantIndex, { stocks });
         }}
       />
+      </div>
       {variant.stocks.length > 1 && (
         <Button
           type="button"
           size="icon"
           variant="ghost"
+          className="mb-0.5 shrink-0"
           aria-label="Remove location"
           onClick={() => updateVariant(variantIndex, { stocks: variant.stocks.filter((_, i) => i !== stockIndex) })}
         >
@@ -191,16 +192,19 @@ function VariantStockRow({
 function VariantStocks({ locations, ...props }: VariantProps & { locations: EditorState["locations"] }) {
   const { variant, variantIndex, updateVariant } = props;
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Label>Stock by location</Label>
+    <div className="space-y-2 rounded-lg border border-primary/15 bg-primary/5 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+          <h4 className="text-sm font-semibold">Stock by location</h4>
+        </div>
         <Button
           type="button"
           size="sm"
           variant="ghost"
           onClick={() => updateVariant(variantIndex, { stocks: [...variant.stocks, { locationId: "", quantity: 0 }] })}
         >
-          + Location
+          <Plus className="h-4 w-4" aria-hidden="true" /> Location
         </Button>
       </div>
       {variant.stocks.map((_, stockIndex) => (
@@ -238,27 +242,20 @@ export function ProductVariantCard({
   const { draft, setDraft, updateVariant } = editor;
   const variantProps = { variant, variantIndex, updateVariant };
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
-        <VariantFields
-          {...variantProps}
-          unlockedBarcodes={editor.unlockedBarcodes}
-          setUnlockedBarcodes={editor.setUnlockedBarcodes}
-        />
-
-        <VariantImages
-          {...variantProps}
-          uploadVariantImages={editor.uploadVariantImages}
-          uploadingVariantIndex={editor.uploadingVariantIndex}
-        />
-
-        {!editor.hideInitialStock && <VariantStocks {...variantProps} locations={editor.locations} />}
-
+    <Card className="gap-0 overflow-hidden rounded-xl py-0 shadow-none">
+      <div className="flex min-w-0 items-center justify-between gap-2 border-b bg-muted/35 px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm font-semibold">Variant {variantIndex + 1}</span>
+          <span className="truncate text-xs text-muted-foreground">{variant.color || "Color"} · {variant.size || "Size not set"}</span>
+        </div>
         {draft.variants.length > 1 && !variant.id && (
           <Button
             type="button"
             variant="ghost"
-            className="text-destructive"
+            size="sm"
+            aria-label="Remove variant"
+            className="shrink-0 text-destructive"
+            disabled={editor.uploadingVariantIndex !== null}
             onClick={() =>
               setDraft((current) => ({
                 ...current,
@@ -266,9 +263,24 @@ export function ProductVariantCard({
               }))
             }
           >
-            Remove variant
+            <X className="h-4 w-4" aria-hidden="true" /> Remove
           </Button>
         )}
+      </div>
+      <CardContent className="space-y-3 p-3 sm:p-4">
+        <VariantFields
+          {...variantProps}
+          unlockedBarcodes={editor.unlockedBarcodes}
+          setUnlockedBarcodes={editor.setUnlockedBarcodes}
+        />
+
+        {!editor.hideInitialStock && <VariantStocks {...variantProps} locations={editor.locations} />}
+
+        <VariantImages
+          {...variantProps}
+          uploadVariantImages={editor.uploadVariantImages}
+          uploadingVariantIndex={editor.uploadingVariantIndex}
+        />
       </CardContent>
     </Card>
   );
