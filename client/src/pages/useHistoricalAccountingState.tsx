@@ -100,7 +100,7 @@ export function HistoricalAccountingSection({
   vouchers,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "vouchers">) {
   return (
-    <div className="max-h-[520px] overflow-auto">
+    <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
@@ -144,7 +144,7 @@ export function HistoricalTrialBalanceTable({
   accounts,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "accounts">) {
   return (
-    <div className="max-h-[660px] overflow-auto">
+    <div className="max-h-[660px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">

@@ -168,7 +168,7 @@ export default function GroupConsolidationAccounting() {
                     Two-way unmatched amounts stay visible. Shared accounts involving several counterparties are not
                     arbitrarily allocated to one company.
                   </p>
-                  <div className="max-h-[630px] overflow-auto">
+                  <div className="max-h-[630px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                     <Table mobileLayout="cards" className="w-full text-sm">
                       <TableHeader>
                         <TableRow className="border-b text-left">
@@ -251,7 +251,7 @@ export default function GroupConsolidationAccounting() {
                     These debits and credits exist only in this consolidated report. They are not accounting vouchers,
                     cannot be posted from this page and do not alter the selected companies.
                   </p>
-                  <div className="max-h-[540px] overflow-auto">
+                  <div className="max-h-[540px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                     <Table mobileLayout="cards" className="w-full text-sm">
                       <TableHeader>
                         <TableRow className="border-b text-left">

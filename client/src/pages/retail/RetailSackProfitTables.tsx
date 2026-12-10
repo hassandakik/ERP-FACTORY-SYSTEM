@@ -92,7 +92,7 @@ function ProfitTable({
   totals: SackProfitMetrics;
 }) {
   return (
-    <div className="max-h-[62vh] overflow-auto rounded-lg border">
+    <div className="max-h-[62vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border">
       <MobileCardsTable aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
         <thead className="sticky top-0 z-10 bg-muted">
           <tr>

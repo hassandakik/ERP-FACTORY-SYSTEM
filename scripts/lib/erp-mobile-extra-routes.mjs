@@ -50,6 +50,12 @@ export const PROPERTIES_ROUTES = [
   "/properties/help-training",
   "/properties/settings",
   "/properties/my-settings",
+  // Tabs the static sweep never opened (mobile audit round 2, M11).
+  "/properties/rentals?tab=shops",
+  "/properties/rentals?tab=warehouses",
+  "/properties/rentals?tab=payments",
+  "/properties/stock?tab=items",
+  "/properties/stock?tab=query",
 ];
 
 /** POS shell destinations (client/src/routes/PosRoutes.tsx). */
@@ -64,6 +70,19 @@ export const POS_SHELL_ROUTES = [
   "/pos-import",
   "/pos-settings",
   "/pos-chat",
+];
+
+/** Retail destinations inside the ERP shell (client/src/routes), swept with a retail company. */
+export const RETAIL_ROUTES = [
+  "/retail/dashboard",
+  "/retail/selling",
+  "/retail/history",
+  "/retail/inventory",
+  "/retail/stock",
+  "/retail/stock-count",
+  "/retail/quick-add",
+  "/retail/reports",
+  "/retail/pos",
 ];
 
 function firstId(payload) {

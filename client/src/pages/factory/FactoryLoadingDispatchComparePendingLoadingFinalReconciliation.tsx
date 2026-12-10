@@ -77,7 +77,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                 Remove {selectedCurrent.length} selected from loading
               </Button>
             </div>
-            <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
+            <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
               <MobileCardsTable className="w-full min-w-[480px] text-left text-xs">
                 <thead className="sticky top-0 bg-slate-100 dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>

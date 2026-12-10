@@ -114,7 +114,10 @@ export function FactoryStockQueryWorkspaceSection({
           </div>
         </details>
       </div>
-      <div className="max-h-[440px] overflow-auto" data-horizontal-scroll="true">
+      <div
+        className="max-h-[440px] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+        data-horizontal-scroll="true"
+      >
         <MobileCardsTable data-mobile-card-density="compact" className="w-full min-w-[560px] text-left">
           <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
             <tr>

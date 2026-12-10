@@ -372,6 +372,37 @@ and the 44 dense card tables (Appendix I).
 - **Contract (`tests/ui/mobile-layout-contract.test.ts`):** flag `max-h-[…] overflow-*` wrapping a `<Table mobileLayout="cards">`. Flag `fixed … bottom-0` without `safe-area`. Flag `grid-cols-2`/`3` with 2+ inputs and no breakpoint inside dialogs. Flag `draggable` without a touch alternative, `autoFocus` outside the allowed scanner list, and `text-[9px]`/`text-[10px]` outside print templates. Each starts with a shrink-only baseline.
 - **Certification:** full run at 320, 360, 393, 412, phone landscape, 768 and 1440 × EN/FR/AR for ERP, Factory, Properties, POS, Retail and SP, plus the R7 workflow probes. Then a physical iOS Safari and Android Chrome sign-off (keyboard, safe area, scanner, rotation) per `docs/ui/mobile-tablet-web-regression.md`.
 
+## Implementation status
+
+| Phase | Pull request | State |
+| ----- | ------------ | ----- |
+| M1 Foundations (touch controls, scroll release, inputs, dvh) | #3780 | Merged |
+| M2 Shell parity (Factory/POS bottom nav, PageHeader, MobileFilters) | #3781 | Merged |
+| M3 Touch alternatives to drag and hover | #3783 | Merged |
+| M4 Retail | #3785 | Merged |
+| M5 Factory floor and dispatch | #3786 | Merged |
+| M6 Dialog forms, fixed widths, Factory filters | #3787 | Merged |
+| M7 ERP grids, filters and dense tables | #3788 | Merged |
+| M8 POS shell polish | #3789 | Merged |
+| M9 Properties | #3801 | Merged |
+| M10 Forms, grids and density sweep | #3803 | Merged |
+| M11 Harness and contract hardening | (this change) | Merged |
+
+M11 added the following:
+- **Harness:** a `--retail-company` Retail suite, plus the Properties rentals and stock tabs, in `scripts/verify-erp-mobile-program.mjs`. The Factory browser check now measures Radix checkboxes and switches instead of skipping them.
+- **Contract rules (shrink-only baselines):** in `tests/ui/mobile-layout-contract.test.ts`:
+  - text under 11px
+  - fixed bottom bars without safe-area or bottom-nav clearance
+  - drag-to-reorder without a touch alternative
+  - card tables inside a desktop `max-h` scroll cap
+- **Fixed directly:** 32 capped card tables, so none needed a baseline entry.
+
+Still open:
+- The 34 tiny-text files and 5 drag-only files listed in the baseline (sidebar pin list, account arrange mode, production matrix).
+- The 8 Factory detail routes and 11 Properties detail routes, which need fixture-resolved IDs in the harness.
+- The full certification run (320–1440 × EN/FR/AR × every shell) against a seeded server.
+- The physical iOS Safari and Android Chrome sign-off per `docs/ui/mobile-tablet-web-regression.md`.
+
 ---
 
 ## Appendix: full file lists

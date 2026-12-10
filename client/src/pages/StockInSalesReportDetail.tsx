@@ -147,7 +147,7 @@ export default function StockInSalesReportDetail() {
               </span>
             </div>
             <div className="overflow-hidden rounded-xl border">
-              <div className="max-h-[420px] overflow-auto">
+              <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
                 <Table className="min-w-[1050px]" mobileLayout="cards">
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">

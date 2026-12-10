@@ -19,7 +19,10 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
         Loaded Bales
       </h3>
       {verification?.loadedItems && verification.loadedItems.length > 0 ? (
-        <Table mobileLayout="cards" wrapperClassName="max-h-[50vh] overflow-auto">
+        <Table
+          mobileLayout="cards"
+          wrapperClassName="max-h-[50vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+        >
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead>Article</TableHead>

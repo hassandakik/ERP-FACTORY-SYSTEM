@@ -229,7 +229,7 @@ export default function ErpInventoryAccounting() {
                 and transfers. Older documents are not certified by this preview.
               </p>
             )}
-            <div className="max-h-[650px] overflow-auto">
+            <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left">
