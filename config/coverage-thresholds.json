@@ -1128,12 +1128,6 @@
         "functions": 77,
         "branches": 81
       },
-      "client/src/pages/VouchersFormModel.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 65
-      },
       "client/src/pages/useLedgerVouchersState.ts": {
         "lines": 97,
         "statements": 93,
@@ -1572,12 +1566,6 @@
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/location-inventory/useLocationDialogsState.ts": {
-        "lines": 87,
-        "statements": 84,
-        "functions": 84,
-        "branches": 68
-      },
       "client/src/pages/location-inventory/useLocationInventoryExports.ts": {
         "lines": 87,
         "statements": 77,
@@ -1589,24 +1577,6 @@
         "statements": 83,
         "functions": 97,
         "branches": 68
-      },
-      "client/src/pages/location-inventory/useLocationInventoryMutations.ts": {
-        "lines": 89,
-        "statements": 78,
-        "functions": 73,
-        "branches": 47
-      },
-      "client/src/pages/location-inventory/useLocationInventoryQueries.ts": {
-        "lines": 90,
-        "statements": 78,
-        "functions": 77,
-        "branches": 76
-      },
-      "client/src/pages/location-inventory/useLocationInventoryState.ts": {
-        "lines": 89,
-        "statements": 88,
-        "functions": 87,
-        "branches": 73
       },
       "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": {
         "lines": 87,
@@ -1739,18 +1709,6 @@
         "statements": 97,
         "functions": 97,
         "branches": 47
-      },
-      "client/src/pages/stockitems/useStockItemsUiState.ts": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 97
-      },
-      "client/src/pages/stockitems/useStockItemsViewState.tsx": {
-        "lines": 97,
-        "statements": 97,
-        "functions": 97,
-        "branches": 77
       },
       "client/src/pages/vouchers/stock-adjustment-form/AdjustmentItemSidebar.tsx": {
         "lines": 97,

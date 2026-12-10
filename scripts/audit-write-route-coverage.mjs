@@ -106,6 +106,11 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 const VOUCHER_POSTING_CALL =
   /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport)\s*\(/;
 
+// The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
+// item merge, bulk merge and unmerge inventory writes into inventory services;
+// a route calling one rewrites inventory rows just the same.
+const INVENTORY_SERVICE_WRITE_CALL = /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems)\s*\(/;
+
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {
   for (const table of SENSITIVE_TABLES) {
@@ -123,6 +128,7 @@ function writesSensitiveTable(source) {
   // (soft delete with audit) still writes vouchers.
   if (VOUCHER_RETIREMENT_CALL.test(source)) return "vouchers";
   if (VOUCHER_POSTING_CALL.test(source)) return "vouchers";
+  if (INVENTORY_SERVICE_WRITE_CALL.test(source)) return "inventory";
   return null;
 }
 
