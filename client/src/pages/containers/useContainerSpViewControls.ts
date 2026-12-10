@@ -1,4 +1,5 @@
 // Extracted from ./useContainerSpViewState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
@@ -64,7 +65,7 @@ export function useContainerSpViewControls({
   });
   const role = currentUser?.currentRole ?? currentUser?.role ?? "";
   const recordChanges = useExistingRecordChangeAccess();
-  const canCancel = (role === "Admin" || role === "Developer") && recordChanges.allowed;
+  const canCancel = hasRolePermission(role, "system.admin") && recordChanges.allowed;
 
   const cancelContainer = useMutation({
     mutationFn: async () => {

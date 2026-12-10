@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryWorkerDetailState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useAdminOverride } from "@/hooks/use-admin-override";
@@ -27,7 +28,7 @@ export function useFactoryWorkerDetailContext() {
   const [viewingDoc, setViewingDoc] = useState<FactoryWorkerDocument | null>(null);
 
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: tabSettings } = useQuery<WorkerDetailTabSettings>({
     queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),

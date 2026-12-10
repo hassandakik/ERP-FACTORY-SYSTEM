@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
@@ -162,7 +163,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
       canEdit={(v) =>
         !!role &&
         recordChanges.allowed &&
-        role !== "POS" &&
+        !hasRolePermission(role, "pos.terminal") &&
         v.voucherType !== "Purchase" &&
         !isGoldenCoastProgrammeVoucher(v) &&
         !isVoucherMutationBlocked(v)

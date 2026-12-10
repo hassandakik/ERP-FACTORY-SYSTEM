@@ -1,4 +1,5 @@
 // Extracted from ./usePosPriceListModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -97,7 +98,8 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     savePrice(pd, current, val);
   };
 
-  const showCostPrice = (pd.isPrivileged || pd.currentUser?.role === "View Only") && !posUser;
+  const showCostPrice =
+    (pd.isPrivileged || hasRolePermission(pd.currentUser?.role, "restricted.view_only")) && !posUser;
 
   const [exporting, setExporting] = useState(false);
 

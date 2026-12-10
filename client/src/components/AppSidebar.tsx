@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Package, Settings, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
@@ -87,7 +88,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
       posExcelImportEnabled: companySettings?.posExcelImportEnabled,
     });
 
-  const isDeveloper = role === "Developer";
+  const isDeveloper = hasRolePermission(role, "system.developer");
 
   // Keep authorized standalone pages visible even when they also exist inside a hub.
   // A hub must be an additional navigation path, not a replacement for existing tabs.

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -35,9 +36,7 @@ export function ZambiaCashCurrencyTransfer() {
   const recordChanges = useExistingRecordChangeAccess();
   const companyId = selectedCompany?.id;
   const enabled = !!companyId && baseCurrency === "USD" && displayCurrency === "ZMW";
-  const canPost =
-    recordChanges.allowed &&
-    (currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer");
+  const canPost = recordChanges.allowed && hasRolePermission(currentUser?.role, "company.privileged");
 
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");

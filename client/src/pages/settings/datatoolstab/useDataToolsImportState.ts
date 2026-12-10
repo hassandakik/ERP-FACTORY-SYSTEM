@@ -1,4 +1,5 @@
 // Extracted from ./useDataToolsCostPriceImport.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -93,7 +94,7 @@ export function useDataToolsImportState() {
 
   const { data: allStockItems = [] } = useQuery<StockItemLight[]>({
     queryKey: ["/api/stock-items/light", selectedCompany?.id],
-    enabled: !!selectedCompany && dtCurrentUser?.role === "Developer",
+    enabled: !!selectedCompany && hasRolePermission(dtCurrentUser?.role, "system.developer"),
     staleTime: 10 * 60 * 1000,
     refetchOnMount: false,
     refetchOnWindowFocus: false,

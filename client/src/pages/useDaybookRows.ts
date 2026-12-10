@@ -1,4 +1,5 @@
 // Extracted from ./DaybookModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isBlockingQueryError } from "@/lib/abortError";
@@ -85,7 +86,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
     loadAllRows,
   } = usePaginatedDaybookVouchers({
     companyId: f.selectedCompany?.id,
-    retail: f.selectedCompany?.companyType === "retail" && user?.role !== "POS",
+    retail: f.selectedCompany?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal"),
     fromDate: f.periodFilter.fromDate,
     toDate: f.periodFilter.toDate,
     filters: f.filters,

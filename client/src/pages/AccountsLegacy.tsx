@@ -7,6 +7,7 @@
  * under ./accountslegacy. The account table, statement view and the existing
  * AccountDialogs bundle are unchanged.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ChevronDown, Layers, Plus, Wallet } from "lucide-react";
 import {
   DropdownMenu,
@@ -59,7 +60,7 @@ export default function Accounts() {
           </span>
         }
       >
-        {showViewAccounts && !phoneStatementOpen && model.currentUser?.role === "Developer" && (
+        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.developer") && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
@@ -80,18 +81,16 @@ export default function Accounts() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {showViewAccounts &&
-          !phoneStatementOpen &&
-          (model.currentUser?.role === "Admin" || model.currentUser?.role === "Developer") && (
-            <Button
-              variant="outline"
-              data-testid="button-account-groups"
-              className="h-10 rounded-xl border-slate-200 bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
-              onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
-            >
-              <Layers className="w-4 h-4 mr-2" /> Account Groups
-            </Button>
-          )}
+        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.admin") && (
+          <Button
+            variant="outline"
+            data-testid="button-account-groups"
+            className="h-10 rounded-xl border-slate-200 bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
+            onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
+          >
+            <Layers className="w-4 h-4 mr-2" /> Account Groups
+          </Button>
+        )}
         {showViewAccounts && !phoneStatementOpen && (
           <Button
             data-testid="button-create-account"

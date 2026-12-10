@@ -1,4 +1,5 @@
 // Extracted from ./NetProfitReport.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -140,7 +141,7 @@ export function AccountSection({
 
 export function useNetProfitReportState() {
   const { data: user } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
-  const isAdminOrDev = user?.role === "Admin" || user?.role === "Developer";
+  const isAdminOrDev = hasRolePermission(user?.role, "system.admin");
 
   const now = new Date();
   const [period, setPeriod] = useState<Period>("today");

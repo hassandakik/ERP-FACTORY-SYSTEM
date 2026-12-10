@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import type { Container, Supplier } from "@shared/schema";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -25,7 +26,7 @@ export function useContainerQueries(
   const _allowedRoles = ["Admin", "Owner", "Developer"];
   const isPrivilegedRole =
     _allowedRoles.includes(currentUser?.currentRole ?? "") || _allowedRoles.includes(currentUser?.role ?? "");
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const {
     data: rawContainers,

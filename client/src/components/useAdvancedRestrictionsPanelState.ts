@@ -1,4 +1,5 @@
 // Extracted from ./AdvancedRestrictionsPanel.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ export function useAdvancedRestrictionsPanelState({
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
 
   const isNormal = IS_NORMAL_USER(role);
-  const isPrivileged = role === "Developer" || role === "Admin";
+  const isPrivileged = hasRolePermission(role, "system.admin");
 
   // ── Load current permissions ─────────────────────────────────────────────
   const { data: allPermissions = [], isLoading } = useQuery<RolePermissionRecord[]>({

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ChartNoAxesCombined } from "lucide-react";
 import { Link } from "wouter";
 import { useCan } from "@/hooks/useCan";
@@ -10,7 +11,7 @@ export function useSackProfitabilityAccess(companyId?: number) {
   const legacyAllowed =
     !isCheckingCompanySession &&
     selectedCompany?.companyType === "retail" &&
-    selectedCompany.role !== "POS" &&
+    !hasRolePermission(selectedCompany.role, "pos.terminal") &&
     (companyId === undefined || selectedCompany.id === companyId);
   const analytics = useCan("retail.stock_items", "view", {
     featureKey: "mod_analytics",

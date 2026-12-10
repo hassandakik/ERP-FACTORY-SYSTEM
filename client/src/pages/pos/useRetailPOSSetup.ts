@@ -1,4 +1,5 @@
 // Extracted from ./useRetailPOSState.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
@@ -46,7 +47,7 @@ export function useRetailPOSSetup({
   const saleAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const { locationsQuery, paymentAccounts } = useRetailPOSAccountQueries(selectedCompany);
-  const isPosRole = selectedCompany?.role === "POS";
+  const isPosRole = hasRolePermission(selectedCompany?.role, "pos.terminal");
   const assignedLocationId = selectedCompany?.assignedLocationId ?? null;
   const locations = (locationsQuery.data ?? [])
     .filter((location) => location.id > 0)

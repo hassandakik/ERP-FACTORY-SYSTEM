@@ -1,4 +1,5 @@
 // Extracted from ./FactorySidebar.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   Activity,
   BarChart3,
@@ -162,8 +163,8 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
 } {
   const { selectedCompany } = useCompany();
   const [currentLocation] = useLocation();
-  const isDeveloper = user?.role === "Developer";
-  const isAdmin = user?.role === "Admin" || isDeveloper;
+  const isDeveloper = hasRolePermission(user?.role, "system.developer");
+  const isAdmin = hasRolePermission(user?.role, "company.admin") || isDeveloper;
 
   const { data: settings } = useQuery({
     queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),

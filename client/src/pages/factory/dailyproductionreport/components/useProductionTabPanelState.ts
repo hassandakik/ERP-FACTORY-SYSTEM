@@ -1,4 +1,5 @@
 // Extracted from ./ProductionTabPanelSection.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { FactoryMixBatch } from "@shared/schema";
@@ -33,7 +34,7 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
   });
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
   const effectiveRole = currentUser?.currentRole ?? currentUser?.role ?? "";
-  const isOwner = effectiveRole === "Owner";
+  const isOwner = hasRolePermission(effectiveRole, "company.owner");
   const costsHidden = Boolean(data?.costsHidden);
   const showMoneySummary = !costsHidden && (!isOwner || valuationMode === "cost");
   // Profit is calculated once on the backend from the period-scoped remaining

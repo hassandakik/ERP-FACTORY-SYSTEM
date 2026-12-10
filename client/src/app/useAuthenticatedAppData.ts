@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { sessionKeys } from "@/lib/queryKeys";
@@ -41,7 +42,7 @@ export function useAuthenticatedAppData({
   const prevUnreadRef = useRef<number>(-1);
   const isFactoryCompany = companyType === "factory" || companyType === "factory_v2";
   const factoryBootstrapEnabled = userPresent && !isPOS && !!selectedCompanyId && isFactoryCompany;
-  const privilegedAccountingRole = userRole === "Developer" || userRole === "Admin";
+  const privilegedAccountingRole = hasRolePermission(userRole, "system.admin");
 
   const { data: chatUnread } = useQuery<{ count: number }>({
     queryKey: companyQueryKey("/api/chat/unread-count", selectedCompanyId),
@@ -65,7 +66,7 @@ export function useAuthenticatedAppData({
   const { data: companySettings } = useQuery<CompanySettings>({
     queryKey: sessionKeys.companySettings(selectedCompanyId),
     ...stableSettingsQueryPolicy,
-    enabled: userPresent && !!selectedCompanyId && userRole !== "ERP Tester",
+    enabled: userPresent && !!selectedCompanyId && !hasRolePermission(userRole, "restricted.erp_tester"),
   });
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export function useAuthenticatedAppData({
   const accountingPermission =
     privilegedAccountingRole
       ? true
-      : userRole === "Normal User"
+      : hasRolePermission(userRole, "company.normal_user")
         ? myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled === true
         : myPermissions.find((row) => row.featureKey === "mod_accounting")?.enabled !== false;
   const accountingPermissionReady =

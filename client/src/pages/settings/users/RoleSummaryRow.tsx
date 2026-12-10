@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ interface RoleSummaryRowProps {
 const NON_RESTRICTABLE_ROLES = ["Developer", "Admin"];
 
 function countActivePermissions(role: string, permissions: Record<string, unknown>[]): number {
-  const isNormal = role === "Normal User";
+  const isNormal = hasRolePermission(role, "company.normal_user");
   return permissions.filter((p) => {
     if (p.role !== role) return false;
     return isNormal ? p.enabled === true : p.enabled === false;
@@ -48,7 +49,7 @@ function getRoleBadgeClass(role: string): string {
 
 export function RoleSummaryRow({ role, companyName, locationNames, isEditing, onEdit, onDelete }: RoleSummaryRowProps) {
   const [restrictionsOpen, setRestrictionsOpen] = useState(false);
-  const isPOS = role.role === "POS";
+  const isPOS = hasRolePermission(role.role, "pos.terminal");
   const canShowRestrictions = !NON_RESTRICTABLE_ROLES.includes(role.role) && !!role.companyId;
 
   const { data: allPermissions = [] } = useQuery({
@@ -79,13 +80,15 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
             <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
               {role.role}
             </Badge>
-            {role.role === "View Only" && (
+            {hasRolePermission(role.role, "restricted.view_only") && (
               <span className="text-xs text-muted-foreground">Read-only in ERP + Factory</span>
             )}
-            {role.role === "Create Only" && <span className="text-xs text-muted-foreground">Add new records only</span>}
+            {hasRolePermission(role.role, "restricted.create_only") && (
+              <span className="text-xs text-muted-foreground">Add new records only</span>
+            )}
             {customCount > 0 && (
               <Badge variant="secondary" className="text-xs font-normal">
-                Custom · {customCount} {role.role === "Normal User" ? "granted" : "restricted"}
+                Custom · {customCount} {hasRolePermission(role.role, "company.normal_user") ? "granted" : "restricted"}
               </Badge>
             )}
           </div>

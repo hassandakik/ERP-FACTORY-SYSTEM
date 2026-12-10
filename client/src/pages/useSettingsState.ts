@@ -1,4 +1,5 @@
 // Extracted from ./Settings.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -61,8 +62,8 @@ export function useSettingsState() {
   const canManageCompanyTimezone = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
   const canManageSessions = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
   const effectiveRole = currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "";
-  const isDeveloperMode = effectiveRole === "Developer";
-  const canAccessSystemTools = isDeveloperMode || effectiveRole === "Admin";
+  const isDeveloperMode = hasRolePermission(effectiveRole, "system.developer");
+  const canAccessSystemTools = isDeveloperMode || hasRolePermission(effectiveRole, "company.admin");
   const canAccessAdminSections = canManageSessions && ["Admin", "Owner", "Developer"].includes(effectiveRole);
 
   const sidebarGroups = [

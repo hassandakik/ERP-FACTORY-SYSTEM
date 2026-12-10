@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FiscalPeriodTab.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -49,7 +50,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<FiscalCloseFormData | null>(null);
 
-  const isAuthorized = userRole === "Admin" || userRole === "Owner" || userRole === "Developer";
+  const isAuthorized = hasRolePermission(userRole, "company.privileged");
 
   // Fetch Equity ledger accounts for the current company
   const { data: equityAccounts = [], isLoading: isLoadingAccounts } = useQuery<Serialized<LedgerAccount>[]>({
@@ -119,7 +120,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
     },
   });
 
-  const canReopen = userRole === "Admin" || userRole === "Developer";
+  const canReopen = hasRolePermission(userRole, "system.admin");
   const [reopenTarget, setReopenTarget] = useState<Serialized<FiscalPeriodClosure> | null>(null);
   const [reopenReason, setReopenReason] = useState("");
 

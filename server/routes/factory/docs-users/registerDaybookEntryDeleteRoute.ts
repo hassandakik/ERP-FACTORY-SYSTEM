@@ -1,4 +1,5 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -54,7 +55,10 @@ export function registerDaybookEntryDeleteRoute(app: Express) {
         }
         const bonus = bonusSource(entry.referenceTable, entry.referenceId);
         if (bonus) {
-          if (role !== "admin" && role !== "owner")
+          if (
+            !hasRolePermissionIgnoringCase(role, "company.admin") &&
+            !hasRolePermissionIgnoringCase(role, "company.owner")
+          )
             return res.status(403).json({ message: "Only Admin or Owner can reverse bonuses" });
           const result = await reverseBonusFromDaybook(req, Number(companyId), bonus);
           return res.json({ success: true, retainedAudit: true, ...result });
@@ -65,7 +69,7 @@ export function registerDaybookEntryDeleteRoute(app: Express) {
         if (entry.referenceTable === "vouchers" && entry.referenceId) {
           return res.status(400).json({ message: "Voucher-backed entries must be voided, not deleted" });
         }
-        if (role === "owner")
+        if (hasRolePermissionIgnoringCase(role, "company.owner"))
           return res.status(403).json({
             message: "Only Admin or Developer can permanently delete non-financial entries",
           });

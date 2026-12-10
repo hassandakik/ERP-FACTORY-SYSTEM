@@ -6,6 +6,7 @@
  * revision history). This file owns only the dialog frame, the summary header,
  * the profit filter chips and the footer actions.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -92,14 +93,17 @@ export function VoucherDetailsDialog({
     !crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
   const retailPurchaseId =
-    !crossCompanyPreview && company?.companyType === "retail" && user?.role !== "POS"
+    !crossCompanyPreview && company?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal")
       ? retailPurchaseIdFromVoucher(selectedVoucher)
       : null;
-  const isPOSUser = !user || user?.role === "POS";
+  const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
     (selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (");
-  const mayCorrectFx = !crossCompanyPreview && isAutomaticFx && (user?.role === "Admin" || user?.role === "Owner");
+  const mayCorrectFx =
+    !crossCompanyPreview &&
+    isAutomaticFx &&
+    (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner"));
   const resolveEntryName = createEntryNameResolver(employees, ledgerAccounts, bankAccounts);
   const isInvoiceLike =
     selectedVoucher.voucherType === "Purchase" ||
@@ -209,7 +213,7 @@ export function VoucherDetailsDialog({
                       poSupplierBalance={poSupplierBalance}
                       showAccountingEntries={
                         (appMode === "properties" || company?.companyType === "properties") &&
-                        user?.currentRole !== "POS"
+                        !hasRolePermission(user?.currentRole, "pos.terminal")
                       }
                       entryBalances={entryBalances}
                       isPOSUser={isPOSUser}

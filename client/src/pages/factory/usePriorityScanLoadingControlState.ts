@@ -1,4 +1,5 @@
 // Extracted from ./PriorityScanLoadingControl.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -60,7 +61,7 @@ export function usePriorityScanLoadingControlState({ load }: Pick<PriorityScanLo
     queryKey: ["/api/auth/me"],
   });
   const effectiveRole = currentUser?.currentRole ?? currentUser?.role ?? "";
-  const canManagePriority = effectiveRole === "Admin" || effectiveRole === "Developer" || effectiveRole === "Owner";
+  const canManagePriority = hasRolePermission(effectiveRole, "company.privileged");
 
   const activeConfigs = useMemo(
     () => configs.filter((config) => config.enabled).sort((a, b) => a.priority - b.priority || a.orderId - b.orderId),

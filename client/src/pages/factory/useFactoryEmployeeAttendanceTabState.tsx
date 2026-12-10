@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useState } from "react";
@@ -140,7 +141,7 @@ export function useFactoryEmployeeAttendanceTabState() {
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
-  const canEditPastWithoutPassword = selectedCompany?.role === "Admin" || selectedCompany?.role === "Developer";
+  const canEditPastWithoutPassword = hasRolePermission(selectedCompany?.role, "system.admin");
   const [mode, setMode] = useState<ViewMode>("daily");
 
   const [selectedDate, setSelectedDate] = useState(attendanceToday);

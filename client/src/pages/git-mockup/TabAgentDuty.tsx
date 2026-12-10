@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -21,7 +22,7 @@ const CONF_RANK: Record<AgentDutySummary["matchConfidence"], number> = { exact: 
 export function TabAgentDuty() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
   const [companyMode, setCompanyMode] = useState<CompanyViewMode>("session");

@@ -1,4 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ export function useLedgerViewState({
   const noteChanged = draftNote !== (contract.statementNote ?? "");
 
   const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 30 * 60 * 1000 });
-  const isAdmin = me?.role === "Admin" || me?.role === "Developer";
+  const isAdmin = hasRolePermission(me?.role, "system.admin");
 
   const saveNote = useMutation({
     mutationFn: () =>

@@ -1,4 +1,5 @@
 // Extracted from ./CompanyContext.tsx
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
@@ -37,7 +38,7 @@ const PREFETCH_KEYS = [
 // In Factory mode those shared endpoints are owned by accounting pages only;
 // the pages that need them already query them explicitly when mounted.
 function prefetchReferenceData(companyId: number, role?: string) {
-  if (role === "POS") return;
+  if (hasRolePermission(role, "pos.terminal")) return;
   for (const url of PREFETCH_KEYS) {
     void queryClient.prefetchQuery({
       queryKey: companyDataKey(url, companyId),

@@ -1,4 +1,5 @@
 // Extracted from ./useERPRunPayrollStateModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -45,7 +46,7 @@ export function useERPRunPayrollWorkflowState() {
 
   // ── Queries ───────────────────────────────────────────────────────────────
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: allEmployees, isLoading: empLoading } = useQuery<Employee[]>({
     queryKey: ["/api/employees", companyId],

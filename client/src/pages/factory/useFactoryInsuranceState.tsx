@@ -1,4 +1,5 @@
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -112,7 +113,7 @@ export function useFactoryInsuranceState() {
     const totalAmount = active.reduce((s, m) => s + parseFloat(m.amount || "0"), 0);
     return { total: members.length, active: active.length, inactive: inactive.length, totalAmount };
   }, [members]);
-  const canClearInsurance = selectedCompany?.role === "Admin" || selectedCompany?.role === "Developer";
+  const canClearInsurance = hasRolePermission(selectedCompany?.role, "system.admin");
   return {
     ...dialogs,
     ...extraCharges,

@@ -1,4 +1,5 @@
 // Extracted from ./FactorySupplierStatement.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -87,7 +88,7 @@ export function useFactorySupplierStatementState() {
   });
 
   const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
-  const isAdmin = me?.role === "Admin" || me?.role === "Owner" || me?.role === "Developer";
+  const isAdmin = hasRolePermission(me?.role, "company.privileged");
 
   const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<ApiListRow[]>({
     queryKey: ["/api/factory/suppliers", companyId],

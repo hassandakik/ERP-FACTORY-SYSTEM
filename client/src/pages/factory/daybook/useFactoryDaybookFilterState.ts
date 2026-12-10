@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useFactoryDaybookFiltersModel.ts
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -70,8 +71,7 @@ export function useFactoryDaybookFilterState(transactionsActive: boolean) {
   const routePrefix: "/properties" | "/factory" = appMode === "properties" ? "/properties" : "/factory";
 
   const { data: currentUser } = useQuery<{ id?: number; role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isAdminOrOwner =
-    currentUser?.role === "Admin" || currentUser?.role === "Owner" || currentUser?.role === "Developer";
+  const isAdminOrOwner = hasRolePermission(currentUser?.role, "company.privileged");
 
   // ── Filter state ──────────────────────────────────────────────────────────
   // Restore any saved session state directly in the initializers (not in a

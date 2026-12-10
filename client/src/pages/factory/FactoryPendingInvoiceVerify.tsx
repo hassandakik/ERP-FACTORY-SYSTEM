@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { FACTORY_MOBILE_ACTION_BAR_CLEARANCE } from "@/components/ui/factory-mobile";
 import { AlertTriangle, RefreshCw } from "lucide-react";
@@ -134,13 +135,15 @@ export default function FactoryPendingInvoiceVerify() {
       />
 
       {/* Fallback notice — shown only to Developer role when bale records are missing but order lines cover the data */}
-      {!verificationLoading && verification?.dataSource === "order_lines" && currentUser?.role === "Developer" && (
-        <FactoryPendingInvoiceOrderLinesFallback
-          isAdminOrOwner={isAdminOrOwner}
-          canChange={canChange}
-          setShowRecoverDialog={setShowRecoverDialog}
-        />
-      )}
+      {!verificationLoading &&
+        verification?.dataSource === "order_lines" &&
+        hasRolePermission(currentUser?.role, "system.developer") && (
+          <FactoryPendingInvoiceOrderLinesFallback
+            isAdminOrOwner={isAdminOrOwner}
+            canChange={canChange}
+            setShowRecoverDialog={setShowRecoverDialog}
+          />
+        )}
 
       {/* Recovery banner — shown when the order has 0 linked bales, no fallback, and the user is admin */}
       {!verificationLoading &&

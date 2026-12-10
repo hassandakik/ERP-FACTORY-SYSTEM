@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
@@ -15,7 +16,7 @@ export default function FactoryBaleTracking() {
   const mhd = useFactoryMhdView();
   const [, navigate] = useLocation();
   const { data: me } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = me?.role === "Developer";
+  const isDeveloper = hasRolePermission(me?.role, "system.developer");
 
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");

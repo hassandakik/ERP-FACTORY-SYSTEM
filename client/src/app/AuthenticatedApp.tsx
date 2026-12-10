@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Suspense } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -36,7 +37,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   const [currentLocation] = useLocation();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
-  const isPOS = user.role === "POS";
+  const isPOS = hasRolePermission(user.role, "pos.terminal");
 
   const { chatUnread, posImportEnabled, retryFactoryAccess, ...access } = useAuthenticatedAppData({
     selectedCompanyId: selectedCompany?.id,
@@ -48,7 +49,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
-  const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
+  const isAdminOwner = hasRolePermission(user.role, "company.privileged");
   const routeState = resolveAuthenticatedAppRoute({
     currentLocation,
     companyType: selectedCompany.companyType,

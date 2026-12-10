@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -38,7 +39,7 @@ export function useAccountDisplayOrder(enabled = true) {
   });
   const { data: me } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
   // The saved layout is shared company data: read-only company roles never save it, whatever their user role.
-  const canArrange = !isError && recordChanges.allowed && (me?.role === "Admin" || me?.role === "Developer");
+  const canArrange = !isError && recordChanges.allowed && hasRolePermission(me?.role, "system.admin");
 
   const save = useMutation({
     mutationFn: async (nodes: DisplayNode[]) => {

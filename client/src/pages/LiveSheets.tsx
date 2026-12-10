@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -180,7 +181,7 @@ export default function LiveSheets() {
   const [deleteTarget, setDeleteTarget] = useState<LiveSpreadsheet | null>(null);
 
   const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
-  const isAdmin = me?.role === "Admin" || me?.role === "Owner" || me?.role === "Developer";
+  const isAdmin = hasRolePermission(me?.role, "company.privileged");
 
   const {
     data: sheets = [],

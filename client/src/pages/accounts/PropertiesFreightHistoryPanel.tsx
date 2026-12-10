@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -44,7 +45,8 @@ export function PropertiesFreightHistoryPanel({
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const enabled =
-    selectedCompany?.role === "Developer" &&
+    !!selectedCompany &&
+    hasRolePermission(selectedCompany.role, "system.developer") &&
     selectedCompany.companyType === "properties" &&
     !hideBalances;
   const [open, setOpen] = useState(false);
