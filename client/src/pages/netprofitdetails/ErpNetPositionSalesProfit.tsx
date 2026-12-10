@@ -13,8 +13,7 @@ type Props = {
 };
 
 /** Read the Sales Report itself, instead of deriving gross profit from balance-sheet movements. */
-export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate }: Props) {
-  const { formatAmount } = useCurrencyContext();
+export function useErpNetPositionSalesProfit({ companyId, fromDate, toDate }: Props) {
   const today = getDefaultPeriodValue("today");
   const start = fromDate || toDate || today.fromDate;
   const end = toDate || today.toDate;
@@ -25,12 +24,18 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate }: Props
     mergeView: "true",
     profitFilter: "all",
   });
-  const { data, isError } = useQuery({
+  return useQuery({
     queryKey: erpCompanyDataKey(`/api/sales-report/summary?${params}`, companyId),
     queryFn: getQueryFn<SalesReportSummaryResponse>({ on401: "throw" }),
     staleTime: 30_000,
     retry: false,
   });
+}
+
+export function ErpNetPositionSalesProfit(props: Props) {
+  const { fromDate, toDate } = props;
+  const { formatAmount } = useCurrencyContext();
+  const { data, isError } = useErpNetPositionSalesProfit(props);
   const totals = data?.totals;
   if (!totals || isError || ![totals.totalSales, totals.totalCost, totals.costProfit].every(Number.isFinite))
     return null;
