@@ -7,6 +7,7 @@ import { buildOfflineReadRows, buildOfflineReadGrant } from "./saveVerifiedOffli
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody, vaultCheckScope } from "./secureSnapshotVault";
 import { normalizeOfflineReadUrl } from "./offlineReadPolicy";
 import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
+import { buildPacks } from "../offlinePrepBuildPacks";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -114,8 +115,18 @@ export async function refreshPreparedCore(
       return "deferred";
     }
     if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, signal)) || !current()) return "deferred";
-    const packSummary = grant.packSummary ? JSON.parse(grant.packSummary) : {};
-    for (const entry of Object.values(packSummary) as { completedAt: number }[]) entry.completedAt = startedAt;
+    const packSummary: Record<string, { label: string; count: number; completedAt: number }> = {};
+    for (const pack of buildPacks()) {
+      const endpoints = new Set(pack.datasets.map((dataset) => dataset.endpoint));
+      const matching = snapshots.filter((snapshot) => endpoints.has(snapshot.url));
+      if (!matching.length) continue;
+      let count = 0;
+      for (const snapshot of matching) {
+        const value = JSON.parse(snapshot.body);
+        count += Array.isArray(value) ? value.length : Array.isArray(value?.data) ? value.data.length : 1;
+      }
+      packSummary[pack.id] = { label: pack.id, count, completedAt: startedAt };
+    }
     const batch = { ...actor, snapshots, total: snapshots.length, packSummary };
     const rows = buildOfflineReadRows(batch, startedAt, COLD_START_WINDOW_MS);
     for (const row of rows) row.body = await sealOfflineVaultBody(row.body, vault.vault, row);
