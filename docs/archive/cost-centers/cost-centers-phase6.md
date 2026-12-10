@@ -102,7 +102,7 @@ user-supplied company IDs. Date-scoped budget comparisons are **not prorated**.
 - `server/routes/applicationRoutes.ts` (shared controller registration)
 - `server/middleware/tenantIsolationBoundary.ts` (narrow consolidated access)
 - `client/src/components/financial/CostCenterReports.tsx` (complete UI)
-- `client/src/pages/CostCenters.tsx` (both-mode integration)
+- `client/src/pages/cost-centers/CostCenters.tsx` (both-mode integration)
 
 ## Accounting protections
 

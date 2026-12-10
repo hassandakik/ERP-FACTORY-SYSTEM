@@ -7,7 +7,7 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import Accounts from "@/pages/AccountsLegacy";
+import Accounts from "@/pages/accounts/AccountsLegacy";
 import { CUSTOMER_STATEMENT, accountsApi } from "./accountsFixtures";
 
 const TX = "/api/accounts/customer/7/transactions";

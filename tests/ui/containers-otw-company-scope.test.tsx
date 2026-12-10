@@ -29,7 +29,7 @@ vi.mock("@/pages/git-containers/usePaginatedGITContainers", () => ({
   },
 }));
 
-import { useGITContainersState } from "@/pages/useGITContainersState";
+import { useGITContainersState } from "@/pages/git-containers/useGITContainersState";
 import { authenticatedUserQueryKey } from "@/contracts/sessionQueryContracts";
 
 function mount(me: Record<string, unknown>) {

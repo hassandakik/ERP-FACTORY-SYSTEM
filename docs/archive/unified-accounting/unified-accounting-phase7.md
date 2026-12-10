@@ -130,7 +130,7 @@ endpoint is added.
 
 ### UI and navigation
 
-New shared screen: `client/src/pages/FactoryProductionAccounting.tsx`.
+New shared screen: `client/src/pages/factory-production/FactoryProductionAccounting.tsx`.
 
 - **ERP:** `/accounting/factory-production`
 - **Factory:** `/factory/accounting/production`

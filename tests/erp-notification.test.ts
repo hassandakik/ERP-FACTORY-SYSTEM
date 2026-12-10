@@ -109,7 +109,7 @@ vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({
   loadOverdueCustomerBalances: h.loadOverdueBalances,
 }));
 
-import { EVENT_TYPES } from "../client/src/pages/NotificationSettingsEventCatalog";
+import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
 import { NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
 import { notifyErpCommitted } from "../server/lib/erpLifecycleNotifications";
 import { stockAdjustmentCreateHandler } from "../server/routes/stockAdjustmentCreateHandler";

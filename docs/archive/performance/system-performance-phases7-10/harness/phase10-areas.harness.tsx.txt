@@ -10,7 +10,7 @@ import { vi } from "vitest";
 import { renderPage } from "./pageHarness";
 import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
 import FactoryDashboard from "@/pages/factory/dashboard/FactoryDashboard";
-import Analytics from "@/pages/Analytics";
+import Analytics from "@/pages/analytics/Analytics";
 import PropertiesRentalPayments from "@/pages/properties/PropertiesRentalPayments";
 import SpReports from "@/pages/sp/SpReports";
 

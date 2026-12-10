@@ -230,7 +230,7 @@ vi.mock("@/pages/payroll/BulkPaymentDialog", () => ({
 vi.mock("@/pages/payroll/WorkerDialogs", () => ({ WorkerDialogs: () => null }));
 vi.mock("@/pages/payroll/EmployeeCrudDialogs", () => ({ EmployeeCrudDialogs: () => null }));
 
-import Payroll from "@/pages/Payroll";
+import Payroll from "@/pages/payroll/Payroll";
 
 describe("ERP payroll page behavior", () => {
   beforeEach(() => {

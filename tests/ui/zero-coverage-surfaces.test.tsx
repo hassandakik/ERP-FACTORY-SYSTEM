@@ -100,7 +100,7 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 
 describe("Wave H zero-coverage production surfaces", () => {
   it("mounts ContainerDetail and reaches its missing-container contract", async () => {
-    const { default: ContainerDetail } = await import("@/pages/ContainerDetail");
+    const { default: ContainerDetail } = await import("@/pages/container-detail-page/ContainerDetail");
     renderWithProviders(<ContainerDetail />);
     expect(await screen.findByText("Container not found")).toBeInTheDocument();
   });

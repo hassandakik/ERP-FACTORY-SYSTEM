@@ -10,7 +10,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
+const TicketManagement = lazy(() => import("@/pages/ticket-management/TicketManagement"));
 import { Switch, Route, Redirect } from "wouter";
 import type { ShellUser } from "@/app/shellUser";
 import {
@@ -72,7 +72,7 @@ import {
 } from "@/lazyPages";
 import { factoryPartiesAndAdminRoutes } from "./FactoryPartiesAndAdminRoutes";
 
-const FactoryOptionalVouchers = lazy(() => import("@/pages/OptionalVouchers"));
+const FactoryOptionalVouchers = lazy(() => import("@/pages/optional-vouchers/OptionalVouchers"));
 const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace"));
 const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix"));
 const FactoryMonthlyProductionWorkers = lazy(() =>
@@ -86,9 +86,9 @@ const FactoryMonthlyProductionBales = lazy(() =>
   }))
 );
 const FactoryHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
 );
-const AccountGroups = lazy(() => import("@/pages/AccountGroups"));
+const AccountGroups = lazy(() => import("@/pages/account-groups/AccountGroups"));
 const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual"));
 const FactoryProductionBonuses = lazy(() => import("@/pages/factory/FactoryProductionBonuses"));
 const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatch"));

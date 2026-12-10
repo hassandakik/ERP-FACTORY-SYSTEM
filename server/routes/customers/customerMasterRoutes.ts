@@ -29,8 +29,8 @@ const updateCustomerInput = {
   query: emptyQuery,
   body: customerFields
     .extend({
-      companyId: z.unknown().optional(), // sent by client/src/pages/useCompanyCustomersState.tsx; removed by the service
-      id: z.unknown().optional(), // sent by client/src/pages/useCompanyCustomersState.tsx; not used
+      companyId: z.unknown().optional(), // sent by client/src/pages/parties-hub/useCompanyCustomersState.tsx; removed by the service
+      id: z.unknown().optional(), // sent by client/src/pages/parties-hub/useCompanyCustomersState.tsx; not used
       // Checked for duplicates by the service, then dropped by insertCustomerSchema.
       code: z.string().optional(),
     })

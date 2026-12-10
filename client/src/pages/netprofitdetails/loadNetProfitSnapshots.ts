@@ -1,7 +1,7 @@
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { getQueryFn } from "@/lib/queryClient";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 const readReport = getQueryFn<NetProfitData>({ on401: "throw" });
 

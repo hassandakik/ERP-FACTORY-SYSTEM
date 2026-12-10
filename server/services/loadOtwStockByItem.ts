@@ -68,7 +68,7 @@ export async function matchLocationByName(
 
 /**
  * Load real "on the way" (OTW) stock quantities/details for a company, reusing
- * the exact same data flow as `client/src/pages/StockOTW.tsx` and
+ * the exact same data flow as `client/src/pages/stockotw/StockOTW.tsx` and
  * `/api/containers` / `/api/containers/:id`: containers with status "OTW",
  * their POs, and each PO's line items.
  *

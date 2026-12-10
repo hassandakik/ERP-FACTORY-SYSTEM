@@ -85,8 +85,8 @@ The Render production PostgreSQL metadata was inspected using read-only queries.
 | server/services/accounting/netPositionCurrency.ts | Tracks native-currency buckets and historical base; retain current-vs-historical valuation rules. |
 | server/routes/stats/statsMultiCurrencyRoutes.ts | Applies current cash/bank translation in Net Position; preserve historical totals and provisional/unresolved flags. |
 | server/routes/accountCurrencyRoutes.ts | Account currency summaries and opening normalization; ensure support for ZMW and validation of existing company scoping. |
-| client/src/pages/StockInSalesReportDetail.tsx | Uses convertToDisplay; check that historical amounts are not modified by today's ZMW rate. |
-| client/src/pages/StockInSalesReportComparison.tsx | Uses convertToDisplay; apply same report date/historical rules. |
+| client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx | Uses convertToDisplay; check that historical amounts are not modified by today's ZMW rate. |
+| client/src/pages/stock-in-sales-report/StockInSalesReportComparison.tsx | Uses convertToDisplay; apply same report date/historical rules. |
 
 ### Factory/ERP currency boundary and parent company
 | Path | Existing behavior / Phase 8–9 change |

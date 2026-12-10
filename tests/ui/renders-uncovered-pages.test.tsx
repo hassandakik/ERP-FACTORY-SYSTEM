@@ -128,20 +128,20 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/vouchers/StockTransferForm"),
     landmark: "select-destination-location",
   },
-  { name: "StockTransferOrder", load: () => import("@/pages/StockTransferOrder"), landmark: "select-destination" },
-  { name: "StockEntryHistory", load: () => import("@/pages/StockEntryHistory"), landmark: "input-search" },
-  { name: "StockItems", load: () => import("@/pages/StockItems"), landmark: "button-add-item" },
-  { name: "StockOTW", load: () => import("@/pages/StockOTW"), landmark: "button-export-excel" },
+  { name: "StockTransferOrder", load: () => import("@/pages/stock-transfer-order/StockTransferOrder"), landmark: "select-destination" },
+  { name: "StockEntryHistory", load: () => import("@/pages/stockentryhistory/StockEntryHistory"), landmark: "input-search" },
+  { name: "StockItems", load: () => import("@/pages/stock-hub/StockItems"), landmark: "button-add-item" },
+  { name: "StockOTW", load: () => import("@/pages/stockotw/StockOTW"), landmark: "button-export-excel" },
   { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "button-back" },
 
   // Accounting and reporting.
-  { name: "AccountsLegacy", load: () => import("@/pages/AccountsLegacy"), landmark: "button-create-account" },
+  { name: "AccountsLegacy", load: () => import("@/pages/accounts/AccountsLegacy"), landmark: "button-create-account" },
   {
     name: "SalesReportDetail",
-    load: () => import("@/pages/SalesReportDetail"),
+    load: () => import("@/pages/salesreportdetail/SalesReportDetail"),
     landmark: "button-back-to-sales-report",
   },
-  { name: "SpreadsheetEditor", load: () => import("@/pages/SpreadsheetEditor"), landmark: "input-upload-xlsx" },
+  { name: "SpreadsheetEditor", load: () => import("@/pages/spreadsheet-editor/SpreadsheetEditor"), landmark: "input-upload-xlsx" },
 
   // Factory.
   {
@@ -173,7 +173,7 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
   { name: "FactoryProformas", load: () => import("@/pages/factory/factory-proformas/FactoryProformas"), landmark: "select-customer" },
   { name: "FactorySettings", load: () => import("@/pages/factory/factorysettings/FactorySettings"), landmark: "button-enable-all" },
   { name: "WipersReEntry", load: () => import("@/pages/factory/wipersreentry/WipersReEntry"), landmark: "tab-wipers-re-entry" },
-  { name: "BaleProducts", load: () => import("@/pages/BaleProducts"), landmark: "button-create-product" },
+  { name: "BaleProducts", load: () => import("@/pages/baleproducts/BaleProducts"), landmark: "button-create-product" },
   {
     name: "FactoryInvoiceCreate",
     load: () => import("@/pages/factory/invoice-create/FactoryInvoiceCreate"),
@@ -202,10 +202,10 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
   { name: "POSImport", load: () => import("@/pages/pos/POSImport"), landmark: "button-validate" },
   {
     name: "ContainerVerification",
-    load: () => import("@/pages/ContainerVerification"),
+    load: () => import("@/pages/containerverification/ContainerVerification"),
     landmark: "button-import-loaded",
   },
-  { name: "SupplierProformas", load: () => import("@/pages/SupplierProformas"), landmark: "button-create-proforma" },
+  { name: "SupplierProformas", load: () => import("@/pages/supplier-proformas/SupplierProformas"), landmark: "button-create-proforma" },
 
   // Settings tabs. DataToolsTab in particular exposes stock import, cost-price
   // repair and silent transfer — three controls that write.
@@ -217,9 +217,9 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
   { name: "FileStorageTab", load: () => import("@/pages/settings/FileStorageTab"), landmark: "button-upload-file" },
 
   // ERP listings and dashboards.
-  { name: "CombinedInventory", load: () => import("@/pages/CombinedInventory"), landmark: "button-refresh-inventory" },
-  { name: "Agents", load: () => import("@/pages/Agents"), landmark: "button-add-agent" },
-  { name: "Suppliers", load: () => import("@/pages/Suppliers"), landmark: "text-active-suppliers" },
+  { name: "CombinedInventory", load: () => import("@/pages/stockotw/CombinedInventory"), landmark: "button-refresh-inventory" },
+  { name: "Agents", load: () => import("@/pages/agents/Agents"), landmark: "button-add-agent" },
+  { name: "Suppliers", load: () => import("@/pages/suppliers/Suppliers"), landmark: "text-active-suppliers" },
   { name: "FactoryInsurance", load: () => import("@/pages/factory/payroll-hub/FactoryInsurance"), landmark: "button-add-member" },
   {
     name: "FactoryReprintLabels",

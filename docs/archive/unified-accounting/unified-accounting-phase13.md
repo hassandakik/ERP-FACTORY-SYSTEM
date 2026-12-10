@@ -136,7 +136,7 @@ New `server/routes/fiscalReviewRoutes.ts`, mounted in `server/routes/application
 | GET | `/api/accounting/fiscal-review/history` | Reviewed-close evidence and reopened status |
 | GET | `/api/accounting/fiscal-review/audit` | Company fiscal close/signoff/policy audit trail, latest 250 |
 
-New shared React page: `client/src/pages/FiscalCloseReview.tsx`.
+New shared React page: `client/src/pages/fiscal-close-review/FiscalCloseReview.tsx`.
 
 | Module | Page |
 | --- | --- |

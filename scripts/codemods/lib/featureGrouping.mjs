@@ -263,7 +263,7 @@ export function planDirectory(dir, files, graph, options = {}) {
   const shared = [];
   for (const file of direct) {
     if (featureOf.get(file)) continue;
-    if (pinned.has(file) || entrySet.has(file)) {
+    if (pinned.has(file) || entrySet.has(file) || TEST_FILE.test(file)) {
       kept.push(file);
       continue;
     }
@@ -286,6 +286,16 @@ export function planDirectory(dir, files, graph, options = {}) {
     if (keptAt >= 0) kept.splice(keptAt, 1);
   }
   bindSplitFamilies({ dir, direct, inDir, moves, kept, shared, pinned, reclassifies });
+  // A co-located test follows the file it is named after.
+  for (const test of [...kept]) {
+    if (!TEST_FILE.test(test) || pinned.has(test)) continue;
+    const subject = direct.find((file) => file !== test && stripExt(test).startsWith(stripExt(file) + ".") && moves[file]);
+    if (!subject) continue;
+    const to = `${posix.dirname(moves[subject])}/${posix.basename(test)}`;
+    if (reclassifies(test, to)) continue;
+    moves[test] = to;
+    kept.splice(kept.indexOf(test), 1);
+  }
   return { moves, features, shared, kept };
 }
 

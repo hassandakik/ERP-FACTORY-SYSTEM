@@ -6,7 +6,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 
 const phase5Targets = [
   {
-    path: "client/src/pages/PurchaseOrderEdit.tsx",
+    path: "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx",
     requiredFreshness: [/staleTime:\s*15000/],
   },
   {

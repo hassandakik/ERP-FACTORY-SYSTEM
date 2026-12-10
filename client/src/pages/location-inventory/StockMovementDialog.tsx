@@ -4,7 +4,7 @@ import { Package, ArrowLeft, ArrowRight } from "lucide-react";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { useStockMovementDialogState, type StockMovementDialogProps } from "./useStockMovementDialogState";
 import { StockMovementDialogContent } from "./StockMovementDialogContent";
-import { StockMovementMonthlyFilters } from "../StockMovementMonthlyFilters";
+import { StockMovementMonthlyFilters } from "../location-monthly-summary/StockMovementMonthlyFilters";
 
 export function StockMovementDialog(props: StockMovementDialogProps) {
   const {

@@ -54,7 +54,7 @@ const importFeedbackSchema = z.object({
 
 const smartPreviewInput = { query: emptyQuery, body: smartTransferPreviewSchema.strict() } satisfies RequestSchemas;
 
-/** Sent by client/src/pages/SmartStockTransferOrderPage.tsx (SmartPreviewOrderItem); not used. */
+/** Sent by client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx (SmartPreviewOrderItem); not used. */
 const ignoredOrderItemField = z.unknown().optional();
 const importFeedbackInput = {
   query: emptyQuery,

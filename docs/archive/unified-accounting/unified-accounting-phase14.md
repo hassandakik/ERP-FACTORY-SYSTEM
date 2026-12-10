@@ -66,7 +66,7 @@ The route defaults to `includeOperational=false`. When explicitly loaded:
 
 ## UI and navigation
 
-`client/src/pages/UnifiedAccountingDashboard.tsx` has five sections (Phase 12 uses the existing Cost Centers module rather than introducing a duplicate):
+`client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx` has five sections (Phase 12 uses the existing Cost Centers module rather than introducing a duplicate):
 
 1. **Booked Net Position:** Assets, liabilities, net assets, equity, unclassified accounts, exact unexplained difference, composition of booked balances.
 2. **Income & Costs:** Booked sales revenue, actual posted COGS, gross profit, other income, expenses and net result, plus source account drill-down.

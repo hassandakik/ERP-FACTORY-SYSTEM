@@ -7,7 +7,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
-import Analytics from "@/pages/Analytics";
+import Analytics from "@/pages/analytics/Analytics";
 import { renderPage } from "../pageHarness";
 import { emulateViewport } from "../viewport";
 

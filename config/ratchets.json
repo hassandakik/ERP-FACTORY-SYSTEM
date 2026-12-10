@@ -13,13 +13,13 @@
       ]
     },
     "ci-ratchet-allowances": {
-      "description": "Reviewed CI ratchet deltas for intentional functionality added before the architecture snapshots were refreshed. Every allowance is exact so unrelated growth or routes still fail. The route-manifest additions were folded into config/route-manifest.json on 2026-09-11, together with the three compact Sales Report routes added by #1379 and the Phase 4 proforma-capacity read added by #1382; the factory agent ledger routes from main (#2119) and its reviewed employee-transactions handler rename were folded into the manifest the same way when main 365cf55 was merged on 2026-10-09, so routeManifestAdditions and routeManifestReplacements are empty again and any new route fails until it is reviewed and folded. config/ratchets.json (source-text-assertion-baseline) was regenerated once audit-source-text-assertions learned to see relative-URL source reads, so every test previously carried here as a reviewed delta now lives in that baseline, which is the canonical list. The source-text allowance covers assertions that landed on main after that baseline was taken, each on a test the baseline already records, led by the #1193 entry in server/routes/sp/spGoldenCoastMonthlyCloseRoutes.test.ts pinning the shared-charge Decimal expression. The three #1196 assertions in tests/supplier-partner-net-position-inclusion.test.ts that this file used to carry were removed by #1200, so the ceiling drops with them. godFileLineCaps records the two exact Retail Wave 2 sizes added on 2026-10-05: client/src/pages/pos/RetailPOS.tsx at 1041 lines (745 on main; the page gained the customer picker, the line-adjustment and manager-approval dialogs and the Subtotal/Discount/Tax/Total ladder) and server/services/retail/retailStockCount.ts at 1021 lines (new stock-count session lifecycle, with its arithmetic and reporting already in retailStockCountMath.ts and retailReporting.ts). Both are exact so any further growth still fails, and both stay in the split backlog under the god-file programme rather than being grandfathered. server/services/immutableStockTransferRevisionLifecycle.ts, the previously capped file, returned below 900 lines on 2026-10-03 when its read side and row helpers moved to immutableStockTransferRevisionQueries.ts. Main certification restore (2026-10-16) records three exact caps for growth that landed with #2299-#2326 (phase3RemainingTranslations.part08 translations, the Stock OTW page and the Golden Coast Phase 8 offload routes) and the two source-coupled tests those PRs added (spProfitReportPresentation and startup-schema-integrity, which reads stage files by design). Main green-up (2026-10-17) records the exact 930-line size of server/routes/factory/bales/balesCrudRoutes.ts after #2345's legacy deleted-bale restoration, and the five scheduled custom WhatsApp message routes added by #2337 as reviewed route additions next to the four stock-transfer export WhatsApp routes. Main green-up (2026-10-19) folds those nine reviewed WhatsApp routes into config/route-manifest.json together with the routes added since by #2352 (protected-correction boundary, with its two pass-through guards now named), #2381, #2386, the account display layout and the FX agent wallet routes of #2384, so routeManifestAdditions is empty again. Main green-up (2026-10-19) records the exact sizes of four files that grew past 900 lines on main: client/src/pages/NetProfitDetails.tsx at 910 (account display groups), useFactoryContainerLoadingScanModel.ts at 901 (#2364 remaining-only finalize), server/routes/baleLookupRoutes.ts at 921 (#2383 outbound destination and booking info) and server/routes/factory/bales/balesCrudRoutes.ts at 1177 (#2386 physical bale restore to stock, up from 930). All four stay in the split backlog; the caps are exact so any further growth still fails. Unified accounting certification (2026-10-21) records one exact server cap instead of restructuring posting code only to save lines: server/services/rental/rentalPaymentPostingService.ts at 926 (807 on the merge-base; the stable clientRequestId replay and single-transaction immediate posting added by unified accounting Phase 2, plus passing that transaction to the allocation reads so a payment never waits on a second pool connection). It stays in the split backlog and the cap is exact so any further growth still fails. That cap was retired on 2026-10-23 when the due-scheduled-payment batch runner moved to server/services/rental/rentalDueScheduledPaymentService.ts, bringing the posting service back to 775 lines, so godFileLineCaps is empty again. Main green-up (2026-10-24) records the exact sizes of three Retail files that grew past 900 lines on main: client/src/pages/retail/RetailSupplierImportDialog.tsx at 905 (#2477 supplier stock import with partial deliveries and image ZIP checks), server/routes/pos/retailPosRoutes.ts at 903 (#2463 POS payment-account and shift-ledger-balance reads) and server/routes/retailRoutes.ts at 962 (#2477 supplier import routes and catalog navigation). All three stay in the split backlog; the caps are exact so any further growth still fails. Recorded on 2026-10-27 while restoring main certification after the FX monetary valuation merge (#2526): server/routes/containers/containerFreightWriteRoutes.ts at 913 lines, exact, which landed on main with the posted-inventory cost-basis protection (9994e1a) and already failed this gate on a pristine origin/main worktree; it stays in the split backlog. The Factory Net Position route, which the FX merge had pushed to 908 lines, returned to 879 by moving its current-rate projection to server/routes/factory/employee-pos/netPositionMonetaryFxProjection.ts. Owner-approved on 2026-10-31 (PR #2613 main green-up): the sixteen source-coupled Production Target Bonus and Pressing Machine test files that landed on main with #2559, #2612, #2642, #2647 and their follow-ups are recorded in sourceTextAssertionDelta, and maxAdditionalTextAssertions rises from 913 to 1367, the exact count those files carry (total 3428 against the 2061 baseline), so any further literal assertion still fails. Converting them to behavioural tests stays in the backlog. Retired on 2026-11-03: the RetailSupplierImportDialog.tsx (905), retailRoutes.ts (962) and containerFreightWriteRoutes.ts (913) caps, after their supplier-import preview/spreadsheet helpers, supplier-import routes and own-account freight voucher sync moved to sibling modules and each file returned below 900 lines; only the retailPosRoutes.ts cap remains. Main green-up (2026-11-05, PR #2898) records the exact sizes of four files that are over 900 lines on main: client/src/pages/POImport.tsx at 1013 and server/routes/import/po-import.ts at 904 (#2873 PO import preview resolution), server/middleware/factoryBackendAccessBoundary.ts at 901, and client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx at 905 (#2901 destination pricing in location-inventory proforma creation). All four stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after the iPhone Duo (#2902) and destination agreed-price (#2907) merges: POImport.tsx moved to 1019 (Safari file-input reset and download link), client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx is recorded at 907 (mobile line editor) and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx at 1040 (per-destination agreed prices). All stay in the split backlog; caps are exact. Offline plan batch 5 (owner-approved 2026-11-05) adds one reviewed route, POST /api/offline/legacy-queue/decisions: it records in the audit log, with the user's name, whether an entry from the old browser offline queues was re-entered or discarded, and writes nothing else. Main green-up (2026-11-06) records the exact sizes of two Properties files that #2922 (internal Factory lease references) pushed past 900 lines: client/src/pages/properties/PropertyRentalPage.tsx at 911 (896 before; internal-reference labels and phone-only note editing) and server/routes/rental/rentalPaymentsAccrualRoutes.ts at 938 (888 before; Factory source-ledger lease detail and duplicate-payment blocking). Both stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after later merges: PropertyRentalPage.tsx moved to 1014 (#2926 internal Factory occupancy leases in Properties Warehouses, and the Properties group rename), then 1029 (#2949 Properties rentals redesign), and 1182 after #2953 and Prettier formatting on main and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx to 1081 (#2935 downloadable agreed-price Excel template). Both stay in the split backlog; caps are exact. Later the same day #2928 (Properties rent payments reconciliation) left server/routes/rental/rentalPaymentsAccrualRoutes.ts unparseable: a $' replacement pattern in the GUAR voucher regex pasted a second copy of the rest of the file, and #2943 restored the reconciliation query but left 514 lines of that copy after the closing brace. #2944 rebuilt the file from its working baseline and removed that tail, leaving 1026 lines; it is the first candidate for a split into sibling route modules, and its cap is exact. Main green-up (2026-11-06, after #2957 Factory MHD custom names and order): client/src/pages/factory/baleshistory/BalesHistory.tsx is recorded at 921, client/src/pages/factory/bales-hub/CustomerLoading.tsx at 907, and server/middleware/factoryBackendAccessBoundary.ts moves from 901 to 917. All stay in the split backlog; caps are exact. Updated the same day after #2973 (All Daybook transaction journal redesign): client/src/pages/Daybook.tsx is recorded at 910. It stays in the split backlog; the cap is exact. The reviewed POST /api/offline/legacy-queue/decisions addition was folded into config/route-manifest.json with the Christmas Mode route synchronization, so routeManifestAdditions is empty again. Permissions Control Center activation (2026-11-07): the eight reviewed /api/permissions-v2 routes are folded into config/route-manifest.json, so routeManifestAdditions is empty again; the manifest also records the Create Only verified-create guard added to each handler-verified create route. On 2026-11-09 (#3089) godFileLineCaps was re-measured while restoring main certification: client/src/pages/Daybook.tsx raised from 910 to 921; client/src/pages/ItemMarketAnalysis.tsx recorded to 905; client/src/pages/POImport.tsx raised from 1019 to 1020; client/src/pages/daybook/DaybookTable.tsx recorded to 901; client/src/pages/factory/bales-hub/CustomerLoading.tsx lowered from 907 to 906; client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx raised from 1081 to 1087; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx raised from 905 to 909; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx recorded to 914; client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx recorded to 929; client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx recorded to 908; client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReport.tsx recorded to 946; client/src/pages/properties/PropertyRentalPage.tsx lowered from 1182 to 1167; server/middleware/factoryBackendAccessBoundary.ts raised from 917 to 926; server/routes/rental/rentalPaymentsAccrualRoutes.ts raised from 1026 to 1027. Each of these files grew on main through the Factory unification, Properties unification, loading-dispatch and production-matrix merges without the cap being reviewed; a pristine origin/main worktree measures the same sizes. They are recorded at their exact current size so any further growth still fails, and they are split backlog to be repaid, not accepted sizes. Owner-requested main green-up (2026-11-15) records the exact sizes of two server files that are over their caps on main: server/services/rental/rentalPaymentPostingService.ts raised from 1077 to 1080 and server/services/whatsappService.ts recorded at 955 (Properties WhatsApp account statements and stock-transfer-order WhatsApp approvals). Both stay in the split backlog; caps are exact so any further growth still fails. UI unification (2026-11-14, PR #3202) records exact sizes for four Factory pages that grew with the shared export button and page header migration (mostly Prettier reformatting of previously unformatted files): client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx raised from 907 to 1032, client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx from 929 to 960, client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx from 908 to 910, and client/src/pages/factory/wipersreentry/WipersReEntry.tsx recorded at 928. All stay in the split backlog; caps are exact so any further growth still fails. UI unification phase 6 (2026-11-16, PR #3245) records three exact sizes that grew only through Prettier reformatting of previously unformatted lines while toast titles and labels were renamed: client/src/pages/daybook/DaybookTable.tsx from 901 to 905, client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx from 919 to 925 and client/src/pages/factory/wipersreentry/WipersReEntry.tsx from 928 to 936. All stay in the split backlog; caps are exact so any further growth still fails. Raw SQL audit (PR #3246, 2026-11-17): server/services/rental/rentalPaymentPostingService.ts recorded at 1123 lines. Its two month-id IN lists changed from sql.raw(ids.join(\",\")) to bound sql.join parameters, and the changed-file format gate required a full Prettier pass on a file that was not Prettier-clean on main; the +43 lines are formatting only, no new logic. Drift to be repaid, not an exemplar. Owner-approved main green-up (2026-11-17, after the universal Excel export and intercompany container-trading merges): the reviewed intercompany route additions, the workers import-excel middleware replacement and the two /api/excel-export/appearance routes are folded into config/route-manifest.json, so routeManifestAdditions and routeManifestReplacements are empty again. godFileLineCaps records three exact sizes: client/src/pages/CombinedInventory.tsx at 925, client/src/pages/daybook/DaybookTable.tsx from 905 to 907 and server/services/export-excel/workbook.ts at 903; all stay in the split backlog and any further growth still fails. On 2026-11-17 the Mali book-vs-FX balance fix (#3291) raised client/src/pages/Daybook.tsx from 981 to 983 lines (the voucher cash-balance fetch now requests balanceBasis=book and no longer fits on one line) and tests/monetary-fx-valuation.database.test.ts from 1197 to 1211 lines (a database test proving operational Accounts views keep the posted USD book balance while the live FX report keeps its translation). Full offline mode Phase A (owner-approved 2026-11-17) adds one reviewed route, GET /api/offline/pc-sync/changes: a signed-in PC reads pages of the cloud change feed for the companies its user may open; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1 and reads only through DBA-installed pc_sync functions. Phase A2 adds GET /api/offline/pc-sync/snapshot/start and GET /api/offline/pc-sync/snapshot, the initial full copy, under the same flag, sign-in and authorized-companies rule. Main green-up (2026-11-18, PR #3314) folds those three reviewed pc-sync routes into config/route-manifest.json, together with the two route changes #3320 (Optional direct-EUR FX wallet payments) merged without a snapshot update (a POST /api/vouchers/:id/finalize pass-through for Optional EUR FX drafts, the settle handler now named settleWalletPayment, and the guardFxWalletDraftMutation mounts on /api/vouchers/:id, /:id/optional and /:id/payment-receipt) and the USE /api productionBonusVoucherBoundary mount that locks production bonus vouchers, so routeManifestAdditions and routeManifestMountAdditions are empty again. Full offline mode B2 adds three reviewed routes: POST /api/offline/pc-sync/operations (a PC's offline entries through the browser-sync apply path, negative stock applied and flagged) and the Admin/Developer negative-stock flag list and resolve routes. Full offline mode file uploads add one reviewed route, POST /api/offline/pc-sync/files: a signed-in PC sends the bytes (at most 10 MB) of a file it uploaded offline, kept only when they hash to the declared SHA-256 and only for that delivery device, before the file's record; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1. Write-route input validation (item 6) regenerates config/route-manifest.json to record validateRequest in every write route's chain, which folds the reviewed pc-sync routes (including POST /api/offline/pc-sync/files) and the GET and POST /api/factory/loading-agents routes into the manifest, so routeManifestAdditions is empty again. Recorded on 2026-11-27 for the operational unification Phases 1-6 merge (#3414): four source-coupled suites (retail-sales-history-export-contract, retail-search-backend-consolidation, unification-phase4-party-service-contracts and unification-phase6-certification) pin that the Retail sale search and complete-history CSV export share one filter parser, that party lookups go through the shared party service, and the Phase 6 certification manifest and verifier wiring. maxAdditionalTextAssertions is unchanged. Drift to be repaid, not an exemplar: the export and search filters are reachable through requests and should be asserted there. Individual access (PR #3666) adds two reviewed routes, GET and PUT /api/user-feature-overrides/:userId: an Admin reads and saves one person's grants and denials of pages, tabs, actions, fields and exports, scoped to the session company, with POS users and the Admin's own account refused. Stuck idempotency claims (audit S-03, system audit 2026-12-09 item 1.10) add two reviewed Admin/Owner routes scoped to the session company: GET /api/admin/idempotency-claims lists claims left processing and claims resolved as abandoned (read-only), and POST /api/admin/idempotency-claims/reap resolves this company's stale processing claims as a recorded 409 ACCOUNTING_REQUEST_ABANDONED answer (never a delete), as the 15-minute scheduled sweep does for every company. Write-route role review (2026-12-09, security audit SEC-03) records 70 reviewed routeManifestReplacements: each adds requireNonPOS or requireRole to a write route that any signed-in role could call (company settings and agent ledger notes/adjustments/prepaid to Admin/Owner; business-alert actions to Admin/Owner/Manager; payroll deductions, employee and worker groups, insurance members, dashboard and snapshot account pins, bale catalogue, production bales, bale transfers, mix batches, raw-stock offload, label prints, stock line edits, code aliases, supplier profit-check saves and file folders to every role except POS). Startup bootstrap and web vitals (system audit 2026-12-09 items 2.9 and 2.22) add two reviewed routes: GET /api/bootstrap answers, for the session's active company, the user, companies, language and user preferences, Christmas Mode, company, company settings and ERP page access in one response, each built by the function its own endpoint uses (all of which keep working); POST /api/client-metrics/web-vitals takes a signed-in browser's sampled LCP, INP, CLS and TTFB, rate limited per user, and only logs them.",
+      "description": "Reviewed CI ratchet deltas for intentional functionality added before the architecture snapshots were refreshed. Every allowance is exact so unrelated growth or routes still fail. The route-manifest additions were folded into config/route-manifest.json on 2026-09-11, together with the three compact Sales Report routes added by #1379 and the Phase 4 proforma-capacity read added by #1382; the factory agent ledger routes from main (#2119) and its reviewed employee-transactions handler rename were folded into the manifest the same way when main 365cf55 was merged on 2026-10-09, so routeManifestAdditions and routeManifestReplacements are empty again and any new route fails until it is reviewed and folded. config/ratchets.json (source-text-assertion-baseline) was regenerated once audit-source-text-assertions learned to see relative-URL source reads, so every test previously carried here as a reviewed delta now lives in that baseline, which is the canonical list. The source-text allowance covers assertions that landed on main after that baseline was taken, each on a test the baseline already records, led by the #1193 entry in server/routes/sp/spGoldenCoastMonthlyCloseRoutes.test.ts pinning the shared-charge Decimal expression. The three #1196 assertions in tests/supplier-partner-net-position-inclusion.test.ts that this file used to carry were removed by #1200, so the ceiling drops with them. godFileLineCaps records the two exact Retail Wave 2 sizes added on 2026-10-05: client/src/pages/pos/RetailPOS.tsx at 1041 lines (745 on main; the page gained the customer picker, the line-adjustment and manager-approval dialogs and the Subtotal/Discount/Tax/Total ladder) and server/services/retail/retailStockCount.ts at 1021 lines (new stock-count session lifecycle, with its arithmetic and reporting already in retailStockCountMath.ts and retailReporting.ts). Both are exact so any further growth still fails, and both stay in the split backlog under the god-file programme rather than being grandfathered. server/services/immutableStockTransferRevisionLifecycle.ts, the previously capped file, returned below 900 lines on 2026-10-03 when its read side and row helpers moved to immutableStockTransferRevisionQueries.ts. Main certification restore (2026-10-16) records three exact caps for growth that landed with #2299-#2326 (phase3RemainingTranslations.part08 translations, the Stock OTW page and the Golden Coast Phase 8 offload routes) and the two source-coupled tests those PRs added (spProfitReportPresentation and startup-schema-integrity, which reads stage files by design). Main green-up (2026-10-17) records the exact 930-line size of server/routes/factory/bales/balesCrudRoutes.ts after #2345's legacy deleted-bale restoration, and the five scheduled custom WhatsApp message routes added by #2337 as reviewed route additions next to the four stock-transfer export WhatsApp routes. Main green-up (2026-10-19) folds those nine reviewed WhatsApp routes into config/route-manifest.json together with the routes added since by #2352 (protected-correction boundary, with its two pass-through guards now named), #2381, #2386, the account display layout and the FX agent wallet routes of #2384, so routeManifestAdditions is empty again. Main green-up (2026-10-19) records the exact sizes of four files that grew past 900 lines on main: client/src/pages/netprofitdetails/NetProfitDetails.tsx at 910 (account display groups), useFactoryContainerLoadingScanModel.ts at 901 (#2364 remaining-only finalize), server/routes/baleLookupRoutes.ts at 921 (#2383 outbound destination and booking info) and server/routes/factory/bales/balesCrudRoutes.ts at 1177 (#2386 physical bale restore to stock, up from 930). All four stay in the split backlog; the caps are exact so any further growth still fails. Unified accounting certification (2026-10-21) records one exact server cap instead of restructuring posting code only to save lines: server/services/rental/rentalPaymentPostingService.ts at 926 (807 on the merge-base; the stable clientRequestId replay and single-transaction immediate posting added by unified accounting Phase 2, plus passing that transaction to the allocation reads so a payment never waits on a second pool connection). It stays in the split backlog and the cap is exact so any further growth still fails. That cap was retired on 2026-10-23 when the due-scheduled-payment batch runner moved to server/services/rental/rentalDueScheduledPaymentService.ts, bringing the posting service back to 775 lines, so godFileLineCaps is empty again. Main green-up (2026-10-24) records the exact sizes of three Retail files that grew past 900 lines on main: client/src/pages/retail/RetailSupplierImportDialog.tsx at 905 (#2477 supplier stock import with partial deliveries and image ZIP checks), server/routes/pos/retailPosRoutes.ts at 903 (#2463 POS payment-account and shift-ledger-balance reads) and server/routes/retailRoutes.ts at 962 (#2477 supplier import routes and catalog navigation). All three stay in the split backlog; the caps are exact so any further growth still fails. Recorded on 2026-10-27 while restoring main certification after the FX monetary valuation merge (#2526): server/routes/containers/containerFreightWriteRoutes.ts at 913 lines, exact, which landed on main with the posted-inventory cost-basis protection (9994e1a) and already failed this gate on a pristine origin/main worktree; it stays in the split backlog. The Factory Net Position route, which the FX merge had pushed to 908 lines, returned to 879 by moving its current-rate projection to server/routes/factory/employee-pos/netPositionMonetaryFxProjection.ts. Owner-approved on 2026-10-31 (PR #2613 main green-up): the sixteen source-coupled Production Target Bonus and Pressing Machine test files that landed on main with #2559, #2612, #2642, #2647 and their follow-ups are recorded in sourceTextAssertionDelta, and maxAdditionalTextAssertions rises from 913 to 1367, the exact count those files carry (total 3428 against the 2061 baseline), so any further literal assertion still fails. Converting them to behavioural tests stays in the backlog. Retired on 2026-11-03: the RetailSupplierImportDialog.tsx (905), retailRoutes.ts (962) and containerFreightWriteRoutes.ts (913) caps, after their supplier-import preview/spreadsheet helpers, supplier-import routes and own-account freight voucher sync moved to sibling modules and each file returned below 900 lines; only the retailPosRoutes.ts cap remains. Main green-up (2026-11-05, PR #2898) records the exact sizes of four files that are over 900 lines on main: client/src/pages/poimport/POImport.tsx at 1013 and server/routes/import/po-import.ts at 904 (#2873 PO import preview resolution), server/middleware/factoryBackendAccessBoundary.ts at 901, and client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx at 905 (#2901 destination pricing in location-inventory proforma creation). All four stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after the iPhone Duo (#2902) and destination agreed-price (#2907) merges: POImport.tsx moved to 1019 (Safari file-input reset and download link), client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx is recorded at 907 (mobile line editor) and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx at 1040 (per-destination agreed prices). All stay in the split backlog; caps are exact. Offline plan batch 5 (owner-approved 2026-11-05) adds one reviewed route, POST /api/offline/legacy-queue/decisions: it records in the audit log, with the user's name, whether an entry from the old browser offline queues was re-entered or discarded, and writes nothing else. Main green-up (2026-11-06) records the exact sizes of two Properties files that #2922 (internal Factory lease references) pushed past 900 lines: client/src/pages/properties/PropertyRentalPage.tsx at 911 (896 before; internal-reference labels and phone-only note editing) and server/routes/rental/rentalPaymentsAccrualRoutes.ts at 938 (888 before; Factory source-ledger lease detail and duplicate-payment blocking). Both stay in the split backlog; the caps are exact so any further growth still fails. Updated the same day after later merges: PropertyRentalPage.tsx moved to 1014 (#2926 internal Factory occupancy leases in Properties Warehouses, and the Properties group rename), then 1029 (#2949 Properties rentals redesign), and 1182 after #2953 and Prettier formatting on main and client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx to 1081 (#2935 downloadable agreed-price Excel template). Both stay in the split backlog; caps are exact. Later the same day #2928 (Properties rent payments reconciliation) left server/routes/rental/rentalPaymentsAccrualRoutes.ts unparseable: a $' replacement pattern in the GUAR voucher regex pasted a second copy of the rest of the file, and #2943 restored the reconciliation query but left 514 lines of that copy after the closing brace. #2944 rebuilt the file from its working baseline and removed that tail, leaving 1026 lines; it is the first candidate for a split into sibling route modules, and its cap is exact. Main green-up (2026-11-06, after #2957 Factory MHD custom names and order): client/src/pages/factory/baleshistory/BalesHistory.tsx is recorded at 921, client/src/pages/factory/bales-hub/CustomerLoading.tsx at 907, and server/middleware/factoryBackendAccessBoundary.ts moves from 901 to 917. All stay in the split backlog; caps are exact. Updated the same day after #2973 (All Daybook transaction journal redesign): client/src/pages/daybook/Daybook.tsx is recorded at 910. It stays in the split backlog; the cap is exact. The reviewed POST /api/offline/legacy-queue/decisions addition was folded into config/route-manifest.json with the Christmas Mode route synchronization, so routeManifestAdditions is empty again. Permissions Control Center activation (2026-11-07): the eight reviewed /api/permissions-v2 routes are folded into config/route-manifest.json, so routeManifestAdditions is empty again; the manifest also records the Create Only verified-create guard added to each handler-verified create route. On 2026-11-09 (#3089) godFileLineCaps was re-measured while restoring main certification: client/src/pages/daybook/Daybook.tsx raised from 910 to 921; client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx recorded to 905; client/src/pages/poimport/POImport.tsx raised from 1019 to 1020; client/src/pages/daybook/DaybookTable.tsx recorded to 901; client/src/pages/factory/bales-hub/CustomerLoading.tsx lowered from 907 to 906; client/src/pages/factory/factorycustomerstatement/FactoryCustomerStatement.tsx raised from 1081 to 1087; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx raised from 905 to 909; client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryProductView.tsx recorded to 914; client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx recorded to 929; client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx recorded to 908; client/src/pages/factory/workers-hub/FactoryWorkerAttendanceReport.tsx recorded to 946; client/src/pages/properties/PropertyRentalPage.tsx lowered from 1182 to 1167; server/middleware/factoryBackendAccessBoundary.ts raised from 917 to 926; server/routes/rental/rentalPaymentsAccrualRoutes.ts raised from 1026 to 1027. Each of these files grew on main through the Factory unification, Properties unification, loading-dispatch and production-matrix merges without the cap being reviewed; a pristine origin/main worktree measures the same sizes. They are recorded at their exact current size so any further growth still fails, and they are split backlog to be repaid, not accepted sizes. Owner-requested main green-up (2026-11-15) records the exact sizes of two server files that are over their caps on main: server/services/rental/rentalPaymentPostingService.ts raised from 1077 to 1080 and server/services/whatsappService.ts recorded at 955 (Properties WhatsApp account statements and stock-transfer-order WhatsApp approvals). Both stay in the split backlog; caps are exact so any further growth still fails. UI unification (2026-11-14, PR #3202) records exact sizes for four Factory pages that grew with the shared export button and page header migration (mostly Prettier reformatting of previously unformatted files): client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx raised from 907 to 1032, client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix.tsx from 929 to 960, client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx from 908 to 910, and client/src/pages/factory/wipersreentry/WipersReEntry.tsx recorded at 928. All stay in the split backlog; caps are exact so any further growth still fails. UI unification phase 6 (2026-11-16, PR #3245) records three exact sizes that grew only through Prettier reformatting of previously unformatted lines while toast titles and labels were renamed: client/src/pages/daybook/DaybookTable.tsx from 901 to 905, client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx from 919 to 925 and client/src/pages/factory/wipersreentry/WipersReEntry.tsx from 928 to 936. All stay in the split backlog; caps are exact so any further growth still fails. Raw SQL audit (PR #3246, 2026-11-17): server/services/rental/rentalPaymentPostingService.ts recorded at 1123 lines. Its two month-id IN lists changed from sql.raw(ids.join(\",\")) to bound sql.join parameters, and the changed-file format gate required a full Prettier pass on a file that was not Prettier-clean on main; the +43 lines are formatting only, no new logic. Drift to be repaid, not an exemplar. Owner-approved main green-up (2026-11-17, after the universal Excel export and intercompany container-trading merges): the reviewed intercompany route additions, the workers import-excel middleware replacement and the two /api/excel-export/appearance routes are folded into config/route-manifest.json, so routeManifestAdditions and routeManifestReplacements are empty again. godFileLineCaps records three exact sizes: client/src/pages/stockotw/CombinedInventory.tsx at 925, client/src/pages/daybook/DaybookTable.tsx from 905 to 907 and server/services/export-excel/workbook.ts at 903; all stay in the split backlog and any further growth still fails. On 2026-11-17 the Mali book-vs-FX balance fix (#3291) raised client/src/pages/daybook/Daybook.tsx from 981 to 983 lines (the voucher cash-balance fetch now requests balanceBasis=book and no longer fits on one line) and tests/monetary-fx-valuation.database.test.ts from 1197 to 1211 lines (a database test proving operational Accounts views keep the posted USD book balance while the live FX report keeps its translation). Full offline mode Phase A (owner-approved 2026-11-17) adds one reviewed route, GET /api/offline/pc-sync/changes: a signed-in PC reads pages of the cloud change feed for the companies its user may open; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1 and reads only through DBA-installed pc_sync functions. Phase A2 adds GET /api/offline/pc-sync/snapshot/start and GET /api/offline/pc-sync/snapshot, the initial full copy, under the same flag, sign-in and authorized-companies rule. Main green-up (2026-11-18, PR #3314) folds those three reviewed pc-sync routes into config/route-manifest.json, together with the two route changes #3320 (Optional direct-EUR FX wallet payments) merged without a snapshot update (a POST /api/vouchers/:id/finalize pass-through for Optional EUR FX drafts, the settle handler now named settleWalletPayment, and the guardFxWalletDraftMutation mounts on /api/vouchers/:id, /:id/optional and /:id/payment-receipt) and the USE /api productionBonusVoucherBoundary mount that locks production bonus vouchers, so routeManifestAdditions and routeManifestMountAdditions are empty again. Full offline mode B2 adds three reviewed routes: POST /api/offline/pc-sync/operations (a PC's offline entries through the browser-sync apply path, negative stock applied and flagged) and the Admin/Developer negative-stock flag list and resolve routes. Full offline mode file uploads add one reviewed route, POST /api/offline/pc-sync/files: a signed-in PC sends the bytes (at most 10 MB) of a file it uploaded offline, kept only when they hash to the declared SHA-256 and only for that delivery device, before the file's record; it answers 404 unless OFFLINE_PC_SYNC_ENABLED=1. Write-route input validation (item 6) regenerates config/route-manifest.json to record validateRequest in every write route's chain, which folds the reviewed pc-sync routes (including POST /api/offline/pc-sync/files) and the GET and POST /api/factory/loading-agents routes into the manifest, so routeManifestAdditions is empty again. Recorded on 2026-11-27 for the operational unification Phases 1-6 merge (#3414): four source-coupled suites (retail-sales-history-export-contract, retail-search-backend-consolidation, unification-phase4-party-service-contracts and unification-phase6-certification) pin that the Retail sale search and complete-history CSV export share one filter parser, that party lookups go through the shared party service, and the Phase 6 certification manifest and verifier wiring. maxAdditionalTextAssertions is unchanged. Drift to be repaid, not an exemplar: the export and search filters are reachable through requests and should be asserted there. Individual access (PR #3666) adds two reviewed routes, GET and PUT /api/user-feature-overrides/:userId: an Admin reads and saves one person's grants and denials of pages, tabs, actions, fields and exports, scoped to the session company, with POS users and the Admin's own account refused. Stuck idempotency claims (audit S-03, system audit 2026-12-09 item 1.10) add two reviewed Admin/Owner routes scoped to the session company: GET /api/admin/idempotency-claims lists claims left processing and claims resolved as abandoned (read-only), and POST /api/admin/idempotency-claims/reap resolves this company's stale processing claims as a recorded 409 ACCOUNTING_REQUEST_ABANDONED answer (never a delete), as the 15-minute scheduled sweep does for every company. Write-route role review (2026-12-09, security audit SEC-03) records 70 reviewed routeManifestReplacements: each adds requireNonPOS or requireRole to a write route that any signed-in role could call (company settings and agent ledger notes/adjustments/prepaid to Admin/Owner; business-alert actions to Admin/Owner/Manager; payroll deductions, employee and worker groups, insurance members, dashboard and snapshot account pins, bale catalogue, production bales, bale transfers, mix batches, raw-stock offload, label prints, stock line edits, code aliases, supplier profit-check saves and file folders to every role except POS). Startup bootstrap and web vitals (system audit 2026-12-09 items 2.9 and 2.22) add two reviewed routes: GET /api/bootstrap answers, for the session's active company, the user, companies, language and user preferences, Christmas Mode, company, company settings and ERP page access in one response, each built by the function its own endpoint uses (all of which keep working); POST /api/client-metrics/web-vitals takes a signed-in browser's sampled LCP, INP, CLS and TTFB, rate limited per user, and only logs them.",
       "godFileLineCaps": {
         "client/src/components/EditMixBatchDialog.tsx": 913,
-        "client/src/pages/CombinedInventory.tsx": 925,
-        "client/src/pages/Daybook.tsx": 935,
-        "client/src/pages/ItemMarketAnalysis.tsx": 905,
-        "client/src/pages/POImport.tsx": 1042,
+        "client/src/pages/stockotw/CombinedInventory.tsx": 925,
+        "client/src/pages/daybook/Daybook.tsx": 935,
+        "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx": 905,
+        "client/src/pages/poimport/POImport.tsx": 1042,
         "client/src/pages/factory/baleshistory/BalesHistory.tsx": 921,
         "client/src/pages/factory/bales-hub/CustomerLoading.tsx": 906,
         "client/src/pages/factory/stock-allocation-v5-proforma/EditProformaV5Drawer.tsx": 1032,
@@ -1182,7 +1182,7 @@
           "client/src/pages/pos/posTransactionExport.ts": 1,
           "client/src/pages/stock-transfer-order/useStockTransferOrderWorkflows.ts": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckItemEditing.ts": 1,
-          "client/src/pages/useSpreadsheetEditorState.ts": 1,
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorState.ts": 1,
           "client/src/pages/settings/datatoolstab/useSilentAdjustmentImport.ts": 1
         },
         "bare-page-title": {
@@ -1199,7 +1199,7 @@
           "client/src/pages/pos/pos-components/PosSaleHeader.tsx": 1,
           "client/src/pages/properties/property-rental/components/useLedgerViewState.tsx": 1,
           "client/src/pages/stockentryhistory/reportsLegacy.ts": 3,
-          "client/src/pages/TransporterStatement.tsx": 1
+          "client/src/pages/transporterstatement/TransporterStatement.tsx": 1
         },
         "component-state-tabs": {
           "client/src/pages/containerdetail/PropertiesIntercompanyContainerWorkflow.tsx": 1,
@@ -1251,8 +1251,8 @@
           "client/src/pages/factory/production-summary/ProductionSummary.tsx": 1,
           "client/src/pages/factory/employee-detail/useFactoryEmployeeDetailState.ts": 1,
           "client/src/pages/git-containers/ContainerTable.tsx": 4,
-          "client/src/pages/MixBatches.tsx": 2,
-          "client/src/pages/MixBatchesDialogSection.tsx": 1,
+          "client/src/pages/mixbatches/MixBatches.tsx": 2,
+          "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
           "client/src/pages/pos/utils/posCalculations.ts": 1,
           "client/src/pages/properties/property-rental/components/GuaranteeForm.tsx": 2,
@@ -1289,14 +1289,14 @@
           "client/src/components/vouchers/CreditNoteTabCardSection.tsx": 1,
           "client/src/components/vouchers/PrintTemplate.tsx": 1,
           "client/src/components/vouchers/VoucherEntriesTableSection.tsx": 1,
-          "client/src/pages/AccountingOpenItems.tsx": 1,
-          "client/src/pages/AccountingOpenItemsMatchingPanel.tsx": 1,
+          "client/src/pages/accounting-open-items/AccountingOpenItems.tsx": 1,
+          "client/src/pages/accounting-open-items/AccountingOpenItemsMatchingPanel.tsx": 1,
           "client/src/pages/accounts/AccountTransactionRows.tsx": 1,
           "client/src/pages/accounts/FxAgentEurStatement.tsx": 1,
           "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
           "client/src/pages/accounts/PropertiesFreightHistoryPanel.tsx": 1,
           "client/src/pages/accountslegacy/NotInLedgerSection.tsx": 1,
-          "client/src/pages/AccountTransferCard.tsx": 1,
+          "client/src/pages/account-transfer/AccountTransferCard.tsx": 1,
           "client/src/pages/agents/AgentStatementTransactionsTable.tsx": 1,
           "client/src/pages/analyticslegacy/components/AnalyticsNetPositionReconciliation.tsx": 1,
           "client/src/pages/analyticslegacy/components/BalanceSectionsPanel.tsx": 4,
@@ -1308,21 +1308,21 @@
           "client/src/pages/analyticslegacy/components/SalesSectionPanelCards.tsx": 2,
           "client/src/pages/analyticslegacy/components/SupplierBalancesPanel.tsx": 1,
           "client/src/pages/analyticslegacy/useAccountRenderers.tsx": 1,
-          "client/src/pages/BalanceRepairDepositMismatchesCard.tsx": 1,
-          "client/src/pages/BaleLedgerSectionTable.tsx": 1,
-          "client/src/pages/BaleLedgerSectionTableParts.tsx": 1,
+          "client/src/pages/balance-repair/BalanceRepairDepositMismatchesCard.tsx": 1,
+          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": 1,
+          "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsDialog2.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsFlatTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsGroupedTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsView1.tsx": 1,
-          "client/src/pages/BaleProductsCategoryManager.tsx": 1,
+          "client/src/pages/baleproducts/BaleProductsCategoryManager.tsx": 1,
           "client/src/pages/barcodelookup/BarcodeArticleResults.tsx": 1,
-          "client/src/pages/BarcodeManager.tsx": 2,
-          "client/src/pages/BatchDetail.tsx": 1,
-          "client/src/pages/BulkStockCorrection.tsx": 1,
-          "client/src/pages/ChatbotSettings.tsx": 1,
-          "client/src/pages/ChatbotSettingsAppliedPatches.tsx": 1,
-          "client/src/pages/CombinedInventoryItemsTable.tsx": 1,
+          "client/src/pages/barcode-manager/BarcodeManager.tsx": 2,
+          "client/src/pages/batch-detail/BatchDetail.tsx": 1,
+          "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": 1,
+          "client/src/pages/chatbot-settings/ChatbotSettings.tsx": 1,
+          "client/src/pages/chatbot-settings/ChatbotSettingsAppliedPatches.tsx": 1,
+          "client/src/pages/stockotw/CombinedInventoryItemsTable.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerDetailErpView.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerDetailPriceImportDialog.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerErpPurchaseOrders.tsx": 1,
@@ -1335,9 +1335,9 @@
           "client/src/pages/daybook/voucherdetailsdialog/PurchaseVoucherEntries.tsx": 1,
           "client/src/pages/daybook/voucherdetailsdialog/SalesVoucherEntries.tsx": 1,
           "client/src/pages/daybook/voucherdetailsdialog/VoucherRevisionHistory.tsx": 1,
-          "client/src/pages/DeletedItemsCardSectionContent.tsx": 1,
-          "client/src/pages/DeletedItemsSheet.tsx": 1,
-          "client/src/pages/ErpInventoryAccounting.tsx": 1,
+          "client/src/pages/deleted-items/DeletedItemsCardSectionContent.tsx": 1,
+          "client/src/pages/deleted-items/DeletedItemsSheet.tsx": 1,
+          "client/src/pages/erp-inventory-accounting/ErpInventoryAccounting.tsx": 1,
           "client/src/pages/factory/bale-product-history/FactoryBaleProductAllMonths.tsx": 1,
           "client/src/pages/factory/bale-product-history/FactoryBaleProductHistory.tsx": 1,
           "client/src/pages/factory/bale-product-history/FactoryBaleProductMonthDetailContent.tsx": 1,
@@ -1522,10 +1522,10 @@
           "client/src/pages/factory/wipersreentry/WipersReEntry.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCardSection.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCleanupCard.tsx": 1,
-          "client/src/pages/FactoryProductionStockCostCard.tsx": 1,
-          "client/src/pages/FinancialStatementsCashFlowCard.tsx": 1,
-          "client/src/pages/FiscalCloseReview.tsx": 1,
-          "client/src/pages/FiscalCloseReviewEnforcementCard.tsx": 1,
+          "client/src/pages/factory-production/FactoryProductionStockCostCard.tsx": 1,
+          "client/src/pages/professional-financial-statements/FinancialStatementsCashFlowCard.tsx": 1,
+          "client/src/pages/fiscal-close-review/FiscalCloseReview.tsx": 1,
+          "client/src/pages/fiscal-close-review/FiscalCloseReviewEnforcementCard.tsx": 1,
           "client/src/pages/git-containers/ContainerTable.tsx": 1,
           "client/src/pages/git-mockup/AgentCardReadOnly.tsx": 1,
           "client/src/pages/git-mockup/AgentCardTable.tsx": 1,
@@ -1534,38 +1534,38 @@
           "client/src/pages/git-mockup/TabTruckLocationPrintTable.tsx": 1,
           "client/src/pages/git-mockup/TruckLocationTable.tsx": 1,
           "client/src/pages/git-mockup/WorkbookBlock.tsx": 1,
-          "client/src/pages/GroupConsolidationMemberTrialBalanceCard.tsx": 1,
-          "client/src/pages/HistoricalReconciliationEvidenceCard.tsx": 1,
+          "client/src/pages/group-consolidation/GroupConsolidationMemberTrialBalanceCard.tsx": 1,
+          "client/src/pages/historical/HistoricalReconciliationEvidenceCard.tsx": 1,
           "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": 1,
-          "client/src/pages/ImportCycleContainerAuditCard.tsx": 1,
-          "client/src/pages/ImportCycleDiagnostics.tsx": 2,
+          "client/src/pages/import-cycle-diagnostics/ImportCycleContainerAuditCard.tsx": 1,
+          "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": 2,
           "client/src/pages/ImportStockItems.tsx": 1,
           "client/src/pages/ImportStockItemsNewItemsTab.tsx": 1,
           "client/src/pages/intercompany/IntercompanyLifecycleContentCard.tsx": 1,
           "client/src/pages/intercompany/LinkedTradesEditor.tsx": 1,
           "client/src/pages/intercompany/LinkedTradesEditorContentCardSection.tsx": 1,
           "client/src/pages/intercompany/RedistributeInvoiceCard.tsx": 1,
-          "client/src/pages/IntercompanyLinks.tsx": 1,
-          "client/src/pages/itemMarketAnalysisParts.tsx": 1,
-          "client/src/pages/LedgerMonthlySummary.tsx": 1,
-          "client/src/pages/LedgerMonthlySummaryTable.tsx": 1,
+          "client/src/pages/intercompany-links/IntercompanyLinks.tsx": 1,
+          "client/src/pages/item-market-analysis/itemMarketAnalysisParts.tsx": 1,
+          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": 1,
+          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummaryTable.tsx": 1,
           "client/src/pages/location-inventory/CombinedStockViewContent.tsx": 1,
           "client/src/pages/location-inventory/InventoryTable.tsx": 1,
           "client/src/pages/location-inventory/StockGroupsViewContent.tsx": 1,
           "client/src/pages/location-inventory/StockMovementDialogContent.tsx": 1,
           "client/src/pages/location-inventory/StockMovementMonthlyTable.tsx": 1,
-          "client/src/pages/LocationMonthlySummaryCardContentSection.tsx": 1,
-          "client/src/pages/LocationMonthlySummaryTransactionsDialog.tsx": 1,
-          "client/src/pages/LocationVouchers.tsx": 1,
-          "client/src/pages/MixBatches.tsx": 1,
-          "client/src/pages/MixBatchesDialogSection.tsx": 1,
-          "client/src/pages/MonetaryFxAccountingCard.tsx": 1,
-          "client/src/pages/OffloadDetailItemsAndCharges.tsx": 2,
-          "client/src/pages/OffloadItemSearch.tsx": 1,
-          "client/src/pages/OpeningStockDetailDialogContent.tsx": 1,
-          "client/src/pages/OrphanedArchivedStockGroupsSection.tsx": 1,
-          "client/src/pages/OrphanedLocationVouchersSection.tsx": 1,
-          "client/src/pages/OrphanedRecords.tsx": 1,
+          "client/src/pages/location-monthly-summary/LocationMonthlySummaryCardContentSection.tsx": 1,
+          "client/src/pages/location-monthly-summary/LocationMonthlySummaryTransactionsDialog.tsx": 1,
+          "client/src/pages/location-vouchers/LocationVouchers.tsx": 1,
+          "client/src/pages/mixbatches/MixBatches.tsx": 1,
+          "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
+          "client/src/pages/monetary-fx/MonetaryFxAccountingCard.tsx": 1,
+          "client/src/pages/offload-detail/OffloadDetailItemsAndCharges.tsx": 2,
+          "client/src/pages/stock-hub/OffloadItemSearch.tsx": 1,
+          "client/src/pages/opening-stock-detail/OpeningStockDetailDialogContent.tsx": 1,
+          "client/src/pages/orphaned-records/OrphanedArchivedStockGroupsSection.tsx": 1,
+          "client/src/pages/orphaned-records/OrphanedLocationVouchersSection.tsx": 1,
+          "client/src/pages/orphaned-records/OrphanedRecords.tsx": 1,
           "client/src/pages/payroll/AdvancesTab.tsx": 2,
           "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabTabsContentSection.tsx": 1,
@@ -1595,8 +1595,8 @@
           "client/src/pages/pos/pospricelist/PriceListImportDialog.tsx": 1,
           "client/src/pages/pos/pospricelist/PriceListTable.tsx": 1,
           "client/src/pages/pos/postransferorders/components/ViewTransferDialog.tsx": 1,
-          "client/src/pages/POSItemReplacementCardSection.tsx": 1,
-          "client/src/pages/ProfessionalFinancialStatementsExportedCsv.tsx": 1,
+          "client/src/pages/item-replacement/POSItemReplacementCardSection.tsx": 1,
+          "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx": 1,
           "client/src/pages/properties/property-rental/components/BulkPaymentDialog.tsx": 1,
           "client/src/pages/properties/property-rental/components/HadiRentalUnlinkButton.tsx": 1,
           "client/src/pages/properties/property-rental/components/LedgerView.tsx": 3,
@@ -1604,10 +1604,10 @@
           "client/src/pages/properties/property-rental/components/PropertiesPaymentsPremium.tsx": 1,
           "client/src/pages/properties/PropertyRentalUnitsTable.tsx": 1,
           "client/src/pages/properties/RentalPaymentsLog.tsx": 1,
-          "client/src/pages/PurchaseOrderEditSection.tsx": 1,
+          "client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx": 1,
           "client/src/pages/salesreportdetail/components/SalesReportBySaleView.tsx": 1,
           "client/src/pages/salesreportdetail/components/SalesReportItemsView.tsx": 1,
-          "client/src/pages/SalesReportGroupedTable.tsx": 1,
+          "client/src/pages/sales-report/SalesReportGroupedTable.tsx": 1,
           "client/src/pages/settings/ActiveUsersSection.tsx": 1,
           "client/src/pages/settings/AuditLogAuditLog.tsx": 1,
           "client/src/pages/settings/BulkRenameTab.tsx": 1,
@@ -1625,26 +1625,26 @@
           "client/src/pages/settings/LoginHistoryTab.tsx": 1,
           "client/src/pages/settings/PageVisibilityTree.tsx": 1,
           "client/src/pages/settings/RolePermissionMatrixTable.tsx": 1,
-          "client/src/pages/SpContainerDetailItemsTable.tsx": 1,
-          "client/src/pages/SpContainerDetailView.tsx": 1,
-          "client/src/pages/SpContainerOffloadChargesTable.tsx": 1,
-          "client/src/pages/SpContainerPrepaidChargesCard.tsx": 1,
-          "client/src/pages/SpPOImport.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerDetailItemsTable.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerDetailView.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerOffloadChargesTable.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerPrepaidChargesCard.tsx": 1,
+          "client/src/pages/poimport/SpPOImport.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/DetailDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/StockMovementDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/RevisionHistoryPanel.tsx": 1,
           "client/src/pages/stock-transfer-order/StockTransferOrderMatrix.tsx": 1,
-          "client/src/pages/StockEntryHistory.tsx": 1,
-          "client/src/pages/StockInSalesReportDetail.tsx": 1,
-          "client/src/pages/StockInSalesReportSalesTable.tsx": 1,
-          "client/src/pages/StockInSalesReportStockInTable.tsx": 1,
+          "client/src/pages/stockentryhistory/StockEntryHistory.tsx": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportSalesTable.tsx": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportStockInTable.tsx": 1,
           "client/src/pages/StockItemDetailMovementCards.tsx": 2,
-          "client/src/pages/StockItemVouchers.tsx": 1,
-          "client/src/pages/StockOTWContentContent.tsx": 1,
+          "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx": 1,
+          "client/src/pages/stockotw/StockOTWContentContent.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
-          "client/src/pages/SupplierProformaDetailCard.tsx": 1,
+          "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": 1,
           "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": 3,
           "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": 2,
           "client/src/pages/tickets/TicketAdminDashboard.tsx": 3,
@@ -1653,15 +1653,15 @@
           "client/src/pages/transactionjournal/components/detail/SalesPanel.tsx": 2,
           "client/src/pages/transactionjournal/components/detail/StockMovementPanel.tsx": 2,
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
-          "client/src/pages/TransporterStatementTable.tsx": 1,
-          "client/src/pages/UnifiedAccountingCostComparisonCard.tsx": 1,
-          "client/src/pages/UnifiedAccountingReadinessCard.tsx": 1,
-          "client/src/pages/useBatchDetailState.tsx": 1,
-          "client/src/pages/useGroupConsolidationAccountingState.tsx": 1,
-          "client/src/pages/useNetProfitReportState.tsx": 1,
+          "client/src/pages/transporterstatement/TransporterStatementTable.tsx": 1,
+          "client/src/pages/unified-accounting-dashboard/UnifiedAccountingCostComparisonCard.tsx": 1,
+          "client/src/pages/unified-accounting-rollout/UnifiedAccountingReadinessCard.tsx": 1,
+          "client/src/pages/batch-detail/useBatchDetailState.tsx": 1,
+          "client/src/pages/group-consolidation/useGroupConsolidationAccountingState.tsx": 1,
+          "client/src/pages/net-profit-report/useNetProfitReportState.tsx": 1,
           "client/src/pages/useStockItemDetailState.tsx": 1,
-          "client/src/pages/useUnifiedAccountingDashboardState.tsx": 1,
-          "client/src/pages/VoucherDetail.tsx": 2,
+          "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 1,
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": 2,
           "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ApproveRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1,
@@ -1693,8 +1693,8 @@
           "client/src/components/stockitemdetailsdialog/StockItemDetailsDialogView.tsx": 1,
           "client/src/components/StockItemEditDialog.tsx": 1,
           "client/src/components/vouchers/CreateAccountModal.tsx": 1,
-          "client/src/pages/AccountGroups.tsx": 1,
-          "client/src/pages/AccountMigration.tsx": 1,
+          "client/src/pages/account-groups/AccountGroups.tsx": 1,
+          "client/src/pages/account-migration/AccountMigration.tsx": 1,
           "client/src/pages/accounts/AccountDialogsContent.tsx": 1,
           "client/src/pages/accounts/DisplayAccountGroups.tsx": 1,
           "client/src/pages/accounts/EditAccountDialog.tsx": 1,
@@ -1703,7 +1703,7 @@
           "client/src/pages/accountslegacy/EditAccountDialog.tsx": 1,
           "client/src/pages/analyticslegacy/components/SalesSectionPanel.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsDialog1.tsx": 1,
-          "client/src/pages/BaleProductsBilingual.tsx": 1,
+          "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": 1,
           "client/src/pages/barcodelookup/BarcodeAdminDialogs.tsx": 1,
           "client/src/pages/barcodelookup/BarcodeBaleStockActions.tsx": 1,
           "client/src/pages/barcodelookup/ChangeLinkedProductDialog.tsx": 1,
@@ -1713,7 +1713,7 @@
           "client/src/pages/containerdetail/components/ContainerDetailPriceImportDialog.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerErpSellDialog.tsx": 1,
           "client/src/pages/containers/ContainerSpView.tsx": 1,
-          "client/src/pages/CostCenters.tsx": 1,
+          "client/src/pages/cost-centers/CostCenters.tsx": 1,
           "client/src/pages/daybook/FxRevaluationCorrectionDialog.tsx": 1,
           "client/src/pages/daybook/RetailTransferVoucherDialog.tsx": 1,
           "client/src/pages/daybook/VoucherEditDialog.tsx": 1,
@@ -1804,12 +1804,12 @@
           "client/src/pages/factory/productiontargets/ProductionTargetWeeklyBonusPaymentsPanel.tsx": 1,
           "client/src/pages/factory/productiontargets/ProductionWorkerLinkControl.tsx": 1,
           "client/src/pages/factory/workers-hub/useFactoryWorkerBonusesTabState.tsx": 1,
-          "client/src/pages/IntercompanyLinksDialogSection.tsx": 1,
-          "client/src/pages/IntercompanyRequests.tsx": 1,
-          "client/src/pages/LegacyAccountGroupsDialog.tsx": 1,
-          "client/src/pages/LiveSheets.tsx": 1,
+          "client/src/pages/intercompany-links/IntercompanyLinksDialogSection.tsx": 1,
+          "client/src/pages/intercompany-requests/IntercompanyRequests.tsx": 1,
+          "client/src/pages/account-groups/LegacyAccountGroupsDialog.tsx": 1,
+          "client/src/pages/live-sheets/LiveSheets.tsx": 1,
           "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": 1,
-          "client/src/pages/MixBatchesDialogSection.tsx": 1,
+          "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
           "client/src/pages/payroll/BonusDialog.tsx": 1,
           "client/src/pages/payroll/BulkBonusDialog.tsx": 1,
@@ -1844,7 +1844,7 @@
           "client/src/pages/settings/RolePermissionMatrix.tsx": 1,
           "client/src/pages/sp/golden-coast/QuickMonthlyClose.tsx": 1,
           "client/src/pages/sp/SpReports.tsx": 1,
-          "client/src/pages/SpContainerDetailViewDialogSection.tsx": 1,
+          "client/src/pages/container-detail-page/SpContainerDetailViewDialogSection.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/QuantityPickerDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx": 1,
@@ -1853,9 +1853,9 @@
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
           "client/src/pages/supplierprofitcheck/AddItemDialogForm.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
-          "client/src/pages/SupplierProformasSection.tsx": 1,
+          "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": 1,
           "client/src/pages/suppliers/SupplierDetailDialog.tsx": 1,
-          "client/src/pages/useStockTransfersState.tsx": 1,
+          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1,
@@ -2168,31 +2168,31 @@
           "client/src/components/useHistoricalReplayPreview.ts": 2,
           "client/src/components/useNotificationsCenterState.ts": 5,
           "client/src/components/vouchers/useCreditNoteFormState.ts": 1,
-          "client/src/pages/Agents.tsx": 1,
-          "client/src/pages/BaleLedgerSectionTableParts.tsx": 1,
-          "client/src/pages/CashBankReconciliationTypes.ts": 2,
-          "client/src/pages/ChatUseChatState.ts": 1,
+          "client/src/pages/agents/Agents.tsx": 1,
+          "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 1,
+          "client/src/pages/cash-bank-reconciliation/CashBankReconciliationTypes.ts": 2,
+          "client/src/pages/chat/ChatUseChatState.ts": 1,
           "client/src/pages/ClosingStockDetail.tsx": 1,
           "client/src/pages/ClosingStockSummary.tsx": 1,
-          "client/src/pages/ContainerDetail.tsx": 1,
-          "client/src/pages/ErpInventoryAccountingHelpers.ts": 1,
-          "client/src/pages/FactoryProductionAccounting.tsx": 1,
-          "client/src/pages/FiscalCloseReviewTypes.ts": 1,
-          "client/src/pages/GroupConsolidationAccountingTypes.ts": 1,
-          "client/src/pages/LedgerMonthlySummary.tsx": 1,
-          "client/src/pages/MonetaryFxAccountingHelpers.ts": 1,
-          "client/src/pages/NotificationSettings.tsx": 2,
-          "client/src/pages/OffloadItemSearch.tsx": 1,
-          "client/src/pages/ProfessionalFinancialStatementsExportedCsv.tsx": 1,
-          "client/src/pages/SmartStockTransferOrderPage.tsx": 1,
-          "client/src/pages/SpPOImportSpPost.ts": 1,
-          "client/src/pages/StockEntryHistoryModel.ts": 1,
-          "client/src/pages/StockInSalesReportDetailModel.ts": 1,
+          "client/src/pages/container-detail-page/ContainerDetail.tsx": 1,
+          "client/src/pages/erp-inventory-accounting/ErpInventoryAccountingHelpers.ts": 1,
+          "client/src/pages/factory-production/FactoryProductionAccounting.tsx": 1,
+          "client/src/pages/fiscal-close-review/FiscalCloseReviewTypes.ts": 1,
+          "client/src/pages/group-consolidation/GroupConsolidationAccountingTypes.ts": 1,
+          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": 1,
+          "client/src/pages/monetary-fx/MonetaryFxAccountingHelpers.ts": 1,
+          "client/src/pages/notification-settings/NotificationSettings.tsx": 2,
+          "client/src/pages/stock-hub/OffloadItemSearch.tsx": 1,
+          "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx": 1,
+          "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": 1,
+          "client/src/pages/poimport/SpPOImportSpPost.ts": 1,
+          "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts": 1,
           "client/src/pages/StockQuery.tsx": 1,
-          "client/src/pages/UnifiedAccountingDashboardTypes.tsx": 1,
-          "client/src/pages/UnifiedAccountingRolloutTypes.ts": 1,
-          "client/src/pages/VoucherDetail.tsx": 1,
-          "client/src/pages/VoucherDetailParts.tsx": 1,
+          "client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboardTypes.tsx": 1,
+          "client/src/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes.ts": 1,
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": 1,
+          "client/src/pages/voucher-detail/VoucherDetailParts.tsx": 1,
           "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
           "client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx": 3,
           "client/src/pages/accounts/fxEurStatementUrl.tsx": 1,
@@ -2423,45 +2423,45 @@
           "client/src/pages/tickets/TicketNotificationSettings.tsx": 1,
           "client/src/pages/tickets/useTicketAdminDashboardState.ts": 3,
           "client/src/pages/transactionjournal/useTransactionJournalEntries.ts": 1,
-          "client/src/pages/useAccountMigrationState.ts": 3,
-          "client/src/pages/useAccountTransferState.ts": 1,
-          "client/src/pages/useAccountingOpenItemsData.ts": 1,
-          "client/src/pages/useAiValidationPageState.tsx": 2,
-          "client/src/pages/useBatchDetailState.tsx": 2,
-          "client/src/pages/useChatConversationData.ts": 3,
-          "client/src/pages/useCombinedInventoryData.ts": 1,
-          "client/src/pages/useCombinedInventoryState.ts": 1,
-          "client/src/pages/useCompanyCustomersData.ts": 1,
-          "client/src/pages/useContainerVerificationData.ts": 5,
-          "client/src/pages/useDaybookIntercompany.ts": 3,
-          "client/src/pages/useDaybookVoucherDetails.ts": 3,
-          "client/src/pages/useDeletedItemsState.ts": 1,
-          "client/src/pages/useEditSupplierState.ts": 1,
-          "client/src/pages/useErpPOImportData.ts": 1,
-          "client/src/pages/useErpPOImportParsing.ts": 1,
-          "client/src/pages/useHistoricalAccountingState.tsx": 1,
-          "client/src/pages/useIntercompanyLinksState.ts": 6,
-          "client/src/pages/useIntercompanyRequestsData.ts": 2,
-          "client/src/pages/useLedgerVouchersState.ts": 1,
-          "client/src/pages/useLegacyAccountGroupsState.ts": 1,
-          "client/src/pages/useLocationMonthlySummaryState.ts": 2,
-          "client/src/pages/useLocationVouchersState.ts": 2,
-          "client/src/pages/useNetProfitReportState.tsx": 1,
+          "client/src/pages/account-migration/useAccountMigrationState.ts": 3,
+          "client/src/pages/account-transfer/useAccountTransferState.ts": 1,
+          "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 1,
+          "client/src/pages/ai-validation-page/useAiValidationPageState.tsx": 2,
+          "client/src/pages/batch-detail/useBatchDetailState.tsx": 2,
+          "client/src/pages/chat/useChatConversationData.ts": 3,
+          "client/src/pages/stockotw/useCombinedInventoryData.ts": 1,
+          "client/src/pages/stockotw/useCombinedInventoryState.ts": 1,
+          "client/src/pages/parties-hub/useCompanyCustomersData.ts": 1,
+          "client/src/pages/containerverification/useContainerVerificationData.ts": 5,
+          "client/src/pages/daybook/useDaybookIntercompany.ts": 3,
+          "client/src/pages/daybook/useDaybookVoucherDetails.ts": 3,
+          "client/src/pages/deleted-items/useDeletedItemsState.ts": 1,
+          "client/src/pages/edit-supplier/useEditSupplierState.ts": 1,
+          "client/src/pages/poimport/useErpPOImportData.ts": 1,
+          "client/src/pages/poimport/useErpPOImportParsing.ts": 1,
+          "client/src/pages/historical/useHistoricalAccountingState.tsx": 1,
+          "client/src/pages/intercompany-links/useIntercompanyLinksState.ts": 6,
+          "client/src/pages/intercompany-requests/useIntercompanyRequestsData.ts": 2,
+          "client/src/pages/ledger-vouchers/useLedgerVouchersState.ts": 1,
+          "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": 1,
+          "client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts": 2,
+          "client/src/pages/location-vouchers/useLocationVouchersState.ts": 2,
+          "client/src/pages/net-profit-report/useNetProfitReportState.tsx": 1,
           "client/src/pages/useNewItemsTabState.ts": 1,
-          "client/src/pages/usePOSItemReplacementState.ts": 2,
-          "client/src/pages/useSpContainerDetailViewState.ts": 2,
-          "client/src/pages/useSpPOImportData.ts": 1,
-          "client/src/pages/useSpreadsheetEditorData.ts": 1,
+          "client/src/pages/item-replacement/usePOSItemReplacementState.ts": 2,
+          "client/src/pages/container-detail-page/useSpContainerDetailViewState.ts": 2,
+          "client/src/pages/poimport/useSpPOImportData.ts": 1,
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": 1,
           "client/src/pages/useStockItemDetailState.tsx": 1,
-          "client/src/pages/useStockItemHistoryState.ts": 1,
-          "client/src/pages/useStockItemVouchersState.ts": 1,
-          "client/src/pages/useStockOTWContentState.ts": 1,
-          "client/src/pages/useStockTransfersState.tsx": 1,
-          "client/src/pages/useSupplierProfitReconciliationState.ts": 3,
-          "client/src/pages/useSupplierProformasData.ts": 2,
-          "client/src/pages/useTicketFormState.ts": 1,
-          "client/src/pages/useTransporterStatementData.ts": 1,
-          "client/src/pages/useUnifiedRentalAccountingState.tsx": 1,
+          "client/src/pages/stock-item-history/useStockItemHistoryState.ts": 1,
+          "client/src/pages/stock-item-vouchers/useStockItemVouchersState.ts": 1,
+          "client/src/pages/stockotw/useStockOTWContentState.ts": 1,
+          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 1,
+          "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": 3,
+          "client/src/pages/supplier-proformas/useSupplierProformasData.ts": 2,
+          "client/src/pages/ticket-management/useTicketFormState.ts": 1,
+          "client/src/pages/transporterstatement/useTransporterStatementData.ts": 1,
+          "client/src/pages/unified-rental/useUnifiedRentalAccountingState.tsx": 1,
           "client/src/pages/vouchers/IntercompanyVoucherHistory.tsx": 1,
           "client/src/pages/vouchers/journalform/useJournalFormSetup.ts": 3,
           "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormData.ts": 2,
@@ -5453,38 +5453,38 @@
         "client/src/lib/excelImport.ts": 1,
         "client/src/lib/moneyDisplay.ts": 2,
         "client/src/lib/queryClientGetAppDate.ts": 1,
-        "client/src/pages/AccountTransferCard.tsx": 1,
-        "client/src/pages/AccountsLegacy.tsx": 2,
-        "client/src/pages/BaleProducts.tsx": 1,
-        "client/src/pages/ChatUseChatState.ts": 6,
-        "client/src/pages/ChatbotSettingsAppliedPatches.tsx": 1,
-        "client/src/pages/ChatbotSettingsTabsContentSection.tsx": 2,
+        "client/src/pages/account-transfer/AccountTransferCard.tsx": 1,
+        "client/src/pages/accounts/AccountsLegacy.tsx": 2,
+        "client/src/pages/baleproducts/BaleProducts.tsx": 1,
+        "client/src/pages/chat/ChatUseChatState.ts": 6,
+        "client/src/pages/chatbot-settings/ChatbotSettingsAppliedPatches.tsx": 1,
+        "client/src/pages/chatbot-settings/ChatbotSettingsTabsContentSection.tsx": 2,
         "client/src/pages/ClosingStockSummary.tsx": 1,
-        "client/src/pages/CombinedInventory.tsx": 3,
-        "client/src/pages/CompanyCustomersContent.tsx": 1,
-        "client/src/pages/CompanyCustomersDialogSection.tsx": 2,
+        "client/src/pages/stockotw/CombinedInventory.tsx": 3,
+        "client/src/pages/parties-hub/CompanyCustomersContent.tsx": 1,
+        "client/src/pages/parties-hub/CompanyCustomersDialogSection.tsx": 2,
         "client/src/pages/ConflictCenter.tsx": 1,
-        "client/src/pages/Containers.tsx": 1,
-        "client/src/pages/Dashboard.tsx": 1,
-        "client/src/pages/DaybookFiltersModel.ts": 1,
-        "client/src/pages/DeletedItemsCardSectionContent.tsx": 2,
-        "client/src/pages/DeletedItemsSheet.tsx": 1,
-        "client/src/pages/LedgerMonthlySummary.tsx": 2,
-        "client/src/pages/LedgerVouchersHelpers.ts": 2,
-        "client/src/pages/OffloadDetailChargeRow.tsx": 2,
-        "client/src/pages/OffloadItemSearch.tsx": 3,
-        "client/src/pages/OpeningStockDetailDialogContent.tsx": 1,
-        "client/src/pages/SalesReportLegacyModel.ts": 1,
-        "client/src/pages/SpreadsheetEditor.tsx": 1,
-        "client/src/pages/StockEntryHistory.tsx": 2,
-        "client/src/pages/StockInSalesReportDetailModel.ts": 1,
-        "client/src/pages/StockInSalesReportSummaryModel.ts": 2,
-        "client/src/pages/StockOTWContent.tsx": 1,
-        "client/src/pages/StockOTWContentContent.tsx": 6,
-        "client/src/pages/SupplierProfitReconciliationParts.tsx": 1,
-        "client/src/pages/SupplierProformasSection.tsx": 1,
-        "client/src/pages/TicketManagement.tsx": 1,
-        "client/src/pages/TransporterStatement.tsx": 2,
+        "client/src/pages/containers-page/Containers.tsx": 1,
+        "client/src/pages/dashboard/Dashboard.tsx": 1,
+        "client/src/pages/daybook/DaybookFiltersModel.ts": 1,
+        "client/src/pages/deleted-items/DeletedItemsCardSectionContent.tsx": 2,
+        "client/src/pages/deleted-items/DeletedItemsSheet.tsx": 1,
+        "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": 2,
+        "client/src/pages/ledger-vouchers/LedgerVouchersHelpers.ts": 2,
+        "client/src/pages/offload-detail/OffloadDetailChargeRow.tsx": 2,
+        "client/src/pages/stock-hub/OffloadItemSearch.tsx": 3,
+        "client/src/pages/opening-stock-detail/OpeningStockDetailDialogContent.tsx": 1,
+        "client/src/pages/sales-report/SalesReportLegacyModel.ts": 1,
+        "client/src/pages/spreadsheet-editor/SpreadsheetEditor.tsx": 1,
+        "client/src/pages/stockentryhistory/StockEntryHistory.tsx": 2,
+        "client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts": 1,
+        "client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts": 2,
+        "client/src/pages/stockotw/StockOTWContent.tsx": 1,
+        "client/src/pages/stockotw/StockOTWContentContent.tsx": 6,
+        "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliationParts.tsx": 1,
+        "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": 1,
+        "client/src/pages/ticket-management/TicketManagement.tsx": 1,
+        "client/src/pages/transporterstatement/TransporterStatement.tsx": 2,
         "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
         "client/src/pages/accounts/PropertiesFreightHistoryPanel.tsx": 1,
         "client/src/pages/accounts/PropertiesWhatsAppSendHistory.tsx": 1,
@@ -5630,7 +5630,7 @@
         "client/src/pages/git-mockup/TabTruckLocationPrintReport.tsx": 2,
         "client/src/pages/git-mockup/agentCardWaSend.ts": 1,
         "client/src/pages/git-mockup/loadAgentCardWaContext.ts": 1,
-        "client/src/pages/itemMarketAnalysisParts.tsx": 1,
+        "client/src/pages/item-market-analysis/itemMarketAnalysisParts.tsx": 1,
         "client/src/pages/location-inventory/CombinedStockView.tsx": 2,
         "client/src/pages/location-inventory/CombinedStockViewContent.tsx": 1,
         "client/src/pages/location-inventory/InventoryTable.tsx": 4,
@@ -5736,14 +5736,14 @@
         "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
         "client/src/pages/transactionjournal/useTransactionJournalModel.ts": 4,
         "client/src/pages/transactionjournal/utils.tsx": 1,
-        "client/src/pages/useCompanyTransferState.ts": 1,
-        "client/src/pages/useDaybookFiltersState.ts": 2,
-        "client/src/pages/useLedgerVouchersState.ts": 2,
-        "client/src/pages/useLocationVouchersState.ts": 1,
-        "client/src/pages/useStockInSalesReportComparisonState.tsx": 1,
-        "client/src/pages/useStockItemHistoryState.ts": 1,
-        "client/src/pages/useStockItemVouchersState.ts": 1,
-        "client/src/pages/useTransporterStatementPdfExport.ts": 1,
+        "client/src/pages/company-transfer/useCompanyTransferState.ts": 1,
+        "client/src/pages/daybook/useDaybookFiltersState.ts": 2,
+        "client/src/pages/ledger-vouchers/useLedgerVouchersState.ts": 2,
+        "client/src/pages/location-vouchers/useLocationVouchersState.ts": 1,
+        "client/src/pages/stock-in-sales-report/useStockInSalesReportComparisonState.tsx": 1,
+        "client/src/pages/stock-item-history/useStockItemHistoryState.ts": 1,
+        "client/src/pages/stock-item-vouchers/useStockItemVouchersState.ts": 1,
+        "client/src/pages/transporterstatement/useTransporterStatementPdfExport.ts": 1,
         "client/src/pages/vouchers/StockTransferRevisionHistory.tsx": 2,
         "client/src/pages/vouchers/journalform/JournalFormView.tsx": 1,
         "client/src/pages/vouchers/journalform/useJournalFormState.ts": 1,
@@ -6421,107 +6421,107 @@
             "count": 1,
             "max": 152
           },
-          "client/src/pages/AICommandCenter.tsx": {
+          "client/src/pages/ai-command-center/AICommandCenter.tsx": {
             "count": 1,
             "max": 162
           },
-          "client/src/pages/AICommandCenterSection.tsx": {
+          "client/src/pages/ai-command-center/AICommandCenterSection.tsx": {
             "count": 1,
             "max": 278
           },
-          "client/src/pages/AccountGroups.tsx": {
+          "client/src/pages/account-groups/AccountGroups.tsx": {
             "count": 1,
             "max": 208
           },
-          "client/src/pages/AccountMigration.tsx": {
+          "client/src/pages/account-migration/AccountMigration.tsx": {
             "count": 1,
             "max": 295
           },
-          "client/src/pages/AccountTransfer.tsx": {
+          "client/src/pages/account-transfer/AccountTransfer.tsx": {
             "count": 1,
             "max": 188
           },
-          "client/src/pages/AccountTransferCard.tsx": {
+          "client/src/pages/account-transfer/AccountTransferCard.tsx": {
             "count": 1,
             "max": 192
           },
-          "client/src/pages/AccountingOpenItems.tsx": {
+          "client/src/pages/accounting-open-items/AccountingOpenItems.tsx": {
             "count": 1,
             "max": 190
           },
-          "client/src/pages/AccountingOpenItemsMatchingPanel.tsx": {
+          "client/src/pages/accounting-open-items/AccountingOpenItemsMatchingPanel.tsx": {
             "count": 1,
             "max": 184
           },
-          "client/src/pages/AccountsLegacy.tsx": {
+          "client/src/pages/accounts/AccountsLegacy.tsx": {
             "count": 1,
             "max": 186
           },
-          "client/src/pages/AccountsTabs.tsx": {
+          "client/src/pages/accounts/AccountsTabs.tsx": {
             "count": 1,
             "max": 161
           },
-          "client/src/pages/Agents.tsx": {
+          "client/src/pages/agents/Agents.tsx": {
             "count": 1,
             "max": 258
           },
-          "client/src/pages/AiValidationPage.tsx": {
+          "client/src/pages/ai-validation-page/AiValidationPage.tsx": {
             "count": 1,
             "max": 270
           },
-          "client/src/pages/BalanceRepair.tsx": {
+          "client/src/pages/balance-repair/BalanceRepair.tsx": {
             "count": 1,
             "max": 225
           },
-          "client/src/pages/BaleLedger.tsx": {
+          "client/src/pages/bale-ledger/BaleLedger.tsx": {
             "count": 1,
             "max": 210
           },
-          "client/src/pages/BaleLedgerSectionTable.tsx": {
+          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": {
             "count": 1,
             "max": 189
           },
-          "client/src/pages/BaleProducts.tsx": {
+          "client/src/pages/baleproducts/BaleProducts.tsx": {
             "count": 1,
             "max": 251
           },
-          "client/src/pages/BaleProductsBilingual.tsx": {
+          "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": {
             "count": 1,
             "max": 170
           },
-          "client/src/pages/BaleProductsCategoryManager.tsx": {
+          "client/src/pages/baleproducts/BaleProductsCategoryManager.tsx": {
             "count": 2,
             "max": 257
           },
-          "client/src/pages/BarcodeManager.tsx": {
+          "client/src/pages/barcode-manager/BarcodeManager.tsx": {
             "count": 1,
             "max": 244
           },
-          "client/src/pages/BatchDetail.tsx": {
+          "client/src/pages/batch-detail/BatchDetail.tsx": {
             "count": 1,
             "max": 246
           },
-          "client/src/pages/CashBankReconciliation.tsx": {
+          "client/src/pages/cash-bank-reconciliation/CashBankReconciliation.tsx": {
             "count": 1,
             "max": 282
           },
-          "client/src/pages/Chat.tsx": {
+          "client/src/pages/chat/Chat.tsx": {
             "count": 1,
             "max": 200
           },
-          "client/src/pages/ChatChatCardSection.tsx": {
+          "client/src/pages/chat/ChatChatCardSection.tsx": {
             "count": 1,
             "max": 257
           },
-          "client/src/pages/ChatUseChatState.ts": {
+          "client/src/pages/chat/ChatUseChatState.ts": {
             "count": 1,
             "max": 172
           },
-          "client/src/pages/ChatbotSettings.tsx": {
+          "client/src/pages/chatbot-settings/ChatbotSettings.tsx": {
             "count": 1,
             "max": 220
           },
-          "client/src/pages/ChatbotSettingsTabsContentSection.tsx": {
+          "client/src/pages/chatbot-settings/ChatbotSettingsTabsContentSection.tsx": {
             "count": 1,
             "max": 214
           },
@@ -6529,35 +6529,35 @@
             "count": 1,
             "max": 193
           },
-          "client/src/pages/CombinedInventory.tsx": {
+          "client/src/pages/stockotw/CombinedInventory.tsx": {
             "count": 1,
             "max": 206
           },
-          "client/src/pages/CombinedInventoryItemsTable.tsx": {
+          "client/src/pages/stockotw/CombinedInventoryItemsTable.tsx": {
             "count": 2,
             "max": 152
           },
-          "client/src/pages/CompanyCustomersContent.tsx": {
+          "client/src/pages/parties-hub/CompanyCustomersContent.tsx": {
             "count": 1,
             "max": 141
           },
-          "client/src/pages/CompanyCustomersDialogSection.tsx": {
+          "client/src/pages/parties-hub/CompanyCustomersDialogSection.tsx": {
             "count": 2,
             "max": 243
           },
-          "client/src/pages/CompanyDataReset.tsx": {
+          "client/src/pages/company-data-reset/CompanyDataReset.tsx": {
             "count": 1,
             "max": 219
           },
-          "client/src/pages/CompanyTransfer.tsx": {
+          "client/src/pages/company-transfer/CompanyTransfer.tsx": {
             "count": 1,
             "max": 122
           },
-          "client/src/pages/CompanyTransferSection.tsx": {
+          "client/src/pages/company-transfer/CompanyTransferSection.tsx": {
             "count": 1,
             "max": 159
           },
-          "client/src/pages/CompanyTransferSectionCardContent.tsx": {
+          "client/src/pages/company-transfer/CompanyTransferSectionCardContent.tsx": {
             "count": 2,
             "max": 246
           },
@@ -6565,11 +6565,11 @@
             "count": 1,
             "max": 134
           },
-          "client/src/pages/ContainerVerification.tsx": {
+          "client/src/pages/containerverification/ContainerVerification.tsx": {
             "count": 1,
             "max": 188
           },
-          "client/src/pages/Containers.tsx": {
+          "client/src/pages/containers-page/Containers.tsx": {
             "count": 1,
             "max": 264
           },
@@ -6577,107 +6577,107 @@
             "count": 1,
             "max": 143
           },
-          "client/src/pages/CostCenters.tsx": {
+          "client/src/pages/cost-centers/CostCenters.tsx": {
             "count": 1,
             "max": 242
           },
-          "client/src/pages/CostCentersCard.tsx": {
+          "client/src/pages/cost-centers/CostCentersCard.tsx": {
             "count": 1,
             "max": 148
           },
-          "client/src/pages/Customers.tsx": {
+          "client/src/pages/parties-hub/Customers.tsx": {
             "count": 1,
             "max": 186
           },
-          "client/src/pages/Dashboard.tsx": {
+          "client/src/pages/dashboard/Dashboard.tsx": {
             "count": 1,
             "max": 214
           },
-          "client/src/pages/Daybook.tsx": {
+          "client/src/pages/daybook/Daybook.tsx": {
             "count": 1,
             "max": 276
           },
-          "client/src/pages/DaybookFiltersModel.ts": {
+          "client/src/pages/daybook/DaybookFiltersModel.ts": {
             "count": 1,
             "max": 254
           },
-          "client/src/pages/DaybookModel.ts": {
+          "client/src/pages/daybook/DaybookModel.ts": {
             "count": 1,
             "max": 209
           },
-          "client/src/pages/DeletedItems.tsx": {
+          "client/src/pages/deleted-items/DeletedItems.tsx": {
             "count": 1,
             "max": 171
           },
-          "client/src/pages/DeletedItemsCardSection.tsx": {
+          "client/src/pages/deleted-items/DeletedItemsCardSection.tsx": {
             "count": 1,
             "max": 146
           },
-          "client/src/pages/DeletedItemsCardSectionContent.tsx": {
+          "client/src/pages/deleted-items/DeletedItemsCardSectionContent.tsx": {
             "count": 1,
             "max": 228
           },
-          "client/src/pages/DeletedItemsSheet.tsx": {
+          "client/src/pages/deleted-items/DeletedItemsSheet.tsx": {
             "count": 1,
             "max": 198
           },
-          "client/src/pages/EditSupplier.tsx": {
+          "client/src/pages/edit-supplier/EditSupplier.tsx": {
             "count": 1,
             "max": 148
           },
-          "client/src/pages/ErpInventoryAccounting.tsx": {
+          "client/src/pages/erp-inventory-accounting/ErpInventoryAccounting.tsx": {
             "count": 1,
             "max": 271
           },
-          "client/src/pages/ErpPOImportCardSection.tsx": {
+          "client/src/pages/poimport/ErpPOImportCardSection.tsx": {
             "count": 1,
             "max": 254
           },
-          "client/src/pages/FactoryProductionAccounting.tsx": {
+          "client/src/pages/factory-production/FactoryProductionAccounting.tsx": {
             "count": 1,
             "max": 142
           },
-          "client/src/pages/FactoryProductionSourceReviewCard.tsx": {
+          "client/src/pages/factory-production/FactoryProductionSourceReviewCard.tsx": {
             "count": 1,
             "max": 182
           },
-          "client/src/pages/FiscalCloseReview.tsx": {
+          "client/src/pages/fiscal-close-review/FiscalCloseReview.tsx": {
             "count": 1,
             "max": 248
           },
-          "client/src/pages/FiscalCloseReviewAuthorizationCard.tsx": {
+          "client/src/pages/fiscal-close-review/FiscalCloseReviewAuthorizationCard.tsx": {
             "count": 1,
             "max": 160
           },
-          "client/src/pages/FiscalCloseReviewCardSectionContent.tsx": {
+          "client/src/pages/fiscal-close-review/FiscalCloseReviewCardSectionContent.tsx": {
             "count": 1,
             "max": 177
           },
-          "client/src/pages/GITContainers.tsx": {
+          "client/src/pages/git-containers/GITContainers.tsx": {
             "count": 1,
             "max": 278
           },
-          "client/src/pages/GITContainersFilterPanels.tsx": {
+          "client/src/pages/git-containers/GITContainersFilterPanels.tsx": {
             "count": 1,
             "max": 188
           },
-          "client/src/pages/GroupConsolidationAccounting.tsx": {
+          "client/src/pages/group-consolidation/GroupConsolidationAccounting.tsx": {
             "count": 1,
             "max": 282
           },
-          "client/src/pages/HelpTraining.tsx": {
+          "client/src/pages/help-training-workspaces/HelpTraining.tsx": {
             "count": 1,
             "max": 241
           },
-          "client/src/pages/HistoricalAccounting.tsx": {
+          "client/src/pages/historical/HistoricalAccounting.tsx": {
             "count": 1,
             "max": 269
           },
-          "client/src/pages/ImportCycleDiagnostics.tsx": {
+          "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": {
             "count": 1,
             "max": 236
           },
-          "client/src/pages/ImportCycleReconciliationCard.tsx": {
+          "client/src/pages/import-cycle-diagnostics/ImportCycleReconciliationCard.tsx": {
             "count": 1,
             "max": 138
           },
@@ -6693,47 +6693,47 @@
             "count": 1,
             "max": 140
           },
-          "client/src/pages/IntercompanyLinks.tsx": {
+          "client/src/pages/intercompany-links/IntercompanyLinks.tsx": {
             "count": 1,
             "max": 225
           },
-          "client/src/pages/IntercompanyLinksDialogSection.tsx": {
+          "client/src/pages/intercompany-links/IntercompanyLinksDialogSection.tsx": {
             "count": 1,
             "max": 187
           },
-          "client/src/pages/IntercompanyRequests.tsx": {
+          "client/src/pages/intercompany-requests/IntercompanyRequests.tsx": {
             "count": 1,
             "max": 222
           },
-          "client/src/pages/InventoryRepair.tsx": {
+          "client/src/pages/inventory-repair/InventoryRepair.tsx": {
             "count": 1,
             "max": 185
           },
-          "client/src/pages/InventoryRepairSummaryCard.tsx": {
+          "client/src/pages/inventory-repair/InventoryRepairSummaryCard.tsx": {
             "count": 1,
             "max": 139
           },
-          "client/src/pages/ItemMarketAnalysis.tsx": {
+          "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx": {
             "count": 1,
             "max": 283
           },
-          "client/src/pages/LedgerMonthlySummary.tsx": {
+          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": {
             "count": 1,
             "max": 216
           },
-          "client/src/pages/LedgerMonthlySummaryTable.tsx": {
+          "client/src/pages/ledger-monthly-summary/LedgerMonthlySummaryTable.tsx": {
             "count": 1,
             "max": 162
           },
-          "client/src/pages/LedgerVouchers.tsx": {
+          "client/src/pages/ledger-vouchers/LedgerVouchers.tsx": {
             "count": 2,
             "max": 280
           },
-          "client/src/pages/LegacyAccountGroupsSection.tsx": {
+          "client/src/pages/account-groups/LegacyAccountGroupsSection.tsx": {
             "count": 1,
             "max": 203
           },
-          "client/src/pages/LiveSheets.tsx": {
+          "client/src/pages/live-sheets/LiveSheets.tsx": {
             "count": 1,
             "max": 133
           },
@@ -6741,15 +6741,15 @@
             "count": 1,
             "max": 288
           },
-          "client/src/pages/LocationMonthlySummary.tsx": {
+          "client/src/pages/location-monthly-summary/LocationMonthlySummary.tsx": {
             "count": 1,
             "max": 210
           },
-          "client/src/pages/LocationMonthlySummaryTransactionsDialog.tsx": {
+          "client/src/pages/location-monthly-summary/LocationMonthlySummaryTransactionsDialog.tsx": {
             "count": 1,
             "max": 141
           },
-          "client/src/pages/LocationVouchers.tsx": {
+          "client/src/pages/location-vouchers/LocationVouchers.tsx": {
             "count": 1,
             "max": 256
           },
@@ -6769,19 +6769,19 @@
             "count": 1,
             "max": 247
           },
-          "client/src/pages/MixBatches.tsx": {
+          "client/src/pages/mixbatches/MixBatches.tsx": {
             "count": 1,
             "max": 268
           },
-          "client/src/pages/MixBatchesDialogSection.tsx": {
+          "client/src/pages/mixbatches/MixBatchesDialogSection.tsx": {
             "count": 1,
             "max": 213
           },
-          "client/src/pages/MonetaryFxAccounting.tsx": {
+          "client/src/pages/monetary-fx/MonetaryFxAccounting.tsx": {
             "count": 1,
             "max": 199
           },
-          "client/src/pages/MonetaryFxAccountingCard.tsx": {
+          "client/src/pages/monetary-fx/MonetaryFxAccountingCard.tsx": {
             "count": 1,
             "max": 147
           },
@@ -6789,39 +6789,39 @@
             "count": 1,
             "max": 163
           },
-          "client/src/pages/NetProfitDetails.tsx": {
+          "client/src/pages/netprofitdetails/NetProfitDetails.tsx": {
             "count": 1,
             "max": 292
           },
-          "client/src/pages/NetProfitReport.tsx": {
+          "client/src/pages/net-profit-report/NetProfitReport.tsx": {
             "count": 1,
             "max": 181
           },
-          "client/src/pages/NetProfitReportContent.tsx": {
+          "client/src/pages/net-profit-report/NetProfitReportContent.tsx": {
             "count": 1,
             "max": 181
           },
-          "client/src/pages/NotificationSettings.tsx": {
+          "client/src/pages/notification-settings/NotificationSettings.tsx": {
             "count": 1,
             "max": 171
           },
-          "client/src/pages/OffloadDetail.tsx": {
+          "client/src/pages/offload-detail/OffloadDetail.tsx": {
             "count": 1,
             "max": 134
           },
-          "client/src/pages/OffloadDetailItemsAndCharges.tsx": {
+          "client/src/pages/offload-detail/OffloadDetailItemsAndCharges.tsx": {
             "count": 1,
             "max": 253
           },
-          "client/src/pages/OffloadItemSearch.tsx": {
+          "client/src/pages/stock-hub/OffloadItemSearch.tsx": {
             "count": 1,
             "max": 219
           },
-          "client/src/pages/OpeningStockDetail.tsx": {
+          "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx": {
             "count": 1,
             "max": 162
           },
-          "client/src/pages/OpeningStockDetailDialogContent.tsx": {
+          "client/src/pages/opening-stock-detail/OpeningStockDetailDialogContent.tsx": {
             "count": 1,
             "max": 152
           },
@@ -6829,107 +6829,107 @@
             "count": 1,
             "max": 152
           },
-          "client/src/pages/OptionalVouchers.tsx": {
+          "client/src/pages/optional-vouchers/OptionalVouchers.tsx": {
             "count": 1,
             "max": 204
           },
-          "client/src/pages/OptionalVouchersContent.tsx": {
+          "client/src/pages/optional-vouchers/OptionalVouchersContent.tsx": {
             "count": 1,
             "max": 136
           },
-          "client/src/pages/OrphanedArchivedStockGroupsSection.tsx": {
+          "client/src/pages/orphaned-records/OrphanedArchivedStockGroupsSection.tsx": {
             "count": 1,
             "max": 139
           },
-          "client/src/pages/OrphanedLocationVouchersSection.tsx": {
+          "client/src/pages/orphaned-records/OrphanedLocationVouchersSection.tsx": {
             "count": 1,
             "max": 124
           },
-          "client/src/pages/OrphanedRecords.tsx": {
+          "client/src/pages/orphaned-records/OrphanedRecords.tsx": {
             "count": 1,
             "max": 164
           },
-          "client/src/pages/OrphanedRecordsPageModel.ts": {
+          "client/src/pages/orphaned-records/OrphanedRecordsPageModel.ts": {
             "count": 1,
             "max": 177
           },
-          "client/src/pages/POImport.tsx": {
+          "client/src/pages/poimport/POImport.tsx": {
             "count": 1,
             "max": 264
           },
-          "client/src/pages/POSItemReplacement.tsx": {
+          "client/src/pages/item-replacement/POSItemReplacement.tsx": {
             "count": 1,
             "max": 212
           },
-          "client/src/pages/POSItemReplacementCardSection.tsx": {
+          "client/src/pages/item-replacement/POSItemReplacementCardSection.tsx": {
             "count": 1,
             "max": 159
           },
-          "client/src/pages/ProfessionalFinancialStatements.tsx": {
+          "client/src/pages/professional-financial-statements/ProfessionalFinancialStatements.tsx": {
             "count": 1,
             "max": 245
           },
-          "client/src/pages/PurchaseOrderEdit.tsx": {
+          "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
             "count": 1,
             "max": 282
           },
-          "client/src/pages/PurchaseOrderEditCharges.tsx": {
+          "client/src/pages/purchaseorderedit/PurchaseOrderEditCharges.tsx": {
             "count": 1,
             "max": 207
           },
-          "client/src/pages/PurchaseOrderEditSection.tsx": {
+          "client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx": {
             "count": 1,
             "max": 202
           },
-          "client/src/pages/SalesReportComparison.tsx": {
+          "client/src/pages/sales-report-comparison/SalesReportComparison.tsx": {
             "count": 1,
             "max": 163
           },
-          "client/src/pages/SalesReportComparisonHeader.tsx": {
+          "client/src/pages/sales-report-comparison/SalesReportComparisonHeader.tsx": {
             "count": 1,
             "max": 165
           },
-          "client/src/pages/SalesReportDetail.tsx": {
+          "client/src/pages/salesreportdetail/SalesReportDetail.tsx": {
             "count": 1,
             "max": 168
           },
-          "client/src/pages/SalesReportGroupedTable.tsx": {
+          "client/src/pages/sales-report/SalesReportGroupedTable.tsx": {
             "count": 1,
             "max": 185
           },
-          "client/src/pages/SalesReportLegacy.tsx": {
+          "client/src/pages/sales-report/SalesReportLegacy.tsx": {
             "count": 1,
             "max": 196
           },
-          "client/src/pages/SalesReportLegacyModel.ts": {
+          "client/src/pages/sales-report/SalesReportLegacyModel.ts": {
             "count": 1,
             "max": 247
           },
-          "client/src/pages/Settings.tsx": {
+          "client/src/pages/settings/Settings.tsx": {
             "count": 1,
             "max": 133
           },
-          "client/src/pages/SpContainerDetailView.tsx": {
+          "client/src/pages/container-detail-page/SpContainerDetailView.tsx": {
             "count": 1,
             "max": 217
           },
-          "client/src/pages/SpContainerDetailViewDialogSection.tsx": {
+          "client/src/pages/container-detail-page/SpContainerDetailViewDialogSection.tsx": {
             "count": 1,
             "max": 189
           },
-          "client/src/pages/SpPOImport.tsx": {
+          "client/src/pages/poimport/SpPOImport.tsx": {
             "count": 1,
             "max": 210
           },
-          "client/src/pages/SpPOImportUploadForm.tsx": {
+          "client/src/pages/poimport/SpPOImportUploadForm.tsx": {
             "count": 1,
             "max": 193
           },
-          "client/src/pages/SpreadsheetEditor.tsx": {
+          "client/src/pages/spreadsheet-editor/SpreadsheetEditor.tsx": {
             "count": 1,
             "max": 243
           },
-          "client/src/pages/SpreadsheetEditorFortuneToXlsx.ts": {
+          "client/src/pages/spreadsheet-editor/SpreadsheetEditorFortuneToXlsx.ts": {
             "count": 1,
             "max": 148
           },
@@ -6937,39 +6937,39 @@
             "count": 1,
             "max": 154
           },
-          "client/src/pages/StockEntryHistory.tsx": {
+          "client/src/pages/stockentryhistory/StockEntryHistory.tsx": {
             "count": 1,
             "max": 223
           },
-          "client/src/pages/StockEntryHistoryModel.ts": {
+          "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": {
             "count": 1,
             "max": 216
           },
-          "client/src/pages/StockEntryHistoryWorkerEntries.tsx": {
+          "client/src/pages/stockentryhistory/StockEntryHistoryWorkerEntries.tsx": {
             "count": 1,
             "max": 149
           },
-          "client/src/pages/StockInSalesReport.tsx": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReport.tsx": {
             "count": 1,
             "max": 161
           },
-          "client/src/pages/StockInSalesReportComparison.tsx": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportComparison.tsx": {
             "count": 1,
             "max": 168
           },
-          "client/src/pages/StockInSalesReportComparisonSection.tsx": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportComparisonSection.tsx": {
             "count": 1,
             "max": 245
           },
-          "client/src/pages/StockInSalesReportDetail.tsx": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx": {
             "count": 1,
             "max": 208
           },
-          "client/src/pages/StockInSalesReportDetailModel.ts": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts": {
             "count": 2,
             "max": 265
           },
-          "client/src/pages/StockInSalesReportSummaryModel.ts": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts": {
             "count": 1,
             "max": 239
           },
@@ -6981,27 +6981,27 @@
             "count": 1,
             "max": 134
           },
-          "client/src/pages/StockItemHistory.tsx": {
+          "client/src/pages/stock-item-history/StockItemHistory.tsx": {
             "count": 1,
             "max": 142
           },
-          "client/src/pages/StockItemHistoryCardContent.tsx": {
+          "client/src/pages/stock-item-history/StockItemHistoryCardContent.tsx": {
             "count": 1,
             "max": 178
           },
-          "client/src/pages/StockItemVouchers.tsx": {
+          "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx": {
             "count": 1,
             "max": 269
           },
-          "client/src/pages/StockOTWContent.tsx": {
+          "client/src/pages/stockotw/StockOTWContent.tsx": {
             "count": 1,
             "max": 176
           },
-          "client/src/pages/StockOTWContentContent.tsx": {
+          "client/src/pages/stockotw/StockOTWContentContent.tsx": {
             "count": 1,
             "max": 213
           },
-          "client/src/pages/StockOTWContentSection.tsx": {
+          "client/src/pages/stockotw/StockOTWContentSection.tsx": {
             "count": 1,
             "max": 163
           },
@@ -7009,71 +7009,71 @@
             "count": 1,
             "max": 269
           },
-          "client/src/pages/StockTransfers.tsx": {
+          "client/src/pages/sales-tools-hub/StockTransfers.tsx": {
             "count": 1,
             "max": 165
           },
-          "client/src/pages/StockTransfersContent.tsx": {
+          "client/src/pages/sales-tools-hub/StockTransfersContent.tsx": {
             "count": 1,
             "max": 228
           },
-          "client/src/pages/SupplierProfitReconciliation.tsx": {
+          "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx": {
             "count": 1,
             "max": 238
           },
-          "client/src/pages/SupplierProformaDetailCard.tsx": {
+          "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": {
             "count": 1,
             "max": 245
           },
-          "client/src/pages/SupplierProformas.tsx": {
+          "client/src/pages/supplier-proformas/SupplierProformas.tsx": {
             "count": 1,
             "max": 168
           },
-          "client/src/pages/SupplierProformasSection.tsx": {
+          "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": {
             "count": 1,
             "max": 175
           },
-          "client/src/pages/Suppliers.tsx": {
+          "client/src/pages/suppliers/Suppliers.tsx": {
             "count": 1,
             "max": 236
           },
-          "client/src/pages/TicketManagement.tsx": {
+          "client/src/pages/ticket-management/TicketManagement.tsx": {
             "count": 1,
             "max": 217
           },
-          "client/src/pages/TicketManagementTicketForm.tsx": {
+          "client/src/pages/ticket-management/TicketManagementTicketForm.tsx": {
             "count": 1,
             "max": 255
           },
-          "client/src/pages/TransporterStatement.tsx": {
+          "client/src/pages/transporterstatement/TransporterStatement.tsx": {
             "count": 1,
             "max": 202
           },
-          "client/src/pages/TransporterStatementModel.tsx": {
+          "client/src/pages/transporterstatement/TransporterStatementModel.tsx": {
             "count": 1,
             "max": 140
           },
-          "client/src/pages/TransporterStatementTable.tsx": {
+          "client/src/pages/transporterstatement/TransporterStatementTable.tsx": {
             "count": 1,
             "max": 153
           },
-          "client/src/pages/UnifiedAccountingCostComparisonCard.tsx": {
+          "client/src/pages/unified-accounting-dashboard/UnifiedAccountingCostComparisonCard.tsx": {
             "count": 1,
             "max": 160
           },
-          "client/src/pages/UnifiedAccountingDashboard.tsx": {
+          "client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx": {
             "count": 1,
             "max": 278
           },
-          "client/src/pages/UnifiedAccountingRollout.tsx": {
+          "client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx": {
             "count": 1,
             "max": 240
           },
-          "client/src/pages/UnifiedRentalAccounting.tsx": {
+          "client/src/pages/unified-rental/UnifiedRentalAccounting.tsx": {
             "count": 1,
             "max": 273
           },
-          "client/src/pages/VoucherDetail.tsx": {
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": {
             "count": 1,
             "max": 246
           },
@@ -10009,11 +10009,11 @@
             "count": 1,
             "max": 258
           },
-          "client/src/pages/itemMarketAnalysisExport.ts": {
+          "client/src/pages/item-market-analysis/itemMarketAnalysisExport.ts": {
             "count": 1,
             "max": 191
           },
-          "client/src/pages/itemMarketAnalysisModel.ts": {
+          "client/src/pages/item-market-analysis/itemMarketAnalysisModel.ts": {
             "count": 1,
             "max": 196
           },
@@ -11237,123 +11237,123 @@
             "count": 1,
             "max": 257
           },
-          "client/src/pages/useAICommandCenterState.tsx": {
+          "client/src/pages/ai-command-center/useAICommandCenterState.tsx": {
             "count": 1,
             "max": 133
           },
-          "client/src/pages/useAccountMigrationState.ts": {
+          "client/src/pages/account-migration/useAccountMigrationState.ts": {
             "count": 1,
             "max": 203
           },
-          "client/src/pages/useAccountTransferState.ts": {
+          "client/src/pages/account-transfer/useAccountTransferState.ts": {
             "count": 1,
             "max": 140
           },
-          "client/src/pages/useAccountsState.ts": {
+          "client/src/pages/accounts/useAccountsState.ts": {
             "count": 1,
             "max": 166
           },
-          "client/src/pages/useBarcodeManagerState.ts": {
+          "client/src/pages/barcode-manager/useBarcodeManagerState.ts": {
             "count": 1,
             "max": 257
           },
-          "client/src/pages/useCashBankReconciliationState.tsx": {
+          "client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx": {
             "count": 1,
             "max": 192
           },
-          "client/src/pages/useChatConversationData.ts": {
+          "client/src/pages/chat/useChatConversationData.ts": {
             "count": 1,
             "max": 231
           },
-          "client/src/pages/useChatbotSettingsState.ts": {
+          "client/src/pages/chatbot-settings/useChatbotSettingsState.ts": {
             "count": 1,
             "max": 226
           },
-          "client/src/pages/useCombinedInventoryData.ts": {
+          "client/src/pages/stockotw/useCombinedInventoryData.ts": {
             "count": 2,
             "max": 229
           },
-          "client/src/pages/useCombinedInventoryState.ts": {
+          "client/src/pages/stockotw/useCombinedInventoryState.ts": {
             "count": 1,
             "max": 231
           },
-          "client/src/pages/useCompanyCustomersData.ts": {
+          "client/src/pages/parties-hub/useCompanyCustomersData.ts": {
             "count": 1,
             "max": 152
           },
-          "client/src/pages/useCompanyCustomersState.tsx": {
+          "client/src/pages/parties-hub/useCompanyCustomersState.tsx": {
             "count": 1,
             "max": 214
           },
-          "client/src/pages/useCompanyDataResetState.ts": {
+          "client/src/pages/company-data-reset/useCompanyDataResetState.ts": {
             "count": 1,
             "max": 122
           },
-          "client/src/pages/useCompanyTransferState.ts": {
+          "client/src/pages/company-transfer/useCompanyTransferState.ts": {
             "count": 1,
             "max": 171
           },
-          "client/src/pages/useContainerVerificationComparison.ts": {
+          "client/src/pages/containerverification/useContainerVerificationComparison.ts": {
             "count": 1,
             "max": 193
           },
-          "client/src/pages/useContainerVerificationData.ts": {
+          "client/src/pages/containerverification/useContainerVerificationData.ts": {
             "count": 1,
             "max": 254
           },
-          "client/src/pages/useCostCentersState.ts": {
+          "client/src/pages/cost-centers/useCostCentersState.ts": {
             "count": 1,
             "max": 126
           },
-          "client/src/pages/useDaybookFiltersState.ts": {
+          "client/src/pages/daybook/useDaybookFiltersState.ts": {
             "count": 1,
             "max": 198
           },
-          "client/src/pages/useDaybookVoucherDetails.ts": {
+          "client/src/pages/daybook/useDaybookVoucherDetails.ts": {
             "count": 1,
             "max": 171
           },
-          "client/src/pages/useDeletedItemsState.ts": {
+          "client/src/pages/deleted-items/useDeletedItemsState.ts": {
             "count": 1,
             "max": 223
           },
-          "client/src/pages/useErpPOImportActions.ts": {
+          "client/src/pages/poimport/useErpPOImportActions.ts": {
             "count": 1,
             "max": 243
           },
-          "client/src/pages/useErpPOImportData.ts": {
+          "client/src/pages/poimport/useErpPOImportData.ts": {
             "count": 1,
             "max": 257
           },
-          "client/src/pages/useErpPOImportParsing.ts": {
+          "client/src/pages/poimport/useErpPOImportParsing.ts": {
             "count": 1,
             "max": 171
           },
-          "client/src/pages/useErpPOImportState.tsx": {
+          "client/src/pages/poimport/useErpPOImportState.tsx": {
             "count": 1,
             "max": 121
           },
-          "client/src/pages/useGITContainersState.ts": {
+          "client/src/pages/git-containers/useGITContainersState.ts": {
             "count": 1,
             "max": 247
           },
-          "client/src/pages/useIntercompanyLinksState.ts": {
+          "client/src/pages/intercompany-links/useIntercompanyLinksState.ts": {
             "count": 1,
             "max": 264
           },
-          "client/src/pages/useItemMarketAnalysisData.ts": {
+          "client/src/pages/item-market-analysis/useItemMarketAnalysisData.ts": {
             "count": 1,
             "max": 183
           },
-          "client/src/pages/useLegacyAccountGroupsState.ts": {
+          "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": {
             "count": 1,
             "max": 242
           },
-          "client/src/pages/useLocationMonthlySummaryState.ts": {
+          "client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts": {
             "count": 1,
             "max": 231
           },
-          "client/src/pages/useLocationVouchersState.ts": {
+          "client/src/pages/location-vouchers/useLocationVouchersState.ts": {
             "count": 1,
             "max": 290
           },
@@ -11361,11 +11361,11 @@
             "count": 1,
             "max": 196
           },
-          "client/src/pages/useMixBatchesState.ts": {
+          "client/src/pages/mixbatches/useMixBatchesState.ts": {
             "count": 1,
             "max": 196
           },
-          "client/src/pages/useNetProfitReportState.tsx": {
+          "client/src/pages/net-profit-report/useNetProfitReportState.tsx": {
             "count": 1,
             "max": 138
           },
@@ -11373,43 +11373,43 @@
             "count": 1,
             "max": 150
           },
-          "client/src/pages/useOptionalVouchersState.tsx": {
+          "client/src/pages/optional-vouchers/useOptionalVouchersState.tsx": {
             "count": 1,
             "max": 182
           },
-          "client/src/pages/usePOSItemReplacementState.ts": {
+          "client/src/pages/item-replacement/usePOSItemReplacementState.ts": {
             "count": 1,
             "max": 199
           },
-          "client/src/pages/usePurchaseOrderEditData.ts": {
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
             "count": 1,
             "max": 274
           },
-          "client/src/pages/usePurchaseOrderEditState.ts": {
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditState.ts": {
             "count": 1,
             "max": 285
           },
-          "client/src/pages/useSalesReportComparisonState.tsx": {
+          "client/src/pages/sales-report-comparison/useSalesReportComparisonState.tsx": {
             "count": 1,
             "max": 194
           },
-          "client/src/pages/useSalesReportLegacyData.ts": {
+          "client/src/pages/sales-report/useSalesReportLegacyData.ts": {
             "count": 1,
             "max": 153
           },
-          "client/src/pages/useSettingsState.ts": {
+          "client/src/pages/settings/useSettingsState.ts": {
             "count": 1,
             "max": 164
           },
-          "client/src/pages/useSpPOImportData.ts": {
+          "client/src/pages/poimport/useSpPOImportData.ts": {
             "count": 1,
             "max": 163
           },
-          "client/src/pages/useSpreadsheetEditorData.ts": {
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": {
             "count": 1,
             "max": 179
           },
-          "client/src/pages/useStockInSalesReportComparisonState.tsx": {
+          "client/src/pages/stock-in-sales-report/useStockInSalesReportComparisonState.tsx": {
             "count": 1,
             "max": 184
           },
@@ -11417,35 +11417,35 @@
             "count": 1,
             "max": 126
           },
-          "client/src/pages/useStockOTWContentState.ts": {
+          "client/src/pages/stockotw/useStockOTWContentState.ts": {
             "count": 1,
             "max": 303
           },
-          "client/src/pages/useStockTransfersState.tsx": {
+          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": {
             "count": 1,
             "max": 140
           },
-          "client/src/pages/useSupplierProfitReconciliationState.ts": {
+          "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": {
             "count": 1,
             "max": 124
           },
-          "client/src/pages/useSupplierProformasData.ts": {
+          "client/src/pages/supplier-proformas/useSupplierProformasData.ts": {
             "count": 1,
             "max": 271
           },
-          "client/src/pages/useSuppliersState.tsx": {
+          "client/src/pages/suppliers/useSuppliersState.tsx": {
             "count": 1,
             "max": 214
           },
-          "client/src/pages/useTransporterStatementData.ts": {
+          "client/src/pages/transporterstatement/useTransporterStatementData.ts": {
             "count": 1,
             "max": 138
           },
-          "client/src/pages/useTransporterStatementPdfExport.ts": {
+          "client/src/pages/transporterstatement/useTransporterStatementPdfExport.ts": {
             "count": 2,
             "max": 176
           },
-          "client/src/pages/useUnifiedAccountingRolloutState.tsx": {
+          "client/src/pages/unified-accounting-rollout/useUnifiedAccountingRolloutState.tsx": {
             "count": 1,
             "max": 147
           },
@@ -16727,83 +16727,83 @@
             "count": 1,
             "max": 21
           },
-          "client/src/pages/AICommandCenterSection.tsx": {
+          "client/src/pages/ai-command-center/AICommandCenterSection.tsx": {
             "count": 1,
             "max": 24
           },
-          "client/src/pages/AccountMigration.tsx": {
+          "client/src/pages/account-migration/AccountMigration.tsx": {
             "count": 1,
             "max": 23
           },
-          "client/src/pages/AccountsLegacy.tsx": {
+          "client/src/pages/accounts/AccountsLegacy.tsx": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/AccountsTabs.tsx": {
+          "client/src/pages/accounts/AccountsTabs.tsx": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/Agents.tsx": {
+          "client/src/pages/agents/Agents.tsx": {
             "count": 1,
             "max": 23
           },
-          "client/src/pages/BalanceRepair.tsx": {
+          "client/src/pages/balance-repair/BalanceRepair.tsx": {
             "count": 1,
             "max": 31
           },
-          "client/src/pages/BulkStockCorrection.tsx": {
+          "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": {
             "count": 1,
             "max": 22
           },
-          "client/src/pages/Containers.tsx": {
+          "client/src/pages/containers-page/Containers.tsx": {
             "count": 1,
             "max": 32
           },
-          "client/src/pages/Dashboard.tsx": {
+          "client/src/pages/dashboard/Dashboard.tsx": {
             "count": 1,
             "max": 34
           },
-          "client/src/pages/DeletedItemsCardSection.tsx": {
+          "client/src/pages/deleted-items/DeletedItemsCardSection.tsx": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/ErpPOImportCardSection.tsx": {
+          "client/src/pages/poimport/ErpPOImportCardSection.tsx": {
             "count": 1,
             "max": 25
           },
-          "client/src/pages/ItemMarketAnalysis.tsx": {
+          "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx": {
             "count": 1,
             "max": 37
           },
-          "client/src/pages/LocationVouchers.tsx": {
+          "client/src/pages/location-vouchers/LocationVouchers.tsx": {
             "count": 1,
             "max": 22
           },
-          "client/src/pages/NetProfitDetails.tsx": {
+          "client/src/pages/netprofitdetails/NetProfitDetails.tsx": {
             "count": 1,
             "max": 48
           },
-          "client/src/pages/OffloadDetail.tsx": {
+          "client/src/pages/offload-detail/OffloadDetail.tsx": {
             "count": 1,
             "max": 22
           },
-          "client/src/pages/OffloadDetailItemsAndCharges.tsx": {
+          "client/src/pages/offload-detail/OffloadDetailItemsAndCharges.tsx": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/PurchaseOrderEdit.tsx": {
+          "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
             "count": 1,
             "max": 30
           },
-          "client/src/pages/Settings.tsx": {
+          "client/src/pages/settings/Settings.tsx": {
             "count": 1,
             "max": 37
           },
-          "client/src/pages/SpPOImport.tsx": {
+          "client/src/pages/poimport/SpPOImport.tsx": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/SpreadsheetEditorFortuneToXlsx.ts": {
+          "client/src/pages/spreadsheet-editor/SpreadsheetEditorFortuneToXlsx.ts": {
             "count": 2,
             "max": 43
           },
@@ -16815,19 +16815,19 @@
             "count": 1,
             "max": 28
           },
-          "client/src/pages/SupplierProfitReconciliation.tsx": {
+          "client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx": {
             "count": 1,
             "max": 24
           },
-          "client/src/pages/TransporterStatement.tsx": {
+          "client/src/pages/transporterstatement/TransporterStatement.tsx": {
             "count": 1,
             "max": 25
           },
-          "client/src/pages/UnifiedAccountingRollout.tsx": {
+          "client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/VoucherDetail.tsx": {
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": {
             "count": 1,
             "max": 26
           },
@@ -16915,7 +16915,7 @@
             "count": 1,
             "max": 45
           },
-          "client/src/pages/bulkStockCorrectionInput.ts": {
+          "client/src/pages/bulk-stock-correction/bulkStockCorrectionInput.ts": {
             "count": 1,
             "max": 22
           },
@@ -17727,19 +17727,19 @@
             "count": 1,
             "max": 27
           },
-          "client/src/pages/useCombinedInventoryState.ts": {
+          "client/src/pages/stockotw/useCombinedInventoryState.ts": {
             "count": 1,
             "max": 33
           },
-          "client/src/pages/useGITContainersState.ts": {
+          "client/src/pages/git-containers/useGITContainersState.ts": {
             "count": 1,
             "max": 33
           },
-          "client/src/pages/usePurchaseOrderEditData.ts": {
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
             "count": 1,
             "max": 31
           },
-          "client/src/pages/useStockOTWContentState.ts": {
+          "client/src/pages/stockotw/useStockOTWContentState.ts": {
             "count": 1,
             "max": 30
           },
@@ -20509,51 +20509,51 @@
             "count": 1,
             "max": 20
           },
-          "client/src/pages/AICommandCenter.tsx": {
+          "client/src/pages/ai-command-center/AICommandCenter.tsx": {
             "count": 1,
             "max": 17
           },
-          "client/src/pages/AccountGroups.tsx": {
+          "client/src/pages/account-groups/AccountGroups.tsx": {
             "count": 1,
             "max": 17
           },
-          "client/src/pages/AccountTransfer.tsx": {
+          "client/src/pages/account-transfer/AccountTransfer.tsx": {
             "count": 1,
             "max": 16
           },
-          "client/src/pages/AccountsLegacy.tsx": {
+          "client/src/pages/accounts/AccountsLegacy.tsx": {
             "count": 2,
             "max": 32
           },
-          "client/src/pages/AccountsTabs.tsx": {
+          "client/src/pages/accounts/AccountsTabs.tsx": {
             "count": 2,
             "max": 31
           },
-          "client/src/pages/BaleProducts.tsx": {
+          "client/src/pages/baleproducts/BaleProducts.tsx": {
             "count": 1,
             "max": 17
           },
-          "client/src/pages/Chat.tsx": {
+          "client/src/pages/chat/Chat.tsx": {
             "count": 1,
             "max": 21
           },
-          "client/src/pages/CompanyTransfer.tsx": {
+          "client/src/pages/company-transfer/CompanyTransfer.tsx": {
             "count": 1,
             "max": 24
           },
-          "client/src/pages/CompanyTransferSection.tsx": {
+          "client/src/pages/company-transfer/CompanyTransferSection.tsx": {
             "count": 1,
             "max": 19
           },
-          "client/src/pages/Daybook.tsx": {
+          "client/src/pages/daybook/Daybook.tsx": {
             "count": 3,
             "max": 35
           },
-          "client/src/pages/DeletedItems.tsx": {
+          "client/src/pages/deleted-items/DeletedItems.tsx": {
             "count": 1,
             "max": 16
           },
-          "client/src/pages/GITContainersFilterPanels.tsx": {
+          "client/src/pages/git-containers/GITContainersFilterPanels.tsx": {
             "count": 2,
             "max": 38
           },
@@ -20565,7 +20565,7 @@
             "count": 1,
             "max": 20
           },
-          "client/src/pages/LocationMonthlySummary.tsx": {
+          "client/src/pages/location-monthly-summary/LocationMonthlySummary.tsx": {
             "count": 1,
             "max": 17
           },
@@ -20573,15 +20573,15 @@
             "count": 1,
             "max": 20
           },
-          "client/src/pages/OffloadDetail.tsx": {
+          "client/src/pages/offload-detail/OffloadDetail.tsx": {
             "count": 1,
             "max": 17
           },
-          "client/src/pages/POImport.tsx": {
+          "client/src/pages/poimport/POImport.tsx": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/PurchaseOrderEdit.tsx": {
+          "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx": {
             "count": 2,
             "max": 27
           },
@@ -20589,19 +20589,19 @@
             "count": 1,
             "max": 17
           },
-          "client/src/pages/SalesReportDetail.tsx": {
+          "client/src/pages/salesreportdetail/SalesReportDetail.tsx": {
             "count": 2,
             "max": 23
           },
-          "client/src/pages/SpPOImport.tsx": {
+          "client/src/pages/poimport/SpPOImport.tsx": {
             "count": 1,
             "max": 25
           },
-          "client/src/pages/SupplierProformas.tsx": {
+          "client/src/pages/supplier-proformas/SupplierProformas.tsx": {
             "count": 2,
             "max": 22
           },
-          "client/src/pages/Suppliers.tsx": {
+          "client/src/pages/suppliers/Suppliers.tsx": {
             "count": 1,
             "max": 24
           },
@@ -21131,23 +21131,23 @@
             "count": 1,
             "max": 36
           },
-          "client/src/pages/ChatUseChatState.ts": {
+          "client/src/pages/chat/ChatUseChatState.ts": {
             "count": 1,
             "max": 35
           },
-          "client/src/pages/ContainerVerification.tsx": {
+          "client/src/pages/containerverification/ContainerVerification.tsx": {
             "count": 1,
             "max": 32
           },
-          "client/src/pages/DaybookFiltersModel.ts": {
+          "client/src/pages/daybook/DaybookFiltersModel.ts": {
             "count": 1,
             "max": 85
           },
-          "client/src/pages/DaybookModel.ts": {
+          "client/src/pages/daybook/DaybookModel.ts": {
             "count": 1,
             "max": 100
           },
-          "client/src/pages/FiscalCloseReviewCardSectionContent.tsx": {
+          "client/src/pages/fiscal-close-review/FiscalCloseReviewCardSectionContent.tsx": {
             "count": 1,
             "max": 36
           },
@@ -21155,19 +21155,19 @@
             "count": 1,
             "max": 27
           },
-          "client/src/pages/SalesReportLegacyModel.ts": {
+          "client/src/pages/sales-report/SalesReportLegacyModel.ts": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/StockEntryHistoryModel.ts": {
+          "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": {
             "count": 1,
             "max": 41
           },
-          "client/src/pages/StockInSalesReportSummaryModel.ts": {
+          "client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts": {
             "count": 1,
             "max": 34
           },
-          "client/src/pages/TransporterStatementModel.tsx": {
+          "client/src/pages/transporterstatement/TransporterStatementModel.tsx": {
             "count": 1,
             "max": 27
           },
@@ -21879,7 +21879,7 @@
             "count": 1,
             "max": 53
           },
-          "client/src/pages/itemMarketAnalysisModel.ts": {
+          "client/src/pages/item-market-analysis/itemMarketAnalysisModel.ts": {
             "count": 1,
             "max": 48
           },
@@ -22063,87 +22063,87 @@
             "count": 1,
             "max": 51
           },
-          "client/src/pages/useAccountMigrationState.ts": {
+          "client/src/pages/account-migration/useAccountMigrationState.ts": {
             "count": 1,
             "max": 33
           },
-          "client/src/pages/useAccountTransferState.ts": {
+          "client/src/pages/account-transfer/useAccountTransferState.ts": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/useCashBankReconciliationState.tsx": {
+          "client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx": {
             "count": 1,
             "max": 38
           },
-          "client/src/pages/useChatConversationData.ts": {
+          "client/src/pages/chat/useChatConversationData.ts": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/useChatbotSettingsState.ts": {
+          "client/src/pages/chatbot-settings/useChatbotSettingsState.ts": {
             "count": 1,
             "max": 34
           },
-          "client/src/pages/useCombinedInventoryState.ts": {
+          "client/src/pages/stockotw/useCombinedInventoryState.ts": {
             "count": 1,
             "max": 27
           },
-          "client/src/pages/useCompanyCustomersData.ts": {
+          "client/src/pages/parties-hub/useCompanyCustomersData.ts": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/useCompanyCustomersState.tsx": {
+          "client/src/pages/parties-hub/useCompanyCustomersState.tsx": {
             "count": 1,
             "max": 32
           },
-          "client/src/pages/useCompanyTransferState.ts": {
+          "client/src/pages/company-transfer/useCompanyTransferState.ts": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/useContainerVerificationData.ts": {
+          "client/src/pages/containerverification/useContainerVerificationData.ts": {
             "count": 1,
             "max": 29
           },
-          "client/src/pages/useCostCentersState.ts": {
+          "client/src/pages/cost-centers/useCostCentersState.ts": {
             "count": 1,
             "max": 35
           },
-          "client/src/pages/useDaybookFiltersState.ts": {
+          "client/src/pages/daybook/useDaybookFiltersState.ts": {
             "count": 1,
             "max": 70
           },
-          "client/src/pages/useDeletedItemsState.ts": {
+          "client/src/pages/deleted-items/useDeletedItemsState.ts": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/useErpPOImportData.ts": {
+          "client/src/pages/poimport/useErpPOImportData.ts": {
             "count": 1,
             "max": 33
           },
-          "client/src/pages/useErpPOImportState.tsx": {
+          "client/src/pages/poimport/useErpPOImportState.tsx": {
             "count": 1,
             "max": 39
           },
-          "client/src/pages/useGITContainersState.ts": {
+          "client/src/pages/git-containers/useGITContainersState.ts": {
             "count": 1,
             "max": 86
           },
-          "client/src/pages/useIntercompanyLinksState.ts": {
+          "client/src/pages/intercompany-links/useIntercompanyLinksState.ts": {
             "count": 1,
             "max": 31
           },
-          "client/src/pages/useItemMarketAnalysisData.ts": {
+          "client/src/pages/item-market-analysis/useItemMarketAnalysisData.ts": {
             "count": 1,
             "max": 41
           },
-          "client/src/pages/useLegacyAccountGroupsState.ts": {
+          "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": {
             "count": 1,
             "max": 37
           },
-          "client/src/pages/useLocationMonthlySummaryState.ts": {
+          "client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts": {
             "count": 1,
             "max": 35
           },
-          "client/src/pages/useLocationVouchersState.ts": {
+          "client/src/pages/location-vouchers/useLocationVouchersState.ts": {
             "count": 1,
             "max": 33
           },
@@ -22151,87 +22151,87 @@
             "count": 1,
             "max": 36
           },
-          "client/src/pages/useMixBatchesState.ts": {
+          "client/src/pages/mixbatches/useMixBatchesState.ts": {
             "count": 1,
             "max": 36
           },
-          "client/src/pages/useNetProfitReportState.tsx": {
+          "client/src/pages/net-profit-report/useNetProfitReportState.tsx": {
             "count": 1,
             "max": 36
           },
-          "client/src/pages/useOptionalVouchersState.tsx": {
+          "client/src/pages/optional-vouchers/useOptionalVouchersState.tsx": {
             "count": 1,
             "max": 29
           },
-          "client/src/pages/usePOSItemReplacementState.ts": {
+          "client/src/pages/item-replacement/usePOSItemReplacementState.ts": {
             "count": 1,
             "max": 29
           },
-          "client/src/pages/usePurchaseOrderEditData.ts": {
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": {
             "count": 1,
             "max": 60
           },
-          "client/src/pages/usePurchaseOrderEditState.ts": {
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditState.ts": {
             "count": 1,
             "max": 70
           },
-          "client/src/pages/useSalesReportComparisonState.tsx": {
+          "client/src/pages/sales-report-comparison/useSalesReportComparisonState.tsx": {
             "count": 1,
             "max": 30
           },
-          "client/src/pages/useSalesReportLegacyData.ts": {
+          "client/src/pages/sales-report/useSalesReportLegacyData.ts": {
             "count": 1,
             "max": 37
           },
-          "client/src/pages/useSpPOImportData.ts": {
+          "client/src/pages/poimport/useSpPOImportData.ts": {
             "count": 1,
             "max": 29
           },
-          "client/src/pages/useSpreadsheetEditorData.ts": {
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": {
             "count": 1,
             "max": 35
           },
-          "client/src/pages/useSpreadsheetEditorState.ts": {
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorState.ts": {
             "count": 1,
             "max": 33
           },
-          "client/src/pages/useStockInSalesReportComparisonState.tsx": {
+          "client/src/pages/stock-in-sales-report/useStockInSalesReportComparisonState.tsx": {
             "count": 1,
             "max": 38
           },
-          "client/src/pages/useStockOTWContentState.ts": {
+          "client/src/pages/stockotw/useStockOTWContentState.ts": {
             "count": 1,
             "max": 36
           },
-          "client/src/pages/useStockTransfersState.tsx": {
+          "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/useSupplierProfitReconciliationState.ts": {
+          "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": {
             "count": 1,
             "max": 28
           },
-          "client/src/pages/useSupplierProformasData.ts": {
+          "client/src/pages/supplier-proformas/useSupplierProformasData.ts": {
             "count": 1,
             "max": 50
           },
-          "client/src/pages/useSupplierProformasState.tsx": {
+          "client/src/pages/supplier-proformas/useSupplierProformasState.tsx": {
             "count": 1,
             "max": 52
           },
-          "client/src/pages/useSuppliersState.tsx": {
+          "client/src/pages/suppliers/useSuppliersState.tsx": {
             "count": 1,
             "max": 46
           },
-          "client/src/pages/useTicketFormState.ts": {
+          "client/src/pages/ticket-management/useTicketFormState.ts": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/useTransporterStatementData.ts": {
+          "client/src/pages/transporterstatement/useTransporterStatementData.ts": {
             "count": 1,
             "max": 26
           },
-          "client/src/pages/useUnifiedAccountingRolloutState.tsx": {
+          "client/src/pages/unified-accounting-rollout/useUnifiedAccountingRolloutState.tsx": {
             "count": 1,
             "max": 28
           },
@@ -22602,7 +22602,7 @@
           "client/src/pages/agents/useAgentLedger.ts": 2,
           "client/src/pages/baleproducts/useBaleProductsMutations.ts": 7,
           "client/src/pages/baleproducts/useBaleProductsState.ts": 4,
-          "client/src/pages/ChatUseChatState.ts": 1,
+          "client/src/pages/chat/ChatUseChatState.ts": 1,
           "client/src/pages/ConflictCenter.tsx": 4,
           "client/src/pages/containerdetail/components/ContainerDetailPriceImportDialog.tsx": 2,
           "client/src/pages/containerdetail/useContainerDetailDataModel.ts": 1,
@@ -22615,7 +22615,7 @@
           "client/src/pages/containers/useContainerSyncAll.ts": 9,
           "client/src/pages/dashboard/useDashboard.ts": 3,
           "client/src/pages/dashboard/useDashboardData.ts": 3,
-          "client/src/pages/ErpInventoryAccounting.tsx": 2,
+          "client/src/pages/erp-inventory-accounting/ErpInventoryAccounting.tsx": 2,
           "client/src/pages/factory/bale-product-history/useFactoryBaleProductAllMonthsState.ts": 2,
           "client/src/pages/factory/bale-product-history/useFactoryBaleProductMonthDetailState.ts": 2,
           "client/src/pages/factory/bale-stock-entry/ImportBalesTab.tsx": 3,
@@ -22758,17 +22758,17 @@
           "client/src/pages/git-containers/InlineCells.tsx": 1,
           "client/src/pages/git-mockup/useAgentCardNotesAndAdjustments.ts": 1,
           "client/src/pages/git-mockup/useAgentCardPrepaid.ts": 2,
-          "client/src/pages/GroupConsolidationScopeCard.tsx": 2,
-          "client/src/pages/HistoricalAccounting.tsx": 2,
+          "client/src/pages/group-consolidation/GroupConsolidationScopeCard.tsx": 2,
+          "client/src/pages/historical/HistoricalAccounting.tsx": 2,
           "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": 2,
-          "client/src/pages/ImportCycleDiagnosticsModel.ts": 2,
+          "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnosticsModel.ts": 2,
           "client/src/pages/intercompany/useIntercompanyLifecycleContentState.ts": 10,
           "client/src/pages/intercompany/useLinkedTradesEditorContentState.ts": 9,
-          "client/src/pages/LiveSheets.tsx": 2,
-          "client/src/pages/MonetaryFxAccounting.tsx": 3,
-          "client/src/pages/NotificationSettings.tsx": 1,
+          "client/src/pages/live-sheets/LiveSheets.tsx": 2,
+          "client/src/pages/monetary-fx/MonetaryFxAccounting.tsx": 3,
+          "client/src/pages/notification-settings/NotificationSettings.tsx": 1,
           "client/src/pages/optional-vouchers/OptionalVoucherDetailsDialog.tsx": 1,
-          "client/src/pages/OrphanedRecordsPageModel.ts": 8,
+          "client/src/pages/orphaned-records/OrphanedRecordsPageModel.ts": 8,
           "client/src/pages/payroll/AdvanceReassignDialog.tsx": 5,
           "client/src/pages/payroll/useAdvancesTabData.ts": 2,
           "client/src/pages/payroll/useAdvancesTabState.tsx": 7,
@@ -22841,7 +22841,7 @@
           "client/src/pages/settings/useWhatsAppExportSectionState.ts": 4,
           "client/src/pages/settings/WhatsAppExportSection.tsx": 1,
           "client/src/pages/sp/useSpSetupPanelState.ts": 6,
-          "client/src/pages/SpContainerDetailView.tsx": 2,
+          "client/src/pages/container-detail-page/SpContainerDetailView.tsx": 2,
           "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": 2,
           "client/src/pages/stock-transfer-order/dialogs/QuantityPickerDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/RevisionHistoryPanel.tsx": 2,
@@ -22854,36 +22854,36 @@
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 1,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckImportConfirm.ts": 2,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckInputs.ts": 1,
-          "client/src/pages/TransporterStatementModel.tsx": 1,
-          "client/src/pages/useAccountingOpenItemsData.ts": 2,
-          "client/src/pages/useAccountTransferState.ts": 2,
-          "client/src/pages/useAICommandCenterState.tsx": 9,
-          "client/src/pages/useBarcodeManagerState.ts": 4,
-          "client/src/pages/useBatchDetailState.tsx": 4,
-          "client/src/pages/useChatbotSettingsState.ts": 6,
-          "client/src/pages/useChatConversationData.ts": 5,
-          "client/src/pages/useCompanyDataResetState.ts": 6,
-          "client/src/pages/useCompanyTransferState.ts": 5,
-          "client/src/pages/useContainerVerificationComparison.ts": 1,
-          "client/src/pages/useContainerVerificationData.ts": 8,
-          "client/src/pages/useDaybookVoucherDetails.ts": 1,
-          "client/src/pages/useDeletedItemsState.ts": 13,
-          "client/src/pages/useEditSupplierState.ts": 3,
-          "client/src/pages/useErpPOImportData.ts": 1,
-          "client/src/pages/useIntercompanyLinksState.ts": 4,
-          "client/src/pages/useIntercompanyRequestsData.ts": 4,
-          "client/src/pages/useMixBatchesState.ts": 4,
+          "client/src/pages/transporterstatement/TransporterStatementModel.tsx": 1,
+          "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 2,
+          "client/src/pages/account-transfer/useAccountTransferState.ts": 2,
+          "client/src/pages/ai-command-center/useAICommandCenterState.tsx": 9,
+          "client/src/pages/barcode-manager/useBarcodeManagerState.ts": 4,
+          "client/src/pages/batch-detail/useBatchDetailState.tsx": 4,
+          "client/src/pages/chatbot-settings/useChatbotSettingsState.ts": 6,
+          "client/src/pages/chat/useChatConversationData.ts": 5,
+          "client/src/pages/company-data-reset/useCompanyDataResetState.ts": 6,
+          "client/src/pages/company-transfer/useCompanyTransferState.ts": 5,
+          "client/src/pages/containerverification/useContainerVerificationComparison.ts": 1,
+          "client/src/pages/containerverification/useContainerVerificationData.ts": 8,
+          "client/src/pages/daybook/useDaybookVoucherDetails.ts": 1,
+          "client/src/pages/deleted-items/useDeletedItemsState.ts": 13,
+          "client/src/pages/edit-supplier/useEditSupplierState.ts": 3,
+          "client/src/pages/poimport/useErpPOImportData.ts": 1,
+          "client/src/pages/intercompany-links/useIntercompanyLinksState.ts": 4,
+          "client/src/pages/intercompany-requests/useIntercompanyRequestsData.ts": 4,
+          "client/src/pages/mixbatches/useMixBatchesState.ts": 4,
           "client/src/pages/useNewItemsTabState.ts": 2,
-          "client/src/pages/useOffloadDetailData.ts": 1,
-          "client/src/pages/usePOSItemReplacementState.ts": 5,
-          "client/src/pages/usePurchaseOrderEditData.ts": 9,
-          "client/src/pages/useSpContainerDetailViewState.ts": 2,
-          "client/src/pages/useSpPOImportData.ts": 3,
-          "client/src/pages/useSpreadsheetEditorData.ts": 3,
-          "client/src/pages/useSupplierProformasData.ts": 8,
-          "client/src/pages/useSupplierProformasImportExport.ts": 1,
-          "client/src/pages/useTransporterStatementData.ts": 2,
-          "client/src/pages/useUnifiedRentalAccountingState.tsx": 2,
+          "client/src/pages/offload-detail/useOffloadDetailData.ts": 1,
+          "client/src/pages/item-replacement/usePOSItemReplacementState.ts": 5,
+          "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": 9,
+          "client/src/pages/container-detail-page/useSpContainerDetailViewState.ts": 2,
+          "client/src/pages/poimport/useSpPOImportData.ts": 3,
+          "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": 3,
+          "client/src/pages/supplier-proformas/useSupplierProformasData.ts": 8,
+          "client/src/pages/supplier-proformas/useSupplierProformasImportExport.ts": 1,
+          "client/src/pages/transporterstatement/useTransporterStatementData.ts": 2,
+          "client/src/pages/unified-rental/useUnifiedRentalAccountingState.tsx": 2,
           "client/src/pages/vouchers/journalform/useJournalFormModel.tsx": 1,
           "client/src/pages/vouchers/journalform/useJournalFormSubmit.ts": 14,
           "client/src/pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": 7,
@@ -22942,39 +22942,39 @@
           "client/src/pages/accountingcreate/components/StockGroupForm.tsx": 1,
           "client/src/pages/accountingcreate/components/StockItemForm.tsx": 1,
           "client/src/pages/accountingcreate/components/SupplierForm.tsx": 1,
-          "client/src/pages/AccountingOpenItems.tsx": 1,
-          "client/src/pages/AccountMigration.tsx": 1,
-          "client/src/pages/AccountMigrationCard.tsx": 2,
+          "client/src/pages/accounting-open-items/AccountingOpenItems.tsx": 1,
+          "client/src/pages/account-migration/AccountMigration.tsx": 1,
+          "client/src/pages/account-migration/AccountMigrationCard.tsx": 2,
           "client/src/pages/accounts/AccountDialogsContent.tsx": 1,
           "client/src/pages/accounts/AccountStatementViewAccountStatementPhoneHeader.tsx": 4,
           "client/src/pages/accounts/AccountStatementViewSection.tsx": 1,
           "client/src/pages/accounts/EditAccountDialog.tsx": 1,
           "client/src/pages/accounts/FxAgentEurStatementToolbar.tsx": 1,
-          "client/src/pages/AccountsLegacy.tsx": 1,
+          "client/src/pages/accounts/AccountsLegacy.tsx": 1,
           "client/src/pages/accountslegacy/EditAccountDialog.tsx": 1,
           "client/src/pages/accountslegacy/useAccountsLegacyStatementSharing.ts": 2,
-          "client/src/pages/Agents.tsx": 1,
-          "client/src/pages/AICommandCenterSection.tsx": 1,
-          "client/src/pages/BalanceRepair.tsx": 3,
-          "client/src/pages/BaleLedger.tsx": 1,
-          "client/src/pages/BaleProducts.tsx": 6,
-          "client/src/pages/BarcodeManager.tsx": 3,
-          "client/src/pages/ChatbotSettingsTabsContentSection.tsx": 2,
-          "client/src/pages/ChatChatCardSection.tsx": 1,
-          "client/src/pages/CombinedInventory.tsx": 3,
+          "client/src/pages/agents/Agents.tsx": 1,
+          "client/src/pages/ai-command-center/AICommandCenterSection.tsx": 1,
+          "client/src/pages/balance-repair/BalanceRepair.tsx": 3,
+          "client/src/pages/bale-ledger/BaleLedger.tsx": 1,
+          "client/src/pages/baleproducts/BaleProducts.tsx": 6,
+          "client/src/pages/barcode-manager/BarcodeManager.tsx": 3,
+          "client/src/pages/chatbot-settings/ChatbotSettingsTabsContentSection.tsx": 2,
+          "client/src/pages/chat/ChatChatCardSection.tsx": 1,
+          "client/src/pages/stockotw/CombinedInventory.tsx": 3,
           "client/src/pages/ConflictCenter.tsx": 3,
           "client/src/pages/containerdetail/components/ContainerDetailDialog1.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerDetailFreightDialog.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerErpHeader.tsx": 4,
           "client/src/pages/containerdetail/components/ContainerErpPurchaseOrders.tsx": 1,
           "client/src/pages/containerdetail/components/ContainerErpSellDialog.tsx": 1,
-          "client/src/pages/Containers.tsx": 4,
-          "client/src/pages/ContainerVerification.tsx": 1,
+          "client/src/pages/containers-page/Containers.tsx": 4,
+          "client/src/pages/containerverification/ContainerVerification.tsx": 1,
           "client/src/pages/containerverification/LoadedItemsCard.tsx": 2,
           "client/src/pages/ConvergenceReconciliation.tsx": 1,
-          "client/src/pages/CostCenters.tsx": 1,
+          "client/src/pages/cost-centers/CostCenters.tsx": 1,
           "client/src/pages/daybook/VoucherEditDialog.tsx": 1,
-          "client/src/pages/EditSupplier.tsx": 1,
+          "client/src/pages/edit-supplier/EditSupplier.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/ImportBalesTab.tsx": 1,
           "client/src/pages/factory/bale-stock-entry/StockEntryTabSection.tsx": 1,
           "client/src/pages/factory/BaleProductImages.tsx": 1,
@@ -23059,28 +23059,28 @@
           "client/src/pages/factory/bales-hub/RefSacGenerationParts.tsx": 1,
           "client/src/pages/factory/label-banners-settings/useLabelBannersSettingsState.tsx": 1,
           "client/src/pages/factory/wipersreentry/WipersReEntryCreatePanel.tsx": 5,
-          "client/src/pages/FactoryProductionAccounting.tsx": 1,
-          "client/src/pages/FinancialStatementsPeriodCard.tsx": 1,
+          "client/src/pages/factory-production/FactoryProductionAccounting.tsx": 1,
+          "client/src/pages/professional-financial-statements/FinancialStatementsPeriodCard.tsx": 1,
           "client/src/pages/git-mockup/AgentCard.tsx": 1,
           "client/src/pages/git-mockup/AgentCardSection.tsx": 1,
           "client/src/pages/git-mockup/TabTruckLocation.tsx": 1,
-          "client/src/pages/GITContainers.tsx": 1,
-          "client/src/pages/GITContainersToolbar.tsx": 1,
+          "client/src/pages/git-containers/GITContainers.tsx": 1,
+          "client/src/pages/git-containers/GITContainersToolbar.tsx": 1,
           "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": 3,
-          "client/src/pages/ImportCycleDiagnostics.tsx": 1,
+          "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnostics.tsx": 1,
           "client/src/pages/ImportStockItems.tsx": 3,
           "client/src/pages/ImportStockItemsNewItemsTab.tsx": 3,
-          "client/src/pages/IntercompanyLinks.tsx": 1,
-          "client/src/pages/InventoryRepair.tsx": 2,
-          "client/src/pages/InventoryRepairValueRepairControls.tsx": 2,
-          "client/src/pages/ItemMarketAnalysis.tsx": 3,
-          "client/src/pages/LiveSheets.tsx": 1,
+          "client/src/pages/intercompany-links/IntercompanyLinks.tsx": 1,
+          "client/src/pages/inventory-repair/InventoryRepair.tsx": 2,
+          "client/src/pages/inventory-repair/InventoryRepairValueRepairControls.tsx": 2,
+          "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx": 3,
+          "client/src/pages/live-sheets/LiveSheets.tsx": 1,
           "client/src/pages/location-inventory/LocationInventoryHeader.tsx": 2,
           "client/src/pages/location-inventory/LocationWhatsappDeliveryHistoryDialog.tsx": 2,
           "client/src/pages/location-inventory/LocationWhatsappScheduleDialogView.tsx": 1,
           "client/src/pages/Login.tsx": 4,
           "client/src/pages/LoginLoginSection.tsx": 2,
-          "client/src/pages/MixBatchesHeader.tsx": 1,
+          "client/src/pages/mixbatches/MixBatchesHeader.tsx": 1,
           "client/src/pages/payroll/AddWorkerDeductionDialog.tsx": 1,
           "client/src/pages/payroll/AdvancesTabDialogSection.tsx": 1,
           "client/src/pages/payroll/AdvancesTabTabsContentSection.tsx": 1,
@@ -23111,7 +23111,7 @@
           "client/src/pages/properties/property-rental/components/GuaranteeSummary.tsx": 1,
           "client/src/pages/properties/property-rental/components/LedgerView.tsx": 1,
           "client/src/pages/properties/property-rental/components/UnitContractActionTabParts.tsx": 1,
-          "client/src/pages/PurchaseOrderEditContent.tsx": 1,
+          "client/src/pages/purchaseorderedit/PurchaseOrderEditContent.tsx": 1,
           "client/src/pages/retail/FactorySackIntakeLookup.tsx": 1,
           "client/src/pages/retail/ProductVariantCard.tsx": 1,
           "client/src/pages/retail/RetailDashboard.tsx": 1,
@@ -23161,11 +23161,11 @@
           "client/src/pages/settings/SystemDiagnosticsPanel.tsx": 1,
           "client/src/pages/settings/TransferWhatsAppSection.tsx": 2,
           "client/src/pages/settings/WhatsAppExportSectionContent.tsx": 2,
-          "client/src/pages/SmartStockTransferOrderPage.tsx": 1,
+          "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": 1,
           "client/src/pages/sp/SpReportsTabsSection.tsx": 2,
           "client/src/pages/sp/SpSetupPanel.tsx": 2,
-          "client/src/pages/SpContainerDetailViewDialogSection.tsx": 1,
-          "client/src/pages/SpreadsheetEditor.tsx": 2,
+          "client/src/pages/container-detail-page/SpContainerDetailViewDialogSection.tsx": 1,
+          "client/src/pages/spreadsheet-editor/SpreadsheetEditor.tsx": 2,
           "client/src/pages/stock-transfer-order/dialogs/ImportDialog.tsx": 3,
           "client/src/pages/stock-transfer-order/dialogs/QuantityPickerDialog.tsx": 1,
           "client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx": 1,
@@ -23177,28 +23177,28 @@
           "client/src/pages/stock-transfer-order/StockTransferOrderRecentApprovalRequests.tsx": 1,
           "client/src/pages/stock-transfer-order/StockTransferOrderView.tsx": 5,
           "client/src/pages/stock-transfer-order/StockTransferOrderWaDeliveryReconciliation.tsx": 1,
-          "client/src/pages/StockEntryHistoryWorkerEntries.tsx": 2,
-          "client/src/pages/StockInSalesReportComparison.tsx": 1,
-          "client/src/pages/StockInSalesReportDetail.tsx": 1,
-          "client/src/pages/StockInSalesReportPeriodTable.tsx": 1,
+          "client/src/pages/stockentryhistory/StockEntryHistoryWorkerEntries.tsx": 2,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportComparison.tsx": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx": 1,
+          "client/src/pages/stock-in-sales-report/StockInSalesReportPeriodTable.tsx": 1,
           "client/src/pages/stockitems/ManageCategoriesDialog.tsx": 1,
           "client/src/pages/stockitems/ManageGradesDialog.tsx": 1,
           "client/src/pages/stockitems/StockItemsToolbar.tsx": 2,
-          "client/src/pages/StockOTWContent.tsx": 1,
+          "client/src/pages/stockotw/StockOTWContent.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckDialogs.tsx": 1,
           "client/src/pages/supplierprofitcheck/SupplierProfitCheckSetup.tsx": 4,
           "client/src/pages/supplierprofitcheck/useSupplierProfitCheckResults.ts": 1,
-          "client/src/pages/SupplierProformas.tsx": 1,
-          "client/src/pages/Suppliers.tsx": 4,
+          "client/src/pages/supplier-proformas/SupplierProformas.tsx": 1,
+          "client/src/pages/suppliers/Suppliers.tsx": 4,
           "client/src/pages/tickets/TicketAdminDashboard.tsx": 1,
-          "client/src/pages/TransactionJournal.tsx": 1,
+          "client/src/pages/transactionjournal/TransactionJournal.tsx": 1,
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
           "client/src/pages/transactionjournal/components/JournalVoucherListParts.tsx": 2,
-          "client/src/pages/TransporterStatement.tsx": 2,
-          "client/src/pages/useCompanyCustomersState.tsx": 1,
-          "client/src/pages/useFiscalCloseReviewState.tsx": 1,
-          "client/src/pages/useGITContainersState.ts": 1,
-          "client/src/pages/useUnifiedAccountingDashboardState.tsx": 1,
+          "client/src/pages/transporterstatement/TransporterStatement.tsx": 2,
+          "client/src/pages/parties-hub/useCompanyCustomersState.tsx": 1,
+          "client/src/pages/fiscal-close-review/useFiscalCloseReviewState.tsx": 1,
+          "client/src/pages/git-containers/useGITContainersState.ts": 1,
+          "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 1,
           "client/src/pages/vouchers/journalform/JournalEntriesEditor.tsx": 2,
           "client/src/pages/vouchers/journalform/JournalFormView.tsx": 2,
           "client/src/pages/vouchers/stock-adjustment-form/StockAdjustmentFormView.tsx": 3,
@@ -23381,51 +23381,51 @@
         "client/src/lib/screen-feed-binary-transport-helpers.ts": 2,
         "client/src/lib/v5AllocationPaginationClientTypes.ts": 1,
         "client/src/lib/webVitals.ts": 1,
-        "client/src/pages/Agents.tsx": 2,
-        "client/src/pages/BalanceRepair.tsx": 1,
-        "client/src/pages/BaleLedger.tsx": 1,
-        "client/src/pages/BaleLedgerSectionTableParts.tsx": 2,
-        "client/src/pages/BulkStockCorrection.tsx": 1,
-        "client/src/pages/ChatUseChatState.ts": 1,
+        "client/src/pages/agents/Agents.tsx": 2,
+        "client/src/pages/balance-repair/BalanceRepair.tsx": 1,
+        "client/src/pages/bale-ledger/BaleLedger.tsx": 1,
+        "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 2,
+        "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": 1,
+        "client/src/pages/chat/ChatUseChatState.ts": 1,
         "client/src/pages/ClosingStockDetail.tsx": 2,
         "client/src/pages/ClosingStockSummary.tsx": 4,
-        "client/src/pages/CompanyCustomersDialogSection.tsx": 1,
-        "client/src/pages/ContainerDetail.tsx": 1,
+        "client/src/pages/parties-hub/CompanyCustomersDialogSection.tsx": 1,
+        "client/src/pages/container-detail-page/ContainerDetail.tsx": 1,
         "client/src/pages/ConvergenceReconciliation.tsx": 1,
-        "client/src/pages/DaybookFiltersModel.ts": 1,
-        "client/src/pages/DaybookModel.ts": 1,
-        "client/src/pages/FactoryProductionAccounting.tsx": 2,
-        "client/src/pages/FiscalCloseReviewTypes.ts": 1,
-        "client/src/pages/HelpTraining.tsx": 1,
-        "client/src/pages/ImportCycleDiagnosticsModel.ts": 7,
+        "client/src/pages/daybook/DaybookFiltersModel.ts": 1,
+        "client/src/pages/daybook/DaybookModel.ts": 1,
+        "client/src/pages/factory-production/FactoryProductionAccounting.tsx": 2,
+        "client/src/pages/fiscal-close-review/FiscalCloseReviewTypes.ts": 1,
+        "client/src/pages/help-training-workspaces/HelpTraining.tsx": 1,
+        "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnosticsModel.ts": 7,
         "client/src/pages/ImportStockItemsUseBarcodesTabState.ts": 1,
-        "client/src/pages/InventoryRepair.tsx": 3,
-        "client/src/pages/LedgerMonthlySummary.tsx": 2,
+        "client/src/pages/inventory-repair/InventoryRepair.tsx": 3,
+        "client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx": 2,
         "client/src/pages/LegacyFreightAdjustmentCard.tsx": 2,
-        "client/src/pages/LiveSheets.tsx": 6,
+        "client/src/pages/live-sheets/LiveSheets.tsx": 6,
         "client/src/pages/LoginUseLoginState.ts": 4,
         "client/src/pages/MySettings.tsx": 1,
-        "client/src/pages/NetProfitDetailsPageHeaderSection.tsx": 3,
-        "client/src/pages/NotificationSettings.tsx": 6,
-        "client/src/pages/OffloadItemSearch.tsx": 2,
+        "client/src/pages/netprofitdetails/NetProfitDetailsPageHeaderSection.tsx": 3,
+        "client/src/pages/notification-settings/NotificationSettings.tsx": 6,
+        "client/src/pages/stock-hub/OffloadItemSearch.tsx": 2,
         "client/src/pages/OpeningStockSummary.tsx": 1,
-        "client/src/pages/OrphanedRecordsPageModel.ts": 14,
-        "client/src/pages/POImport.tsx": 1,
-        "client/src/pages/SalesReportLegacyModel.ts": 1,
-        "client/src/pages/SmartStockTransferOrderPage.tsx": 1,
-        "client/src/pages/SpContainerDetailView.tsx": 2,
-        "client/src/pages/SpPOImport.tsx": 1,
+        "client/src/pages/orphaned-records/OrphanedRecordsPageModel.ts": 14,
+        "client/src/pages/poimport/POImport.tsx": 1,
+        "client/src/pages/sales-report/SalesReportLegacyModel.ts": 1,
+        "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": 1,
+        "client/src/pages/container-detail-page/SpContainerDetailView.tsx": 2,
+        "client/src/pages/poimport/SpPOImport.tsx": 1,
         "client/src/pages/StatementHandoverCard.tsx": 2,
-        "client/src/pages/StockEntryHistoryModel.ts": 4,
-        "client/src/pages/StockInSalesReportDetailModel.ts": 2,
-        "client/src/pages/StockInSalesReportSummaryModel.ts": 1,
+        "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": 4,
+        "client/src/pages/stock-in-sales-report/StockInSalesReportDetailModel.ts": 2,
+        "client/src/pages/stock-in-sales-report/StockInSalesReportSummaryModel.ts": 1,
         "client/src/pages/StockQuery.tsx": 1,
-        "client/src/pages/StockQueryHeaderFilter.tsx": 1,
-        "client/src/pages/TicketManagement.tsx": 3,
-        "client/src/pages/TransporterStatementModel.tsx": 3,
-        "client/src/pages/UnifiedAccountingRolloutTypes.ts": 1,
-        "client/src/pages/VoucherDetail.tsx": 2,
-        "client/src/pages/VoucherDetailParts.tsx": 1,
+        "client/src/pages/stock-query/StockQueryHeaderFilter.tsx": 1,
+        "client/src/pages/ticket-management/TicketManagement.tsx": 3,
+        "client/src/pages/transporterstatement/TransporterStatementModel.tsx": 3,
+        "client/src/pages/unified-accounting-rollout/UnifiedAccountingRolloutTypes.ts": 1,
+        "client/src/pages/voucher-detail/VoucherDetail.tsx": 2,
+        "client/src/pages/voucher-detail/VoucherDetailParts.tsx": 1,
         "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
         "client/src/pages/accounts/DisplayAccountGroups.tsx": 1,
         "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 5,
@@ -23817,13 +23817,13 @@
         "client/src/pages/git-mockup/truckLocationReport.ts": 1,
         "client/src/pages/git-mockup/useAgentCardNotesAndAdjustments.ts": 5,
         "client/src/pages/git-mockup/useAgentCardPrepaid.ts": 3,
-        "client/src/pages/gitContainersWhatsApp.ts": 1,
+        "client/src/pages/git-containers/gitContainersWhatsApp.ts": 1,
         "client/src/pages/import-stock-items/UpdateCategoriesTab.tsx": 1,
         "client/src/pages/intercompany/useIntercompanyLifecycleContentState.ts": 9,
         "client/src/pages/intercompany/useIntercompanyLifecycleContentStateHelpers.ts": 1,
         "client/src/pages/intercompany/useLinkedTradesEditorContentStateHelpers.ts": 1,
-        "client/src/pages/itemMarketAnalysisParts.tsx": 1,
-        "client/src/pages/itemMarketAnalysisSalePrices.ts": 1,
+        "client/src/pages/item-market-analysis/itemMarketAnalysisParts.tsx": 1,
+        "client/src/pages/item-market-analysis/itemMarketAnalysisSalePrices.ts": 1,
         "client/src/pages/location-inventory/useLocationInventoryExports.ts": 3,
         "client/src/pages/location-inventory/useLocationInventoryHeaderState.ts": 5,
         "client/src/pages/location-inventory/useLocationWhatsappDeliveryHistoryDialogState.ts": 2,
@@ -24054,74 +24054,74 @@
         "client/src/pages/transactionjournal/components/CrossCompanyVoucherPreview.tsx": 1,
         "client/src/pages/transactionjournal/useTransactionJournalEntries.ts": 5,
         "client/src/pages/transporterstatement/components/SettingsPopover.tsx": 1,
-        "client/src/pages/useAICommandCenterState.tsx": 16,
-        "client/src/pages/useAccountMigrationState.ts": 9,
-        "client/src/pages/useAccountTransferState.ts": 4,
-        "client/src/pages/useAccountingOpenItemsData.ts": 7,
-        "client/src/pages/useAccountsState.ts": 2,
-        "client/src/pages/useAiValidationPageState.tsx": 2,
-        "client/src/pages/useBalanceRepairState.tsx": 2,
-        "client/src/pages/useBarcodeManagerState.ts": 10,
-        "client/src/pages/useBatchDetailState.tsx": 5,
-        "client/src/pages/useCashBankReconciliationState.tsx": 9,
-        "client/src/pages/useChatConversationData.ts": 20,
-        "client/src/pages/useChatbotSettingsState.ts": 17,
-        "client/src/pages/useCombinedInventoryData.ts": 3,
-        "client/src/pages/useCombinedInventoryState.ts": 1,
-        "client/src/pages/useCompanyCustomersData.ts": 2,
-        "client/src/pages/useCompanyDataResetState.ts": 2,
-        "client/src/pages/useCompanyTransferState.ts": 6,
-        "client/src/pages/useContainerVerificationComparison.ts": 2,
-        "client/src/pages/useContainerVerificationData.ts": 11,
-        "client/src/pages/useCostCentersState.ts": 2,
-        "client/src/pages/useDaybookFiltersState.ts": 1,
-        "client/src/pages/useDaybookIntercompany.ts": 11,
-        "client/src/pages/useDaybookVoucherDetails.ts": 6,
-        "client/src/pages/useDeletedItemsState.ts": 8,
-        "client/src/pages/useEditSupplierState.ts": 4,
-        "client/src/pages/useErpInventoryAccountingState.ts": 4,
-        "client/src/pages/useErpPOImportData.ts": 6,
-        "client/src/pages/useErpPOImportParsing.ts": 2,
-        "client/src/pages/useGroupConsolidationAccountingState.tsx": 6,
-        "client/src/pages/useHistoricalAccountingState.tsx": 4,
-        "client/src/pages/useIntercompanyLinksState.ts": 19,
-        "client/src/pages/useIntercompanyRequestsData.ts": 9,
-        "client/src/pages/useItemMarketAnalysisData.ts": 2,
-        "client/src/pages/useLedgerVouchersState.ts": 2,
-        "client/src/pages/useLegacyAccountGroupsState.ts": 1,
-        "client/src/pages/useLocationMonthlySummaryState.ts": 6,
-        "client/src/pages/useLocationVouchersState.ts": 4,
+        "client/src/pages/ai-command-center/useAICommandCenterState.tsx": 16,
+        "client/src/pages/account-migration/useAccountMigrationState.ts": 9,
+        "client/src/pages/account-transfer/useAccountTransferState.ts": 4,
+        "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 7,
+        "client/src/pages/accounts/useAccountsState.ts": 2,
+        "client/src/pages/ai-validation-page/useAiValidationPageState.tsx": 2,
+        "client/src/pages/balance-repair/useBalanceRepairState.tsx": 2,
+        "client/src/pages/barcode-manager/useBarcodeManagerState.ts": 10,
+        "client/src/pages/batch-detail/useBatchDetailState.tsx": 5,
+        "client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx": 9,
+        "client/src/pages/chat/useChatConversationData.ts": 20,
+        "client/src/pages/chatbot-settings/useChatbotSettingsState.ts": 17,
+        "client/src/pages/stockotw/useCombinedInventoryData.ts": 3,
+        "client/src/pages/stockotw/useCombinedInventoryState.ts": 1,
+        "client/src/pages/parties-hub/useCompanyCustomersData.ts": 2,
+        "client/src/pages/company-data-reset/useCompanyDataResetState.ts": 2,
+        "client/src/pages/company-transfer/useCompanyTransferState.ts": 6,
+        "client/src/pages/containerverification/useContainerVerificationComparison.ts": 2,
+        "client/src/pages/containerverification/useContainerVerificationData.ts": 11,
+        "client/src/pages/cost-centers/useCostCentersState.ts": 2,
+        "client/src/pages/daybook/useDaybookFiltersState.ts": 1,
+        "client/src/pages/daybook/useDaybookIntercompany.ts": 11,
+        "client/src/pages/daybook/useDaybookVoucherDetails.ts": 6,
+        "client/src/pages/deleted-items/useDeletedItemsState.ts": 8,
+        "client/src/pages/edit-supplier/useEditSupplierState.ts": 4,
+        "client/src/pages/erp-inventory-accounting/useErpInventoryAccountingState.ts": 4,
+        "client/src/pages/poimport/useErpPOImportData.ts": 6,
+        "client/src/pages/poimport/useErpPOImportParsing.ts": 2,
+        "client/src/pages/group-consolidation/useGroupConsolidationAccountingState.tsx": 6,
+        "client/src/pages/historical/useHistoricalAccountingState.tsx": 4,
+        "client/src/pages/intercompany-links/useIntercompanyLinksState.ts": 19,
+        "client/src/pages/intercompany-requests/useIntercompanyRequestsData.ts": 9,
+        "client/src/pages/item-market-analysis/useItemMarketAnalysisData.ts": 2,
+        "client/src/pages/ledger-vouchers/useLedgerVouchersState.ts": 2,
+        "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": 1,
+        "client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts": 6,
+        "client/src/pages/location-vouchers/useLocationVouchersState.ts": 4,
         "client/src/pages/useLoginFormState.ts": 1,
-        "client/src/pages/useMixBatchesState.ts": 5,
-        "client/src/pages/useMonetaryFxAccountingState.ts": 11,
-        "client/src/pages/useNetProfitDetailsState.ts": 2,
-        "client/src/pages/useNetProfitReportState.tsx": 3,
+        "client/src/pages/mixbatches/useMixBatchesState.ts": 5,
+        "client/src/pages/monetary-fx/useMonetaryFxAccountingState.ts": 11,
+        "client/src/pages/netprofitdetails/useNetProfitDetailsState.ts": 2,
+        "client/src/pages/net-profit-report/useNetProfitReportState.tsx": 3,
         "client/src/pages/useNewItemsTabState.ts": 1,
-        "client/src/pages/useOffloadDetailData.ts": 3,
-        "client/src/pages/useOpeningStockDetailState.ts": 2,
-        "client/src/pages/useOptionalVouchersState.tsx": 9,
-        "client/src/pages/usePOSItemReplacementState.ts": 10,
-        "client/src/pages/useProfessionalFinancialStatementsQuery.ts": 2,
-        "client/src/pages/usePurchaseOrderEditData.ts": 13,
-        "client/src/pages/useSalesReportComparisonState.tsx": 2,
-        "client/src/pages/useSalesReportLegacyData.ts": 6,
-        "client/src/pages/useSpContainerDetailViewState.ts": 5,
-        "client/src/pages/useSpPOImportData.ts": 5,
-        "client/src/pages/useSpreadsheetEditorData.ts": 10,
-        "client/src/pages/useStockInSalesReportComparisonState.tsx": 1,
+        "client/src/pages/offload-detail/useOffloadDetailData.ts": 3,
+        "client/src/pages/opening-stock-detail/useOpeningStockDetailState.ts": 2,
+        "client/src/pages/optional-vouchers/useOptionalVouchersState.tsx": 9,
+        "client/src/pages/item-replacement/usePOSItemReplacementState.ts": 10,
+        "client/src/pages/professional-financial-statements/useProfessionalFinancialStatementsQuery.ts": 2,
+        "client/src/pages/purchaseorderedit/usePurchaseOrderEditData.ts": 13,
+        "client/src/pages/sales-report-comparison/useSalesReportComparisonState.tsx": 2,
+        "client/src/pages/sales-report/useSalesReportLegacyData.ts": 6,
+        "client/src/pages/container-detail-page/useSpContainerDetailViewState.ts": 5,
+        "client/src/pages/poimport/useSpPOImportData.ts": 5,
+        "client/src/pages/spreadsheet-editor/useSpreadsheetEditorData.ts": 10,
+        "client/src/pages/stock-in-sales-report/useStockInSalesReportComparisonState.tsx": 1,
         "client/src/pages/useStockItemDetailState.tsx": 1,
-        "client/src/pages/useStockItemHistoryState.ts": 2,
-        "client/src/pages/useStockItemVouchersState.ts": 2,
-        "client/src/pages/useStockOTWContentState.ts": 4,
-        "client/src/pages/useStockTransfersState.tsx": 3,
-        "client/src/pages/useSupplierProfitReconciliationState.ts": 6,
-        "client/src/pages/useSupplierProformasData.ts": 9,
-        "client/src/pages/useSupplierProformasImportExport.ts": 2,
-        "client/src/pages/useSuppliersState.tsx": 5,
-        "client/src/pages/useTicketFormState.ts": 3,
-        "client/src/pages/useTransporterStatementData.ts": 6,
-        "client/src/pages/useUnifiedAccountingDashboardState.tsx": 2,
-        "client/src/pages/useUnifiedRentalAccountingState.tsx": 8,
+        "client/src/pages/stock-item-history/useStockItemHistoryState.ts": 2,
+        "client/src/pages/stock-item-vouchers/useStockItemVouchersState.ts": 2,
+        "client/src/pages/stockotw/useStockOTWContentState.ts": 4,
+        "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": 3,
+        "client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts": 6,
+        "client/src/pages/supplier-proformas/useSupplierProformasData.ts": 9,
+        "client/src/pages/supplier-proformas/useSupplierProformasImportExport.ts": 2,
+        "client/src/pages/suppliers/useSuppliersState.tsx": 5,
+        "client/src/pages/ticket-management/useTicketFormState.ts": 3,
+        "client/src/pages/transporterstatement/useTransporterStatementData.ts": 6,
+        "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 2,
+        "client/src/pages/unified-rental/useUnifiedRentalAccountingState.tsx": 8,
         "client/src/pages/vouchers/IntercompanyVoucherHistory.tsx": 3,
         "client/src/pages/vouchers/journalform/useJournalFormSetup.ts": 6,
         "client/src/pages/vouchers/journalform/useJournalFormSubmit.ts": 9,
@@ -24222,43 +24222,43 @@
           "client/src/components/vouchers/VoucherEntriesTableSection.tsx": 4,
           "client/src/components/vouchers/VoucherEntriesTableTypes.ts": 12,
           "client/src/lib/statusColors.ts": 80,
-          "client/src/pages/AICommandCenterSection.tsx": 2,
-          "client/src/pages/AccountMultiSelect.tsx": 4,
-          "client/src/pages/AccountsLegacy.tsx": 29,
-          "client/src/pages/AccountsTabs.tsx": 3,
-          "client/src/pages/Agents.tsx": 5,
-          "client/src/pages/BaleLedger.tsx": 8,
-          "client/src/pages/BaleProducts.tsx": 22,
-          "client/src/pages/BaleProductsBilingual.tsx": 7,
-          "client/src/pages/Chat.tsx": 1,
-          "client/src/pages/ChatChatCardSection.tsx": 2,
-          "client/src/pages/CombinedInventory.tsx": 4,
-          "client/src/pages/CombinedInventoryItemsTable.tsx": 10,
-          "client/src/pages/ContainerVerification.tsx": 2,
-          "client/src/pages/Containers.tsx": 5,
-          "client/src/pages/Customers.tsx": 1,
-          "client/src/pages/ErpPOImportCardSection.tsx": 4,
-          "client/src/pages/GITContainersFilterChips.tsx": 8,
-          "client/src/pages/GITContainersSection.tsx": 15,
-          "client/src/pages/GITContainersToolbar.tsx": 6,
-          "client/src/pages/ImportCycleDiagnosticsIssuesCard.tsx": 1,
+          "client/src/pages/ai-command-center/AICommandCenterSection.tsx": 2,
+          "client/src/pages/account-migration/AccountMultiSelect.tsx": 4,
+          "client/src/pages/accounts/AccountsLegacy.tsx": 29,
+          "client/src/pages/accounts/AccountsTabs.tsx": 3,
+          "client/src/pages/agents/Agents.tsx": 5,
+          "client/src/pages/bale-ledger/BaleLedger.tsx": 8,
+          "client/src/pages/baleproducts/BaleProducts.tsx": 22,
+          "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": 7,
+          "client/src/pages/chat/Chat.tsx": 1,
+          "client/src/pages/chat/ChatChatCardSection.tsx": 2,
+          "client/src/pages/stockotw/CombinedInventory.tsx": 4,
+          "client/src/pages/stockotw/CombinedInventoryItemsTable.tsx": 10,
+          "client/src/pages/containerverification/ContainerVerification.tsx": 2,
+          "client/src/pages/containers-page/Containers.tsx": 5,
+          "client/src/pages/parties-hub/Customers.tsx": 1,
+          "client/src/pages/poimport/ErpPOImportCardSection.tsx": 4,
+          "client/src/pages/git-containers/GITContainersFilterChips.tsx": 8,
+          "client/src/pages/git-containers/GITContainersSection.tsx": 15,
+          "client/src/pages/git-containers/GITContainersToolbar.tsx": 6,
+          "client/src/pages/import-cycle-diagnostics/ImportCycleDiagnosticsIssuesCard.tsx": 1,
           "client/src/pages/ImportStockItems.tsx": 1,
-          "client/src/pages/LocationInventoryOverview.tsx": 11,
-          "client/src/pages/LocationMonthlySummaryTransactionsDialog.tsx": 8,
-          "client/src/pages/NetProfitDetails.tsx": 12,
-          "client/src/pages/NetProfitFormulaCard.tsx": 6,
-          "client/src/pages/NetProfitReportContent.tsx": 15,
-          "client/src/pages/NotificationSettingsErpEvents.ts": 36,
-          "client/src/pages/NotificationSettingsFactoryEvents.ts": 14,
-          "client/src/pages/NotificationSettingsParts.tsx": 4,
-          "client/src/pages/OrphanedArchivedStockGroupsSection.tsx": 1,
-          "client/src/pages/SalesReportGroupedTable.tsx": 4,
-          "client/src/pages/StockEntryHistory.tsx": 12,
-          "client/src/pages/StockOTWContent.tsx": 5,
-          "client/src/pages/SupplierProformasSection.tsx": 4,
-          "client/src/pages/SuppliersSummaryStats.tsx": 4,
-          "client/src/pages/TransactionJournal.tsx": 2,
-          "client/src/pages/VoucherDetail.tsx": 1,
+          "client/src/pages/location-inventory/LocationInventoryOverview.tsx": 11,
+          "client/src/pages/location-monthly-summary/LocationMonthlySummaryTransactionsDialog.tsx": 8,
+          "client/src/pages/netprofitdetails/NetProfitDetails.tsx": 12,
+          "client/src/pages/netprofitdetails/NetProfitFormulaCard.tsx": 6,
+          "client/src/pages/net-profit-report/NetProfitReportContent.tsx": 15,
+          "client/src/pages/notification-settings/NotificationSettingsErpEvents.ts": 36,
+          "client/src/pages/notification-settings/NotificationSettingsFactoryEvents.ts": 14,
+          "client/src/pages/notification-settings/NotificationSettingsParts.tsx": 4,
+          "client/src/pages/orphaned-records/OrphanedArchivedStockGroupsSection.tsx": 1,
+          "client/src/pages/sales-report/SalesReportGroupedTable.tsx": 4,
+          "client/src/pages/stockentryhistory/StockEntryHistory.tsx": 12,
+          "client/src/pages/stockotw/StockOTWContent.tsx": 5,
+          "client/src/pages/supplier-proformas/SupplierProformasSection.tsx": 4,
+          "client/src/pages/suppliers/SuppliersSummaryStats.tsx": 4,
+          "client/src/pages/transactionjournal/TransactionJournal.tsx": 2,
+          "client/src/pages/voucher-detail/VoucherDetail.tsx": 1,
           "client/src/pages/accounts/AccountTable.tsx": 5,
           "client/src/pages/accounts/AccountTableToolbar.tsx": 1,
           "client/src/pages/accounts/renderAccountTableRowGroup.tsx": 17,
@@ -24643,8 +24643,8 @@
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 29,
           "client/src/pages/transactionjournal/components/JournalVoucherListParts.tsx": 26,
           "client/src/pages/transactionjournal/utils.tsx": 16,
-          "client/src/pages/useAICommandCenterState.tsx": 1,
-          "client/src/pages/useLocationVouchersState.ts": 16
+          "client/src/pages/ai-command-center/useAICommandCenterState.tsx": 1,
+          "client/src/pages/location-vouchers/useLocationVouchersState.ts": 16
         }
       }
     },
@@ -24810,43 +24810,110 @@
         "erp-core": 11,
         "hooks": 1,
         "lib": 2,
-        "pages/(root)": 3481,
-        "pages/accountingcreate": 95,
-        "pages/accounts": 269,
+        "pages/(root)": 331,
+        "pages/account-groups": 48,
+        "pages/account-migration": 60,
+        "pages/account-transfer": 32,
+        "pages/accounting-open-items": 49,
+        "pages/accountingcreate": 99,
+        "pages/accounts": 282,
         "pages/accountslegacy": 76,
-        "pages/agents": 46,
+        "pages/agents": 52,
+        "pages/ai-command-center": 36,
+        "pages/ai-validation-page": 21,
+        "pages/analytics": 1,
         "pages/analyticslegacy": 236,
-        "pages/baleproducts": 125,
+        "pages/balance-repair": 55,
+        "pages/bale-ledger": 39,
+        "pages/bale-products-bilingual": 9,
+        "pages/baleproducts": 153,
+        "pages/barcode-manager": 39,
         "pages/barcodelookup": 165,
+        "pages/batch-detail": 51,
+        "pages/bulk-stock-correction": 20,
+        "pages/cash-bank-reconciliation": 57,
+        "pages/chat": 25,
+        "pages/chatbot-settings": 63,
+        "pages/company-data-reset": 33,
+        "pages/company-transfer": 40,
+        "pages/container-detail-page": 64,
         "pages/containerdetail": 146,
         "pages/containers": 60,
-        "pages/containerverification": 33,
-        "pages/dashboard": 67,
-        "pages/daybook": 215,
+        "pages/containers-page": 11,
+        "pages/containerverification": 64,
+        "pages/cost-centers": 34,
+        "pages/dashboard": 84,
+        "pages/daybook": 232,
+        "pages/deleted-items": 81,
+        "pages/edit-supplier": 17,
+        "pages/erp-inventory-accounting": 31,
         "pages/factory": 8533,
-        "pages/git-containers": 121,
-        "pages/git-mockup": 168,
+        "pages/factory-production": 32,
+        "pages/fiscal-close-review": 73,
+        "pages/git-containers": 155,
+        "pages/git-mockup": 172,
+        "pages/group-consolidation": 66,
+        "pages/help-training-workspaces": 24,
+        "pages/historical": 41,
+        "pages/hub": 5,
+        "pages/import-cycle-diagnostics": 40,
         "pages/import-stock-items": 39,
         "pages/intercompany": 127,
-        "pages/location-inventory": 207,
-        "pages/netprofitdetails": 38,
+        "pages/intercompany-links": 41,
+        "pages/intercompany-requests": 34,
+        "pages/inventory-repair": 41,
+        "pages/item-market-analysis": 73,
+        "pages/item-replacement": 41,
+        "pages/ledger-monthly-summary": 24,
+        "pages/ledger-vouchers": 16,
+        "pages/live-sheets": 23,
+        "pages/location-inventory": 212,
+        "pages/location-monthly-summary": 41,
+        "pages/location-vouchers": 24,
+        "pages/mixbatches": 55,
+        "pages/monetary-fx": 41,
+        "pages/net-profit-report": 28,
+        "pages/netprofitdetails": 68,
+        "pages/notification-settings": 7,
+        "pages/offload-detail": 46,
+        "pages/opening-stock-detail": 43,
+        "pages/optional-vouchers": 37,
+        "pages/orphaned-records": 75,
+        "pages/parties-hub": 41,
         "pages/payroll": 517,
-        "pages/poimport": 314,
+        "pages/poimport": 394,
         "pages/pos": 1,
+        "pages/professional-financial-statements": 72,
         "pages/properties": 405,
-        "pages/purchaseorderedit": 1,
+        "pages/purchaseorderedit": 59,
         "pages/retail": 3,
-        "pages/salesreportdetail": 77,
+        "pages/sales-report": 33,
+        "pages/sales-report-comparison": 16,
+        "pages/sales-tools-hub": 32,
+        "pages/salesreportdetail": 81,
         "pages/salesreportlegacy": 7,
-        "pages/settings": 1451,
+        "pages/settings": 1454,
         "pages/sp": 79,
-        "pages/stock-transfer-order": 251,
-        "pages/stockentryhistory": 21,
+        "pages/spreadsheet-editor": 22,
+        "pages/stock-hub": 25,
+        "pages/stock-in-sales-report": 118,
+        "pages/stock-item-history": 27,
+        "pages/stock-item-vouchers": 28,
+        "pages/stock-transfer-order": 252,
+        "pages/stockentryhistory": 43,
         "pages/stockitems": 114,
+        "pages/stockotw": 72,
+        "pages/supplier-profit-reconciliation": 30,
+        "pages/supplier-proformas": 55,
         "pages/supplierprofitcheck": 156,
-        "pages/suppliers": 62,
-        "pages/transactionjournal": 114,
-        "pages/transporterstatement": 13,
+        "pages/suppliers": 83,
+        "pages/ticket-management": 48,
+        "pages/transactionjournal": 117,
+        "pages/transporterstatement": 47,
+        "pages/unified-accounting-dashboard": 90,
+        "pages/unified-accounting-rollout": 64,
+        "pages/unified-rental": 47,
+        "pages/voucher-detail": 28,
         "pages/vouchers": 365
       }
     },
@@ -24982,13 +25049,13 @@
         "server/routes/daybookPaginationQueries.ts": 1,
         "server/routes/retailSettingsRoutes.ts": 1,
         "client/src/components/AppSidebar.tsx": 1,
-        "client/src/pages/NetProfitDetails.tsx": 1,
-        "client/src/pages/SalesToolsHub.tsx": 1,
+        "client/src/pages/netprofitdetails/NetProfitDetails.tsx": 1,
+        "client/src/pages/sales-tools-hub/SalesToolsHub.tsx": 1,
         "client/src/pages/analyticslegacy/components/ExpenseSectionsPanel.tsx": 1,
         "client/src/pages/pos/POSDaybookDialogSection.tsx": 1,
         "client/src/pages/pos/usePOSCustomersState.ts": 1,
         "client/src/pages/settings/users/useInlineRoleEditorState.ts": 1,
-        "client/src/pages/useDaybookFiltersState.ts": 1
+        "client/src/pages/daybook/useDaybookFiltersState.ts": 1
       }
     }
   }

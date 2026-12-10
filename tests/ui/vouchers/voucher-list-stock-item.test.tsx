@@ -1,11 +1,11 @@
 /**
- * Stock item vouchers (client/src/pages/StockItemVouchers.tsx): a stock item's
+ * Stock item vouchers (client/src/pages/stock-item-vouchers/StockItemVouchers.tsx): a stock item's
  * movements for a month, with inward, outward and closing quantity and value,
  * and a link from each movement to the document that made it.
  */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import StockItemVouchers from "@/pages/StockItemVouchers";
+import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { stockItemMonth } from "./voucherListFixtures";
 

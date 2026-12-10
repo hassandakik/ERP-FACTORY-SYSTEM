@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   toDate: undefined as string | undefined,
 }));
 
-vi.mock("@/pages/useNetProfitDetailsState", () => ({
+vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
     return {
@@ -53,13 +53,13 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
 vi.mock("@/pages/netprofitdetails/ErpOperatingReconciliation", () => ({
   ErpOperatingReconciliation: () => <div data-testid="operating-reconciliation" />,
 }));
-vi.mock("@/pages/NetProfitDetailsPageHeaderSection", () => ({
+vi.mock("@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection", () => ({
   NetProfitDetailsPageHeaderSection: () => null,
   NetProfitDetailsSection: () => null,
 }));
-vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
+vi.mock("@/pages/netprofitdetails/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
-import NetProfitDetails from "@/pages/NetProfitDetails";
+import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
 

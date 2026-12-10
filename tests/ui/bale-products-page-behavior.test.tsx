@@ -177,7 +177,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
 }));
 
-import BaleProducts from "@/pages/BaleProducts";
+import BaleProducts from "@/pages/baleproducts/BaleProducts";
 
 describe("bale products page behavior", () => {
   beforeEach(() => {

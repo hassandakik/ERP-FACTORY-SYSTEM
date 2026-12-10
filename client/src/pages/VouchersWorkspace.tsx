@@ -1,6 +1,6 @@
 // Extracted from ./Vouchers.tsx
 import { CreditNoteTab } from "@/components/vouchers/CreditNoteTab";
-import StockTransferOrder from "@/pages/StockTransferOrder.tsx";
+import StockTransferOrder from "@/pages/stock-transfer-order/StockTransferOrder.tsx";
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
 import { StockAdjustmentForm } from "@/pages/vouchers/StockAdjustmentForm";
 import { JournalForm } from "@/pages/vouchers/JournalForm";

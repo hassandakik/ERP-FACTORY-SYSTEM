@@ -174,7 +174,7 @@ Routes are mounted in `server/routes/applicationRoutes.ts`, with
 Factory access restrictions in
 `server/middleware/sharedFactoryAccessBoundary.ts`.
 
-New unified `client/src/pages/GroupConsolidationAccounting.tsx`,
+New unified `client/src/pages/group-consolidation/GroupConsolidationAccounting.tsx`,
 lazy-loaded in ERP/Factory/Properties:
 
 - ERP: `/accounting/consolidation`

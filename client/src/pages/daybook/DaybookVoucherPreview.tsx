@@ -11,8 +11,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { isGoldenCoastProgrammeVoucher, isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
-import { openDaybookVoucherEditor } from "../useDaybookIntercompany";
-import { useDaybookVoucherDetails } from "../useDaybookVoucherDetails";
+import { openDaybookVoucherEditor } from "./useDaybookIntercompany";
+import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 import { VoucherDetailsDialog } from "./VoucherDetailsDialog";
 import type { BankAccount, DaybookPurchaseOrderData, DaybookUser, Employee, LedgerAccount, Voucher } from "./types";
 import { API } from "@/lib/api/endpoints";

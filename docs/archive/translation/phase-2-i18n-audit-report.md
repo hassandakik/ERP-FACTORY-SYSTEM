@@ -44,10 +44,10 @@ The 17,923 unresolved literals are the explicit-key migration backlog for later 
 | File | Unresolved literals |
 |---|---:|
 | `client/src/pages/factory/production-raw-stock/RawStockRecalculate.tsx` | 136 |
-| `client/src/pages/AnalyticsLegacy.tsx` | 128 |
-| `client/src/pages/ContainerDetail.tsx` | 127 |
+| `client/src/pages/analytics/AnalyticsLegacy.tsx` | 128 |
+| `client/src/pages/container-detail-page/ContainerDetail.tsx` | 127 |
 | `client/src/pages/factory/workers-hub/FactoryWorkers.tsx` | 122 |
-| `client/src/pages/SupplierProfitCheck.tsx` | 106 |
+| `client/src/pages/supplierprofitcheck/SupplierProfitCheck.tsx` | 106 |
 | `client/src/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify.tsx` | 105 |
 | `client/src/components/CommandPalette.tsx` | 99 |
 | `client/src/pages/factory/factorysettings/FactorySettings.tsx` | 99 |
@@ -59,8 +59,8 @@ The 17,923 unresolved literals are the explicit-key migration backlog for later 
 | `shared/permissionConfig.ts` | 83 |
 | `client/src/pages/ImportStockItems.tsx` | 79 |
 | `client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail.tsx` | 78 |
-| `client/src/pages/StockTransferOrder.tsx` | 77 |
-| `client/src/pages/BaleProducts.tsx` | 74 |
+| `client/src/pages/stock-transfer-order/StockTransferOrder.tsx` | 77 |
+| `client/src/pages/baleproducts/BaleProducts.tsx` | 74 |
 | `client/src/pages/factory/dailyproductionreport/DailyProductionReport.tsx` | 71 |
 | `client/src/pages/factory/FactoryPayroll.tsx` | 70 |
 

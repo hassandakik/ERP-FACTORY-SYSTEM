@@ -206,7 +206,7 @@ function notImplemented(validationType: string, file1Name: string): ValidationRe
 
 // ─── Route registration ───────────────────────────────────────────────────────
 
-// multipart/form-data from client/src/pages/useAiValidationPageState.tsx: file1/file2
+// multipart/form-data from client/src/pages/ai-validation-page/useAiValidationPageState.tsx: file1/file2
 // are consumed by multer; validationType is the only text field.
 const runValidationInput = {
   query: emptyQuery,

@@ -23,7 +23,7 @@ const daybookRoute = read("server/routes/factory/factoryDaybookPaginationRoutes.
 const accountsWrapper = read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts");
 // AccountsLegacy.tsx keeps its view; data wiring moved to its model hook.
 const accountsPage = [
-  read("client/src/pages/AccountsLegacy.tsx"),
+  read("client/src/pages/accounts/AccountsLegacy.tsx"),
   read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts"),
 ].join("\n");
 const ledgerWrapper = read("server/routes/ledgerRoutes.ts");

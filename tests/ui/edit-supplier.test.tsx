@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import EditSupplier from "@/pages/EditSupplier";
+import EditSupplier from "@/pages/edit-supplier/EditSupplier";
 import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { installFakeApi } from "./fakeApi";
 import { renderWithProviders } from "./helpers";

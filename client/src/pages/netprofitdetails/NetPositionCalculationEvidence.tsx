@@ -1,6 +1,6 @@
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { getNetPositionEvidenceCopy } from "@/i18n/netPositionEvidenceTranslations";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 import { buildNetPositionEvidence } from "./netPositionEvidence";
 
 type Props = {

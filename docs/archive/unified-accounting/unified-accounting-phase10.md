@@ -184,7 +184,7 @@ backfill or correction route was added.
 
 ## UI and integrations
 
-New shared `client/src/pages/HistoricalAccounting.tsx`:
+New shared `client/src/pages/historical/HistoricalAccounting.tsx`:
 
 - ERP: `/accounting/history`
 - Factory: `/factory/accounting/history`

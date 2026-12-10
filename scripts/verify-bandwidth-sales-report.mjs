@@ -26,10 +26,10 @@ const [
   read("server/routes/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
   read("client/src/lib/salesReportBandwidthClient.ts"),
-  read("client/src/pages/SalesReportLegacy.tsx"),
+  read("client/src/pages/sales-report/SalesReportLegacy.tsx"),
   read("client/src/pages/salesreportdetail/useSalesReportDetailModel.ts"),
-  read("client/src/pages/SalesReportComparison.tsx"),
-  read("client/src/pages/OrphanedRecords.tsx"),
+  read("client/src/pages/sales-report-comparison/SalesReportComparison.tsx"),
+  read("client/src/pages/orphaned-records/OrphanedRecords.tsx"),
   read("client/src/lib/queryClient.ts"),
 ]);
 

@@ -45,7 +45,7 @@ The operator continues to use **Normal ERP → PO Import**, not a Factory-side i
 - `server/routes/import/po-import-preview.ts` — preserve `supplierCode` from the uploaded worksheet on each parsed article and container.
 - `server/routes/bankAssetRoutes.ts` — fail-fast Factory origin parsing/duplicate checking at the existing `POST /api/po-import/parse`.
 - `server/routes/import/po-import.ts` — strict Factory-only checks on both `/validate` and `/import`, immutable reservation before container/PO/voucher creation, no Factory name fallback on re-lookup, and completed source→ERP receipt link on successful manual import.
-- `client/src/pages/POImport.tsx` — Factory-dispatch banner inside Normal ERP's existing PO Import wizard; exact supplier/code warnings and Factory-receipt success messaging.
+- `client/src/pages/poimport/POImport.tsx` — Factory-dispatch banner inside Normal ERP's existing PO Import wizard; exact supplier/code warnings and Factory-receipt success messaging.
 
 ## SQL sequence reserved for the FINAL handoff (not yet shared or executed)
 

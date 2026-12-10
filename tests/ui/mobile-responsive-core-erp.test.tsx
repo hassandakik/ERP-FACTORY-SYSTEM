@@ -164,7 +164,7 @@ describe("Mobile responsiveness Phase 6 core ERP", () => {
       },
       "/api/stock-items/7": { id: 7, name: "Cotton Bale" },
     });
-    const { default: StockItemHistory } = await import("@/pages/StockItemHistory");
+    const { default: StockItemHistory } = await import("@/pages/stock-item-history/StockItemHistory");
     renderWithProviders(<StockItemHistory />);
 
     expect(document.querySelector("[data-core-erp-page]")).not.toBeNull();

@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { calculateErpOperatingBridge } from "@shared/erpNetPositionReconciliation";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 export function ErpOperatingReconciliation({
   data,

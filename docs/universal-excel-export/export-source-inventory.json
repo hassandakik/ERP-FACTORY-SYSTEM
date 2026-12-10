@@ -172,7 +172,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/Agents.tsx",
+      "path": "client/src/pages/agents/Agents.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -200,7 +200,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/BaleProducts.tsx",
+      "path": "client/src/pages/baleproducts/BaleProducts.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -209,7 +209,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/CombinedInventory.tsx",
+      "path": "client/src/pages/stockotw/CombinedInventory.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -232,7 +232,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/ContainerDetailPage.tsx",
+      "path": "client/src/pages/container-detail-page/ContainerDetailPage.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -243,7 +243,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/Containers.tsx",
+      "path": "client/src/pages/containers-page/Containers.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -313,7 +313,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/ItemMarketAnalysis.tsx",
+      "path": "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -322,7 +322,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/itemMarketAnalysisExport.ts",
+      "path": "client/src/pages/item-market-analysis/itemMarketAnalysisExport.ts",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -333,7 +333,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/MixBatches.tsx",
+      "path": "client/src/pages/mixbatches/MixBatches.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -344,7 +344,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/SalesReportLegacy.tsx",
+      "path": "client/src/pages/sales-report/SalesReportLegacy.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -413,7 +413,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "client/src/pages/SpreadsheetEditor.tsx",
+      "path": "client/src/pages/spreadsheet-editor/SpreadsheetEditor.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -465,7 +465,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/StockInSalesReport.tsx",
+      "path": "client/src/pages/stock-in-sales-report/StockInSalesReport.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -476,7 +476,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/StockInSalesReportDetail.tsx",
+      "path": "client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -508,7 +508,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/SupplierProformas.tsx",
+      "path": "client/src/pages/supplier-proformas/SupplierProformas.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -519,7 +519,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/Suppliers.tsx",
+      "path": "client/src/pages/suppliers/Suppliers.tsx",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -528,7 +528,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/UnifiedAccountingDashboard.tsx",
+      "path": "client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [

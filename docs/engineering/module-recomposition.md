@@ -11,7 +11,7 @@ Numbers come from `node scripts/measure-module-shape.mjs [--ref <commit>] <paths
 
 ## Payroll (client)
 
-Paths: `client/src/pages/Payroll.tsx`, `client/src/pages/payroll/**`, `client/src/lib/api/payrollReads.ts`.
+Paths: `client/src/pages/payroll/Payroll.tsx`, `client/src/pages/payroll/**`, `client/src/lib/api/payrollReads.ts`.
 
 | Metric                    | Before                          | After                                               |
 | ------------------------- | ------------------------------- | --------------------------------------------------- |
@@ -325,7 +325,7 @@ Left in route files: `locationWhatsappScheduleRoutes.ts` still writes to the dat
 
 ## Stock Items (client)
 
-Paths: `client/src/pages/StockItems.tsx`, `client/src/pages/stockitems/**`, `client/src/lib/api/stockItemsReads.ts`.
+Paths: `client/src/pages/stock-hub/StockItems.tsx`, `client/src/pages/stockitems/**`, `client/src/lib/api/stockItemsReads.ts`.
 
 | Metric                    | Before (20451ea8)                 | After                                                |
 | ------------------------- | --------------------------------- | ---------------------------------------------------- |

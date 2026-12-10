@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { Eye, EyeOff, Plus, Minus, Equal, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 import type { AccountItem } from "./NetPositionSidePanel";
 
 type Side = "assets" | "liabilities" | "equity";

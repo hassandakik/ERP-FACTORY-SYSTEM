@@ -104,7 +104,7 @@ has("server/services/accounting/fiscalReviewService.ts",[
  "openingBalanceLockTriggerName",
  "voucher_entries_audit_row_delete"
 ]);
-has("client/src/pages/FiscalCloseReview.tsx",[
+has("client/src/pages/fiscal-close-review/FiscalCloseReview.tsx",[
  "UNIFIED_FINANCIAL_POSTING_CERTIFIED = false",
  "reviewMetadataCompanyRlsInstalled"
 ]);
@@ -142,7 +142,7 @@ has("server/middleware/unifiedAccountingRolloutBoundary.ts",[
 has("server/routes/unifiedAccountingRolloutRoutes.ts",[
  'String(req.session.currentRole ?? "")'
 ]);
-has("client/src/pages/UnifiedAccountingRollout.tsx",[
+has("client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx",[
  "metadataEntryReferencesCompatible",
  "Metadata pilot configured",
  "hasPolicy",
@@ -164,7 +164,7 @@ has("client/src/lazyPages.ts",[
 ]);
 // Phase 12 preserves the existing Cost Centers implementation and connects
 // to its per-company analytical report without a second GL or budget writer.
-has("client/src/pages/UnifiedAccountingDashboard.tsx",[
+has("client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx",[
  "UnifiedAccountingBudgetBridge","tab === \"budgets\""
 ]);
 has("client/src/components/financial/UnifiedAccountingBudgetBridge.tsx",[
@@ -191,7 +191,7 @@ has("server/services/accounting/unifiedAccountingDashboard.ts",[
  "unitemizedHistoricalErpMovements",
  "operationalAmountsAddedToBookedNetAssets: false"
 ]);
-has("client/src/pages/UnifiedAccountingDashboard.tsx",[
+has("client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx",[
  "reportedBalanceSheetDifferenceUsd",
  "managementCostCandidateBasis",
  "WITHHELD_MIXED_DATES",

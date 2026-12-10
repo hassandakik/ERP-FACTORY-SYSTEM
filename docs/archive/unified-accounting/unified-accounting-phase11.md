@@ -87,7 +87,7 @@ New services/routes/UI:
   `GET /api/accounting/statements/professional?fromDate=YYYY-MM-DD&asOfDate=YYYY-MM-DD&compare=true|false`.
   Protected by Admin/Owner/Developer, the company selected in the authenticated session and a **transaction-level company scope check**. Dates are calendar-validated, fromDate must not exceed asOfDate, and future dates beyond the company's business day are rejected.
 - Read-only historical FX readiness is attached to the response **separately for the current and comparison accounting cutoffs** (`historicalFx` and `comparisonHistoricalFx`, the latter `null` when comparison is disabled). Its existing pure-legacy compatibility mode is **not** proof that historical USD base amounts are fully verified; each period's warning/blocker and notes say so explicitly.
-- `client/src/pages/ProfessionalFinancialStatements.tsx`: responsive 4-section financial report, comparative account lines, controls/disclosures, optional prior period, CSV export of complete returned account lines, and printable report view. Export is browser-side only; no financial record modifications.
+- `client/src/pages/professional-financial-statements/ProfessionalFinancialStatements.tsx`: responsive 4-section financial report, comparative account lines, controls/disclosures, optional prior period, CSV export of complete returned account lines, and printable report view. Export is browser-side only; no financial record modifications.
 - Registered `registerProfessionalFinancialStatementRoutes` in `server/routes/applicationRoutes.ts`, with Factory Accounts/View gate in `server/middleware/sharedFactoryAccessBoundary.ts`.
 - Linked from the shared Accounts page, ERP and Properties accounting navigation, plus Factory's authorized Accounts route registry.
 

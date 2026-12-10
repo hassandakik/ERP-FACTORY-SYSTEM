@@ -87,7 +87,7 @@ Company FORCED RLS applies to rule, override and failure tables.
 - `server/routes/costCenterRoutes.ts`
 - `client/src/components/financial/CostCenterAutomationRules.tsx`
 - `client/src/components/financial/VoucherCostCenters.tsx`
-- `client/src/pages/CostCenters.tsx`
+- `client/src/pages/cost-centers/CostCenters.tsx`
 - `client/src/api/costCentersApi.ts`
 
 ## Claude review handoff (not executed here)

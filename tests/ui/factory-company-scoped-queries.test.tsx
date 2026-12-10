@@ -92,12 +92,12 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
   },
   {
     name: "StockEntryHistory",
-    load: () => import("@/pages/StockEntryHistory"),
+    load: () => import("@/pages/stockentryhistory/StockEntryHistory"),
     urls: ["/api/factory/my-access", "/api/factory/bales/stock-entry-history"],
   },
   {
     name: "BaleProducts",
-    load: () => import("@/pages/BaleProducts"),
+    load: () => import("@/pages/baleproducts/BaleProducts"),
     urls: ["/api/factory/my-access", "/api/factory/bale-products", "/api/factory/categories"],
   },
   {
@@ -270,7 +270,7 @@ describe("Factory hubs wait for access that names the selected company", () => {
   });
 
   it("keeps bale product selling prices hidden until same-company access is known", async () => {
-    const { default: BaleProducts } = await import("@/pages/BaleProducts");
+    const { default: BaleProducts } = await import("@/pages/baleproducts/BaleProducts");
     const render = (companyId: number) =>
       renderPage(<BaleProducts />, {
         company: { id: COMPANY, companyType: "factory" },

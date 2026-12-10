@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
-import AccountsLegacy from "@/pages/AccountsLegacy";
+import AccountsLegacy from "@/pages/accounts/AccountsLegacy";
 import FactoryBalesHub from "@/pages/factory/bales-hub/FactoryBalesHub";
 import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import FactoryImport from "@/pages/factory/factoryimport/FactoryImport";
@@ -45,7 +45,7 @@ vi.mock("@/pages/factory/factory-suppliers/FactorySuppliers", () => ({ default: 
 vi.mock("@/pages/factory/payroll-hub/FactoryInsurance", () => ({ default: ProtectedPanel }));
 vi.mock("@/pages/factory/supplier-statement/FactorySupplierStatement", () => ({ default: ProtectedPanel }));
 vi.mock("@/pages/factory/waste/FactoryWaste", () => ({ default: ProtectedPanel }));
-vi.mock("@/pages/BarcodeLookup", () => ({ default: ProtectedPanel }));
+vi.mock("@/pages/barcodelookup/BarcodeLookup", () => ({ default: ProtectedPanel }));
 vi.mock("@/pages/factory/factoryimport/components/SupplierImport", () => ({ SupplierImport: ProtectedPanel }));
 vi.mock("@/pages/factory/daybook/FactoryDaybookFilters", () => ({ FactoryDaybookFilters: () => null }));
 vi.mock("@/pages/factory/daybook/FactoryDaybookTable", () => ({ FactoryDaybookTable: ProtectedPanel }));

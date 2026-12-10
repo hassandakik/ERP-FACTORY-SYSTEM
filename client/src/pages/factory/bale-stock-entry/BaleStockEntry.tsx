@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FactoryMobileHeader, FactoryMobileHeaderActions, FactoryMobilePage } from "@/components/ui/factory-mobile";
 import { LabelPrintSettings } from "@/components/LabelPrintSettings";
 
-import StockEntryHistory from "../../StockEntryHistory";
+import StockEntryHistory from "../../stockentryhistory/StockEntryHistory";
 import GroundScan from "./GroundScan";
 import DailyScan from "./DailyScan";
 import PressingMachineManagement from "./PressingMachineManagement";

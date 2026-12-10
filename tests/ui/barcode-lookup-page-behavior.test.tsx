@@ -58,7 +58,7 @@ vi.mock("@/pages/barcodelookup/components/InfoRow", () => ({
   ),
 }));
 
-import BarcodeLookup from "@/pages/BarcodeLookup";
+import BarcodeLookup from "@/pages/barcodelookup/BarcodeLookup";
 
 const referencePayload = {
   labelPrint: {

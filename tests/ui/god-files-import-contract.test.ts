@@ -14,7 +14,7 @@ describe("god-files Wave 6 import compatibility", () => {
   });
 
   it("preserves the original StockTransferOrder default export path", async () => {
-    const stockTransferOrderModule = await import("@/pages/StockTransferOrder");
+    const stockTransferOrderModule = await import("@/pages/stock-transfer-order/StockTransferOrder");
 
     expect(stockTransferOrderModule.default).toBeTypeOf("function");
   });

@@ -36,7 +36,7 @@ export const phase8CreateContainerInput = {
 } satisfies RequestSchemas;
 
 /**
- * Read by handleFreshStartExcelImport. The client (client/src/pages/SpPOImport.tsx)
+ * Read by handleFreshStartExcelImport. The client (client/src/pages/poimport/SpPOImport.tsx)
  * sends the same payload as POST /api/sp/containers; the handler ignores
  * supplierName (it always uses the Fresh Start source name).
  */

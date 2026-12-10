@@ -1,7 +1,7 @@
 // Extracted from ./LocationInventory.tsx
 import type { AuthMe } from "@shared/apiTypes";
 import { LocationInventoryBreadcrumb } from "./location-inventory/LocationInventoryBreadcrumb";
-import { LocationInventoryOverview } from "./LocationInventoryOverview";
+import { LocationInventoryOverview } from "./location-inventory/LocationInventoryOverview";
 import {
   LocationAllItemsPane,
   LocationGroupItemsPane,

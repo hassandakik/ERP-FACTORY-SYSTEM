@@ -47,10 +47,10 @@ const requirements = [
   ["client/src/lib/excelHelper.ts", [
     'import { downloadBlob } from "./downloadBlob"', "downloadBlob(blob, filename)",
   ]],
-  ["client/src/pages/POImport.tsx", [
+  ["client/src/pages/poimport/POImport.tsx", [
     'download="po-import-template.xlsx"', "e.currentTarget.value = \"\"",
   ]],
-  ["client/src/pages/SpPOImport.tsx", [
+  ["client/src/pages/poimport/SpPOImport.tsx", [
     'download="po-import-template.xlsx"', 'event.currentTarget.value = ""',
   ]],
   ["config/route-access-manifest.json", [

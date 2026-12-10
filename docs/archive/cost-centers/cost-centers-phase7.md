@@ -113,7 +113,7 @@ The same panel is available beneath Reports in:
 - `client/src/components/financial/CostCenterHistorical.tsx`: same
   responsive workflow for ERP and Factory, including typed APPLY
   confirmation, preview details and batch history.
-- `client/src/pages/CostCenters.tsx`: mounts the new shared UI.
+- `client/src/pages/cost-centers/CostCenters.tsx`: mounts the new shared UI.
 
 ## API contract
 

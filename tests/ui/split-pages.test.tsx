@@ -181,7 +181,7 @@ describe("Phase 4 split pages mount", () => {
   });
 
   it("Payroll", async () => {
-    const { default: Page } = await import("@/pages/Payroll");
+    const { default: Page } = await import("@/pages/payroll/Payroll");
     renderWithProviders(<Page />);
     expect(document.body.textContent?.length).toBeGreaterThan(0);
   });
@@ -193,7 +193,7 @@ describe("Phase 4 split pages mount", () => {
   });
 
   it("StockTransferOrder", async () => {
-    const { default: Page } = await import("@/pages/StockTransferOrder");
+    const { default: Page } = await import("@/pages/stock-transfer-order/StockTransferOrder");
     renderWithProviders(<Page />);
     expect(document.body.textContent?.length).toBeGreaterThan(0);
   });
@@ -214,7 +214,7 @@ describe("Phase 4 split pages mount", () => {
  */
 describe("Phase 4 extracted dialogs open from their real triggers", () => {
   it("StockTransferOrder opens the extracted ImportDialog", async () => {
-    const { default: Page } = await import("@/pages/StockTransferOrder");
+    const { default: Page } = await import("@/pages/stock-transfer-order/StockTransferOrder");
     renderWithProviders(<Page />);
 
     fireEvent.click(await screen.findByTestId("button-open-import"));

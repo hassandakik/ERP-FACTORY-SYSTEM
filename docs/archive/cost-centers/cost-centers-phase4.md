@@ -59,10 +59,10 @@ vouchers, production writes, merges, or deployments were run here.
 - `client/src/components/FactorySidebar.tsx`: icon, navigation,
   company-page and role visibility.
 - `client/src/components/FactoryRoutes.tsx`: guarded Factory route.
-- `client/src/pages/CostCenters.tsx`: shared, Factory-aware management.
+- `client/src/pages/cost-centers/CostCenters.tsx`: shared, Factory-aware management.
 - `client/src/components/financial/VoucherCostCenters.tsx`: shared,
   Factory-aware voucher and daybook entry splitter, currency and treatment.
-- `client/src/pages/VoucherDetail.tsx`: Factory voucher allocation surface.
+- `client/src/pages/voucher-detail/VoucherDetail.tsx`: Factory voucher allocation surface.
 - `client/src/api/costCentersApi.ts`: inventory vs expense entry type.
 - `client/src/pages/factory/daybook/FactoryDaybookCostCenters.tsx`:
   standalone expense and voucher-backed daybook attribution surface.

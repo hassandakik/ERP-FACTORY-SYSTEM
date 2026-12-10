@@ -84,7 +84,7 @@ Phase 2 should remove only proven unreachable pages/exports and adjust reference
 
 Explicitly preserve these as active or required until a later independently supported migration:
 
-- `client/src/pages/AccountsLegacy.tsx`, `AnalyticsLegacy.tsx` and `SalesReportLegacy.tsx`: imported by active wrapper pages (and `SalesReportLegacy` participates in a Vite build plugin).
+- `client/src/pages/accounts/AccountsLegacy.tsx`, `AnalyticsLegacy.tsx` and `SalesReportLegacy.tsx`: imported by active wrapper pages (and `SalesReportLegacy` participates in a Vite build plugin).
 - `client/src/pages/containers/SoldContainersTable.tsx`: used by live `Containers`, unlike standalone `SoldContainers.tsx`.
 - `client/src/pages/factory/FactoryLocationInventoryMockup.tsx`: has an active factory route despite its name.
 - `server/routes/factory/factoryFrenchCatalogReadRoutes.ts` and `server/routes/factory/employee-pos/netPositionHistoricalCorrection.ts`: intentional `next()`/fallthrough behavior.

@@ -1,11 +1,11 @@
 /**
- * Voucher detail (client/src/pages/VoucherDetail.tsx): one posted voucher, read
+ * Voucher detail (client/src/pages/voucher-detail/VoucherDetail.tsx): one posted voucher, read
  * only, with its stock lines or its ledger entries and their totals, and any
  * intercompany notification it raised.
  */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import VoucherDetail from "@/pages/VoucherDetail";
+import VoucherDetail from "@/pages/voucher-detail/VoucherDetail";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 
 const DETAIL = "/api/voucher-detail/:id";

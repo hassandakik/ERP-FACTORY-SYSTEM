@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { apiRequest } from "@/lib/queryClient";
 import { calculateErpOperatingBridge, differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
-import type { NetProfitData } from "../../NetProfitDetailsTypes";
+import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes";
 import { formatSignedSmartCurrency } from "../accountMath";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };

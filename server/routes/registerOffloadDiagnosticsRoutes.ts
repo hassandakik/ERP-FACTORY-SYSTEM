@@ -27,7 +27,7 @@ import { requestedOptionalState } from "./registerOffloadRepairAndListRoutes";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 
-// client/src/pages/OffloadDetail.tsx sends { optional }; accountingRequestIdentity
+// client/src/pages/offload-detail/OffloadDetail.tsx sends { optional }; accountingRequestIdentity
 // adds clientRequestId, the durable replay key. requestedOptionalState reads a
 // boolean or "true"/"false" and treats anything else as a plain toggle.
 const toggleOptionalInput = {

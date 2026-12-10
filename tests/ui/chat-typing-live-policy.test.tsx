@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-ws-invalidation", async (importOriginal) => ({
 }));
 
 import { queryClient } from "@/lib/queryClient";
-import { useChatConversationData } from "@/pages/useChatConversationData";
+import { useChatConversationData } from "@/pages/chat/useChatConversationData";
 
 const calls: Array<{ method: string; url: string; body?: unknown }> = [];
 const sockets = vi.fn();

@@ -13,7 +13,7 @@ import { ErpListFilters, ErpListTable, ErpListPagination, formatErpNumber, useEr
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activationProps } from "@/lib/keyboardActivation";
-import { StockQueryHeaderFilter } from "./StockQueryHeaderFilter";
+import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
 

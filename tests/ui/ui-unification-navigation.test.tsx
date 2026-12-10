@@ -7,9 +7,9 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
-import GITMockup from "@/pages/GITMockup";
+import GITMockup from "@/pages/git-mockup/GITMockup";
 import ImportStockItems from "@/pages/ImportStockItems";
-import TrackingHub from "@/pages/TrackingHub";
+import TrackingHub from "@/pages/hub/TrackingHub";
 import DailyProductionReport from "@/pages/factory/dailyproductionreport/DailyProductionReport";
 import FactoryCustomerStatement from "@/pages/factory/factorycustomerstatement/FactoryCustomerStatement";
 import FactoryImport from "@/pages/factory/factoryimport/FactoryImport";
@@ -27,7 +27,7 @@ vi.mock("@/contexts/CompanyContext", () => {
 
 // Exercise the actual tab owners, without loading unrelated tab panel workflows.
 vi.mock("@/pages/tracking/TrackingContainersTab", () => ({ default: () => "Tracking containers panel" }));
-vi.mock("@/pages/TransporterStatement", () => ({ default: () => "Transporter panel" }));
+vi.mock("@/pages/transporterstatement/TransporterStatement", () => ({ default: () => "Transporter panel" }));
 vi.mock("@/pages/git-mockup/TabDetail", () => ({ TabDetail: () => "GIT detail panel" }));
 vi.mock("@/pages/git-mockup/TabTruckLocation", () => ({ TabTruckLocation: () => "GIT trucks panel" }));
 vi.mock("@/pages/git-mockup/TabAgentDuty", () => ({ TabAgentDuty: () => "GIT agents panel" }));

@@ -79,7 +79,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/hooks/use-toast";
 import { announceCompanyWorkspaceTransition } from "@/lib/companyWorkspaceEvents";
 import { useAuthenticatedAppData } from "@/app/useAuthenticatedAppData";
-import { useCompanyTransferState } from "@/pages/useCompanyTransferState";
+import { useCompanyTransferState } from "@/pages/company-transfer/useCompanyTransferState";
 
 const companies = [
   { id: 1, name: "Hadi", companyType: "erp", role: "Admin" },

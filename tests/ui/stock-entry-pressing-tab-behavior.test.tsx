@@ -25,7 +25,7 @@ vi.mock("@/pages/factory/bale-stock-entry/PressingMachineManagement", () => ({
 }));
 vi.mock("@/pages/factory/bale-stock-entry/StockEntryTab", () => ({ StockEntryTab: () => <div data-testid="entry" /> }));
 vi.mock("@/pages/factory/bale-stock-entry/DailyStockSummary", () => ({ DailyStockSummary: () => null }));
-vi.mock("@/pages/StockEntryHistory", () => ({ default: () => null }));
+vi.mock("@/pages/stockentryhistory/StockEntryHistory", () => ({ default: () => null }));
 vi.mock("@/pages/factory/bale-stock-entry/GroundScan", () => ({ default: () => null }));
 vi.mock("@/pages/factory/bale-stock-entry/DailyScan", () => ({ default: () => null }));
 vi.mock("@/pages/factory/bale-stock-entry/FactoryProductionTargets", () => ({ default: () => null }));

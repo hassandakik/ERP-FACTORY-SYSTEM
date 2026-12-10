@@ -23,7 +23,7 @@ const [
     read("client/src/main.tsx"),
     read("client/src/lib/accountingRequestFetchGuard.ts"),
     // The page keeps its data wiring in extracted siblings (see ./lib/readModuleFamily.mjs).
-    readModuleFamily(path.join(ROOT, "client/src/pages/StockEntryHistory.tsx")),
+    readModuleFamily(path.join(ROOT, "client/src/pages/stockentryhistory/StockEntryHistory.tsx")),
     read("client/src/pages/stockentryhistory/reports.ts"),
     // Split under the source-size policy; the export code lives in extracted siblings.
     readModuleFamily(path.join(ROOT, "client/src/pages/stockentryhistory/reportsLegacy.ts")),

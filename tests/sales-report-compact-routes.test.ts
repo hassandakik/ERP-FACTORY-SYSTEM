@@ -123,12 +123,12 @@ function clientRequestedSalesReportUrls(): string[] {
   // Split pages keep part of their source in extracted siblings.
   const family = (relativePath: string) => readModuleFamily(path.join(repoRoot, relativePath));
   const pageSources: Array<[string, string]> = [
-    ["client/src/pages/SalesReportLegacy.tsx", family("client/src/pages/SalesReportLegacy.tsx")],
+    ["client/src/pages/sales-report/SalesReportLegacy.tsx", family("client/src/pages/sales-report/SalesReportLegacy.tsx")],
     [
       "client/src/pages/salesreportdetail/useSalesReportDetailModel.ts",
       family("client/src/pages/salesreportdetail/useSalesReportDetailModel.ts"),
     ],
-    ["client/src/pages/SalesReportComparison.tsx", family("client/src/pages/SalesReportComparison.tsx")],
+    ["client/src/pages/sales-report-comparison/SalesReportComparison.tsx", family("client/src/pages/sales-report-comparison/SalesReportComparison.tsx")],
   ];
 
   const urls = new Set<string>();
@@ -165,7 +165,7 @@ describe("compact sales-report routes are mounted by the live registry", () => {
   });
 
   it("keeps the automatic COGS reconciliation query and its bindings in the built Sales Report", () => {
-    const file = "client/src/pages/SalesReportLegacy.tsx";
+    const file = "client/src/pages/sales-report/SalesReportLegacy.tsx";
     // The page is split across its module family.
     const source = readModuleFamily(path.join(repoRoot, file));
 

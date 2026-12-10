@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import TransporterStatement from "@/pages/TransporterStatement";
+import TransporterStatement from "@/pages/transporterstatement/TransporterStatement";
 
 vi.mock("html2canvas", () => ({
   default: vi.fn(async () => ({ toDataURL: () => "data:image/png;base64,STATEMENT" })),

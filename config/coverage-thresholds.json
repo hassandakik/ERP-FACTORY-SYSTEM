@@ -324,7 +324,7 @@
         "functions": 85,
         "branches": 86
       },
-      "client/src/pages/StockInSalesReport.tsx": {
+      "client/src/pages/stock-in-sales-report/StockInSalesReport.tsx": {
         "lines": 69,
         "statements": 72,
         "functions": 61,
@@ -900,13 +900,13 @@
         "functions": 97,
         "branches": 84
       },
-      "client/src/pages/useCashBankReconciliationState.tsx": {
+      "client/src/pages/cash-bank-reconciliation/useCashBankReconciliationState.tsx": {
         "lines": 89,
         "statements": 89,
         "functions": 75,
         "branches": 85
       },
-      "client/src/pages/usePOSItemReplacementState.ts": {
+      "client/src/pages/item-replacement/usePOSItemReplacementState.ts": {
         "lines": 91,
         "statements": 86,
         "functions": 88,
@@ -1116,19 +1116,19 @@
         "functions": 77,
         "branches": 87
       },
-      "client/src/pages/LocationVouchers.tsx": {
+      "client/src/pages/location-vouchers/LocationVouchers.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 87,
         "branches": 89
       },
-      "client/src/pages/VoucherDetail.tsx": {
+      "client/src/pages/voucher-detail/VoucherDetail.tsx": {
         "lines": 97,
         "statements": 92,
         "functions": 77,
         "branches": 81
       },
-      "client/src/pages/useLedgerVouchersState.ts": {
+      "client/src/pages/ledger-vouchers/useLedgerVouchersState.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 80,
@@ -1254,13 +1254,13 @@
         "functions": 97,
         "branches": 62
       },
-      "client/src/pages/useDaybookRows.ts": {
+      "client/src/pages/daybook/useDaybookRows.ts": {
         "lines": 89,
         "statements": 87,
         "functions": 92,
         "branches": 75
       },
-      "client/src/pages/useDaybookVoucherDetails.ts": {
+      "client/src/pages/daybook/useDaybookVoucherDetails.ts": {
         "lines": 95,
         "statements": 93,
         "functions": 87,
@@ -1320,25 +1320,25 @@
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/ProfessionalFinancialStatementsExportedCsv.tsx": {
+      "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx": {
         "lines": 92,
         "statements": 91,
         "functions": 82,
         "branches": 61
       },
-      "client/src/pages/useProfessionalFinancialStatementsQuery.ts": {
+      "client/src/pages/professional-financial-statements/useProfessionalFinancialStatementsQuery.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/useTransporterStatementData.ts": {
+      "client/src/pages/transporterstatement/useTransporterStatementData.ts": {
         "lines": 94,
         "statements": 90,
         "functions": 74,
         "branches": 79
       },
-      "client/src/pages/useTransporterStatementPdfExport.ts": {
+      "client/src/pages/transporterstatement/useTransporterStatementPdfExport.ts": {
         "lines": 93,
         "statements": 85,
         "functions": 97,
@@ -1416,7 +1416,7 @@
         "functions": 82,
         "branches": 83
       },
-      "client/src/pages/BulkStockCorrection.tsx": {
+      "client/src/pages/bulk-stock-correction/BulkStockCorrection.tsx": {
         "lines": 97,
         "statements": 93,
         "functions": 97,
@@ -1446,13 +1446,13 @@
         "functions": 97,
         "branches": 69
       },
-      "client/src/pages/InventoryRepair.tsx": {
+      "client/src/pages/inventory-repair/InventoryRepair.tsx": {
         "lines": 92,
         "statements": 92,
         "functions": 97,
         "branches": 77
       },
-      "client/src/pages/OpeningStockDetail.tsx": {
+      "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -1464,73 +1464,73 @@
         "functions": 97,
         "branches": 88
       },
-      "client/src/pages/SmartStockTransferOrderPage.tsx": {
+      "client/src/pages/stock-transfer-order/SmartStockTransferOrderPage.tsx": {
         "lines": 91,
         "statements": 89,
         "functions": 97,
         "branches": 59
       },
-      "client/src/pages/StockEntryHistory.tsx": {
+      "client/src/pages/stockentryhistory/StockEntryHistory.tsx": {
         "lines": 91,
         "statements": 91,
         "functions": 87,
         "branches": 90
       },
-      "client/src/pages/StockEntryHistoryModel.ts": {
+      "client/src/pages/stockentryhistory/StockEntryHistoryModel.ts": {
         "lines": 90,
         "statements": 88,
         "functions": 85,
         "branches": 78
       },
-      "client/src/pages/StockEntryHistoryWorkerEntries.tsx": {
+      "client/src/pages/stockentryhistory/StockEntryHistoryWorkerEntries.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 69
       },
-      "client/src/pages/StockItemHistory.tsx": {
+      "client/src/pages/stock-item-history/StockItemHistory.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 81
       },
-      "client/src/pages/StockOTWContentSection.tsx": {
+      "client/src/pages/stockotw/StockOTWContentSection.tsx": {
         "lines": 97,
         "statements": 91,
         "functions": 88,
         "branches": 92
       },
-      "client/src/pages/StockTransfers.tsx": {
+      "client/src/pages/sales-tools-hub/StockTransfers.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 89,
         "branches": 87
       },
-      "client/src/pages/StockTransfersContent.tsx": {
+      "client/src/pages/sales-tools-hub/StockTransfersContent.tsx": {
         "lines": 90,
         "statements": 90,
         "functions": 90,
         "branches": 85
       },
-      "client/src/pages/useOpeningStockDetailState.ts": {
+      "client/src/pages/opening-stock-detail/useOpeningStockDetailState.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
         "branches": 89
       },
-      "client/src/pages/useStockItemHistoryState.ts": {
+      "client/src/pages/stock-item-history/useStockItemHistoryState.ts": {
         "lines": 97,
         "statements": 93,
         "functions": 82,
         "branches": 97
       },
-      "client/src/pages/useStockOTWContentState.ts": {
+      "client/src/pages/stockotw/useStockOTWContentState.ts": {
         "lines": 95,
         "statements": 92,
         "functions": 97,
         "branches": 74
       },
-      "client/src/pages/useStockTransfersState.tsx": {
+      "client/src/pages/sales-tools-hub/useStockTransfersState.tsx": {
         "lines": 95,
         "statements": 90,
         "functions": 91,

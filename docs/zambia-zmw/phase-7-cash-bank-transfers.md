@@ -39,7 +39,7 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 
 - `POST /api/accounts/multi-currency/zambia-transfer` in `server/routes/accountCurrencyRoutes.ts` is current-company-scoped, authenticated and restricted to Admin/Owner (Developer accepted by existing role policy).
 - New `client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx` shows cash/bank source and destination, native funds available, transfer date, original currency, amount and dated-rate converted estimate. It rejects incomplete/missing-rate requests and retains request IDs when a network error might require a safe replay.
-- The panel mounts under Accounts' View Accounts tab in `client/src/pages/AccountsLegacy.tsx`, but only renders when the active company is USD/ZMW and user's role can post.
+- The panel mounts under Accounts' View Accounts tab in `client/src/pages/accounts/AccountsLegacy.tsx`, but only renders when the active company is USD/ZMW and user's role can post.
 - Same-currency USD->USD or ZMW->ZMW cash movements intentionally remain on ordinary journal/accounting workflows; the new dedicated transfer endpoint handles actual USD<->ZMW conversion.
 
 ## Claude verification tasks (do NOT run during ChatGPT implementation)

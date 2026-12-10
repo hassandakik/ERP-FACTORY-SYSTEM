@@ -32,7 +32,7 @@ describe("isPhase1DataQuery", () => {
     ["Add a payment voucher for 100 USD", false],
     ["Write me a Python script to sort a list", false],
     ["What is the capital of France?", false],
-    ["Edit the file client/src/pages/Agents.tsx", false],
+    ["Edit the file client/src/pages/agents/Agents.tsx", false],
   ])("does not classify %j as a Phase 1 data query", (message) => {
     expect(isPhase1DataQuery(message)).toBe(false);
   });

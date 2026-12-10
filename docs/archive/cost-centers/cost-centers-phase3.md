@@ -23,7 +23,7 @@ or introduce factory-specific navigation (Phase 4).
 
 ## Files
 
-- `client/src/pages/CostCenters.tsx`: directory, CRUD dialog, hierarchy,
+- `client/src/pages/cost-centers/CostCenters.tsx`: directory, CRUD dialog, hierarchy,
   archiving, date-filtered analytical activity, voucher drill-down.
 - `client/src/components/financial/VoucherCostCenters.tsx`: posted voucher entry
   allocation editor supporting fixed native-currency amounts and percentages.
@@ -32,7 +32,7 @@ or introduce factory-specific navigation (Phase 4).
   `client/src/components/AppSidebar.tsx`,
   `client/src/app/erpAccess.ts`, `client/src/lib/parent-routes.ts`:
   ERP navigation, route guard and parent path.
-- `client/src/pages/VoucherDetail.tsx`,
+- `client/src/pages/voucher-detail/VoucherDetail.tsx`,
   `client/src/pages/daybook/VoucherDetailsDialog.tsx`: entry allocation panels.
 - `client/src/pages/daybook/DaybookFilters.tsx`,
   `client/src/pages/daybook/filterState.ts`,

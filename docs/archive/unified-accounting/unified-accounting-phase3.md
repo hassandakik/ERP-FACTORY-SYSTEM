@@ -19,7 +19,7 @@ New files:
 - `server/services/accounting/ensurePartyOpenItemSchema.ts`
 - `server/services/rental/rentalOpenItemsService.ts`
 - `server/routes/accountingOpenItemRoutes.ts`
-- `client/src/pages/AccountingOpenItems.tsx`
+- `client/src/pages/accounting-open-items/AccountingOpenItems.tsx`
 
 Routes and navigation are integrated in ERP, Factory, and Properties
 under their existing accounting shells and permissions.

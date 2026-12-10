@@ -34,7 +34,7 @@ occurrences (implicit hook-shaped contracts); and `if (x.done) return` step sent
 
 ## 1. Settings
 
-Settings is a 190-file tab host (`client/src/pages/Settings.tsx` already renders one tab per section). The
+Settings is a 190-file tab host (`client/src/pages/settings/Settings.tsx` already renders one tab per section). The
 module-level coupling was concentrated in two tabs, which were recomposed:
 
 ### 1a. Data Tools tab (`client/src/pages/settings/DataToolsTab.tsx`, `datatoolstab/`)

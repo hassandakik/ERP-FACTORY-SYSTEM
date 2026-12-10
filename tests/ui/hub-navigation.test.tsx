@@ -5,12 +5,12 @@ import userEvent from "@testing-library/user-event";
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({ selectedCompany: { id: 1, companyType: "erp" } }),
 }));
-vi.mock("@/pages/StockItems", () => ({ default: () => <div>Stock items content</div> }));
+vi.mock("@/pages/stock-hub/StockItems", () => ({ default: () => <div>Stock items content</div> }));
 vi.mock("@/pages/StockQuery", () => ({ default: () => <div>Stock query content</div> }));
-vi.mock("@/pages/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
+vi.mock("@/pages/stock-hub/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
 vi.mock("@/pages/LocationInventory", () => ({ default: () => <div>Location inventory content</div> }));
-vi.mock("@/pages/StockOTW", () => ({ default: () => <div>On the way content</div> }));
-vi.mock("@/pages/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
+vi.mock("@/pages/stockotw/StockOTW", () => ({ default: () => <div>On the way content</div> }));
+vi.mock("@/pages/containers-page/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
 
 import StockHub from "@/pages/StockHub";
 import InventoryHub from "@/pages/InventoryHub";

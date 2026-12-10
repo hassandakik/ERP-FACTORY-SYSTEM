@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import SalesReportDetail from "@/pages/SalesReportDetail";
+import SalesReportDetail from "@/pages/salesreportdetail/SalesReportDetail";
 import { SALES } from "./salesReportFixtures";
 
 const PERIOD = "startDate=2026-11-28&endDate=2026-11-28";

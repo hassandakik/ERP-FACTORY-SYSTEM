@@ -190,7 +190,7 @@ vi.mock("@/components/ui/popover", () => ({
   PopoverContent: ({ children }: any) => <div>{children}</div>,
 }));
 
-import SupplierProfitCheck from "@/pages/SupplierProfitCheck";
+import SupplierProfitCheck from "@/pages/supplierprofitcheck/SupplierProfitCheck";
 
 describe("supplier profit check page behavior", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildNetPositionEvidence } from "./netPositionEvidence";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 function report(overrides: Partial<NetProfitData> = {}): NetProfitData {
   const side = (total: number, values: number[]) => ({

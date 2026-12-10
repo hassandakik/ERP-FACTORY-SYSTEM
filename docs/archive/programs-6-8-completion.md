@@ -20,7 +20,7 @@ CI restoration was explicitly deferred by the owner before this phase. Therefore
 
 ### 3. Accounts Parent Group migration
 
-`client/src/pages/Accounts.tsx` routes the legacy parent-group-only request to `/api/ledger-accounts/parent-groups` while preserving the legacy Accounts screen and all non-parent-group requests.
+`client/src/pages/accounts/Accounts.tsx` routes the legacy parent-group-only request to `/api/ledger-accounts/parent-groups` while preserving the legacy Accounts screen and all non-parent-group requests.
 
 ### 4. Remaining stock-item caller review
 

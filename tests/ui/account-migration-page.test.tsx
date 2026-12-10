@@ -23,8 +23,8 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import AccountMigration from "@/pages/AccountMigration";
-import { useAccountMigrationState } from "@/pages/useAccountMigrationState";
+import AccountMigration from "@/pages/account-migration/AccountMigration";
+import { useAccountMigrationState } from "@/pages/account-migration/useAccountMigrationState";
 
 const pending = {
   migrationId: "m-1",

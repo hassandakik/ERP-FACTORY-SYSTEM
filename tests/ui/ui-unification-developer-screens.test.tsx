@@ -2,9 +2,9 @@ import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-libr
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { Details, useUnifiedAccountingDashboardState } from "@/pages/useUnifiedAccountingDashboardState";
-import { useGroupConsolidationAccountingState } from "@/pages/useGroupConsolidationAccountingState";
-import { useUnifiedAccountingRolloutState } from "@/pages/useUnifiedAccountingRolloutState";
+import { Details, useUnifiedAccountingDashboardState } from "@/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState";
+import { useGroupConsolidationAccountingState } from "@/pages/group-consolidation/useGroupConsolidationAccountingState";
+import { useUnifiedAccountingRolloutState } from "@/pages/unified-accounting-rollout/useUnifiedAccountingRolloutState";
 import { canEnterErpGuardedRoute } from "@shared/erpNavigationPolicy";
 
 vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1, name: "Fixture" } }) }));

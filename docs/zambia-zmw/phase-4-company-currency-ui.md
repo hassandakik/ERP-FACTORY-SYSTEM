@@ -32,8 +32,8 @@
 - `client/src/components/CurrencySelector.tsx`: renders only the active company's options, not static USD/CFA; selection remains restricted while company details load.
 - `client/src/components/ExchangeRateInput.tsx`: dynamic company base/transaction-currency labels and input reset on currency pair change, avoiding a stale Mali CFA label in Zambia.
 - `client/src/pages/vouchers/PaymentDraftAndRateBar.tsx` and `client/src/pages/vouchers/journalform/JournalFormView.tsx`: show rate-entry controls for the configured foreign display currency instead of only CFA. Phase 6 still owns full voucher posting conversions/validation.
-- `client/src/pages/StockInSalesReportDetail.tsx` and `client/src/pages/StockInSalesReportComparison.tsx`: remove hardcoded CFA labels from converted visual report-rate fields. Preserve Mali's existing CFA report precision, and show ZMW with K and two decimals.
-- `client/src/pages/Agents.tsx`: exported statement rate description now labels the actual selected company pair instead of assuming every rate is per USD and in selected currency.
+- `client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx` and `client/src/pages/stock-in-sales-report/StockInSalesReportComparison.tsx`: remove hardcoded CFA labels from converted visual report-rate fields. Preserve Mali's existing CFA report precision, and show ZMW with K and two decimals.
+- `client/src/pages/agents/Agents.tsx`: exported statement rate description now labels the actual selected company pair instead of assuming every rate is per USD and in selected currency.
 
 ### Limitations and next-phase boundaries
 

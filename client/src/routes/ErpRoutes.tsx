@@ -4,10 +4,10 @@ import { legacyErpIntercompanyPaymentDestination } from "@/pages/intercompany/in
 import IntercompanyLifecycle from "@/pages/intercompany/IntercompanyLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 const ErpHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
 );
-const TicketManagement = lazy(() => import("@/pages/TicketManagement"));
-const BulkStockCorrection = lazy(() => import("@/pages/BulkStockCorrection"));
+const TicketManagement = lazy(() => import("@/pages/ticket-management/TicketManagement"));
+const BulkStockCorrection = lazy(() => import("@/pages/bulk-stock-correction/BulkStockCorrection"));
 const ErpSupplierReturns = lazy(() => import("@/pages/factory/supplier-returns/FactorySupplierReturns"));
 import { useErpRouteGuards, type ErpRouteUser, type RouteComponent } from "./useErpRouteGuards";
 import {

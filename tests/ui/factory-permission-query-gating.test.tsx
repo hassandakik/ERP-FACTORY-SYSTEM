@@ -169,7 +169,7 @@ describe("Factory Stock Entry production-session read", () => {
 
 describe("Factory Stock Entry History support reads", () => {
   async function mount(myAccess: FactoryMyAccess) {
-    const { default: StockEntryHistory } = await import("@/pages/StockEntryHistory");
+    const { default: StockEntryHistory } = await import("@/pages/stockentryhistory/StockEntryHistory");
     renderWithProviders(<StockEntryHistory />, { seedQueries: seedAccess(myAccess) });
   }
 
@@ -220,7 +220,7 @@ describe("Container Verification loaded-items read", () => {
       "/api/containers/5": () => containerBody,
     });
     pageState.params = { containerId: "5" };
-    const { default: ContainerVerification } = await import("@/pages/ContainerVerification");
+    const { default: ContainerVerification } = await import("@/pages/containerverification/ContainerVerification");
     renderWithProviders(<ContainerVerification />);
   }
 

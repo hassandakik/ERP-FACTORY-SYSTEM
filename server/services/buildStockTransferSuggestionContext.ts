@@ -140,7 +140,7 @@ export async function buildStockTransferSuggestionContext(
     oldTransferByItem.set(r.stockItemId, cur);
   }
 
-  // ── Stock OTW (on-the-way) — same data source as client/src/pages/StockOTW.tsx ──
+  // ── Stock OTW (on-the-way) — same data source as client/src/pages/stockotw/StockOTW.tsx ──
   const { otwQtyByItem, otwDetailsByItem } = await loadOtwStockByItem(companyId, toLocationId);
   const otwAvailable = otwDetailsByItem.size > 0;
   const otwSkippedReason = otwAvailable

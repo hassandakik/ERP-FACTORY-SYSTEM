@@ -21,7 +21,7 @@ Canonical existing implementations:
 
 - `server/routes/costCenterReportingRoutes.ts`
 - `server/routes/costCenterRoutes.ts`
-- `client/src/pages/CostCenters.tsx`
+- `client/src/pages/cost-centers/CostCenters.tsx`
 - `client/src/components/financial/CostCenterReports.tsx`
 - `migrations/20261021_001_cost_centers_phase1.sql` and subsequent versioned Cost Centers migrations
 - `docs/archive/cost-centers/cost-centers-phase6.md`, `docs/archive/cost-centers/cost-centers-phase8-release.md`
@@ -30,7 +30,7 @@ Canonical existing implementations:
 
 ## New Phase 12 integration
 
-A read-only **Cost centers & budgets** tab in `client/src/pages/UnifiedAccountingDashboard.tsx` consumes `UnifiedAccountingBudgetBridge` from `client/src/components/financial/UnifiedAccountingBudgetBridge.tsx`.
+A read-only **Cost centers & budgets** tab in `client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.tsx` consumes `UnifiedAccountingBudgetBridge` from `client/src/components/financial/UnifiedAccountingBudgetBridge.tsx`.
 
 It uses the existing **non-consolidated** `GET /api/cost-centers/reports/summary` for ERP or `GET /api/factory/cost-centers/reports/summary` for Factory with:
 

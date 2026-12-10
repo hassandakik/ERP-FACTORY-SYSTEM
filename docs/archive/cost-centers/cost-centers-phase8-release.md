@@ -220,7 +220,7 @@ Apply in a **controlled clone/staging database first**, in journal order:
 - `server/routes/costCenterReleaseReadinessRoutes.ts`
 - `server/routes/applicationRoutes.ts`
 - `client/src/components/financial/CostCenterReleaseReadiness.tsx`
-- `client/src/pages/CostCenters.tsx`
+- `client/src/pages/cost-centers/CostCenters.tsx`
 
 ## Completion boundary
 

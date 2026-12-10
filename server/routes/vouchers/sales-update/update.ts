@@ -64,11 +64,11 @@ const updateVoucherInput = {
       .array(
         z.strictObject({
           ...replacementEntryFields,
-          accountName: z.unknown().optional(), // sent by client/src/pages/Daybook.tsx edit form; not used
+          accountName: z.unknown().optional(), // sent by client/src/pages/daybook/Daybook.tsx edit form; not used
         })
       )
       .optional(),
-    voucherType: z.unknown().optional(), // sent by client/src/pages/Daybook.tsx edit form; not used
+    voucherType: z.unknown().optional(), // sent by client/src/pages/daybook/Daybook.tsx edit form; not used
     totalAmount: z.unknown().optional(), // sent by the stock transfer/adjustment forms; not used
   }),
 } satisfies RequestSchemas;

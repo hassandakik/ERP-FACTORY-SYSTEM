@@ -6,7 +6,7 @@
  */
 import React from "react";
 import { waitFor } from "@testing-library/react";
-import Analytics from "@/pages/Analytics";
+import Analytics from "@/pages/analytics/Analytics";
 import { API } from "@/lib/api/endpoints";
 import { queryClient } from "@/lib/queryClient";
 import { renderPage } from "../pageHarness";

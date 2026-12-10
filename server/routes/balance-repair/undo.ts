@@ -83,7 +83,7 @@ const applySnapshotSchema = z.strictObject({
 const undoInput = {
   query: emptyQuery,
   // The handler keeps its "No snapshot provided" and missing-run checks; the client
-  // (client/src/pages/BalanceRepair.tsx) sends the repairRunId apply returned.
+  // (client/src/pages/balance-repair/BalanceRepair.tsx) sends the repairRunId apply returned.
   body: z.strictObject({
     repairRunId: z.number().nullable().optional(),
     snapshot: applySnapshotSchema.nullable().optional(),

@@ -2083,43 +2083,43 @@
     "nonPrimaryRouterExports": [
       {
         "export": "StockItems",
-        "target": "@/pages/StockItems",
+        "target": "@/pages/stock-hub/StockItems",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "Containers",
-        "target": "@/pages/Containers",
+        "target": "@/pages/containers-page/Containers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "Suppliers",
-        "target": "@/pages/Suppliers",
+        "target": "@/pages/suppliers/Suppliers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "ContainerDetail",
-        "target": "@/pages/ContainerDetail",
+        "target": "@/pages/container-detail-page/ContainerDetail",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "OffloadItemSearch",
-        "target": "@/pages/OffloadItemSearch",
+        "target": "@/pages/stock-hub/OffloadItemSearch",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "StockOTW",
-        "target": "@/pages/StockOTW",
+        "target": "@/pages/stockotw/StockOTW",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
       {
         "export": "Customers",
-        "target": "@/pages/Customers",
+        "target": "@/pages/parties-hub/Customers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2149,7 +2149,7 @@
       },
       {
         "export": "StockTransfers",
-        "target": "@/pages/StockTransfers",
+        "target": "@/pages/sales-tools-hub/StockTransfers",
         "classification": "unreferenced_in_primary_routers_only",
         "deletionApproved": false
       },
@@ -2473,9 +2473,9 @@
     }
   ],
   "knownLiveDoNotDelete": [
-    "client/src/pages/AccountsLegacy.tsx",
-    "client/src/pages/AnalyticsLegacy.tsx",
-    "client/src/pages/SalesReportLegacy.tsx",
+    "client/src/pages/accounts/AccountsLegacy.tsx",
+    "client/src/pages/analytics/AnalyticsLegacy.tsx",
+    "client/src/pages/sales-report/SalesReportLegacy.tsx",
     "server/routes/factory/factoryFrenchCatalogReadRoutes.ts",
     "server/routes/factory/employee-pos/netPositionHistoricalCorrection.ts",
     "server/services/factory/postOffloadPhase6Safety.ts",

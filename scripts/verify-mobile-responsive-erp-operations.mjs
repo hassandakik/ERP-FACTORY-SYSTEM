@@ -32,8 +32,8 @@ expectTokens("client/src/styles/mobile/erp-mobile-operations.css", [
 for (const file of [
   "client/src/pages/InventoryHub.tsx",
   "client/src/pages/StockHub.tsx",
-  "client/src/pages/SalesToolsHub.tsx",
-  "client/src/pages/PartiesHub.tsx",
+  "client/src/pages/sales-tools-hub/SalesToolsHub.tsx",
+  "client/src/pages/parties-hub/PartiesHub.tsx",
 ]) {
   expectTokens(file, ["erp-mobile-scroll-tabs", "shrink-0"]);
 }
@@ -63,16 +63,16 @@ expectTokens("client/src/pages/transactionjournal/components/JournalFilters.tsx"
 // These operational pages already ship explicit mobile-card/list alternatives.
 const mobileDataPages = [
   "client/src/pages/StockQuery.tsx",
-  "client/src/pages/StockOTW.tsx",
-  "client/src/pages/OffloadItemSearch.tsx",
-  "client/src/pages/StockTransfers.tsx",
-  "client/src/pages/OptionalVouchers.tsx",
-  "client/src/pages/CombinedInventory.tsx",
-  "client/src/pages/StockItemHistory.tsx",
-  "client/src/pages/StockItemVouchers.tsx",
-  "client/src/pages/BarcodeManager.tsx",
-  "client/src/pages/OrphanedRecords.tsx",
-  "client/src/pages/DeletedItems.tsx",
+  "client/src/pages/stockotw/StockOTW.tsx",
+  "client/src/pages/stock-hub/OffloadItemSearch.tsx",
+  "client/src/pages/sales-tools-hub/StockTransfers.tsx",
+  "client/src/pages/optional-vouchers/OptionalVouchers.tsx",
+  "client/src/pages/stockotw/CombinedInventory.tsx",
+  "client/src/pages/stock-item-history/StockItemHistory.tsx",
+  "client/src/pages/stock-item-vouchers/StockItemVouchers.tsx",
+  "client/src/pages/barcode-manager/BarcodeManager.tsx",
+  "client/src/pages/orphaned-records/OrphanedRecords.tsx",
+  "client/src/pages/deleted-items/DeletedItems.tsx",
 ];
 for (const file of mobileDataPages) {
   const source = read(file);

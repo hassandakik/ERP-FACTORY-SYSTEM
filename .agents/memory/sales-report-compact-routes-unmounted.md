@@ -5,7 +5,7 @@ description: The built Sales Report page fetches /api/sales-report/summary etc.,
 
 ## What happened
 
-`build/viteSalesReportInvalidationPlugin.ts` rewrites `client/src/pages/SalesReportLegacy.tsx`
+`build/viteSalesReportInvalidationPlugin.ts` rewrites `client/src/pages/sales-report/SalesReportLegacy.tsx`
 at build time — **unconditionally**, not behind `ENABLE_SALES_REPORT_BANDWIDTH` — so every
 production bundle requests the compact endpoints:
 

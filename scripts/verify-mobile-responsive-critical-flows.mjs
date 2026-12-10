@@ -14,8 +14,8 @@ const erpShell = await read("client/src/app/ErpShell.tsx");
 // (test ids and pane classes) now lives in the list/statement panels.
 const agentsList = await read("client/src/pages/agents/AgentListPanel.tsx");
 const agentsStatement = await read("client/src/pages/agents/AgentStatementPanel.tsx");
-const accountGroups = await read("client/src/pages/AccountGroups.tsx");
-const chat = await read("client/src/pages/Chat.tsx");
+const accountGroups = await read("client/src/pages/account-groups/AccountGroups.tsx");
+const chat = await read("client/src/pages/chat/Chat.tsx");
 const rawStock = await read("client/src/pages/factory/production-raw-stock/RawStockTable.tsx");
 const indexCss = await read("client/src/index.css");
 

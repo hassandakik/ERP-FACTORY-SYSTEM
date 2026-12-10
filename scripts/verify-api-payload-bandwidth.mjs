@@ -125,7 +125,7 @@ for (const file of [
   requireText(read(file), "/api/factory/bale-products?profile=picker", `${file} must use the bale-product picker contract.`);
 }
 
-const stockEntryHistory = read("client/src/pages/StockEntryHistory.tsx");
+const stockEntryHistory = read("client/src/pages/stockentryhistory/StockEntryHistory.tsx");
 requireText(
   stockEntryHistory,
   "/api/factory/bales/stock-entry-history",
@@ -155,8 +155,8 @@ forbidText(
 
 for (const file of [
   "client/src/components/OffloadDialog.tsx",
-  "client/src/pages/PurchaseOrderEdit.tsx",
-  "client/src/pages/AccountTransfer.tsx",
+  "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx",
+  "client/src/pages/account-transfer/AccountTransfer.tsx",
   "client/src/pages/factory/invoice-create/FactoryInvoiceCreate.tsx",
 ]) {
   // Either the literal query or the registry endpoints that carry it

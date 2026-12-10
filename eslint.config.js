@@ -330,13 +330,13 @@ export default tseslint.config(
     // Pages migrated to the shared ERP core import it once per file (formerly
     // pinned by a source-text test).
     files: [
-      "client/src/pages/Customers.tsx",
-      "client/src/pages/CompanyCustomers*.tsx",
-      "client/src/pages/useCompanyCustomers*.{ts,tsx}",
-      "client/src/pages/Suppliers*.tsx",
-      "client/src/pages/useSuppliersState.tsx",
-      "client/src/pages/StockInSalesReport*.{ts,tsx}",
-      "client/src/pages/ItemMarketAnalysis.tsx",
+      "client/src/pages/parties-hub/Customers.tsx",
+      "client/src/pages/parties-hub/CompanyCustomers*.tsx",
+      "client/src/pages/parties-hub/useCompanyCustomers*.{ts,tsx}",
+      "client/src/pages/suppliers/Suppliers*.tsx",
+      "client/src/pages/suppliers/useSuppliersState.tsx",
+      "client/src/pages/stock-in-sales-report/StockInSalesReport*.{ts,tsx}",
+      "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx",
     ],
     rules: {
       // This list replaces the general and client .tsx no-restricted-syntax

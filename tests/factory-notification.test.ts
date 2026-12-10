@@ -52,7 +52,7 @@ vi.mock("../server/services/factory/containerCommissionJournal", () => ({
   syncContainerCommissionJournalTx: async () => {},
 }));
 
-import { EVENT_TYPES } from "../client/src/pages/NotificationSettingsEventCatalog";
+import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
 import { NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
 import { notifyFactoryCommitted } from "../server/lib/factoryLifecycleNotifications";
 import { registerFactoryLoadingDispatchLifecycleRoutes } from "../server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes";

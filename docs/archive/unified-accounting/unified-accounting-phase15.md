@@ -124,8 +124,8 @@ still governs legacy closing. **The perpetual stock cutover remains
 globally disabled**, regardless of rollout mode. No historical repairs are
 invoked in this phase.
 
-The existing `client/src/pages/MonetaryFxAccounting.tsx` and
-`client/src/pages/FiscalCloseReview.tsx` financial posting controls are
+The existing `client/src/pages/monetary-fx/MonetaryFxAccounting.tsx` and
+`client/src/pages/fiscal-close-review/FiscalCloseReview.tsx` financial posting controls are
 also explicitly disabled in the source with
 `UNIFIED_FINANCIAL_POSTING_CERTIFIED=false` and show a certification
 explanation. Future promotion to genuine financial voucher posting
@@ -152,7 +152,7 @@ satisfy the route's explicit Owner promotion requirement.
 
 ### 5. Cross-module review screen
 
-`client/src/pages/UnifiedAccountingRollout.tsx`:
+`client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx`:
 
 - Source SHA, selected company and stage (`READ_ONLY` /
   `METADATA_PILOT`).

@@ -22,7 +22,7 @@
 - `server/services/accounting/realizedFxService.ts` — matched partial-invoice/payments' prorated historical base basis, gain/loss preview, idempotent authorized posting, source tracking, and reversal status.
 - `server/services/accounting/ensureMonetaryFxSchema.ts` — additive ledger-independent recognition evidence (not a new financial ledger).
 - `server/routes/monetaryFxRoutes.ts` — secured API.
-- `client/src/pages/MonetaryFxAccounting.tsx` — shared tri-module valuation and realization interface.
+- `client/src/pages/monetary-fx/MonetaryFxAccounting.tsx` — shared tri-module valuation and realization interface.
 - `server/services/rental/rentalPaymentRate.ts` — Rental dated payment rate now delegates to the shared convention-aware resolver.
 - `server/services/rental/rentalPaymentPostingService.ts` — immediate Rental payments now resolve their dated rate **inside their existing posting transaction**.
 - `server/services/accounting/currencyAmounts.ts` — AUD accepted without changing earlier currency IDs.

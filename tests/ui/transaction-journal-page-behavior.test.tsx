@@ -164,7 +164,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
-import TransactionJournal from "@/pages/TransactionJournal";
+import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";
 
 const crossCompanySnapshot = {
   voucher: journalData.vouchers[1],

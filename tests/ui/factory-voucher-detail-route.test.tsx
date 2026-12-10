@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 async function renderAt(path: string) {
-  const { default: VoucherDetail } = await import("@/pages/VoucherDetail");
+  const { default: VoucherDetail } = await import("@/pages/voucher-detail/VoucherDetail");
   const { hook } = memoryLocation({ path });
   renderWithProviders(
     <Router hook={hook}>
