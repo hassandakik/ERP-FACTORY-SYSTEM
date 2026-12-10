@@ -36,7 +36,7 @@ export async function saveBrowserReviewDraft(kind: ReviewDraftKind, target: stri
   const { actor, guard, id } = await access(kind, target);
   const before = await db.browserReviewDrafts.get(id);
   const device = await browserDeviceKey(actor);
-  const row = { id, ...actor, kind, target, revision: crypto.randomUUID(), updatedAt: Date.now(), deviceId: device.deviceId };
+  const row = { id, companyId: actor.companyId, userId: actor.userId, kind, target, revision: crypto.randomUUID(), updatedAt: Date.now(), deviceId: device.deviceId };
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: associatedData(row) }, device.key, encoder.encode(json));
   guard();

@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { getVerifiedOfflineReadScope } from "@/lib/offline/offlineReadCache";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { saveBrowserReviewDraft, openBrowserReviewDraft, discardBrowserReviewDraft, type ReviewDraftKind,
   type ReviewDraftRef } from "@/lib/offline/browserReviewDrafts";
@@ -11,22 +12,24 @@ type Toast = (value: { title: string; description?: string; variant?: "destructi
 export function useOfflineReviewDraft<T>(options: {
   kind: ReviewDraftKind; target: string; enabled: boolean; canSave: boolean;
   snapshot: () => T; parse: (value: unknown) => T; restore: (value: T) => void; toast: Toast;
-}): ReviewDraftControls & { currentDraft: () => ReviewDraftRef | null; clearAfterPosting: () => Promise<void> } {
+}): ReviewDraftControls & { currentDraft: () => ReviewDraftRef | null; forgetCurrentDraft: () => void; clearAfterPosting: () => Promise<void> } {
   const { kind, target, enabled, canSave, snapshot, parse, restore, toast } = options;
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const key = enabled ? kind + ":" + target + ":" + captureCompanyReadSnapshot().companyId : "";
+  const key = JSON.stringify([kind, target, captureCompanyReadSnapshot().companyId, getVerifiedOfflineReadScope()?.userId ?? null]);
+  const active = useRef(enabled);
+  active.current = enabled;
   const identity = useRef(key);
   identity.current = key;
   const last = useRef<{ key: string; ref: ReviewDraftRef } | null>(null);
-  useEffect(() => () => { identity.current = ""; }, []);
+  useEffect(() => { identity.current = key; return () => { identity.current = ""; }; }, [key]);
   const available = OFFLINE_MODE_ENABLED && enabled;
   const run = (work: (guard: () => void) => Promise<void>) => {
     if (!available || inFlight.current) return;
     const scope = captureCompanyReadSnapshot();
     const guard = () => {
       assertCompanyReadSnapshot(scope);
-      if (identity.current !== key) throw new Error("OFFLINE_SCOPE_MISMATCH");
+      if (identity.current !== key || !active.current) throw new Error("OFFLINE_SCOPE_MISMATCH");
     };
     inFlight.current = true; setBusy(true);
     void work(guard).catch((error: unknown) => {
@@ -36,6 +39,7 @@ export function useOfflineReviewDraft<T>(options: {
   const currentDraft = () => last.current?.key === key ? last.current.ref : null;
   return {
     available, busy, canSave, currentDraft,
+    forgetCurrentDraft: () => { if (last.current?.key === key) last.current = null; },
     save: () => run(async (guard) => {
       if (!canSave || !window.confirm("Save these inputs as an offline draft, replacing the previous draft for this form?")) return;
       guard();
@@ -54,11 +58,14 @@ export function useOfflineReviewDraft<T>(options: {
       toast({ title: "Draft restored", description: "Not posted. Review and validate the current data online." });
     }),
     discard: () => run(async (guard) => {
-      if (!window.confirm("Discard this device's saved draft? This will not change any posted record.")) return;
+      const draft = await openBrowserReviewDraft(kind, target);
       guard();
-      const removed = await discardBrowserReviewDraft(kind, target);
+      if (!draft) { toast({ title: "No saved draft for this form" }); return; }
+      if (!window.confirm("Discard this device's saved draft? This will not change any posted record.")) return;
+      draft.guard(); guard();
+      const removed = await discardBrowserReviewDraft(kind, target, draft.ref);
       guard(); last.current = null;
-      toast({ title: removed ? "Draft discarded" : "No saved draft for this form" });
+      toast({ title: removed ? "Draft discarded" : "Draft changed in another tab; restore it again" });
     }),
     clearAfterPosting: async () => {
       const expected = currentDraft();

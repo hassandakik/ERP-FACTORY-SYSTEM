@@ -170,6 +170,7 @@ export function useOffloadDialogModel({
 
   // ── Mutation ──────────────────────────────────────────────────────────────
   const offloadMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Use Save offline draft; a live connection is required to post this receipt.");

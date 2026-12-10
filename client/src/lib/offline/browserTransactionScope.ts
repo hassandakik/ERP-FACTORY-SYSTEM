@@ -92,6 +92,7 @@ export async function prepareBrowserWrite(
 export async function prepareBrowserReviewDraftScope(
   actor: BrowserActor, kind: "container-offload" | "po-import", target: string
 ): Promise<() => void> {
+  if (kind !== "container-offload" && kind !== "po-import") throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
   const path = kind === "container-offload" ? `/api/containers/${target}/offload` : "/api/po-import/import";
   if ((kind === "container-offload" && !/^[1-9]\d{0,9}$/.test(target)) ||
       (kind === "po-import" && target !== "preview")) throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");

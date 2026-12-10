@@ -30,6 +30,7 @@ export function useOffloadReviewDraft(options: {
     ...draft,
     assertLiveReceiving: async () => {
       if (!draft.currentDraft()) return;
+      if (!eligible) throw new Error("The saved receipt is no longer eligible. Reopen the container and review live status.");
       const scope = captureCompanyReadSnapshot();
       const transport = getOfflineBackgroundTransport();
       if (!transport || isKnownOffline() || !scope.companyId) throw new Error("Reconnect and verify the container before posting.");
