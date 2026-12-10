@@ -153,6 +153,7 @@ export function OfflinePrepPanelContent() {
               {progress.failedDatasets > 0 && (
                 <span className="text-destructive">{progress.failedDatasets} failed</span>
               )}
+              {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
               <span>of {progress.totalDatasets} datasets</span>
             </div>
           </div>
