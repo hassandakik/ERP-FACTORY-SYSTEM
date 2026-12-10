@@ -62,6 +62,10 @@ export function useNetProfitDetailsState(
       return {
         ...closing,
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
+        stockAdjustmentNet:
+          closing.stockAdjustmentNet !== undefined && opening.stockAdjustmentNet !== undefined
+            ? diff(closing.stockAdjustmentNet, opening.stockAdjustmentNet)
+            : undefined,
         forUs: differenceNetProfitSection(closing.forUs, opening.forUs),
         onUs: differenceNetProfitSection(closing.onUs, opening.onUs),
         equity:

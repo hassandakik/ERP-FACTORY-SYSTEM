@@ -158,6 +158,36 @@ describe("net-profit resilience middleware", () => {
     expect(cached.body).toEqual({ totalIncome: 12, netPosition: 8 });
   });
 
+  it("recalculates explicit stock-adjustment reads without serving a cached balance", async () => {
+    const middleware = await registeredMiddleware();
+    const first = response();
+    await middleware(request(110), first, () => first.json({ totalIncome: 100, netPosition: 100 }));
+
+    for (const netPosition of [125, 50]) {
+      const req = request(110);
+      req.query.stockAdjustments = "1";
+      const res = response();
+      const downstream = vi.fn(() => {
+        res.json({ totalIncome: 100, netPosition });
+        res.emit("finish");
+      });
+      await middleware(req, res, downstream);
+      expect(downstream).toHaveBeenCalledOnce();
+      expect(res.body).toEqual({ totalIncome: 100, netPosition });
+      expect(res.headers["Cache-Control"]).toBe("private, no-store");
+    }
+
+    const req = request(110);
+    req.query.stockAdjustments = "1";
+    const failed = response();
+    await middleware(req, failed, () => {
+      failed.status(503).json({ message: "unavailable" });
+      failed.emit("finish");
+    });
+    expect(failed.statusCode).toBe(503);
+    expect(failed.body).toEqual({ message: "unavailable" });
+  });
+
   it("does not fabricate a payload when the first calculation fails without a cache", async () => {
     const middleware = await registeredMiddleware();
     const res = response();
