@@ -74,7 +74,7 @@ const { t } = useModuleTranslation(retailCatalog);
           <Button type="button" variant="outline" role="combobox" aria-label={t("retail.retailProductBrandPicker.brand")}
             aria-expanded={open} disabled={pending} className="h-10 w-full justify-between font-normal">
             {options.find((brand) => brand.id === value)?.name ?? NO_BRAND}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent aria-label={t("retail.retailProductBrandPicker.chooseABrand")} className="w-(--radix-popover-trigger-width) p-2" align="start">

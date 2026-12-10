@@ -201,7 +201,7 @@ export function appendDaybookOffloadRow(
           Offload
         </Badge>
         {o.suspended && (
-            <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ml-1">
+            <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ms-1">
               Suspended
             </Badge>
           )}

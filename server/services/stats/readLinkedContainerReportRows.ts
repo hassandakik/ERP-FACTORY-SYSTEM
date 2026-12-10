@@ -8,9 +8,9 @@ import {
   suppliers,
 } from "@shared/schema";
 import { db } from "../../db";
-import { linkedDestinationSaleExists } from "../../services/containers/linkedContainerSaleRead";
-import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
-import { linkedReceiptEffectiveDate } from "../../services/intercompany/linkedReceiptEffectiveFields";
+import { linkedDestinationSaleExists } from "../containers/linkedContainerSaleRead";
+import { activeLinkedReceipt } from "../intercompany/activeLinkedReceipt";
+import { linkedReceiptEffectiveDate } from "../intercompany/linkedReceiptEffectiveFields";
 
 const trade = intercompanyTrades;
 const receipt = intercompanyDestinationReceipts;

@@ -1,14 +1,28 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({ useApplicationLanguageCode: () => "en" }));
 
 describe("Net Position summary", () => {
   it("shows the three totals without rendering the Explain calculation panel", () => {
     const forUs = { total: 100, breakdown: [], accounts: [] };
     const onUs = { total: 40, breakdown: [], accounts: [] };
-    const data = { forUs, onUs, forUsTotal: 100, onUsTotal: 40, netPosition: 60 } as NetProfitData;
+    const empty = { total: 0, breakdown: [], accounts: [] };
+    const data: NetProfitData = {
+      totalIncome: 0,
+      totalExpenses: 0,
+      netProfit: 0,
+      forUs,
+      onUs,
+      income: empty,
+      expenses: empty,
+      netPosition: 60,
+      netPositionLabel: "Net Position",
+      forUsTotal: 100,
+      onUsTotal: 40,
+      incomeTotal: 0,
+      expensesTotal: 0,
+    };
     render(
       <NetProfitFormulaCard
         data={data}

@@ -73,10 +73,13 @@ afterEach(() => {
  */
 function fakeScan(scan: () => Promise<unknown>) {
   const client = {
-    query: (text: unknown) =>
-      String(typeof text === "string" ? text : (text as { text?: string })?.text).includes("approval_batches")
-        ? scan()
-        : Promise.resolve({ rows: [] }),
+    query: (text: unknown) => {
+      const sqlText = String(typeof text === "string" ? text : (text as { text?: string })?.text);
+      if (sqlText.includes("approval_batches")) return scan();
+      // Interval ticks run under the cluster job lease (audit 4.8): grant it.
+      if (sqlText.includes("scheduler_job_leases")) return Promise.resolve({ rows: [{}], rowCount: 1 });
+      return Promise.resolve({ rows: [] });
+    },
     release: () => undefined,
   };
   return vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);

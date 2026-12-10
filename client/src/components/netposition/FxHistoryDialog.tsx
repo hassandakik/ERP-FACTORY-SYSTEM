@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeftRight, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { formatNumber } from "@/lib/format";
 import { buildFxReportAccounts, hasVisibleFxResult, type FxAccountEvidence, type FxTotalRow } from "./fxReportAccounts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { FxHistoryBreakdown } from "./fxReportAccounts";
@@ -54,7 +55,7 @@ const usd = (value: number) =>
   }).format(value);
 const num = (value: string | null) =>
   value !== null && Number.isFinite(Number(value))
-    ? new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 }).format(Number(value))
+    ? formatNumber(Number(value), { maximumFractionDigits: 8 })
     : "—";
 const color = (value: number) =>
   value > 0 ? "text-success-soft-foreground" : value < 0 ? "text-destructive-soft-foreground" : "text-foreground";

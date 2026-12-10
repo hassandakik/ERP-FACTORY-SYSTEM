@@ -109,7 +109,7 @@ export default function NetProfitDetails() {
       <div className="flex items-center justify-between gap-2">
         <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
         <span
-          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-emerald-600"}`}
+          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
         >
           {formatAmount(adjustment)}
         </span>

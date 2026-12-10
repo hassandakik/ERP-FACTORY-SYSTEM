@@ -117,7 +117,7 @@ export function ContainerErpHeader({
           )}
           {!m.isPropertiesContainer && m.linkedTrade?.destinationView && m.linkedTrade.correctionAvailable && m.canChangeExistingRecords && v.container.status==="OFFLOADED" && (
             <DropdownMenuItem onClick={()=>m.setShowOffloadDialog(true)} data-testid="button-correct-linked-offload">
-              <Edit className="w-4 h-4 mr-2" /> Edit / Reverse Linked Offload
+              <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
             </DropdownMenuItem>
           )}
           {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && v.container.status === "OFFLOADED" && (

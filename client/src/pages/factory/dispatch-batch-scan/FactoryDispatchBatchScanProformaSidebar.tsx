@@ -22,7 +22,7 @@ export const FactoryDispatchBatchScanProformaSidebar = memo(function FactoryDisp
   if (proformaProgress.length === 0) return null;
   return (
     <div
-      className="flex max-h-[min(40dvh,22rem)] w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-l lg:border-t-0"
+      className="flex max-h-[min(40dvh,22rem)] w-full shrink-0 flex-col overflow-hidden border-t lg:max-h-none lg:w-56 lg:border-s lg:border-t-0"
       data-testid="dispatch-scan-proforma-progress"
     >
       <div className="px-3 py-2 border-b">
@@ -35,9 +35,9 @@ export const FactoryDispatchBatchScanProformaSidebar = memo(function FactoryDisp
             key={p.articleCode}
             className={`rounded-md p-2 text-xs border ${
               p.isOver
-                ? "border-amber-300 bg-amber-50 dark:bg-amber-950 dark:border-amber-800"
+                ? "border-warning-soft-border bg-warning-soft"
                 : p.remaining === 0
-                  ? "border-green-300 bg-green-50 dark:bg-green-950 dark:border-green-800"
+                  ? "border-success-soft-border bg-success-soft"
                   : "border-border bg-muted/30"
             }`}
             data-testid={`sidebar-progress-${p.articleCode}`}
@@ -53,9 +53,9 @@ export const FactoryDispatchBatchScanProformaSidebar = memo(function FactoryDisp
               <span
                 className={
                   p.isOver
-                    ? "text-amber-600 font-semibold"
+                    ? "text-warning-soft-foreground font-semibold"
                     : p.remaining === 0
-                      ? "text-green-600 font-semibold"
+                      ? "text-success-soft-foreground font-semibold"
                       : "font-semibold"
                 }
               >
@@ -63,13 +63,13 @@ export const FactoryDispatchBatchScanProformaSidebar = memo(function FactoryDisp
               </span>
             </div>
             {p.isOver && (
-              <p className="text-amber-600 mt-0.5 flex items-center gap-0.5">
+              <p className="text-warning-soft-foreground mt-0.5 flex items-center gap-0.5">
                 <AlertTriangle className="w-3 h-3" /> +{p.scannedQty - p.proformaQty} over
               </p>
             )}
             {p.remaining > 0 && <p className="text-muted-foreground mt-0.5">{p.remaining} remaining</p>}
             {p.remaining === 0 && !p.isOver && (
-              <p className="text-green-600 mt-0.5 flex items-center gap-0.5">
+              <p className="text-success-soft-foreground mt-0.5 flex items-center gap-0.5">
                 <CheckCircle className="w-3 h-3" /> Done
               </p>
             )}

@@ -3,6 +3,7 @@
  * Selection and amounts are sourced from the original journal model.
  */
 import { Building2, Check } from "lucide-react";
+import { formatCount, formatNumber } from "@/lib/format";
 import { companyColor } from "../utils";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 
@@ -94,7 +95,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
                   <span>
                     USD Dr:{" "}
                     <strong className="font-semibold tabular-nums">
-                      {row.usdDr.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                      {formatNumber(row.usdDr, { maximumFractionDigits: 0 })}
                     </strong>
                   </span>
                 )}
@@ -102,7 +103,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
                   <span>
                     CFA Dr:{" "}
                     <strong className="font-semibold tabular-nums">
-                      {row.cfaDr.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                      {formatNumber(row.cfaDr, { maximumFractionDigits: 0 })}
                     </strong>
                   </span>
                 )}
@@ -110,7 +111,7 @@ export function JournalSummaryCards({ model }: { model: TransactionJournalModel 
               </div>
             </div>
             <div className="relative shrink-0 border-s border-current/20 ps-3 text-center">
-              <div className="text-xl font-extrabold leading-none tabular-nums">{row.count.toLocaleString()}</div>
+              <div className="text-xl font-extrabold leading-none tabular-nums">{formatCount(row.count)}</div>
               <div className="mt-1 text-[10px] font-medium text-muted-foreground">Transactions</div>
             </div>
           </button>

@@ -10,7 +10,7 @@ import { companies, containerOffloads, containers, suppliers, vouchers } from "@
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
-import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "./readLinkedContainerReportRows";
+import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "../../services/stats/readLinkedContainerReportRows";
 
 export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
