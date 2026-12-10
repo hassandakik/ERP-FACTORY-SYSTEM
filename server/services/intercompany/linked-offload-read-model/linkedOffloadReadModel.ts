@@ -66,6 +66,11 @@ export async function readLinkedOffloadDetail(
           AND a.payload->>'tradeId'=${t.id}::text AND a.payload->>'destinationCompanyId'=${r.destinationCompanyId}::text
           AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
       )`,
+      chargedExcelReceipt: sql<boolean>`(${r.accountingBasis}='git' AND ${r.localChargeTotal}>0 AND EXISTS (
+        SELECT 1 FROM public.intercompany_import_batch_containers bc
+        JOIN public.intercompany_import_batches b ON b.id=bc.batch_id
+        WHERE bc.trade_id=${t.id} AND b.origin_kind='excel'
+      ))`,
       charges: sql<string>`COALESCE(to_jsonb(${r})->>'local_charge_total','0')`,
     })
     .from(r)
@@ -157,7 +162,7 @@ export async function readLinkedOffloadDetail(
     linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
     linkedReceiptGitDateOnlyAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
       receipt.lifecycleVersion === 1 && receipt.hasGitDateOnlyEvidence,
-    linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && !receipt.gitDateOnlyApplied,
+    linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && !receipt.gitDateOnlyApplied && !receipt.chargedExcelReceipt,
     linkedReceiptHold: receipt.hold === true,
     linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
     linkedReceiptStockSuspended: receipt.stockSuspended,

@@ -11,11 +11,16 @@ const harness = vi.hoisted(() => ({
   select: vi.fn(),
   where: vi.fn(),
   execute: vi.fn(),
+  // The Properties cut-over OTW read (readPropertiesCutoverOtw) runs one raw
+  // query before the containers read; no enrolled trades means no exclusions
+  // and no added value.
+  cutoverExecute: vi.fn(),
 }));
 
 vi.mock("../server/db", () => ({
   db: {
     select: harness.select,
+    execute: harness.cutoverExecute,
   },
 }));
 vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({ companyStockValue: harness.stock }));
@@ -53,6 +58,7 @@ beforeEach(() => {
   harness.execute.mockResolvedValue([{ grandTotal: "0.00", itemsTotal: "25.50" }]);
   harness.where.mockReturnValue({ execute: harness.execute });
   harness.select.mockReturnValue({ from: () => ({ where: harness.where }) });
+  harness.cutoverExecute.mockResolvedValue({ rows: [] });
 });
 
 describe("ERP report stock sources", () => {
@@ -90,6 +96,7 @@ describe("ERP report stock sources", () => {
       source: "supplier-partner",
     });
     expect(harness.select).not.toHaveBeenCalled();
+    expect(harness.cutoverExecute).not.toHaveBeenCalled();
   });
 
   it("shares the status predicate for live and Excel, with company and date scope", async () => {
@@ -107,6 +114,9 @@ describe("ERP report stock sources", () => {
     expect(JSON.stringify(first)).toContain('"field":"import_date","value":"2026-11-01"');
     expect(JSON.stringify(first)).toContain("OFFLOADED");
     expect(live.value).toBe(25.5);
+    // The cut-over read is scoped to the same company and as-of date.
+    expect(harness.cutoverExecute).toHaveBeenCalledTimes(2);
+    expect(harness.cutoverExecute.mock.calls[0][0].values).toEqual(expect.arrayContaining([17, "2026-11-01"]));
   });
 
   it("keeps historical date-basis selection explicit and rejects missing dates", async () => {

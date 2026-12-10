@@ -87,7 +87,8 @@ export function applyVerifiedMonetaryFxOverlay(
     breakdownDeltas[side].set(name, (breakdownDeltas[side].get(name) ?? new Decimal(0)).plus(delta));
   };
   for (const val of valuation.accounts) {
-    if (options.skipAccountKeys?.has(val.accountKey)) continue;
+    // Explicitly approved book adjustments must not be undone by a report-only FX overlay.
+    if (options.skipAccountKeys?.has(val.accountKey) || val.manualFxBookOverride) continue;
     if (val.eligibility === "needs_review") continue;
     const current = val.currentTranslatedUsd;
     if (val.provisional || current === null || val.historicalBaseUsd === null) {

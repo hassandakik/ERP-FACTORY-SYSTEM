@@ -33,6 +33,7 @@ export type FxCorrectionPreview = {
   correctedUsdTotal: string;
   netGainUsd: string;
   lines: FxCorrectionLine[];
+  bookOverrideKeys: string[];
   blockers: string[];
   previewKey: string | null;
 };
@@ -65,7 +66,55 @@ export function buildFxCorrectionPreview(
 ) {
   const lines: Omit<FxCorrectionLine, "automaticAdjustmentUsd" | "manuallyOverridden">[] = [];
   const entries: VoucherEntryInsertFields[] = [];
-  for (const account of valuation.accounts) {
+  if (targetDate === originalDate) {
+    // Do not recalculate against the post-revaluation closing: it already includes
+    // the original journal. Retain all original account targets and signed USD
+    // amounts; only the explicitly edited amounts are replaced.
+    const seen = new Set<string>();
+    for (const sourceLine of originalEntries) {
+      if (sourceLine.rate_convention !== FX_REVALUATION_RATE_CONVENTION) continue;
+      const kind = sourceLine.customer_id != null ? "customer" : sourceLine.bank_account_id != null ? "bank" : "ledger";
+      const id = sourceLine.customer_id ?? sourceLine.bank_account_id ?? sourceLine.ledger_account_id;
+      const key = kind + ":" + id;
+      const account = valuation.accounts.find((row) => row.accountKind === kind && row.id === id);
+      if (!account || id == null || account.deleted || !["cash_bank", "customer", "loan"].includes(account.eligibility) ||
+          seen.has(key) || (kind === "customer" && account.linkedLedgerId !== sourceLine.ledger_account_id)) {
+        blockers.push("Cannot verify original FX account " + key);
+        continue;
+      }
+      seen.add(key);
+      if (sourceLine.base_debit_amount == null || sourceLine.base_credit_amount == null ||
+          !sourceLine.transaction_currency || !sourceLine.historical_exchange_rate) {
+        blockers.push("An original FX line is missing its posted USD or currency amounts.");
+        continue;
+      }
+      const debit = new Decimal(sourceLine.base_debit_amount);
+      const credit = new Decimal(sourceLine.base_credit_amount);
+      const delta = debit.minus(credit);
+      if (!debit.isFinite() || !credit.isFinite() || debit.lt(0) || credit.lt(0) ||
+          (debit.gt(0) && credit.gt(0)) || delta.isZero() || !delta.eq(delta.toDecimalPlaces(2))) {
+        blockers.push("An original FX line has invalid posted USD amounts.");
+        continue;
+      }
+      entries.push({
+        ...(sourceLine.ledger_account_id != null ? { ledgerAccountId: sourceLine.ledger_account_id } : {}),
+        ...(sourceLine.bank_account_id != null ? { bankAccountId: sourceLine.bank_account_id } : {}),
+        ...(sourceLine.customer_id != null ? { customerId: sourceLine.customer_id } : {}),
+        debitAmount: debit.toFixed(2),
+        creditAmount: credit.toFixed(2),
+        baseDebitAmount: debit.toFixed(2),
+        baseCreditAmount: credit.toFixed(2),
+        transactionCurrency: sourceLine.transaction_currency,
+        transactionDebitAmount: "0",
+        transactionCreditAmount: "0",
+        historicalExchangeRate: sourceLine.historical_exchange_rate,
+        rateConvention: FX_REVALUATION_RATE_CONVENTION,
+        narration: sourceLine.narration ?? "FX revaluation amount correction",
+      });
+      lines.push({ accountKind: kind, accountId: id, accountName: account.name,
+        currency: sourceLine.transaction_currency, adjustmentUsd: delta.toFixed(2) });
+    }
+  } else for (const account of valuation.accounts) {
     if (account.deleted || !["cash_bank", "customer", "loan"].includes(account.eligibility)) continue;
     const foreign = Object.entries(account.nativeBalancesByCurrency)
       .filter(([currency, amount]) => currency !== "USD" && !new Decimal(amount).isZero())
@@ -111,7 +160,7 @@ export function buildFxCorrectionPreview(
       adjustmentUsd: delta.toFixed(2),
     });
   }
-  // Overrides may alter USD book valuation only, not the original CFA quantity,
+  // Overrides may alter USD book valuation only, not the original foreign-currency quantity,
   // FX currency, account, rate or native debit/credit. The counter-entry is
   // always derived afresh from the final signed account adjustments.
   let revisedLines: FxCorrectionLine[];
@@ -158,6 +207,12 @@ export function buildFxCorrectionPreview(
     ).toFixed(2),
     netGainUsd: net.toFixed(2),
     lines: revisedLines,
+    bookOverrideKeys: targetDate === originalDate
+      ? [...new Set([
+          ...valuation.accounts.filter((account) => account.manualFxBookOverride).map((account) => account.accountKey),
+          ...revisedLines.filter((line) => line.manuallyOverridden).map((line) => line.accountKind + ":" + line.accountId),
+        ])].sort()
+      : [],
     blockers: [...new Set(blockers)],
   };
   const previewKey = base.blockers.length

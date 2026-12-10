@@ -111,7 +111,7 @@ export function OffloadDialog({
                     <AccountCombobox
                       value={m.dutiesAccountId}
                       onValueChange={m.setDutiesAccountId}
-                      accounts={m.ledgerAccounts}
+                      accounts={m.chargeAccounts}
                       placeholder="Select account"
                       disabled={parseFloat(m.duties) === 0}
                       testId="select-duties-account"
@@ -134,7 +134,7 @@ export function OffloadDialog({
                     <AccountCombobox
                       value={m.transportAccountId}
                       onValueChange={m.setTransportAccountId}
-                      accounts={m.ledgerAccounts}
+                      accounts={m.chargeAccounts}
                       placeholder="Select account"
                       disabled={parseFloat(m.transportFees) === 0}
                       testId="select-transport-account"
@@ -182,7 +182,7 @@ export function OffloadDialog({
                             <AccountCombobox
                               value={charge.ledgerAccountId}
                               onValueChange={(value) => m.handleUpdateCharge(charge.id, "ledgerAccountId", value)}
-                              accounts={m.ledgerAccounts}
+                              accounts={m.chargeAccounts}
                               placeholder="Select account"
                               testId={`select-charge-account-${charge.id}`}
                             />
