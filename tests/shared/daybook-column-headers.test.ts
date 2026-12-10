@@ -41,7 +41,7 @@ describe("ERP and Properties Daybook column contract", () => {
       conditions: { description: { operator: "equals", value: "REF_100%\\\\path" }, amount: { operator: "gt", value: "0" } },
     }))!;
     const values: unknown[] = [];
-    const where = daybookHeaderWhere(headers, (value) => `${values.push(value)}`);
+    const where = daybookHeaderWhere(headers, (value) => "$" + values.push(value));
     expect(where).not.toContain("LIKE");
     expect(where).toContain("::numeric > $2");
     expect(values).toEqual(["ref_100%\\\\path", "0"]);

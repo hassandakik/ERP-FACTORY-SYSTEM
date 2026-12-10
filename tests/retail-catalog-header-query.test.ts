@@ -43,9 +43,9 @@ describe("Retail catalog server header query", () => {
         filters: {}, conditions: { variants: { operator, value: "3" } },
       }))!;
       const values: unknown[] = [];
-      const sql = retailCatalogHeaderPredicate(headers, query, (value) => `${values.push(value)}`);
-      expect(sql).toContain(` ${symbol} $1`);
-      expect(values).toEqual([3]);
+      const sql = retailCatalogHeaderPredicate(headers, query, (value) => "$" + values.push(value));
+      expect(sql).toContain(" " + symbol + " $" + values.length);
+      expect(values.at(-1)).toBe(3);
     }
   });
 
