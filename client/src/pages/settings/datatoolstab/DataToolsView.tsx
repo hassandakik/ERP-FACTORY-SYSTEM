@@ -87,7 +87,7 @@ export function DataToolsView({
               </Badge>
             </div>
             <div>
-              <SectionHeading>Data Tools</SectionHeading>
+              <SharedSectionHeading>Data Tools</SharedSectionHeading>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Practical tools for importing, organizing, and maintaining data in{" "}
                 <span className="font-medium text-foreground">{selectedCompany.name}</span>.
