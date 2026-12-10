@@ -26,7 +26,6 @@
 import * as React from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 
-import { confirmAction, isConfirmHostMounted } from "@/components/ConfirmHost";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,18 +40,9 @@ import { Form } from "@/components/ui/form";
 import { usePhoneSheet } from "@/components/ui/phone-sheet";
 import { cn } from "@/lib/utils";
 import { FORM_MESSAGES } from "./formSchemas";
-import { applyServerFieldErrors } from "./serverFieldErrors";
+import { FORM_DIALOG_TEXT, useFormDialogController } from "./useFormDialogController";
 
-export const FORM_DIALOG_TEXT = {
-  submit: "Save",
-  pending: "Saving…",
-  cancel: "Cancel",
-  discardTitle: "Discard unsaved changes?",
-  discardDescription: "The changes you made in this form will be lost.",
-  discardConfirm: "Discard",
-  discardCancel: "Keep editing",
-  failed: "Could not save.",
-} as const;
+export { FORM_DIALOG_TEXT };
 
 export interface FormDialogProps<T extends FieldValues> {
   open: boolean;
@@ -98,11 +88,79 @@ export interface FormDialogProps<T extends FieldValues> {
   cancelTestId?: string;
 }
 
-function errorMessage(error: unknown): string {
-  if (error && typeof error === "object" && "message" in error && typeof error.message === "string" && error.message) {
-    return error.message;
+function FormDialogFeedback({ formError, invalid }: { formError: string | null; invalid: boolean }) {
+  if (formError) {
+    return (
+      <p
+        role="alert"
+        className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive wrap-break-word"
+        data-testid="form-dialog-error"
+        data-i18n-ui=""
+      >
+        {formError}
+      </p>
+    );
   }
-  return FORM_DIALOG_TEXT.failed;
+  if (invalid) {
+    return (
+      <p className="sr-only" role="status" data-i18n-ui="">
+        {FORM_MESSAGES.invalidForm}
+      </p>
+    );
+  }
+  return null;
+}
+
+interface FormDialogActionsProps {
+  extraActions?: React.ReactNode;
+  hideCancel: boolean;
+  hideSubmit: boolean;
+  busy: boolean;
+  onCancel: () => void;
+  cancelLabel: React.ReactNode;
+  cancelTestId?: string;
+  submitLabel: React.ReactNode;
+  pendingLabel: string;
+  submitVariant?: React.ComponentProps<typeof Button>["variant"];
+  submitBlocked: boolean;
+  submitTestId?: string;
+}
+
+function FormDialogActions({
+  extraActions,
+  hideCancel,
+  hideSubmit,
+  busy,
+  onCancel,
+  cancelLabel,
+  cancelTestId,
+  submitLabel,
+  pendingLabel,
+  submitVariant,
+  submitBlocked,
+  submitTestId,
+}: FormDialogActionsProps) {
+  return (
+    <DialogFooter>
+      {extraActions}
+      {hideCancel ? null : (
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy} data-testid={cancelTestId}>
+          {cancelLabel}
+        </Button>
+      )}
+      {hideSubmit ? null : (
+        <FormSubmitButton
+          pending={busy}
+          pendingLabel={pendingLabel}
+          variant={submitVariant}
+          disabled={submitBlocked}
+          data-testid={submitTestId}
+        >
+          {submitLabel}
+        </FormSubmitButton>
+      )}
+    </DialogFooter>
+  );
 }
 
 export function FormDialog<T extends FieldValues>({
@@ -136,57 +194,21 @@ export function FormDialog<T extends FieldValues>({
 }: FormDialogProps<T>) {
   const sheet = usePhoneSheet();
   const formId = React.useId();
-  const [formError, setFormError] = React.useState<string | null>(null);
-  const { isSubmitting, isSubmitted, isValid, isDirty } = form.formState;
-  const busy = pending || isSubmitting;
-  const wasOpen = React.useRef(false);
-  const resetRef = React.useRef(resetValues);
-  resetRef.current = resetValues;
-
-  React.useEffect(() => {
-    if (open && !wasOpen.current) {
-      const next = resetRef.current;
-      form.reset(typeof next === "function" ? (next as () => T)() : next);
-      // reset() keeps the old isValid when given values; re-check them (without
-      // showing errors) so a prefilled edit form can be saved straight away.
-      void form.control._setValid(true);
-      setFormError(null);
-    }
-    wasOpen.current = open;
-  }, [open, form]);
-
-  const requestClose = React.useCallback(async () => {
-    if (busy) return;
-    if (confirmDiscard && form.formState.isDirty && isConfirmHostMounted()) {
-      const discard = await confirmAction({
-        title: FORM_DIALOG_TEXT.discardTitle,
-        description: FORM_DIALOG_TEXT.discardDescription,
-        confirmText: FORM_DIALOG_TEXT.discardConfirm,
-        cancelText: FORM_DIALOG_TEXT.discardCancel,
-        tone: "destructive",
-      });
-      if (!discard) return;
-    }
-    onOpenChange(false);
-  }, [busy, confirmDiscard, form, onOpenChange]);
-
-  const submit = form.handleSubmit(
-    async (values) => {
-      setFormError(null);
-      try {
-        await onSubmit(values);
-        // Saved: what is in the form is no longer "unsaved changes".
-        form.reset(values, { keepValues: true });
-      } catch (error) {
-        const { applied, unmatched } = applyServerFieldErrors(form, error, serverFieldMap);
-        if (otherErrors === "inline" && (applied === 0 || unmatched.length > 0)) {
-          setFormError(unmatched.length > 0 ? unmatched.map((issue) => issue.message).join(" ") : errorMessage(error));
-        }
-        onSubmitError?.(error);
-      }
-    },
-    () => setFormError(null)
-  );
+  const { isSubmitted, isValid, isDirty } = form.formState;
+  const { busy, formError, requestClose, onFormSubmit, onFormKeyDown } = useFormDialogController({
+    open,
+    onOpenChange,
+    form,
+    onSubmit,
+    resetValues,
+    pending,
+    submitDisabled,
+    hideSubmit,
+    confirmDiscard,
+    serverFieldMap,
+    onSubmitError,
+    otherErrors,
+  });
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : void requestClose())}>
@@ -208,72 +230,28 @@ export function FormDialog<T extends FieldValues>({
           <form
             id={formId}
             noValidate
-            onSubmit={(event) => {
-              event.stopPropagation();
-              void submit(event);
-            }}
-            onKeyDown={(event) => {
-              // Enter in a text field submits even while the button is disabled for
-              // invalid values (validation then shows every message), and does not
-              // wait for the asynchronous validity check after a fast typist or a
-              // barcode scanner.
-              const target = event.target as HTMLElement;
-              if (
-                event.key !== "Enter" ||
-                event.defaultPrevented ||
-                event.nativeEvent.isComposing ||
-                !(target instanceof HTMLInputElement) ||
-                ["button", "checkbox", "radio", "submit", "reset", "file"].includes(target.type)
-              ) {
-                return;
-              }
-              event.preventDefault();
-              if (!busy && !submitDisabled && !hideSubmit) void submit();
-            }}
+            onSubmit={onFormSubmit}
+            onKeyDown={onFormKeyDown}
             className="grid min-w-0 gap-4"
             data-testid={formTestId}
             aria-busy={busy || undefined}
           >
             <div className={cn("grid min-w-0 gap-4", bodyClassName)}>{children}</div>
-            {formError ? (
-              <p
-                role="alert"
-                className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive wrap-break-word"
-                data-testid="form-dialog-error"
-                data-i18n-ui=""
-              >
-                {formError}
-              </p>
-            ) : isSubmitted && !isValid ? (
-              <p className="sr-only" role="status" data-i18n-ui="">
-                {FORM_MESSAGES.invalidForm}
-              </p>
-            ) : null}
-            <DialogFooter>
-              {extraActions}
-              {hideCancel ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void requestClose()}
-                  disabled={busy}
-                  data-testid={cancelTestId}
-                >
-                  {cancelLabel}
-                </Button>
-              )}
-              {hideSubmit ? null : (
-                <FormSubmitButton
-                  pending={busy}
-                  pendingLabel={pendingLabel}
-                  variant={submitVariant}
-                  disabled={submitDisabled || !isValid}
-                  data-testid={submitTestId}
-                >
-                  {submitLabel}
-                </FormSubmitButton>
-              )}
-            </DialogFooter>
+            <FormDialogFeedback formError={formError} invalid={isSubmitted && !isValid} />
+            <FormDialogActions
+              extraActions={extraActions}
+              hideCancel={hideCancel}
+              hideSubmit={hideSubmit}
+              busy={busy}
+              onCancel={() => void requestClose()}
+              cancelLabel={cancelLabel}
+              cancelTestId={cancelTestId}
+              submitLabel={submitLabel}
+              pendingLabel={pendingLabel}
+              submitVariant={submitVariant}
+              submitBlocked={submitDisabled || !isValid}
+              submitTestId={submitTestId}
+            />
           </form>
         </Form>
       </DialogContent>

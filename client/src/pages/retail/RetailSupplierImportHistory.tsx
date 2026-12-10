@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, FileText, Printer, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +14,7 @@ import {
   type RetailSupplierReceiptLabelItem,
 } from "./retailSupplierReceiptLabels";
 import type { RetailSupplierPurchaseDetail, RetailSupplierHistoryPage } from "./RetailSupplierImportHistoryTypes";
+import { RetailSupplierReceiptDetail } from "./RetailSupplierReceiptDetail";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 export type {
@@ -220,108 +221,7 @@ export function RetailSupplierImportHistory({
           </p>
         )}
         {receipt && selectedId === receipt.operationId && (
-          <div className="space-y-3 rounded-lg border p-3">
-            <div className="flex flex-wrap justify-between gap-2">
-              <div>
-                <h3 className="font-medium">
-                  {receipt.sackCode ?? `Receipt #${receipt.operationId}`}
-                  {receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {tNode("retail.retailSupplierImportHistory.base", {
-                    invoiceDate: formatDisplayDate(receipt.invoiceDate),
-                    supplierName: receipt.supplierName,
-                    locationName: receipt.locationName,
-                    purchaseTotal: formatMoneyDisplay(receipt.purchaseTotal, { currency: receipt.currency }),
-                    baseTotal: receipt.baseTotal,
-                  })}
-                </p>
-                {receipt.partialReceipt && (
-                  <p className="text-xs">
-                    {tNode("retail.retailSupplierImportHistory.partialDeliveryReference", {
-                      deliveryReference: receipt.deliveryReference,
-                    })}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {receipt.invoiceFile && (
-                  <a
-                    href={receipt.invoiceFile.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                  >
-                    <FileText className="h-4 w-4" />
-                    {t("retail.retailSupplierImportHistory.invoiceAttachment")}
-                  </a>
-                )}
-                <Button type="button" variant="outline" disabled={!receipt.reprintAllowed} onClick={handleReprint}>
-                  <Printer className="me-2 h-4 w-4" />
-                  {receipt.sackCode ? "Print sack labels" : "Reprint received labels"}
-                </Button>
-              </div>
-            </div>
-            {!receipt.movementsMatch && (
-              <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
-                <AlertTriangle className="h-4 w-4" />
-                {t("retail.retailSupplierImportHistory.stockMovementsDoNotReconcileWith")}
-              </div>
-            )}
-            {!receipt.barcodesMatch && (
-              <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
-                <AlertTriangle className="h-4 w-4" />
-                {t("retail.retailSupplierImportHistory.oneOrMoreVariantBarcodesHave")}
-              </div>
-            )}
-            <DataTable
-              className="text-xs"
-              minimumWidth="790px"
-              maxHeight="16rem"
-              columns={[
-                { id: "row", header: "Excel row", cell: (item) => item.rowNumber },
-                {
-                  id: "product",
-                  header: "Product / Variant",
-                  cell: (item) => (
-                    <>
-                      <strong>
-                        {item.brand} · {item.name || `Variant #${item.variantId}`}
-                      </strong>
-                      <div>
-                        {item.color} / {item.size}
-                      </div>
-                    </>
-                  ),
-                },
-                { id: "barcode", header: "Barcode", className: "font-mono", cell: (item) => item.barcode },
-                { id: "received", header: "Received", className: "tabular-nums", cell: (item) => item.quantity },
-                {
-                  id: "stock",
-                  header: "Current variant stock",
-                  className: "tabular-nums",
-                  cell: (item) => item.currentStockUnits ?? "—",
-                },
-                {
-                  id: "unitCost",
-                  header: "Unit cost",
-                  className: "tabular-nums",
-                  cell: (item) => `${receipt.currency} ${item.unitCost ?? "—"}`,
-                },
-                {
-                  id: "sellingPrice",
-                  header: "Selling price",
-                  className: "tabular-nums",
-                  cell: (item) => item.sellingPrice ?? "—",
-                },
-              ]}
-              rows={receipt.items}
-              rowKey={(item) => item.rowNumber}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("retail.retailSupplierImportHistory.receivedQuantitiesAreOriginalSackQuantities")}
-            </p>
-          </div>
+          <RetailSupplierReceiptDetail receipt={receipt} onReprint={handleReprint} />
         )}
         <div className="flex justify-end">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

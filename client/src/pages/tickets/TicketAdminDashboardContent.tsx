@@ -7,6 +7,41 @@ import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
+type DashboardState = ReturnType<typeof useTicketAdminDashboardState>;
+
+function AssignedEmployeeFilter({
+  employees,
+  value,
+  onChange,
+}: {
+  employees: DashboardState["employees"];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useModuleTranslation(ticketsCatalog);
+  return (
+    <label className="space-y-1 text-sm">
+      {t("tickets.ticketAdminDashboardContent.assignedEmployee")}
+      <Select value={value || "__all__"} onValueChange={(v) => onChange(v === "__all__" ? "" : v)}>
+        <SelectTrigger
+          className="h-10 w-full px-2"
+          aria-label={t("tickets.ticketAdminDashboardContent.assignedEmployee")}
+        >
+          <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.allEmployees")} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.allEmployees")}</SelectItem>
+          {employees.data?.users.map((user) => (
+            <SelectItem key={user.id} value={String(user.id)}>
+              {user.username}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+}
+
 export function TicketAdminDashboardContent({
   employees,
   filters,
@@ -91,28 +126,11 @@ export function TicketAdminDashboardContent({
             placeholder={t("tickets.ticketAdminDashboardContent.exactCategory")}
           />
         </label>
-        <label className="space-y-1 text-sm">
-          {t("tickets.ticketAdminDashboardContent.assignedEmployee")}
-          <Select
-            value={filters.assignedTo || "__all__"}
-            onValueChange={(v) => set("assignedTo", v === "__all__" ? "" : v)}
-          >
-            <SelectTrigger
-              className="h-10 w-full px-2"
-              aria-label={t("tickets.ticketAdminDashboardContent.assignedEmployee")}
-            >
-              <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.allEmployees")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.allEmployees")}</SelectItem>
-              {employees.data?.users.map((user) => (
-                <SelectItem key={user.id} value={String(user.id)}>
-                  {user.username}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
+        <AssignedEmployeeFilter
+          employees={employees}
+          value={filters.assignedTo}
+          onChange={(value) => set("assignedTo", value)}
+        />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button
