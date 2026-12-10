@@ -82,14 +82,47 @@ export async function prepareBrowserWrite(
   actor: BrowserActor, kind: string, input: unknown
 ): Promise<() => void> {
   const write = supportedOfflineKind(kind);
+  if (!write) throw offlineError("OFFLINE_WRITE_NOT_SUPPORTED");
+  return prepareLocalStorageScope(actor, write.method, write.path, () => requireBrowserKindAccess(actor, kind, input));
+}
+
+/** Manual review drafts cannot post or reach the replay transport. Start with
+ * verified ERP Admin/Developer accounts; the normal online route remains
+ * responsible for the real operation's authorization. */
+export async function prepareBrowserReviewDraftScope(
+  actor: BrowserActor, kind: "container-offload" | "po-import", target: string
+): Promise<() => void> {
+  const path = kind === "container-offload" ? `/api/containers/${target}/offload` : "/api/po-import/import";
+  if ((kind === "container-offload" && !/^[1-9]\d{0,9}$/.test(target)) ||
+      (kind === "po-import" && target !== "preview")) throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
+  const authorize = () => {
+    const identity = verifiedTransactionIdentity(actor);
+    const me = fields(identity?.["/api/auth/me"]);
+    const companies = identity?.["/api/user/companies"];
+    const assignment = Array.isArray(companies) ? companies.map(fields)
+      .find((item) => Number(item.companyId) === actor.companyId) : undefined;
+    if (!assignment || assignment.companyActive === false || assignment.companyType !== "erp" ||
+        me.active === false || String(me.id ?? "") !== actor.userId ||
+        !hasRolePermission(assignment.role ?? me.currentRole ?? me.role, "system.admin") ||
+        !hasRolePermission(me.currentRole ?? me.role, "system.admin") ||
+        me.posViewOnly === true || assignment.posViewOnly === true) {
+      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+    }
+  };
+  return prepareLocalStorageScope(actor, "POST", path, authorize);
+}
+
+async function prepareLocalStorageScope(
+  actor: BrowserActor, method: string, path: string, authorize: () => void
+): Promise<() => void> {
   const vault = unlockedVault;
-  if (!write || offlineWritesBlocked() || !vault || !isVerifiedOfflineReadVaultUnlocked(actor)) {
+  if (offlineWritesBlocked() || !vault || !isVerifiedOfflineReadVaultUnlocked(actor)) {
     throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
   }
-  const snapshot = captureCompanyMutationSnapshot(write.method, write.path);
+  const snapshot = captureCompanyMutationSnapshot(method, path);
   const version = verificationVersion;
   if (!snapshot || snapshot.companyId !== actor.companyId) throw offlineError("OFFLINE_SCOPE_MISMATCH");
-  requireBrowserKindAccess(actor, kind, input);
+  authorize();
   const grant = await getOfflineReadGrant(actor);
   if (!isUnlockableVaultGrant(grant) || grant.vaultSalt !== vault.vault.salt ||
       !Number.isSafeInteger(grant.preparedAt) || !Number.isSafeInteger(grant.expiresAt) ||
@@ -108,7 +141,7 @@ export async function prepareBrowserWrite(
         !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor)) {
       throw offlineError("OFFLINE_SCOPE_MISMATCH");
     }
-    requireBrowserKindAccess(actor, kind, input);
+    authorize();
   };
   guard();
   return guard;

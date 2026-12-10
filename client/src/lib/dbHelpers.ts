@@ -49,6 +49,20 @@ export interface BrowserDeviceKey {
   nextLocalRef: number;
 }
 
+/** Unposted form data for explicit review and re-entry. Never part of a replay queue. */
+export interface BrowserReviewDraft {
+  id: string;
+  userId: string;
+  companyId: number;
+  kind: "container-offload" | "po-import";
+  target: string;
+  revision: string;
+  updatedAt: number;
+  deviceId: string;
+  iv: ArrayBuffer;
+  sealed: ArrayBuffer;
+}
+
 export interface LegacyRecoveryKey {
   id: string;
   key: CryptoKey;
@@ -98,6 +112,7 @@ export class ERPDatabase extends Dexie {
   legacyRecoveryKeys!: Table<LegacyRecoveryKey, string>;
   browserOperations!: Table<BrowserOperationRecord, string>;
   browserDeviceKeys!: Table<BrowserDeviceKey, string>;
+  browserReviewDrafts!: Table<BrowserReviewDraft, string>;
   syncState!: Table<SyncState, number>;
   syncLogs!: Table<SyncLog, number>;
   conflicts!: Table<Conflict, number>;
@@ -231,6 +246,10 @@ export class ERPDatabase extends Dexie {
     this.version(11).stores({
       browserOperations: "&id, [companyId+userId], state, createdAt",
       browserDeviceKeys: "&id",
+    });
+    // Phase 5: explicitly restored drafts; no automatic delivery or posting.
+    this.version(12).stores({
+      browserReviewDrafts: "&id, [companyId+userId], updatedAt",
     });
   }
 }

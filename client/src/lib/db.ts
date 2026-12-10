@@ -6,6 +6,7 @@ export type {
   OfflineReadSnapshot,
   LegacyRecoveryEntry,
   BrowserDeviceKey,
+  BrowserReviewDraft,
   LegacyRecoveryKey,
   OfflineMeta,
   PooledRef,

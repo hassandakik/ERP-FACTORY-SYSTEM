@@ -8,6 +8,9 @@ import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 import { API } from "@/lib/api/endpoints";
 import { isLinkedLocalChargeCreditAccount } from "@shared/linkedLocalChargeAccounts";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { useOffloadReviewDraft } from "./useOffloadReviewDraft";
 
 export function useOffloadDialogModel({
   open,
@@ -152,10 +155,25 @@ export function useOffloadDialogModel({
     setAdditionalCharges(additionalCharges.map((c) => (c.id === id ? { ...c, [field]: value } : c)));
   };
 
+  const reviewDraft = useOffloadReviewDraft({
+    open, containerId, eligible: recordChanges.allowed && !isSpCompany && !linkedTrade &&
+      containerData?.container?.id === containerId && containerData?.container?.status === "OTW",
+    values: { locationId, offloadDate, duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges },
+    restore: (draft) => {
+      setLocationId(draft.locationId); setOffloadDate(draft.offloadDate);
+      setDuties(draft.duties); setDutiesAccountId(draft.dutiesAccountId);
+      setTransportFees(draft.transportFees); setTransportAccountId(draft.transportAccountId);
+      setAdditionalCharges(draft.additionalCharges);
+    },
+    toast,
+  });
+
   // ── Mutation ──────────────────────────────────────────────────────────────
   const offloadMutation = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Use Save offline draft; a live connection is required to post this receipt.");
+      await reviewDraft.assertLiveReceiving();
       if (!locationId&&!(correcting&&correctionAction==="reverse")) throw new Error("Please select a location");
       if(linkedTrade){
         if(!canSubmitLinkedReceipt)throw new Error("Confirm the receipt or correction evidence");
@@ -283,6 +301,7 @@ export function useOffloadDialogModel({
       }
     },
     onSuccess: () => {
+      void reviewDraft.clearAfterPosting();
       queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
@@ -313,7 +332,11 @@ export function useOffloadDialogModel({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!recordChanges.allowed) return;
-    if(!canSubmitLinkedReceipt)return;
+    if(!canSubmitLinkedReceipt || reviewDraft.busy) return;
+    if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+      toast({ title: "Not posted", description: "Use Save offline draft and reconnect to post the receipt.", variant: "destructive" });
+      return;
+    }
     offloadMutation.mutate();
   };
 
@@ -359,6 +382,7 @@ export function useOffloadDialogModel({
     handleRemoveCharge,
     handleUpdateCharge,
     offloadMutation,
+    reviewDraft,
     handleSubmit,
   };
 }

@@ -16,6 +16,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
+import { OfflineReviewDraftControls } from "./OfflineReviewDraftControls";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 
 export interface OffloadDialogProps {
@@ -278,6 +279,7 @@ export function OffloadDialog({
           )}
 
           </fieldset>
+          <OfflineReviewDraftControls {...m.reviewDraft} disabled={m.offloadMutation.isPending} />
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
@@ -292,7 +294,7 @@ export function OffloadDialog({
               <Button
                 type="submit"
                 disabled={
-                  m.offloadMutation.isPending ||
+                  m.offloadMutation.isPending || m.reviewDraft.busy ||
                   (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
                   (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
                 }
