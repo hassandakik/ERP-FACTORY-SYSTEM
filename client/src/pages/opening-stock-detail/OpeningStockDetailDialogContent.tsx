@@ -1,9 +1,21 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import type { DebugData } from "./OpeningStockDetailHelpers";
 // Extracted from ./OpeningStockDetail.tsx
 import { Skeleton } from "@/components/ui/skeleton";
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
+
+const INVENTORY_COLUMNS: StockReportColumn<DebugData["inventoryRecords"][number]>[] = [
+  { id: "id", label: "ID", kind: "number", value: (r) => r.id },
+  { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
+  { id: "status", label: "Status", kind: "text", value: (r) => r.locationStatus === "Active" ? "Active" : r.locationStatus === "INACTIVE" ? "INACTIVE" : "DELETED" },
+  { id: "quantity", label: "Quantity", kind: "number", value: (r) => r.quantity },
+  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.averageRate },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.totalValue },
+  { id: "updated", label: "Last Updated", kind: "text", value: (r) => new Date(r.lastUpdated).toLocaleString() },
+];
 
 export function OpeningStockDetailDialogContent({
   debugData,
@@ -14,6 +26,7 @@ export function OpeningStockDetailDialogContent({
   ReturnType<typeof useOpeningStockDetailState>,
   "debugData" | "debugLoading" | "formatAmount" | "selectedItem"
 >) {
+  const menus = useStockReportColumnMenus(debugData?.inventoryRecords ?? [], INVENTORY_COLUMNS, String(debugData?.stockItem.id ?? selectedItem?.id), "opening-debug");
   return (
     <DialogContent className="max-w-3xl max-h-[80vh] overflow-auto">
       <DialogHeader>
@@ -52,7 +65,8 @@ export function OpeningStockDetailDialogContent({
             <h3 className="font-semibold mb-2">
               Inventory Records ({debugData.totals.activeRecordCount} active / {debugData.totals.recordCount} total)
             </h3>
-            {debugData.inventoryRecords.length > 0 ? (
+            <StockReportColumnControls menus={menus} allSurfaces />
+            {menus.filteredRows.length > 0 ? (
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
@@ -66,7 +80,7 @@ export function OpeningStockDetailDialogContent({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {debugData.inventoryRecords.map((rec) => (
+                  {menus.filteredRows.map((rec) => (
                     <TableRow key={rec.id} className={rec.locationDeleted ? "opacity-50 line-through" : ""}>
                       <TableCell className="font-mono">{rec.id}</TableCell>
                       <TableCell>{rec.locationName}</TableCell>
@@ -90,7 +104,7 @@ export function OpeningStockDetailDialogContent({
                 </TableBody>
               </Table>
             ) : (
-              <p className="text-muted-foreground text-center py-4">No inventory records found for this item.</p>
+              <p className="text-muted-foreground text-center py-4">{menus.active ? "No matching inventory records." : "No inventory records found for this item."}</p>
             )}
           </div>
 
