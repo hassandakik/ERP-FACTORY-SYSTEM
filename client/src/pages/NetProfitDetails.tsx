@@ -111,8 +111,8 @@ export default function NetProfitDetails() {
       displayLayout={displayLayout}
       orderActions={orderActions}
       informationalGroup={
+        data.stockAdjustmentNet !== undefined && data.stockAdjustmentNet !== 0 ? (
         <>
-          {data.stockAdjustmentNet !== undefined && data.stockAdjustmentNet !== 0 && (
             <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
               <div className="flex items-center justify-between gap-2">
                 <span>Stock Adjustment ({data.stockAdjustmentNet > 0 ? "Gain" : "Loss"})</span>
@@ -120,11 +120,11 @@ export default function NetProfitDetails() {
                   {formatAmount(data.stockAdjustmentNet)}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">Net movement from Dec 10, 2026, already reflected in stock value.</p>
+              <p className="text-xs text-muted-foreground">{fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already reflected in stock value.</p>
             </div>
-          )}
           {informationalGroup}
         </>
+        ) : informationalGroup
       }
     />
   );
