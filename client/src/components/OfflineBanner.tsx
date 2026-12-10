@@ -58,6 +58,22 @@ function OfflineBannerInner() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<VisibleQueue>(EMPTY);
+  const [cachedPageAt, setCachedPageAt] = useState<number | null>(null);
+  useEffect(() => {
+    const onCachedPage = (event: Event) => {
+      const at = (event as CustomEvent<{ cachedAt?: number }>).detail?.cachedAt;
+      if (typeof at === "number" && Number.isFinite(at)) {
+        setCachedPageAt((previous) => previous === null ? at : Math.min(previous, at));
+      }
+    };
+    const clear = () => setCachedPageAt(null);
+    window.addEventListener("erp:offline-page-served", onCachedPage);
+    window.addEventListener("erp:offline-read-scope-verified", clear);
+    return () => {
+      window.removeEventListener("erp:offline-page-served", onCachedPage);
+      window.removeEventListener("erp:offline-read-scope-verified", clear);
+    };
+  }, []);
   const revision = useRef(0);
   const invalidatePendingReads = useCallback(() => {
     revision.current += 1;
@@ -118,6 +134,7 @@ function OfflineBannerInner() {
   const laptopReview = Math.max(0, failedCount - review - legacy);
   const visible =
     !isOnline ||
+    cachedPageAt !== null ||
     pending > 0 ||
     review > 0 ||
     legacy > 0 ||
@@ -148,7 +165,7 @@ function OfflineBannerInner() {
       >
         {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <span className="flex-1">
-          {!isOnline ? "Connection unavailable" : "Offline work requires review"}
+          {cachedPageAt !== null ? `Saved data · as old as ${new Date(cachedPageAt).toLocaleString()}` : !isOnline ? "Connection unavailable · saved data where available" : "Offline work requires review"}
           {pending > 0 ? ` · ${pending} device-pending` : ""}
           {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
           {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
