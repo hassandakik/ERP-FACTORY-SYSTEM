@@ -30,7 +30,7 @@ describe("Agent/Duty transit", () => {
                   containerNumber: "CAAU8968883",
                   companyId: 13,
                   trackingOnly: true,
-                  numberPlate: null,
+                  numberPlate: "T292DUQ",
                   borderDate: null,
                   transporter: null,
                   location: null,

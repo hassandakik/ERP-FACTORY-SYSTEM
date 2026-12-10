@@ -119,20 +119,24 @@ export async function buildAgentsForCompany(cid: number, activeRows?: RawContain
         }
       }
 
-      const activePreviewRows: PreviewRow[] = activeContainers.map((r) => ({
-        ...(trackingOnlyIds.has(r.id) ? { trackingOnly: true } : {}),
-        id: r.id,
-        containerNumber: r.containerNumber,
-        companyId: r.companyId,
-        numberPlate: r.numberPlate,
-        borderDate: r.borderDate,
-        transporter: r.transporter,
-        location: r.location,
-        dutyFee: r.dutyFee,
-        supplierName: r.supplierName,
-        supplierCode: r.supplierCode,
-        status: r.status,
-      }));
+      // In Transit is a truck-assigned view. Exclude empty plates and dash
+      // placeholders without changing the source rows or the duty ledger.
+      const activePreviewRows: PreviewRow[] = activeContainers
+        .filter((r) => Boolean(r.numberPlate?.replace(/[\s–—-]/g, "")))
+        .map((r) => ({
+          ...(trackingOnlyIds.has(r.id) ? { trackingOnly: true } : {}),
+          id: r.id,
+          containerNumber: r.containerNumber,
+          companyId: r.companyId,
+          numberPlate: r.numberPlate,
+          borderDate: r.borderDate,
+          transporter: r.transporter,
+          location: r.location,
+          dutyFee: r.dutyFee,
+          supplierName: r.supplierName,
+          supplierCode: r.supplierCode,
+          status: r.status,
+        }));
 
       return {
         agentName,
