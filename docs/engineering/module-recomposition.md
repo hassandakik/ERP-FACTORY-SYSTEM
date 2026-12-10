@@ -171,3 +171,46 @@ dialog read gating/preset/save, rename PATCH body, delete), plus the existing `t
 Behaviour notes: no intended change. The WhatsApp group list now has one query observer (same key, options and
 error text) instead of two; invalidations after writes are explicitly fire-and-forget (`void`), as they were.
 Dialog mount order is unchanged.
+
+## Location Inventory (server, item 4.2)
+
+Paths: `server/routes/location/**`, `server/services/locations/**`.
+Counts are files, from the `layering-debt` and `code-shape-ratchet` baselines for `server/routes/location/`.
+
+| Metric                                                  | Before (20451ea8) | After |
+| ------------------------------------------------------- | ----------------- | ----- |
+| route files using the `{ done, value }` sentinel        | 0                 | 0     |
+| route files writing to the db (`route-business-logic`)  | 5                 | 1 (`locationWhatsappScheduleRoutes`, untouched) |
+| route files importing `server/db` (`route-db`)          | 12                | 7     |
+| route files over the long-function threshold           | 7                 | 5     |
+| longest location write handler                          | ~120 lines (legacy `PATCH /api/locations/:id`) | 20 lines |
+
+The location writes had no step chains, but their handlers and the route-level helper files
+(`locationDetailWrites.ts`, `locationWhatsAppSettingsWrite.ts`) held the reads, refusals, transactions and audit
+rows. They moved to services with explicit inputs (`companyId`, the raw `locationIdParam`, the validated body, a
+`LocationActor`) that return the response value or throw `LocationServiceError` (an `HttpError` whose `body()` is
+`{ code, message }` for coded refusals, the same as `apiError`, else `{ message, ...details }`):
+
+| Route | Service |
+| ----- | ------- |
+| `DELETE /api/locations/:id` | `locationArchive.ts`: `archiveCompanyLocation` (stock counts → 409 with `inventoryRows`/`inStockBales`, archive + audit in one transaction) |
+| `POST /api/locations`, `GET /api/locations/:id`, `PATCH /api/locations/:id` | `locationRecords.ts`: `createCompanyLocation`, `getCompanyLocationDetail`, `renameCompanyLocation`; `locationCreateFailure` still maps database errors on create |
+| `PUT …/whatsapp-settings`, `POST …/whatsapp-test` | `locationWhatsAppSettingsService.ts`: `saveLocationWhatsAppSettings`, `sendLocationWhatsAppTest`, `resolveVerifiedWhatsAppGroup` |
+| legacy `PATCH /api/locations/:id` (with `whatsappGroupChatId`) | `locationWhatsAppLegacyService.ts`: `updateLegacyLocationWhatsAppGroup` |
+
+`locationWhatsAppSettingsStore.ts` holds the settings read (`getLocationWhatsAppSettingsMap`) and the response
+merge used by the list, detail and save routes. Handlers call one service and answer through
+`routes/location/locationServiceAnswers.ts` (`locationActor(req)`, `answerLocationRefusal(res, error)`); their
+middleware chains, registration order and error answers are unchanged, so the route manifest is unchanged.
+
+Tests: `tests/location-services-db.test.ts` (new, real database, no mocks: archive refusals/409 counts/audit row,
+create and rename refusals, legacy group clear + rename + audit and its not-a-group refusal), plus the existing
+`location-crud-routes-coverage`, `erp-stock-paths` (delete 409), `location-inventory-routes-coverage`,
+`location-whatsapp-*`, `route-manifest`, `priority-route-handler-sweep` and `auth-import-export-route-guards`.
+
+Behaviour notes: no intended change in statuses or bodies. Refusals that were early returns are now thrown and
+answered before the generic error mapping, so they still are not logged as errors. The legacy route now verifies
+the group through the shared `resolveVerifiedWhatsAppGroup` (same three refusal texts, still 400).
+
+Left in route files: `locationWhatsappScheduleRoutes.ts` still writes to the database; the read routes
+(inventory, reports, delivery history) still import `server/db`.

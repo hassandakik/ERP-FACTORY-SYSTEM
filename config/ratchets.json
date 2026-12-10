@@ -3325,16 +3325,11 @@
           "server/routes/loadGlobalVoucherViewEntries.ts": 1,
           "server/routes/loadStockItemMonthOpening.ts": 1,
           "server/routes/location/commonInventoryPerformanceRoutes.ts": 1,
-          "server/routes/location/locationDeleteRoutes.ts": 1,
-          "server/routes/location/locationDetailWrites.ts": 1,
           "server/routes/location/locationInventoryRoutes.ts": 1,
           "server/routes/location/locationReportRoutes.ts": 1,
-          "server/routes/location/locationWhatsAppSettingsWrite.ts": 1,
           "server/routes/location/locationWhatsappDeliveryHistory.ts": 1,
           "server/routes/location/locationWhatsappDeliveryRoutesHelpers.ts": 1,
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": 1,
           "server/routes/location/locationWhatsappScheduleRoutes.ts": 1,
-          "server/routes/location/registerLocationDetailRoutes.ts": 1,
           "server/routes/location/registerLocationInventoryListRoutes.ts": 1,
           "server/routes/lockSupplierReturnInventoryDemand.ts": 1,
           "server/routes/lookupBaleByReference.ts": 1,
@@ -5267,10 +5262,6 @@
           "server/routes/ledger/registerLedgerAccountWriteRoutes.ts": 1,
           "server/routes/ledger/zero-balances.ts": 1,
           "server/routes/legacyMissingBaleRecovery.ts": 1,
-          "server/routes/location/locationDeleteRoutes.ts": 1,
-          "server/routes/location/locationDetailWrites.ts": 1,
-          "server/routes/location/locationWhatsAppSettingsWrite.ts": 1,
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": 1,
           "server/routes/location/locationWhatsappScheduleRoutes.ts": 1,
           "server/routes/mixBatchCreation.ts": 1,
           "server/routes/monetaryFxRoutes.ts": 1,
@@ -14350,10 +14341,6 @@
             "count": 1,
             "max": 238
           },
-          "server/routes/location/locationCrudRoutes.ts": {
-            "count": 1,
-            "max": 152
-          },
           "server/routes/location/locationInventoryRoutes.ts": {
             "count": 1,
             "max": 181
@@ -14361,10 +14348,6 @@
           "server/routes/location/locationReportRoutes.ts": {
             "count": 1,
             "max": 139
-          },
-          "server/routes/location/locationWhatsappLegacyCompatibilityRoutes.ts": {
-            "count": 1,
-            "max": 132
           },
           "server/routes/location/locationWhatsappScheduleRoutes.ts": {
             "count": 2,
