@@ -67,8 +67,10 @@ describe("container costing sync-all-vouchers", () => {
       freightPaidBy: "supplier",
     };
     const container = { id: 3, itemsTotal: "0", chargesTotal: "0", grandTotal: "0" };
-    // subsidiaries, POs, container numbers, stale FREIGHT voucher, container, six charge rows
-    harness.queue = [[], [po], [{ id: 3, containerNumber: "C1" }], [], [container], [], [], [], [], [], []];
+    // Properties cut-over hold (b544d1bf, no enrollment) for the session company
+    // and for its parent, subsidiaries, the hold for every company processed,
+    // POs, container numbers, stale FREIGHT voucher, container, six charge rows
+    harness.queue = [[], [], [], [], [po], [{ id: 3, containerNumber: "C1" }], [], [container], [], [], [], [], [], []];
     harness.updates = [];
     harness.inserts = [];
     let body: { errors: string[]; updatedContainers: number } | undefined;

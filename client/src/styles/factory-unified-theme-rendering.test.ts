@@ -27,10 +27,11 @@ describe("Factory blue theme Phase 4 rendering contracts", () => {
         expect(css).not.toContain(`data-app-shell="${other}"`);
       }
     }
-    // Properties pages share the ERP design, so the ERP sheet also keys the
-    // Properties shell; it must still never reach the Factory shell.
+    // Properties and POS pages share the ERP design (PropertiesShell and PosShell
+    // load the ERP sheet), so it also keys those shells; it must still never reach
+    // the Factory shell.
     const erp = read("styles/erp-unified-theme.css");
-    expect(erp).toContain(':root:is([data-app-shell="erp"], [data-app-shell="properties"])');
+    expect(erp).toContain(':root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])');
     expect(erp).toContain("--erp-hue: 217;");
     expect(erp).not.toContain('data-app-shell="factory"');
   });

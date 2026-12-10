@@ -421,23 +421,43 @@ describe("container import posting", () => {
   it("eliminates the at-cost internal sale against its cost in the source books", () =>
     world(async (w) => {
       await importAs(w, await workbook(w));
-      const lines = await w.q<{ account: number; debit: string; credit: string }>(
-        `SELECT entry.ledger_account_id AS account, SUM(entry.debit_amount)::numeric(14,2)::text AS debit,
-                SUM(entry.credit_amount)::numeric(14,2)::text AS credit
+      // d2aa0da8: the external purchase, the at-cost resale and the cost release
+      // with technical netting are posted as one source Purchase voucher whose
+      // lines already net. No internal sales, COGS or purchases line is booked
+      // in the source company, so no internal profit can remain.
+      const internal = await w.q(
+        `SELECT entry.ledger_account_id
          FROM voucher_entries entry JOIN vouchers voucher ON voucher.id = entry.voucher_id
-         WHERE voucher.company_id = $1 AND entry.ledger_account_id IN ($2, $3)
-         GROUP BY entry.ledger_account_id`,
-        [w.sourceCompanyId, w.accounts.sourceSalesAccountId, w.accounts.sourceCostAccountId]
+         WHERE voucher.company_id = $1 AND entry.ledger_account_id IN ($2, $3, $4)`,
+        [
+          w.sourceCompanyId,
+          w.accounts.sourceSalesAccountId,
+          w.accounts.sourceCostAccountId,
+          w.accounts.sourcePurchaseAccountId,
+        ]
       );
-      // The internal sale and its cost both net to zero: no internal profit is booked.
-      expect(lines).toHaveLength(2);
-      for (const line of lines) expect(line.debit, `account ${line.account}`).toBe(line.credit);
+      expect(internal).toEqual([]);
       const [event] = await w.q(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]
       );
       expect(event.payload.technicalProfitNetting).toBe(true);
+      expect(event.payload.originalSupplierVoucherIds).toEqual([event.payload.sourcePurchaseVoucherId]);
+      // What is left: Dr intercompany receivable / Cr the external supplier, at
+      // the full confirmed landed cost.
+      const lines = await w.q<{ ledger: number | null; supplier: number | null; debit: string; credit: string }>(
+        `SELECT entry.ledger_account_id AS ledger, entry.supplier_id AS supplier,
+                entry.debit_amount::numeric(14,2)::text AS debit, entry.credit_amount::numeric(14,2)::text AS credit
+         FROM voucher_entries entry JOIN vouchers voucher ON voucher.id = entry.voucher_id
+         WHERE voucher.company_id = $1 AND voucher.id = $2
+         ORDER BY entry.debit_amount DESC`,
+        [w.sourceCompanyId, event.payload.sourcePurchaseVoucherId]
+      );
+      expect(lines).toEqual([
+        { ledger: w.accounts.sourceReceivableAccountId, supplier: null, debit: "10.00", credit: "0.00" },
+        { ledger: null, supplier: w.externalSupplierId, debit: "0.00", credit: "10.00" },
+      ]);
     }));
 
   it("creates no destination stock item when posting fails after it was planned", () =>

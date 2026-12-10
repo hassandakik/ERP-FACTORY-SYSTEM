@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({ pressingActive: [] as boolean[] }));
 vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
-  useOptionalApplicationLanguage: () => ({ language: "en" }),
+  useOptionalApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
 }));
 vi.mock("@/pages/factory/bale-stock-entry/PressingMachineManagement", () => ({
   default: ({ active }: { active: boolean }) => {
