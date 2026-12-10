@@ -223,6 +223,14 @@ export function useFactoryInvoicesGrouping({
     dragIdxRef.current = null;
     setDropIdx(null);
   };
+  // Touch alternative to dragging: Move up / Move down buttons on phones and touch screens.
+  const moveGroup = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= orderedCustomerGroups.length || fromIdx === toIdx) return;
+    const ids = orderedCustomerGroups.map((g) => g.customerId);
+    const [moved] = ids.splice(fromIdx, 1);
+    ids.splice(toIdx, 0, moved);
+    setCustomGroupOrders((prev) => new Map(prev).set(groupOrderKey, ids));
+  };
 
   const orderRowContext = {
     isColumnVisible,
@@ -252,6 +260,7 @@ export function useFactoryInvoicesGrouping({
     handleDragOver,
     handleDragStart,
     handleDrop,
+    moveGroup,
     orderRowContext,
     orderedCustomerGroups,
     scopedOrders,
