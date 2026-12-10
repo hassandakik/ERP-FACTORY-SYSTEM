@@ -119,7 +119,7 @@ export function useStockTransferOrderQueries() {
   });
 
   const { data: revisions = [] } = useQuery<StockTransferRevision[]>({
-    queryKey: [API.stockTransfers.root.path, existingTransfer?.id, "revisions"],
+    queryKey: [API.stockTransfers.root.path, existingTransfer?.id, "revisions", selectedCompany?.id, selectedCompany?.role],
     queryFn: async () => {
       const response = await fetch(`/api/stock-transfers/${existingTransfer!.id}/revisions`, {
         credentials: "include",

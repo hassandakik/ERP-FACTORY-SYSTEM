@@ -8,7 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { RevisionHistoryLines } from "./RevisionHistoryLines";
 import { API } from "@/lib/api/endpoints";
 
 type RevisionHistoryPanelProps = {
@@ -18,20 +18,6 @@ type RevisionHistoryPanelProps = {
   revisionsExpanded: boolean;
   setRevisionsExpanded: Dispatch<SetStateAction<boolean>>;
 };
-
-function RevisionItemsHead() {
-  return (
-    <thead className="bg-muted/30">
-      <tr>
-        <th className="text-start p-2 font-medium">Item</th>
-        <th className="text-start p-2 font-medium hidden sm:table-cell">From</th>
-        <th className="text-end p-2 font-medium">Was</th>
-        <th className="text-end p-2 font-medium">Change</th>
-        <th className="text-end p-2 font-medium">Now</th>
-      </tr>
-    </thead>
-  );
-}
 
 export function RevisionHistoryPanel({
   editVoucherId,
@@ -134,38 +120,9 @@ export function RevisionHistoryPanel({
                 </div>
 
                 {revision.items && revision.items.length > 0 && (
-                  <div className="table-responsive">
-                    <MobileCardsTable className="w-full text-sm">
-                      <RevisionItemsHead />
-                      <tbody>
-                        {revision.items.map((item, index) => {
-                          const delta = parseFloat(String(item.delta));
-                          return (
-                            <tr key={index} className="border-t">
-                              <td className="p-2 font-medium">{item.stockItemName}</td>
-                              <td className="p-2 text-muted-foreground hidden sm:table-cell">
-                                {item.sourceLocationName || "—"}
-                              </td>
-                              <td className="p-2 text-end font-mono text-muted-foreground">
-                                {formatNumber(parseFloat(String(item.originalQuantity)), 0)}
-                              </td>
-                              <td
-                                className={`p-2 text-end font-mono font-semibold ${
-                                  delta > 0 ? "text-success-soft-foreground" : "text-destructive"
-                                }`}
-                              >
-                                {delta > 0 ? "+" : ""}
-                                {formatNumber(delta, 0)}
-                              </td>
-                              <td className="p-2 text-end font-mono font-semibold">
-                                {formatNumber(parseFloat(String(item.newQuantity)), 0)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </MobileCardsTable>
-                  </div>
+                  <RevisionHistoryLines rows={revision.items} scope={JSON.stringify([transferId, revision.id])}
+                    readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
+                    formatNumber={formatNumber} />
                 )}
               </div>
             ))
