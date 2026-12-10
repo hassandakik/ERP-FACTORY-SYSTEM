@@ -128,6 +128,9 @@ export function buildMonetaryFxValuationResult(
       nativeBalancesByCurrency: calculation.nativeBalancesByCurrency,
       historicalBaseUsd: calculation.historicalBaseUsd,
       bookClosingUsd: bookClosing.toDecimalPlaces(6).toFixed(6),
+      ...((movementsByKey.get(accountKey) ?? []).some((movement) => movement.manual_fx_book_override === true)
+        ? { manualFxBookOverride: true }
+        : {}),
       // Unapproved generic assets must never receive an automatic valuation.
       currentTranslatedUsd: eligibility === "needs_review" ? null : calculation.currentTranslatedUsd,
       translationDifferenceUsd: eligibility === "needs_review" ? null : calculation.translationDifferenceUsd,
