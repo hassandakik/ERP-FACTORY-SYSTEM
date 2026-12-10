@@ -1,26 +1,28 @@
-// Extracted from ./generate.ts
-import type { Request } from "express";
-import type { DbTransaction } from "../../../db";
-import { moneyFromCents } from "../../../services/accounting/payrollAccountingAmounts";
+// Accounting journal for factory payroll bulk generation (see ./factoryPayrollBulkGeneration.ts).
+import type { DbTransaction } from "../../db";
+import { moneyFromCents } from "../accounting/payrollAccountingAmounts";
 import { eq, and, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
-import type { findOrCreateLedger } from "./_helpers";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import type { findOrCreateLedger } from "../../routes/payroll/core/_helpers";
+import { retireVouchersTx, sessionRetirementActor } from "../accounting/voucherRetirement";
 import {
   postErpVoucherTx,
   sessionPostingActor,
   type ErpVoucherLine,
-} from "../../../services/accounting/erpVoucherPosting";
+} from "../accounting/erpVoucherPosting";
 
 /** The exact persisted two-decimal worker values used by accounting. */
 export type PayrollWorkerExpense = { workerId: number; workerName: string; salAmt: string; bonAmt: string };
+
+/** Whose session posts and retires the vouchers (the request, in the route). */
+export type SessionActorSource = { session?: { userId?: string | number | null; username?: string | null } | null };
 
 type PayrollLedger = Awaited<ReturnType<typeof findOrCreateLedger>>;
 
 /** Accounting: Dr per-worker Salary/Bonus Expense / Cr Payroll Payable (net) / Cr Factory Worker Advances. */
 export async function postPayrollGenerationJournalTx(
   tx: DbTransaction,
-  req: Request,
+  actorSource: SessionActorSource,
   {
     companyId,
     periodStart,
@@ -70,7 +72,7 @@ export async function postPayrollGenerationJournalTx(
         companyId,
         voucherIds: vIds,
         reason: "payroll-generation-rebuild",
-        actor: sessionRetirementActor(req),
+        actor: sessionRetirementActor(actorSource),
       });
     }
 
@@ -116,7 +118,7 @@ export async function postPayrollGenerationJournalTx(
       sourceModule: "FACTORY",
       lines: journalLines,
       source: { type: "payroll-generation", id: `${companyId}:${periodStart}:${periodEnd}` },
-      actor: sessionPostingActor(req, "Payroll generation"),
+      actor: sessionPostingActor(actorSource, "Payroll generation"),
     });
   }
 }

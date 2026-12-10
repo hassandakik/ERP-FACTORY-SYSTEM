@@ -2,18 +2,21 @@ import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Employee } from "@shared/schema";
-import type { useCompany } from "@/contexts/CompanyContext";
-import type { AccountOption, EmployeeGroup, EmployeeTransaction, WorkerGroup } from "./payrollTypes";
+import { useCompany } from "@/contexts/CompanyContext";
+import type { Company } from "@/contexts/useCompanySelectionState";
+import type { AccountOption, EmployeeGroup, WorkerGroup } from "./payrollTypes";
+import type {
+  PayrollCompanyLocation,
+  PayrollCompanyOption,
+  PayrollEmployee,
+  PayrollLocation,
+} from "./payrollContracts";
 import { API } from "@/lib/api/endpoints";
+import { fetchLedgerPickerAccounts, fetchPayrollBonusLocationRows } from "@/lib/api/payrollReads";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
-
-type PayrollLocation = { id: number; name: string; companyId: number };
-type PayrollCompanyLocation = PayrollLocation & { companyName: string };
-type PayrollCompanyOption = { id: number; name: string };
 
 export type PayrollBonusLocation = PayrollCompanyLocation & { hasSales: boolean };
 
@@ -65,26 +68,28 @@ export function buildPayrollLocationViews(
   return { locations, allCompanyLocations };
 }
 
-export function usePayrollData({
-  selectedCompany,
-  companies,
-  statementEmployee,
-  workerOverrides,
-  empSearch,
-  empStatusFilter,
-}: {
+/** The read side of ERP Payroll: people, groups, payment accounts and bonus locations. */
+export interface PayrollDirectory {
   selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
-  companies: ReturnType<typeof useCompany>["companies"];
-  statementEmployee: (Employee & { calculatedBalance?: string }) | null;
-  workerOverrides: Record<number, { amount?: string; selected?: boolean; manuallyEdited?: boolean }>;
-  empSearch: string;
-  empStatusFilter: string;
-}) {
+  otherCompanies: Company[];
+  employeeStaff: PayrollEmployee[];
+  workerStaff: PayrollEmployee[];
+  /** Employee groups only (worker groups are listed in `workerGroups`). */
+  employeeGroups: EmployeeGroup[];
+  workerGroups: WorkerGroup[];
+  ungroupedWorkers: PayrollEmployee[];
+  workerPaymentSummary: unknown;
+  cashAccounts: AccountOption[];
+  bankAccounts: AccountOption[];
+  bankAccountsLoading: boolean;
+  locations: PayrollLocation[];
+  allCompanyLocations: PayrollCompanyLocation[];
+}
+
+export function usePayrollDirectory(): PayrollDirectory {
+  const { selectedCompany, companies } = useCompany();
   const { exchangeRate } = useCurrencyContext();
-  // Queries
-  const { data: employeeRows = [], isLoading: employeesLoading } = useQuery<
-    Array<Employee & { calculatedBalance: string }>
-  >({
+  const { data: employeeRows = [] } = useQuery<PayrollEmployee[]>({
     queryKey: [API.employees.list.path, selectedCompany?.id],
     enabled: !!selectedCompany,
   });
@@ -99,12 +104,7 @@ export function usePayrollData({
   const { data: ledgerAccountsList = [] } = useQuery<AccountOption[]>({
     // Posting pickers must exclude account groups, including legacy parent accounts.
     queryKey: [API.ledgerAccounts.picker.path, selectedCompany?.id],
-    queryFn: async () => {
-      if (!selectedCompany?.id) return [];
-      const res = await fetch(`/api/ledger-accounts?companyId=${selectedCompany.id}&profile=picker`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch ledger accounts");
-      return (await res.json()) as AccountOption[];
-    },
+    queryFn: async () => (selectedCompany?.id ? fetchLedgerPickerAccounts<AccountOption>(selectedCompany.id) : []),
     enabled: !!selectedCompany,
   });
   const cashAccounts = useMemo(
@@ -112,39 +112,14 @@ export function usePayrollData({
     [ledgerAccountsList]
   );
 
-  const { data: employeeTransactions = [], isLoading: transactionsLoading } = useQuery<EmployeeTransaction[]>({
-    queryKey: ["/api/accounts/employee", statementEmployee?.id],
-    queryFn: async () => {
-      if (!statementEmployee) return [];
-      const res = await fetch(`/api/accounts/employee/${statementEmployee.id}/transactions`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch employee transactions");
-      const payload: unknown = await res.json();
-      const raw = Array.isArray(payload)
-        ? payload
-        : isRecord(payload) && Array.isArray(payload.transactions)
-          ? payload.transactions
-          : [];
-      return raw.filter(isRecord).map((txn) => {
-        const dr = Number(txn.debitAmount ?? txn.debit ?? 0) || 0;
-        const cr = Number(txn.creditAmount ?? txn.credit ?? 0) || 0;
-        const isDebit = dr > 0;
-        return {
-          ...txn,
-          amount: isDebit ? dr : cr,
-          isDebit,
-          date: String(txn.voucherDate ?? txn.date ?? ""),
-        };
-      });
-    },
-    enabled: !!statementEmployee,
-  });
-
-  const { data: employeeGroups = [] } = useQuery<EmployeeGroup[]>({
+  const { data: allEmployeeGroups = [] } = useQuery<EmployeeGroup[]>({
     queryKey: ["/api/employee-groups", selectedCompany?.id],
     enabled: !!selectedCompany,
   });
+  const employeeGroups = useMemo(
+    () => allEmployeeGroups.filter((group) => group.groupType !== "Worker"),
+    [allEmployeeGroups]
+  );
 
   const otherCompanies = useMemo(
     () => companies.filter((company) => company.id !== selectedCompany?.id),
@@ -158,10 +133,7 @@ export function usePayrollData({
   const { data: payrollCompanyLocations = [] } = useQuery<PayrollBonusLocation[]>({
     queryKey: ["/api/payroll/bonus-locations", selectedCompany?.id],
     queryFn: async () => {
-      const res = await fetch("/api/payroll/bonus-locations", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch payroll bonus locations");
-      const payload: unknown = await res.json();
-      const rows = isRecord(payload) && Array.isArray(payload.locations) ? payload.locations : [];
+      const rows = await fetchPayrollBonusLocationRows();
       return rows.filter(isRecord).flatMap((row) => {
         if (typeof row.id !== "number" || typeof row.name !== "string" || typeof row.companyId !== "number") return [];
         return [
@@ -190,7 +162,13 @@ export function usePayrollData({
     enabled: !!selectedCompany,
   });
 
-  const workerGroupsData = useMemo(() => { const byId = new Map(employees.map(e => [e.id,e])); return rawWorkerGroups.map(group => ({ ...group, members: group.members.map(member => ({ ...member, ...byId.get(member.id) })) })); }, [rawWorkerGroups, employees]);
+  const workerGroups = useMemo(() => {
+    const byId = new Map(employees.map((e) => [e.id, e]));
+    return rawWorkerGroups.map((group) => ({
+      ...group,
+      members: group.members.map((member) => ({ ...member, ...byId.get(member.id) })),
+    }));
+  }, [rawWorkerGroups, employees]);
 
   const { data: workerPaymentSummary = null } = useQuery<unknown>({
     queryKey: ["/api/payroll/worker-payments-summary", selectedCompany?.id],
@@ -200,73 +178,24 @@ export function usePayrollData({
   const employeeStaff = useMemo(() => employees.filter((e) => e.employeeType === "Employee"), [employees]);
   const workerStaff = useMemo(() => employees.filter((e) => e.employeeType === "Worker"), [employees]);
 
-  // Derived worker payment state (merges monthlySalary defaults with manual overrides)
-  const workerPayments = useMemo(() => {
-    const map: Record<number, { selected: boolean; amount: string; manuallyEdited: boolean }> = {};
-    workerStaff.forEach((w) => {
-      const override = workerOverrides[w.id] || {};
-      map[w.id] = {
-        selected: override.selected ?? false,
-        amount: override.amount ?? (w.monthlySalary || "0"),
-        manuallyEdited: override.manuallyEdited ?? false,
-      };
-    });
-    return map;
-  }, [workerStaff, workerOverrides]);
-
   const ungroupedWorkers = useMemo(() => {
-    const groupedIds = new Set(workerGroupsData.flatMap((group) => group.members.map((member) => member.id)));
+    const groupedIds = new Set(workerGroups.flatMap((group) => group.members.map((member) => member.id)));
     return workerStaff.filter((w) => !groupedIds.has(w.id));
-  }, [workerStaff, workerGroupsData]);
-
-  const selectedPayments = useMemo(
-    () => workerStaff.filter((w) => workerPayments[w.id]?.selected),
-    [workerStaff, workerPayments]
-  );
-
-  const totalAmount = useMemo(
-    () => selectedPayments.reduce((s, w) => s + parseFloat(workerPayments[w.id]?.amount || "0"), 0),
-    [selectedPayments, workerPayments]
-  );
-
-  const selectedPaymentsSummary = useMemo(
-    () => selectedPayments.map((w) => ({ workerId: w.id, amount: workerPayments[w.id]?.amount || "0", nativeSalary: workerPayments[w.id]?.manuallyEdited ? null : w.monthlySalaryZmw ?? null })),
-    [selectedPayments, workerPayments]
-  );
-
-  const filteredEmployeeStaff = useMemo(() => {
-    return employeeStaff.filter((emp) => {
-      const matchesSearch =
-        `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(empSearch.toLowerCase()) ||
-        (emp.code && emp.code.toLowerCase().includes(empSearch.toLowerCase()));
-      const matchesStatus =
-        empStatusFilter === "All" ? true : empStatusFilter === "Active" ? emp.active !== false : emp.active === false;
-      return matchesSearch && matchesStatus;
-    });
-  }, [employeeStaff, empSearch, empStatusFilter]);
+  }, [workerStaff, workerGroups]);
 
   return {
-    employees,
-    employeesLoading,
-    bankAccounts,
-    bankAccountsLoading,
-    ledgerAccountsList,
-    cashAccounts,
-    employeeTransactions,
-    transactionsLoading,
-    employeeGroups,
-    locations,
+    selectedCompany,
     otherCompanies,
-    allCompanyLocations,
-    workerGroupsData,
-    workerPaymentSummary,
     employeeStaff,
     workerStaff,
-    workerPayments,
+    employeeGroups,
+    workerGroups,
     ungroupedWorkers,
-    selectedPayments,
-    totalAmount,
-    selectedPaymentsSummary,
-    filteredEmployeeStaff,
+    workerPaymentSummary,
+    cashAccounts,
+    bankAccounts,
+    bankAccountsLoading,
+    locations,
+    allCompanyLocations,
   };
 }

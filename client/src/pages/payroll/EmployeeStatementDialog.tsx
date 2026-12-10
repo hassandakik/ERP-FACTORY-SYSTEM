@@ -1,6 +1,6 @@
-import type { usePayrollModel } from "./usePayrollModel";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { Dispatch, SetStateAction } from "react";
+import type { StatementEmployee } from "./payrollContracts";
+import type { EmployeeTransaction } from "./payrollTypes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,14 +9,14 @@ import { cn } from "@/lib/utils";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 
-interface EmployeeStatementDialogProps {
-  statementEmployee: PayrollModel["statementEmployee"];
-  setStatementEmployee: PayrollModel["setStatementEmployee"];
+export interface EmployeeStatementDialogProps {
+  statementEmployee: StatementEmployee | null;
+  setStatementEmployee: (employee: StatementEmployee | null) => void;
   transactionsLoading: boolean;
-  employeeTransactions: PayrollModel["employeeTransactions"];
+  employeeTransactions: EmployeeTransaction[];
   statementExpanded: boolean;
-  setStatementExpanded: PayrollModel["setStatementExpanded"];
-  cleanTxnDesc: PayrollModel["cleanTxnDesc"];
+  setStatementExpanded: Dispatch<SetStateAction<boolean>>;
+  cleanTxnDesc: (description: string) => string;
 }
 
 export function EmployeeStatementDialog({

@@ -1,17 +1,18 @@
-import type { usePayrollModel } from "./usePayrollModel";
+import type { UseFormReturn } from "react-hook-form";
+import type { Employee } from "@shared/schema";
+import type { PayrollMutation } from "./payrollContracts";
+import type { DepositFormData } from "./payrollSchemas";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { MoneyInput } from "@/components/ui/decimal-input";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
-
-interface DepositDialogProps {
+export interface DepositDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedEmployee: PayrollModel["selectedEmployee"];
-  form: PayrollModel["depositForm"];
-  mutation: PayrollModel["depositMutation"];
+  selectedEmployee: Employee | null;
+  form: UseFormReturn<DepositFormData>;
+  mutation: PayrollMutation<DepositFormData>;
 }
 
 export function DepositDialog({ open, onOpenChange, selectedEmployee, form, mutation }: DepositDialogProps) {

@@ -12,63 +12,31 @@ import { BulkDialogsContent } from "./BulkDialogsContent";
 export type { BulkDialogsProps } from "./BulkDialogsTypes";
 
 export function BulkDialogs({
-  bulkDepositDialogOpen,
-  setBulkDepositDialogOpen,
-  bulkDepositDate,
-  setBulkDepositDate,
-  bulkDepositNotes,
-  setBulkDepositNotes,
+  deposit,
+  withdrawal,
+  bonus,
   employeeStaff,
-  bulkDepositSelections,
-  bulkDepositAmounts,
-  setBulkDepositAmounts,
-  handleSelectAllEmployees,
-  handleToggleEmployeeDeposit,
-  bulkDepositTotal,
-  validSelectedEmployees,
-  bulkDepositMutation,
-  bulkWithdrawalDialogOpen,
-  setBulkWithdrawalDialogOpen,
-  bulkWithdrawalDate,
-  setBulkWithdrawalDate,
-  bulkWithdrawalAccountType,
-  setBulkWithdrawalAccountType,
-  bulkWithdrawalAccountId,
-  setBulkWithdrawalAccountId,
-  bulkWithdrawalNotes,
-  setBulkWithdrawalNotes,
-  bulkWithdrawalAmounts,
-  setBulkWithdrawalAmounts,
-  bulkWithdrawalMutation,
   cashAccounts,
   bankAccounts,
-  bulkBonusDialogOpen,
-  setBulkBonusDialogOpen,
-  bulkBonusStep,
-  setBulkBonusStep,
-  bulkBonusDate,
-  setBulkBonusDate,
-  bulkBonusNotes,
-  setBulkBonusNotes,
-  bulkBonusAutoMonth,
-  setBulkBonusAutoMonth,
-  bulkBonusAutoStart,
-  setBulkBonusAutoStart,
-  bulkBonusAutoEnd,
-  setBulkBonusAutoEnd,
-  autoCalculateBonuses,
-  bulkBonusAutoLoading,
-  bulkBonusAutoPctLocationId,
-  setBulkBonusAutoPctLocationId,
-  bulkBonusAmounts,
-  setBulkBonusAmounts,
-  pendingBonuses,
-  bulkBonusBreakdowns,
-  bulkBonusMutation,
-  handlePrintBulkBonus,
   locations,
   allCompanyLocations,
 }: BulkDialogsProps) {
+  const {
+    bulkDepositDialogOpen,
+    setBulkDepositDialogOpen,
+    bulkDepositDate,
+    setBulkDepositDate,
+    bulkDepositNotes,
+    setBulkDepositNotes,
+    bulkDepositSelections,
+    bulkDepositAmounts,
+    setBulkDepositAmounts,
+    handleSelectAllEmployees,
+    handleToggleEmployeeDeposit,
+    bulkDepositTotal,
+    validSelectedEmployees,
+    bulkDepositMutation,
+  } = deposit;
   const { formatAmount } = useCurrencyContext();
 
   return (
@@ -223,55 +191,20 @@ export function BulkDialogs({
 
       {/* Bulk Withdrawal Dialog */}
       <BulkDialogsContent
+        withdrawal={withdrawal}
         bankAccounts={bankAccounts}
-        bulkWithdrawalAccountId={bulkWithdrawalAccountId}
-        bulkWithdrawalAccountType={bulkWithdrawalAccountType}
-        bulkWithdrawalAmounts={bulkWithdrawalAmounts}
-        bulkWithdrawalDate={bulkWithdrawalDate}
-        bulkWithdrawalDialogOpen={bulkWithdrawalDialogOpen}
-        bulkWithdrawalMutation={bulkWithdrawalMutation}
-        bulkWithdrawalNotes={bulkWithdrawalNotes}
         cashAccounts={cashAccounts}
         employeeStaff={employeeStaff}
         formatAmount={formatAmount}
-        setBulkWithdrawalAccountId={setBulkWithdrawalAccountId}
-        setBulkWithdrawalAccountType={setBulkWithdrawalAccountType}
-        setBulkWithdrawalAmounts={setBulkWithdrawalAmounts}
-        setBulkWithdrawalDate={setBulkWithdrawalDate}
-        setBulkWithdrawalDialogOpen={setBulkWithdrawalDialogOpen}
-        setBulkWithdrawalNotes={setBulkWithdrawalNotes}
       />
 
       {/* Bulk Bonus Dialog */}
       <BulkBonusDialog
+        bonus={bonus}
         formatAmount={formatAmount}
-        bulkBonusDialogOpen={bulkBonusDialogOpen}
-        setBulkBonusStep={setBulkBonusStep}
-        setBulkBonusDialogOpen={setBulkBonusDialogOpen}
-        bulkBonusStep={bulkBonusStep}
-        bulkBonusDate={bulkBonusDate}
-        setBulkBonusDate={setBulkBonusDate}
-        bulkBonusNotes={bulkBonusNotes}
-        setBulkBonusNotes={setBulkBonusNotes}
-        bulkBonusAutoMonth={bulkBonusAutoMonth}
-        setBulkBonusAutoMonth={setBulkBonusAutoMonth}
-        bulkBonusAutoStart={bulkBonusAutoStart}
-        setBulkBonusAutoStart={setBulkBonusAutoStart}
-        bulkBonusAutoEnd={bulkBonusAutoEnd}
-        setBulkBonusAutoEnd={setBulkBonusAutoEnd}
-        autoCalculateBonuses={autoCalculateBonuses}
-        bulkBonusAutoLoading={bulkBonusAutoLoading}
-        bulkBonusAutoPctLocationId={bulkBonusAutoPctLocationId}
-        setBulkBonusAutoPctLocationId={setBulkBonusAutoPctLocationId}
         locations={locations}
         allCompanyLocations={allCompanyLocations}
         employeeStaff={employeeStaff}
-        pendingBonuses={pendingBonuses}
-        bulkBonusBreakdowns={bulkBonusBreakdowns}
-        bulkBonusAmounts={bulkBonusAmounts}
-        setBulkBonusAmounts={setBulkBonusAmounts}
-        handlePrintBulkBonus={handlePrintBulkBonus}
-        bulkBonusMutation={bulkBonusMutation}
       />
     </>
   );

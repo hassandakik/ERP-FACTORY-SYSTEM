@@ -16,37 +16,15 @@ import { EmployeesTabContent } from "./EmployeesTabContent";
 import { API } from "@/lib/api/endpoints";
 
 export function EmployeesTab({
-  empSearch,
-  setEmpSearch,
-  empStatusFilter,
-  setEmpStatusFilter,
-  setCreateEmployeeDialogOpen,
   employeeStaff,
-  filteredEmployeeStaff,
+  filter,
   employeeGroups,
-  setCreateGroupDialogOpen,
-  setSelectedGroupForMembers,
-  setGroupMembersDialogOpen,
-  pendingBonuses,
-  setBulkDepositSelections,
-  setBulkDepositAmounts,
-  setBulkDepositDialogOpen,
-  setBulkBonusAmounts,
-  setBulkBonusStep,
-  setBulkBonusDialogOpen,
-  setBulkWithdrawalAmounts,
-  setBulkWithdrawalAccountId,
-  setBulkWithdrawalDialogOpen,
-  setStatementEmployee,
-  handleDeposit,
-  handleBonus,
-  handleWithdrawal,
-  setEditingEmployee,
-  setEditEmployeeDialogOpen,
-  handleDeleteEmployee,
+  pendingBonusCount,
+  actions,
   canChangeExistingRecords,
   canCreate,
 }: EmployeesTabProps) {
+  const { empSearch, setEmpSearch, empStatusFilter, setEmpStatusFilter, filteredEmployeeStaff } = filter;
   const canCreateEmployee = canCreate("POST", API.employees.list.path);
   const canCreateGroup = canCreate("POST", "/api/employee-groups");
   const { formatAmount } = useCurrencyContext();
@@ -132,10 +110,7 @@ export function EmployeesTab({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 {canCreateGroup && (
-                  <DropdownMenuItem
-                    onClick={() => setCreateGroupDialogOpen(true)}
-                    data-testid="button-create-employee-group"
-                  >
+                  <DropdownMenuItem onClick={actions.openCreateGroup} data-testid="button-create-employee-group">
                     <Plus className="me-2 h-4 w-4" />
                     Create Group
                   </DropdownMenuItem>
@@ -144,10 +119,7 @@ export function EmployeesTab({
                 {employeeGroups.map((group) => (
                   <DropdownMenuItem
                     key={group.id}
-                    onClick={() => {
-                      setSelectedGroupForMembers(group);
-                      setGroupMembersDialogOpen(true);
-                    }}
+                    onClick={() => actions.openGroupMembers(group)}
                     data-testid={`button-manage-employee-group-${group.id}`}
                   >
                     <Users className="me-2 h-4 w-4" />
@@ -162,52 +134,27 @@ export function EmployeesTab({
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="h-10" data-testid="button-open-payroll-actions">
                     Payroll Actions
-                    {Object.keys(pendingBonuses).length > 0 && (
+                    {pendingBonusCount > 0 && (
                       <Badge className="ms-2" variant="default">
-                        {Object.keys(pendingBonuses).length}
+                        {pendingBonusCount}
                       </Badge>
                     )}
                     <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setBulkDepositSelections({});
-                      setBulkDepositAmounts({});
-                      setBulkDepositDialogOpen(true);
-                    }}
-                    data-testid="button-open-bulk-deposit"
-                  >
+                  <DropdownMenuItem onClick={actions.openBulkDeposit} data-testid="button-open-bulk-deposit">
                     <ArrowDownCircle className="me-2 h-4 w-4" /> Bulk Deposit
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      const fromPending: Record<number, string> = {};
-                      for (const [empId, pendingBonus] of Object.entries(pendingBonuses)) {
-                        fromPending[parseInt(empId)] = pendingBonus.amount.toFixed(2);
-                      }
-                      setBulkBonusAmounts(fromPending);
-                      setBulkBonusStep("edit");
-                      setBulkBonusDialogOpen(true);
-                    }}
-                    data-testid="button-open-bulk-bonus"
-                  >
+                  <DropdownMenuItem onClick={actions.openBulkBonus} data-testid="button-open-bulk-bonus">
                     <Gift className="me-2 h-4 w-4" /> Bulk Bonus Deposit
-                    {Object.keys(pendingBonuses).length > 0 && (
+                    {pendingBonusCount > 0 && (
                       <Badge className="ms-auto" variant="default">
-                        {Object.keys(pendingBonuses).length}
+                        {pendingBonusCount}
                       </Badge>
                     )}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setBulkWithdrawalAmounts({});
-                      setBulkWithdrawalAccountId("");
-                      setBulkWithdrawalDialogOpen(true);
-                    }}
-                    data-testid="button-open-bulk-withdrawal"
-                  >
+                  <DropdownMenuItem onClick={actions.openBulkWithdrawal} data-testid="button-open-bulk-withdrawal">
                     <ArrowUpCircle className="me-2 h-4 w-4" /> Bulk Withdrawal
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -215,11 +162,7 @@ export function EmployeesTab({
             )}
 
             {canCreateEmployee && (
-              <Button
-                className="h-10"
-                onClick={() => setCreateEmployeeDialogOpen(true)}
-                data-testid="button-create-employee"
-              >
+              <Button className="h-10" onClick={actions.openCreateEmployee} data-testid="button-create-employee">
                 <Plus className="me-2 h-4 w-4" />
                 New Employee
               </Button>
@@ -245,13 +188,7 @@ export function EmployeesTab({
             canChangeExistingRecords={canChangeExistingRecords}
             filteredEmployeeStaff={filteredEmployeeStaff}
             formatAmount={formatAmount}
-            handleBonus={handleBonus}
-            handleDeleteEmployee={handleDeleteEmployee}
-            handleDeposit={handleDeposit}
-            handleWithdrawal={handleWithdrawal}
-            setEditEmployeeDialogOpen={setEditEmployeeDialogOpen}
-            setEditingEmployee={setEditingEmployee}
-            setStatementEmployee={setStatementEmployee}
+            actions={actions}
           />
         )}
       </div>

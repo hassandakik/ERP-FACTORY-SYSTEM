@@ -12,43 +12,28 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 
 export function BulkDialogsContent({
+  withdrawal,
   bankAccounts,
-  bulkWithdrawalAccountId,
-  bulkWithdrawalAccountType,
-  bulkWithdrawalAmounts,
-  bulkWithdrawalDate,
-  bulkWithdrawalDialogOpen,
-  bulkWithdrawalMutation,
-  bulkWithdrawalNotes,
   cashAccounts,
   employeeStaff,
   formatAmount,
-  setBulkWithdrawalAccountId,
-  setBulkWithdrawalAccountType,
-  setBulkWithdrawalAmounts,
-  setBulkWithdrawalDate,
-  setBulkWithdrawalDialogOpen,
-  setBulkWithdrawalNotes,
-}: Pick<
-  BulkDialogsProps,
-  | "bankAccounts"
-  | "bulkWithdrawalAccountId"
-  | "bulkWithdrawalAccountType"
-  | "bulkWithdrawalAmounts"
-  | "bulkWithdrawalDate"
-  | "bulkWithdrawalDialogOpen"
-  | "bulkWithdrawalMutation"
-  | "bulkWithdrawalNotes"
-  | "cashAccounts"
-  | "employeeStaff"
-  | "setBulkWithdrawalAccountId"
-  | "setBulkWithdrawalAccountType"
-  | "setBulkWithdrawalAmounts"
-  | "setBulkWithdrawalDate"
-  | "setBulkWithdrawalDialogOpen"
-  | "setBulkWithdrawalNotes"
-> &
+}: Pick<BulkDialogsProps, "withdrawal" | "bankAccounts" | "cashAccounts" | "employeeStaff"> &
   Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  const {
+    bulkWithdrawalAccountId,
+    bulkWithdrawalAccountType,
+    bulkWithdrawalAmounts,
+    bulkWithdrawalDate,
+    bulkWithdrawalDialogOpen,
+    bulkWithdrawalMutation,
+    bulkWithdrawalNotes,
+    setBulkWithdrawalAccountId,
+    setBulkWithdrawalAccountType,
+    setBulkWithdrawalAmounts,
+    setBulkWithdrawalDate,
+    setBulkWithdrawalDialogOpen,
+    setBulkWithdrawalNotes,
+  } = withdrawal;
   const fx = usePayrollPaymentCurrency(bulkWithdrawalDate, bulkWithdrawalDialogOpen);
   const total = Object.values(bulkWithdrawalAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0);
   return (

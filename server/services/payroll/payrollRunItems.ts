@@ -1,8 +1,8 @@
-// Extracted from ./runs.ts
+// Run-item amount helpers for ERP payroll runs (used by the run routes and services).
 import type Decimal from "decimal.js";
 import { MoneyDecimal, moneyString, parseMoneyInput, toMoney } from "../../lib/money";
 
-type PayrollItemInput = {
+export type PayrollItemInput = {
   employeeId: number;
   employeeName: string;
   groupName?: string | null;

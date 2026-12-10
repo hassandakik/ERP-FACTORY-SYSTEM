@@ -1,8 +1,10 @@
 import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "./PayrollCurrencyControl";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import type { usePayrollModel } from "./usePayrollModel";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { UseFormReturn } from "react-hook-form";
+import type { Employee } from "@shared/schema";
+import type { PayrollMutation } from "./payrollContracts";
+import type { AccountOption } from "./payrollTypes";
+import type { WithdrawalFormData } from "./payrollSchemas";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,14 +13,14 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
-interface WithdrawalDialogProps {
+export interface WithdrawalDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedEmployee: PayrollModel["selectedEmployee"];
-  form: PayrollModel["withdrawalForm"];
-  mutation: PayrollModel["withdrawalMutation"];
-  cashAccounts: PayrollModel["cashAccounts"];
-  bankAccounts: PayrollModel["bankAccounts"];
+  selectedEmployee: Employee | null;
+  form: UseFormReturn<WithdrawalFormData>;
+  mutation: PayrollMutation<WithdrawalFormData>;
+  cashAccounts: AccountOption[];
+  bankAccounts: AccountOption[];
   bankAccountsLoading: boolean;
 }
 

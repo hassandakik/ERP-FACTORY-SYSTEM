@@ -7,7 +7,7 @@ import { MoneyInput } from "@/components/ui/decimal-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
-import type { WorkerDialogsProps } from "./WorkerDialogsTypes";
+import type { WorkerRecordsController } from "./useWorkerRecords";
 
 export function WorkerDialogsContent({
   createWorkerMutation,
@@ -15,7 +15,7 @@ export function WorkerDialogsContent({
   newWorkerForm,
   setNewWorkerDialogOpen,
 }: Pick<
-  WorkerDialogsProps,
+  WorkerRecordsController,
   "createWorkerMutation" | "newWorkerDialogOpen" | "newWorkerForm" | "setNewWorkerDialogOpen"
 >) {
   return (

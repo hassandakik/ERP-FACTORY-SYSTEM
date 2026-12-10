@@ -1,4 +1,4 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
 import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 /**

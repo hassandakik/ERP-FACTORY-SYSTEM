@@ -1,7 +1,4 @@
 import { useMemo, useState } from "react";
-import type { usePayrollModel } from "./usePayrollModel";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/page-state";
@@ -9,69 +6,41 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Users } from "lucide-react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Employee } from "@shared/schema";
+import type { WorkerGroup } from "./payrollTypes";
+import type { WorkerPaymentSelection } from "./useWorkerPayments";
+import type { WorkerGroupActions } from "./useWorkerGroups";
+import type { WorkerRowCallbacks } from "./WorkerRowActions";
 import { WorkersTable } from "./WorkersTable";
 import { WorkersTabStats } from "./WorkersTabStats";
 import { WorkersTabToolbar } from "./WorkersTabToolbar";
 import { WorkersTabGroupSection } from "./WorkersTabGroupSection";
 import { API } from "@/lib/api/endpoints";
 
-interface WorkersTabProps {
-  setNewWorkerDialogOpen: (val: boolean) => void;
-  workerPaymentSummary: PayrollModel["workerPaymentSummary"];
-  setBulkPaymentDialogOpen: (val: boolean) => void;
-  selectedPayments: PayrollModel["selectedPayments"];
-  totalAmount: number;
+export interface WorkersTabProps {
   workerStaff: Employee[];
-  workerGroups: PayrollModel["workerGroupsData"];
-  workerGroupsExpanded: Record<number, boolean>;
-  setWorkerGroupsExpanded: PayrollModel["setWorkerGroupsExpanded"];
-  workerPayments: PayrollModel["workerPayments"];
-  setWorkerOverrides: PayrollModel["setWorkerOverrides"];
-  setCreateWorkerGroupDialogOpen: (val: boolean) => void;
-  setSelectedWorkerGroupForMembers: PayrollModel["setSelectedWorkerGroupForMembers"];
-  setWorkerGroupMembersDialogOpen: (val: boolean) => void;
-  setWorkerGroupMemberSelections: PayrollModel["setWorkerGroupMemberSelections"];
-  deleteWorkerGroupMutation: PayrollModel["deleteWorkerGroupMutation"];
-  handleToggleWorker: (id: number) => void;
-  handleUpdateAmount: (id: number, val: string) => void;
-  handleDeleteWorker: (worker: Employee) => void;
-  setStatementEmployee: (val: Employee | null) => void;
+  workerGroups: WorkerGroup[];
   ungroupedWorkers: Employee[];
-  addWorkerToWorkerGroupMutation: PayrollModel["addWorkerToWorkerGroupMutation"];
-  setWorkerDeductionTarget: (val: Employee | null) => void;
-  setSelectedWorkerForEdit: (val: Employee | null) => void;
-  setEditWorkerDialogOpen: (val: boolean) => void;
+  payments: WorkerPaymentSelection;
+  rowActions: WorkerRowCallbacks;
+  groupActions: Pick<WorkerGroupActions, "openCreateWorkerGroup" | "openWorkerGroupManager" | "deleteWorkerGroup">;
+  onNewWorker: () => void;
   /** False for View Only and Create Only: hide controls that change existing records. */
   canChangeExistingRecords: boolean;
   canCreate: (method: string, path: string) => boolean;
 }
 
 export function WorkersTab({
-  setNewWorkerDialogOpen,
-  setBulkPaymentDialogOpen,
-  selectedPayments,
-  totalAmount,
   workerStaff,
   workerGroups,
-  workerPayments,
-  setWorkerOverrides,
-  setCreateWorkerGroupDialogOpen,
-  setSelectedWorkerGroupForMembers,
-  setWorkerGroupMembersDialogOpen,
-  setWorkerGroupMemberSelections,
-  deleteWorkerGroupMutation,
-  handleToggleWorker,
-  handleUpdateAmount,
-  handleDeleteWorker,
-  setStatementEmployee,
   ungroupedWorkers,
-  addWorkerToWorkerGroupMutation,
-  setWorkerDeductionTarget,
-  setSelectedWorkerForEdit,
-  setEditWorkerDialogOpen,
+  payments,
+  rowActions,
+  groupActions,
+  onNewWorker,
   canChangeExistingRecords,
   canCreate,
 }: WorkersTabProps) {
+  const { workerPayments, selectedPayments, totalAmount } = payments;
   const canCreateWorker = canCreate("POST", API.employees.list.path);
   const canCreateWorkerGroup = canCreate("POST", "/api/worker-groups");
   const { formatAmount } = useCurrencyContext();
@@ -114,27 +83,12 @@ export function WorkersTab({
   const allSelected = workersOnly.length > 0 && workersOnly.every((worker) => workerPayments[worker.id]?.selected);
   const activeWorkers = workersOnly.filter((worker) => worker.active !== false).length;
 
-  const handleSelectAll = () => {
-    const shouldSelectAll = !allSelected;
-    setWorkerOverrides((previous) => {
-      const next = { ...previous };
-      workersOnly.forEach((worker) => {
-        next[worker.id] = { ...next[worker.id], selected: shouldSelectAll };
-      });
-      return next;
-    });
-  };
-
-  const openGroupManager = (group: PayrollModel["workerGroupsData"][number]) => {
-    const workerMembers = (group.members || []).filter((member) => member.employeeType === "Worker");
-    setSelectedWorkerGroupForMembers({ ...group, members: workerMembers });
-    setWorkerGroupMembersDialogOpen(true);
-    const selections: Record<number, boolean> = {};
-    workerMembers.forEach((member) => {
-      selections[member.id] = true;
-    });
-    setWorkerGroupMemberSelections(selections);
-  };
+  const handleSelectAll = () =>
+    payments.setWorkersSelected(
+      workersOnly.map((worker) => worker.id),
+      !allSelected
+    );
+  const openGroupManager = groupActions.openWorkerGroupManager;
 
   return (
     <div className="space-y-5 pt-3">
@@ -156,13 +110,13 @@ export function WorkersTab({
         workersOnly={workersOnly}
         allSelected={allSelected}
         canCreateWorkerGroup={canCreateWorkerGroup}
-        setCreateWorkerGroupDialogOpen={setCreateWorkerGroupDialogOpen}
+        onCreateWorkerGroup={groupActions.openCreateWorkerGroup}
         workerGroupsOnly={workerGroupsOnly}
         openGroupManager={openGroupManager}
         canCreateWorker={canCreateWorker}
-        setNewWorkerDialogOpen={setNewWorkerDialogOpen}
+        onNewWorker={onNewWorker}
         canChangeExistingRecords={canChangeExistingRecords}
-        setBulkPaymentDialogOpen={setBulkPaymentDialogOpen}
+        onPaySelected={payments.openBulkPayment}
         selectedPayments={selectedPayments}
       />
 
@@ -186,7 +140,7 @@ export function WorkersTab({
           className="py-16"
           action={
             canCreateWorker ? (
-              <Button className="mt-2" onClick={() => setNewWorkerDialogOpen(true)}>
+              <Button className="mt-2" onClick={onNewWorker}>
                 <Plus className="me-2 h-4 w-4" /> Add Worker
               </Button>
             ) : undefined
@@ -208,16 +162,9 @@ export function WorkersTab({
               formatAmount={formatAmount}
               openGroupManager={openGroupManager}
               canChangeExistingRecords={canChangeExistingRecords}
-              deleteWorkerGroupMutation={deleteWorkerGroupMutation}
+              deleteWorkerGroup={groupActions.deleteWorkerGroup}
               workerGroupsOnly={workerGroupsOnly}
-              handleToggleWorker={handleToggleWorker}
-              handleUpdateAmount={handleUpdateAmount}
-              handleDeleteWorker={handleDeleteWorker}
-              setStatementEmployee={setStatementEmployee}
-              setWorkerOverrides={setWorkerOverrides}
-              setWorkerDeductionTarget={setWorkerDeductionTarget}
-              setSelectedWorkerForEdit={setSelectedWorkerForEdit}
-              setEditWorkerDialogOpen={setEditWorkerDialogOpen}
+              actions={rowActions}
             />
           ))}
 
@@ -234,17 +181,9 @@ export function WorkersTab({
                 workers={filteredUngroupedWorkers}
                 workerPayments={workerPayments}
                 workerGroups={workerGroupsOnly}
-                handleToggleWorker={handleToggleWorker}
-                handleUpdateAmount={handleUpdateAmount}
-                handleDeleteWorker={handleDeleteWorker}
-                setStatementEmployee={setStatementEmployee}
-                setWorkerOverrides={setWorkerOverrides}
+                actions={rowActions}
                 formatAmount={formatAmount}
-                addWorkerToWorkerGroupMutation={addWorkerToWorkerGroupMutation}
                 canChangeExistingRecords={canChangeExistingRecords}
-                setWorkerDeductionTarget={setWorkerDeductionTarget}
-                setSelectedWorkerForEdit={setSelectedWorkerForEdit}
-                setEditWorkerDialogOpen={setEditWorkerDialogOpen}
               />
             </section>
           )}

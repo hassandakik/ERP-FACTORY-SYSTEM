@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import type { Employee } from "@shared/schema";
+import { toIsoLocalDate } from "@/lib/format/dates";
+import type { PayrollActionEnv } from "./payrollContracts";
+import type { WorkerDeductionDialogProps } from "./PayrollDialogs";
+
+/** "Add deduction" on a worker row: a pending deduction taken from a later payroll run. */
+export function useWorkerDeduction(env: PayrollActionEnv): {
+  openDeduction: (worker: Employee) => void;
+  dialogProps: WorkerDeductionDialogProps;
+} {
+  const [target, setTarget] = useState<Employee | null>(null);
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [date, setDate] = useState(toIsoLocalDate(new Date()));
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      env.assertCanChangeRecords();
+      if (!target) throw new Error("No worker selected");
+      return await env.apiRequest("POST", `/api/factory/workers/${target.id}/deductions`, {
+        amount,
+        reason: reason || null,
+        deductionDate: date,
+      });
+    },
+    onSuccess: () => {
+      env.toast({ title: "Deduction added", description: "Pending deduction saved." });
+      setTarget(null);
+      setAmount("");
+      setReason("");
+    },
+  });
+
+  return {
+    openDeduction: setTarget,
+    dialogProps: {
+      target,
+      onClose: () => setTarget(null),
+      amount,
+      setAmount,
+      reason,
+      setReason,
+      date,
+      setDate,
+      mutation,
+    },
+  };
+}
