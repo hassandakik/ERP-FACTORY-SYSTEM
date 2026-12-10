@@ -58,3 +58,24 @@ export function NoMatches({ colSpan }: { colSpan: number }) {
     </TableRow>
   );
 }
+
+/**
+ * One filter toolbar for grid-style reports whose coloured header cannot host a
+ * menu. It is the only control set on every screen size, so phone and desktop
+ * always apply the same rules.
+ */
+export function ColumnFilterToolbar({
+  testId,
+  label,
+  children,
+}: {
+  testId: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mb-2 flex flex-wrap gap-1" role="toolbar" aria-label={label} data-testid={testId}>
+      {children}
+    </div>
+  );
+}

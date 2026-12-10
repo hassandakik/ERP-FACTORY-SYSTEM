@@ -30,6 +30,10 @@ import { ErrorState } from "@/components/ui/page-state";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
 
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { closingGroupColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+
 interface StockGroupSummary {
   id: number;
   code: string;
@@ -109,6 +113,14 @@ export default function ClosingStockSummary() {
       });
     },
   });
+
+  const allGroups = data?.stockGroups ?? [];
+  const groups = useLoadedTableColumnMenus(
+    allGroups,
+    closingGroupColumns,
+    [selectedCompany?.id ?? "none", periodFilter.fromDate, periodFilter.toDate].join("|"),
+    "closing-stock-groups"
+  );
 
   const handleGroupClick = (groupId: number, groupName: string) => {
     navigate(`/closing-stock/${groupId}?name=${encodeURIComponent(groupName)}`);
@@ -207,6 +219,21 @@ export default function ClosingStockSummary() {
         </DialogContent>
       </Dialog>
 
+      {allGroups.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-groups-filters" label="Closing stock column filters">
+          {closingGroupColumns.fields.map((field) => (
+            <span key={field}>{groups.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {groups.active && (
+        <FilteredNote
+          shown={groups.filteredRows.length}
+          total={allGroups.length}
+          clear={groups.clear}
+          testId="closing-stock-groups-filtered"
+        />
+      )}
       <Card className="overflow-hidden">
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
@@ -230,7 +257,8 @@ export default function ClosingStockSummary() {
           isLoading={isLoading}
           isError={isError}
           onRetry={() => void refetch()}
-          groups={data?.stockGroups}
+          groups={data ? groups.filteredRows : undefined}
+          filteredOut={groups.active && allGroups.length > 0 && groups.filteredRows.length === 0}
           formatAmount={formatAmount}
           onOpenGroup={handleGroupClick}
         />
@@ -261,6 +289,7 @@ function ClosingStockGroupRows({
   groups,
   formatAmount,
   onOpenGroup,
+  filteredOut,
 }: {
   isLoading: boolean;
   isError: boolean;
@@ -268,6 +297,7 @@ function ClosingStockGroupRows({
   groups: StockGroupSummary[] | undefined;
   formatAmount: (amount: number) => string;
   onOpenGroup: (groupId: number, groupName: string) => void;
+  filteredOut: boolean;
 }) {
   return (
     <div className="divide-y">
@@ -275,6 +305,8 @@ function ClosingStockGroupRows({
         <LoadingRows />
       ) : isError && !groups ? (
         <ErrorState onAction={onRetry} actionLabel="Try again" className="m-4" />
+      ) : filteredOut ? (
+        <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
       ) : groups?.length ? (
         groups.map((group) => (
           <button

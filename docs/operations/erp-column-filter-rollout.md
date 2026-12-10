@@ -368,3 +368,13 @@ There is no `/stock-transfers/:id` page. `/stock-transfers` redirects to `/sales
 
 These are explicit exclusions under the follow-up contract (mutation, approval and audit surfaces do not acquire header filters), matching the POS transfer-order decision above.
 
+## ERP opening and closing stock and bale ledger
+
+`/opening-stock` and `/closing-stock-summary` list every stock group of the active company; `/opening-stock/:groupId` and `/closing-stock/:groupId` list every item of the group. None of the four endpoints has a row limit. These routes are ERP-only (`stock_items` page permission) and the rows already show quantity, rate and value, so Particulars plus Opening/Closing Qty, Rate and Value (and Code on the closing item page) are filterable. The coloured grid headers cannot host a menu, so each page has one filter toolbar above the grid. It is the only control set on every screen size, which keeps phone and desktop results identical. Grand totals, the closing-period toolbar, group drill-down, the carry-forward action and the original exports keep the complete list. Rule state is keyed by company, plus the period (closing summary) or group (item pages).
+
+`/bale-ledger` reads `/api/factory/bale-ledger`, which returns the whole Factory company ledger for its own defined window: every active bale, and sold or dispatched bales from the last 90 days. Each of the five sections filters Category, Product, Bales and Weight (kg) on its loaded product rows. A sort orders products within each category. Category subtotals, section subtotals and the per-section workbook keep every row; categories with no matching product are hidden. Avg Sell/Bale and Total Sell Value come from Factory bale cost and have no cost-role contract on this route, so they are not facets. The collapsible section headers now carry a button role and keyboard activation, fixing an accessibility violation.
+
+`/combined-inventory` has no table of its own; it redirects to Inventory → On The Way, Stock → Items or Tracking, depending on permission.
+
+Focused checks cover an opening-quantity condition with an unchanged grand total, drill-down and two-row export; an item-name rule cleared back to all items; a closing-value condition and a no-match message; a rate sort and code rule on closing items; and bale-ledger product rules with unchanged category and section totals, a complete workbook and a within-category sort.
+
