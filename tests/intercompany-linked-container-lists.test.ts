@@ -183,12 +183,20 @@ describe("Analytics Container Report destination", () => {
           id: t.containerId,
           companyId: w.destinationCompanyId,
           status: "OTW",
+          supplierId: w.externalSupplierId,
+          supplierName: "External Mill",
           grandTotal: "100.00",
         }),
       ]);
       const all = await agent.get(reportPath).query({ ...range, status: "OTW", allCompanies: "true" });
       expect(all.status, all.text).toBe(200);
       expect(all.body.containers.filter((r: Row) => r.id === t.containerId)).toHaveLength(1);
+      const filtered = await agent.get(reportPath).query({ ...range, status: "OTW", supplierId: w.externalSupplierId });
+      expect(filtered.status, filtered.text).toBe(200);
+      expect(filtered.body.containers.map((r: Row) => r.id)).toEqual([t.containerId]);
+      const internal = await agent.get(reportPath).query({ ...range, status: "OTW", supplierId: w.partnerSupplierId });
+      expect(internal.status, internal.text).toBe(200);
+      expect(internal.body.containers).toEqual([]);
 
       const locationId = await w.one(
         "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Report yard') RETURNING id",
@@ -222,6 +230,8 @@ describe("Analytics Container Report destination", () => {
           id: t.containerId,
           companyId: w.destinationCompanyId,
           status: "OFFLOADED",
+          supplierId: w.externalSupplierId,
+          supplierName: "External Mill",
           offloadDate: "2026-06-20",
           grandTotal: "100.00",
           totalContainerCost: "100.00",
