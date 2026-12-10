@@ -165,14 +165,14 @@
     "server/routes/factory/raw-stock/opening-balance/updateOpeningBalanceRawStock.ts": 1,
     "server/routes/factory/raw-stock/openingBalanceAssignmentRoutesV5.ts": 1,
     "server/routes/factory/raw-stock/rawStockAdjRoutes.ts": 3,
-    "server/routes/factory/raw-stock/rawStockOffloadRoutesTx.ts": 1,
     "server/routes/factory/raw-stock/rawStockReceiptRoutes.ts": 1,
     "server/routes/factory/raw-stock/recalc/undo.ts": 1,
     "server/routes/factory/raw-stock/registerRawStockAdjustmentDeleteRoute.ts": 1,
     "server/routes/factory/raw-stock/restoreExactReplayCosts.ts": 1,
     "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
-    "server/routes/factory/raw-stock/subsequentReceipt.ts": 1,
     "server/services/factory/historical-replay/lockExactHistoricalCostReplayV6Scope.ts": 1,
-    "server/services/factory/rawStockCostCascade.ts": 1
+    "server/services/factory/rawStockCostCascade.ts": 1,
+    "server/services/factory/rawStockOffload/offloadStockTx.ts": 1,
+    "server/services/factory/rawStockOffload/subsequentReceipt.ts": 1
   }
 }

@@ -3113,7 +3113,6 @@
           "server/routes/factory/raw-stock/historicalReplayVerificationRoutes.ts": 1,
           "server/routes/factory/raw-stock/loadRawStockSupplierMap.ts": 1,
           "server/routes/factory/raw-stock/mergeRawStockAdjustments.ts": 1,
-          "server/routes/factory/raw-stock/offloadCosting.ts": 1,
           "server/routes/factory/raw-stock/opening-balance/crud.ts": 1,
           "server/routes/factory/raw-stock/opening-balance/recalculateOpeningBalanceUsedKg.ts": 1,
           "server/routes/factory/raw-stock/opening-balance/registerOpeningBalanceCreateRoute.ts": 1,
@@ -3121,15 +3120,10 @@
           "server/routes/factory/raw-stock/opening-balance/unlinked-bales.ts": 1,
           "server/routes/factory/raw-stock/opening-balance/updateOpeningBalanceRawStock.ts": 1,
           "server/routes/factory/raw-stock/openingBalanceAssignmentRoutesV5.ts": 1,
-          "server/routes/factory/raw-stock/parseOffloadRequest.ts": 1,
           "server/routes/factory/raw-stock/postOffloadHistoricalReplayMiddleware.ts": 1,
           "server/routes/factory/raw-stock/rawStockAdjRoutes.ts": 1,
           "server/routes/factory/raw-stock/rawStockAvailableContainerRoutes.ts": 1,
           "server/routes/factory/raw-stock/rawStockContainerRoutes.ts": 1,
-          "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts": 1,
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesStep.ts": 1,
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx.ts": 1,
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx2.ts": 1,
           "server/routes/factory/raw-stock/rawStockReceiptRoutes.ts": 1,
           "server/routes/factory/raw-stock/rawStockReverseOffloadRoute.ts": 1,
           "server/routes/factory/raw-stock/recalc/_helpers.ts": 1,
@@ -3149,7 +3143,6 @@
           "server/routes/factory/raw-stock/registerRawStockAdjustmentDeleteRoute.ts": 1,
           "server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes.ts": 1,
           "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
-          "server/routes/factory/raw-stock/subsequentReceipt.ts": 1,
           "server/routes/factory/recordPressingConfirmationTx.ts": 1,
           "server/routes/factory/registerFactoryPressingConfirmRoutes.ts": 1,
           "server/routes/factory/registerFactoryPressingReportRoutes.ts": 1,
@@ -3982,7 +3975,7 @@
           "tests/factory-net-position-historical.database.test.ts": 1,
           "tests/factory-net-position-source-kpis.test.ts": 1,
           "tests/factory-net-position-supplier-fx-presentation.test.ts": 1,
-          "tests/factory-notification.test.ts": 17,
+          "tests/factory-notification.test.ts": 16,
           "tests/factory-order-verify-routes-db.test.ts": 2,
           "tests/factory-payroll-edit-exact.test.ts": 6,
           "tests/factory-payroll-generation-service.test.ts": 6,
@@ -12814,10 +12807,6 @@
             "count": 1,
             "max": 195
           },
-          "server/routes/factory/raw-stock/offloadCosting.ts": {
-            "count": 1,
-            "max": 255
-          },
           "server/routes/factory/raw-stock/opening-balance/recalculateOpeningBalanceUsedKg.ts": {
             "count": 1,
             "max": 222
@@ -12834,10 +12823,6 @@
             "count": 2,
             "max": 239
           },
-          "server/routes/factory/raw-stock/parseOffloadRequest.ts": {
-            "count": 1,
-            "max": 123
-          },
           "server/routes/factory/raw-stock/postOffloadSafetyRoutes.ts": {
             "count": 2,
             "max": 197
@@ -12845,22 +12830,6 @@
           "server/routes/factory/raw-stock/rawStockAdjRoutes.ts": {
             "count": 1,
             "max": 236
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts": {
-            "count": 2,
-            "max": 188
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesStep.ts": {
-            "count": 1,
-            "max": 255
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx.ts": {
-            "count": 1,
-            "max": 277
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx2.ts": {
-            "count": 1,
-            "max": 249
           },
           "server/routes/factory/raw-stock/rawStockReceiptRoutes.ts": {
             "count": 2,
@@ -12933,10 +12902,6 @@
           "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": {
             "count": 1,
             "max": 219
-          },
-          "server/routes/factory/raw-stock/subsequentReceipt.ts": {
-            "count": 1,
-            "max": 171
           },
           "server/routes/factory/recordPressingConfirmationTx.ts": {
             "count": 1,
@@ -15857,6 +15822,14 @@
           "shared/productionTargetBonusWeeklyCalculation.ts": {
             "count": 1,
             "max": 137
+          },
+          "server/services/factory/rawStockOffload/offloadCosting.ts": {
+            "count": 1,
+            "max": 255
+          },
+          "server/services/factory/rawStockOffload/subsequentReceipt.ts": {
+            "count": 1,
+            "max": 171
           }
         },
         "complex-functions": {
@@ -18084,10 +18057,6 @@
             "count": 1,
             "max": 30
           },
-          "server/routes/factory/raw-stock/offloadCosting.ts": {
-            "count": 1,
-            "max": 39
-          },
           "server/routes/factory/raw-stock/opening-balance/recalculateOpeningBalanceUsedKg.ts": {
             "count": 1,
             "max": 22
@@ -18103,18 +18072,6 @@
           "server/routes/factory/raw-stock/openingBalanceAssignmentRoutesV5.ts": {
             "count": 1,
             "max": 24
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesStep.ts": {
-            "count": 1,
-            "max": 47
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx.ts": {
-            "count": 1,
-            "max": 61
-          },
-          "server/routes/factory/raw-stock/rawStockOffloadRoutesTx2.ts": {
-            "count": 1,
-            "max": 23
           },
           "server/routes/factory/raw-stock/rawStockReceiptRoutes.ts": {
             "count": 1,
@@ -18155,10 +18112,6 @@
           "server/routes/factory/raw-stock/registerRawStockAdjustmentCreateRoute.ts": {
             "count": 1,
             "max": 26
-          },
-          "server/routes/factory/raw-stock/subsequentReceipt.ts": {
-            "count": 1,
-            "max": 25
           },
           "server/routes/factory/registerProductionBonusCheckoutPayRoute.ts": {
             "count": 1,
@@ -19819,6 +19772,14 @@
           "shared/voucherPathIdentityPolicy.ts": {
             "count": 1,
             "max": 31
+          },
+          "server/services/factory/rawStockOffload/offloadCosting.ts": {
+            "count": 1,
+            "max": 39
+          },
+          "server/services/factory/rawStockOffload/subsequentReceipt.ts": {
+            "count": 1,
+            "max": 25
           }
         },
         "jsx-props": {

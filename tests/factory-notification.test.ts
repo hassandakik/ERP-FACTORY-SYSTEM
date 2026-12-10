@@ -36,11 +36,12 @@ vi.mock("../server/services/factory/dispatchTripFinancialPosting", () => ({
   reverseDispatchTripFinancialTx: h.reverseFinancial,
   TripFinancialPostingError: class extends Error {},
 }));
-vi.mock("../server/routes/factory/raw-stock/rawStockOffloadRoutesStep", () => ({
-  rawStockOffloadRoutesStep: h.offloadStep,
+vi.mock("../server/services/factory/rawStockOffload/offloadPlan", () => ({ planContainerOffload: h.offloadStep }));
+vi.mock("../server/services/factory/rawStockOffload/offloadStockTx", () => ({
+  writeSubsequentReceiptTx: h.offloadTx,
+  writeFirstReceiptStockTx: vi.fn(),
+  insertOffloadAdditionalChargesTx: vi.fn(),
 }));
-vi.mock("../server/routes/factory/raw-stock/rawStockOffloadRoutesTx", () => ({ rawStockOffloadRoutesTx: h.offloadTx }));
-vi.mock("../server/routes/factory/raw-stock/rawStockOffloadRoutesTx2", () => ({ rawStockOffloadRoutesTx2: vi.fn() }));
 vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => ({
   registerRawStockReverseOffloadRoute: () => {},
 }));
@@ -122,11 +123,8 @@ beforeEach(() => {
   h.postFinancial.mockReset().mockResolvedValue({ status: "POSTED", revision: 2, replayed: false, voucherIds: [91] });
   h.reverseFinancial.mockReset().mockResolvedValue({ status: "REVERSED", revision: 2, reversedVoucherIds: [92] });
   h.offloadStep.mockReset().mockResolvedValue({
-    done: false,
-    companyId: 3,
-    containerId: 7,
-    receivedKg: "10",
-    container: { containerNumber: "RAW-7" },
+    request: { companyId: 3, containerId: 7, receivedKg: "10", container: { containerNumber: "RAW-7" } },
+    receipt: { isSubsequentReceipt: true },
   });
   h.offloadTx.mockReset();
   h.transaction.mockReset().mockImplementation(async (callback: (tx: object) => Promise<unknown>) => {
@@ -250,10 +248,12 @@ describe("Factory notification helper contracts", () => {
 describe("Factory container receipt notifications", () => {
   it("keeps distinct receipt identities for successive offloads of the same container", async () => {
     for (const receiptId of [101, 102]) {
-      h.offloadTx.mockImplementationOnce(async ({ offload }) => {
-        Object.assign(offload, { rawStock: { id: 70 }, receiptId, replayed: false });
-        return { done: true, value: undefined };
-      });
+      h.offloadTx.mockImplementationOnce(async () => ({
+        rawStock: { id: 70 },
+        receiptId,
+        replayed: false,
+        commission: null,
+      }));
       expect(await offloadRoute("POST", "/api/factory/raw-stock/offload")).toMatchObject({
         status: 200,
         body: { rawStock: { id: 70 } },
@@ -276,19 +276,23 @@ describe("Factory container receipt notifications", () => {
   });
 
   it("does not notify a replayed receipt", async () => {
-    h.offloadTx.mockImplementationOnce(async ({ offload }) => {
-      Object.assign(offload, { rawStock: { id: 70 }, receiptId: 101, replayed: true });
-      return { done: true, value: undefined };
-    });
+    h.offloadTx.mockImplementationOnce(async () => ({
+      rawStock: { id: 70 },
+      receiptId: 101,
+      replayed: true,
+      commission: null,
+    }));
     expect(await offloadRoute("POST", "/api/factory/raw-stock/offload")).toMatchObject({ status: 200 });
     expect(h.dispatchNotification).not.toHaveBeenCalled();
   });
 
   it("does not notify an offload whose commit fails", async () => {
-    h.offloadTx.mockImplementationOnce(async ({ offload }) => {
-      Object.assign(offload, { rawStock: { id: 70 }, receiptId: 101, replayed: false });
-      return { done: true, value: undefined };
-    });
+    h.offloadTx.mockImplementationOnce(async () => ({
+      rawStock: { id: 70 },
+      receiptId: 101,
+      replayed: false,
+      commission: null,
+    }));
     h.commit.mockRejectedValueOnce(new Error("Offload commit failed"));
     expect(await offloadRoute("POST", "/api/factory/raw-stock/offload")).toMatchObject({ status: 400 });
     expect(h.dispatchNotification).not.toHaveBeenCalled();
@@ -301,9 +305,9 @@ describe("Factory container receipt notifications", () => {
   ])(
     "returns the persisted receipt identity (continuation=$isSubsequentReceipt, replayed=$replayed)",
     async ({ isSubsequentReceipt, replayed }) => {
-      const { rawStockOffloadRoutesTx } = await vi.importActual<
-        typeof import("../server/routes/factory/raw-stock/rawStockOffloadRoutesTx")
-      >("../server/routes/factory/raw-stock/rawStockOffloadRoutesTx");
+      const { writeFirstReceiptStockTx, writeSubsequentReceiptTx } = await vi.importActual<
+        typeof import("../server/services/factory/rawStockOffload/offloadStockTx")
+      >("../server/services/factory/rawStockOffload/offloadStockTx");
       const { factoryRawStock } = await import("../shared/schema");
       const rawStock = { id: 70, receivedKg: "10", costPerKg: "1", costPerKgUsd: "1" };
       const container = {
@@ -339,31 +343,31 @@ describe("Factory container receipt notifications", () => {
           }),
         }),
       };
-      const offload: Record<string, unknown> = {};
-      await rawStockOffloadRoutesTx({
-        rso1: {
-          done: false,
-          isSubsequentReceipt,
-          idempotencyKey: replayed ? "receipt-101" : undefined,
+      const plan = {
+        request: {
           companyId: 3,
           containerId: 7,
           container,
+          body: { idempotencyKey: replayed ? "receipt-101" : undefined },
+        },
+        receipt: {
+          isSubsequentReceipt,
           currencyCode: "USD",
           fxRate: 1,
           offloadDate: "2026-11-24",
           declaredKg: "100",
           dReceivedKg: new Decimal(5),
+          mixBatchAllocationsArr: [],
+        },
+        charges: { additionalChargesArr: [] },
+        costing: {
           dCostPerKgUsd: new Decimal(1),
           dInclusiveCostPerKg: new Decimal(1),
-          mixBatchAllocationsArr: [],
-          additionalChargesArr: [],
           newStatus: "PARTIALLY_RECEIVED",
         },
-        offload,
-        tx,
-        req: { session: { userId: "operator-1" } },
-        writeOffloadAuditTx: async () => {},
-      } as unknown as Parameters<typeof rawStockOffloadRoutesTx>[0]);
+      } as unknown as Parameters<typeof writeFirstReceiptStockTx>[1];
+      const write = isSubsequentReceipt ? writeSubsequentReceiptTx : writeFirstReceiptStockTx;
+      const offload = await write(tx as unknown as Parameters<typeof write>[0], plan, "operator-1");
       expect(offload).toMatchObject({ rawStock: { id: 70 }, receiptId: 101 });
       if (isSubsequentReceipt) expect(offload.replayed).toBe(replayed);
     }

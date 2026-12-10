@@ -213,6 +213,54 @@ Left in Vouchers: the stock-transfer form (`useStockTransferFormModel` returns 9
 `useStockTransferFormEntryState` has 25 `useState`), the journal editor (23 props), and the downstream
 `PaymentReceiptTab` (48 flat props, now fed from one mapper).
 
+## 3. Raw-stock offload (4.2, `POST /api/factory/raw-stock/offload`)
+
+Before: the route ran a step chain. `rawStockOffloadRoutesStep` (which called `parseOffloadRequest`) wrote
+refusals to `res` and returned nested `{ done, value }` sentinels with a 59-field bag; inside the
+transaction `rawStockOffloadRoutesTx` mutated a shared `offload` object and the bag
+(`rso1.commissionRecord`), returned `{ done: true }` to end the continuation-receipt path, and
+`rawStockOffloadRoutesTx2` took `req` to build the retirement actor. 19 `done: true` returns across four files.
+
+After: `server/services/factory/rawStockOffload/`
+
+| File | Role |
+|---|---|
+| `offloadTypes.ts` | `OffloadRequestBody`, `OffloadRequest`, grouped `OffloadPlan` (`request`, `receipt`, `charges`, `costing`), `OffloadActor`, `OffloadStockResult` |
+| `offloadRequest.ts` | `loadOffloadRequest(companyId, body)`: company, container id, body-account ownership, receivedKg, container lookup |
+| `offloadPlan.ts` | `planContainerOffload({ companyId, body, clientDate })`: fully-offloaded check, FX rate, charge counterparties (`checkOffloadChargeCounterparties`), costing |
+| `offloadStockTx.ts` | `writeSubsequentReceiptTx`, `writeFirstReceiptStockTx` (moving average, commission, raw stock, receipt, mix-batch sources, container update), `insertOffloadAdditionalChargesTx` |
+| `offloadContainerUpdate.ts` | `firstReceiptContainerUpdate(plan)` (freight / charge / pre-offload column groups) |
+| `offloadDaybookTx.ts` | daybook entries of a first receipt |
+| `offloadVouchersTx.ts` | pre-offload voucher retirement, freight / other-charges / duty / additional-charge vouchers |
+| `rawStockOffloadService.ts` | `offloadContainer(plan, actor)`: one transaction, audit on both paths |
+| `offloadCosting.ts`, `offloadCostingTypes.ts`, `subsequentReceipt.ts` | moved unchanged from `server/routes/factory/raw-stock/` (import paths only) |
+
+The route (206 → 66 lines) is: plan → `offloadContainer` → post-commit notification → JSON. Refusals are
+`RequestRefusal`s sent by `sendRequestRefusal` before the failure log, so status, body and the absence of
+a log line are as before. The session actor (`userId`, `username`, retirement actor) is passed explicitly.
+Write order inside the transaction is unchanged; the voucher posting identity is still the raw-stock row id.
+
+| Metric (offload route chain, excluding the moved costing / receipt modules) | Before | After |
+|---|---|---|
+| `{ done, value }` sentinel returns | 19 | 0 |
+| functions over 120 lines | 6 (max 277) | 0 |
+| functions over cyclomatic 20 | 3 (max 61) | 0 |
+| route file lines / imports of `db` in the route | 206 / 1 | 66 / 0 |
+| `vi.mock` calls in `tests/factory-notification.test.ts` | 17 | 16 |
+
+Tests: `tests/raw-stock-offload-plan-boundary.test.ts` (refusals from explicit input, against Postgres;
+charge-counterparty rule). Retargeted, same assertions: `tests/factory-notification.test.ts`,
+`tests/factory-partial-offload-cost-consistency.test.ts`, `tests/offload-costing-*.test.ts`. The direct
+raw-stock writer register (`tests/direct-ledger-stock-writers.remaining.json`) follows the two writers to
+their new files. `tests/write-route-guard-sweep.test.ts` lists `POST /api/vouchers`,
+`POST /api/vouchers/with-entries` and this route as delegated writers (their route files no longer name the
+tables). Existing end-to-end offload suites pass unchanged (offload-fidelity, offload-lifecycle,
+canonical-container-offload-journal, container-offload-concurrency, golden-coast-container-offload,
+report-endpoint-characterization and others).
+
+Not done: the offload dialog client (`useOffloadFormFields` with 34 `useState`, `useOffloadFormState`,
+`OffloadDialog`) is unchanged.
+
 ## Ratchet baselines (moved code)
 
 The per-file baselines in `config/ratchets.json` follow the code to its new files (a renamed or moved file is
@@ -223,9 +271,9 @@ their current counts. No section total rises; several fall:
 |---|---|---|
 | client-api-url (total) | 3,520 | 3,516 |
 | local-formatter | 580 | 580 |
-| layering raw-fetch / route-db | 596 / 1,336 | 596 / 1,333 |
+| layering raw-fetch / route-db / vi-mock | 596 / 1,336 / 2,733 | 596 / 1,326 / 2,732 |
 | ui raw-export / ad-hoc-dialog-form | 17 / 194 | 17 / 194 |
-| code-shape long / complex / jsx-props / hook-bags (item counts) | 3,259 / 1,034 / 195 / 331 | 3,240 / 1,032 / 192 / 320 |
+| code-shape long / complex / jsx-props / hook-bags (item counts) | 3,259 / 1,034 / 195 / 331 | 3,234 / 1,029 / 192 / 320 |
 | promise-lint floating / misused | 1,265 / 533 | 1,249 / 517 |
 
 New files meet the code-shape thresholds outright. One pre-existing excess is not from this work:
