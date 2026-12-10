@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +16,7 @@ import { StopRowActivation } from "@/components/StopRowActivation";
 export function SupplierProformasSection({
   isError,
   refetch,
+  supplierId,
   commitRename,
   deleteMutation,
   destinationLabel,
@@ -36,6 +38,7 @@ export function SupplierProformasSection({
   startRename,
 }: Pick<
   ReturnType<typeof useSupplierProformasState>,
+  | "supplierId"
   | "commitRename"
   | "deleteMutation"
   | "destinationLabel"
@@ -58,6 +61,16 @@ export function SupplierProformasSection({
   | "isError"
   | "refetch"
 >) {
+  const destinationRows = (proformas ?? []).filter(
+    (proforma) => filterDestinationId === "all" || String(proforma.destinationCompanyId ?? ownerCompanyId) === filterDestinationId
+  ).sort((a, b) => (a.destinationCompanyId ?? ownerCompanyId ?? 0) - (b.destinationCompanyId ?? ownerCompanyId ?? 0));
+  const menus = useStockReportColumnMenus(destinationRows, [
+    { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
+    { id: "destination", label: "Destination", kind: "text", value: (proforma) => destinationLabel(proforma.destinationCompanyId) },
+    { id: "created", label: "Created", kind: "date", value: (proforma) => format(new Date(proforma.createdAt), "yyyy-MM-dd") },
+    { id: "default", label: "Default", kind: "text", value: (proforma) => proforma.isStarred ? "Default" : "Not default" },
+  ], JSON.stringify([supplierId, ownerCompanyId, filterDestinationId, renamingId]), "supplier-proforma-list");
+  const shownProformas = renamingId !== null ? destinationRows : menus.filteredRows;
   return (
     <div>
       <Card>
@@ -87,17 +100,11 @@ export function SupplierProformasSection({
               </SelectContent>
             </Select>
           </div>
-          {proformas
-            ?.filter(
-              (p) =>
-                filterDestinationId === "all" ||
-                String(p.destinationCompanyId ?? ownerCompanyId) === filterDestinationId
-            )
-            .sort(
-              (a, b) =>
-                (a.destinationCompanyId ?? ownerCompanyId ?? 0) - (b.destinationCompanyId ?? ownerCompanyId ?? 0)
-            )
-            .map((p) => (
+          {proformas && renamingId === null && <StockReportColumnControls menus={menus} allSurfaces />}
+          {proformas && shownProformas.length === 0 && destinationRows.length > 0 && (
+            <EmptyState title="No proformas match the column filters" />
+          )}
+          {shownProformas.map((p) => (
               <div
                 key={p.id}
                 className={`flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer ${selectedProformaId === p.id ? "bg-accent" : "hover-elevate"}`}

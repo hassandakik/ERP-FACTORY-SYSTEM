@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SupplierProformas.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -70,6 +71,15 @@ export function SupplierProformaDetailCard({
   totalQty: number;
   totalAmount: number;
 }) {
+  const editing = addingLine || editingLineId !== null;
+  const menus = useStockReportColumnMenus(lines, [
+    { id: "barcode", label: "Barcode", kind: "text", value: (line) => line.barcode },
+    { id: "item", label: "Item Name", kind: "text", value: (line) => line.itemName },
+    { id: "qty", label: "Qty", kind: "number", value: (line) => line.qty },
+    { id: "price", label: "Price/Bale", kind: "number", value: (line) => line.pricePerBale },
+    { id: "total", label: "Total Amount", kind: "number", value: (line) => calculateLineTotal(line.qty, line.pricePerBale) },
+  ], JSON.stringify([selectedProformaId, selectedProforma?.companyId, editing]), "supplier-proforma-lines");
+  const shownLines = editing ? lines : menus.filteredRows;
   return (
     <div className="lg:col-span-2">
       {selectedProformaId && selectedProforma ? (
@@ -105,14 +115,16 @@ export function SupplierProformaDetailCard({
             </div>
           </CardHeader>
           <CardContent>
+            {!editing && <StockReportColumnControls menus={menus} />}
+            {editing && <p className="pb-2 text-xs text-muted-foreground">All lines are visible while editing.</p>}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead>Barcode</TableHead>
-                  <TableHead>Item Name</TableHead>
-                  <TableHead className="text-end">Qty</TableHead>
-                  <TableHead className="text-end">Price/Bale</TableHead>
-                  <TableHead className="text-end">Total Amount</TableHead>
+                  <TableHead>{editing ? "Barcode" : menus.render("barcode", "desktop")}</TableHead>
+                  <TableHead>{editing ? "Item Name" : menus.render("item", "desktop")}</TableHead>
+                  <TableHead className="text-end">{editing ? "Qty" : menus.render("qty", "desktop")}</TableHead>
+                  <TableHead className="text-end">{editing ? "Price/Bale" : menus.render("price", "desktop")}</TableHead>
+                  <TableHead className="text-end">{editing ? "Total Amount" : menus.render("total", "desktop")}</TableHead>
                   <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -125,7 +137,7 @@ export function SupplierProformaDetailCard({
                     setNewLine={setNewLine}
                   />
                 )}
-                {lines.map((line) => (
+                {shownLines.map((line) => (
                   <TableRow key={line.id} data-testid={`row-line-${line.id}`}>
                     {editingLineId === line.id ? (
                       <>
@@ -221,10 +233,10 @@ export function SupplierProformaDetailCard({
                     )}
                   </TableRow>
                 ))}
-                {lines.length === 0 && !addingLine && (
+                {shownLines.length === 0 && !addingLine && (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-8">
-                      No lines yet. Add lines manually or import from Excel.
+                      {menus.active ? "No lines match the column filters." : "No lines yet. Add lines manually or import from Excel."}
                     </TableCell>
                   </TableRow>
                 )}
