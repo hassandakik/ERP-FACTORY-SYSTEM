@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Printer, Trash2, Barcode, Check, FileSpreadsheet } from "lucide-react";
 import { useBarcodeManagerState } from "./useBarcodeManagerState";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { StockReportColumnControls } from "../stock-ledger/stockReportColumnMenus";
 
 export default function BarcodeManager() {
   const {
@@ -31,6 +32,11 @@ export default function BarcodeManager() {
     handleManualAdd,
     unusedBarcodes,
     usedBarcodes,
+    pendingMenus,
+    usedMenus,
+    visibleUnusedBarcodes,
+    visibleUsedBarcodes,
+    showMoreUsed,
   } = useBarcodeManagerState();
 
   if (!selectedCompany) {
@@ -55,9 +61,9 @@ export default function BarcodeManager() {
           <FileSpreadsheet className="h-4 w-4 me-2" />
           Import Excel
         </Button>
-        <Button onClick={handlePrint} disabled={unusedBarcodes.length === 0} data-testid="button-print">
+        <Button onClick={handlePrint} disabled={visibleUnusedBarcodes.length === 0} data-testid="button-print">
           <Printer className="h-4 w-4 me-2" />
-          Print Labels {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
+          {pendingMenus.active && !selectedIds.length ? "Print matching unprinted labels" : "Print Labels"} {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
         </Button>
       </PageHeader>
 
@@ -98,6 +104,7 @@ export default function BarcodeManager() {
           )}
         </div>
 
+        <StockReportColumnControls menus={pendingMenus} note="Actions use only matching pending barcodes; changing column filters clears selections." />
         {isLoading ? (
           <LoadingState />
         ) : isError && barcodes.length === 0 ? (
@@ -116,20 +123,21 @@ export default function BarcodeManager() {
                   <TableRow>
                     <TableHead className="w-12">
                       <Checkbox
-                        checked={selectedIds.length === unusedBarcodes.length && unusedBarcodes.length > 0}
+                        checked={selectedIds.length === visibleUnusedBarcodes.length && visibleUnusedBarcodes.length > 0}
                         onCheckedChange={(checked) => handleSelectAll(checked === true)}
                         aria-label="Select all"
                         data-testid="checkbox-select-all"
                       />
                     </TableHead>
-                    <TableHead>Barcode</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
+                    <TableHead>{pendingMenus.render("barcode", "desktop")}</TableHead>
+                    <TableHead>{pendingMenus.render("status", "desktop")}</TableHead>
+                    <TableHead>{pendingMenus.render("created", "desktop")}</TableHead>
                     <TableHead className="text-end">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {unusedBarcodes.map((barcode) => (
+                  {visibleUnusedBarcodes.length === 0 && <TableRow><TableCell colSpan={5} className="py-6 text-center text-muted-foreground">No pending barcodes match.</TableCell></TableRow>}
+                  {visibleUnusedBarcodes.map((barcode) => (
                     <TableRow key={barcode.id} data-testid={`row-barcode-${barcode.id}`}>
                       <TableCell>
                         <Checkbox
@@ -171,12 +179,12 @@ export default function BarcodeManager() {
             <div className="md:hidden phone-land:block space-y-3">
               <div className="flex items-center gap-2 mb-2">
                 <Checkbox
-                  checked={selectedIds.length === unusedBarcodes.length && unusedBarcodes.length > 0}
+                  checked={selectedIds.length === visibleUnusedBarcodes.length && visibleUnusedBarcodes.length > 0}
                   onCheckedChange={(checked) => handleSelectAll(checked === true)}
                 />
-                <span className="text-sm text-muted-foreground">Select All</span>
+                <span className="text-sm text-muted-foreground">Select All Matching</span>
               </div>
-              {unusedBarcodes.map((barcode) => (
+              {visibleUnusedBarcodes.map((barcode) => (
                 <Card key={barcode.id} className="p-3" data-testid={`card-barcode-${barcode.id}`}>
                   <div className="flex items-start gap-3">
                     <Checkbox
@@ -223,16 +231,18 @@ export default function BarcodeManager() {
         <Card className="p-4 md:p-6">
           <h2 className="text-lg font-semibold mb-4">Used Barcodes ({usedBarcodes.length})</h2>
           <p className="text-sm text-muted-foreground mb-4">These barcodes have been scanned and added to inventory</p>
+          <StockReportColumnControls menus={usedMenus} note="" />
           <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
-                <TableHead>Barcode</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
+                <TableHead>{usedMenus.render("barcode", "desktop")}</TableHead>
+                <TableHead>{usedMenus.render("status", "desktop")}</TableHead>
+                <TableHead>{usedMenus.render("created", "desktop")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {usedBarcodes.slice(0, 10).map((barcode) => (
+              {visibleUsedBarcodes.length === 0 && <TableRow><TableCell colSpan={3} className="py-6 text-center text-muted-foreground">No used barcodes match.</TableCell></TableRow>}
+              {visibleUsedBarcodes.map((barcode) => (
                 <TableRow key={barcode.id}>
                   <TableCell className="font-mono">{barcode.barcode}</TableCell>
                   <TableCell>
@@ -246,8 +256,11 @@ export default function BarcodeManager() {
               ))}
             </TableBody>
           </Table>
-          {usedBarcodes.length > 10 && (
-            <p className="text-sm text-muted-foreground mt-4">Showing 10 of {usedBarcodes.length} used barcodes</p>
+          {usedMenus.filteredRows.length > visibleUsedBarcodes.length && (
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <p className="text-sm text-muted-foreground">Showing {visibleUsedBarcodes.length} of {usedMenus.filteredRows.length} matching used barcodes</p>
+              <Button type="button" variant="outline" size="sm" onClick={showMoreUsed}>Show more</Button>
+            </div>
           )}
         </Card>
       )}

@@ -18,7 +18,8 @@ export function useStockReportColumnMenus<Row>(
   rows: readonly Row[],
   definitions: readonly StockReportColumn<NoInfer<Row>>[],
   reportScope: string,
-  testIdPrefix: string
+  testIdPrefix: string,
+  onChange?: () => void
 ) {
   const company = useOptionalCompany()?.selectedCompany;
   const fields = definitions.map((field) => field.id);
@@ -29,7 +30,7 @@ export function useStockReportColumnMenus<Row>(
   ]));
   const scope = JSON.stringify([company?.id, company?.role, reportScope, fields]);
   const columns = defineLoadedTableColumns<Row, string>(fields, labels, kinds, values, true);
-  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix), fields, total: rows.length };
+  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange), fields, total: rows.length };
 }
 
 type MenuControls = {
