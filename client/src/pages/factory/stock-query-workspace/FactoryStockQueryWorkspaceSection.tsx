@@ -1,5 +1,7 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { CalendarDays, ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { workspaceItemSaleColumns, workspaceProductColumns } from "./factoryStockQueryColumnHeaders";
 import {
   fmt,
   money,
@@ -27,7 +29,8 @@ export function FactoryStockQueryWorkspaceSection({
   sort,
   to,
   visible,
-}: Pick<
+  filterScope,
+}: { filterScope: string } & Pick<
   ReturnType<typeof useFactoryStockQueryWorkspaceState>,
   | "displayedProducts"
   | "from"
@@ -43,6 +46,13 @@ export function FactoryStockQueryWorkspaceSection({
   | "to"
   | "visible"
 >) {
+  const productRules = useToolbarColumnRules(
+    displayedProducts,
+    workspaceProductColumns,
+    filterScope,
+    "factory-stock-query-products",
+    "Inventory in hand column filters"
+  );
   // The Inventory in Hand table as shown, honouring the Columns picker.
   const inventoryExportColumns: RowsExportColumn<Product>[] = [
     { header: "Item / Product", value: (p) => mhd.nameFor(p.code, p.name) },
@@ -113,6 +123,7 @@ export function FactoryStockQueryWorkspaceSection({
           </div>
         </details>
       </div>
+      <div className="px-3 pt-2">{productRules.controls}</div>
       <DataTable
         maxHeight="440px"
         minimumWidth="560px"
@@ -149,7 +160,7 @@ export function FactoryStockQueryWorkspaceSection({
             cell: (p) => money(p.salesValue),
           },
         ]}
-        rows={displayedProducts}
+        rows={productRules.filteredRows}
         rowKey={(p) => p.id}
         onRowClick={(p) => setSelectedId(p.id)}
         isRowSelected={(p) => selectedId === p.id}
@@ -157,7 +168,7 @@ export function FactoryStockQueryWorkspaceSection({
           "data-testid": `row-stock-item-${p.id}`,
           className: selectedId === p.id ? "bg-primary/10" : undefined,
         })}
-        emptyMessage="No items match these filters."
+        emptyMessage={productRules.noMatches ? "No rows match the column filters" : "No items match these filters."}
       />
     </section>
   );
@@ -166,12 +177,21 @@ export function FactoryStockQueryWorkspaceSection({
 export function FactoryStockQuerySalesTable({
   dateDisplay,
   itemSales,
-}: Pick<ReturnType<typeof useFactoryStockQueryWorkspaceState>, "dateDisplay" | "itemSales">) {
+  filterScope,
+}: Pick<ReturnType<typeof useFactoryStockQueryWorkspaceState>, "dateDisplay" | "itemSales"> & { filterScope: string }) {
+  const itemRules = useToolbarColumnRules(
+    itemSales,
+    workspaceItemSaleColumns,
+    filterScope,
+    "factory-stock-query-item-sales",
+    "Item sales column filters"
+  );
   return (
     <div>
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
         <CalendarDays className="h-4 w-4" /> Sales details for this item
       </h3>
+      {itemRules.controls}
       <DataTable
         maxHeight="18rem"
         minimumWidth="680px"
@@ -184,9 +204,9 @@ export function FactoryStockQuerySalesTable({
           { id: "price", header: "Price / bale", numeric: true, cell: (s) => money(s.pricePerBale) },
           { id: "total", header: "Total", numeric: true, className: "font-semibold", cell: (s) => money(s.total) },
         ]}
-        rows={itemSales}
+        rows={itemRules.filteredRows}
         rowKey={(s) => s.orderId}
-        emptyMessage="No finalized sales"
+        emptyMessage={itemRules.noMatches ? "No rows match the column filters" : "No finalized sales"}
       />
     </div>
   );

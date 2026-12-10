@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import IntercompanyRequests from "@/pages/intercompany-requests/IntercompanyRequests";
 import type { ICRequest } from "@/pages/intercompany-requests/IntercompanyRequestActions";
@@ -66,7 +66,7 @@ const report: RefSacStockReport = {
 };
 
 it("keeps REF SAC kilogram scales and signed USD amounts exact when grouping large values", () => {
-  render(
+  renderWithProviders(
     <>
       <RefSacStockReportTable report={report} />
       <RefSacSalesReportTable report={report} />
@@ -82,9 +82,30 @@ it("keeps REF SAC kilogram scales and signed USD amounts exact when grouping lar
   expect(screen.getByRole("cell", { name: "Reversed / cleared" })).toBeInTheDocument();
 });
 
+it("filters REF SAC stock and sales before paging, without USD pickers", async () => {
+  const user = userEvent.setup();
+  const second: RefSacStockRow = { ...stock, productId: stock.productId + 1, productName: "Second sack", articleCode: "SEC" };
+  renderWithProviders(
+    <>
+      <RefSacStockReportTable report={{ ...report, stock: [stock, second] }} />
+      <RefSacSalesReportTable report={report} />
+    </>
+  );
+  expect(screen.queryByTestId("ref-sac-stock-desktop-availableSellingUsd")).not.toBeInTheDocument();
+
+  await user.click(screen.getByTestId("ref-sac-stock-desktop-article"));
+  const picker = await screen.findByRole("dialog", { name: "Article code column filter" });
+  await user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+  await user.click(await within(picker).findByRole("checkbox", { name: "SEC" }));
+  await user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  expect(await screen.findByTestId("ref-sac-stock-filtered")).toHaveTextContent("Showing 1 of 2");
+  expect(screen.getByText("Second sack")).toBeInTheDocument();
+  expect(screen.queryByText(stock.productName)).not.toBeInTheDocument();
+});
+
 it("omits REF SAC prices, receipts, and reconciliation when the report hides prices", () => {
   const hiddenReport = { ...report, priceVisible: false };
-  render(
+  renderWithProviders(
     <>
       <RefSacStockReportTable report={hiddenReport} />
       <RefSacSalesReportTable report={hiddenReport} />

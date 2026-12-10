@@ -257,3 +257,39 @@ describe("Factory stock query", () => {
     expect(card("Avg. selling price")).toBe("Avg. selling price$0.00/kg$0.00 per bale");
   });
 });
+
+describe("Factory stock query column filters", () => {
+  async function keepOnly(page: ReturnType<typeof openQuery>, testId: string, label: string, value: string) {
+    await page.user.click(screen.getByTestId(testId));
+    const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: value }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+  }
+
+  it("filters products by category while the KPI cards keep the toolbar scope", async () => {
+    const page = openQuery();
+    await screen.findByTestId("row-stock-item-7");
+    expect(screen.queryByTestId("factory-stock-query-products-desktop-salesValue")).toBeNull();
+
+    await keepOnly(page, "factory-stock-query-products-desktop-category", "Category", "Bottoms");
+    await waitFor(() => expect(screen.queryByTestId("row-stock-item-7")).toBeNull());
+    expect(screen.getByTestId("row-stock-item-8")).toBeInTheDocument();
+    expect(screen.getByTestId("factory-stock-query-products-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(card("Inventory in hand")).toBe("Inventory in hand1,560.5 kg12 available bales");
+  });
+
+  it("filters the sales list by customer and the selected item's locations", async () => {
+    const page = openQuery();
+    await screen.findByTestId("row-stock-item-7");
+    await keepOnly(page, "factory-stock-query-sales-desktop-customer", "Customer", "Acme");
+    await waitFor(() => expect(screen.getByTestId("factory-stock-query-sales-filtered")).toHaveTextContent("Showing 1 of 2"));
+    expect(card("Sold quantity")).toBe("Sold quantity5 bales225 kg · finalized");
+
+    await page.user.click(screen.getByTestId("row-stock-item-7"));
+    const item = await screen.findByTestId("factory-stock-selected-item");
+    await keepOnly(page, "factory-stock-query-locations-desktop-location", "Location", "Main");
+    await waitFor(() => expect(within(item).queryByText("Unassigned")).toBeNull());
+    expect(within(item).getByText("Main")).toBeInTheDocument();
+  });
+});

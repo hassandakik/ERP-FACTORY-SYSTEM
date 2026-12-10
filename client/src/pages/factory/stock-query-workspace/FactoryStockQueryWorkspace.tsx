@@ -25,6 +25,7 @@ export default function FactoryStockQueryWorkspace() {
     isFetching,
     isLoading,
     itemSales,
+    filterScope,
     location,
     maxTrend,
     mhd,
@@ -251,6 +252,7 @@ export default function FactoryStockQueryWorkspace() {
           maxTrend={maxTrend}
           trend={trend}
           itemSales={itemSales}
+          filterScope={filterScope}
         />
       )}
     </main>

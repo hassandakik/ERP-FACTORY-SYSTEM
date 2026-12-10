@@ -391,3 +391,14 @@ By Location table inventory:
 
 A focused check covers a Qty condition and its intersection with the existing search.
 
+
+## Factory Stock Query and its item detail
+
+Factory stock reads come from the Factory bale/product endpoints, not the ERP stock-item DTO, so each table is qualified on its own.
+
+- Item detail (`/factory/stock-query/:id`): Current Stock (Location, Bales, Kg), Pressed (Date, Bales, Kg), Sales (Date, Customer, Bales, Kg) and Loaded (Date, Container, Bales, Kg) each get one toolbar shared by desktop and phone. State is keyed by company and product. Price/Bale and Total are money columns and are excluded, so no facet exposes amounts.
+- Workspace (`/factory/stock-query`): Product rows (Code, Category, Bales, Kg, Sold), Sales (Date, Customer, Product, Qty), the selected item's sales and Location summaries. State is keyed by company and the query parameters, plus the selected product for its sales. Product rows filter on Code rather than display name because MHD aliases share names.
+- KPI cards and "Filtered total" footers keep the toolbar's established scope; column rules only narrow the visible rows.
+- REF SAC report tables (stock and sales) apply rules before the 50-row paging and reset to the first page when a rule changes. No USD facets. The same tables appear on Factory location inventory, which is covered by this entry.
+
+Focused checks cover a detail-card condition, workspace product and sales rules, and REF SAC filtering before paging.

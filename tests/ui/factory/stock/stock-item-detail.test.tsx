@@ -162,3 +162,46 @@ describe("Factory stock item history", () => {
     expect(page.path()).toBe("/factory/stock-query");
   });
 });
+
+describe("Factory stock item detail column filters", () => {
+  async function condition(page: ReturnType<typeof openDetail>, testId: string, label: string, operator: string, value: string) {
+    await page.user.click(screen.getByTestId(testId));
+    const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
+    await page.user.click(within(picker).getByText("Filter by condition"));
+    await page.user.selectOptions(within(picker).getByLabelText("Condition operator"), operator);
+    await page.user.type(within(picker).getByLabelText("Condition value"), value);
+    await page.user.click(within(picker).getByRole("button", { name: "Apply condition" }));
+  }
+
+  it("filters pressed entries and locations while each footer keeps every row", async () => {
+    const page = openDetail();
+    await screen.findByTestId("row-pressed-1");
+    expect(screen.queryByTestId("factory-stock-sales-desktop-pricePerBale")).toBeNull();
+    expect(screen.queryByTestId("factory-stock-sales-desktop-total")).toBeNull();
+
+    await condition(page, "factory-stock-pressed-desktop-date", "Date", "gte", "2026-11-02");
+    await waitFor(() => expect(screen.queryByTestId("row-pressed-0")).toBeNull());
+    expect(screen.getByTestId("row-pressed-1")).toBeInTheDocument();
+    expect(screen.getByTestId("factory-stock-pressed-filtered")).toHaveTextContent("Showing 1 of 2");
+    const pressedFooter = screen.getByTestId("row-pressed-1").closest("table")!.querySelector("tfoot")!;
+    expect(pressedFooter).toHaveTextContent("8");
+
+    await condition(page, "factory-stock-locations-desktop-bales", "Bales", "lte", "2");
+    await waitFor(() => expect(screen.queryByTestId("row-stock-location-11")).toBeNull());
+    expect(screen.getByTestId("row-stock-location-12")).toBeInTheDocument();
+  });
+
+  it("says when no sale matches and keeps the original export", async () => {
+    const page = openDetail();
+    await screen.findByTestId("row-sale-0");
+    await condition(page, "factory-stock-sales-desktop-qty", "Qty", "gte", "10");
+    await waitFor(() => expect(screen.queryByTestId("row-sale-0")).toBeNull());
+    expect(screen.getAllByText("No rows match the column filters").length).toBeGreaterThan(0);
+
+    await page.user.click(screen.getByTestId("button-export-menu"));
+    await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
+    await waitFor(() => expect(exportWorkbook).toHaveBeenCalled());
+    const [workbook] = exportWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ name: string; rows: unknown[] }> }];
+    expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(1);
+  });
+});

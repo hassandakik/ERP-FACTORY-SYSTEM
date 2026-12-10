@@ -1,4 +1,7 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx
+import { useMemo } from "react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { workspaceLocationColumns, workspaceSaleColumns } from "./factoryStockQueryColumnHeaders";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { ArrowRight, Boxes, MapPin, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
@@ -42,6 +45,7 @@ export function FactoryStockQuerySalesPanel({
   maxTrend,
   trend,
   itemSales,
+  filterScope,
 }: {
   sales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["sales"];
   totalBales: number;
@@ -69,7 +73,27 @@ export function FactoryStockQuerySalesPanel({
   maxTrend: number;
   trend: [string, number][];
   itemSales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["itemSales"];
+  filterScope: string;
 }) {
+  const productNames = useMemo(() => new Map(data.products.map((p) => [p.id, p.name])), [data.products]);
+  const namedSales = useMemo(
+    () => sales.map((s) => ({ ...s, productName: productNames.get(s.productId) ?? "" })),
+    [sales, productNames]
+  );
+  const saleRules = useToolbarColumnRules(
+    namedSales,
+    workspaceSaleColumns,
+    filterScope,
+    "factory-stock-query-sales",
+    "Sales column filters"
+  );
+  const locationRules = useToolbarColumnRules(
+    selected?.locations ?? [],
+    workspaceLocationColumns,
+    `${filterScope}|${selected?.id ?? "none"}`,
+    "factory-stock-query-locations",
+    "In-hand location column filters"
+  );
   return (
     <>
       <FactoryStockQueryKpiCards
@@ -96,6 +120,7 @@ export function FactoryStockQuerySalesPanel({
           sort={sort}
           to={to}
           visible={visible}
+          filterScope={filterScope}
         />
 
         <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
@@ -108,11 +133,14 @@ export function FactoryStockQuerySalesPanel({
             Customer name, actual scanned-bale selling price, quantity, date and total. Select an item on the left to
             inspect it below.
           </p>
+          <div className="px-3 pt-2">{saleRules.controls}</div>
           <DataTable
             maxHeight="482px"
             minimumWidth="700px"
             wrapperClassName="rounded-none border-0"
-            emptyMessage="No finalized sales in these filters."
+            emptyMessage={
+              saleRules.noMatches ? "No rows match the column filters" : "No finalized sales in these filters."
+            }
             columns={[
               {
                 id: "date",
@@ -146,7 +174,7 @@ export function FactoryStockQuerySalesPanel({
                 footerClassName: "font-semibold",
               },
             ]}
-            rows={sales}
+            rows={saleRules.filteredRows}
             rowKey={(s) => `${s.orderId}-${s.productId}`}
             onRowClick={(s) => setSelectedId(s.productId)}
           />
@@ -202,21 +230,26 @@ export function FactoryStockQuerySalesPanel({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4" /> In-hand by location
               </h3>
+              {locationRules.controls}
               <DataTable
                 wrapperClassName="rounded-xl"
-                emptyMessage="No available inventory"
+                emptyMessage={locationRules.noMatches ? "No rows match the column filters" : "No available inventory"}
                 columns={[
                   { id: "location", header: "Location", cell: (l) => l.name },
                   { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales) },
                   { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg) },
                 ]}
-                rows={selected.locations}
+                rows={locationRules.filteredRows}
                 rowKey={(l) => l.id ?? "unassigned"}
               />
             </div>
             <FactoryStockQuerySalesTrendChart maxTrend={maxTrend} trend={trend} />
           </div>
-          <FactoryStockQuerySalesTable dateDisplay={dateDisplay} itemSales={itemSales} />
+          <FactoryStockQuerySalesTable
+            dateDisplay={dateDisplay}
+            itemSales={itemSales}
+            filterScope={`${filterScope}|${selected.id}`}
+          />
         </section>
       )}
     </>

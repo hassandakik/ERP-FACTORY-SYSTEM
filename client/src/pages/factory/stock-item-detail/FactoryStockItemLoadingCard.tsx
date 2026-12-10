@@ -1,10 +1,12 @@
 // Extracted from ./FactoryStockItemDetail.tsx
+import { factoryLoadedColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Ship } from "lucide-react";
 import { fmt, type BaleProductDetail } from "./FactoryStockItemCurrentStockCard";
 
 export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail }) {
+  const loaded = useFactoryDetailRules(data.loaded, factoryLoadedColumns, data.product.id, "loaded");
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -18,6 +20,7 @@ export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail 
           <div className="py-6 text-center text-muted-foreground text-sm">No bales currently in loading</div>
         ) : (
           <div className="table-responsive">
+            {loaded.controls}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
@@ -29,15 +32,25 @@ export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.loaded.map((row, i) => (
-                  <TableRow key={i} data-testid={`row-loaded-${i}`}>
-                    <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
-                    <TableCell className="text-sm">{row.customerName}</TableCell>
-                    <TableCell className="text-sm font-mono">{row.containerNumber || "—"}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
+                {loaded.noMatches && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                      No rows match the column filters
+                    </TableCell>
                   </TableRow>
-                ))}
+                )}
+                {loaded.filteredRows.map((row) => {
+                  const i = data.loaded.indexOf(row);
+                  return (
+                    <TableRow key={i} data-testid={`row-loaded-${i}`}>
+                      <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
+                      <TableCell className="text-sm">{row.customerName}</TableCell>
+                      <TableCell className="text-sm font-mono">{row.containerNumber || "—"}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
               <TableFooter className="sticky bottom-0 z-20 bg-background">
                 <TableRow className="font-semibold text-sm">
