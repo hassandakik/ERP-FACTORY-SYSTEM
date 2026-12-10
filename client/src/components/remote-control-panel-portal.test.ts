@@ -17,7 +17,7 @@ describe("remote control panel placement", () => {
     const host = acquireRemoteControlPanelHost(dialog);
     expect(host.parentElement).toBe(slot);
     expect(host.dataset.remoteControlPanelMode).toBe("unified");
-    expect(dialog.classList.contains("lg:pr-[376px]!")).toBe(false);
+    expect(dialog.classList.contains("lg:pe-[376px]!")).toBe(false);
 
     releaseRemoteControlPanelHost(host);
     expect(slot.children.length).toBe(0);
@@ -28,8 +28,8 @@ describe("remote control panel placement", () => {
     document.body.appendChild(dialog);
     const host = acquireRemoteControlPanelHost(dialog);
     expect(host.parentElement).toBe(dialog);
-    expect(dialog.classList.contains("lg:pr-[376px]!")).toBe(true);
+    expect(dialog.classList.contains("lg:pe-[376px]!")).toBe(true);
     releaseRemoteControlPanelHost(host);
-    expect(dialog.classList.contains("lg:pr-[376px]!")).toBe(false);
+    expect(dialog.classList.contains("lg:pe-[376px]!")).toBe(false);
   });
 });
