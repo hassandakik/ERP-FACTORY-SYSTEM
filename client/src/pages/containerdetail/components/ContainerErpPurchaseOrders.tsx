@@ -2,7 +2,11 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
+import { useMemo } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
+import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 
@@ -47,15 +51,40 @@ function PurchaseOrderActions({
 }
 
 export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { selectedCompany } = useCompany();
+  const lines = useMemo(
+    () => v.alphabetizedPos.flatMap((po) => po.items.map((item) => ({ po, item }))),
+    [v.alphabetizedPos]
+  );
+  const rules = useToolbarColumnRules(
+    lines,
+    containerPoItemColumns,
+    `container-po-items:${selectedCompany?.id ?? "none"}:${v.container.id}`,
+    "container-po-items",
+    "Container item column filters"
+  );
+  const shownItems = new Set(rules.filteredRows.map((row) => row.item));
+  // Without rules every PO stays, including one with no lines.
+  const shownPos = rules.active
+    ? v.alphabetizedPos
+        .map((po) => ({ ...po, items: po.items.filter((item) => shownItems.has(item)) }))
+        .filter((po) => po.items.length > 0)
+    : v.alphabetizedPos;
   return (
     <>
+      {rules.controls}
+      {rules.noMatches && (
+        <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+          No items match the column filters
+        </div>
+      )}
       {v.pos.length === 0 ? (
         <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
           No purchase orders found
         </div>
       ) : (
         <div className="space-y-4">
-          {v.alphabetizedPos.map((po) => (
+          {shownPos.map((po) => (
             <div key={po.id} className="rounded-lg border bg-card overflow-hidden">
               {/* PO header bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">

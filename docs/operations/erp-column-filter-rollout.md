@@ -415,3 +415,15 @@ Container list surfaces, one by one:
 - Stock OTW → Combined view: not qualified. `/api/inventory` is loaded one page at a time and the view says so, so loaded-row rules would be partial. Tracked as a separate open item.
 
 Focused checks cover SP container rules with unchanged summary counts and both exports, and Stock OTW rules feeding the footer and workbook while the grouped list stays complete.
+
+## ERP/Properties container detail and verification
+
+`/containers/:id` and `/properties/containers/:id` render one of two views:
+
+- ERP and Properties containers: `/api/containers/:id` returns every purchase order and line after the company and linked-trade checks. One toolbar covers the lines of every PO: Item Name, Purchase Order and Qty. Rate and Total are cost columns and are not facets. A PO with no matching line is hidden while rules are active. PO header totals, Items Total, Grand Total, total bales and the container exports keep the posted values. State is keyed by company and container.
+- Supplier Partner containers: `/api/sp/containers/:id` is scoped to the SP company and returns every line. Item Name and Qty rules apply to the line table; the invoice header total and the cost summary keep the full container.
+- Extra Charges, SP invoice charges, prepaid charges and offload charges: short cost schedules where the amount is the content. A rule over type or description alone would only partially describe a cost, so they are excluded.
+- Properties intercompany workflow card: actions and status, no table.
+- `/containers/:containerId/verification` and the Properties route: Loaded Items is an editable entry grid (add, edit, delete), and the Overloaded / Less Loaded / Not Requested / Price Difference cards are derived from that in-progress entry. Workflow exclusions.
+
+Focused checks cover the ERP line rules across two POs with unchanged PO and container totals, and the SP line Qty rule with an unchanged invoice total.
