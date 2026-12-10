@@ -9,9 +9,11 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { OrphanedRecordsResponse, StockGroupArchive } from "./orphanedRecordsTypes";
 import { API } from "@/lib/api/endpoints";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 
 export function useOrphanedRecordsPageModel() {
   const appMode = useAppMode();
+  const company = useOptionalCompany()?.selectedCompany;
   const modeApiRequest = getApiRequest(appMode);
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
@@ -42,7 +44,8 @@ export function useOrphanedRecordsPageModel() {
     isError: archivesError,
     refetch: refetchArchives,
   } = useQuery<StockGroupArchive[]>({
-    queryKey: ["/api/stock-group-archives"],
+    queryKey: ["/api/stock-group-archives", company?.id, company?.role, appMode],
+    enabled: !!company?.id,
   });
 
   const restoreArchiveMutation = useMutation({
