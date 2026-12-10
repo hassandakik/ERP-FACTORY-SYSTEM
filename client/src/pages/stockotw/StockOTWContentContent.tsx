@@ -1,3 +1,5 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import { OtwContainerDetails } from "./OtwContainerDetails";
 // Extracted from ./StockOTWContent.tsx
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,6 +11,9 @@ import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function StockOTWContentContent({
+  columnFiltersReady,
+  columnCostFieldsAllowed,
+  columnFilterScope,
   displayTotal,
   expandedItems,
   filteredItems,
@@ -18,6 +23,9 @@ export function StockOTWContentContent({
   uniqueItemCount,
 }: Pick<
   ReturnType<typeof useStockOTWContentState>,
+  | "columnFiltersReady"
+  | "columnCostFieldsAllowed"
+  | "columnFilterScope"
   | "displayTotal"
   | "expandedItems"
   | "filteredItems"
@@ -26,8 +34,23 @@ export function StockOTWContentContent({
   | "totalQuantity"
   | "uniqueItemCount"
 >) {
+  const columns: StockReportColumn<GroupedStockItem>[] = [
+    { id: "item", label: "Item Name", kind: "text", value: (r) => r.stockItemName },
+    { id: "grade", label: "Grade", kind: "text", value: (r) => r.gradeName },
+    { id: "category", label: "Category", kind: "text", value: (r) => r.categoryName },
+    { id: "containers", label: "Containers", kind: "number", value: (r) => r.containerCount },
+    { id: "qty", label: "Quantity", kind: "number", value: (r) => r.totalQuantity },
+    ...(columnCostFieldsAllowed ? [{ id: "cost", label: "Total Cost", kind: "number" as const, value: (r: GroupedStockItem) => r.totalCost }] : []),
+    { id: "supplier", label: "Supplier(s)", kind: "text", value: (r) => [...new Set(r.containers.map((c) => c.supplierName).filter(Boolean))].sort().join(", ") || null },
+  ];
+  const menus = useStockReportColumnMenus(columnFiltersReady ? filteredItems : [], columns,
+    JSON.stringify([columnFilterScope, columnFiltersReady]), "stock-otw-items");
+  const visible = columnFiltersReady ? menus.filteredRows : filteredItems;
+  const originalIndexes = new Map(filteredItems.map((r, index) => [r, index]));
   return (
     <>
+      {columnFiltersReady ? <StockReportColumnControls menus={menus} allSurfaces /> : <p className="text-xs text-muted-foreground">Column filters require all stock-on-the-way sources to be loaded.</p>}
+      {!visible.length && <p className="p-4 text-center text-muted-foreground">No items match the column filters.</p>}
       {/* Desktop table — borderless card, full-width */}
       <div className="hidden md:block phone-land:hidden">
         <Table mobileLayout="cards">
@@ -43,7 +66,8 @@ export function StockOTWContentContent({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredItems.map((item, index) => {
+            {visible.map((item) => {
+              const index = originalIndexes.get(item)!;
               const isExpanded = expandedItems.has(item.stockItemName);
               return (
                 <Fragment key={item.stockItemName}>
@@ -105,23 +129,14 @@ export function StockOTWContentContent({
                     <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
                   </TableRow>
-                  {isExpanded &&
-                    item.containers.map((container, containerIndex) => (
-                      <TableRow
-                        key={`${item.stockItemName}-${containerIndex}`}
-                        className="bg-muted/30"
-                        data-testid={`row-container-${index}-${containerIndex}`}
-                      >
-                        <TableCell className="ps-4"></TableCell>
-                        <TableCell className="ps-10 text-sm">
-                          <span className="font-mono text-foreground">{container.containerNumber}</span>
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">
-                          {Math.round(container.quantity).toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">{formatAmount(container.rate)}</TableCell>
-                      </TableRow>
-                    ))}
+                  {isExpanded && (
+                    <TableRow className="bg-muted/30">
+                      <TableCell colSpan={5}>
+                        <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
+                          costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} />
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </Fragment>
               );
             })}
@@ -144,7 +159,8 @@ export function StockOTWContentContent({
 
       {/* Mobile cards */}
       <div className="md:hidden phone-land:block space-y-2">
-        {filteredItems.map((item, index) => {
+        {visible.map((item) => {
+              const index = originalIndexes.get(item)!;
           const isExpanded = expandedItems.has(item.stockItemName);
           return (
             <div key={item.stockItemName} data-testid={`row-item-${index}`}>
@@ -189,23 +205,9 @@ export function StockOTWContentContent({
                 </div>
               </div>
               {isExpanded && (
-                <div className="ms-4 mt-1 space-y-1">
-                  {item.containers.map((container, containerIndex) => (
-                    <div
-                      key={containerIndex}
-                      className="px-4 py-2 rounded-lg bg-muted/40 text-xs flex justify-between items-center"
-                      data-testid={`row-container-${index}-${containerIndex}`}
-                    >
-                      <div>
-                        <span className="font-mono font-medium">{container.containerNumber}</span>
-                      </div>
-                      <div className="font-mono text-end">
-                        <span>{Math.round(container.quantity).toLocaleString()}</span>
-                        <span className="text-muted-foreground mx-1">·</span>
-                        <span>{formatAmount(container.cost)}</span>
-                      </div>
-                    </div>
-                  ))}
+                <div className="ms-4 mt-1">
+                  <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
+                    costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} />
                 </div>
               )}
             </div>
