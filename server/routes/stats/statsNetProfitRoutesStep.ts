@@ -67,9 +67,10 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // rate that may have been saved on another Render worker. A process-
   // local TTL is not a reliable rate revision fence; rebuild live reads.
   // Dated historical snapshots use locked posted USD and may remain cached.
-  const _cached = toDate ? _getCached(_cacheKey) : null;
+  const freshStockRead = req.query.stockAdjustments === "1";
+  const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
   if (_cached) return { done: true as const, value: res.json(_cached) };
-  if (!toDate) res.setHeader?.("Cache-Control", "private, no-store");
+  if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
 
   // All the report's raw inputs - company row, ledger accounts and the three
   // grouped balance maps - are loaded in ./netProfitDataLoad.
