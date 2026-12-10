@@ -427,3 +427,13 @@ Focused checks cover SP container rules with unchanged summary counts and both e
 - `/containers/:containerId/verification` and the Properties route: Loaded Items is an editable entry grid (add, edit, delete), and the Overloaded / Less Loaded / Not Requested / Price Difference cards are derived from that in-progress entry. Workflow exclusions.
 
 Focused checks cover the ERP line rules across two POs with unchanged PO and container totals, and the SP line Qty rule with an unchanged invoice total.
+
+## Proformas, PO import and PO edit (exclusions)
+
+Discovery found no independent read-only table to qualify; every table on these routes belongs to an editing or import workflow:
+
+- `/suppliers/:supplierId/proformas` and the Properties route: the proforma list is a draft selector with rename, star and delete, and the selected proforma's lines are an inline add/edit/delete grid. The original proforma Excel export is unchanged.
+- `/po-import` and `/properties/po-import`: the ERP and Supplier Partner upload steps show a preview of the uploaded file before anything posts. The historical OTW, supplier transfer and parent cutover previews are the same kind of pre-post review. The existing-PO review is a developer-only cutover tool read through a cursor (`nextAfterId`) with no server predicates, and the Properties cutover audit panels are restricted to the developer role. None is a read table of posted data.
+- `/purchase-orders/:id/edit` and the Properties route: editable lines and charges. Posted values and the supplier/full-document exports are unchanged.
+
+If any of these later gains a read-only history of posted imports, qualify it on its own source.
