@@ -60,11 +60,11 @@ export function ContainerExtraItemsArticleSearch({
                 setQuantity(String(existing?.expectedQty ?? 1));
                 setPriceInput(existing ? String(existing.pricePerBale) : "");
               }}
-              className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-left text-xs hover:bg-muted ${selectedCode === code ? "bg-primary/10 ring-1 ring-primary/30" : ""}`}
+              className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-start text-xs hover:bg-muted ${selectedCode === code ? "bg-primary/10 ring-1 ring-primary/30" : ""}`}
               data-testid={`select-container-extra-${code}`}
             >
               <span className="min-w-0 truncate">
-                <strong className="mr-2 font-mono">{code}</strong>
+                <strong className="me-2 font-mono">{code}</strong>
                 {p.name}
               </span>
               <span className="shrink-0 tabular-nums">

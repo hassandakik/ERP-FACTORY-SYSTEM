@@ -42,12 +42,12 @@ export function LegacyAccountGroupsDialog({
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search accounts…"
               value={accountSearch}
               onChange={(e) => setAccountSearch(e.target.value)}
-              className="pl-8"
+              className="ps-8"
               data-testid="input-add-account-search"
             />
           </div>

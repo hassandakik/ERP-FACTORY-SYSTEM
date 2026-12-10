@@ -211,7 +211,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                 className="h-10 rounded-xl border-border bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
                 onClick={() => setCategoryDialogOpen(true)}
               >
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
+                <Plus className="h-3.5 w-3.5 me-1.5" />
                 {language === "ar"
                   ? "فئة ثنائية اللغة"
                   : language === "fr"

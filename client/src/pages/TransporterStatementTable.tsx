@@ -92,13 +92,13 @@ function StatementEntries({
           <TableHead className="w-[90px]">{renderHeader?.("date", "desktop") ?? statementLabels.date}</TableHead>
           <TableHead>{renderHeader?.("description", "desktop") ?? statementLabels.description}</TableHead>
           <TableHead className="w-[110px]">{renderHeader?.("plate", "desktop") ?? statementLabels.plate}</TableHead>
-          <TableHead className="w-[110px] text-right">
+          <TableHead className="w-[110px] text-end">
             {renderHeader?.("debit", "desktop") ?? statementLabels.debit}
           </TableHead>
-          <TableHead className="w-[110px] text-right">
+          <TableHead className="w-[110px] text-end">
             {renderHeader?.("credit", "desktop") ?? statementLabels.credit}
           </TableHead>
-          <TableHead className="w-[120px] text-right">
+          <TableHead className="w-[120px] text-end">
             {renderHeader?.("balance", "desktop") ?? statementLabels.balance}
           </TableHead>
           <TableHead className="w-[150px]">{renderHeader?.("due", "desktop") ?? statementLabels.due}</TableHead>
@@ -114,7 +114,7 @@ function StatementEntries({
             <TableCell></TableCell>
             <TableCell></TableCell>
             <TableCell></TableCell>
-            <TableCell className="text-right tabular-nums font-medium text-foreground not-italic">
+            <TableCell className="text-end tabular-nums font-medium text-foreground not-italic">
               {fmtNum(m.statement.openingBalance)}
             </TableCell>
             <TableCell></TableCell>
@@ -156,13 +156,13 @@ function StatementEntries({
                     <span className="text-xs text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-success-soft-foreground">
+                <TableCell className="text-end tabular-nums text-sm text-destructive">{fmtAmt(row.debit)}</TableCell>
+                <TableCell className="text-end tabular-nums text-sm text-success-soft-foreground">
                   {fmtAmt(row.credit)}
                 </TableCell>
                 <TableCell
                   className={cn(
-                    "text-right tabular-nums text-sm font-medium",
+                    "text-end tabular-nums text-sm font-medium",
                     bal > 0
                       ? "text-warning-soft-foreground"
                       : bal < 0
@@ -177,7 +177,7 @@ function StatementEntries({
                     <span className="text-sm">
                       {row.dateToBePaid ? m.formatDate(row.dateToBePaid) : "—"}
                       {printCopy && !m.isViewer && row.dateToBePaid && row.hasManualDueDate && (
-                        <span className="ml-1 text-xs text-muted-foreground">(manual)</span>
+                        <span className="ms-1 text-xs text-muted-foreground">(manual)</span>
                       )}
                     </span>
                   ) : (
@@ -198,15 +198,15 @@ function StatementEntries({
             <TableCell></TableCell>
             <TableCell className="text-muted-foreground italic">Closing Balance</TableCell>
             <TableCell></TableCell>
-            <TableCell className="text-right tabular-nums text-destructive">
+            <TableCell className="text-end tabular-nums text-destructive">
               {fmtNum(String(m.stats?.totalDebit ?? 0))}
             </TableCell>
-            <TableCell className="text-right tabular-nums text-success-soft-foreground">
+            <TableCell className="text-end tabular-nums text-success-soft-foreground">
               {fmtNum(String(m.stats?.totalCredit ?? 0))}
             </TableCell>
             <TableCell
               className={cn(
-                "text-right tabular-nums",
+                "text-end tabular-nums",
                 m.closingBal > 0
                   ? "text-warning-soft-foreground"
                   : m.closingBal < 0
@@ -216,7 +216,7 @@ function StatementEntries({
             >
               {fmtNum(m.statement.closingBalance)}
               {m.closingBal !== 0 && (
-                <span className="ml-1 font-normal text-xs text-muted-foreground">{m.closingBal > 0 ? "Cr" : "Dr"}</span>
+                <span className="ms-1 font-normal text-xs text-muted-foreground">{m.closingBal > 0 ? "Cr" : "Dr"}</span>
               )}
             </TableCell>
             <TableCell></TableCell>

@@ -113,11 +113,11 @@ export function UserPicker({
       </div>
 
       {open && filtered.length > 0 && search.trim() !== "" && (
-        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-md border bg-popover shadow-md overflow-hidden">
+        <div className="absolute start-0 end-0 top-full mt-1 z-50 rounded-md border bg-popover shadow-md overflow-hidden">
           {filtered.slice(0, 8).map((u) => (
             <button
               key={u.id}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm hover-elevate text-left"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm hover-elevate text-start"
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleSelect(u);

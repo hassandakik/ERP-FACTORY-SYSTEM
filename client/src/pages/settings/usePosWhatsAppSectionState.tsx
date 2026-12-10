@@ -213,13 +213,13 @@ export function PosWhatsAppSectionCardContentSection({
                 setApiToken(e.target.value);
                 setCredsDirty(true);
               }}
-              className="pr-10"
+              className="pe-10"
               data-testid="input-pos-api-token"
             />
             <button
               type="button"
               onClick={() => setShowToken((v) => !v)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               data-testid="button-toggle-token-visibility"
             >
               {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -250,9 +250,9 @@ export function PosWhatsAppSectionCardContentSection({
           data-testid="button-save-pos-creds"
         >
           {saveCredsMutation.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
           ) : (
-            <Save className="h-3.5 w-3.5 mr-1.5" />
+            <Save className="h-3.5 w-3.5 me-1.5" />
           )}
           Save Credentials
         </Button>

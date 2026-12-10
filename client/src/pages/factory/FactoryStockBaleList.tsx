@@ -83,7 +83,7 @@ export default function FactoryStockBaleList() {
           <Badge variant="secondary">{available.length} available</Badge>
           {locked.length > 0 && (
             <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
-              <AlertTriangle className="h-3 w-3 mr-1" />
+              <AlertTriangle className="h-3 w-3 me-1" />
               {locked.length} locked in loading
             </Badge>
           )}
@@ -129,11 +129,11 @@ export default function FactoryStockBaleList() {
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="bg-muted">
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Bale Code</th>
-                <th className="text-right px-3 py-2.5 font-medium border-b text-xs">Weight (kg)</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Production Date</th>
-                <th className="text-left px-3 py-2.5 font-medium border-b text-xs">Worker</th>
+                <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Reference No.</th>
+                <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Bale Code</th>
+                <th className="text-end px-3 py-2.5 font-medium border-b text-xs">Weight (kg)</th>
+                <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Production Date</th>
+                <th className="text-start px-3 py-2.5 font-medium border-b text-xs">Worker</th>
                 <th className="text-center px-3 py-2.5 font-medium border-b text-xs">Status</th>
               </tr>
             </thead>
@@ -152,7 +152,7 @@ export default function FactoryStockBaleList() {
                   <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{bale.baleCode}</td>
                   <td className={cn("px-3 py-2 text-xs", financialNumberClass)}>
                     <button
-                      className="group flex items-center gap-1 ml-auto hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                      className="group flex items-center gap-1 ms-auto hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                       onClick={(e) => {
                         e.stopPropagation();
                         setWeightEditBale({

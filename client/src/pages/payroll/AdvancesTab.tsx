@@ -90,12 +90,12 @@ export function AdvancesTab(props: AdvancesTabProps) {
     <TableRow>
       <TableHead>Worker</TableHead>
       <TableHead>Date</TableHead>
-      <TableHead className="text-right">Amount</TableHead>
-      <TableHead className="text-right">Remaining</TableHead>
+      <TableHead className="text-end">Amount</TableHead>
+      <TableHead className="text-end">Remaining</TableHead>
       <TableHead>Type</TableHead>
       <TableHead>Status</TableHead>
       <TableHead>Notes</TableHead>
-      <TableHead className="text-right">Actions</TableHead>
+      <TableHead className="text-end">Actions</TableHead>
     </TableRow>
   );
 

@@ -44,7 +44,7 @@ export default function GroundScan() {
               disabled={gs.uploading}
               data-testid="button-ground-scan-upload-local"
             >
-              {gs.uploading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Upload className="h-4 w-4 mr-1" />}
+              {gs.uploading ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : <Upload className="h-4 w-4 me-1" />}
               {gs.uploading ? "Uploading…" : "Upload Now"}
             </Button>
             <Button
@@ -75,7 +75,7 @@ export default function GroundScan() {
       <div className="ground-scan-toolbar flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1 flex flex-col gap-2">
           <div className="relative">
-            <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <ScanLine className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               ref={gs.scanRef}
               value={gs.scanInput}
@@ -85,7 +85,7 @@ export default function GroundScan() {
               }}
               onKeyDown={(e) => e.key === "Enter" && gs.handleScan()}
               placeholder="Scan ref code / barcode..."
-              className="ground-scan-input pl-9"
+              className="ground-scan-input ps-9"
               disabled={gs.scanning}
               data-testid="input-ground-scan"
               autoComplete="off"
@@ -108,9 +108,9 @@ export default function GroundScan() {
             data-testid="button-ground-scan-confirm"
           >
             {gs.scanning ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
             ) : (
-              <ScanLine className="mr-1.5 h-4 w-4" />
+              <ScanLine className="me-1.5 h-4 w-4" />
             )}
             {gs.scanning ? "Looking up..." : "Scan"}
           </Button>
@@ -127,7 +127,7 @@ export default function GroundScan() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" data-testid="button-ground-scan-clear">
-                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  <Trash2 className="h-4 w-4 me-1.5" />
                   Clear
                 </Button>
               </AlertDialogTrigger>

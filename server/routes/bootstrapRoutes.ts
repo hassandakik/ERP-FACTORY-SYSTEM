@@ -31,13 +31,14 @@ import { loadUserCompanyAssignments } from "./auth/registerCompanyCrudRoutes";
 import { loadUserPreferences } from "./auth/registerUserLocationPreferenceRoutes";
 import { loadCompanySettings } from "./registerBaleReprintAndSettingsRoutes";
 import { loadChristmasModeForUser } from "./seasonalAppearanceRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerBootstrapRoutes(app: Express): void {
   app.get("/api/bootstrap", requireAuth, async (req, res) => {
     disableSessionResponseCaching(res);
     try {
       const user = await authenticatedUserPayload(req);
-      if (!req.user || !user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user || !user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       const companyId = Number(req.session.currentCompanyId) || null;
       const role = req.session.currentRole;
       if (!companyId || !role) return res.status(400).json({ message: "No company or role selected" });

@@ -13,6 +13,7 @@ import {
   locationPriceGroups,
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
+import { apiError } from "@shared/i18n/serverMessages";
 
 type PriceListRow = {
   stockItemId: number;
@@ -59,7 +60,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
       }
 
       if (showAll && isPOS) {
-        return res.status(403).json({ message: "Forbidden" });
+        return res.status(403).json(apiError("ROLE_FORBIDDEN"));
       }
 
       if (!showAll) {

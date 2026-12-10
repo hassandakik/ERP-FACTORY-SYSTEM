@@ -64,7 +64,7 @@ export default function FactorySupplierReturns() {
           <p className="text-sm text-muted-foreground mt-1">{copy.intro}</p>
         </div>
         <Button variant="outline" onClick={() => void downloadTemplate()}>
-          <Download className="h-4 w-4 mr-2" />
+          <Download className="h-4 w-4 me-2" />
           {copy.template}
         </Button>
       </div>
@@ -113,7 +113,7 @@ export default function FactorySupplierReturns() {
                 onClick={() => void exportPreview()}
                 disabled={busy || exporting || previewSupplierId !== supplierId}
               >
-                <Download className="h-4 w-4 mr-1" />
+                <Download className="h-4 w-4 me-1" />
                 {exporting ? copy.exporting : copy.exportPreview}
               </Button>
             </div>
@@ -151,7 +151,7 @@ export default function FactorySupplierReturns() {
       )}
       {receipt && (
         <div className="border rounded-lg p-4 text-success-soft-foreground">
-          <CheckCircle2 className="h-4 w-4 inline mr-2" />
+          <CheckCircle2 className="h-4 w-4 inline me-2" />
           {copy.batch} #{receipt.id}: {copy.successBody}
         </div>
       )}

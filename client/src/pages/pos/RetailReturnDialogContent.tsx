@@ -10,6 +10,8 @@ import { RetailPaymentAccountPicker, type RetailPaymentAccounts } from "./Retail
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export type Destination = "original" | "customer_credit" | "account";
 
@@ -72,13 +74,13 @@ export function RetailReturnDialogContent({
   returned: { saleItemId: number; quantity: number; restock: boolean }[];
   submit: () => Promise<void>;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   return (
     <DialogContent className="max-h-[94vh] max-w-3xl overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Return or exchange retail items</DialogTitle>
-        <DialogDescription>
-          Look up the original sale. Only its unreturned items can be refunded, and original prices are preserved.
-        </DialogDescription>
+        <DialogTitle>{t("pos.retailReturnDialogContent.returnOrExchangeRetailItems")}</DialogTitle>
+        <DialogDescription>{t("pos.retailReturnDialogContent.lookUpTheOriginalSaleOnly")}</DialogDescription>
       </DialogHeader>
       <form
         className="flex gap-2"
@@ -90,12 +92,12 @@ export function RetailReturnDialogContent({
         <Input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder="Receipt #, product name, SKU or barcode"
-          aria-label="Find original retail sale"
+          placeholder={t("pos.retailReturnDialogContent.receiptProductNameSkuOrBarcode")}
+          aria-label={t("pos.retailReturnDialogContent.findOriginalRetailSale")}
           autoFocus
         />
         <Button type="submit" disabled={searching || !locationId}>
-          <Search className="mr-1 h-4 w-4" />
+          <Search className="me-1 h-4 w-4" />
           {searching ? "Finding…" : "Find sale"}
         </Button>
       </form>
@@ -105,7 +107,7 @@ export function RetailReturnDialogContent({
             <div key={result.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">
-                  Sale #{result.id} · {money(result.totalAmount)}
+                  {tNode("pos.retailReturnDialogContent.sale", { id: result.id, money: money(result.totalAmount) })}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {new Date(result.createdAt).toLocaleString()} · {result.customerName || "Walk-in"} · {result.status}
@@ -118,7 +120,7 @@ export function RetailReturnDialogContent({
                 size="sm"
                 variant="outline"
                 onClick={() => onPrint(result)}
-                aria-label={`Print sale ${result.id}`}
+                aria-label={t("pos.retailReturnDialogContent.printSale", { id: String(result.id) })}
               >
                 <Printer className="h-4 w-4" />
               </Button>
@@ -129,13 +131,13 @@ export function RetailReturnDialogContent({
                 }
                 onClick={() => choose(result)}
               >
-                Select
+                {t("pos.retailReturnDialogContent.select")}
               </Button>
             </div>
           ))}
           {!results.length && (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              Search a receipt or item to find a transaction.
+              {t("pos.retailReturnDialogContent.searchAReceiptOrItemTo")}
             </p>
           )}
         </div>
@@ -143,7 +145,7 @@ export function RetailReturnDialogContent({
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <strong>Sale #{sale.id}</strong>
+              <strong>{tNode("pos.retailReturnDialogContent.sale2", { id: sale.id })}</strong>
               <div className="text-xs text-muted-foreground">{sale.customerName || "Walk-in"}</div>
             </div>
             <div className="flex gap-2">
@@ -155,7 +157,7 @@ export function RetailReturnDialogContent({
                   setLines({});
                 }}
               >
-                Back to results
+                {t("pos.retailReturnDialogContent.backToResults")}
               </Button>
               <Button
                 variant="outline"
@@ -165,7 +167,7 @@ export function RetailReturnDialogContent({
                   onOpenChange(false);
                 }}
               >
-                <ArrowLeftRight className="mr-1 h-4 w-4" /> Exchange
+                <ArrowLeftRight className="me-1 h-4 w-4" /> {t("pos.retailReturnDialogContent.exchange")}
               </Button>
             </div>
           </div>
@@ -182,19 +184,21 @@ export function RetailReturnDialogContent({
           </div>
           <div className="space-y-1">
             <label htmlFor="retail-refund-destination" className="text-sm font-medium">
-              Refund destination
+              {t("pos.retailReturnDialogContent.refundDestination")}
             </label>
             <Select value={destination} onValueChange={(v) => setDestination(v as Destination)}>
               <SelectTrigger id="retail-refund-destination" className="h-9 w-full text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="original">Original tenders (reverse unpaid credit first)</SelectItem>
+                <SelectItem value="original">
+                  {t("pos.retailReturnDialogContent.originalTendersReverseUnpaidCreditFirst")}
+                </SelectItem>
                 <SelectItem value="customer_credit" disabled={!sale.customerId || !canOverride}>
-                  Customer account credit (manager)
+                  {t("pos.retailReturnDialogContent.customerAccountCreditManager")}
                 </SelectItem>
                 <SelectItem value="account" disabled={!canOverride}>
-                  Refund from selected cash/bank account (manager)
+                  {t("pos.retailReturnDialogContent.refundFromSelectedCashBankAccount")}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -210,22 +214,22 @@ export function RetailReturnDialogContent({
             )}
             {sale.customerId && (
               <p className="text-xs text-muted-foreground">
-                Unpaid amounts are reversed on the original customer's ledger before any money is refunded.
+                {t("pos.retailReturnDialogContent.unpaidAmountsAreReversedOnThe")}
               </p>
             )}
           </div>
           <Textarea
-            placeholder="Return reason / damaged item explanation"
+            placeholder={t("pos.retailReturnDialogContent.returnReasonDamagedItemExplanation")}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             maxLength={2000}
-            aria-label="Return reason"
+            aria-label={t("pos.retailReturnDialogContent.returnReason")}
           />
           <div className="flex items-center justify-between border-t pt-3">
             <div className="text-sm">
-              Estimated refund <strong>{money(estimatedRefund)}</strong>
+              {t("pos.retailReturnDialogContent.estimatedRefund")} <strong>{money(estimatedRefund)}</strong>
               <div className="text-xs text-muted-foreground">
-                Final amount recalculated from original sale by the server
+                {t("pos.retailReturnDialogContent.finalAmountRecalculatedFromOriginalSale")}
               </div>
             </div>
             <Button
@@ -233,7 +237,7 @@ export function RetailReturnDialogContent({
               disabled={submitting || !returned.length || (destination === "account" && !refundAccount)}
               onClick={() => void submit()}
             >
-              <RotateCcw className="mr-2 h-4 w-4" />
+              <RotateCcw className="me-2 h-4 w-4" />
               {submitting ? "Refunding…" : "Confirm return"}
             </Button>
           </div>

@@ -154,34 +154,34 @@ export default function VoucherDetail() {
                       <TableHeader className="sticky top-0 z-30 bg-background">
                         <TableRow className="bg-muted/50">
                           <TableHead>Name of Item</TableHead>
-                          <TableHead className="text-right w-24">Quantity</TableHead>
-                          <TableHead className="text-right w-24">Rate</TableHead>
+                          <TableHead className="text-end w-24">Quantity</TableHead>
+                          <TableHead className="text-end w-24">Rate</TableHead>
                           <TableHead className="text-center w-16">per</TableHead>
-                          <TableHead className="text-right w-28">Amount</TableHead>
+                          <TableHead className="text-end w-28">Amount</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {data.items.map((item, index) => (
                           <TableRow key={item.id || index} data-testid={`row-item-${index}`}>
                             <TableCell className="font-medium">{item.stockItemName}</TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">
                               {formatNumber(item.quantity, 0)} {item.unit}
                             </TableCell>
-                            <TableCell className="text-right font-mono">{formatAmount(item.rate)}</TableCell>
+                            <TableCell className="text-end font-mono">{formatAmount(item.rate)}</TableCell>
                             <TableCell className="text-center text-sm text-muted-foreground">{item.unit}</TableCell>
-                            <TableCell className="text-right font-mono">{formatAmount(item.amount)}</TableCell>
+                            <TableCell className="text-end font-mono">{formatAmount(item.amount)}</TableCell>
                           </TableRow>
                         ))}
 
                         {/* Totals */}
                         <TableRow className="bg-primary/10 font-bold border-t-2">
                           <TableCell></TableCell>
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-end font-mono">
                             {formatNumber(data.totals.quantity)} {data.items[0]?.unit || ""}
                           </TableCell>
                           <TableCell></TableCell>
                           <TableCell></TableCell>
-                          <TableCell className="text-right font-mono">{formatAmount(data.totals.amount)}</TableCell>
+                          <TableCell className="text-end font-mono">{formatAmount(data.totals.amount)}</TableCell>
                         </TableRow>
                       </TableBody>
                     </Table>
@@ -205,8 +205,8 @@ export default function VoucherDetail() {
                       <TableHeader className="sticky top-0 z-30 bg-background">
                         <TableRow className="bg-muted/50">
                           <TableHead>Account Name</TableHead>
-                          <TableHead className="text-right w-32">Debit</TableHead>
-                          <TableHead className="text-right w-32">Credit</TableHead>
+                          <TableHead className="text-end w-32">Debit</TableHead>
+                          <TableHead className="text-end w-32">Credit</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -218,10 +218,10 @@ export default function VoucherDetail() {
                                 <div className="text-xs text-muted-foreground/80 mt-0.5 italic">{entry.narration}</div>
                               )}
                             </TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">
                               {entry.debitAmount > 0 ? formatAmount(entry.debitAmount) : ""}
                             </TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">
                               {entry.creditAmount > 0 ? formatAmount(entry.creditAmount) : ""}
                             </TableCell>
                           </TableRow>
@@ -230,8 +230,8 @@ export default function VoucherDetail() {
                         {/* Totals */}
                         <TableRow className="bg-primary/10 font-bold border-t-2">
                           <TableCell>Total</TableCell>
-                          <TableCell className="text-right font-mono">{formatAmount(data.totals.debit)}</TableCell>
-                          <TableCell className="text-right font-mono">{formatAmount(data.totals.credit)}</TableCell>
+                          <TableCell className="text-end font-mono">{formatAmount(data.totals.debit)}</TableCell>
+                          <TableCell className="text-end font-mono">{formatAmount(data.totals.credit)}</TableCell>
                         </TableRow>
                       </TableBody>
                     </Table>

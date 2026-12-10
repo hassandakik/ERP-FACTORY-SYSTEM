@@ -140,13 +140,14 @@ async function claimDelivery(channel: "email" | "whatsapp"): Promise<Delivery | 
       SELECT n.id,n.company_id,n.ticket_id,n.recipient_user_id,n.channel,
        o.event_type,t.ticket_number,t.created_by,t.assigned_to,t.status,t.source_mode,
        c.email,c.email_enabled,c.whatsapp_chat_id,c.whatsapp_enabled,
-       o.payload->>'actorId' AS actor_id
+       o.payload->>'actorId' AS actor_id,lp.preferred_language
       FROM support_ticket_notifications n
       JOIN support_ticket_outbox o ON o.id=n.outbox_id AND o.company_id=n.company_id
       JOIN support_tickets t ON t.id=n.ticket_id AND t.company_id=n.company_id
       JOIN users u ON u.id=n.recipient_user_id AND u.active=true
       JOIN user_company_roles r ON r.user_id=u.id AND r.company_id=n.company_id
       LEFT JOIN support_ticket_notification_contacts c ON c.company_id=n.company_id AND c.user_id=n.recipient_user_id
+      LEFT JOIN user_language_preferences lp ON lp.user_id=n.recipient_user_id
       WHERE n.delivery_status='pending' AND n.next_attempt_at<=now() AND n.channel=$1
         ${TICKET_PAGE_ALLOWED_SQL}
       ORDER BY n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED

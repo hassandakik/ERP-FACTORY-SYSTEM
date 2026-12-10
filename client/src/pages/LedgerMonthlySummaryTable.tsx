@@ -65,7 +65,7 @@ export function LedgerMonthlySummaryTable({
               {formatShortDate(data.dateRange.startDate)} to {formatShortDate(data.dateRange.endDate)}
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-sm text-muted-foreground">Closing Balance</p>
             <p
               className={`text-xl font-bold font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}
@@ -95,18 +95,18 @@ export function LedgerMonthlySummaryTable({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow className="bg-muted/50">
                 <TableHead>Particulars {columnHeaders.render("month", "desktop")}</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">
+                <TableHead className="text-end hidden sm:table-cell">
                   Transactions {columnHeaders.render("debit", "desktop")}
                 </TableHead>
                 <TableHead className="hidden sm:table-cell">{columnHeaders.render("credit", "desktop")}</TableHead>
-                <TableHead className="text-right">{columnHeaders.render("net", "desktop")}</TableHead>
-                <TableHead className="text-right">Closing Balance</TableHead>
+                <TableHead className="text-end">{columnHeaders.render("net", "desktop")}</TableHead>
+                <TableHead className="text-end">Closing Balance</TableHead>
                 <TableHead className="w-8"></TableHead>
               </TableRow>
               <TableRow className="bg-muted/30 text-xs hidden sm:table-row">
                 <TableHead></TableHead>
-                <TableHead className="text-right">Debit</TableHead>
-                <TableHead className="text-right">Credit</TableHead>
+                <TableHead className="text-end">Debit</TableHead>
+                <TableHead className="text-end">Credit</TableHead>
                 <TableHead></TableHead>
                 <TableHead></TableHead>
                 <TableHead></TableHead>
@@ -118,7 +118,7 @@ export function LedgerMonthlySummaryTable({
                 <TableCell className="font-medium">Opening Balance</TableCell>
                 <TableCell className="hidden sm:table-cell"></TableCell>
                 <TableCell className="hidden sm:table-cell"></TableCell>
-                <TableCell className={`text-right font-mono ${creditPositiveBalanceClass(data.openingBalance)}`}>
+                <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.openingBalance)}`}>
                   {formatAmount(Math.abs(data.openingBalance))}{" "}
                   {data.openingBalance === 0 ? "—" : data.openingBalance > 0 ? "Cr" : "Dr"}
                 </TableCell>
@@ -139,27 +139,27 @@ export function LedgerMonthlySummaryTable({
                       data-testid={`row-month-${month.month}`}
                     >
                       <TableCell className="font-medium">{month.monthName}</TableCell>
-                      <TableCell className="text-right font-mono hidden sm:table-cell">
+                      <TableCell className="text-end font-mono hidden sm:table-cell">
                         {month.debit > 0 ? formatAmount(month.debit) : ""}
                       </TableCell>
-                      <TableCell className="text-right font-mono hidden sm:table-cell">
+                      <TableCell className="text-end font-mono hidden sm:table-cell">
                         {month.credit > 0 ? formatAmount(month.credit) : ""}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-mono font-semibold ${month.debit === month.credit ? "text-muted-foreground" : drCrClass(month.debit > month.credit ? "Dr" : "Cr")}`}
+                        className={`text-end font-mono font-semibold ${month.debit === month.credit ? "text-muted-foreground" : drCrClass(month.debit > month.credit ? "Dr" : "Cr")}`}
                         data-testid={`net-month-${month.month}`}
                       >
                         {formatAmount(Math.abs(month.debit - month.credit))}{" "}
                         {month.debit === month.credit ? "—" : month.debit > month.credit ? "Dr" : "Cr"}
                       </TableCell>
-                      <TableCell className={`text-right font-mono ${creditPositiveBalanceClass(month.closingBalance)}`}>
+                      <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(month.closingBalance)}`}>
                         {formatAmount(Math.abs(month.closingBalance))}{" "}
                         <span className="font-semibold">
                           {month.closingBalance === 0 ? "—" : month.closingBalance > 0 ? "Cr" : "Dr"}
                         </span>
                       </TableCell>
                       <TableCell>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                       </TableCell>
                     </TableRow>
                   );
@@ -169,14 +169,14 @@ export function LedgerMonthlySummaryTable({
               {/* Grand Total */}
               <TableRow className="bg-primary/10 font-bold border-t-2">
                 <TableCell>Grand Total</TableCell>
-                <TableCell className="text-right font-mono hidden sm:table-cell">
+                <TableCell className="text-end font-mono hidden sm:table-cell">
                   {formatAmount(data.grandTotal.debit)}
                 </TableCell>
-                <TableCell className="text-right font-mono hidden sm:table-cell">
+                <TableCell className="text-end font-mono hidden sm:table-cell">
                   {formatAmount(data.grandTotal.credit)}
                 </TableCell>
                 <TableCell
-                  className={`text-right font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
+                  className={`text-end font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
                 >
                   {formatAmount(Math.abs(data.grandTotal.debit - data.grandTotal.credit))}{" "}
                   {data.grandTotal.debit === data.grandTotal.credit
@@ -186,7 +186,7 @@ export function LedgerMonthlySummaryTable({
                       : "Cr"}
                 </TableCell>
                 <TableCell
-                  className={`text-right font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}
+                  className={`text-end font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}
                 >
                   {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
                   <span className="font-semibold">

@@ -177,7 +177,7 @@ export function SupplierDialogs({
                               </div>
                             )}
                           </div>
-                          <div className="text-right space-y-0.5">
+                          <div className="text-end space-y-0.5">
                             <div className="tabular-nums font-medium">
                               {bulkFxForm.fromCurrencyCode}{" "}
                               {formatNumber(parseFloat(t.allocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

@@ -179,18 +179,18 @@ export default function WipersReEntry() {
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Weight/Bale</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-end">Qty</TableHead>
+                    <TableHead className="text-end">Weight/Bale</TableHead>
+                    <TableHead className="text-end">Total</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {cart.map((item) => (
                     <TableRow key={item.productId}>
                       <TableCell className="text-xs">{item.product.name}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{item.qty}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{item.weightPerBaleKg} kg</TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-xs">{item.weightPerBaleKg} kg</TableCell>
+                      <TableCell className="text-end font-mono text-xs">
                         {formatLabelNum(item.qty * item.weightPerBaleKg)} kg
                       </TableCell>
                     </TableRow>
@@ -246,7 +246,7 @@ export default function WipersReEntry() {
                 data-testid={`button-design-${opt.value}`}
               >
                 <span
-                  className="inline-block h-2.5 w-2.5 rounded-full mr-2 shrink-0 border border-border/50"
+                  className="inline-block h-2.5 w-2.5 rounded-full me-2 shrink-0 border border-border/50"
                   style={{ background: opt.color }}
                 />
                 {opt.label}

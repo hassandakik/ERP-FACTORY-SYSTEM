@@ -217,9 +217,9 @@ export default function EditProformaV5Drawer(props: Props) {
                 className="bg-violet-600 text-white hover:bg-violet-700"
               >
                 {m.saveMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
                 ) : (
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-4 w-4 me-2" />
                 )}
                 Save
               </Button>

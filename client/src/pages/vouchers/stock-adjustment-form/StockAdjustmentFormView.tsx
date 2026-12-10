@@ -135,7 +135,7 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                         }
                         data-testid="button-add-adjustment-row"
                       >
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className="h-4 w-4 me-2" />
                         Add Row
                       </Button>
                       <div className="flex flex-wrap items-center gap-2 sm:gap-6">
@@ -220,9 +220,9 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                         }
                         data-testid="button-export-production-consumption"
                       >
-                        <FileDown className="h-4 w-4 mr-2" />
+                        <FileDown className="h-4 w-4 me-2" />
                         Export
-                        <ChevronDown className="h-4 w-4 ml-1" />
+                        <ChevronDown className="h-4 w-4 ms-1" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">

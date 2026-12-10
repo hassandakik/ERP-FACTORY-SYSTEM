@@ -17,7 +17,7 @@ export function FactoryFinancialSnapshotCashBankCard({
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <button
-            className="flex-1 flex items-start gap-3 text-left min-w-0"
+            className="flex-1 flex items-start gap-3 text-start min-w-0"
             onClick={() => m.setCashBankExpanded((v) => !v)}
             data-testid="button-expand-cash-bank"
           >
@@ -69,7 +69,7 @@ export function FactoryFinancialSnapshotCashBankCard({
             {computed.cashBankList.map((acct, i) => (
               <div key={acct.id ?? i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md group">
                 <button
-                  className="flex items-center gap-1.5 min-w-0 text-left hover-elevate rounded-sm flex-1 py-0.5 px-1"
+                  className="flex items-center gap-1.5 min-w-0 text-start hover-elevate rounded-sm flex-1 py-0.5 px-1"
                   onClick={() =>
                     m.navigate(
                       `/factory/accounts?accountId=${acct.id}&accountType=ledger${m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : ""}`

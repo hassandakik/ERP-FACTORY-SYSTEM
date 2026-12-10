@@ -34,7 +34,7 @@ export function LocationMonthlySummaryTotals({
       </div>
 
       <div className="flex items-center self-center text-muted-foreground/40">
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
       </div>
 
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
@@ -51,7 +51,7 @@ export function LocationMonthlySummaryTotals({
       </div>
 
       <div className="flex items-center self-center text-muted-foreground/40">
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
       </div>
 
       <div className="flex-1 min-w-[140px] rounded-xl border bg-card p-4 flex flex-col gap-1">
@@ -72,7 +72,7 @@ export function LocationMonthlySummaryTotals({
       {!posUser && (
         <>
           <div className="flex items-center self-center text-muted-foreground/40">
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
           </div>
           <div className="flex-1 min-w-[140px] rounded-xl border bg-primary/5 p-4 flex flex-col gap-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wide">

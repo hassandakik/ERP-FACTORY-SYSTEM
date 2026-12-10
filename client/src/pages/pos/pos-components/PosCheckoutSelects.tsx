@@ -2,6 +2,8 @@
 import { MapPin } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Location } from "./posTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 interface PosLocationSelectProps {
   locations: Location[];
@@ -15,6 +17,8 @@ interface PosLocationSelectProps {
 }
 
 export function PosLocationSelect({ locations, value, onChange, label, testId, ...look }: PosLocationSelectProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <Select
       value={value?.id?.toString()}
@@ -26,7 +30,7 @@ export function PosLocationSelect({ locations, value, onChange, label, testId, .
     >
       <SelectTrigger className={look.className} data-testid={testId} aria-label={label}>
         <MapPin className={look.iconClassName} />
-        <SelectValue placeholder="Location" />
+        <SelectValue placeholder={t("pos.posCheckoutSelects.location")} />
       </SelectTrigger>
       <SelectContent>
         {locations.map((location) => (
@@ -57,6 +61,8 @@ export function PosPaymentMethodSelect({
   testId,
   className,
 }: PosPaymentMethodSelectProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <Select
       value={value}
@@ -67,8 +73,8 @@ export function PosPaymentMethodSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="cash">Cash</SelectItem>
-        <SelectItem value="bank">Bank</SelectItem>
+        <SelectItem value="cash">{t("pos.posCheckoutSelects.cash")}</SelectItem>
+        <SelectItem value="bank">{t("pos.posCheckoutSelects.bank")}</SelectItem>
       </SelectContent>
     </Select>
   );

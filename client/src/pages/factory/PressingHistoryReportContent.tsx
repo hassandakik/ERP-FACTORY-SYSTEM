@@ -46,7 +46,7 @@ export function PressingHistoryReportContent({
             aria-pressed={selected}
             onClick={() => selectWorker(worker.userId)}
             className={
-              "group min-w-0 rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg " +
+              "group min-w-0 rounded-2xl border p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg " +
               theme.card +
               (selected ? " ring-2 ring-primary/60" : "") +
               (!canSeeEveryone || !worker.userId ? " cursor-default" : " cursor-pointer")
@@ -76,7 +76,7 @@ export function PressingHistoryReportContent({
                 <div className="mt-1 text-[11px] text-muted-foreground">{t("totalWeight")}</div>
               </div>
               <div
-                className="min-w-0 border-l border-border/60 pl-3"
+                className="min-w-0 border-s border-border/60 ps-3"
                 data-testid={"pressing-kpi-approx-" + worker.slot.toLowerCase()}
               >
                 <div className="flex items-center gap-1.5">
@@ -95,7 +95,7 @@ export function PressingHistoryReportContent({
         aria-pressed={!filters.userId}
         onClick={() => update({ userId: undefined })}
         className={
-          "group min-w-0 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg " +
+          "group min-w-0 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg " +
           (!filters.userId ? "ring-1 ring-emerald-500/35" : "")
         }
       >
@@ -119,7 +119,7 @@ export function PressingHistoryReportContent({
             </div>
             <div className="mt-1 text-[11px] text-muted-foreground">{t("totalWeight")}</div>
           </div>
-          <div className="min-w-0 border-l border-border/60 pl-3" data-testid="pressing-kpi-approx-all">
+          <div className="min-w-0 border-s border-border/60 ps-3" data-testid="pressing-kpi-approx-all">
             <div className="flex items-center gap-1.5">
               <TrendingUp className="h-4 w-4 shrink-0 text-success-soft-foreground" />
               <strong className="text-sm tabular-nums">{approx40KgText(allWorkerKg)}</strong>

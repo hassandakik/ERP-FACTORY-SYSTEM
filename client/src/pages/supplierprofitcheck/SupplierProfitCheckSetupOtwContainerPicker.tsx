@@ -36,7 +36,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 text-xs px-2 ml-auto"
+            className="h-6 text-xs px-2 ms-auto"
             onClick={() => model.setOtwContainerIds([])}
           >
             Clear
@@ -85,7 +85,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
       )}
       {model.otwContainerIds.length === 0 && model.otwContainers.length > 0 && (
         <p className="text-xs text-warning-soft-foreground">
-          <AlertTriangle className="w-3 h-3 inline mr-1" />
+          <AlertTriangle className="w-3 h-3 inline me-1" />
           Select at least one container to load items.
         </p>
       )}
@@ -114,7 +114,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
             <div key={input.id} className="space-y-1 w-32">
               <label className="text-[11px] text-muted-foreground font-medium">{input.label}</label>
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">
+                <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">
                   $
                 </span>
                 <NumericInput
@@ -122,7 +122,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
                   placeholder="0"
                   value={input.value}
                   onChange={(event) => input.set(event.target.value)}
-                  className="h-8 pl-6 text-right font-mono"
+                  className="h-8 ps-6 text-end font-mono"
                   data-testid={input.id}
                 />
               </div>

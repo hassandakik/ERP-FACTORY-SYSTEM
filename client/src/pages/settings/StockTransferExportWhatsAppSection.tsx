@@ -136,9 +136,9 @@ export function StockTransferExportWhatsAppSection() {
               data-testid="transfer-export-load-wa-groups"
             >
               {chatQuery.isFetching ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1 animate-spin" />
               ) : (
-                <RefreshCw className="h-4 w-4 mr-1" />
+                <RefreshCw className="h-4 w-4 me-1" />
               )}
               Load groups
             </Button>
@@ -171,9 +171,9 @@ export function StockTransferExportWhatsAppSection() {
             data-testid="transfer-export-save-wa-group"
           >
             {saveGroup.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
             )}
             Add group
           </Button>

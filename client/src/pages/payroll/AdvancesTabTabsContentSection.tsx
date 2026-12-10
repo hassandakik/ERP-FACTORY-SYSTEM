@@ -30,7 +30,7 @@ export function AdvancesTabTabsContentSection({
       {recordChanges.allowed && (
         <div className="flex justify-end">
           <Button onClick={() => setAddWorkerDeductionDialogOpen(true)} data-testid="button-add-worker-deduction">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Deduction
           </Button>
         </div>
@@ -47,9 +47,9 @@ export function AdvancesTabTabsContentSection({
                 <TableHead>Worker</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Reason</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -71,7 +71,7 @@ export function AdvancesTabTabsContentSection({
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
                       {d.reason || "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-destructive-soft-foreground">
+                    <TableCell className="text-end font-mono font-bold text-destructive-soft-foreground">
                       {formatAmount(parseFloat(d.amount || "0"))}
                     </TableCell>
                     <TableCell>
@@ -85,7 +85,7 @@ export function AdvancesTabTabsContentSection({
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {recordChanges.allowed && (
                         <Button
                           aria-label="Delete"

@@ -114,8 +114,8 @@ export default function FactoryPriorityScan() {
             <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] gap-3 border-b border-border px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground sm:grid-cols-[5rem_minmax(0,1fr)_6rem_6rem]">
               <span>#</span>
               <span>{tr("customerLoading", { orderId: "" }).replace("#", "").trim()}</span>
-              <span className="text-right">{tr("scanned")}</span>
-              <span className="hidden text-right sm:block">{tr("active")}</span>
+              <span className="text-end">{tr("scanned")}</span>
+              <span className="hidden text-end sm:block">{tr("active")}</span>
             </div>
             <div className="divide-y divide-border">
               {activeQueue.map((item, index) => (
@@ -151,7 +151,7 @@ export default function FactoryPriorityScan() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <div className="text-base font-bold tabular-nums text-foreground">
                       {item.load?.totalQtyBales ?? 0}
                     </div>

@@ -73,9 +73,9 @@ export function PrintBarcodesDialog({
             <table className="text-sm w-full">
               <thead className="bg-muted/50">
                 <tr className="h-9">
-                  <th className="text-left px-3 font-medium">Reference No.</th>
-                  <th className="text-right px-3 font-medium">KG</th>
-                  <th className="text-right px-3 font-medium">Pcs</th>
+                  <th className="text-start px-3 font-medium">Reference No.</th>
+                  <th className="text-end px-3 font-medium">KG</th>
+                  <th className="text-end px-3 font-medium">Pcs</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,8 +84,8 @@ export function PrintBarcodesDialog({
                     <td className="px-3 font-mono text-xs text-muted-foreground">
                       {row.bale.referenceNumber || row.bale.baleCode}
                     </td>
-                    <td className="px-3 text-right font-mono text-xs">{Number(row.bale.weightKg ?? 0).toFixed(1)}</td>
-                    <td className="px-3 text-right font-mono text-xs">{row.bale.quantity}</td>
+                    <td className="px-3 text-end font-mono text-xs">{Number(row.bale.weightKg ?? 0).toFixed(1)}</td>
+                    <td className="px-3 text-end font-mono text-xs">{row.bale.quantity}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,7 +113,7 @@ export function PrintBarcodesDialog({
             disabled={reprintLoading || reprintBales.length === 0}
             data-testid="button-reprint-confirm"
           >
-            <Printer className="h-4 w-4 mr-1.5" />
+            <Printer className="h-4 w-4 me-1.5" />
             Print {reprintBales.length > 0 ? `${reprintBales.length} Label(s)` : ""}
           </Button>
         </DialogFooter>

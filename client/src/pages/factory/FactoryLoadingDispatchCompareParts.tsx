@@ -177,12 +177,12 @@ export function Findings({
         ) : (
           <>
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto rounded-lg border dark:border-slate-700">
-              <table className="w-full min-w-[480px] text-left text-xs">
+              <table className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Bale reference</th>
                     <th className="px-3 py-2">Difference</th>
-                    <th className="px-3 py-2 text-right">Kg</th>
+                    <th className="px-3 py-2 text-end">Kg</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -215,7 +215,7 @@ export function Findings({
                           </button>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right align-top font-mono">{printNumber(finding.weightKg, 3)}</td>
+                      <td className="px-3 py-2 text-end align-top font-mono">{printNumber(finding.weightKg, 3)}</td>
                     </tr>
                   ))}
                 </tbody>

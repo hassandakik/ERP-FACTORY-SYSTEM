@@ -99,7 +99,7 @@ function FlagRow({
               disabled={!note.trim() || resolve.isPending}
               data-testid={`negative-stock-flag-close-${flag.id}`}
             >
-              <CheckCircle className="mr-1 h-4 w-4" />
+              <CheckCircle className="me-1 h-4 w-4" />
               {t("negativeStockFlags.close")}
             </Button>
             {resolve.isError && (

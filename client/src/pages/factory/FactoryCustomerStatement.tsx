@@ -114,7 +114,7 @@ export default function FactoryCustomerStatement() {
       {/* Header */}
       <div className="flex flex-wrap items-center gap-2 mb-6">
         <Button {...BACK_BUTTON} onClick={() => navigate("/factory/customers")}>
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -195,7 +195,7 @@ export default function FactoryCustomerStatement() {
                   {(priceListQuery.data?.length ?? 0) > 0 && (
                     <Badge
                       variant="secondary"
-                      className="ml-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
+                      className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
                     >
                       {priceListQuery.data!.length}
                     </Badge>

@@ -46,12 +46,12 @@ export function CustomerLoadingHistoryDialog({
             <table className="w-full min-w-[760px] text-sm">
               <thead className="bg-muted">
                 <tr>
-                  <th className="px-3 py-2 text-left">Date</th>
-                  <th className="px-3 py-2 text-left">Invoice</th>
-                  <th className="px-3 py-2 text-left">Truck / Driver</th>
-                  <th className="px-3 py-2 text-right">Bales</th>
-                  <th className="px-3 py-2 text-right">KG</th>
-                  <th className="px-3 py-2 text-left">Status</th>
+                  <th className="px-3 py-2 text-start">Date</th>
+                  <th className="px-3 py-2 text-start">Invoice</th>
+                  <th className="px-3 py-2 text-start">Truck / Driver</th>
+                  <th className="px-3 py-2 text-end">Bales</th>
+                  <th className="px-3 py-2 text-end">KG</th>
+                  <th className="px-3 py-2 text-start">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,8 +73,8 @@ export function CustomerLoadingHistoryDialog({
                       <div>{row.truckNo || "—"}</div>
                       <div className="text-xs text-muted-foreground">{row.driverName || ""}</div>
                     </td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums">{formatNumber(row.balesLoaded)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(row.kgLoaded, 1)}</td>
+                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatNumber(row.balesLoaded)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(row.kgLoaded, 1)}</td>
                     <td className="px-3 py-2">
                       <Badge variant="outline">{row.status}</Badge>
                     </td>

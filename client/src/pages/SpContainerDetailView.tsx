@@ -158,19 +158,19 @@ export function SpContainerDetailView() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Misc Type</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {invoiceCharges.map((charge) => (
                   <TableRow key={charge.kind}>
                     <TableCell>{charge.description}</TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt2(charge.amountUsd)}</TableCell>
+                    <TableCell className="text-end tabular-nums">{fmt2(charge.amountUsd)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/20 font-semibold">
                   <TableCell>Total Charges</TableCell>
-                  <TableCell className="text-right tabular-nums">{fmt2(chargesTotal)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{fmt2(chargesTotal)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -193,7 +193,7 @@ export function SpContainerDetailView() {
             <CardHeader className="px-4 pt-4 pb-2">
               <CardTitle className="text-sm">
                 Offload Summary
-                <span className="ml-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
+                <span className="ms-2 font-normal text-muted-foreground text-xs">{spc.offload.offloadDate}</span>
               </CardTitle>
             </CardHeader>
             <SpContainerOffloadChargesTable spc={spc} />

@@ -77,7 +77,7 @@ export default function ImportCycleDiagnostics() {
         backButtonTestId="button-back-settings"
       >
         <Button onClick={() => m.refetch()} variant="outline" size="default" data-testid="button-refresh">
-          <RefreshCw className="h-4 w-4 mr-1.5" />
+          <RefreshCw className="h-4 w-4 me-1.5" />
           Refresh
         </Button>
         <Button
@@ -86,7 +86,7 @@ export default function ImportCycleDiagnostics() {
           variant="outline"
           data-testid="button-recalculate-equity"
         >
-          <RotateCcw className="h-4 w-4 mr-1.5" />
+          <RotateCcw className="h-4 w-4 me-1.5" />
           {m.recalculateMutation.isPending ? "Recalculating…" : "Recalculate Equity"}
         </Button>
       </PageHeader>
@@ -114,12 +114,12 @@ export default function ImportCycleDiagnostics() {
               <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Net Balance</span>
               {isBalanced ? (
                 <Badge variant="outline" className="status-success text-[11px] px-1 py-0">
-                  <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
+                  <CheckCircle2 className="h-2.5 w-2.5 me-0.5" />
                   Balanced
                 </Badge>
               ) : (
                 <Badge variant="destructive" className="text-[11px] px-1 py-0">
-                  <AlertCircle className="h-2.5 w-2.5 mr-0.5" />
+                  <AlertCircle className="h-2.5 w-2.5 me-0.5" />
                   Off
                 </Badge>
               )}
@@ -169,7 +169,7 @@ export default function ImportCycleDiagnostics() {
                           data-testid={`component-row-${config.key}`}
                           className="hover:bg-muted/30"
                         >
-                          <TableCell className="w-6 pl-4">
+                          <TableCell className="w-6 ps-4">
                             {config.sign === "+" ? (
                               <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
                             ) : (
@@ -177,7 +177,7 @@ export default function ImportCycleDiagnostics() {
                             )}
                           </TableCell>
                           <TableCell className="text-sm">{config.label}</TableCell>
-                          <TableCell className={`text-right font-mono text-sm pr-4 ${meta.colorClass}`}>
+                          <TableCell className={`text-end font-mono text-sm pe-4 ${meta.colorClass}`}>
                             {m.formatAmount(value)}
                           </TableCell>
                         </TableRow>
@@ -224,11 +224,11 @@ export default function ImportCycleDiagnostics() {
                   const value = components[config.key as keyof typeof components] || 0;
                   return (
                     <TableRow key={config.key} className="opacity-60" data-testid={`excluded-row-${config.key}`}>
-                      <TableCell className="w-6 pl-4">
+                      <TableCell className="w-6 ps-4">
                         <Minus className="h-3.5 w-3.5 text-muted-foreground" />
                       </TableCell>
                       <TableCell className="text-sm">{config.label}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground pr-4">
+                      <TableCell className="text-end font-mono text-sm text-muted-foreground pe-4">
                         {m.formatAmount(value)}
                       </TableCell>
                     </TableRow>

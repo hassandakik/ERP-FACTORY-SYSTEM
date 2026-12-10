@@ -1,4 +1,5 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { formatMessage, type MessageParams, type PluralBaseKey } from "@shared/i18n/messageFormat";
 
 export const applicationEnglishTranslations = {
   "pos.modern.createSale": "Create a new sales transaction",
@@ -693,7 +694,24 @@ export async function loadApplicationTranslationCatalog(language: ApplicationLan
   return promise;
 }
 
-export function translateApplicationText(key: ApplicationTranslationKey, language: ApplicationLanguage): string {
-  if (language === "en") return applicationEnglishTranslations[key] ?? key;
-  return loadedCatalogs[language]?.[key] ?? applicationEnglishTranslations[key] ?? key;
+/** A catalog key, or the base of a plural family (`x.items` for `x.items_one` / `x.items_other`). */
+export type ApplicationMessageKey = ApplicationTranslationKey | PluralBaseKey<ApplicationTranslationKey>;
+
+function lookupApplicationTemplate(key: string, language: ApplicationLanguage): string | undefined {
+  const catalog: Readonly<Record<string, string>> | undefined =
+    language === "en" ? applicationEnglishTranslations : loadedCatalogs[language];
+  return catalog?.[key];
+}
+
+/**
+ * Translate a catalog key. `params` fills `{name}` placeholders; a numeric
+ * `params.count` selects the plural form (see shared/i18n/messageFormat.ts).
+ * A language whose catalog is not loaded yet falls back to English.
+ */
+export function translateApplicationText(
+  key: ApplicationMessageKey,
+  language: ApplicationLanguage,
+  params?: MessageParams
+): string {
+  return formatMessage(lookupApplicationTemplate, key, language, params);
 }

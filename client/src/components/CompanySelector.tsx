@@ -28,7 +28,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
   const singleCompanyLabelClassName = showMobileName
     ? "max-w-28 truncate text-xs sm:max-w-[120px]"
     : "hidden max-w-[120px] truncate sm:inline";
-  const selectorClassName = `h-10 min-w-0 gap-1 px-1.5 sm:h-8 sm:max-w-32 sm:pr-1.5 ${
+  const selectorClassName = `h-10 min-w-0 gap-1 px-1.5 sm:h-8 sm:max-w-32 sm:pe-1.5 ${
     showMobileName ? "max-w-40" : "max-w-18"
   }`;
   const selectorLabelClassName = showMobileName
@@ -172,11 +172,11 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-12 -z-10 h-48 w-48 rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-500/10"
+          className="pointer-events-none absolute -top-20 -end-12 -z-10 h-48 w-48 rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-500/10"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-20 top-24 -z-10 h-44 w-44 rounded-full bg-sky-300/25 blur-3xl dark:bg-blue-500/10"
+          className="pointer-events-none absolute -start-20 top-24 -z-10 h-44 w-44 rounded-full bg-sky-300/25 blur-3xl dark:bg-blue-500/10"
         />
         <div className="relative shrink-0 border-b border-slate-200/70 px-3.5 pb-3 pt-3 dark:border-white/10">
           <div className="flex items-center gap-2.5">

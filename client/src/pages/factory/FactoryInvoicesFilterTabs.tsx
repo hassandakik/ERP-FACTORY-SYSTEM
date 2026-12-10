@@ -51,7 +51,7 @@ export function FactoryInvoicesFilterTabs({
                     : "border-violet-500 bg-violet-600 text-white hover:bg-violet-500")
             )}
           >
-            {f.label} <span className="ml-1 opacity-70">({f.count})</span>
+            {f.label} <span className="ms-1 opacity-70">({f.count})</span>
           </Button>
         ))}
         <Button

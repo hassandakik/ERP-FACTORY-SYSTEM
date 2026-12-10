@@ -96,7 +96,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               {fmtCount(data?.activeCount ?? active.length)} bales
             </Badge>
             <Badge variant="outline">
-              <Weight className="mr-1 h-3 w-3" /> {fmtKg(data?.activeWeightKg ?? 0)} kg
+              <Weight className="me-1 h-3 w-3" /> {fmtKg(data?.activeWeightKg ?? 0)} kg
             </Badge>
             <Button size="sm" variant="outline" onClick={() => void refetch()}>
               Refresh
@@ -143,7 +143,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               }}
               data-testid="button-delete-selected-dispatch-scans"
             >
-              <Trash2 className="mr-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
+              <Trash2 className="me-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
             </Button>
             <Button
               size="sm"
@@ -156,7 +156,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               }}
               data-testid="button-delete-all-dispatch-scans"
             >
-              <Trash2 className="mr-1.5 h-4 w-4" /> Delete all ({active.length})
+              <Trash2 className="me-1.5 h-4 w-4" /> Delete all ({active.length})
             </Button>
           </div>
         )}
@@ -205,7 +205,7 @@ export function FactoryLoadingDispatchScannerCardSection({
           <div className="rounded-xl border dark:border-slate-700">
             <button
               type="button"
-              className="flex w-full items-center justify-between p-3 text-left text-sm font-medium"
+              className="flex w-full items-center justify-between p-3 text-start text-sm font-medium"
               onClick={() => setRemovedVisible((value) => !value)}
               data-testid="button-dispatch-correction-history"
             >

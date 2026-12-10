@@ -47,7 +47,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                 Description
               </TableHead>
               {!hideAmounts && (
-                <TableHead className="w-[130px] text-right text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <TableHead className="w-[130px] text-end text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                   Amount
                 </TableHead>
               )}
@@ -100,7 +100,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       >
                         <TableCell
                           colSpan={hideAmounts ? 5 : 6}
-                          className="py-1.5 pl-6 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
+                          className="py-1.5 ps-6 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
                         >
                           {voucherGroupLabel(v.voucherType)}
                         </TableCell>
@@ -138,13 +138,13 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       </TableCell>
                       <TableCell className="max-w-xs py-2.5 text-sm text-foreground">
                         <div className="flex items-center gap-1 truncate">
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                           <span className="truncate">{v.description || v.narration || "—"}</span>
                         </div>
                       </TableCell>
                       {!hideAmounts && (
-                        <TableCell className="py-2.5 text-right font-mono text-sm font-semibold tabular-nums text-foreground dark:text-white">
-                          <span className="text-xs text-muted-foreground mr-1">{v.currency}</span>
+                        <TableCell className="py-2.5 text-end font-mono text-sm font-semibold tabular-nums text-foreground dark:text-white">
+                          <span className="text-xs text-muted-foreground me-1">{v.currency}</span>
                           {formatAmount(v.totalAmount)}
                         </TableCell>
                       )}
@@ -176,7 +176,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <CardTitle className="text-base font-bold tracking-tight">
           Transactions
           {!model.isLoading && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
+            <span className="ms-2 text-sm font-normal text-muted-foreground">
               {model.totalVouchers.toLocaleString()} total
             </span>
           )}
@@ -209,7 +209,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         >
           {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           {showHidden ? "Showing hidden" : "Show hidden"}
-          {hiddenRowIds.size > 0 && <Badge className="ml-1 text-xs">{hiddenRowIds.size}</Badge>}
+          {hiddenRowIds.size > 0 && <Badge className="ms-1 text-xs">{hiddenRowIds.size}</Badge>}
         </Button>
         {hiddenRowIds.size > 0 && (
           <Button
@@ -258,7 +258,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
             <p className="mt-1 text-sm text-muted-foreground">{message}</p>
           </div>
           <Button variant="outline" onClick={() => model.refetch()} data-testid="button-journal-retry">
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw className="me-2 h-4 w-4" />
             Retry
           </Button>
         </CardContent>

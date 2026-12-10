@@ -134,7 +134,7 @@ export function FactoryEmployeeWithdrawalsTabDialog({
             }
             data-testid="button-confirm-single-withdraw"
           >
-            {singleMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {singleMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             Record Withdrawal
           </Button>
         </DialogFooter>

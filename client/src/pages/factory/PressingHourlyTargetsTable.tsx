@@ -13,7 +13,7 @@ function HourlyTargetsTableHead({ t, data }: { t: Translate; data: PressingHourl
   return (
     <thead className="text-muted-foreground">
       <tr className="bg-muted/50">
-        <th scope="col" className="rounded-l-lg px-3 py-3 font-semibold">
+        <th scope="col" className="rounded-s-lg px-3 py-3 font-semibold">
           Hour (Beirut)
         </th>
         <th scope="col" className="w-[178px] px-3 py-3 font-semibold">
@@ -24,7 +24,7 @@ function HourlyTargetsTableHead({ t, data }: { t: Translate; data: PressingHourl
             {worker.name}
           </th>
         ))}
-        {data.workers.length === 0 && <th className="rounded-r-lg px-3 py-3">{t("noWorkersConfigured")}</th>}
+        {data.workers.length === 0 && <th className="rounded-e-lg px-3 py-3">{t("noWorkersConfigured")}</th>}
       </tr>
     </thead>
   );
@@ -34,7 +34,7 @@ function HourlyTargetsLegend({ canEdit }: { canEdit: PressingHourlySnapshot["can
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-3 text-xs text-muted-foreground sm:px-5">
       <span>
-        <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-success-soft-foreground" />
+        <TrendingUp className="me-1 inline h-3.5 w-3.5 text-success-soft-foreground" />
         Green = met/above · Red = below · Blue = in progress · Grey = no scans/upcoming
       </span>
       <span>
@@ -73,7 +73,7 @@ export function PressingHourlyTargetsTable({
   return (
     <>
       <div className="overflow-x-auto p-3 sm:p-4">
-        <table className="w-full min-w-[840px] border-separate border-spacing-0 text-left text-xs">
+        <table className="w-full min-w-[840px] border-separate border-spacing-0 text-start text-xs">
           <HourlyTargetsTableHead t={t} data={data} />
           <tbody>
             {hours.map((hour) => {

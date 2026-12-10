@@ -10,6 +10,8 @@ import { variantQuantity, visibleVariants } from "./RetailCatalogList";
 import { compareRetailSizes, money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText, RetailMessage } from "@/i18n/catalog/retail";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 
@@ -42,7 +44,7 @@ function ProductIdentity({
         type="button"
         onClick={onOpen}
         title={product.name}
-        className="block w-full break-words text-left font-semibold hover:text-primary"
+        className="block w-full break-words text-start font-semibold hover:text-primary"
         data-no-translate
       >
         {product.brand.name}
@@ -67,6 +69,8 @@ function ProductIdentity({
 }
 
 function CatalogItem({ product, state, view }: { product: RetailProduct; state: State; view: "grid" | "table" }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const rows = visibleVariants(product, state.catalogFilters);
   const ids = rows.map((row) => row.id);
   const qty = rows.reduce((sum, row) => sum + variantQuantity(row, state.locationId), 0);
@@ -112,9 +116,9 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
             view === "grid" ? "aspect-[16/10]" : "aspect-square rounded-lg"
           )}
         />
-        <div className="absolute left-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
+        <div className="absolute start-2 top-2 z-20 rounded-md bg-background/95 p-1.5">
           <Checkbox
-            aria-label={`Select variants of ${product.name}`}
+            aria-label={t("retail.retailInventoryCatalog.selectVariantsOf", { name: String(product.name) })}
             checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
             disabled={!ids.length || state.catalogPending}
             onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
@@ -152,9 +156,11 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           )}
           <span className="flex items-center gap-1 text-muted-foreground">
             <Package className="h-4 w-4" />
-            {qty.toLocaleString()} units
+            {tNode("retail.retailInventoryCatalog.units", { qty: qty.toLocaleString() })}
           </span>
-          <span className="text-xs text-muted-foreground">{rows.length} variants</span>
+          <span className="text-xs text-muted-foreground">
+            {tNode("retail.retailInventoryCatalog.variants", { count: rows.length })}
+          </span>
         </div>
         {locations.length > 0 && (
           <p className="break-words text-xs text-muted-foreground" data-no-translate>
@@ -167,11 +173,12 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
           disabled={!ids.length || state.catalogPending}
           onClick={() => state.reprintProductLabels(product)}
         >
-          <Printer className="h-4 w-4 shrink-0" /> Reprint label
+          <Printer className="h-4 w-4 shrink-0" /> {t("retail.retailInventoryCatalog.reprintLabel")}
         </Button>
         <div className="flex flex-wrap items-center gap-1 border-t pt-2">
           <Button variant="ghost" className="h-10 min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={open}>
-            <Tag className="h-4 w-4 shrink-0" /> Details <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
+            <Tag className="h-4 w-4 shrink-0" /> {t("retail.retailInventoryCatalog.details")}{" "}
+            <ChevronRight className="ms-auto h-4 w-4 shrink-0 rtl:-scale-x-100" />
           </Button>
           {view === "table" && (
             <RetailQuickPhotoButton
@@ -187,7 +194,7 @@ function CatalogItem({ product, state, view }: { product: RetailProduct; state: 
             size="icon"
             className="h-10 w-10 shrink-0"
             disabled={!state.recordChanges.allowed}
-            aria-label="Edit product"
+            aria-label={t("retail.retailInventoryCatalog.editProduct")}
             title={state.recordChanges.reason ?? "Edit product"}
             onClick={() => state.openEditor(product)}
           >
@@ -239,7 +246,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
       phone: "actions",
       cell: ({ product, ids }) => (
         <Checkbox
-          aria-label={`Select variants of ${product.name}`}
+          aria-label={retailText("retail.retailInventoryCatalog.selectVariantsOf", { name: String(product.name) })}
           checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
           disabled={!ids.length || state.catalogPending}
           onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
@@ -263,7 +270,11 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
               variants={variants}
               onOpen={() => state.navigate(`/retail/products/${product.id}`)}
             />
-            {!product.active && <p className="text-xs text-muted-foreground">Archived</p>}
+            {!product.active && (
+              <p className="text-xs text-muted-foreground">
+                <RetailMessage k="retail.retailInventoryCatalog.archived" />
+              </p>
+            )}
           </div>
         </div>
       ),
@@ -317,10 +328,10 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
             disabled={!ids.length || state.catalogPending}
             onClick={() => state.reprintProductLabels(product)}
           >
-            <Printer className="h-4 w-4" /> Reprint label
+            <Printer className="h-4 w-4" /> <RetailMessage k="retail.retailInventoryCatalog.reprintLabel" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => state.navigate(`/retail/products/${product.id}`)}>
-            Details
+            <RetailMessage k="retail.retailInventoryCatalog.details" />
           </Button>
           <RetailQuickPhotoButton
             product={product}
@@ -331,7 +342,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Edit product"
+            aria-label={retailText("retail.retailInventoryCatalog.editProduct")}
             title={state.recordChanges.reason ?? "Edit product"}
             disabled={!state.recordChanges.allowed}
             onClick={() => state.openEditor(product)}
@@ -371,22 +382,31 @@ function CatalogTable({ state }: { state: State }) {
 }
 
 export function RetailInventoryCatalog({ state, view }: { state: State; view: "grid" | "table" }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const page = state.catalogPage?.page ?? state.page;
   const totalPages = state.catalogPage?.totalPages ?? 0;
   const selectionDisabled =
     state.catalogPending || state.catalogFailed || state.bulkSelecting || !state.products.length;
   return (
-    <section className="space-y-3" aria-label="Inventory results" aria-busy={state.catalogPending}>
-      <div className="flex flex-wrap gap-1 lg:hidden" aria-label="Product inventory column filters">
+    <section
+      className="space-y-3"
+      aria-label={t("retail.retailInventoryCatalog.inventoryResults")}
+      aria-busy={state.catalogPending}
+    >
+      <div
+        className="flex flex-wrap gap-1 lg:hidden"
+        aria-label={t("retail.retailInventoryCatalog.productInventoryColumnFilters")}
+      >
         {(["product", "variants", "units", "location"] as const).map((field) => (
           <RetailCatalogColumnFilter key={field} state={state} field={field} surface="mobile" />
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Products</h2>
+        <h2 className="text-lg font-semibold">{t("retail.retailInventoryCatalog.products")}</h2>
         <details className="max-w-full rounded-lg border bg-card px-3 py-2">
           <summary className="cursor-pointer text-sm font-medium">
-            Bulk actions · {state.selected.size} selected
+            {tNode("retail.retailInventoryCatalog.bulkActionsSelected", { size: state.selected.size })}
           </summary>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
@@ -399,26 +419,27 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
                 )
               }
             >
-              Select current page
+              {t("retail.retailInventoryCatalog.selectCurrentPage")}
             </Button>
             <Button variant="outline" disabled={selectionDisabled} onClick={() => void state.selectAllMatching()}>
               {state.bulkSelecting ? "Selecting…" : "Select all matching"}
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Print up to 500 selected variants per job.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t("retail.retailInventoryCatalog.printUpTo500SelectedVariants")}
+          </p>
         </details>
       </div>
       {state.recordChanges.allowed && (
         <p className="text-xs text-muted-foreground">
-          Edit selling prices directly. ↑ / ↓ move between prices; Enter saves and moves to the next item. Escape
-          cancels.
+          {t("retail.retailInventoryCatalog.editSellingPricesDirectlyMoveBetween")}
         </p>
       )}
       {state.catalogFailed ? (
         <div role="alert" className="rounded-xl border p-6 text-sm text-destructive">
-          Could not load products.{" "}
+          {t("retail.retailInventoryCatalog.couldNotLoadProducts")}{" "}
           <Button variant="outline" onClick={state.refreshInventory}>
-            Retry
+            {t("retail.retailInventoryCatalog.retry")}
           </Button>
         </div>
       ) : state.catalogPending && !state.products.length ? (
@@ -426,13 +447,15 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="h-48 animate-pulse rounded-xl border bg-muted/40" />
           ))}
-          <span className="sr-only">Loading products</span>
+          <span className="sr-only">{t("retail.retailInventoryCatalog.loadingProducts")}</span>
         </div>
       ) : !state.products.length ? (
         <div className="rounded-xl border border-dashed p-8 text-center">
           <Package className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
-          <h3 className="font-semibold">No matching products</h3>
-          <p className="text-sm text-muted-foreground">Change or clear your filters, or add a new product.</p>
+          <h3 className="font-semibold">{t("retail.retailInventoryCatalog.noMatchingProducts")}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t("retail.retailInventoryCatalog.changeOrClearYourFiltersOr")}
+          </p>
         </div>
       ) : (
         <>
@@ -465,14 +488,14 @@ export function RetailInventoryCatalog({ state, view }: { state: State; view: "g
             disabled={state.catalogPending || page <= 1}
             onClick={() => state.setPage(page - 1)}
           >
-            Previous
+            {t("retail.retailInventoryCatalog.previous")}
           </Button>
           <Button
             variant="outline"
             disabled={state.catalogPending || page >= totalPages}
             onClick={() => state.setPage(page + 1)}
           >
-            Next
+            {t("retail.retailInventoryCatalog.next")}
           </Button>
         </div>
       </div>

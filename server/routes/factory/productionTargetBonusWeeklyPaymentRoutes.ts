@@ -11,6 +11,7 @@ import { errorStatus, getErrorMessage, translateDatabaseError } from "../../lib/
 import { isRealBonusDate, TargetBonusPaymentPolicyError } from "../../services/factory/targetBonusPaymentPolicy";
 import { parseWeeklyBonusPaymentCommand } from "../../services/factory/weeklyBonusPaymentPolicy";
 import { postWeeklyBonusPayments, reverseWeeklyBonusPayment } from "../../services/factory/weeklyBonusPaymentService";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // parseWeeklyBonusPaymentCommand and the reverse handler keep their own checks
 // and messages; these schemas fix the shape the weekly payments panel sends.
@@ -82,9 +83,9 @@ export function registerProductionTargetBonusWeeklyPaymentRoutes(app: Express): 
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const query = rangeQuery(req);
       if (!query) return res.status(400).json({ message: "Select up to 366 valid calendar days" });
       try {
@@ -132,9 +133,9 @@ export function registerProductionTargetBonusWeeklyPaymentRoutes(app: Express): 
     guard,
     validateRequest(postWeeklyPaymentsInput),
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       try {
         const command = parseWeeklyBonusPaymentCommand(req.body);
         const result = await postWeeklyBonusPayments(companyId, command, actor(req));
@@ -151,9 +152,9 @@ export function registerProductionTargetBonusWeeklyPaymentRoutes(app: Express): 
     guard,
     validateRequest(reverseWeeklyPaymentInput),
     async (req: Request, res: Response) => {
-      if (!authorized(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!authorized(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const paymentId = validatedInput(req, reverseWeeklyPaymentInput).params.id;
       if (req.body?.confirm !== true) return res.status(400).json({ message: "Review and confirm reversal" });
       try {

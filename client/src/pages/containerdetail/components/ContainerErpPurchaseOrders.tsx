@@ -63,13 +63,13 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                       <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Item Name
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Qty
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Rate
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         Total
                       </TableHead>
                     </TableRow>
@@ -78,13 +78,13 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                     {po.items.map((item) => (
                       <TableRow key={item.id} data-testid={`row-item-${item.id}`} className="text-sm">
                         <TableCell className="font-medium py-2">{item.itemName}</TableCell>
-                        <TableCell className="text-right tabular-nums py-2 text-muted-foreground">
+                        <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
                           {v.fmtQty(item.quantity)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums py-2 text-muted-foreground">
+                        <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
                           {m.formatAmount(item.rate)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums py-2 font-semibold">
+                        <TableCell className="text-end tabular-nums py-2 font-semibold">
                           {m.formatAmount(item.lineTotal)}
                         </TableCell>
                       </TableRow>

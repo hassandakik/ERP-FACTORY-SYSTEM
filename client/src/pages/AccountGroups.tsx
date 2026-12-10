@@ -83,7 +83,7 @@ function LegacyAccountGroups() {
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary shrink-0" />
             <PageHeader title="Account Groups" />
-            <p className="text-sm text-muted-foreground ml-2 hidden sm:block">
+            <p className="text-sm text-muted-foreground ms-2 hidden sm:block">
               Group ledger accounts together for better reporting
             </p>
           </div>

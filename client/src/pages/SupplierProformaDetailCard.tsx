@@ -91,14 +91,14 @@ export function SupplierProformaDetailCard({
                   }}
                   data-testid="button-import-lines"
                 >
-                  <Upload className="mr-1 h-3 w-3" />
+                  <Upload className="me-1 h-3 w-3" />
                   Import Excel
                 </Button>
               )}
               <ExportButton size="sm" onClick={() => void exportProformaExcel()} data-testid="button-export-excel" />
               {recordChanges.allowed && (
                 <Button size="sm" onClick={() => setAddingLine(true)} data-testid="button-add-line">
-                  <Plus className="mr-1 h-3 w-3" />
+                  <Plus className="me-1 h-3 w-3" />
                   Add Line
                 </Button>
               )}
@@ -110,10 +110,10 @@ export function SupplierProformaDetailCard({
                 <TableRow>
                   <TableHead>Barcode</TableHead>
                   <TableHead>Item Name</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Price/Bale</TableHead>
-                  <TableHead className="text-right">Total Amount</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">Price/Bale</TableHead>
+                  <TableHead className="text-end">Total Amount</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -147,7 +147,7 @@ export function SupplierProformaDetailCard({
                           <NumericInput
                             value={editLineData.qty}
                             onChange={(e) => setEditLineData({ ...editLineData, qty: e.target.value })}
-                            className="h-8 text-xs w-16 text-right"
+                            className="h-8 text-xs w-16 text-end"
                           />
                         </TableCell>
                         <TableCell>
@@ -155,13 +155,13 @@ export function SupplierProformaDetailCard({
                             step="0.01"
                             value={editLineData.pricePerBale}
                             onChange={(e) => setEditLineData({ ...editLineData, pricePerBale: e.target.value })}
-                            className="h-8 text-xs w-20 text-right"
+                            className="h-8 text-xs w-20 text-end"
                           />
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {calculateLineTotal(editLineData.qty, editLineData.pricePerBale).toFixed(2)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               aria-label="Save"
@@ -187,14 +187,12 @@ export function SupplierProformaDetailCard({
                       <>
                         <TableCell className="font-mono text-xs">{line.barcode}</TableCell>
                         <TableCell className="text-sm">{line.itemName}</TableCell>
-                        <TableCell className="text-right font-mono">{line.qty}</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {parseFloat(line.pricePerBale).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">{line.qty}</TableCell>
+                        <TableCell className="text-end font-mono">{parseFloat(line.pricePerBale).toFixed(2)}</TableCell>
+                        <TableCell className="text-end font-mono">
                           {calculateLineTotal(line.qty, line.pricePerBale).toFixed(2)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {recordChanges.allowed && (
                             <div className="flex items-center justify-end gap-1">
                               <Button
@@ -237,11 +235,11 @@ export function SupplierProformaDetailCard({
                     <TableCell colSpan={2} className="font-semibold">
                       Total
                     </TableCell>
-                    <TableCell className="text-right font-mono font-semibold" data-testid="total-proforma-qty">
+                    <TableCell className="text-end font-mono font-semibold" data-testid="total-proforma-qty">
                       {totalQty}
                     </TableCell>
                     <TableCell />
-                    <TableCell className="text-right font-mono font-semibold" data-testid="total-proforma-amount">
+                    <TableCell className="text-end font-mono font-semibold" data-testid="total-proforma-amount">
                       {totalAmount.toFixed(2)}
                     </TableCell>
                     <TableCell />

@@ -55,7 +55,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <p className="text-xs text-muted-foreground">{report?.stockMixing || report?.managementAdjustments.length ? "Posted expenses + management adjustments" : "Posted activity for the selected date range"}</p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
           <p className={`text-2xl font-bold font-mono tabular-nums ${report && report.total < 0 ? "text-destructive-soft-foreground" : ""}`} data-testid="analytics-expense-period-total">
             {report ? formatSignedSmartCurrency(report.total) : "—"}
@@ -76,7 +76,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Account Name</TableHead>
-                <TableHead className="text-right">Net Expense</TableHead>
+                <TableHead className="text-end">Net Expense</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -85,11 +85,11 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 <TableRow data-testid="analytics-stock-mixing-adjustment">
                   <TableCell className="text-sm font-medium">
                     Stock Mixing Adjustment
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    <span className="ms-2 text-xs font-normal text-muted-foreground">
                       ({report.stockMixing.voucherCount} vouchers)
                     </span>
                   </TableCell>
-                  <TableCell className={`text-right font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
+                  <TableCell className={`text-end font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
                     {formatSignedSmartCurrency(report.stockMixing.netExpense)}
                   </TableCell>
                 </TableRow>
@@ -97,7 +97,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
               {report.managementAdjustments.map(row => (
                 <TableRow key={row.name}>
                   <TableCell className="text-sm font-medium">{row.name}</TableCell>
-                  <TableCell className={`text-right font-mono text-sm ${row.amount < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
+                  <TableCell className={`text-end font-mono text-sm ${row.amount < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}>
                     {formatSignedSmartCurrency(row.amount)}
                   </TableCell>
                 </TableRow>
@@ -106,7 +106,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <TableFooter>
               <TableRow>
                 <TableCell className="font-semibold">Total</TableCell>
-                <TableCell className={`text-right font-bold font-mono ${report.total < 0 ? "text-destructive-soft-foreground" : ""}`}>
+                <TableCell className={`text-end font-bold font-mono ${report.total < 0 ? "text-destructive-soft-foreground" : ""}`}>
                   {formatSignedSmartCurrency(report.total)}
                 </TableCell>
               </TableRow>

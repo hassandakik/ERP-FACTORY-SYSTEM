@@ -17,7 +17,7 @@ export function BalanceRepairMissingEntriesCard({
         <CardTitle className="flex items-center gap-2">
           <FileX className="h-5 w-5" />
           Missing Debit / Credit Entries
-          <Badge variant="destructive" className="ml-1">
+          <Badge variant="destructive" className="ms-1">
             {scan.voucherEntryMissing.length}
           </Badge>
         </CardTitle>

@@ -130,9 +130,9 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                       </TableHead>
                       <TableHead>Batch</TableHead>
                       <TableHead>Source</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
-                      <TableHead className="text-right">Current $/kg (USD)</TableHead>
-                      <TableHead className="text-right">Corrected $/kg (USD)</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Current $/kg (USD)</TableHead>
+                      <TableHead className="text-end">Corrected $/kg (USD)</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -159,13 +159,13 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                               ? `Supplier: ${r.supplierName}`
                               : "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           {formatNumber(r.weightKg)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        <TableCell className="text-end font-mono text-xs text-muted-foreground">
                           ${(r.oldCostPerKgUsd ?? 0).toFixed(6)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium">
+                        <TableCell className="text-end font-mono text-xs font-medium">
                           {r.fixable ? (
                             `${(r.newCostPerKgUsd ?? 0).toFixed(6)}`
                           ) : r.containerId == null ? (
@@ -173,7 +173,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                               type="number"
                               step="0.000001"
                               placeholder="Enter $/kg USD"
-                              className="w-28 text-right text-xs border rounded-sm px-1.5 py-0.5 bg-background"
+                              className="w-28 text-end text-xs border rounded-sm px-1.5 py-0.5 bg-background"
                               value={manualRates[r.sourceId] || ""}
                               onChange={(e) => setManualRates((prev) => ({ ...prev, [r.sourceId]: e.target.value }))}
                             />
@@ -218,7 +218,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                       onClick={handleFixAllSources}
                       title="Fix all fixable mismatches in one shot — no dry-run, admin-confirmed"
                     >
-                      <RefreshCw className="h-4 w-4 mr-1.5" />
+                      <RefreshCw className="h-4 w-4 me-1.5" />
                       Fix All ({fixableSourceMismatches.length})
                     </Button>
                   )}
@@ -231,7 +231,7 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                     }
                     onClick={handleFixSourceMismatches}
                   >
-                    <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                    <CheckCircle2 className="h-4 w-4 me-1.5" />
                     Fix Selected ({selectedZeroCostSources.size})
                   </Button>
                 </div>

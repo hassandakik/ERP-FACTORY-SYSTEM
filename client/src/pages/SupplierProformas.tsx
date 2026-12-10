@@ -87,12 +87,12 @@ export default function SupplierProformas() {
         meta={<span>Manage proformas for supplier #{supplierId}</span>}
       >
         <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
-          <Download className="mr-2 h-4 w-4" />
+          <Download className="me-2 h-4 w-4" />
           Download template
         </Button>
         {recordChanges.allowed && (
           <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-proforma">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             New Proforma
           </Button>
         )}

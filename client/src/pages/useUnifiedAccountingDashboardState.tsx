@@ -23,10 +23,10 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
       <div className="overflow-x-auto">
         <Table className="w-full text-sm">
           <TableHeader>
-            <TableRow className="border-b text-left">
+            <TableRow className="border-b text-start">
               <TableHead className="p-2">Account</TableHead>
               <TableHead className="p-2">Source</TableHead>
-              <TableHead className="p-2 text-right">Booked USD</TableHead>
+              <TableHead className="p-2 text-end">Booked USD</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -40,7 +40,7 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
                   )}
                 </TableCell>
                 <TableCell className="p-2">{line.kind}</TableCell>
-                <TableCell className="p-2 text-right tabular-nums">{money(line.amountUsd)}</TableCell>
+                <TableCell className="p-2 text-end tabular-nums">{money(line.amountUsd)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

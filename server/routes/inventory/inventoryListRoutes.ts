@@ -5,6 +5,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getInventoryPage } from "./inventoryQueryService";
 import { getActiveInventoryCompanyId, parseInventoryListFilters } from "./inventoryRequestContext";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerInventoryListRoutes(app: Express) {
   app.get("/api/inventory", requireAuth, async (req, res) => {
@@ -12,7 +13,7 @@ export function registerInventoryListRoutes(app: Express) {
       // POS inventory access must stay location-scoped via
       // /api/locations/:locationId/inventory, where assigned-location and cost
       // permissions are both enforced. The company-wide list is not safe for POS.
-      if (req.user?.role === "POS") return res.status(403).json({ message: "Forbidden" });
+      if (req.user?.role === "POS") return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       const companyId = getActiveInventoryCompanyId(req);
       const filters = parseInventoryListFilters(req);

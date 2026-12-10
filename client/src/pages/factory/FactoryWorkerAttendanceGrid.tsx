@@ -36,17 +36,17 @@ export function FactoryWorkerAttendanceGrid({
       <table className="w-full min-w-max border-separate border-spacing-0 text-xs print:text-[11px]">
         <thead>
           <tr className="bg-muted text-foreground dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted print:text-black">
-            <th className="sticky left-0 top-0 z-30 min-w-[88px] whitespace-nowrap border-b border-r border-border bg-muted px-3 py-3 text-left font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
+            <th className="sticky start-0 top-0 z-30 min-w-[88px] whitespace-nowrap border-b border-e border-border bg-muted px-3 py-3 text-start font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
               Code
             </th>
-            <th className="sticky left-[88px] top-0 z-30 min-w-[160px] whitespace-nowrap border-b border-r border-border bg-muted px-3 py-3 text-left font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
+            <th className="sticky start-[88px] top-0 z-30 min-w-[160px] whitespace-nowrap border-b border-e border-border bg-muted px-3 py-3 text-start font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
               Worker
             </th>
             {data.dates.map(({ date, label, abbr, isWeekend }) => (
               <th
                 key={date}
                 className={cn(
-                  "sticky top-0 z-20 w-8 min-w-[32px] border-b border-r border-border px-0 py-2 text-center font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)]",
+                  "sticky top-0 z-20 w-8 min-w-[32px] border-b border-e border-border px-0 py-2 text-center font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)]",
                   isWeekend
                     ? "bg-amber-50/80 text-warning-soft-foreground dark:bg-[#3d301f]"
                     : "bg-muted dark:bg-[hsl(var(--factory-hue)_52%_19%)]"
@@ -58,10 +58,10 @@ export function FactoryWorkerAttendanceGrid({
                 </div>
               </th>
             ))}
-            <th className="sticky top-0 z-20 min-w-[52px] whitespace-nowrap border-b border-r border-border bg-muted px-2 py-3 text-center font-bold text-success-soft-foreground dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
+            <th className="sticky top-0 z-20 min-w-[52px] whitespace-nowrap border-b border-e border-border bg-muted px-2 py-3 text-center font-bold text-success-soft-foreground dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
               P
             </th>
-            <th className="sticky top-0 z-20 min-w-[52px] whitespace-nowrap border-b border-r border-border bg-muted px-2 py-3 text-center font-bold text-destructive-soft-foreground dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
+            <th className="sticky top-0 z-20 min-w-[52px] whitespace-nowrap border-b border-e border-border bg-muted px-2 py-3 text-center font-bold text-destructive-soft-foreground dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
               A
             </th>
             <th className="sticky top-0 z-20 min-w-[52px] whitespace-nowrap border-b border-border bg-muted px-2 py-3 text-center font-bold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">

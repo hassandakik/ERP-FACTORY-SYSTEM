@@ -45,7 +45,7 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
           onChange={setPeriod}
           shortcuts={["today", "yesterday", "last_7_days", "this_month"]}
         />
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
           {/* Direction filter */}
           <Select
             value={direction}

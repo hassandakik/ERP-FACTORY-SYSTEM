@@ -50,7 +50,7 @@ export default function FactoryFinancialSnapshot() {
                 disabled={m.isLoading}
                 data-testid="button-refresh-snapshot"
               >
-                <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${m.isFetching ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${m.isFetching ? "animate-spin" : ""}`} />
                 Refresh
               </Button>
             </div>
@@ -109,7 +109,7 @@ export default function FactoryFinancialSnapshot() {
                 <Card data-testid="kpi-card-customer">
                   <CardContent className="p-4">
                     <button
-                      className="w-full text-left"
+                      className="w-full text-start"
                       onClick={() => m.setCustomerExpanded((v) => !v)}
                       data-testid="button-expand-customer"
                     >
@@ -219,7 +219,7 @@ export default function FactoryFinancialSnapshot() {
               return (
                 <button
                   key={acctId ?? i}
-                  className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-left"
+                  className="w-full flex items-center justify-between gap-3 py-2 px-3 rounded-md hover-elevate text-start"
                   onClick={() => {
                     if (!m.pickerFor) return;
                     m.addAccountMutation.mutate({

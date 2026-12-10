@@ -72,7 +72,7 @@ export default function AccountSidebar({
               onClick={onCreateAccount}
               data-testid="button-create-new-account"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               New
             </Button>
           )}
@@ -96,7 +96,7 @@ export default function AccountSidebar({
           </p>
           <p className="text-[11px] text-muted-foreground hidden sm:block">
             <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">↑↓</kbd> move{" "}
-            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ml-1">↵</kbd> select
+            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-1">↵</kbd> select
           </p>
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function AccountSidebar({
                   <button
                     data-index={idx}
                     onClick={() => onSelectAccount(account)}
-                    className={`w-full text-left px-2 py-2 rounded-md hover-elevate active-elevate-2 transition-colors ${
+                    className={`w-full text-start px-2 py-2 rounded-md hover-elevate active-elevate-2 transition-colors ${
                       isSelected ? "ring-2 ring-primary" : ""
                     } ${isHighlighted ? "bg-accent" : ""} ${
                       isUsed ? "shadow-[inset_2px_0_0_hsl(var(--primary))]" : ""

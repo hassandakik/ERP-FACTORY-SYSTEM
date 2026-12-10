@@ -121,11 +121,11 @@ export function StockAdjustmentConfirmCard({
                 >
                   <span>Item</span>
                   <span className="text-center">Type</span>
-                  <span className="text-right">Qty</span>
-                  <span className="text-right">Rate</span>
-                  {hasStockPreview && <span className="text-right">Stock</span>}
+                  <span className="text-end">Qty</span>
+                  <span className="text-end">Rate</span>
+                  {hasStockPreview && <span className="text-end">Stock</span>}
                 </div>
-                <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
+                <div className="max-h-64 overflow-y-auto space-y-1.5 pe-1">
                   {draft.items.map((item, i) => {
                     const candidates = item.candidates ?? [];
                     const hasChoice = candidates.length > 1;
@@ -168,8 +168,8 @@ export function StockAdjustmentConfirmCard({
                         >
                           {item.type === "PRODUCE" ? "Produce" : "Consume"}
                         </span>
-                        <span className="text-right text-foreground">{item.quantity.toLocaleString()}</span>
-                        <span className="text-right text-muted-foreground">
+                        <span className="text-end text-foreground">{item.quantity.toLocaleString()}</span>
+                        <span className="text-end text-muted-foreground">
                           {item.rate > 0 ? (
                             formatNumber(item.rate, { maximumFractionDigits: 2 })
                           ) : (
@@ -178,7 +178,7 @@ export function StockAdjustmentConfirmCard({
                         </span>
                         {hasStockPreview && (
                           <span
-                            className={`text-right text-[11px] ${isNegative ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                            className={`text-end text-[11px] ${isNegative ? "text-destructive font-semibold" : "text-muted-foreground"}`}
                           >
                             {item.currentStock !== undefined ? `${item.currentStock}→` : ""}
                             {item.projectedStock !== undefined ? (
@@ -210,13 +210,13 @@ export function StockAdjustmentConfirmCard({
           disabled={isSubmitting}
           data-testid="button-dismiss-stock-adj"
         >
-          <XCircle className="h-3.5 w-3.5 mr-1" /> Dismiss
+          <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
         </Button>
         <Button size="sm" onClick={handleConfirm} disabled={isSubmitting} data-testid="button-confirm-stock-adj">
           {isSubmitting ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
           ) : (
-            <Check className="h-3.5 w-3.5 mr-1" />
+            <Check className="h-3.5 w-3.5 me-1" />
           )}
           Confirm & Create
         </Button>

@@ -24,7 +24,7 @@ export function SupplierStatementActiveTotals({
             <div className="text-xl font-bold mt-1" data-testid="text-statement-total-containers">
               {activeContainerCount}
               {statementData.summary.totalContainers > activeContainerCount && (
-                <span className="text-sm font-normal text-muted-foreground ml-1">
+                <span className="text-sm font-normal text-muted-foreground ms-1">
                   / {statementData.summary.totalContainers} total
                 </span>
               )}

@@ -172,7 +172,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           }}
           data-testid="button-show-all-months"
         >
-          <Eye className="h-4 w-4 mr-1.5" />
+          <Eye className="h-4 w-4 me-1.5" />
           {showAllMonths ? "Hide empty months" : "Show all months"}
         </Button>
         <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
@@ -204,7 +204,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         <CardHeader className="pb-2 shrink-0">
           <CardTitle className="text-base">
             Monthly Stock Movement
-            <span className="ml-2 text-sm font-normal text-muted-foreground">({uom})</span>
+            <span className="ms-2 text-sm font-normal text-muted-foreground">({uom})</span>
           </CardTitle>
           <StockMovementMonthlyFilters
             rows={visibleRows}

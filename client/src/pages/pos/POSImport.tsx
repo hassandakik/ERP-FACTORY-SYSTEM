@@ -13,8 +13,12 @@ import { usePosImportModel } from "./posimport/usePosImportModel";
 import { PosImportForm } from "./posimport/PosImportForm";
 import { PosImportPreview, PosImportValidationErrors } from "./posimport/PosImportResults";
 import { PosImportDialogs } from "./posimport/PosImportDialogs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export default function POSImport() {
+  const { t } = useModuleTranslation(posCatalog);
+
   const model = usePosImportModel();
   const { isCreditSale } = model;
 
@@ -26,8 +30,8 @@ export default function POSImport() {
         icon={isCreditSale ? <CreditCard className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
       >
         <Button variant="outline" onClick={model.downloadTemplate} data-testid="button-download-template">
-          <Download className="h-4 w-4 mr-2" />
-          Download Template
+          <Download className="h-4 w-4 me-2" />
+          {t("pos.pOSImport.downloadTemplate")}
         </Button>
       </PageHeader>
 

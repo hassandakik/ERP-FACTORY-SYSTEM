@@ -91,17 +91,17 @@ export function FactoryInvoiceDetailHeader({
           >
             {v.isPendingVerification ? (
               <>
-                <ClipboardCheck className="mr-2 h-4 w-4" />
+                <ClipboardCheck className="me-2 h-4 w-4" />
                 View Verification
               </>
             ) : v.isVerifiedStatus ? (
               <>
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircle className="me-2 h-4 w-4" />
                 Charges &amp; Finalize
               </>
             ) : (
               <>
-                <ClipboardCheck className="mr-2 h-4 w-4" />
+                <ClipboardCheck className="me-2 h-4 w-4" />
                 View Loading
               </>
             )}
@@ -112,7 +112,7 @@ export function FactoryInvoiceDetailHeader({
             onClick={() => m.navigate(`/factory/invoices/${order.id}/loading-scan`)}
             data-testid="button-scan-loading"
           >
-            <ScanLine className="mr-2 h-4 w-4" />
+            <ScanLine className="me-2 h-4 w-4" />
             Scan Loading
           </Button>
         )}
@@ -126,7 +126,7 @@ export function FactoryInvoiceDetailHeader({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" data-testid="button-actions-menu">
               Actions
-              <ChevronDown className="ml-2 h-4 w-4" />
+              <ChevronDown className="ms-2 h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">

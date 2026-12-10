@@ -139,7 +139,7 @@ export default function FactoryLoadingDispatchCompare() {
               onClick={() => void removeSelected()}
               data-testid="button-confirm-remove-missing-bales"
             >
-              {removing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {removing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Confirm removal
             </Button>
           </DialogFooter>

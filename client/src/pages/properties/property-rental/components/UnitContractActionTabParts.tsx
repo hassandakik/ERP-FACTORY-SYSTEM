@@ -43,7 +43,7 @@ export function UnitContractActionTabList({
       <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Rental unit actions">
         {showPaymentTab && (
           <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-            <DollarSign className="h-4 w-4 mr-1" />
+            <DollarSign className="h-4 w-4 me-1" />
             Payment
           </TabsTrigger>
         )}
@@ -56,7 +56,7 @@ export function UnitContractActionTabList({
           title={recordChangeReason}
           data-testid={`tab-${testIdPrefix}-edit`}
         >
-          <UserCog className="h-4 w-4 mr-1" />
+          <UserCog className="h-4 w-4 me-1" />
           Edit Info
         </TabsTrigger>
         <TabsTrigger
@@ -65,7 +65,7 @@ export function UnitContractActionTabList({
           title={recordChangeReason}
           data-testid={`tab-${testIdPrefix}-modify`}
         >
-          <FileEdit className="h-4 w-4 mr-1" />
+          <FileEdit className="h-4 w-4 me-1" />
           Modify Rent
         </TabsTrigger>
         <TabsTrigger
@@ -74,7 +74,7 @@ export function UnitContractActionTabList({
           title={recordChangeReason}
           data-testid={`tab-${testIdPrefix}-guarantee`}
         >
-          <Send className="h-4 w-4 mr-1" />
+          <Send className="h-4 w-4 me-1" />
           Guarantee
         </TabsTrigger>
         <TabsTrigger
@@ -83,7 +83,7 @@ export function UnitContractActionTabList({
           title={recordChangeReason}
           data-testid={`tab-${testIdPrefix}-end`}
         >
-          <XCircle className="h-4 w-4 mr-1" />
+          <XCircle className="h-4 w-4 me-1" />
           End Contract
         </TabsTrigger>
         <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>

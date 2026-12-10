@@ -98,7 +98,7 @@ export function RawStockFullAuditTab({
                   <TableHead>Container</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Issue Codes</TableHead>
-                  <TableHead className="text-right">Repairable?</TableHead>
+                  <TableHead className="text-end">Repairable?</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,7 +109,7 @@ export function RawStockFullAuditTab({
                       <TableCell className="font-mono text-xs">{r.containerNumber}</TableCell>
                       <TableCell>{statusBadge(r.containerStatus)}</TableCell>
                       <TableCell>{r.codes.map(codeBadge)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {r.safeToRepair ? (
                           <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border bg-success-soft">
                             Yes

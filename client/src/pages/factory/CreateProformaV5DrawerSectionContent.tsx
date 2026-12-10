@@ -83,7 +83,7 @@ export function CreateProformaV5DrawerSectionContent({
             )}
             data-testid={`row-v5-create-${row.articleCode}`}
           >
-            <td className="sticky left-0 z-10 border-r bg-inherit px-4 py-2.5">
+            <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
                 {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
                 <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
@@ -91,13 +91,13 @@ export function CreateProformaV5DrawerSectionContent({
                 </span>
               </div>
             </td>
-            <td className="border-r px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
+            <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
               {row.articleCode}
             </td>
 
             <td
               className={cn(
-                "border-r px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+                "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
                 row.freeToPromise < 0
                   ? "text-destructive"
                   : row.freeToPromise === 0
@@ -105,11 +105,11 @@ export function CreateProformaV5DrawerSectionContent({
                     : "text-success-soft-foreground"
               )}
             >
-              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 mr-0.5 mb-0.5" />}
+              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
               {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
             </td>
 
-            <td className="border-r px-2 py-2.5">
+            <td className="border-e px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">
                 <NumericInput
                   ref={(el) => {
@@ -145,7 +145,7 @@ export function CreateProformaV5DrawerSectionContent({
               const weightPerBale = parseFloat(product?.weightPerBaleKg || "0");
               const rowKg = qty > 0 && weightPerBale > 0 ? qty * weightPerBale : null;
               return (
-                <td className="border-r px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
+                <td className="border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
                   {rowKg != null ? (
                     <span className="text-foreground font-medium">
                       {formatNumber(rowKg, { maximumFractionDigits: 1 })} kg
@@ -160,7 +160,7 @@ export function CreateProformaV5DrawerSectionContent({
             {sendToLoading && n > 0 && (
               <td
                 className={cn(
-                  "border-r px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+                  "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
                   shortage
                     ? "text-destructive"
                     : request > 0
@@ -220,7 +220,7 @@ export function CreateProformaV5DrawerSectionContent({
                         onChange={(e) => setKgPrices((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}
                         onFocus={(e) => e.target.select()}
                         placeholder="0.000"
-                        className="h-7 text-right text-xs font-mono w-20 px-2 tabular-nums"
+                        className="h-7 text-end text-xs font-mono w-20 px-2 tabular-nums"
                         data-testid={`input-v5-kgprice-${row.articleCode}`}
                       />
                     ) : (
@@ -231,7 +231,7 @@ export function CreateProformaV5DrawerSectionContent({
                         onChange={(e) => setSellingPrices((prev) => ({ ...prev, [row.articleCode]: e.target.value }))}
                         onFocus={(e) => e.target.select()}
                         placeholder="0.00"
-                        className="h-7 text-right text-xs font-mono w-20 px-2 tabular-nums"
+                        className="h-7 text-end text-xs font-mono w-20 px-2 tabular-nums"
                         data-testid={`input-v5-price-${row.articleCode}`}
                       />
                     )}

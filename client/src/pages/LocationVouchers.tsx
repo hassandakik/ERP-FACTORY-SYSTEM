@@ -103,7 +103,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
           data-remote-control-safe="true"
           data-remote-control-action="toggle-view"
         >
-          <Eye className="h-4 w-4 mr-1.5" />
+          <Eye className="h-4 w-4 me-1.5" />
           {showAllMonths ? "This month only" : "Show all months"}
         </Button>
         {!showAllMonths && <PeriodFilter value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />}
@@ -182,14 +182,14 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                     className={`border-b transition-colors ${txn.isOpeningBalance ? "bg-muted/30 font-medium" : isSelected ? "bg-primary/10 ring-1 ring-inset ring-primary" : "hover:bg-muted/30"}`}
                     data-row-index={navIndex >= 0 ? navIndex : undefined}
                   >
-                    <td className="px-4 py-2.5 border-r tabular-nums text-muted-foreground text-xs">
+                    <td className="px-4 py-2.5 border-e tabular-nums text-muted-foreground text-xs">
                       {txn.isOpeningBalance ? "" : formatDate(txn.date)}
                     </td>
-                    <td className={`px-4 py-2.5 border-r ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
+                    <td className={`px-4 py-2.5 border-e ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
                       {getTransactionEditUrl(txn) ? (
                         <button
                           onClick={() => handleParticularsClick(txn)}
-                          className="text-left text-primary hover:underline cursor-pointer"
+                          className="text-start text-primary hover:underline cursor-pointer"
                           data-testid={`link-particulars-${idx}`}
                         >
                           {txn.particulars}
@@ -198,49 +198,49 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                         txn.particulars
                       )}
                     </td>
-                    <td className="px-4 py-2.5 border-r">
+                    <td className="px-4 py-2.5 border-e">
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getVchTypeBadge(txn.vchType)}`}
                       >
                         {txn.vchType}
                       </span>
                     </td>
-                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-success-soft-foreground">
+                    <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-success-soft-foreground">
                       {formatNumber(txn.inwardQty, 0)}
                     </td>
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums text-muted-foreground">
+                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
                         {formatAmount(txn.inwardRate)}
                       </td>
                     )}
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums border-r text-muted-foreground">
+                      <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
                         {formatAmount(txn.inwardValue)}
                       </td>
                     )}
-                    <td className="text-right px-2 py-2.5 tabular-nums border-r font-medium text-destructive-soft-foreground">
+                    <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-destructive-soft-foreground">
                       {formatNumber(txn.outwardQty, 0)}
                     </td>
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums text-muted-foreground">
+                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
                         {formatAmount(txn.isPOS && txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}
                       </td>
                     )}
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums border-r text-muted-foreground">
+                      <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
                         {formatAmount(txn.isPOS && txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
                       </td>
                     )}
-                    <td className="text-right px-2 py-2.5 tabular-nums font-semibold text-foreground">
+                    <td className="text-end px-2 py-2.5 tabular-nums font-semibold text-foreground">
                       {formatNumber(txn.closingQty, 0)}
                     </td>
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums text-muted-foreground">
+                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
                         {formatAmount(txn.closingRate)}
                       </td>
                     )}
                     {!posUser && (
-                      <td className="text-right px-2 py-2.5 tabular-nums font-medium">
+                      <td className="text-end px-2 py-2.5 tabular-nums font-medium">
                         {formatAmount(txn.closingValue)}
                       </td>
                     )}

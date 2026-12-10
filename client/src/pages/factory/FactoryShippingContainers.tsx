@@ -107,7 +107,7 @@ export default function FactoryShippingContainers() {
                 aria-label="Previous shipping page"
                 data-testid="shipping-prev-page"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
               </Button>
               <span className="min-w-14 text-center tabular-nums">
                 {m.currentPage} / {m.pageCount}
@@ -121,7 +121,7 @@ export default function FactoryShippingContainers() {
                 aria-label="Next shipping page"
                 data-testid="shipping-next-page"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               </Button>
               <Select value={String(m.pageSize)} onValueChange={(value) => m.setPageSize(Number(value))}>
                 <SelectTrigger

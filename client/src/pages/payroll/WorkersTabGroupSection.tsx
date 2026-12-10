@@ -73,7 +73,7 @@ export function WorkersTabGroupSection({
             onClick={() => openGroupManager(group)}
             data-testid={`button-manage-group-${group.id}`}
           >
-            <Pencil className="mr-2 h-3.5 w-3.5" />
+            <Pencil className="me-2 h-3.5 w-3.5" />
             Manage
           </Button>
           {canChangeExistingRecords && (

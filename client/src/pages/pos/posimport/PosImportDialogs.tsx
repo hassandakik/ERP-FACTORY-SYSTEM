@@ -20,8 +20,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { PosImportPrintTemplate } from "./PosImportPrintTemplate";
 import type { PosImportModel } from "./usePosImportModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosImportDialogs({ model }: { model: PosImportModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <>
       <AlertDialog open={model.showWarningDialog} onOpenChange={model.setShowWarningDialog}>
@@ -29,10 +33,10 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
-              Inventory Warnings
+              {t("pos.posImportDialogs.inventoryWarnings")}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
-              <p>The following items will have inventory issues after this import:</p>
+              <p>{t("pos.posImportDialogs.theFollowingItemsWillHaveInventory")}</p>
               <div className="mt-3 p-3 bg-warning-soft rounded-md border border-warning-soft-border max-h-60 overflow-y-auto">
                 <ul className="list-disc list-inside space-y-1 text-sm">
                   {model.validationResult?.warnings?.map((warning: string, index: number) => (
@@ -42,17 +46,17 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
                   ))}
                 </ul>
               </div>
-              <p className="mt-3 font-semibold">Are you sure you want to proceed with the import?</p>
+              <p className="mt-3 font-semibold">{t("pos.posImportDialogs.areYouSureYouWantTo")}</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-import">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-import">{t("pos.posImportDialogs.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={model.handleConfirmImport}
               data-testid="button-confirm-import"
               className="bg-amber-600 hover:bg-amber-700"
             >
-              Proceed Anyway
+              {t("pos.posImportDialogs.proceedAnyway")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -62,9 +66,9 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
       <AlertDialog open={model.showPrintDialog} onOpenChange={model.setShowPrintDialog}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>Import Successful</AlertDialogTitle>
+            <AlertDialogTitle>{t("pos.posImportDialogs.importSuccessful")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Sale has been imported successfully. Would you like to print the invoice?
+              {t("pos.posImportDialogs.saleHasBeenImportedSuccessfullyWould")}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -81,11 +85,11 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
 
           <AlertDialogFooter>
             <Button variant="outline" onClick={model.skipPrint} data-testid="button-skip-print">
-              Skip
+              {t("pos.posImportDialogs.skip")}
             </Button>
             <Button onClick={model.handlePrint} className="gap-2" data-testid="button-print-imported-invoice">
               <Printer className="h-4 w-4" />
-              Print Invoice
+              {t("pos.posImportDialogs.printInvoice")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

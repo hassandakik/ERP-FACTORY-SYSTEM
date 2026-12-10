@@ -104,7 +104,7 @@ export function ViewEntryVoucherView({
                   Current balance: {displayCurrentBalance(sourceBalance)}
                 </p>
               </div>
-              <div className="sm:text-right">
+              <div className="sm:text-end">
                 <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
                 <p className="text-xl md:text-2xl font-bold font-mono">
                   {sym} {formatNumber(totalAmount)}
@@ -124,19 +124,19 @@ export function ViewEntryVoucherView({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40">
-                    <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Account
                     </th>
                     {isPaymentOrReceipt || isJournal ? (
-                      <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                         Amount
                       </th>
                     ) : (
                       <>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Debit
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Credit
                         </th>
                       </>
@@ -158,16 +158,16 @@ export function ViewEntryVoucherView({
                         )}
                       </td>
                       {isPaymentOrReceipt || isJournal ? (
-                        <td className="px-3 py-2 text-right font-mono">
+                        <td className="px-3 py-2 text-end font-mono">
                           {sym}
                           {formatNumber(Math.max(apiNumber(e.debitAmount), apiNumber(e.creditAmount)))}
                         </td>
                       ) : (
                         <>
-                          <td className="px-3 py-2 text-right font-mono">
+                          <td className="px-3 py-2 text-end font-mono">
                             {apiNumber(e.debitAmount) > 0 ? `${sym}${formatNumber(apiNumber(e.debitAmount))}` : "-"}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono">
+                          <td className="px-3 py-2 text-end font-mono">
                             {apiNumber(e.creditAmount) > 0 ? `${sym}${formatNumber(apiNumber(e.creditAmount))}` : "-"}
                           </td>
                         </>
@@ -179,17 +179,17 @@ export function ViewEntryVoucherView({
                   <tr className="bg-muted/50 font-bold border-t">
                     <td className="px-3 py-2">Total</td>
                     {isPaymentOrReceipt || isJournal ? (
-                      <td className="px-3 py-2 text-right font-mono">
+                      <td className="px-3 py-2 text-end font-mono">
                         {sym}
                         {formatNumber(totalAmount)}
                       </td>
                     ) : (
                       <>
-                        <td className="px-3 py-2 text-right font-mono">
+                        <td className="px-3 py-2 text-end font-mono">
                           {sym}
                           {formatNumber(totalDebit)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono">
+                        <td className="px-3 py-2 text-end font-mono">
                           {sym}
                           {formatNumber(totalCredit)}
                         </td>

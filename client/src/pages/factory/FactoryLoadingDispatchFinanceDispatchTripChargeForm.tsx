@@ -133,7 +133,7 @@ export function FactoryLoadingDispatchFinanceDispatchTripChargeForm({
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={!validForm || busy}>
-          {save.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          {save.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
           Save charge
         </Button>
       </div>

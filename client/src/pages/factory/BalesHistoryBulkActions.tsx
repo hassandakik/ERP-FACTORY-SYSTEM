@@ -84,7 +84,7 @@ export function BalesHistoryBulkActions({
               }}
               data-testid="button-remove-bales"
             >
-              <ShieldAlert className="h-3.5 w-3.5 mr-1.5" />
+              <ShieldAlert className="h-3.5 w-3.5 me-1.5" />
               Remove ({inStockSelectedCount})
             </Button>
           )}

@@ -29,10 +29,10 @@ function SupplierStatementHeaders() {
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Reference
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Amount
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Balance
         </TableHead>
         <TableHead className="w-8 py-2" />
@@ -114,7 +114,7 @@ export function SupplierStatementRows({
           </Button>
         ))}
         {statDateFilter !== "all" && (
-          <span className="ml-1 text-xs text-muted-foreground">
+          <span className="ms-1 text-xs text-muted-foreground">
             {sfTxCount} result{sfTxCount !== 1 ? "s" : ""}
           </span>
         )}
@@ -166,7 +166,7 @@ export function SupplierStatementRows({
             { header: "Balance", value: (row) => row.balance },
           ]}
           resource="factory.accounting"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-supplier-statement"
         />
       </div>
@@ -196,7 +196,7 @@ export function SupplierStatementRows({
                               status={row.status}
                               label={statusDisplayLabel(row.status)}
                               showIcon={false}
-                              className="text-xs ml-1"
+                              className="text-xs ms-1"
                             />
                           )}
                         </div>
@@ -204,7 +204,7 @@ export function SupplierStatementRows({
                       </div>
                     </TableCell>
                     <TableCell
-                      className={`text-right text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-success-soft-foreground" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-destructive-soft-foreground" : row.amountIsNeg ? "text-destructive" : ""}`}
+                      className={`text-end text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-success-soft-foreground" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-destructive-soft-foreground" : row.amountIsNeg ? "text-destructive" : ""}`}
                     >
                       {row.type !== "payment" &&
                       row.type !== "purchase" &&
@@ -216,15 +216,15 @@ export function SupplierStatementRows({
                       {row.amount}
                       {!row.optional &&
                         (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (
-                          <span className="ml-1 text-xs font-normal opacity-70">CR</span>
+                          <span className="ms-1 text-xs font-normal opacity-70">CR</span>
                         )}
                       {!row.optional && row.type === "payment" && (
-                        <span className="ml-1 text-xs font-normal opacity-70">DR</span>
+                        <span className="ms-1 text-xs font-normal opacity-70">DR</span>
                       )}
-                      {row.optional && <span className="ml-1 text-xs font-normal opacity-70">(Optional)</span>}
+                      {row.optional && <span className="ms-1 text-xs font-normal opacity-70">(Optional)</span>}
                     </TableCell>
                     <TableCell
-                      className={`text-right text-sm tabular-nums font-medium ${bal > 0 ? "text-destructive-soft-foreground" : bal < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                      className={`text-end text-sm tabular-nums font-medium ${bal > 0 ? "text-destructive-soft-foreground" : bal < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                     >
                       {fmtCcAmt(balCc, bal)}
                       {bal > 0 ? " CR" : bal < 0 ? " DR" : ""}
@@ -263,7 +263,7 @@ export function SupplierStatementRows({
                   </TableCell>
                   <TableCell />
                   <TableCell
-                    className={`text-right text-sm tabular-nums font-bold ${total > 0 ? "text-destructive-soft-foreground" : total < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                    className={`text-end text-sm tabular-nums font-bold ${total > 0 ? "text-destructive-soft-foreground" : total < 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                   >
                     {fmtCcAmt(cc, total)}
                     {total > 0 ? " CR" : total < 0 ? " DR" : ""}

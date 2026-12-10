@@ -96,7 +96,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
             <span>
               All items sold{" "}
               {grouping === "daily" ? "on this day" : grouping === "monthly" ? "this month" : "this year"}
-              {searchTerm && <span className="ml-1 text-muted-foreground/70">· filtered by "{searchTerm}"</span>}
+              {searchTerm && <span className="ms-1 text-muted-foreground/70">· filtered by "{searchTerm}"</span>}
             </span>
           </>
         }
@@ -111,7 +111,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               onClick={() => setPlFilter("all")}
               data-testid="button-filter-all"
             >
-              <LayoutList className="h-3.5 w-3.5 mr-1" />
+              <LayoutList className="h-3.5 w-3.5 me-1" />
               All
             </Button>
             <Button
@@ -121,7 +121,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               onClick={() => setPlFilter("gain")}
               data-testid="button-filter-gaining"
             >
-              <TrendingUp className="h-3.5 w-3.5 mr-1" />
+              <TrendingUp className="h-3.5 w-3.5 me-1" />
               Gaining
             </Button>
             <Button
@@ -131,7 +131,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               onClick={() => setPlFilter("loss")}
               data-testid="button-filter-losing"
             >
-              <TrendingDown className="h-3.5 w-3.5 mr-1" />
+              <TrendingDown className="h-3.5 w-3.5 me-1" />
               Losing
             </Button>
             <div className="w-px h-5 bg-border mx-0.5" />
@@ -142,7 +142,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               onClick={() => setViewMode(viewMode === "bySale" ? "items" : "bySale")}
               data-testid="button-view-by-sale"
             >
-              <Receipt className="h-3.5 w-3.5 mr-1" />
+              <Receipt className="h-3.5 w-3.5 me-1" />
               MHD
             </Button>
           </div>
@@ -163,12 +163,12 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               >
                 {expandedVouchers.size >= voucherGroups.length ? (
                   <>
-                    <ChevronsDownUp className="h-3.5 w-3.5 mr-1" />
+                    <ChevronsDownUp className="h-3.5 w-3.5 me-1" />
                     Collapse All
                   </>
                 ) : (
                   <>
-                    <ChevronsUpDown className="h-3.5 w-3.5 mr-1" />
+                    <ChevronsUpDown className="h-3.5 w-3.5 me-1" />
                     Expand All
                   </>
                 )}
@@ -191,12 +191,12 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               >
                 {expandedItems.size >= itemGroups.length ? (
                   <>
-                    <ChevronsDownUp className="h-3.5 w-3.5 mr-1" />
+                    <ChevronsDownUp className="h-3.5 w-3.5 me-1" />
                     Collapse All
                   </>
                 ) : (
                   <>
-                    <ChevronsUpDown className="h-3.5 w-3.5 mr-1" />
+                    <ChevronsUpDown className="h-3.5 w-3.5 me-1" />
                     Expand All
                   </>
                 )}
@@ -206,10 +206,10 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" size="sm" data-testid="button-toggle-columns">
-                    <SlidersHorizontal className="h-3.5 w-3.5 mr-1" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
                     Columns
                     {hiddenColumns.size > 0 && (
-                      <span className="ml-1 text-xs text-muted-foreground">({hiddenColumns.size} hidden)</span>
+                      <span className="ms-1 text-xs text-muted-foreground">({hiddenColumns.size} hidden)</span>
                     )}
                   </Button>
                 </PopoverTrigger>

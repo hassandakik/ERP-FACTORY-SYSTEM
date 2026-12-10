@@ -179,9 +179,9 @@ export function ErpPOImportSection({
         ) : (
           <>
             {isValidated && !hasValidationErrors ? (
-              <CheckCircle className="w-4 h-4 mr-2" />
+              <CheckCircle className="w-4 h-4 me-2" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 mr-2" />
+              <FileSpreadsheet className="w-4 h-4 me-2" />
             )}
             {isValidated ? "Re-validate" : "Validate"}
           </>
@@ -196,7 +196,7 @@ export function ErpPOImportSection({
           "Importing..."
         ) : (
           <>
-            <Upload className="w-4 h-4 mr-2" />
+            <Upload className="w-4 h-4 me-2" />
             Import
           </>
         )}

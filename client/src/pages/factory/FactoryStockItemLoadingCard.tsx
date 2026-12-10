@@ -24,8 +24,8 @@ export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail 
                   <TableHead>Invoice</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead>Container</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -34,16 +34,16 @@ export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail 
                     <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
                     <TableCell className="text-sm">{row.customerName}</TableCell>
                     <TableCell className="text-sm font-mono">{row.containerNumber || "—"}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">{row.qty}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter className="sticky bottom-0 z-20 bg-background">
                 <TableRow className="font-semibold text-sm">
                   <TableCell colSpan={3}>Total</TableCell>
-                  <TableCell className="text-right font-mono">{data.loaded.reduce((s, r) => s + r.qty, 0)}</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">{data.loaded.reduce((s, r) => s + r.qty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">
                     {fmt(data.loaded.reduce((s, r) => s + parseFloat(r.total), 0))}
                   </TableCell>
                 </TableRow>

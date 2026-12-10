@@ -147,7 +147,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
           <button
             type="button"
             onClick={() => setAdvancedOpen(!advancedOpen)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium hover:bg-muted/30"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start text-sm font-medium hover:bg-muted/30"
             aria-expanded={advancedOpen}
             data-testid="dispatch-toggle-trip-options"
           >
@@ -168,7 +168,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
                       }}
                       data-testid="button-edit-dispatch"
                     >
-                      <Edit3 className="mr-1.5 h-4 w-4" /> Edit details
+                      <Edit3 className="me-1.5 h-4 w-4" /> Edit details
                     </Button>
                   )}
                   {canDeleteDispatch && (
@@ -181,7 +181,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
                       }}
                       data-testid="button-delete-dispatch"
                     >
-                      <Trash2 className="mr-1.5 h-4 w-4" /> Delete dispatch
+                      <Trash2 className="me-1.5 h-4 w-4" /> Delete dispatch
                     </Button>
                   )}
                 </div>

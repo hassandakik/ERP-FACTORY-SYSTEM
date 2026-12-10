@@ -99,7 +99,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                     )}
                   </div>
                   {/* Salary breakdown */}
-                  <div className="flex flex-wrap items-center gap-3 text-sm font-mono ml-auto">
+                  <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
                     <span className="text-muted-foreground">Base: {formatUsd(r.base, 2)}</span>
                     {r.bonus > 0 && <span className="text-muted-foreground">Bonus: {formatUsd(r.bonus, 2)}</span>}
                     {r.transportMonthly > 0 && (

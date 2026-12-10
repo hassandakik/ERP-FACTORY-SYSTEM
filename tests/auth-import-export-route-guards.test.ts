@@ -200,7 +200,7 @@ describe("Phase 33F auth, import, export and integration route guards", () => {
       params: { locationId: "bad" },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({ message: "Invalid location ID" });
+    expect(res.body).toEqual({ code: "INVALID_LOCATION_ID", message: "Invalid location ID" });
 
     res = await invoke("PUT", "/api/locations/:locationId/whatsapp-schedule", {
       session: {},

@@ -96,7 +96,7 @@ export function InventoryRepairSummaryCard({
           <CardHeader>
             <CardTitle>
               {mode === "applied" ? "Corrections Made" : "Discrepancies"}
-              <Badge variant="secondary" className="ml-2">
+              <Badge variant="secondary" className="ms-2">
                 {result.discrepancies.length}
               </Badge>
             </CardTitle>

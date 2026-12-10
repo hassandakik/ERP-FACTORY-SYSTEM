@@ -15,6 +15,8 @@ import { usePosMobileLayoutModel } from "./PosMobileLayoutModel";
 import { PosMobileCustomerSection } from "./PosMobileCustomerSection";
 import { PosMobileProductPicker } from "./PosMobileProductPicker";
 import { PosMobileCartLines } from "./PosMobileCartLines";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface PosMobileLayoutProps {
   posUser?: AuthMe | null;
@@ -105,6 +107,8 @@ export function PosMobileLayout({
   formatDisplayAmount,
   isSpCompany,
 }: PosMobileLayoutProps) {
+  const { tNode } = useModuleTranslation(posCatalog);
+
   const lockedPosEdit = Boolean(posUser && editVoucherId);
   const m = usePosMobileLayoutModel({ searchTerm, inventory, selectItem, ensureItemSellable, rows });
 
@@ -178,7 +182,8 @@ export function PosMobileLayout({
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">
-              {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"} · Qty {m.quantity.toFixed(0)}
+              {m.validRows.length} {m.validRows.length === 1 ? "item" : "items"}{" "}
+              {tNode("pos.posMobileLayout.qty", { quantity: m.quantity.toFixed(0) })}
             </p>
             <p className="truncate font-mono text-xl font-bold tabular-nums sm:text-2xl">
               {formatDisplayAmount(m.total)}

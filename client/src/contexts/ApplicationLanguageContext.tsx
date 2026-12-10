@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import {
 import { sessionKeys } from "@/lib/queryKeys";
 import { setFormatSettings } from "@/lib/format/formatSettings";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { DirectionProvider } from "@radix-ui/react-direction";
 import {
   APPLICATION_LANGUAGE_COOKIE,
   APPLICATION_LANGUAGE_EVENT,
@@ -27,8 +29,10 @@ import {
   isApplicationTranslationCatalogLoaded,
   loadApplicationTranslationCatalog,
   translateApplicationText,
-  type ApplicationTranslationKey,
+  type ApplicationMessageKey,
 } from "@/i18n/applicationTranslations";
+import type { MessageParams } from "@shared/i18n/messageFormat";
+import { notifyInterfaceLanguage, resetInterfaceLanguage, setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import {
   applyApplicationLanguageToDocument,
   getApplicationDirection,
@@ -53,7 +57,7 @@ interface ApplicationLanguageContextValue {
   direction: ApplicationDirection;
   isSaving: boolean;
   setLanguage: (language: ApplicationLanguage) => void;
-  t: (key: ApplicationTranslationKey) => string;
+  t: (key: ApplicationMessageKey, params?: MessageParams) => string;
 }
 
 const ApplicationLanguageContext = createContext<ApplicationLanguageContextValue | null>(null);
@@ -73,6 +77,10 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
   const [language, setLanguageState] = useState<ApplicationLanguage>(readLocalPreference);
   // Number and date formatters used outside React follow the interface language.
   setFormatSettings({ language });
+  // Keyed module catalogs (i18n/moduleCatalog.ts) read the language from this store.
+  setInterfaceLanguage(language);
+  useLayoutEffect(() => notifyInterfaceLanguage(), [language]);
+  useLayoutEffect(() => () => resetInterfaceLanguage(), []);
   const [announcement, setAnnouncement] = useState("");
   const [translationCatalogReady, setTranslationCatalogReady] = useState(() =>
     isApplicationTranslationCatalogLoaded(language)
@@ -181,24 +189,28 @@ export function ApplicationLanguageProvider({ children }: { children: ReactNode 
       direction: getApplicationDirection(language),
       isSaving: preferenceMutation.isPending,
       setLanguage,
-      t: (key) =>
+      t: (key, params) =>
         language !== "en" && !translationReady
-          ? translateApplicationText(key, "en")
-          : translateApplicationText(key, language),
+          ? translateApplicationText(key, "en", params)
+          : translateApplicationText(key, language, params),
     }),
     [language, preferenceMutation.isPending, setLanguage, translationReady]
   );
 
+  // Radix primitives (menus, tabs, sliders, scroll areas) read the reading
+  // direction from here for keyboard navigation and placement.
   return (
-    <ApplicationLanguageContext.Provider value={value}>
-      {language !== "en" && translationReady ? (
-        <Suspense fallback={null}>
-          <LazyApplicationInterfaceTranslator language={language} />
-        </Suspense>
-      ) : null}
-      <LiveRegion data-testid="application-language-announcement">{announcement}</LiveRegion>
-      {children}
-    </ApplicationLanguageContext.Provider>
+    <DirectionProvider dir={value.direction}>
+      <ApplicationLanguageContext.Provider value={value}>
+        {language !== "en" && translationReady ? (
+          <Suspense fallback={null}>
+            <LazyApplicationInterfaceTranslator language={language} />
+          </Suspense>
+        ) : null}
+        <LiveRegion data-testid="application-language-announcement">{announcement}</LiveRegion>
+        {children}
+      </ApplicationLanguageContext.Provider>
+    </DirectionProvider>
   );
 }
 

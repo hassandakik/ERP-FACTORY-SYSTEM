@@ -50,7 +50,7 @@ export default function ProformaAddLine() {
       <div className="sticky top-0 z-20 bg-background">
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
           <Button size="icon" variant="ghost" onClick={goBack} aria-label="Back" data-testid="button-back">
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
           <div className="min-w-40 flex-1">
             <p className="text-xs text-muted-foreground">Adding line to</p>
@@ -150,23 +150,23 @@ export default function ProformaAddLine() {
                   key={item.id}
                   onClick={() => !added && handleSelectItem(item)}
                   disabled={added}
-                  className={`relative text-left rounded-md border p-3 transition-colors flex flex-col gap-1
+                  className={`relative text-start rounded-md border p-3 transition-colors flex flex-col gap-1
                     ${added ? "opacity-50 cursor-default bg-muted" : "cursor-pointer"}
                     ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border bg-card hover-elevate"}
                   `}
                   data-testid={`button-item-${item.id}`}
                 >
                   {added && (
-                    <span className="absolute top-2 right-2 bg-green-500 text-white rounded-full p-0.5">
+                    <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
                       <Check className="h-3 w-3" />
                     </span>
                   )}
                   {selected && !added && (
-                    <span className="absolute top-2 right-2 bg-primary text-primary-foreground rounded-full p-0.5">
+                    <span className="absolute top-2 end-2 bg-primary text-primary-foreground rounded-full p-0.5">
                       <Check className="h-3 w-3" />
                     </span>
                   )}
-                  <p className="text-sm font-medium leading-snug line-clamp-2 pr-5">{item.name}</p>
+                  <p className="text-sm font-medium leading-snug line-clamp-2 pe-5">{item.name}</p>
                   {item.code && <p className="text-xs font-mono text-muted-foreground">{item.code}</p>}
                   {wt !== null && (
                     <p className="text-xs text-muted-foreground mt-auto">
@@ -190,10 +190,10 @@ export default function ProformaAddLine() {
 
       {/* Sticky bottom panel when item selected */}
       {selectedItem && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background border-t shadow-lg px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="fixed bottom-0 start-0 end-0 z-30 bg-background border-t shadow-lg px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {/* Autosave progress bar */}
           {autoSave && autoSaveCountdown > 0 && (
-            <div className="absolute top-0 left-0 right-0 h-1 bg-muted overflow-hidden rounded-none">
+            <div className="absolute top-0 start-0 end-0 h-1 bg-muted overflow-hidden rounded-none">
               <div
                 className="h-full bg-green-500 transition-all duration-100"
                 style={{ width: `${autoSaveCountdown}%` }}
@@ -276,7 +276,7 @@ export default function ProformaAddLine() {
                 disabled={!qty || !price || addMutation.isPending}
                 data-testid="button-add-line"
               >
-                <Plus className="h-4 w-4 mr-1" />
+                <Plus className="h-4 w-4 me-1" />
                 {addMutation.isPending ? "Adding..." : "Add"}
               </Button>
             </div>

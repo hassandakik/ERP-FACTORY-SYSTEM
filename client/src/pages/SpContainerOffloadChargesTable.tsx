@@ -13,7 +13,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
             <TableRow>
               <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount (USD)</TableHead>
+              <TableHead className="text-end">Amount (USD)</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -21,7 +21,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
               <TableRow key={charge.id}>
                 <TableCell className="text-sm capitalize">{charge.chargeType?.replace(/_/g, " ") ?? "—"}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{charge.description || "—"}</TableCell>
-                <TableCell className="text-right text-sm tabular-nums font-medium">{fmt2(charge.amountUsd)}</TableCell>
+                <TableCell className="text-end text-sm tabular-nums font-medium">{fmt2(charge.amountUsd)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

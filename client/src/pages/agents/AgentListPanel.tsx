@@ -102,7 +102,7 @@ export function AgentListPanel({
               >
                 {/* Avatar */}
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-lg"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-lg"
                   onClick={() => onSelect(account)}
                   data-testid={`button-select-agent-${account.id}`}
                 >

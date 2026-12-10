@@ -115,7 +115,7 @@ export function LocationWhatsappScheduleDialog({
 
           {scheduleQuery.isLoading ? (
             <div className="py-10 flex items-center justify-center text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin mr-2" />
+              <Loader2 className="h-5 w-5 animate-spin me-2" />
               <span>{releaseDebtEnglish("Loading schedule…")}</span>
             </div>
           ) : scheduleQuery.isError ? (
@@ -276,7 +276,7 @@ export function LocationWhatsappScheduleDialog({
               title={recordChanges.reason ?? undefined}
               data-testid="button-save-location-stock-schedule"
             >
-              {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save Schedule
             </Button>
           </DialogFooter>

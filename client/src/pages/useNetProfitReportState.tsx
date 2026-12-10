@@ -89,7 +89,7 @@ export function AccountSection({
             {open ? (
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground rtl:-scale-x-100" />
             )}
             <Badge className={badgeColor}>{title}</Badge>
             <span className="text-xs text-muted-foreground">
@@ -106,26 +106,26 @@ export function AccountSection({
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="ml-6 mt-1 mb-2 border rounded-md overflow-hidden">
+        <div className="ms-6 mt-1 mb-2 border rounded-md overflow-hidden">
           {filteredAccounts.length === 0 ? (
             <p className="text-xs text-muted-foreground italic p-3">No accounts with transactions in this category.</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="bg-muted/50">
-                  <th className="text-left px-3 py-2 font-medium text-muted-foreground">Account</th>
-                  <th className="text-right px-3 py-2 font-medium text-muted-foreground">Debit</th>
-                  <th className="text-right px-3 py-2 font-medium text-muted-foreground">Credit</th>
-                  <th className="text-right px-3 py-2 font-medium text-muted-foreground">Net</th>
+                  <th className="text-start px-3 py-2 font-medium text-muted-foreground">Account</th>
+                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Debit</th>
+                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Credit</th>
+                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Net</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAccounts.map((acc, i: number) => (
                   <tr key={i} className="border-t">
                     <td className="px-3 py-2 text-foreground">{acc.name}</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">{formatAmount(acc.debit)}</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">{formatAmount(acc.credit)}</td>
-                    <td className="px-3 py-2 text-right font-medium">
+                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.debit)}</td>
+                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.credit)}</td>
+                    <td className="px-3 py-2 text-end font-medium">
                       <AmountCell value={acc.balance} alwaysGreen={type === "income"} />
                     </td>
                   </tr>

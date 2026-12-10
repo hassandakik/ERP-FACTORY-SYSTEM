@@ -18,6 +18,7 @@ import {
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "../_helpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // Logout is public and must always succeed, so only the body shape is checked.
 const logoutInput = { body: emptyBody } satisfies RequestSchemas;
@@ -102,7 +103,7 @@ export function registerCoreAuthSessionRoutes(app: Express) {
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     const payload = await authenticatedUserPayload(req);
-    if (!payload) return res.status(401).json({ message: "Unauthorized" });
+    if (!payload) return res.status(401).json(apiError("AUTH_REQUIRED"));
     res.json(payload);
   });
 

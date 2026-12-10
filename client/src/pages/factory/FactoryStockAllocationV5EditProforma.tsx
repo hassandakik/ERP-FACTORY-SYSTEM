@@ -52,7 +52,7 @@ export default function FactoryStockAllocationV5EditProforma() {
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-edit-denied">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
           </Button>
           <PageHeader title="Edit Proforma" />
         </div>
@@ -69,7 +69,7 @@ export default function FactoryStockAllocationV5EditProforma() {
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-edit-error">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
           </Button>
           <PageHeader title="Edit Proforma" />
         </div>
@@ -79,7 +79,7 @@ export default function FactoryStockAllocationV5EditProforma() {
         </p>
         {validId && (
           <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
-            <RefreshCw className="mr-2 h-4 w-4" /> Retry
+            <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         )}
       </div>
@@ -104,7 +104,7 @@ export default function FactoryStockAllocationV5EditProforma() {
           onClick={back}
           data-testid="button-v5-edit-back"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" /> {fromInvoicing ? "Invoicing / Proformas" : "Stock Allocation"}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Invoicing / Proformas" : "Stock Allocation"}
         </Button>
       </div>
       <div className="min-w-0 flex-1">

@@ -29,8 +29,8 @@ export function EntryTable({ entries, label }: { entries: AuditEntry[]; label?: 
       <div className="rounded-md border overflow-hidden">
         <div className="grid grid-cols-[minmax(130px,1fr)_90px_90px_minmax(120px,1fr)] gap-2 px-3 py-2 bg-muted/40 text-[11px] font-medium text-muted-foreground max-sm:hidden">
           <span>Account</span>
-          <span className="text-right">Debit</span>
-          <span className="text-right">Credit</span>
+          <span className="text-end">Debit</span>
+          <span className="text-end">Credit</span>
           <span>Narration</span>
         </div>
         {entries.map((entry, index) => (
@@ -42,11 +42,11 @@ export function EntryTable({ entries, label }: { entries: AuditEntry[]; label?: 
             <span className="font-medium wrap-break-word max-sm:col-span-2">
               {String(entry.account ?? "Unknown account")}
             </span>
-            <span className="text-right tabular-nums max-sm:text-start">
+            <span className="text-end tabular-nums max-sm:text-start">
               <span className="text-muted-foreground sm:hidden">Debit </span>
               {fmtEntryAmount(entry.debit)}
             </span>
-            <span className="text-right tabular-nums max-sm:text-start">
+            <span className="text-end tabular-nums max-sm:text-start">
               <span className="text-muted-foreground sm:hidden">Credit </span>
               {fmtEntryAmount(entry.credit)}
             </span>

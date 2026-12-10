@@ -29,14 +29,12 @@ export function SectionTotalRow({
       <td className="px-3" colSpan={metrics.col("category") ? 2 : 1}>
         Total ({totals.products} products)
       </td>
-      <td className="text-right px-3 font-mono">{totals.bales.toLocaleString()}</td>
+      <td className="text-end px-3 font-mono">{totals.bales.toLocaleString()}</td>
       {proforma && <td></td>}
       {proforma && <td></td>}
-      {metrics.col("avg_kg") && (
-        <td className="text-right px-3 font-mono">{proforma ? inventory.fmt(totals.kg) : ""}</td>
-      )}
+      {metrics.col("avg_kg") && <td className="text-end px-3 font-mono">{proforma ? inventory.fmt(totals.kg) : ""}</td>}
       <MoneyTotalCells inventory={inventory} metrics={metrics} totals={totals} />
-      {metrics.col("total_kg") && <td className="text-right px-3 font-mono">{inventory.fmt(totals.kg)}</td>}
+      {metrics.col("total_kg") && <td className="text-end px-3 font-mono">{inventory.fmt(totals.kg)}</td>}
       {!proforma && metrics.col("actions") && <td></td>}
     </tr>
   );
@@ -56,11 +54,11 @@ function MoneyTotalCells({
     <>
       {showMoney && metrics.col("sell_price") && <td></td>}
       {showMoney && metrics.col("sell_value") && (
-        <td className="text-right px-3 font-mono">{inventory.formatAmount(totals.sellValue)}</td>
+        <td className="text-end px-3 font-mono">{inventory.formatAmount(totals.sellValue)}</td>
       )}
       {showMoney && metrics.col("cost_price") && <td></td>}
       {showMoney && metrics.col("cost_value") && (
-        <td className="text-right px-3 font-mono">{inventory.formatAmount(totals.prodValue)}</td>
+        <td className="text-end px-3 font-mono">{inventory.formatAmount(totals.prodValue)}</td>
       )}
     </>
   );

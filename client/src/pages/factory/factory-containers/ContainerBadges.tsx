@@ -44,7 +44,7 @@ export function OtwNotes() {
           <StickyNote className="h-4 w-4" />
         </span>
         <span className="text-sm font-semibold tracking-tight">Notes</span>
-        <span className="ml-auto text-xs text-muted-foreground">Auto-saved</span>
+        <span className="ms-auto text-xs text-muted-foreground">Auto-saved</span>
       </div>
       <div className="p-3 sm:p-4">
         <Textarea

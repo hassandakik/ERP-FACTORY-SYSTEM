@@ -74,7 +74,7 @@ export function FactoryMonthlyProductionWorkers() {
       ) : error ? (
         <div className="rounded-lg border p-8 text-destructive">
           {error instanceof Error ? error.message : "Unable to load workers."}
-          <Button variant="outline" size="sm" className="ml-3" onClick={() => void refetch()}>
+          <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry
           </Button>
         </div>
@@ -161,7 +161,7 @@ export function FactoryMonthlyProductionWorkers() {
                               key={month}
                               type="button"
                               disabled={value === 0}
-                              className={`min-h-11 rounded-lg border p-2 text-left disabled:opacity-60 ${accent}`}
+                              className={`min-h-11 rounded-lg border p-2 text-start disabled:opacity-60 ${accent}`}
                               onClick={() => openBales(worker, month)}
                               aria-label={`${dt("workerBales")}: ${worker.workerName} · ${monthText(month)} · ${value}`}
                               data-testid={`worker-mobile-month-${worker.workerId}-${month}`}
@@ -189,14 +189,14 @@ export function FactoryMonthlyProductionWorkers() {
               <table className="min-w-max w-full border-separate border-spacing-0 text-sm tabular-nums">
                 <thead className="sticky top-0 z-20 bg-muted text-foreground">
                   <tr>
-                    <th className="sticky left-0 z-30 min-w-64 border-b border-r bg-muted p-3 text-left">Worker</th>
+                    <th className="sticky start-0 z-30 min-w-64 border-b border-e bg-muted p-3 text-start">Worker</th>
                     {data.months.map((month) => (
-                      <th key={month} className="min-w-24 whitespace-nowrap border-b border-r px-3 py-2 text-right">
+                      <th key={month} className="min-w-24 whitespace-nowrap border-b border-e px-3 py-2 text-end">
                         {monthText(month)}
                       </th>
                     ))}
-                    <th className="min-w-28 whitespace-nowrap border-b border-r p-3 text-right">Weight (kg)</th>
-                    <th className="sticky right-0 z-30 min-w-24 border-b bg-muted p-3 text-right">Total bales</th>
+                    <th className="min-w-28 whitespace-nowrap border-b border-e p-3 text-end">Weight (kg)</th>
+                    <th className="sticky end-0 z-30 min-w-24 border-b bg-muted p-3 text-end">Total bales</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -207,13 +207,13 @@ export function FactoryMonthlyProductionWorkers() {
                     const hasRange = values.length > 1 && min !== max;
                     return (
                       <tr key={worker.workerId} className="group hover:bg-accent/30">
-                        <td className="sticky left-0 z-10 border-b border-r bg-card p-3 font-medium group-hover:bg-accent/30">
+                        <td className="sticky start-0 z-10 border-b border-e bg-card p-3 font-medium group-hover:bg-accent/30">
                           <span className="inline-flex items-center gap-2">
                             <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
                             {worker.workerName}
                           </span>
                           {worker.workerId === 0 && (
-                            <span className="ml-2 text-xs text-muted-foreground">(no worker recorded)</span>
+                            <span className="ms-2 text-xs text-muted-foreground">(no worker recorded)</span>
                           )}
                         </td>
                         {values.map((value, index) => {
@@ -227,7 +227,7 @@ export function FactoryMonthlyProductionWorkers() {
                           return (
                             <td
                               key={month}
-                              className={"border-b border-r px-3 py-2 text-right " + accent}
+                              className={"border-b border-e px-3 py-2 text-end " + accent}
                               title={monthText(month) + ": " + format(value) + " bales"}
                             >
                               {value > 0 ? (
@@ -253,8 +253,8 @@ export function FactoryMonthlyProductionWorkers() {
                             </td>
                           );
                         })}
-                        <td className="border-b border-r p-3 text-right">{kg(worker.weightKg)}</td>
-                        <td className="sticky right-0 z-10 border-b bg-card p-3 text-right group-hover:bg-accent/30">
+                        <td className="border-b border-e p-3 text-end">{kg(worker.weightKg)}</td>
+                        <td className="sticky end-0 z-10 border-b bg-card p-3 text-end group-hover:bg-accent/30">
                           <button
                             type="button"
                             className="font-bold text-primary underline-offset-4 hover:underline focus-visible:underline"
@@ -271,14 +271,14 @@ export function FactoryMonthlyProductionWorkers() {
                 </tbody>
                 <tfoot className="sticky bottom-0 z-20 bg-muted font-semibold">
                   <tr>
-                    <td className="sticky left-0 z-10 border-t border-r bg-muted p-3">Total (all workers)</td>
+                    <td className="sticky start-0 z-10 border-t border-e bg-muted p-3">Total (all workers)</td>
                     {data.months.map((month) => (
-                      <td key={month} className="border-t border-r px-3 py-2 text-right">
+                      <td key={month} className="border-t border-e px-3 py-2 text-end">
                         {format(data.workers.reduce((sum, worker) => sum + (worker.monthlyBales[month] ?? 0), 0))}
                       </td>
                     ))}
-                    <td className="border-t border-r p-3 text-right">{kg(data.totalWeightKg)}</td>
-                    <td className="sticky right-0 z-10 border-t bg-muted p-3 text-right">{format(data.totalBales)}</td>
+                    <td className="border-t border-e p-3 text-end">{kg(data.totalWeightKg)}</td>
+                    <td className="sticky end-0 z-10 border-t bg-muted p-3 text-end">{format(data.totalBales)}</td>
                   </tr>
                 </tfoot>
               </table>

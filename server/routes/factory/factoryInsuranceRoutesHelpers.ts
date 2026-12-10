@@ -5,6 +5,7 @@ import { type DbTransaction, pool } from "../../db";
 import { ledgerAccounts } from "@shared/schema";
 import { isCompanyIsolationError } from "../../services/security/requestCompanyScope";
 import { toMoney } from "../../lib/money";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export const CLEAR_CONFIRMATION = "CLEAR ALL INSURANCE";
 
@@ -60,7 +61,7 @@ export function errorMessage(error: unknown, fallback: string): string {
 
 export function sendRouteError(res: import("express").Response, error: unknown, fallback: string): void {
   if (isCompanyIsolationError(error)) {
-    res.status(403).json({ message: "Forbidden" });
+    res.status(403).json(apiError("ROLE_FORBIDDEN"));
     return;
   }
   res.status(500).json({ message: errorMessage(error, fallback) });

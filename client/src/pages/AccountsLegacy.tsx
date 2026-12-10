@@ -64,7 +64,7 @@ export default function Accounts() {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
                 Unified Accounting
-                <ChevronDown className="ml-1 h-4 w-4" />
+                <ChevronDown className="ms-1 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -89,7 +89,7 @@ export default function Accounts() {
               className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
               onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
             >
-              <Layers className="w-4 h-4 mr-2" /> Account Groups
+              <Layers className="w-4 h-4 me-2" /> Account Groups
             </Button>
           )}
         {showViewAccounts && !phoneStatementOpen && (
@@ -99,7 +99,7 @@ export default function Accounts() {
             disabled={!model.selectedCompany}
             onClick={() => model.navigate(`${model.modePrefix}/create`)}
           >
-            <Plus className="w-4 h-4 mr-2" /> Create
+            <Plus className="w-4 h-4 me-2" /> Create
           </Button>
         )}
       </PageHeader>

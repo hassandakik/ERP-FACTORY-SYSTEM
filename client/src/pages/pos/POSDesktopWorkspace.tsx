@@ -7,10 +7,14 @@ import { PosSaleGridWrap, PosSaleNotes, PosSalePanel } from "./pos-components/Po
 import { POS_COLUMNS } from "./utils/posCalculations";
 import { POS_PICKER_LIST_ID } from "./usePOSSaleState";
 import type { usePOSState } from "./POSUsePOSState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type POSState = ReturnType<typeof usePOSState>;
 
 export function POSDesktopWorkspace({ state }: { state: POSState }) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const {
     activeCurrency,
     activeRow,
@@ -51,7 +55,7 @@ export function POSDesktopWorkspace({ state }: { state: POSState }) {
         <PosSaleGridWrap>
           {inventoryLoading ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground" aria-busy="true">
-              Loading inventory…
+              {mt("pos.pOSDesktopWorkspace.loadingInventory")}
             </div>
           ) : (
             <SaleGrid

@@ -95,7 +95,7 @@ export function FactoryContainerCreateCardSection({
               }
               data-testid="button-add-other-charge"
             >
-              <Plus className="h-3 w-3 mr-1" />
+              <Plus className="h-3 w-3 me-1" />
               Add Line
             </Button>
           </div>

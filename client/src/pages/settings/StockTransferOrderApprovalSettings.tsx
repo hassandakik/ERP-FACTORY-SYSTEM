@@ -84,7 +84,7 @@ function DestinationRecipient({ destination, groups, canConfigure }: {
       <Input value={chatId} disabled={!canConfigure} onChange={e => setChatId(e.target.value)}
         placeholder="WhatsApp group ID or international number@c.us" aria-label={destination.name + " WhatsApp recipient"}/>
       <Button size="sm" variant="outline" disabled={!canConfigure || save.isPending || !chatId.trim()} onClick={() => save.mutate()}>
-        {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+        {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin"/> : <Save className="me-2 h-4 w-4"/>}
         Save recipient
       </Button>
     </div>
@@ -172,7 +172,7 @@ export function StockTransferOrderApprovalSettings() {
                   disabled={mainConnection.isFetching}
                   onClick={() => { void mainConnection.refetch(); }}
                   data-testid="sto-wa-check-main-connection">
-                  {mainConnection.isFetching ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : null}
+                  {mainConnection.isFetching ? <Loader2 className="h-4 w-4 me-2 animate-spin"/> : null}
                   Check main WhatsApp
                 </Button>
                 {mainConnection.data?.state && mainConnection.data.state !== "authorized" && (
@@ -194,7 +194,7 @@ export function StockTransferOrderApprovalSettings() {
                   disabled={!settings.data?.canConfigure || webhookReadiness.isFetching}
                   onClick={() => { void webhookReadiness.refetch(); }}
                   data-testid="sto-wa-verify-green-webhook">
-                  {webhookReadiness.isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                  {webhookReadiness.isFetching && <Loader2 className="me-2 h-4 w-4 animate-spin"/>}
                   Verify webhook
                 </Button>
               </div>
@@ -269,7 +269,7 @@ export function StockTransferOrderApprovalSettings() {
             </div>
             <Button disabled={!settings.data?.canConfigure || save.isPending || (enabled && (!group || !phone.trim()))}
               onClick={() => save.mutate()} data-testid="sto-wa-save-settings">
-              {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}
+              {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin"/> : <Save className="me-2 h-4 w-4"/>}
               Save approval settings
             </Button>
             <div className="space-y-2">

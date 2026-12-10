@@ -112,14 +112,14 @@ export default function WasteDispatch() {
                 <ScanLine className="w-3 h-3" /> Scan / Enter Ref
               </label>
               <div className="relative">
-                <ScanLine className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <ScanLine className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={scanInputRef}
                   value={scanInput}
                   onChange={(e) => setScanInput(e.target.value)}
                   onKeyDown={handleScan}
                   placeholder="REF123456 + Enter"
-                  className="pl-9 font-mono text-sm"
+                  className="ps-9 font-mono text-sm"
                   data-testid="input-scan-ref"
                   autoComplete="off"
                 />

@@ -103,7 +103,7 @@ export default function FactoryContainerTracking() {
             { header: "Manual Tracking Link", value: (row) => row.trackingLink },
           ]}
           resource="factory.customer_orders"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-container-tracking"
         />
       </div>

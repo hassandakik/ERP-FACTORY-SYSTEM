@@ -18,6 +18,7 @@ import {
   christmasModeUserPreferenceKey,
   parseChristmasAllowedUserIds,
 } from "../services/seasonalChristmasAccessPolicy";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 const visualSchema = z
@@ -101,7 +102,7 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
   app.put("/api/seasonal/christmas-mode/preference", requireAuth, validateRequest(enabledInput), async (req, res) => {
     const { body } = validatedInput(req, enabledInput);
     const userId = req.user?.id ?? req.session.userId ?? null;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
     try {
       const config = await loadChristmasConfig(userId);
       if (!config.userIds.includes(userId)) {

@@ -16,6 +16,7 @@ import { NOTIFICATION_EVENT_TYPES } from "../lib/notificationService";
 import { notificationHistoryQuery } from "../lib/notificationHistoryQuery";
 import { registerNotificationRuleRoutes } from "./notificationRuleRoutes";
 import { registerPushSubscriptionRoutes } from "./notificationPushRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its parseInt / NaN check on the id.
 const markNotificationReadInput = {
@@ -36,7 +37,7 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
-        if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
 
         const parsed = notificationHistoryQuery.safeParse(req.query);
@@ -217,7 +218,7 @@ export function registerNotificationRoutes(app: Express) {
       try {
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
-        if (!userId) return res.status(401).json({ message: "Not authenticated" });
+        if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const conds = [eq(notifications.recipientUserId, userId), eq(notifications.isRead, false)];
         if (companyId) conds.push(eq(notifications.companyId, companyId));

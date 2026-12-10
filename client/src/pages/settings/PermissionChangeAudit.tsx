@@ -75,7 +75,7 @@ export function PermissionChangeAudit() {
             disabled={audit.isFetching || !companyId}
             onClick={() => void audit.refetch()}
           >
-            <RefreshCw className="mr-1 h-4 w-4" aria-hidden="true" /> Refresh
+            <RefreshCw className="me-1 h-4 w-4" aria-hidden="true" /> Refresh
           </Button>
         </div>
         {audit.isLoading && (
@@ -106,7 +106,7 @@ export function PermissionChangeAudit() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0 text-sm">
                     <span className="font-semibold">Revision {record.revision}</span>
-                    <span className="ml-2 text-muted-foreground">
+                    <span className="ms-2 text-muted-foreground">
                       {record.subjectType}: {record.subjectKey}
                     </span>
                     <p className="text-xs text-muted-foreground">

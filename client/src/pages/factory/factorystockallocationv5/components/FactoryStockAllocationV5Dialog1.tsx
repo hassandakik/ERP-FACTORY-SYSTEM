@@ -52,12 +52,12 @@ export function FactoryStockAllocationV5Dialog1({ model }: { model: Model }) {
             </div>
 
             {/* Editable name list */}
-            <div className="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1">
+            <div className="flex flex-col gap-2 max-h-60 overflow-y-auto pe-1">
               {ctNames.map((name, idx) => {
                 const isDupe = ctNames.filter((n) => n.trim() === name.trim() && name.trim()).length > 1;
                 return (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground w-6 text-right shrink-0">{idx + 1}.</span>
+                    <span className="text-xs text-muted-foreground w-6 text-end shrink-0">{idx + 1}.</span>
                     <Input
                       value={name}
                       onChange={(e) => handleCtNameChange(idx, e.target.value)}
@@ -80,7 +80,7 @@ export function FactoryStockAllocationV5Dialog1({ model }: { model: Model }) {
           <Button onClick={submitAddContainers} disabled={addContainersMut.isPending} data-testid="button-v5-ct-submit">
             {addContainersMut.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Adding…
               </>
             ) : (

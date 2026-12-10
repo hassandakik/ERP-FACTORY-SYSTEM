@@ -64,7 +64,7 @@ export default function FactoryFinalizedSaleReturns() {
                 setResult(null);
               }}
               className={
-                "flex w-full justify-between gap-2 border-b p-3 text-left text-sm hover:bg-muted " +
+                "flex w-full justify-between gap-2 border-b p-3 text-start text-sm hover:bg-muted " +
                 (invoice.id === orderId ? "bg-muted font-semibold" : "")
               }
             >
@@ -107,7 +107,7 @@ export default function FactoryFinalizedSaleReturns() {
                     }
                   />
                   {group.name} · {group.code} · {group.bales.length} {copy.onInvoice}
-                  <span className="ml-auto">
+                  <span className="ms-auto">
                     {available.filter((b) => selected.includes(b.baleId)).length} {copy.selected}
                   </span>
                 </label>
@@ -125,7 +125,7 @@ export default function FactoryFinalizedSaleReturns() {
                     <span>
                       {fmt(bale.priceUsed)} · {bale.weightKg} kg
                     </span>
-                    <span className="ml-auto text-muted-foreground">
+                    <span className="ms-auto text-muted-foreground">
                       {bale.status === "IN_STOCK" ? copy.alreadyInStock : bale.status}
                     </span>
                   </label>
@@ -193,7 +193,7 @@ export default function FactoryFinalizedSaleReturns() {
           />
         </div>
         <div className="overflow-x-auto rounded border">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-start text-sm">
             <thead>
               <tr className="bg-muted/40">
                 <th className="p-2">{copy.dateInvoice}</th>

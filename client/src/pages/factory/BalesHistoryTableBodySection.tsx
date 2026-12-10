@@ -111,17 +111,17 @@ export function BalesHistoryTableBodySection({
                   const product = row.product;
                   return (
                     <TableRow key={bale.id} className="bg-background" data-testid={`row-bale-${bale.id}`}>
-                      <TableCell className="pl-6">
+                      <TableCell className="ps-6">
                         <Checkbox
                           checked={selectedIds.has(bale.id)}
                           onCheckedChange={() => toggleSelect(bale.id)}
                           {...baleCheckboxProps(bale.id)}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-xs pl-6">
+                      <TableCell className="font-mono text-xs ps-6">
                         {bale.referenceNumber || bale.baleCode || "-"}
                       </TableCell>
-                      <TableCell className="pl-8">
+                      <TableCell className="ps-8">
                         {editingNameId === bale.id ? (
                           <div className="flex items-center gap-1">
                             <Input
@@ -173,10 +173,10 @@ export function BalesHistoryTableBodySection({
                       <TableCell className="text-xs text-muted-foreground">
                         {product?.articleCode || bale.category || "-"}
                       </TableCell>
-                      <TableCell className="text-right">{bale.quantity}</TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end">{bale.quantity}</TableCell>
+                      <TableCell className="text-end font-mono">
                         <button
-                          className="group flex items-center gap-1 ml-auto hover:text-foreground"
+                          className="group flex items-center gap-1 ms-auto hover:text-foreground"
                           disabled={!canChangeExistingRecords}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -228,7 +228,7 @@ export function BalesHistoryTableBodySection({
                       <TableCell className="text-xs text-muted-foreground" data-testid={`text-last-printed-${bale.id}`}>
                         {row.lastPrintedAt ? new Date(row.lastPrintedAt).toLocaleString() : "Never"}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <div className="flex items-center justify-end gap-1">
                           {canChangeExistingRecords &&
                             (bale.status === "RESERVED_FOR_ORDER" ||

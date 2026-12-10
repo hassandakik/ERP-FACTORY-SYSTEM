@@ -113,7 +113,7 @@ export function FactoryCatalogTranslationEditor() {
   return (
     <>
       <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => setOpen(true)}>
-        <Languages className="mr-1.5 h-3.5 w-3.5" />
+        <Languages className="me-1.5 h-3.5 w-3.5" />
         Edit Arabic translations
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

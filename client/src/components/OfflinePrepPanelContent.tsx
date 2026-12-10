@@ -112,17 +112,17 @@ export function OfflinePrepPanelContent() {
       >
         {running ? (
           <>
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
             Preparing…
           </>
         ) : readiness?.ready ? (
           <>
-            <RefreshCw className="h-4 w-4 mr-2" />
+            <RefreshCw className="h-4 w-4 me-2" />
             Update offline data
           </>
         ) : (
           <>
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             Prepare this device for offline use
           </>
         )}

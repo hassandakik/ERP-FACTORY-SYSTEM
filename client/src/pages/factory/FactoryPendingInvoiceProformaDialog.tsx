@@ -50,8 +50,8 @@ export function FactoryPendingInvoiceProformaDialog({
                 <TableRow>
                   <TableHead>Article</TableHead>
                   <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Expected Qty</TableHead>
-                  <TableHead className="text-right">Price / Bale</TableHead>
+                  <TableHead className="text-end">Expected Qty</TableHead>
+                  <TableHead className="text-end">Price / Bale</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -59,8 +59,8 @@ export function FactoryPendingInvoiceProformaDialog({
                   <TableRow key={idx} data-testid={`row-view-proforma-${line.articleCode}`}>
                     <TableCell className="font-mono text-sm">{line.articleCode}</TableCell>
                     <TableCell className="text-sm">{line.productName}</TableCell>
-                    <TableCell className="text-right text-sm">{line.quantity}</TableCell>
-                    <TableCell className="text-right text-sm font-medium">
+                    <TableCell className="text-end text-sm">{line.quantity}</TableCell>
+                    <TableCell className="text-end text-sm font-medium">
                       ${fmtNum(parseFloat(line.pricePerBale) || 0)}
                     </TableCell>
                   </TableRow>

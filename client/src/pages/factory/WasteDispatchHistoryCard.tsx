@@ -113,10 +113,10 @@ export function WasteDispatchHistoryCard({
                         <table className="w-full text-xs mt-1 border-collapse">
                           <thead>
                             <tr className="border-b">
-                              <th className="text-left py-1.5 font-semibold text-muted-foreground">Reference</th>
-                              <th className="text-left py-1.5 font-semibold text-muted-foreground">Product</th>
-                              <th className="text-right py-1.5 font-semibold text-muted-foreground">Weight (kg)</th>
-                              <th className="text-right py-1.5 font-semibold text-muted-foreground">Cost W/O</th>
+                              <th className="text-start py-1.5 font-semibold text-muted-foreground">Reference</th>
+                              <th className="text-start py-1.5 font-semibold text-muted-foreground">Product</th>
+                              <th className="text-end py-1.5 font-semibold text-muted-foreground">Weight (kg)</th>
+                              <th className="text-end py-1.5 font-semibold text-muted-foreground">Cost W/O</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -124,8 +124,8 @@ export function WasteDispatchHistoryCard({
                               <tr key={b.id} className="border-b border-border/40 last:border-0">
                                 <td className="py-1 font-mono text-primary">{b.referenceNumber}</td>
                                 <td className="py-1">{b.productName}</td>
-                                <td className="py-1 text-right">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
-                                <td className="py-1 text-right">{fmt(parseFloat(String(b.totalCost || "0")))}</td>
+                                <td className="py-1 text-end">{fmtKg(parseFloat(String(b.weightKg || "0")))}</td>
+                                <td className="py-1 text-end">{fmt(parseFloat(String(b.totalCost || "0")))}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -134,7 +134,7 @@ export function WasteDispatchHistoryCard({
                               <td className="pt-1.5" colSpan={2}>
                                 TOTAL — {dispatchBales.length} bale{dispatchBales.length !== 1 ? "s" : ""}
                               </td>
-                              <td className="pt-1.5 text-right">
+                              <td className="pt-1.5 text-end">
                                 {fmtKg(
                                   dispatchBales.reduce(
                                     (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.weightKg || 0)),
@@ -142,7 +142,7 @@ export function WasteDispatchHistoryCard({
                                   )
                                 )}
                               </td>
-                              <td className="pt-1.5 text-right text-destructive">
+                              <td className="pt-1.5 text-end text-destructive">
                                 {fmt(
                                   dispatchBales.reduce(
                                     (s: number, b: WasteDispatchHistoryBale) =>

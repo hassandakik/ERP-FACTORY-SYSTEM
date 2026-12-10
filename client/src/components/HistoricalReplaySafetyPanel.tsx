@@ -41,7 +41,7 @@ export function HistoricalReplaySafetyPanel() {
           </div>
         </div>
         <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="me-2 h-3.5 w-3.5" /> Retry
         </Button>
       </div>
     );
@@ -92,7 +92,7 @@ export function HistoricalReplaySafetyPanel() {
             {impact.allSafetyGatesPassed ? "All safety gates passed" : "Blocked — resolve issues first"}
           </Badge>
           <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
-            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="me-2 h-3.5 w-3.5" /> Refresh
           </Button>
         </div>
       </div>
@@ -158,9 +158,9 @@ export function HistoricalReplaySafetyPanel() {
                 <TableRow>
                   <TableHead>Supplier / reference</TableHead>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Kg</TableHead>
-                  <TableHead className="text-right">Recorded cost/kg</TableHead>
-                  <TableHead className="text-right">Classify</TableHead>
+                  <TableHead className="text-end">Kg</TableHead>
+                  <TableHead className="text-end">Recorded cost/kg</TableHead>
+                  <TableHead className="text-end">Classify</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -173,11 +173,11 @@ export function HistoricalReplaySafetyPanel() {
                       </div>
                     </TableCell>
                     <TableCell>{row.date}</TableCell>
-                    <TableCell className="text-right tabular-nums">{number(row.kg)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-end tabular-nums">{number(row.kg)}</TableCell>
+                    <TableCell className="text-end tabular-nums">
                       {money(row.costPerKg)} {row.currencyCode}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex flex-col items-end gap-2">
                         <Input
                           type="text"
@@ -259,25 +259,25 @@ export function HistoricalReplaySafetyPanel() {
           <TableHeader>
             <TableRow>
               <TableHead>Supplier</TableHead>
-              <TableHead className="text-right">Remaining kg</TableHead>
-              <TableHead className="text-right">Current rate</TableHead>
-              <TableHead className="text-right">Replay rate</TableHead>
-              <TableHead className="text-right">Current value</TableHead>
-              <TableHead className="text-right">Projected value</TableHead>
-              <TableHead className="text-right">Change</TableHead>
+              <TableHead className="text-end">Remaining kg</TableHead>
+              <TableHead className="text-end">Current rate</TableHead>
+              <TableHead className="text-end">Replay rate</TableHead>
+              <TableHead className="text-end">Current value</TableHead>
+              <TableHead className="text-end">Projected value</TableHead>
+              <TableHead className="text-end">Change</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {impact.supplierImpacts.map((row) => (
               <TableRow key={row.supplierId}>
                 <TableCell className="font-medium">{row.supplierName}</TableCell>
-                <TableCell className="text-right tabular-nums">{number(row.replayRemainingKg)}</TableCell>
-                <TableCell className="text-right font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
-                <TableCell className="text-right font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
-                <TableCell className="text-right tabular-nums">{money(row.currentValue)}</TableCell>
-                <TableCell className="text-right tabular-nums">{money(row.projectedValue)}</TableCell>
+                <TableCell className="text-end tabular-nums">{number(row.replayRemainingKg)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.currentValue)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.projectedValue)}</TableCell>
                 <TableCell
-                  className={`text-right font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+                  className={`text-end font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                 >
                   {money(row.valueDifference)}
                 </TableCell>

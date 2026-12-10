@@ -22,7 +22,7 @@ export function CostCenterHistoricalReconciliation({
       <div className="flex gap-2 items-center justify-between">
         <h3 className="text-sm font-semibold">Historical Expense Reconciliation</h3>
         <Button variant="ghost" size="sm" onClick={() => void refreshRecon()}>
-          <RefreshCw className="h-3 w-3 mr-1" /> Refresh
+          <RefreshCw className="h-3 w-3 me-1" /> Refresh
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -66,20 +66,20 @@ export function CostCenterHistoricalReconciliation({
           <p className="px-2 pt-2 text-xs font-semibold">Original-currency control totals (no FX revaluation)</p>
           <table className="text-xs w-full min-w-[480px]">
             <thead>
-              <tr className="text-left">
+              <tr className="text-start">
                 <th className="p-2">Currency</th>
-                <th className="p-2 text-right">Source</th>
-                <th className="p-2 text-right">Assigned</th>
-                <th className="p-2 text-right">Unallocated</th>
+                <th className="p-2 text-end">Source</th>
+                <th className="p-2 text-end">Assigned</th>
+                <th className="p-2 text-end">Unallocated</th>
               </tr>
             </thead>
             <tbody>
               {reconciliation.nativeCurrencies.map((row) => (
                 <tr key={row.currency} className="border-t">
                   <td className="p-2">{row.currency}</td>
-                  <td className="p-2 text-right font-mono">{fmt(row.sourceNative)}</td>
-                  <td className="p-2 text-right font-mono">{fmt(row.allocatedNative)}</td>
-                  <td className="p-2 text-right font-mono">
+                  <td className="p-2 text-end font-mono">{fmt(row.sourceNative)}</td>
+                  <td className="p-2 text-end font-mono">{fmt(row.allocatedNative)}</td>
+                  <td className="p-2 text-end font-mono">
                     {fmt(row.unallocatedNative)}
                     {row.overallocatedSources > 0 && (
                       <span className="block text-destructive">Overallocated: {row.overallocatedSources}</span>
@@ -178,7 +178,7 @@ export function CostCenterHistoricalPanels({
             setSplits((s) => [...s, { costCenterId: "", percent: "" }]);
           }}
         >
-          <Plus className="h-3 w-3 mr-1" /> Add split
+          <Plus className="h-3 w-3 me-1" /> Add split
         </Button>
         <span className={"text-xs " + (pctTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
           {pctTotal.toFixed(4)}% assigned; remaining balance stays Unallocated
@@ -197,7 +197,7 @@ export function CostCenterHistoricalPanels({
         />
       </div>
       <Button disabled={!valid || previewWrite.isPending || applyWrite.isPending} onClick={() => previewWrite.mutate()}>
-        <ClipboardCheck className="h-4 w-4 mr-2" />
+        <ClipboardCheck className="h-4 w-4 me-2" />
         {previewWrite.isPending ? "Preparing…" : "Preview Historical Allocation (Dry Run)"}
       </Button>
     </div>

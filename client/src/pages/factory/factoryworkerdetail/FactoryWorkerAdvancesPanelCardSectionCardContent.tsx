@@ -200,8 +200,8 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
           <TableRow>
             <TableHead className="w-8"></TableHead>
             <TableHead>Date</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="text-right">Remaining</TableHead>
+            <TableHead className="text-end">Amount</TableHead>
+            <TableHead className="text-end">Remaining</TableHead>
             <TableHead>Type</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Notes</TableHead>

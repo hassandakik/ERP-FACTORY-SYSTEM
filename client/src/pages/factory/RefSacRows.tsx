@@ -129,8 +129,8 @@ export function RefSacRows({
           <TableRow>
             {canManage && <TableHead>Select</TableHead>}
             <TableHead>Reference</TableHead>
-            <TableHead className="text-right">KG</TableHead>
-            <TableHead className="text-right">Selling price</TableHead>
+            <TableHead className="text-end">KG</TableHead>
+            <TableHead className="text-end">Selling price</TableHead>
             <TableHead>Status</TableHead>
             {canManage && <TableHead>Actions</TableHead>}
           </TableRow>
@@ -151,8 +151,8 @@ export function RefSacRows({
                 </TableCell>
               )}
               <TableCell className="font-medium">{row.referenceNumber}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatQuantity(row.weightKg, 3, 3)}</TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="text-end tabular-nums">{formatQuantity(row.weightKg, 3, 3)}</TableCell>
+              <TableCell className="text-end tabular-nums">
                 {formatMoneyDisplay(row.sellingPrice, {
                   currency: row.currencyCode,
                   showCurrencyCode: row.currencyCode !== "USD",

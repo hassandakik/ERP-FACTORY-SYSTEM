@@ -42,7 +42,7 @@ export function FactoryReprintLabelsSectionContent({
       <div className="text-xs text-muted-foreground">
         Showing {filteredBales.length} of {balesData.length} bales
         {selectedIds.size > 0 && (
-          <span className="ml-2 font-medium text-foreground">· {selectedIds.size} selected</span>
+          <span className="ms-2 font-medium text-foreground">· {selectedIds.size} selected</span>
         )}
       </div>
 
@@ -52,11 +52,11 @@ export function FactoryReprintLabelsSectionContent({
           <thead className="sticky top-0 z-30 bg-muted">
             <tr className="h-10">
               <th className="w-10 px-3"></th>
-              <th className="text-left px-3 font-medium">Reference No.</th>
-              <th className="text-left px-3 font-medium">Bale Name</th>
-              <th className="text-left px-3 font-medium">Article Code</th>
-              <th className="text-right px-3 font-medium">Weight (KG)</th>
-              <th className="text-right px-3 font-medium">Pcs</th>
+              <th className="text-start px-3 font-medium">Reference No.</th>
+              <th className="text-start px-3 font-medium">Bale Name</th>
+              <th className="text-start px-3 font-medium">Article Code</th>
+              <th className="text-end px-3 font-medium">Weight (KG)</th>
+              <th className="text-end px-3 font-medium">Pcs</th>
             </tr>
           </thead>
           <tbody>
@@ -84,10 +84,10 @@ export function FactoryReprintLabelsSectionContent({
                   </td>
                   <td className="px-3 font-medium">{prodName}</td>
                   <td className="px-3 font-mono text-xs text-muted-foreground">{articleCode}</td>
-                  <td className="px-3 text-right font-mono">
+                  <td className="px-3 text-end font-mono">
                     {formatNumber(parseFloat(row.bale.weightKg), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                   </td>
-                  <td className="px-3 text-right font-mono">{row.bale.quantity}</td>
+                  <td className="px-3 text-end font-mono">{row.bale.quantity}</td>
                 </tr>
               );
             })}

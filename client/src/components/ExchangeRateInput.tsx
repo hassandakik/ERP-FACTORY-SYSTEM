@@ -80,7 +80,7 @@ export function ExchangeRateInput({
         value={inputValue}
         onChange={handleInputChange}
         disabled={disabled}
-        className="w-24 text-right"
+        className="w-24 text-end"
         placeholder={dailyRate?.toString() || "Rate"}
         step="any"
         min="0"

@@ -6,6 +6,8 @@ import type { MasterItem, POSPriceListProps } from "./types";
 import { usePosPriceListDataModel } from "./usePosPriceListDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 export type ImportPreviewRow = {
   barcode: string;
   name: string;
@@ -27,10 +29,16 @@ function savePrice(
 }
 
 export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "posUser">) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const pd = usePosPriceListDataModel({ posUser });
 
   const rejectPrice = () =>
-    pd.toast({ title: "Invalid price", description: "Enter a valid number.", variant: "destructive" });
+    pd.toast({
+      title: t("pos.usePosPriceListEditing.invalidPrice"),
+      description: t("pos.usePosPriceListEditing.enterAValidNumber"),
+      variant: "destructive",
+    });
 
   const commitEdit = (): boolean => {
     if (!pd.editingItem || pd.updatePriceMutation.isPending) return false;
@@ -141,7 +149,11 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rawRows = utils.sheet_to_json(ws, { defval: "" });
       if (rawRows.length === 0) {
-        pd.toast({ title: "Empty file", description: "The file has no data rows.", variant: "destructive" });
+        pd.toast({
+          title: t("pos.usePosPriceListEditing.emptyFile"),
+          description: t("pos.usePosPriceListEditing.theFileHasNoDataRows"),
+          variant: "destructive",
+        });
         return;
       }
 
@@ -151,8 +163,8 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       const locationCols = Object.keys(rawRows[0]).filter((col) => nameToId.has(col.toLowerCase().trim()));
       if (locationCols.length === 0) {
         pd.toast({
-          title: "No location columns found",
-          description: "Make sure you're uploading the template downloaded from this page.",
+          title: t("pos.usePosPriceListEditing.noLocationColumnsFound"),
+          description: t("pos.usePosPriceListEditing.makeSureYouReUploadingThe"),
           variant: "destructive",
         });
         return;
@@ -179,8 +191,8 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       }
       if (preview.length === 0) {
         pd.toast({
-          title: "No prices to update",
-          description: "All price cells in the file are blank. Fill in at least one price and try again.",
+          title: t("pos.usePosPriceListEditing.noPricesToUpdate"),
+          description: t("pos.usePosPriceListEditing.allPriceCellsInTheFile"),
           variant: "destructive",
         });
         return;
@@ -189,7 +201,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       setImportDialogOpen(true);
     } catch (err) {
       pd.toast({
-        title: "Could not read file",
+        title: t("pos.usePosPriceListEditing.couldNotReadFile"),
         description: getErrorDetails(err).optionalMessage || "Make sure it is a valid .xlsx file.",
         variant: "destructive",
       });
@@ -208,14 +220,17 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
       }
       const res = await apiRequest("POST", "/api/stock-items/bulk-update-prices", { prices });
       const data = await res.json();
-      pd.toast({ title: "Price list uploaded", description: data.message || `Updated ${importPreview.length} items.` });
+      pd.toast({
+        title: t("pos.usePosPriceListEditing.priceListUploaded"),
+        description: data.message || `Updated ${importPreview.length} items.`,
+      });
       setImportDialogOpen(false);
       setImportPreview([]);
       queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", pd.selectedLocationId] });
     } catch (err) {
       pd.toast({
-        title: "Upload failed",
+        title: t("pos.usePosPriceListEditing.uploadFailed"),
         description: getErrorDetails(err).message || "Something went wrong.",
         variant: "destructive",
       });

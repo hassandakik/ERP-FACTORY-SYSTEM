@@ -42,7 +42,7 @@ export default function WasteDispatchOptimized() {
         <FactorySalesDispatchSwitcher />
         {/* Presentation only: all dispatch state, permissions, scanning, and accounting remain in the existing model. */}
         <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-white via-slate-50 to-orange-50/70 shadow-sm dark:from-card dark:via-blue-950/25 dark:to-card">
-          <div className="pointer-events-none absolute -right-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-gradient-to-br from-orange-400/15 via-sky-400/5 to-transparent text-orange-500/15 dark:text-orange-300/10 md:flex" aria-hidden="true">
+          <div className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-gradient-to-br from-orange-400/15 via-sky-400/5 to-transparent text-orange-500/15 dark:text-orange-300/10 md:flex" aria-hidden="true">
             <Boxes className="h-40 w-40 stroke-[0.7]" />
           </div>
           <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
@@ -60,7 +60,7 @@ export default function WasteDispatchOptimized() {
         </section>
 
         <section className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0" aria-label="Waste dispatch details">
-          <div className="flex flex-col gap-2 lg:pr-5">
+          <div className="flex flex-col gap-2 lg:pe-5">
             <label htmlFor="waste-dispatch-date" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <CalendarDays className="h-4 w-4 text-warning-soft-foreground" /> Dispatch Date
             </label>
@@ -87,20 +87,20 @@ export default function WasteDispatchOptimized() {
               data-testid="input-notes"
             />
           </div>
-          <div className="flex min-w-0 flex-col gap-2 lg:pl-5">
+          <div className="flex min-w-0 flex-col gap-2 lg:ps-5">
             <label htmlFor="waste-dispatch-scan" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <ScanLine className="h-4 w-4 text-warning-soft-foreground" /> Scan / Enter Ref
             </label>
             <div className="flex min-w-0 items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <ScanLine className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="waste-dispatch-scan"
                   value={scanInput}
                   onChange={(event) => setScanInput(event.target.value)}
                   onKeyDown={handleScan}
                   placeholder="REF123456 + Enter"
-                  className="h-10 rounded-lg border-border bg-slate-50/70 pl-9 font-mono text-sm focus-visible:ring-orange-500 dark:bg-slate-950/50"
+                  className="h-10 rounded-lg border-border bg-slate-50/70 ps-9 font-mono text-sm focus-visible:ring-orange-500 dark:bg-slate-950/50"
                   data-testid="input-scan-ref"
                   autoComplete="off"
                 />
@@ -140,10 +140,10 @@ export default function WasteDispatchOptimized() {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={clearSelectedBales}>
-                    <X className="mr-1.5 h-3.5 w-3.5" /> Clear
+                    <X className="me-1.5 h-3.5 w-3.5" /> Clear
                   </Button>
                   <Button variant="destructive" onClick={() => setConfirming(true)} data-testid="button-dispatch-waste">
-                    <Trash2 className="mr-2 h-4 w-4" /> Dispatch {selected.size} Bale{selected.size !== 1 ? "s" : ""}
+                    <Trash2 className="me-2 h-4 w-4" /> Dispatch {selected.size} Bale{selected.size !== 1 ? "s" : ""}
                   </Button>
                 </div>
               </div>

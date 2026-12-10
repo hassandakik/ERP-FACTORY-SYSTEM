@@ -57,7 +57,7 @@ export function StockTransferOrderRecentApprovalRequests({
                                 ? "Upload rejected — retry queued if attempts remain"
                                 : "Awaiting Excel"}
                       {delivery.status === "uncertain" && (
-                        <AlertTriangle className="inline h-3 w-3 ml-1 text-warning-soft-foreground" />
+                        <AlertTriangle className="inline h-3 w-3 ms-1 text-warning-soft-foreground" />
                       )}
                     </span>
                   ))}
@@ -91,7 +91,7 @@ export function StockTransferOrderRecentApprovalRequests({
                   }
                 }}
               >
-                <XCircle className="h-3 w-3 mr-1" /> Cancel
+                <XCircle className="h-3 w-3 me-1" /> Cancel
               </Button>
             )}
           </div>

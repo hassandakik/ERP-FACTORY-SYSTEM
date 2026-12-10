@@ -166,7 +166,7 @@ export default function CustomerLogosSettings() {
                 disabled={uploadMutation.isPending}
                 data-testid="button-upload-logo"
               >
-                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                <Upload className="h-3.5 w-3.5 me-1.5" />
                 {uploadMutation.isPending ? "Uploading..." : "Upload Logo"}
               </Button>
               <input

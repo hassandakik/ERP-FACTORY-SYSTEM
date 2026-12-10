@@ -150,7 +150,7 @@ export default function LedgerVouchers() {
                       {formatShortDate(data.startDate)} to {formatShortDate(data.endDate)}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-sm text-muted-foreground">
                       {visibleRows.length}
                       {menus.active ? ` of ${fullRows.length}` : ""} voucher(s)
@@ -186,9 +186,9 @@ export default function LedgerVouchers() {
                             <TableHead className="hidden sm:table-cell">
                               {isPhone ? "Particulars" : menus.render("particulars", "desktop")}
                             </TableHead>
-                            <TableHead className="text-right w-32">Debit</TableHead>
-                            <TableHead className="text-right w-32">Credit</TableHead>
-                            <TableHead className="text-right w-36">Balance</TableHead>
+                            <TableHead className="text-end w-32">Debit</TableHead>
+                            <TableHead className="text-end w-32">Credit</TableHead>
+                            <TableHead className="text-end w-36">Balance</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -197,9 +197,9 @@ export default function LedgerVouchers() {
                             <TableCell className="text-sm text-muted-foreground" colSpan={3}>
                               Opening Balance
                             </TableCell>
-                            <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-                            <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-                            <TableCell className="text-right font-mono text-sm">
+                            <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-sm">
                               {formatBal(data.openingBalance)}
                             </TableCell>
                           </TableRow>
@@ -236,21 +236,21 @@ export default function LedgerVouchers() {
                                   )}
                                 </TableCell>
                                 <TableCell className="text-sm hidden sm:table-cell">{voucher.particulars}</TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {voucher.debit > 0 ? (
                                     formatAmount(voucher.debit)
                                   ) : (
                                     <span className="text-muted-foreground">—</span>
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {voucher.credit > 0 ? (
                                     formatAmount(voucher.credit)
                                   ) : (
                                     <span className="text-muted-foreground">—</span>
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {formatBal(voucher.runningBalance)}
                                 </TableCell>
                               </TableRow>
@@ -259,33 +259,33 @@ export default function LedgerVouchers() {
                         </TableBody>
                         <tfoot className="sticky bottom-0 z-20 bg-background">
                           <TableRow className="border-t bg-muted/20 text-sm">
-                            <TableCell colSpan={3} className="text-right text-muted-foreground font-medium">
+                            <TableCell colSpan={3} className="text-end text-muted-foreground font-medium">
                               Opening Balance:
                             </TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
-                            <TableCell className="text-right font-mono">{formatBal(data.openingBalance)}</TableCell>
+                            <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono">{formatBal(data.openingBalance)}</TableCell>
                           </TableRow>
                           <TableRow className="bg-muted/10 text-sm">
-                            <TableCell colSpan={3} className="text-right text-muted-foreground font-medium">
+                            <TableCell colSpan={3} className="text-end text-muted-foreground font-medium">
                               Current Total:
                             </TableCell>
-                            <TableCell className="text-right font-mono font-semibold">
+                            <TableCell className="text-end font-mono font-semibold">
                               {data.totals.debit > 0 ? formatAmount(data.totals.debit) : "—"}
                             </TableCell>
-                            <TableCell className="text-right font-mono font-semibold">
+                            <TableCell className="text-end font-mono font-semibold">
                               {data.totals.credit > 0 ? formatAmount(data.totals.credit) : "—"}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
                           </TableRow>
                           <TableRow className="bg-muted/30 font-bold text-sm">
-                            <TableCell colSpan={3} className="text-right text-muted-foreground font-semibold">
+                            <TableCell colSpan={3} className="text-end text-muted-foreground font-semibold">
                               Current Balance:
                             </TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
-                            <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
+                            <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
                             <TableCell
-                              className={`text-right font-mono ${data.closingBalance >= 0 ? "" : "text-destructive"}`}
+                              className={`text-end font-mono ${data.closingBalance >= 0 ? "" : "text-destructive"}`}
                             >
                               {formatBal(data.closingBalance)}
                             </TableCell>

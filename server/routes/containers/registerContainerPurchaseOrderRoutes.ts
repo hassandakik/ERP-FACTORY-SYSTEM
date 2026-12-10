@@ -8,13 +8,14 @@ import { requireAuth } from "../../auth";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { stockItems, poLineItems, stockItemMergeLogs } from "@shared/schema";
 import { inArray } from "drizzle-orm";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerContainerPurchaseOrderRoutes(app: Express) {
   app.get("/api/containers/:id/purchase-orders", requireAuth, async (req, res) => {
     try {
       const userId = req.session.userId;
       if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
+        return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       }
 
       const containerId = parseId(req.params.id);

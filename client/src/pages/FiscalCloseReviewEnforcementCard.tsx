@@ -90,7 +90,7 @@ export function FiscalCloseReviewRecordedClosesCard({
         <div className="max-h-[540px] overflow-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left">
+              <tr className="border-b text-start">
                 <th className="p-2">Recorded</th>
                 <th className="p-2">Closure / voucher</th>
                 <th className="p-2">Accounting reviewer</th>

@@ -81,7 +81,7 @@ export function PostOffloadDialogDialogSectionContent({
             }
             data-testid="button-add-post-offload-charge-row"
           >
-            <Plus className="h-3 w-3 mr-1" /> Add Row
+            <Plus className="h-3 w-3 me-1" /> Add Row
           </Button>
         </div>
         {newCharges.length === 0 ? (

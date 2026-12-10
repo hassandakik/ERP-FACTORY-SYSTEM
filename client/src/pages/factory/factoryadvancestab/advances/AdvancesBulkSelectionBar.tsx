@@ -33,7 +33,7 @@ export function AdvancesBulkSelectionBar({
         Clear
       </Button>
       {canChangeExistingRecords && (
-        <div className="flex items-center gap-2 ml-auto flex-wrap">
+        <div className="flex items-center gap-2 ms-auto flex-wrap">
           <UnifiedAccountPicker
             options={(cashAccounts || []).map((a) => ({ value: String(a.id), name: a.name }))}
             value={bulkCashAccountId}
@@ -47,7 +47,7 @@ export function AdvancesBulkSelectionBar({
             disabled={!bulkCashAccountId || bulkUpdateCashAccountMutation.isPending}
             data-testid="button-bulk-update-cash-account"
           >
-            {bulkUpdateCashAccountMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {bulkUpdateCashAccountMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
             Update Cash Account
           </Button>
         </div>

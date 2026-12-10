@@ -78,7 +78,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
   }
   if (model.sellPriceSource === "location_group") {
     return (
-      <div className="text-right">
+      <div className="text-end">
         {row.groupSellingPrice != null ? (
           <span className="font-mono text-sm">{formatUsd(row.groupSellingPrice, 2)}</span>
         ) : (
@@ -95,7 +95,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
         model={model}
         navigationAttr="data-avg-input"
         placeholder={row.avgSellingPrice != null ? fmt(row.avgSellingPrice) : "—"}
-        className="h-7 w-20 text-right text-xs px-1.5 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-7 w-20 text-end text-xs px-1.5 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         testId={`input-manual-avg-price-${row.stockItemId}`}
       />
       {model.manualAvgPrices[row.stockItemId] && row.avgSellingPrice != null && (
@@ -129,7 +129,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
           model={model}
           navigationAttr="data-po-input"
           placeholder={row.poPrice != null ? fmt(row.poPrice) : "—"}
-          className="h-7 w-20 text-right text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-7 w-20 text-end text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           testId={`input-manual-po-price-${row.stockItemId}`}
         />
       </div>
@@ -249,7 +249,7 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
       {visibility.qtyToOrder && (
         <label className="flex items-center justify-between gap-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Qty to Order
-          <QuantityInput row={row} model={model} className="h-10 w-28 text-right font-mono text-sm" />
+          <QuantityInput row={row} model={model} className="h-10 w-28 text-end font-mono text-sm" />
         </label>
       )}
     </ErpMobileRecordCard>

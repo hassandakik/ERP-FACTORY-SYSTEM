@@ -153,13 +153,14 @@ export function FactoryLoadingDispatchReportSection({
     <div className="dispatch-print-hide flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3 dark:border-slate-700">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => navigate(back)}>
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to {dispatchId === null ? "dispatches" : "trip"}
+          <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" /> Back to{" "}
+          {dispatchId === null ? "dispatches" : "trip"}
         </Button>
         <Badge variant="outline">{report?.source === "CLOSURE" ? "Historical / Frozen" : "Live report"}</Badge>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching || !report}>
-          <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh
+          <RefreshCw className="me-1.5 h-4 w-4" /> Refresh
         </Button>
         <ExportButton
           size="sm"

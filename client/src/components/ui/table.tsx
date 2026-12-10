@@ -253,7 +253,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
       className={cn(
         // 11px at every width (10px uppercase labels were hard to read on 1080p) and a stronger
         // foreground tone so headers stay legible on the opaque muted background.
-        "h-10 whitespace-nowrap border-r border-border px-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-foreground/80 last:border-r-0 sm:h-8 sm:px-2 has-[[role=checkbox]]:pr-0",
+        "h-10 whitespace-nowrap border-e border-border px-3 text-start align-middle text-[11px] font-semibold uppercase tracking-wider text-foreground/80 last:border-e-0 sm:h-8 sm:px-2 has-[[role=checkbox]]:pe-0",
         className
       )}
       {...props}
@@ -268,7 +268,7 @@ TableHead.displayName = "TableHead";
 // and monospaced cells are always numeric here, so they are pinned to a single line and the
 // wrapper's horizontal scroll absorbs the extra width instead.
 const TABLE_CELL_CLASS =
-  "min-w-0 wrap-break-word border-r border-border px-3 py-2 text-xs align-middle last:border-r-0 sm:px-2 sm:py-1 [&.font-mono]:whitespace-nowrap [&.text-right]:whitespace-nowrap has-[[role=checkbox]]:pr-0";
+  "min-w-0 wrap-break-word border-e border-border px-3 py-2 text-xs align-middle last:border-e-0 sm:px-2 sm:py-1 [&.font-mono]:whitespace-nowrap [&.text-right]:whitespace-nowrap has-[[role=checkbox]]:pe-0";
 
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => <td ref={ref} className={cn(TABLE_CELL_CLASS, className)} {...props} />

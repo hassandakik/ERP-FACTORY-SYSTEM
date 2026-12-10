@@ -75,7 +75,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
               {errorMessage(preview.error)}
             </p>
             <Button type="button" variant="outline" size="sm" onClick={() => void preview.refetch()}>
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Retry
+              <RefreshCw className="me-1.5 h-3.5 w-3.5" /> Retry
             </Button>
           </div>
         )}
@@ -136,7 +136,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
                     onClick={beginCreate}
                     data-testid="dispatch-add-financial-charge"
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Add charge
+                    <Plus className="me-1 h-3.5 w-3.5" /> Add charge
                   </Button>
                 )}
               </div>
@@ -159,7 +159,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
                           · {account?.name ?? "Ledger account"}
                         </p>
                       </div>
-                      <div className="shrink-0 text-right">
+                      <div className="shrink-0 text-end">
                         <p className="font-mono font-semibold">$ {money(c.amount)}</p>
                         {canEdit && !formOpen && !c.lockedAt && (
                           <div className="mt-1 flex gap-1">

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8286,
+    "scannedFiles": 8305,
     "perRoot": {
       "server": 4395,
-      "shared": 290,
-      "scripts": 337,
+      "shared": 294,
+      "scripts": 347,
       "migrations": 166,
-      "tests": 3095
+      "tests": 3100
     },
     "totalSites": 1489,
     "byCategory": {
@@ -10343,7 +10343,7 @@
       "findingId": "RSQL-0456",
       "id": "bdabe8e285d8060e0f92",
       "path": "server/routes/stats/salesReportBandwidthRoutes.ts",
-      "line": 121,
+      "line": 122,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildComparisonRows",
@@ -10361,7 +10361,7 @@
       "findingId": "RSQL-0457",
       "id": "4cf0d037ddd7d7c5eb5f",
       "path": "server/routes/stats/salesReportBandwidthRoutes.ts",
-      "line": 126,
+      "line": 127,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildComparisonRows",
@@ -10379,7 +10379,7 @@
       "findingId": "RSQL-0458",
       "id": "90e7b03fe9aa996ad5ad",
       "path": "server/routes/stats/salesReportBandwidthRoutes.ts",
-      "line": 129,
+      "line": 130,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildComparisonRows",
@@ -10397,7 +10397,7 @@
       "findingId": "RSQL-0459",
       "id": "49def48fadc7e2b22cf5",
       "path": "server/routes/stats/salesReportBandwidthRoutes.ts",
-      "line": 132,
+      "line": 133,
       "category": "query-text",
       "sink": "pool.query",
       "context": "buildComparisonRows",
@@ -19572,7 +19572,7 @@
     },
     {
       "findingId": "RSQL-0900",
-      "id": "9456347d75bd1af9d239",
+      "id": "7506c40ad9685de09e67",
       "path": "server/services/ticketNotifications.ts",
       "line": 138,
       "category": "query-text",
@@ -19592,7 +19592,7 @@
       "findingId": "RSQL-0901",
       "id": "d768d364dcc0c158bd56",
       "path": "server/services/ticketNotifications.ts",
-      "line": 222,
+      "line": 223,
       "category": "query-text",
       "sink": "client.query",
       "context": "deliverInApp",

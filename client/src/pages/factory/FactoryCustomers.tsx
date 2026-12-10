@@ -218,7 +218,7 @@ export default function FactoryCustomers() {
                           title={recordChanges.reason ?? undefined}
                           data-testid={`button-restore-customer-${customer.id}`}
                         >
-                          <RotateCcw className="h-3 w-3 mr-1" />
+                          <RotateCcw className="h-3 w-3 me-1" />
                           Restore
                         </Button>
                       </TableCell>

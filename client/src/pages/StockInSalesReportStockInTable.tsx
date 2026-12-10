@@ -25,9 +25,9 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                 <TableHead>Container</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Avg Rate</TableHead>
-                <TableHead className="text-right">Value</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
+                <TableHead className="text-end">Avg Rate</TableHead>
+                <TableHead className="text-end">Value</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -77,18 +77,18 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                           : `${formatNumber(row.locations.length, 0)} locations`}
                       </TableCell>
                       <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                      <TableCell className="text-right font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                      <TableCell className="text-right font-mono">{m.rate(row.avgRate)}</TableCell>
-                      <TableCell className="text-right font-mono">{m.formatAmount(row.totalValue)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+                      <TableCell className="text-end font-mono">{m.rate(row.avgRate)}</TableCell>
+                      <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
                     <TableCell colSpan={4} className="uppercase tracking-wide">
                       Total
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatNumber(m.stockInTotals.quantity, 0)}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right font-mono">{m.formatAmount(m.stockInTotals.value)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(m.stockInTotals.quantity, 0)}</TableCell>
+                    <TableCell className="text-end text-muted-foreground">—</TableCell>
+                    <TableCell className="text-end font-mono">{m.formatAmount(m.stockInTotals.value)}</TableCell>
                   </TableRow>
                 </>
               )}

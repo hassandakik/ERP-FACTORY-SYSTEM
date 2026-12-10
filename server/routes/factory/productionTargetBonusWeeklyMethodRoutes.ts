@@ -14,6 +14,7 @@ import {
   type ProductionBonusMethod,
 } from "@shared/productionTargetBonusWeeklyMethod";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // weekly method panel sends (effectiveWeek is null when the typed date is invalid).
@@ -75,9 +76,9 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!canManage(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!canManage(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const asOf = req.query.asOf;
       if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf production date required" });
       try {
@@ -114,9 +115,9 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
     guard,
     validateRequest(saveWeeklyMethodInput),
     async (req: Request, res: Response) => {
-      if (!canManage(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!canManage(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const method = req.body?.method as ProductionBonusMethod | undefined;
       const effectiveWeek: unknown = req.body?.effectiveWeek;
       const amount = parseWeeklyFlatBonusUsd(req.body?.flatBonusUsd);

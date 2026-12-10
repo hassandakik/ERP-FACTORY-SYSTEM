@@ -147,7 +147,7 @@ export function UpdateCategoriesTab() {
           </div>
 
           <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-categories-template">
-            <Download className="h-4 w-4 mr-2" /> Download template
+            <Download className="h-4 w-4 me-2" /> Download template
           </Button>
 
           <div className="space-y-2">
@@ -219,10 +219,10 @@ export function UpdateCategoriesTab() {
               <table className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-left p-2 text-sm font-medium">Item Code</th>
-                    <th className="text-left p-2 text-sm font-medium">Category</th>
-                    <th className="text-left p-2 text-sm font-medium">Status</th>
+                    <th className="text-start p-2 text-sm font-medium w-8">#</th>
+                    <th className="text-start p-2 text-sm font-medium">Item Code</th>
+                    <th className="text-start p-2 text-sm font-medium">Category</th>
+                    <th className="text-start p-2 text-sm font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,7 +257,7 @@ export function UpdateCategoriesTab() {
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-update-categories"
               >
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 {isProcessing ? "Updating..." : `Update ${validCount} Item${validCount !== 1 ? "s" : ""}`}
               </Button>
               {result && (

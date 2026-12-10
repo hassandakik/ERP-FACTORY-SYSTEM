@@ -75,12 +75,12 @@ export function WipersReEntryCleanupCard({
                 <Button variant="ghost" size="sm" onClick={toggleSelectAll} data-testid="button-select-all-cleanup">
                   {cleanupSelectedIds.size === currentWipersBales.length ? (
                     <>
-                      <CheckSquare className="h-4 w-4 mr-1" />
+                      <CheckSquare className="h-4 w-4 me-1" />
                       Deselect All
                     </>
                   ) : (
                     <>
-                      <Square className="h-4 w-4 mr-1" />
+                      <Square className="h-4 w-4 me-1" />
                       Select All
                     </>
                   )}
@@ -94,7 +94,7 @@ export function WipersReEntryCleanupCard({
                       <TableHead>Reference</TableHead>
                       <TableHead>Product</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Weight (kg)</TableHead>
+                      <TableHead className="text-end">Weight (kg)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -119,7 +119,7 @@ export function WipersReEntryCleanupCard({
                         <TableCell className="text-sm text-muted-foreground">
                           {(bale.status || "-").replace(/_/g, " ")}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatLabelNum(parseFloat(bale.weightKg || "0"))}
                         </TableCell>
                       </TableRow>
@@ -164,7 +164,7 @@ export function WipersReEntryCleanupCard({
                     onClick={() => cleanupMutation.mutate()}
                     data-testid="button-remove-selected"
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                    <Trash2 className="h-4 w-4 me-2" />
                     {cleanupMutation.isPending
                       ? "Removing..."
                       : `Remove ${cleanupSelectedIds.size} Bale${cleanupSelectedIds.size !== 1 ? "s" : ""}`}

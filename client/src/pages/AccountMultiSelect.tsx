@@ -133,7 +133,7 @@ export function AccountMultiSelect({ accounts, selectedIds, onChange, disabled }
                 <button
                   type="button"
                   onClick={() => toggle(id)}
-                  className="ml-0.5 shrink-0 text-muted-foreground hover:text-foreground"
+                  className="ms-0.5 shrink-0 text-muted-foreground hover:text-foreground"
                   data-testid={`remove-account-${id}`}
                   disabled={disabled}
                   aria-label={`Remove ${account.name}`}

@@ -75,7 +75,7 @@ export function DataToolsView({ model }: Props) {
   return (
     <div className="space-y-8">
       <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-xs sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -133,7 +133,7 @@ export function DataToolsView({ model }: Props) {
             </div>
             <Link href="/factory/import">
               <Button data-testid="button-go-to-import" className="w-full shrink-0 sm:w-auto">
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload className="me-2 h-4 w-4" />
                 Open Import Tool
               </Button>
             </Link>
@@ -159,7 +159,7 @@ export function DataToolsView({ model }: Props) {
                 disabled={!stockLocationId}
                 data-testid="button-open-stock-import"
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload className="me-2 h-4 w-4" />
                 Import Stock
               </Button>
             }
@@ -201,7 +201,7 @@ export function DataToolsView({ model }: Props) {
                 }}
                 data-testid="button-open-silent-transfer"
               >
-                <ArrowLeftRight className="mr-2 h-4 w-4" />
+                <ArrowLeftRight className="me-2 h-4 w-4" />
                 Open Silent Transfer
               </Button>
             }
@@ -240,7 +240,7 @@ export function DataToolsView({ model }: Props) {
                   }}
                   data-testid="button-open-silent-production"
                 >
-                  <Package className="mr-2 h-4 w-4" />
+                  <Package className="me-2 h-4 w-4" />
                   Open Adjustment Tool
                 </Button>
               }
@@ -259,7 +259,7 @@ export function DataToolsView({ model }: Props) {
                   onClick={() => setBulkRenameOpen(true)}
                   data-testid="button-open-bulk-rename"
                 >
-                  <Edit className="mr-2 h-4 w-4" />
+                  <Edit className="me-2 h-4 w-4" />
                   Open Bulk Rename
                 </Button>
               }
@@ -280,7 +280,7 @@ export function DataToolsView({ model }: Props) {
               action={
                 <Link href="/factory/merge-bale-products">
                   <Button variant="outline" className="h-10 w-full" data-testid="button-open-merge-products">
-                    <ArrowLeftRight className="mr-2 h-4 w-4" />
+                    <ArrowLeftRight className="me-2 h-4 w-4" />
                     Open Merge Tool
                   </Button>
                 </Link>

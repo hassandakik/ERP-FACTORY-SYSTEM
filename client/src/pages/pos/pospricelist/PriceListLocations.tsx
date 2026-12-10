@@ -12,16 +12,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ALL_LOCATIONS_ID } from "./utils";
 import type { PosPriceListModel } from "./usePosPriceListModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
-    <div className="hidden sm:flex w-52 shrink-0 border-r flex-col overflow-hidden bg-sidebar">
+    <div className="hidden sm:flex w-52 shrink-0 border-e flex-col overflow-hidden bg-sidebar">
       <div className="flex items-center gap-2 px-3 py-3 border-b">
         <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
-        <span className="text-sm font-semibold text-sidebar-foreground">Locations</span>
+        <span className="text-sm font-semibold text-sidebar-foreground">{t("pos.priceListLocations.locations")}</span>
         {!locationsLoading && locations.length > 0 && (
-          <Badge variant="secondary" className="ml-auto text-xs px-1.5 py-0">
+          <Badge variant="secondary" className="ms-auto text-xs px-1.5 py-0">
             {locations.length}
           </Badge>
         )}
@@ -34,7 +38,7 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
             ))}
           </div>
         ) : locations.length === 0 ? (
-          <p className="text-xs text-muted-foreground px-3 py-4">No locations.</p>
+          <p className="text-xs text-muted-foreground px-3 py-4">{t("pos.priceListLocations.noLocations")}</p>
         ) : (
           <div className="flex flex-col gap-0.5 px-2 py-1">
             {!posUser && (
@@ -42,14 +46,14 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid="button-location-all"
                 onClick={() => model.selectLocation(ALL_LOCATIONS_ID)}
                 className={cn(
-                  "w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
                   selectedLocationId === ALL_LOCATIONS_ID
                     ? "bg-primary text-primary-foreground font-medium"
                     : "text-sidebar-foreground"
                 )}
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />
-                All Locations
+                {t("pos.priceListLocations.allLocations")}
               </button>
             )}
             {locations.map((loc) => (
@@ -58,7 +62,7 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid={`button-location-${loc.id}`}
                 onClick={() => model.selectLocation(loc.id)}
                 className={cn(
-                  "w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
                   selectedLocationId === loc.id
                     ? "bg-primary text-primary-foreground font-medium"
                     : "bg-sidebar-accent/30 text-sidebar-foreground hover:bg-sidebar-accent/50"
@@ -76,6 +80,8 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
 }
 
 export function PriceListMobileLocations({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
     <div className="sm:hidden border-b shrink-0 bg-sidebar">
@@ -99,7 +105,7 @@ export function PriceListMobileLocations({ model }: { model: PosPriceListModel }
               )}
             >
               <Layers className="w-3.5 h-3.5" />
-              All
+              {t("pos.priceListLocations.all")}
             </button>
           )}
           {locations.map((loc) => (

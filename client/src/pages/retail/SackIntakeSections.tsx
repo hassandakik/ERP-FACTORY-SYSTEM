@@ -4,8 +4,12 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FactorySackIntakeLookup } from "./FactorySackIntakeLookup";
 import { ExternalSackReceiptFields } from "./ExternalSackReceiptFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 function FactoryReservationFields({ model }: { model: SackManagementModel }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const {
     companyId,
     reservations,
@@ -29,14 +33,14 @@ function FactoryReservationFields({ model }: { model: SackManagementModel }) {
         onReserved={(id) => setReservation(String(id))}
       />
       <label className="block text-sm">
-        Reserved Factory bale
+        {t("retail.sackIntakeSections.reservedFactoryBale")}
         <select
           className={fieldClass}
           value={reservation}
           disabled={disabled}
           onChange={(e) => setReservation(e.target.value)}
         >
-          <option value="">Select a reservation</option>
+          <option value="">{t("retail.sackIntakeSections.selectAReservation")}</option>
           {availableReservations?.map((r) => (
             <option key={r.reservationId} value={r.reservationId}>
               {r.sackReference} — USD {r.totalCost}
@@ -44,38 +48,45 @@ function FactoryReservationFields({ model }: { model: SackManagementModel }) {
           ))}
         </select>
       </label>
-      {reservations.isError && <p role="alert">Could not load Factory reservations.</p>}
+      {reservations.isError && <p role="alert">{t("retail.sackIntakeSections.couldNotLoadFactoryReservations")}</p>}
       {reservations.isSuccess && !availableReservations?.length && (
-        <p className="text-sm text-muted-foreground">No Factory reservations are available.</p>
+        <p className="text-sm text-muted-foreground">
+          {t("retail.sackIntakeSections.noFactoryReservationsAreAvailable")}
+        </p>
       )}
       {chosen && (
         <p className="text-sm">
-          Supplier: {supplierName(chosen.supplierId)} · Receiving: {locationName(chosen.locationId)} · USD{" "}
-          {chosen.totalCost}
+          {tNode("retail.sackIntakeSections.supplierReceivingUsd", {
+            supplierName: supplierName(chosen.supplierId),
+            locationName: locationName(chosen.locationId),
+            totalCost: chosen.totalCost,
+          })}
         </p>
       )}
     </>
   );
 }
 export function SackDraftSection({ model }: { model: SackManagementModel }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { error, suppliers, locations, source, setSource, external, save, valid, disabled } = model;
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h3 className="font-semibold">Import sack</h3>
+      <h3 className="font-semibold">{t("retail.sackIntakeSections.importSack")}</h3>
       <div className="flex flex-wrap gap-2">
         <Button
           variant={source === "factory" ? "default" : "outline"}
           disabled={disabled}
           onClick={() => setSource("factory")}
         >
-          Factory dispatch
+          {t("retail.sackIntakeSections.factoryDispatch")}
         </Button>
         <Button
           variant={source === "external" ? "default" : "outline"}
           disabled={disabled}
           onClick={() => setSource("external")}
         >
-          External supplier
+          {t("retail.sackIntakeSections.externalSupplier")}
         </Button>
       </div>
       {source === "factory" ? (
@@ -89,7 +100,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
         />
       )}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
-        <Plus className="mr-2 h-4 w-4" />
+        <Plus className="me-2 h-4 w-4" />
         {save.isPending ? "Saving…" : "Save intake draft"}
       </Button>
       {error && (
@@ -101,17 +112,19 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
   );
 }
 export function SavedSacksSection({ model }: { model: SackManagementModel }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { setSelected, offset, setOffset, contentsBusy, offloadSack, list, supplierName, locationName } = model;
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h3 className="font-semibold">Saved sacks</h3>
+      <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
       {list.isLoading ? (
-        <p>Loading…</p>
+        <p>{t("retail.sackIntakeSections.loading")}</p>
       ) : list.isError ? (
         <p role="alert">
-          Could not load sacks.{" "}
+          {t("retail.sackIntakeSections.couldNotLoadSacks")}{" "}
           <Button variant="outline" onClick={() => void list.refetch()}>
-            Retry
+            {t("retail.sackIntakeSections.retry")}
           </Button>
         </p>
       ) : (
@@ -144,14 +157,14 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
       )}
       <div className="flex gap-2">
         <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
-          Previous
+          {t("retail.sackIntakeSections.previous")}
         </Button>
         <Button
           variant="outline"
           disabled={list.data?.nextOffset == null}
           onClick={() => setOffset(list.data?.nextOffset ?? 0)}
         >
-          Next
+          {t("retail.sackIntakeSections.next")}
         </Button>
       </div>
     </section>

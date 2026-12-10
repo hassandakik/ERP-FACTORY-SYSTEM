@@ -45,7 +45,7 @@ export function POSItemReplacementCardSection({
           </div>
           {selectedReplacements.length > 0 && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setReplaceQuantities({})}>
-              <X className="h-3.5 w-3.5 mr-1.5" />
+              <X className="h-3.5 w-3.5 me-1.5" />
               Clear quantities
             </Button>
           )}
@@ -72,11 +72,11 @@ export function POSItemReplacementCardSection({
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>POS / Voucher</TableHead>
-                  <TableHead className="text-right">Sold Qty</TableHead>
-                  <TableHead className="text-right">POS Price</TableHead>
-                  <TableHead className="text-right">New Item Last Sold</TableHead>
-                  <TableHead className="w-[150px] text-right">Replace Qty</TableHead>
-                  <TableHead className="text-right">Old Item Left</TableHead>
+                  <TableHead className="text-end">Sold Qty</TableHead>
+                  <TableHead className="text-end">POS Price</TableHead>
+                  <TableHead className="text-end">New Item Last Sold</TableHead>
+                  <TableHead className="w-[150px] text-end">Replace Qty</TableHead>
+                  <TableHead className="text-end">Old Item Left</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -95,13 +95,13 @@ export function POSItemReplacementCardSection({
                           {row.description || "POS Sale"}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono font-medium">{displayQty(row.quantity)}</TableCell>
-                      <TableCell className="text-right font-mono">{displayMoney(row.sellingPrice)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end font-mono font-medium">{displayQty(row.quantity)}</TableCell>
+                      <TableCell className="text-end font-mono">{displayMoney(row.sellingPrice)}</TableCell>
+                      <TableCell className="text-end">
                         {!replacementItem ? (
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : replacementLastSoldPriceLoading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin ml-auto" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin ms-auto" />
                         ) : replacementLastSoldPrice === null ? (
                           <span className="text-xs text-muted-foreground">No prior sale</span>
                         ) : (
@@ -118,7 +118,7 @@ export function POSItemReplacementCardSection({
                             value={rawReplacement}
                             onChange={(event) => updateQty(row, event.target.value)}
                             placeholder="0"
-                            className={`text-right font-mono ${isInvalid ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                            className={`text-end font-mono ${isInvalid ? "border-destructive focus-visible:ring-destructive" : ""}`}
                             data-testid={`input-pos-replacement-qty-${row.saleItemId}`}
                           />
                           <div className="flex justify-end gap-1">
@@ -143,11 +143,11 @@ export function POSItemReplacementCardSection({
                             </Button>
                           </div>
                           {isInvalid && (
-                            <p className="text-[11px] text-destructive text-right">Max {displayQty(row.quantity)}</p>
+                            <p className="text-[11px] text-destructive text-end">Max {displayQty(row.quantity)}</p>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {displayQty(remaining)}
                         {replacementQty > 0 && replacementItem && (
                           <div className="text-[11px] text-muted-foreground mt-1">

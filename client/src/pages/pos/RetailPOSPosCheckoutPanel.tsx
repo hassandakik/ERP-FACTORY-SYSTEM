@@ -7,6 +7,8 @@ import { RetailCustomerPicker } from "./RetailCustomerPicker";
 import { money } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailPOSPosCheckoutPanel({
   creditAmount,
@@ -36,6 +38,8 @@ export function RetailPOSPosCheckoutPanel({
   | "setSelectedLocation"
 > &
   Pick<ReturnType<typeof useApplicationLanguage>, "t">) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   return (
     <PosCheckoutPanel ariaLabel={t("pos.modern.saleSettings")}>
       <PosCheckoutField field="location" icon={MapPin} label={t("pos.modern.location")} htmlFor="retail-pos-location">
@@ -48,10 +52,10 @@ export function RetailPOSPosCheckoutPanel({
           }}
         >
           <SelectTrigger id="retail-pos-location" className="h-9 min-w-[154px] max-w-[220px] text-sm">
-            <SelectValue placeholder="Select location" />
+            <SelectValue placeholder={mt("pos.retailPOSPosCheckoutPanel.selectLocation")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">Select location</SelectItem>
+            <SelectItem value="__none__">{mt("pos.retailPOSPosCheckoutPanel.selectLocation")}</SelectItem>
             {locations.map((location) => (
               <SelectItem key={location.id} value={String(location.id)}>
                 {location.name}
@@ -67,8 +71,8 @@ export function RetailPOSPosCheckoutPanel({
           className="block h-9 w-full rounded-md border bg-muted/40 px-3 font-mono text-sm"
           value={new Date().toLocaleDateString("sv-SE")}
           readOnly
-          aria-label="Sale date (set by server at checkout)"
-          title="Retail sales use the actual checkout date; backdated posting is not enabled"
+          aria-label={mt("pos.retailPOSPosCheckoutPanel.saleDateSetByServerAt")}
+          title={mt("pos.retailPOSPosCheckoutPanel.retailSalesUseTheActualCheckout")}
         />
       </PosCheckoutField>
       <PosCheckoutField field="account" icon={Wallet} label={t("pos.modern.account")} htmlFor="retail-pos-account">

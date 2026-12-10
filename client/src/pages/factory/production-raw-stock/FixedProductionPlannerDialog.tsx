@@ -217,7 +217,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                           step="0.001"
                           aria-label={tr("allocationLabel", { name: row.name })}
                           data-testid={`fixed-production-20t-${row.id}`}
-                          className="ml-auto h-8 w-32 text-right font-mono"
+                          className="ms-auto h-8 w-32 text-end font-mono"
                           value={inputs[row.id] ?? ""}
                           placeholder="0"
                           onChange={(event) => {

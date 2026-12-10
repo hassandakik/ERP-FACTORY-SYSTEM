@@ -69,13 +69,13 @@ export function FactoryEmployeeAttendanceTabCard({
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="sticky top-0 z-30">
                   <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Employee</th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Department</th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground w-44">
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">
                       Status
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Notes</th>
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -90,7 +90,7 @@ export function FactoryEmployeeAttendanceTabCard({
                         <td className="px-4 py-2 text-muted-foreground">{idx + 1}</td>
                         <td className="px-4 py-2 font-medium" data-testid={`text-employee-name-${emp.id}`}>
                           {emp.firstName} {emp.lastName}
-                          {emp.code && <span className="text-xs text-muted-foreground ml-1">({emp.code})</span>}
+                          {emp.code && <span className="text-xs text-muted-foreground ms-1">({emp.code})</span>}
                         </td>
                         <td className="px-4 py-2 text-sm text-muted-foreground">{emp.department || "—"}</td>
                         <td className="px-4 py-2">

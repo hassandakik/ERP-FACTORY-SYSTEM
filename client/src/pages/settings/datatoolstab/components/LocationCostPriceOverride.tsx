@@ -92,7 +92,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
             disabled={!locationId}
             data-testid="button-open-cost-price-import"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {t("settings.dataTools.costOverride.openButton")}
           </Button>
         </CardContent>
@@ -142,7 +142,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                   onClick={downloadTemplate}
                   data-testid="button-download-cost-price-template"
                 >
-                  <FileDown className="h-4 w-4 mr-1" />
+                  <FileDown className="h-4 w-4 me-1" />
                   {t("settings.dataTools.costOverride.downloadTemplate")}
                 </Button>
                 {file && <span className="text-sm text-muted-foreground truncate">{file.name}</span>}
@@ -162,7 +162,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <ul className="list-disc pl-4 space-y-1">
+                    <ul className="list-disc ps-4 space-y-1">
                       {errors.map((error, index) => (
                         <li key={index}>{error}</li>
                       ))}
@@ -177,14 +177,14 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t("settings.dataTools.costOverride.barcode")}</TableHead>
-                          <TableHead className="text-right">{t("settings.dataTools.costOverride.newCost")}</TableHead>
+                          <TableHead className="text-end">{t("settings.dataTools.costOverride.newCost")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {preview.map((row, index) => (
                           <TableRow key={`${row.barcode}-${index}`}>
                             <TableCell className="font-mono">{row.barcode}</TableCell>
-                            <TableCell className="text-right font-mono">{row.costPrice.toFixed(2)}</TableCell>
+                            <TableCell className="text-end font-mono">{row.costPrice.toFixed(2)}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -213,7 +213,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                 >
                   {isImporting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
                       {t("settings.dataTools.costOverride.updating")}
                     </>
                   ) : (

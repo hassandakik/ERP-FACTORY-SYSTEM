@@ -43,8 +43,8 @@ export function StockItemDetailMovementCards({
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
                     <TableHead>Container</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-end">Qty</TableHead>
+                    <TableHead className="text-end">Rate</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -53,10 +53,10 @@ export function StockItemDetailMovementCards({
                       <TableCell className="text-sm font-mono">
                         {purchase.containerNumber || purchase.supplierName || "-"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {formatSmartNumber(purchase.quantity)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {formatAmount(parseFloat(purchase.rate))}
                       </TableCell>
                     </TableRow>
@@ -65,12 +65,12 @@ export function StockItemDetailMovementCards({
                 <TableFooter>
                   <TableRow className="font-semibold">
                     <TableCell>Total</TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatSmartNumber(
                         itemDetails.purchases.reduce((sum, purchase) => sum + parseFloat(purchase.quantity || "0"), 0)
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatAmount(
                         itemDetails.purchases.reduce((sum, purchase) => sum + parseFloat(purchase.amount || "0"), 0)
                       )}
@@ -100,8 +100,8 @@ export function StockItemDetailMovementCards({
                   <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>Location</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-end">Qty</TableHead>
+                    <TableHead className="text-end">Rate</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -113,8 +113,8 @@ export function StockItemDetailMovementCards({
                     >
                       <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
                       <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">
                         {formatAmount(parseFloat(sale.sellingPrice))}
                       </TableCell>
                     </TableRow>
@@ -124,12 +124,12 @@ export function StockItemDetailMovementCards({
                   <TableRow className="font-semibold">
                     <TableCell>Total</TableCell>
                     <TableCell />
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatSmartNumber(
                         filteredSales.reduce((sum, sale) => sum + parseFloat(sale.quantity || "0"), 0)
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatAmount(filteredSales.reduce((sum, sale) => sum + parseFloat(sale.totalSales || "0"), 0))}
                     </TableCell>
                   </TableRow>

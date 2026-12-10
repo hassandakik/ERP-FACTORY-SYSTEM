@@ -95,8 +95,8 @@ export default function FactoryPendingInvoices() {
                 <TableHead>Container</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Bales</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-end">Bales</TableHead>
+                <TableHead className="text-end">Total</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[100px]">Actions</TableHead>
               </TableRow>
@@ -156,11 +156,11 @@ export default function FactoryPendingInvoices() {
                     <TableCell className="font-mono text-sm" data-testid={`text-order-date-${order.id}`}>
                       {order.orderDate ? formatDisplayDate(order.orderDate) : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-total-bales-${order.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-total-bales-${order.id}`}>
                       {order.totalQtyBales ?? "-"}
                     </TableCell>
                     <TableCell
-                      className="text-right font-mono font-semibold"
+                      className="text-end font-mono font-semibold"
                       data-testid={`text-grand-total-${order.id}`}
                     >
                       {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}

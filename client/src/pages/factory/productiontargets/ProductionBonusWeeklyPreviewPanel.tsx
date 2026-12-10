@@ -97,7 +97,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-weekly-preview">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        <CalendarRange className="mr-2 inline h-4 w-4" /> Weekly flat bonus — eligibility and review
+        <CalendarRange className="me-2 inline h-4 w-4" /> Weekly flat bonus — eligibility and review
       </summary>
       <div className="space-y-3 border-t px-4 py-4">
         <p className="text-xs text-muted-foreground">
@@ -133,7 +133,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
         )}
         {isLoading && (
           <p className="text-sm text-muted-foreground">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> Checking finalized weekly evidence…
+            <Loader2 className="me-2 inline h-4 w-4 animate-spin" /> Checking finalized weekly evidence…
           </p>
         )}
         {data && (

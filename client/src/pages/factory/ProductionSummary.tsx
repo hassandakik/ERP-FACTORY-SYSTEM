@@ -200,9 +200,9 @@ export default function ProductionSummary() {
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Batch</TableHead>
-                    <TableHead className="text-right">Total (kg)</TableHead>
-                    <TableHead className="text-right">Used (kg)</TableHead>
-                    <TableHead className="text-right">Remaining (kg)</TableHead>
+                    <TableHead className="text-end">Total (kg)</TableHead>
+                    <TableHead className="text-end">Used (kg)</TableHead>
+                    <TableHead className="text-end">Remaining (kg)</TableHead>
                     <TableHead className="min-w-[150px]">Utilization</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -217,9 +217,9 @@ export default function ProductionSummary() {
                         <TableCell className="font-medium" data-testid={`text-batch-name-${batch.id}`}>
                           {batch.name || batch.batchCode}
                         </TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(used)}</TableCell>
-                        <TableCell className="text-right font-mono">{formatNumber(remaining)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(total)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(used)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(remaining)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <Progress value={utilization} className="h-2 flex-1" aria-label="Utilization" />
@@ -256,10 +256,10 @@ export default function ProductionSummary() {
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>Container</TableHead>
-                    <TableHead className="text-right">Received (kg)</TableHead>
-                    <TableHead className="text-right">Used (kg)</TableHead>
-                    <TableHead className="text-right">Remaining (kg)</TableHead>
-                    <TableHead className="text-right">Cost/kg</TableHead>
+                    <TableHead className="text-end">Received (kg)</TableHead>
+                    <TableHead className="text-end">Used (kg)</TableHead>
+                    <TableHead className="text-end">Remaining (kg)</TableHead>
+                    <TableHead className="text-end">Cost/kg</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -270,16 +270,16 @@ export default function ProductionSummary() {
                         <TableCell className="font-medium" data-testid={`text-container-${row.id}`}>
                           {row.containerNumber}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatNumber(parseFloat(row.receivedKg || "0"))}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatNumber(parseFloat(row.usedKg || "0"))}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-muted-foreground">
+                        <TableCell className="text-end font-mono text-muted-foreground">
                           ${parseFloat(row.costPerKg || "0").toFixed(4)}
                         </TableCell>
                       </TableRow>

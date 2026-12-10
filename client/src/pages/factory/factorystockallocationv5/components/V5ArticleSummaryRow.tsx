@@ -33,7 +33,7 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
       style={isShortage ? { boxShadow: "inset 3px 0 0 hsl(var(--destructive))" } : undefined}
       data-testid={`row-v5-${row.articleCode}`}
     >
-      <td className="sticky left-0 z-10 border-r bg-inherit px-4 py-2.5">
+      <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
             {isShortage && <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
@@ -46,7 +46,7 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
           </span>
         </div>
       </td>
-      <td className="border-r px-3 py-2.5 font-mono text-xs text-muted-foreground">{row.articleCode}</td>
+      <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground">{row.articleCode}</td>
 
       <V5QuantityCells row={row} />
       <V5FreeToPromiseCell freeToPromise={row.freeToPromise} />
@@ -73,7 +73,7 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
 function V5QuantityCells({ row }: { row: V5Row }) {
   return (
     <>
-      <td className="border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums">
+      <td className="border-e px-2 py-2.5 text-center font-mono text-xs tabular-nums">
         {row.stockAvailable > 0 ? (
           <span className="text-success-soft-foreground font-medium">{row.stockAvailable}</span>
         ) : (
@@ -83,7 +83,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
 
       <td
         className={cn(
-          "border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums",
+          "border-e px-2 py-2.5 text-center font-mono text-xs tabular-nums",
           row.expectedToLoad > 0 ? "text-warning-soft-foreground" : "text-muted-foreground/40"
         )}
       >
@@ -92,7 +92,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
 
       <td
         className={cn(
-          "border-r px-2 py-2.5 text-center font-mono text-xs tabular-nums",
+          "border-e px-2 py-2.5 text-center font-mono text-xs tabular-nums",
           row.totalLoaded > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground/40"
         )}
       >
@@ -104,7 +104,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
 
 function V5FreeToPromiseCell({ freeToPromise }: { freeToPromise: number }) {
   return (
-    <td className="border-r px-2 py-2.5 text-center">
+    <td className="border-e px-2 py-2.5 text-center">
       <div className="flex flex-col items-center gap-0.5">
         <span
           className={cn(

@@ -44,11 +44,11 @@ export function SilentProductionDialogContent({
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={exportSilentExcel} data-testid="button-export-silent-excel">
-            <FileDown className="h-3 w-3 mr-1" />
+            <FileDown className="h-3 w-3 me-1" />
             Excel
           </Button>
           <Button variant="outline" size="sm" onClick={exportSilentPDF} data-testid="button-export-silent-pdf">
-            <FileDown className="h-3 w-3 mr-1" />
+            <FileDown className="h-3 w-3 me-1" />
             PDF
           </Button>
           <Button
@@ -70,10 +70,10 @@ export function SilentProductionDialogContent({
           <table className="w-full">
             <thead className="bg-muted sticky top-0">
               <tr>
-                <th className="text-left p-2 font-medium">Item</th>
-                <th className="text-right p-2 font-medium">Current</th>
-                <th className="text-right p-2 font-medium">Change</th>
-                <th className="text-right p-2 font-medium">New Qty</th>
+                <th className="text-start p-2 font-medium">Item</th>
+                <th className="text-end p-2 font-medium">Current</th>
+                <th className="text-end p-2 font-medium">Change</th>
+                <th className="text-end p-2 font-medium">New Qty</th>
               </tr>
             </thead>
             <tbody>
@@ -86,9 +86,9 @@ export function SilentProductionDialogContent({
                       <p className="text-xs text-warning-soft-foreground">Will reach 0</p>
                     )}
                   </td>
-                  <td className="p-2 text-right font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+                  <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
                   <td
-                    className={`p-2 text-right font-mono font-semibold ${
+                    className={`p-2 text-end font-mono font-semibold ${
                       row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                     }`}
                   >
@@ -98,7 +98,7 @@ export function SilentProductionDialogContent({
                       {formatNumber(row.change, 0)}
                     </span>
                   </td>
-                  <td className="p-2 text-right font-mono font-semibold">
+                  <td className="p-2 text-end font-mono font-semibold">
                     {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
                   </td>
                 </tr>
@@ -121,7 +121,7 @@ export function SilentProductionDialogContent({
         >
           {silentProdApplying ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
               Applying…
             </>
           ) : (

@@ -29,11 +29,11 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
             return (
               <div
                 key={acc.id}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors group"
+                className="w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-muted/40 transition-colors group"
               >
                 <button
                   data-testid={`button-search-account-${acc.accountId}`}
-                  className="flex flex-1 min-w-0 items-center gap-3 text-left"
+                  className="flex flex-1 min-w-0 items-center gap-3 text-start"
                   onClick={() => model.handleAccountChange(acc.id)}
                 >
                   <div className="flex-1 min-w-0 flex items-center gap-2.5">
@@ -57,7 +57,7 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                         )}
                       >
                         {model.formatAmountForAccount(Math.abs(acc.balance), acc.type)}
-                        <span className="ml-1 text-[11px] opacity-60">{balanceSide}</span>
+                        <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
                       </span>
                     )
                   )}
@@ -74,7 +74,7 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0" />
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0 rtl:-scale-x-100" />
               </div>
             );
           })

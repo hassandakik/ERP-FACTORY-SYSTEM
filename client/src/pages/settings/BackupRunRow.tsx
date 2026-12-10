@@ -75,7 +75,8 @@ export function RunRow({ run }: { run: BackupRun }) {
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted-foreground">
         <div className="flex items-center gap-1">
-          <ChevronRight className="h-3 w-3" /> {run.companiesCount || 0} companies ({run.companyFilesCount || 0} files)
+          <ChevronRight className="h-3 w-3 rtl:-scale-x-100" /> {run.companiesCount || 0} companies (
+          {run.companyFilesCount || 0} files)
         </div>
 
         {/* Email status */}
@@ -84,7 +85,7 @@ export function RunRow({ run }: { run: BackupRun }) {
             <Mail className={`h-3 w-3 ${run.emailSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
             <span>Email: {run.emailSuccess ? "Sent" : "Failed"}</span>
             {!run.emailSuccess && !isRunning && (
-              <button onClick={retryEmail} className="text-primary hover:underline font-medium ml-1">
+              <button onClick={retryEmail} className="text-primary hover:underline font-medium ms-1">
                 Retry
               </button>
             )}
@@ -97,7 +98,7 @@ export function RunRow({ run }: { run: BackupRun }) {
             <MessageSquare className={`h-3 w-3 ${run.whatsappSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
             <span>WhatsApp: {run.whatsappSuccess ? "Sent" : "Failed"}</span>
             {!run.whatsappSuccess && !isRunning && (
-              <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ml-1">
+              <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ms-1">
                 Retry
               </button>
             )}

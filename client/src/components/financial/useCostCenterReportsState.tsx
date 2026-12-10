@@ -244,7 +244,7 @@ export function CostCenterReportsSection({
             <>
               <p>{x.sourceDate?.slice(0, 10)}</p>
               {x.voucherId || x.factoryDaybookEntryId ? (
-                <button className="text-primary text-xs hover:underline text-left" onClick={() => navigateTo(x)}>
+                <button className="text-primary text-xs hover:underline text-start" onClick={() => navigateTo(x)}>
                   {x.voucherNumber || "Daybook #" + x.factoryDaybookEntryId}
                 </button>
               ) : (

@@ -246,7 +246,7 @@ export default function Containers() {
           </div>
           {listHeaders.active && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ml-1 text-xs text-muted-foreground">
+              <span className="ms-1 text-xs text-muted-foreground">
                 Showing {displayedContainers.length} of {containers.length} toolbar-matched containers. Summary cards
                 retain their original scope.
               </span>

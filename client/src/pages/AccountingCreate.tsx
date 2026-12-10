@@ -117,7 +117,7 @@ export default function AccountingCreate() {
                       key={item.key}
                       onClick={() => setSelectedEntity(item.key)}
                       data-testid={`tab-${item.key === "stockGroup" ? "stock-group" : item.key === "stockItem" ? "stock-item" : item.key}`}
-                      className={`w-full flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+                      className={`w-full flex items-center gap-3 rounded-xl border px-3 py-2.5 text-start text-sm transition-colors ${
                         isActive
                           ? "border-primary/30 bg-primary/10 font-semibold text-primary shadow-sm"
                           : "border-transparent text-muted-foreground hover:border-border/70 hover:bg-muted/60 hover:text-foreground"

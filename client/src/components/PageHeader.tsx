@@ -127,7 +127,7 @@ export function PageHeader({
           data-page-back-owner="shared"
           aria-label="Back"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
           <span className="hidden sm:inline">Back</span>
         </Button>
       )}
@@ -198,14 +198,14 @@ export function PageHeader({
         data-testid="page-header"
       >
         {hasNav && (
-          <nav className="-ml-2 flex flex-wrap items-center gap-1" aria-label="Page navigation">
+          <nav className="-ms-2 flex flex-wrap items-center gap-1" aria-label="Page navigation">
             {navContent}
           </nav>
         )}
         {/* Actions sit beside the title when they fit; a long action row wraps under it
             instead of pushing the workspace sideways (e.g. tablet-width Properties rentals). */}
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
-          <div className="min-w-0 flex-1 border-l-[3px] border-primary pl-3">{titleContent}</div>
+          <div className="min-w-0 flex-1 border-s-[3px] border-primary ps-3">{titleContent}</div>
           {hasActions && (
             <WorkspaceActions className="min-w-0 max-w-full" data-testid="page-header-actions">
               {children}
@@ -245,7 +245,7 @@ export function PageHeader({
       )}
       <div
         className={cn(
-          "min-w-0 self-center border-l-[3px] border-primary pl-3 sm:col-span-1 sm:col-start-1 sm:self-end",
+          "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
           titleRow,
           inlineNav ? "col-start-2 row-start-1" : hasNav ? "col-span-2 row-start-2" : "col-span-2 row-start-1"
         )}

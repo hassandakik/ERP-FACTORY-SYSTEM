@@ -48,7 +48,7 @@ export function FactoryStockAllocationV5Toolbar({
             </button>
             <CategoryFilterClearButton model={model} />
             {model.catDropOpen && (
-              <div className="absolute left-0 top-full z-50 mt-1.5 max-h-[min(24rem,70dvh)] w-full min-w-56 overflow-y-auto rounded-lg border bg-popover shadow-lg sm:w-56">
+              <div className="absolute start-0 top-full z-50 mt-1.5 max-h-[min(24rem,70dvh)] w-full min-w-56 overflow-y-auto rounded-lg border bg-popover shadow-lg sm:w-56">
                 <button
                   onClick={() =>
                     model.setCategoryFilter(
@@ -121,7 +121,7 @@ export function FactoryStockAllocationV5Toolbar({
             <span
               className={cn(
                 "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                !model.hideZero ? "left-[18px]" : "left-0.5"
+                !model.hideZero ? "start-[18px]" : "start-0.5"
               )}
             />
           </span>
@@ -143,7 +143,7 @@ export function FactoryStockAllocationV5Toolbar({
             <span
               className={cn(
                 "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                model.showNegativeOnly ? "left-[18px]" : "left-0.5"
+                model.showNegativeOnly ? "start-[18px]" : "start-0.5"
               )}
             />
           </span>
@@ -165,7 +165,7 @@ export function FactoryStockAllocationV5Toolbar({
             <span
               className={cn(
                 "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
-                model.showGarbageWipers ? "left-[18px]" : "left-0.5"
+                model.showGarbageWipers ? "start-[18px]" : "start-0.5"
               )}
             />
           </span>
@@ -184,7 +184,7 @@ function CategoryFilterClearButton({ model }: { model: ReturnType<typeof useFact
       type="button"
       onClick={() => model.setCategoryFilter([])}
       aria-label="Clear category filter"
-      className="absolute right-[30px] top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
+      className="absolute end-[30px] top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-primary/20 text-primary hover:bg-primary/30"
     >
       <X className="h-2.5 w-2.5" />
     </button>

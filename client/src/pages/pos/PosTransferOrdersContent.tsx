@@ -5,12 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatDate } from "./postransferorders/utils";
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosTransferOrdersContent({
   openView,
   setEditVoucherId,
   transfers,
 }: Pick<ReturnType<typeof usePosTransferOrdersState>, "openView" | "setEditVoucherId" | "transfers">) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="space-y-3">
       {transfers.map((transfer) => (
@@ -45,7 +49,7 @@ export function PosTransferOrdersContent({
                     className="gap-1 border border-success-soft-border bg-success-soft text-xs text-success-soft-foreground"
                     data-testid={"badge-applied-" + transfer.voucherId}
                   >
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Applied
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> {t("pos.posTransferOrdersContent.applied")}
                   </Badge>
                 ) : (
                   <Badge
@@ -53,7 +57,7 @@ export function PosTransferOrdersContent({
                     className="gap-1 border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground"
                     data-testid={"badge-pending-" + transfer.voucherId}
                   >
-                    <Clock className="h-3 w-3" aria-hidden="true" /> Pending
+                    <Clock className="h-3 w-3" aria-hidden="true" /> {t("pos.posTransferOrdersContent.pending")}
                   </Badge>
                 )}
               </div>
@@ -62,7 +66,10 @@ export function PosTransferOrdersContent({
                   <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="wrap-break-word">{transfer.sourceLocationName}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-violet-500 dark:text-violet-300" aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-violet-500 dark:text-violet-300 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
                 <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
                   <span className="wrap-break-word">{transfer.destinationLocationName}</span>
@@ -72,7 +79,9 @@ export function PosTransferOrdersContent({
             <div className="pos-orders-row-actions flex shrink-0 items-center gap-2">
               <div className="pos-orders-count shrink-0 rounded-xl px-3 py-2 text-center">
                 <div className="font-mono text-lg font-bold leading-none tabular-nums">{transfer.itemCount}</div>
-                <div className="mt-1 text-[10px] font-medium uppercase tracking-wide">items</div>
+                <div className="mt-1 text-[10px] font-medium uppercase tracking-wide">
+                  {t("pos.posTransferOrdersContent.items")}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                 <Button
@@ -84,7 +93,7 @@ export function PosTransferOrdersContent({
                   onClick={() => openView(transfer.voucherId)}
                   data-testid={"button-view-" + transfer.voucherId}
                 >
-                  <Eye className="h-4 w-4" aria-hidden="true" /> View
+                  <Eye className="h-4 w-4" aria-hidden="true" /> {t("pos.posTransferOrdersContent.view")}
                 </Button>
                 {!transfer.inventoryApplied && (
                   <Button
@@ -92,7 +101,7 @@ export function PosTransferOrdersContent({
                     onClick={() => setEditVoucherId(transfer.voucherId)}
                     data-testid={"button-edit-" + transfer.voucherId}
                   >
-                    <Pencil className="h-4 w-4" aria-hidden="true" /> Adjust
+                    <Pencil className="h-4 w-4" aria-hidden="true" /> {t("pos.posTransferOrdersContent.adjust")}
                   </Button>
                 )}
               </div>

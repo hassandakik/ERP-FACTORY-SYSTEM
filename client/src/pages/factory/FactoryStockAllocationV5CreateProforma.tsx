@@ -41,7 +41,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-denied">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Stock Allocation
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
           </Button>
           <PageHeader title="Create Proforma" />
         </div>
@@ -66,7 +66,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-error">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Stock Allocation
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
           </Button>
           <PageHeader title="Create Proforma" />
         </div>
@@ -75,7 +75,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
           {query.error.message}
         </p>
         <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
-          <RefreshCw className="mr-2 h-4 w-4" /> Retry
+          <RefreshCw className="me-2 h-4 w-4" /> Retry
         </Button>
       </div>
     );
@@ -91,7 +91,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
           onClick={back}
           data-testid="button-v5-create-back"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" /> Stock Allocation
+          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Stock Allocation
         </Button>
       </div>
       <div className="min-w-0 flex-1">

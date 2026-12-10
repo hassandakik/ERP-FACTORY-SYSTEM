@@ -26,7 +26,7 @@ function CompanyOptionList({ sc }: { sc: SalesReportComparisonState }) {
         >
           <Checkbox checked={sc.selectedCodes.includes(c.code)} className="h-4 w-4" />
           <span className="text-sm">{c.name}</span>
-          <span className="text-xs text-muted-foreground ml-auto">{c.code}</span>
+          <span className="text-xs text-muted-foreground ms-auto">{c.code}</span>
         </div>
       ))}
     </div>

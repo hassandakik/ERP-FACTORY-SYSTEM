@@ -16,8 +16,12 @@ import { RetailSackManagementButton } from "./RetailSackManagement";
 import { RetailSackLocationInventory } from "./RetailSackLocationInventory";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { queryClient } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export default function RetailInventory() {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const state = useRetailInventoryState();
   const [sackView, setSackView] = useState<{ companyId: number; location: string; reference: string } | null>(null);
   const canViewSacks = useSackOperatorAccess(state.companyKey).intake;
@@ -47,9 +51,7 @@ export default function RetailInventory() {
     return (
       <div className="p-6">
         <Card>
-          <CardContent className="p-6">
-            Retail inventory is only available when a Retail / Variant Inventory company is selected.
-          </CardContent>
+          <CardContent className="p-6">{t("retail.retailInventory.retailInventoryIsOnlyAvailableWhen")}</CardContent>
         </Card>
       </div>
     );
@@ -90,12 +92,9 @@ export default function RetailInventory() {
           <RetailInventoryFilters state={state} view={view} onView={setView} />
           {canViewSacks && state.receiptFilters?.sack && (
             <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>
-                For exact remaining quantities from this sack, use the tracked batch view rather than historical receipt
-                matching.
-              </span>
+              <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
               <Button variant="outline" onClick={openSackView}>
-                Open exact sack stock
+                {t("retail.retailInventory.openExactSackStock")}
               </Button>
             </div>
           )}
@@ -118,6 +117,8 @@ export default function RetailInventory() {
 
 type InventoryState = ReturnType<typeof useRetailInventoryState>;
 function InventoryDetail({ state }: { state: InventoryState }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const {
     detailProduct,
     detailFailed,
@@ -146,7 +147,7 @@ function InventoryDetail({ state }: { state: InventoryState }) {
         <p data-i18n-ui>{detailFailed ? "Retail product not found" : "Loading product…"}</p>
         {detailFailed && (
           <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
-            <ArrowLeft className="mr-2 h-4 w-4" /> Inventory
+            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {t("retail.retailInventory.inventory")}
           </Button>
         )}
       </div>
@@ -186,10 +187,12 @@ function InventoryHeader({
   canViewSacks: boolean;
   toggleSackView: () => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { recordChanges, setSupplierImportOpen, setEditingProduct, setEditorOpen } = state;
   return (
     <PageHeader
-      title="Retail Inventory"
+      title={t("retail.retailInventory.retailInventory")}
       subtitle="Manage products, variants and stock across every location."
       icon={<Boxes className="h-6 w-6" />}
     >
@@ -203,7 +206,7 @@ function InventoryHeader({
           } else state.refreshInventory();
         }}
       >
-        <RefreshCw className="h-4 w-4" /> Refresh
+        <RefreshCw className="h-4 w-4" /> {t("retail.retailInventory.refresh")}
       </Button>
       <RetailSackProfitabilityLink companyId={state.companyKey} />
       {canViewSacks && (
@@ -213,7 +216,7 @@ function InventoryHeader({
           onClick={toggleSackView}
           aria-pressed={Boolean(active)}
         >
-          <Boxes className="h-4 w-4" /> Location Inventory by Sack
+          <Boxes className="h-4 w-4" /> {t("retail.retailInventory.locationInventoryBySack")}
         </Button>
       )}
       {canViewSacks && <RetailSackManagementButton key={state.companyKey} companyId={state.companyKey} />}
@@ -226,7 +229,7 @@ function InventoryHeader({
           disabled={!recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
         >
-          <Upload className="h-4 w-4" /> Supplier Stock Import
+          <Upload className="h-4 w-4" /> {t("retail.retailInventory.supplierStockImport")}
         </Button>
       )}
       <Button
@@ -236,7 +239,7 @@ function InventoryHeader({
           setEditorOpen(true);
         }}
       >
-        <Plus className="h-4 w-4" /> Add Product
+        <Plus className="h-4 w-4" /> {t("retail.retailInventory.addProduct")}
       </Button>
     </PageHeader>
   );

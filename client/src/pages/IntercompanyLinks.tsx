@@ -55,7 +55,7 @@ export default function IntercompanyLinks() {
         onBack={() => window.history.back()}
       >
         <Button onClick={openCreate} data-testid="button-create-link">
-          <Plus className="h-4 w-4 mr-1.5" />
+          <Plus className="h-4 w-4 me-1.5" />
           New Link
         </Button>
       </PageHeader>

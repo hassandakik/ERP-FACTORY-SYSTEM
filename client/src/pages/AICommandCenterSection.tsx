@@ -61,7 +61,7 @@ export function AICommandCenterSection({
           <TabsTrigger value="task" data-testid="tab-task">
             Active Task
             {activeTask && (
-              <Badge variant="secondary" className="ml-2 text-[11px] px-1.5">
+              <Badge variant="secondary" className="ms-2 text-[11px] px-1.5">
                 {activeTask.status.replace(/_/g, " ")}
               </Badge>
             )}
@@ -69,13 +69,13 @@ export function AICommandCenterSection({
           <TabsTrigger value="approvals" data-testid="tab-approvals">
             Approvals
             {approvals.length > 0 && (
-              <Badge variant="default" className="ml-2 text-[11px] px-1.5 bg-amber-500 hover:bg-amber-500">
+              <Badge variant="default" className="ms-2 text-[11px] px-1.5 bg-amber-500 hover:bg-amber-500">
                 {approvals.length}
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="history" data-testid="tab-history">
-            <History className="h-3.5 w-3.5 mr-1.5" />
+            <History className="h-3.5 w-3.5 me-1.5" />
             History
           </TabsTrigger>
         </TabsList>
@@ -253,7 +253,7 @@ export function AICommandCenterSection({
                 return (
                   <button
                     key={task.id}
-                    className={`w-full text-left rounded-md px-3 py-2.5 hover-elevate transition-colors flex items-start gap-3 ${
+                    className={`w-full text-start rounded-md px-3 py-2.5 hover-elevate transition-colors flex items-start gap-3 ${
                       isActive ? "bg-primary/5 ring-1 ring-primary/20" : ""
                     }`}
                     onClick={() => {

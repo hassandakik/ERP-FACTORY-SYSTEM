@@ -105,7 +105,7 @@ export function EndContractDialog({
               className="w-full"
               data-testid="button-calculate"
             >
-              <Calculator className="h-4 w-4 mr-2" />
+              <Calculator className="h-4 w-4 me-2" />
               {endCalculating ? "Calculating..." : "Calculate Settlement"}
             </Button>
             <div className="relative">
@@ -123,7 +123,7 @@ export function EndContractDialog({
               className="w-full text-muted-foreground"
               data-testid="button-skip-end-contract"
             >
-              <UserX className="h-4 w-4 mr-2" />
+              <UserX className="h-4 w-4 me-2" />
               {endSubmitting ? "Ending..." : "End Contract Without Payment"}
             </Button>
             <p className="text-xs text-muted-foreground text-center">

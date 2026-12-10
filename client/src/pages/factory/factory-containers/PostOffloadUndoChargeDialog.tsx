@@ -67,7 +67,7 @@ export function PostOffloadUndoChargeDialog({
                   : ""}
               </p>
             </div>
-            <ul className="text-sm text-muted-foreground list-disc pl-4 space-y-0.5">
+            <ul className="text-sm text-muted-foreground list-disc ps-4 space-y-0.5">
               <li>Container landed cost reverted</li>
               <li>Raw-stock cost per kg reverted</li>
               <li>Supplier locked rate reverted</li>

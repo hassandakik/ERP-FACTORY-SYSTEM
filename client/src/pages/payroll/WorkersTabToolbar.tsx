@@ -91,16 +91,16 @@ export function WorkersTabToolbar({
             disabled={workersOnly.length === 0}
             data-testid="button-select-all-workers"
           >
-            <CheckCheck className="mr-2 h-4 w-4" />
+            <CheckCheck className="me-2 h-4 w-4" />
             {allSelected ? "Deselect All" : "Select All"}
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-worker-groups">
-                <Users className="mr-2 h-4 w-4" />
+                <Users className="me-2 h-4 w-4" />
                 Groups
-                <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
+                <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -109,7 +109,7 @@ export function WorkersTabToolbar({
                   onClick={() => setCreateWorkerGroupDialogOpen(true)}
                   data-testid="button-create-worker-group"
                 >
-                  <Plus className="mr-2 h-4 w-4" />
+                  <Plus className="me-2 h-4 w-4" />
                   Create Group
                 </DropdownMenuItem>
               )}
@@ -120,7 +120,7 @@ export function WorkersTabToolbar({
                   onClick={() => openGroupManager(group)}
                   data-testid={`button-open-worker-group-${group.id}`}
                 >
-                  <Users className="mr-2 h-4 w-4" />
+                  <Users className="me-2 h-4 w-4" />
                   <span className="truncate">{group.name}</span>
                 </DropdownMenuItem>
               ))}
@@ -129,7 +129,7 @@ export function WorkersTabToolbar({
 
           {canCreateWorker && (
             <Button variant="outline" onClick={() => setNewWorkerDialogOpen(true)} data-testid="button-create-worker">
-              <UserRoundPlus className="mr-2 h-4 w-4" />
+              <UserRoundPlus className="me-2 h-4 w-4" />
               New Worker
             </Button>
           )}
@@ -139,7 +139,7 @@ export function WorkersTabToolbar({
               disabled={selectedPayments.length === 0}
               data-testid="button-bulk-payment"
             >
-              <Banknote className="mr-2 h-4 w-4" />
+              <Banknote className="me-2 h-4 w-4" />
               Pay Selected ({selectedPayments.length})
             </Button>
           )}

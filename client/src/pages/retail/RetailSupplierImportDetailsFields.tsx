@@ -8,6 +8,8 @@ import type { SupplierPurchaseResult } from "@/pages/retail/retailSupplierImport
 import type { SupplierOption } from "@/pages/retail/retailSupplierImportTypes";
 import type { Location } from "@/pages/retail/retailInventoryTypes";
 import type { RefObject } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function RetailSupplierImportDetailsFields({
   supplierId,
@@ -64,6 +66,8 @@ export function RetailSupplierImportDetailsFields({
   setExchangeRate: Dispatch<SetStateAction<string>>;
   validRate: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const invoiceInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!invoiceFile && invoiceInput.current) invoiceInput.current.value = "";
@@ -71,7 +75,7 @@ export function RetailSupplierImportDetailsFields({
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-1.5">
-        <Label htmlFor="retail-import-supplier">Supplier *</Label>
+        <Label htmlFor="retail-import-supplier">{t("retail.retailSupplierImportDetailsFields.supplier")}</Label>
         <Select
           value={supplierId || "__none__"}
           onValueChange={(v) => {
@@ -81,10 +85,12 @@ export function RetailSupplierImportDetailsFields({
           }}
         >
           <SelectTrigger id="retail-import-supplier" className="h-10 w-full text-sm">
-            <SelectValue placeholder="Select an existing supplier" />
+            <SelectValue placeholder={t("retail.retailSupplierImportDetailsFields.selectAnExistingSupplier")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">Select an existing supplier</SelectItem>
+            <SelectItem value="__none__">
+              {t("retail.retailSupplierImportDetailsFields.selectAnExistingSupplier")}
+            </SelectItem>
             {suppliers.map((supplier) => (
               <SelectItem key={supplier.id} value={String(supplier.id)}>
                 {supplier.legalName || supplier.name || supplier.code || `Supplier #${supplier.id}`}
@@ -92,10 +98,16 @@ export function RetailSupplierImportDetailsFields({
             ))}
           </SelectContent>
         </Select>
-        {suppliersFailed && <p className="text-xs text-destructive">Suppliers could not be loaded.</p>}
+        {suppliersFailed && (
+          <p className="text-xs text-destructive">
+            {t("retail.retailSupplierImportDetailsFields.suppliersCouldNotBeLoaded")}
+          </p>
+        )}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="retail-import-location">Receiving location *</Label>
+        <Label htmlFor="retail-import-location">
+          {t("retail.retailSupplierImportDetailsFields.receivingLocation")}
+        </Label>
         <Select
           value={locationId || "__none__"}
           onValueChange={(v) => {
@@ -105,10 +117,12 @@ export function RetailSupplierImportDetailsFields({
           }}
         >
           <SelectTrigger id="retail-import-location" className="h-10 w-full text-sm">
-            <SelectValue placeholder="Select a stock location" />
+            <SelectValue placeholder={t("retail.retailSupplierImportDetailsFields.selectAStockLocation")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">Select a stock location</SelectItem>
+            <SelectItem value="__none__">
+              {t("retail.retailSupplierImportDetailsFields.selectAStockLocation")}
+            </SelectItem>
             {locations
               .filter((location) => location.active !== false)
               .map((location) => (
@@ -118,11 +132,15 @@ export function RetailSupplierImportDetailsFields({
               ))}
           </SelectContent>
         </Select>
-        {locationsFailed && <p className="text-xs text-destructive">Locations could not be loaded.</p>}
+        {locationsFailed && (
+          <p className="text-xs text-destructive">
+            {t("retail.retailSupplierImportDetailsFields.locationsCouldNotBeLoaded")}
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-3 md:col-span-2">
         <div className="space-y-1.5">
-          <Label htmlFor="retail-import-date">Receipt date *</Label>
+          <Label htmlFor="retail-import-date">{t("retail.retailSupplierImportDetailsFields.receiptDate")}</Label>
           <Input
             id="retail-import-date"
             type="date"
@@ -135,7 +153,9 @@ export function RetailSupplierImportDetailsFields({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="retail-import-currency">Invoice currency</Label>
+          <Label htmlFor="retail-import-currency">
+            {t("retail.retailSupplierImportDetailsFields.invoiceCurrency")}
+          </Label>
           <Select
             value={currency}
             onValueChange={(v) => {
@@ -158,20 +178,34 @@ export function RetailSupplierImportDetailsFields({
         </div>
       </div>
       <div className="space-y-1.5 md:col-span-2">
-        <Label htmlFor="retail-supplier-sack">Sack reference (optional)</Label>
-        <Input id="retail-supplier-sack" value={sackReference} maxLength={100}
-          placeholder="Physical sack number, e.g. SACK-001"
+        <Label htmlFor="retail-supplier-sack">
+          {t("retail.retailSupplierImportDetailsFields.sackReferenceOptional")}
+        </Label>
+        <Input
+          id="retail-supplier-sack"
+          value={sackReference}
+          maxLength={100}
+          placeholder={t("retail.retailSupplierImportDetailsFields.physicalSackNumberEGSack")}
           onChange={(event) => {
             setSackReference(event.target.value);
             setPurchaseResult(null);
             setPostingError("");
             setImportKey(`retail-supplier-${crypto.randomUUID()}`);
-          }} />
-        <p className="text-xs text-muted-foreground">One import per sack. A unique sack code is generated when stock is received.</p>
-        {/^SACK-ID-/i.test(sackReference.trim()) && <p role="alert" className="text-xs text-destructive">SACK-ID- is reserved for automatically generated codes.</p>}
+          }}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("retail.retailSupplierImportDetailsFields.oneImportPerSackAUnique")}
+        </p>
+        {/^SACK-ID-/i.test(sackReference.trim()) && (
+          <p role="alert" className="text-xs text-destructive">
+            {t("retail.retailSupplierImportDetailsFields.sackIdIsReservedForAutomatically")}
+          </p>
+        )}
       </div>
       <div className="space-y-1.5 md:col-span-2">
-        <Label htmlFor="retail-supplier-invoice-file">Supplier invoice attachment (optional)</Label>
+        <Label htmlFor="retail-supplier-invoice-file">
+          {t("retail.retailSupplierImportDetailsFields.supplierInvoiceAttachmentOptional")}
+        </Label>
         <Input
           id="retail-supplier-invoice-file"
           ref={invoiceInput}
@@ -201,7 +235,9 @@ export function RetailSupplierImportDetailsFields({
       </div>
       {needsRate && (
         <div className="space-y-1.5">
-          <Label htmlFor="retail-supplier-exchange">Historical exchange rate *</Label>
+          <Label htmlFor="retail-supplier-exchange">
+            {t("retail.retailSupplierImportDetailsFields.historicalExchangeRate")}
+          </Label>
           <Input
             id="retail-supplier-exchange"
             inputMode="decimal"
@@ -211,9 +247,13 @@ export function RetailSupplierImportDetailsFields({
               setPurchaseResult(null);
               setImportKey(`retail-supplier-${crypto.randomUUID()}`);
             }}
-            placeholder="USD per 1 unit of invoice currency"
+            placeholder={t("retail.retailSupplierImportDetailsFields.usdPer1UnitOfInvoice")}
           />
-          {!validRate && <p className="text-xs text-destructive">A positive exchange rate is required.</p>}
+          {!validRate && (
+            <p className="text-xs text-destructive">
+              {t("retail.retailSupplierImportDetailsFields.aPositiveExchangeRateIsRequired")}
+            </p>
+          )}
         </div>
       )}
     </div>

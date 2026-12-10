@@ -57,7 +57,7 @@ export function GlobalForceRefreshCard() {
             onClick={() => mutation.mutate("regular")}
             data-testid="button-force-refresh-all-users"
           >
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw className="me-2 h-4 w-4" />
             {mutation.isPending && mutation.variables === "regular" ? "Sending…" : "Force Refresh Regular Users"}
           </Button>
         </div>
@@ -77,7 +77,7 @@ export function GlobalForceRefreshCard() {
             onClick={() => mutation.mutate("privileged")}
             data-testid="button-force-refresh-privileged-users"
           >
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw className="me-2 h-4 w-4" />
             {mutation.isPending && mutation.variables === "privileged" ? "Sending…" : "Force Refresh Admin / Owner / Dev"}
           </Button>
         </div>

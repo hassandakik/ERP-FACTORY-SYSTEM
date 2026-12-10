@@ -18,6 +18,7 @@ import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
 import { hashPassword, logAudit, verifyPassword } from "../_helpers";
 import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerUserAccountRoutes(app: Express) {
   app.patch(
@@ -122,7 +123,7 @@ export function registerUserAccountRoutes(app: Express) {
       if (isPasswordTooShort(newPassword))
         return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
       const userId = req.user?.id;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
       const { valid } = await verifyPassword(currentPassword, user.password);

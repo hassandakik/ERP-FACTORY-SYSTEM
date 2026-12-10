@@ -110,12 +110,12 @@ export function PressingMachineScanControls({
         {fullControls && (
           <>
             <div className="relative min-w-0 flex-1">
-              <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <ScanLine className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 ref={inputRef}
                 autoComplete="off"
                 data-testid="input-pressing-scan"
-                className="h-11 rounded-lg border-border/80 bg-background/80 pl-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
+                className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
                 placeholder="Scan bale or priority product barcode..."
                 value={barcode}
                 onChange={(e) => setBarcode(e.target.value)}
@@ -134,7 +134,7 @@ export function PressingMachineScanControls({
               disabled={!barcode.trim() || !assignment || submitting}
               onClick={() => void scanOne(barcode)}
             >
-              <ScanLine className="mr-2 h-4 w-4" />
+              <ScanLine className="me-2 h-4 w-4" />
               {submitting ? "Saving…" : "Scan"}
             </Button>
           </>
@@ -150,7 +150,7 @@ export function PressingMachineScanControls({
           onClick={() => setShowCamera((v) => !v)}
           disabled={!assignment}
         >
-          <Camera className="mr-2 h-4 w-4" />
+          <Camera className="me-2 h-4 w-4" />
           {showCamera ? "Close Camera" : "Open Camera"}
         </Button>
       </div>
@@ -167,9 +167,9 @@ export function PressingMachineScanControls({
           role="status"
         >
           {last.outcome.kind === "confirmed" ? (
-            <CheckCircle2 className="mr-2 inline h-4 w-4 text-success-soft-foreground" />
+            <CheckCircle2 className="me-2 inline h-4 w-4 text-success-soft-foreground" />
           ) : (
-            <AlertCircle className="mr-2 inline h-4 w-4" />
+            <AlertCircle className="me-2 inline h-4 w-4" />
           )}
           <strong>{last.barcode}</strong> — {last.outcome.message}
         </div>
@@ -182,12 +182,12 @@ export function PressingMachineScanControls({
       {fullControls && (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setShowSync((v) => !v)}>
-            {showSync ? <ChevronUp className="mr-1 h-4 w-4" /> : <ChevronDown className="mr-1 h-4 w-4" />}
+            {showSync ? <ChevronUp className="me-1 h-4 w-4" /> : <ChevronDown className="me-1 h-4 w-4" />}
             Scan sync {outstanding ? "(" + outstanding + " pending)" : ""}
           </Button>
           {outstanding > 0 && (
             <Button size="sm" variant="outline" onClick={() => void scanner.retryNow()}>
-              <RefreshCw className="mr-1 h-4 w-4" />
+              <RefreshCw className="me-1 h-4 w-4" />
               Retry
             </Button>
           )}

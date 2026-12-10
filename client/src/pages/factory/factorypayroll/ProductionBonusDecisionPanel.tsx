@@ -170,7 +170,7 @@ export function ProductionBonusDecisionPanel({
               onClick={() => decisionMutation.mutate({ decision: "REJECTED", all: true })}
               data-testid="button-reject-all-production-bonuses"
             >
-              <X className="mr-1 h-3.5 w-3.5" /> Reject All
+              <X className="me-1 h-3.5 w-3.5" /> Reject All
             </Button>
             <Button
               type="button"
@@ -179,7 +179,7 @@ export function ProductionBonusDecisionPanel({
               onClick={() => decisionMutation.mutate({ decision: "APPROVED", all: true })}
               data-testid="button-approve-all-production-bonuses"
             >
-              <Check className="mr-1 h-3.5 w-3.5" /> Approve All
+              <Check className="me-1 h-3.5 w-3.5" /> Approve All
             </Button>
           </div>
         )}
@@ -209,7 +209,7 @@ export function ProductionBonusDecisionPanel({
           No production bonus was generated for this worker in this payroll period.
         </div>
       ) : (
-        <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+        <div className="max-h-64 space-y-2 overflow-y-auto pe-1">
           {details.allocations.map((allocation) => (
             <div key={allocation.allocationId} className="rounded-lg border bg-background p-2.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -226,7 +226,7 @@ export function ProductionBonusDecisionPanel({
                     {allocation.memberCount === 1 ? "" : "s"}
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <div className="font-mono text-base font-bold">${money(allocation.amount)}</div>
                   {decisionBadge(allocation.decisionStatus)}
                 </div>

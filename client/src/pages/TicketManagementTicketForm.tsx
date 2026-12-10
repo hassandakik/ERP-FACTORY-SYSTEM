@@ -177,7 +177,7 @@ export function TicketForm(props: {
                       <button
                         key={v.id}
                         type="button"
-                        className="block w-full rounded p-2 text-left text-sm hover:bg-muted"
+                        className="block w-full rounded p-2 text-start text-sm hover:bg-muted"
                         onClick={() => {
                           setVoucherId(v.id);
                           setVoucherLabel(`${v.reference} — ${v.type}`);

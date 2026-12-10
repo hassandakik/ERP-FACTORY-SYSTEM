@@ -83,13 +83,13 @@ function FactoryPartiesTabs({ hidden }: { hidden: readonly string[] }) {
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory parties sections">
             {showSuppliers && (
               <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
-                <UserRound className="h-4 w-4 mr-2" />
+                <UserRound className="h-4 w-4 me-2" />
                 Suppliers
               </TabsTrigger>
             )}
             {showCustomers && (
               <TabsTrigger value="customers" data-testid="tab-parties-customers">
-                <Users className="h-4 w-4 mr-2" />
+                <Users className="h-4 w-4 me-2" />
                 Customers
               </TabsTrigger>
             )}

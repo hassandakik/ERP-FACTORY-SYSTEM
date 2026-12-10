@@ -22,6 +22,7 @@ import {
 import { syncEmployeeBalancesFromEntries } from "../../_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import { vouchers, voucherEntries } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 import { eq } from "drizzle-orm";
 import { applyVoucherOptionalInventoryChange } from "./optionalInventoryEvidence";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
@@ -92,7 +93,7 @@ export function registerVoucherUpdateRoutes(app: Express) {
       const isPOS = req.session.currentRole === "POS";
       if (isPOS) {
         if (existingVoucher.voucherType !== "Stock Transfer") {
-          return res.status(403).json({ message: "Access denied: This resource is not available for POS users" });
+          return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
         }
         const updates: VoucherUpdate = {};
         if (req.body.voucherDate !== undefined) updates.voucherDate = req.body.voucherDate;

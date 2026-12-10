@@ -24,6 +24,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validat
 import { allLedgerAccountsOwned } from "./helpers/companyOwnership";
 import { requestedSessionCompanyId } from "./helpers/requestedSessionCompanyId";
 import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
@@ -248,7 +249,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       const isPOS = req.session.currentRole === "POS";
 
       const locationId = parseInt(req.params.locationId);
-      if (isNaN(locationId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
       const items = await db
         .select({
@@ -280,7 +281,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const _locId = parseInt(req.params.locationId, 10);
-      if (isNaN(_locId)) return res.status(400).json({ message: "Invalid location ID" });
+      if (isNaN(_locId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       const bales = await storage.getProductionBalesByLocation(companyId, _locId);
       res.json(
         bales.map((b) => ({

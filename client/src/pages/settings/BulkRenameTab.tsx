@@ -213,7 +213,7 @@ export function BulkRenameTab() {
             </Label>
           </div>
           <Button onClick={handleSearch} disabled={isSearching || !findText.trim()} data-testid="button-bulk-search">
-            {isSearching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            {isSearching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
             Search
           </Button>
         </div>
@@ -265,7 +265,7 @@ export function BulkRenameTab() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button disabled={selectedIds.size === 0 || isApplying} data-testid="button-apply-rename">
-                    {isApplying ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                    {isApplying ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
                     Apply Changes
                   </Button>
                 </AlertDialogTrigger>

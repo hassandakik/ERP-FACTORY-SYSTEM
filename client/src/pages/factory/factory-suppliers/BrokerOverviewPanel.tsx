@@ -98,13 +98,13 @@ export function BrokerOverviewPanel({
         meta={
           <>
             <Badge variant="secondary" className="text-xs">
-              <Building2 className="h-3 w-3 mr-1" />
+              <Building2 className="h-3 w-3 me-1" />
               Broker
             </Badge>
             <span>
               {children.length} linked supplier{children.length !== 1 ? "s" : ""}
               {directContainers.length > 0 && (
-                <span className="ml-2 text-warning-soft-foreground">
+                <span className="ms-2 text-warning-soft-foreground">
                   · {directContainers.length} direct container{directContainers.length !== 1 ? "s" : ""}
                 </span>
               )}
@@ -126,7 +126,7 @@ export function BrokerOverviewPanel({
 
         {canAddLinkedSupplier && (
           <Button variant="outline" size="sm" onClick={onAddLinkedSupplier} data-testid="button-add-linked-supplier">
-            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            <Plus className="h-3.5 w-3.5 me-1.5" />
             Add Linked Supplier
           </Button>
         )}
@@ -138,7 +138,7 @@ export function BrokerOverviewPanel({
             onClick={() => openChildStatement(parentSup.id)}
             data-testid="button-parent-own-statement"
           >
-            <FileText className="h-3.5 w-3.5 mr-1.5" />
+            <FileText className="h-3.5 w-3.5 me-1.5" />
             Broker Statement
           </Button>
         )}
@@ -166,7 +166,7 @@ export function BrokerOverviewPanel({
               <span className="text-sm font-semibold">
                 Direct Containers
                 {!directContainersLoading && (
-                  <span className="ml-1.5 text-muted-foreground font-normal text-xs">
+                  <span className="ms-1.5 text-muted-foreground font-normal text-xs">
                     ({directContainers.length}) — held directly under broker, not yet assigned to a linked supplier
                   </span>
                 )}
@@ -204,7 +204,7 @@ export function BrokerOverviewPanel({
                         : `${c.currencyCode} ${formatNumber(parseFloat(c.finalPayableAmount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     </span>
                   )}
-                  {c.arrivalDate && <span className="text-xs text-muted-foreground ml-auto">{c.arrivalDate}</span>}
+                  {c.arrivalDate && <span className="text-xs text-muted-foreground ms-auto">{c.arrivalDate}</span>}
                 </div>
               ))}
             </div>

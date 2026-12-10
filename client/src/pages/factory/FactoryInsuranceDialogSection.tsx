@@ -95,9 +95,9 @@ export function FactoryInsuranceDialogSection({
           <div className="space-y-1" ref={ecDrRef}>
             <Label>Debit Account (Dr)</Label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
-                className="pl-8"
+                className="ps-8"
                 placeholder="Search account name…"
                 value={ecDrSearch}
                 onFocus={() => setEcDrOpen(true)}
@@ -136,9 +136,9 @@ export function FactoryInsuranceDialogSection({
           <div className="space-y-1" ref={ecCrRef}>
             <Label>Credit Account (Cr)</Label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
-                className="pl-8"
+                className="ps-8"
                 placeholder="Search account name…"
                 value={ecCrSearch}
                 onFocus={() => setEcCrOpen(true)}
@@ -195,7 +195,7 @@ export function FactoryInsuranceDialogSection({
             disabled={extraChargesMutation.isPending || !ecDrId || !ecCrId || !ecAmount || ecDrId === ecCrId}
             data-testid="button-extra-charges-submit"
           >
-            {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
+            {extraChargesMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-1" />}
             Post Voucher
           </Button>
         </DialogFooter>

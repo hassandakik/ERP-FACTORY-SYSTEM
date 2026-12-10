@@ -96,13 +96,13 @@ export function PosWhatsAppGroupDialog({
           ) : (
             <>
               <button
-                className={`w-full text-left px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
+                className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${!selectedChatId ? "bg-muted font-medium" : ""}`}
                 onClick={() => setSelectedChatId("")}
                 data-testid="option-no-group"
               >
                 <X className="h-3.5 w-3.5 text-muted-foreground" />
                 No group (disabled)
-                {!selectedChatId && <Check className="h-4 w-4 ml-auto text-success-soft-foreground" />}
+                {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
               </button>
               {chatsError && (
                 <p className="text-center text-destructive text-sm py-3 px-3">
@@ -120,14 +120,14 @@ export function PosWhatsAppGroupDialog({
               {filteredChats.map((chat) => (
                 <button
                   key={chat.id}
-                  className={`w-full text-left px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
+                  className={`w-full text-start px-3 py-2 text-sm hover-elevate flex items-center gap-2 ${selectedChatId === chat.id ? "bg-muted font-medium" : ""}`}
                   onClick={() => setSelectedChatId(chat.id)}
                   data-testid={`option-chat-${chat.id}`}
                 >
                   <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span className="truncate">{chat.name}</span>
                   {selectedChatId === chat.id && (
-                    <Check className="h-4 w-4 ml-auto shrink-0 text-success-soft-foreground" />
+                    <Check className="h-4 w-4 ms-auto shrink-0 text-success-soft-foreground" />
                   )}
                 </button>
               ))}
@@ -146,7 +146,7 @@ export function PosWhatsAppGroupDialog({
             Cancel
           </Button>
           <Button onClick={handleSaveGroup} disabled={saveGroupMutation.isPending} data-testid="button-save-wa-group">
-            {saveGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+            {saveGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
             Save
           </Button>
         </DialogFooter>

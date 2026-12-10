@@ -14,6 +14,7 @@ import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const reopenFiscalPeriodInput = {
   params: z.strictObject({ id: stringParam }),
@@ -218,7 +219,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const { startDate, endDate } = req.query;

@@ -37,7 +37,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
     >
       <div
         className={cn(
-          "pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl",
+          "pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full blur-3xl",
           blue ? "bg-blue-400/15" : "bg-violet-400/15"
         )}
       />
@@ -92,7 +92,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
                   />
                 ))}
               </div>
-              <p className="mt-1.5 text-right text-[10px] text-muted-foreground">Top products by bales</p>
+              <p className="mt-1.5 text-end text-[10px] text-muted-foreground">Top products by bales</p>
             </>
           ) : (
             <div className="flex h-24 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">

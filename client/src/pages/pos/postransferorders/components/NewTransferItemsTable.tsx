@@ -3,6 +3,8 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { NewTransferItem } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function NewTransferItemsTable({
   items,
@@ -13,11 +15,13 @@ export function NewTransferItemsTable({
   onQuantity: (index: number, quantity: string) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div className="border rounded-md overflow-hidden">
       <div className="grid grid-cols-[1fr_120px_36px] bg-muted/30 border-b px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide gap-2">
-        <span>Item</span>
-        <span>Quantity</span>
+        <span>{t("pos.newTransferItemsTable.item")}</span>
+        <span>{t("pos.newTransferItemsTable.quantity")}</span>
         <span />
       </div>
       {items.map((item, idx) => (
@@ -31,16 +35,16 @@ export function NewTransferItemsTable({
             step="any"
             value={item.quantity}
             onChange={(e) => onQuantity(idx, e.target.value)}
-            className="h-8 text-sm text-right font-mono"
+            className="h-8 text-sm text-end font-mono"
             placeholder="0"
-            aria-label={`Quantity for ${item.stockItemName}`}
+            aria-label={t("pos.newTransferItemsTable.quantityFor", { stockItemName: String(item.stockItemName) })}
             data-testid={`input-qty-${item.stockItemId}`}
           />
           <Button
             size="icon"
             variant="ghost"
             onClick={() => onRemove(idx)}
-            aria-label={`Remove ${item.stockItemName}`}
+            aria-label={t("pos.newTransferItemsTable.remove", { stockItemName: String(item.stockItemName) })}
             data-testid={`button-remove-item-${idx}`}
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

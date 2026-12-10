@@ -53,7 +53,7 @@ export function CompanyCustomersContent({
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead className="text-xs h-9 font-semibold">Customer</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-right">Balance</TableHead>
+            <TableHead className="text-xs h-9 font-semibold text-end">Balance</TableHead>
             <TableHead className="text-xs h-9 font-semibold w-[60px]"></TableHead>
           </TableRow>
         </TableHeader>
@@ -68,7 +68,7 @@ export function CompanyCustomersContent({
                   <Skeleton className="h-4 w-28" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-28 ml-auto" />
+                  <Skeleton className="h-4 w-28 ms-auto" />
                 </TableCell>
                 <TableCell></TableCell>
               </TableRow>
@@ -109,7 +109,7 @@ export function CompanyCustomersContent({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="py-3 text-right">
+                <TableCell className="py-3 text-end">
                   <div className="flex items-center justify-end gap-2">
                     <span className={`font-mono font-semibold text-sm ${drCrClass(customer.balanceSide || "Dr")}`}>
                       {formatHistoricalBaseAmount(customer.balance || 0)}

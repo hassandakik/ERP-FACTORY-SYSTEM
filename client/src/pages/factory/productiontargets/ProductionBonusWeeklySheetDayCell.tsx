@@ -33,7 +33,7 @@ export function ProductionBonusWeeklySheetDayCell({
       rowSpan={span}
       data-testid={day && day.linkedMemberIds.length > 1 ? `linked-daily-cell-${date}-${worker.workerId}` : undefined}
       data-linked-daily-target={day && day.linkedMemberIds.length > 1 ? "true" : undefined}
-      className="border-b border-r border-border/40 p-1.5 align-middle"
+      className="border-b border-e border-border/40 p-1.5 align-middle"
     >
       {day ? (
         <div
@@ -50,7 +50,7 @@ export function ProductionBonusWeeklySheetDayCell({
           <div className="flex items-center justify-between gap-2">
             <div className="whitespace-nowrap font-bold tabular-nums">
               <span className="text-lg">{day.produced}</span>
-              <span className="ml-1 text-xs font-normal text-muted-foreground">/ {day.target}</span>
+              <span className="ms-1 text-xs font-normal text-muted-foreground">/ {day.target}</span>
             </div>
             {achieved ? (
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">

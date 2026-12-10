@@ -28,7 +28,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               Configure the payroll period and settings, then preview before generating.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
+          <div className="flex-1 overflow-y-auto space-y-4 pe-1 min-h-0">
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">Period Start</span>
@@ -143,7 +143,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               disabled={payroll.previewMutation.isPending}
               data-testid="button-preview-payroll"
             >
-              <ChevronDown className="h-4 w-4 mr-2" />
+              <ChevronDown className="h-4 w-4 me-2" />
               {payroll.previewMutation.isPending ? "Loading..." : "Preview"}
             </Button>
           </DialogFooter>

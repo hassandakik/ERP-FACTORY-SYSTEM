@@ -7,6 +7,7 @@ import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // An unsupported language string still reaches the handler's own message.
 const updateLanguagePreferenceInput = {
@@ -27,7 +28,7 @@ export async function loadLanguagePreference(userId: string) {
 export function registerLanguagePreferenceRoutes(app: Express) {
   app.get("/api/language-preference", requireAuth, async (req, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       return res.json(await loadLanguagePreference(req.user.id));
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
@@ -36,7 +37,7 @@ export function registerLanguagePreferenceRoutes(app: Express) {
 
   app.put("/api/language-preference", requireAuth, validateRequest(updateLanguagePreferenceInput), async (req, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
       const requestedLanguage = req.body?.preferredLanguage;
       if (!APPLICATION_LANGUAGES.includes(requestedLanguage)) {
         return res.status(400).json({ message: "Invalid application language" });

@@ -92,7 +92,7 @@ export default function Chat() {
             conversationUsers.map((user) => (
               <button
                 key={user.id}
-                className={`w-full flex items-center gap-3 p-3 text-left hover-elevate transition-colors ${selectedUserId === user.id ? "bg-accent" : ""}`}
+                className={`w-full flex items-center gap-3 p-3 text-start hover-elevate transition-colors ${selectedUserId === user.id ? "bg-accent" : ""}`}
                 onClick={() => setSelectedUserId(user.id)}
                 data-testid={`button-chat-user-${user.id}`}
               >
@@ -101,7 +101,7 @@ export default function Chat() {
                     <AvatarFallback className="text-xs">{getInitials(user.username)}</AvatarFallback>
                   </Avatar>
                   {user.isOnline && (
-                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
+                    <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -194,7 +194,7 @@ export default function Chat() {
                 filteredAllUsers.map((user) => (
                   <button
                     key={user.id}
-                    className="w-full flex items-center gap-3 p-3 text-left hover-elevate"
+                    className="w-full flex items-center gap-3 p-3 text-start hover-elevate"
                     onClick={() => handleSelectNewUser(user.id)}
                     data-testid={`button-select-user-${user.id}`}
                   >
@@ -203,7 +203,7 @@ export default function Chat() {
                     </Avatar>
                     <span className="text-sm font-medium">{user.username}</span>
                     {user.unreadCount > 0 && (
-                      <Badge variant="default" className="ml-auto text-xs min-w-5 justify-center">
+                      <Badge variant="default" className="ms-auto text-xs min-w-5 justify-center">
                         {user.unreadCount}
                       </Badge>
                     )}

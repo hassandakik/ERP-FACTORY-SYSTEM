@@ -113,11 +113,11 @@ export function SmartTransferGeneratorDialogSection({
                   <TableHead className="w-9"></TableHead>
                   <TableHead className="min-w-[190px]">Item</TableHead>
                   <TableHead className="min-w-[150px]">Source</TableHead>
-                  <TableHead className="text-right">Available</TableHead>
-                  <TableHead className="text-right">Last 2 sent</TableHead>
-                  <TableHead className="text-right">Sold since</TableHead>
-                  <TableHead className="text-right">Dest + OTW</TableHead>
-                  <TableHead className="w-28 text-right">Suggested</TableHead>
+                  <TableHead className="text-end">Available</TableHead>
+                  <TableHead className="text-end">Last 2 sent</TableHead>
+                  <TableHead className="text-end">Sold since</TableHead>
+                  <TableHead className="text-end">Dest + OTW</TableHead>
+                  <TableHead className="w-28 text-end">Suggested</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -175,7 +175,7 @@ export function SmartTransferGeneratorDialogSection({
                 onChange={(event) => setManualQuantity(event.target.value)}
               />
               <Button type="button" variant="outline" onClick={addManualLine}>
-                <Plus className="mr-1 h-4 w-4" /> Add
+                <Plus className="me-1 h-4 w-4" /> Add
               </Button>
             </div>
           </div>

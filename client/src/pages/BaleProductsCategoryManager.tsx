@@ -85,7 +85,7 @@ export function BaleProductsCategoryManager({
               disabled={!newCategoryName.trim() || createCategoryMutation.isPending}
               data-testid="button-add-category"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add
             </Button>
           </div>
@@ -137,7 +137,7 @@ export function BaleProductsCategoryManager({
                     ) : (
                       <>
                         <button
-                          className="flex items-center gap-2 flex-1 text-left min-w-0"
+                          className="flex items-center gap-2 flex-1 text-start min-w-0"
                           onClick={() =>
                             setExpandedCategories((prev) => {
                               const next = new Set(prev);
@@ -151,13 +151,13 @@ export function BaleProductsCategoryManager({
                           {isExpanded ? (
                             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                           ) : (
-                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                           )}
                           <span className="font-medium" data-testid={`text-category-${cat.id}`}>
                             {cat.name}
                           </span>
                           {!cat.isActive && <Badge variant="outline">Inactive</Badge>}
-                          <span className="text-xs text-muted-foreground ml-1">({catProducts.length})</span>
+                          <span className="text-xs text-muted-foreground ms-1">({catProducts.length})</span>
                         </button>
                         {canChangeExistingRecords && (
                           <div className="flex items-center gap-1 shrink-0">
@@ -195,19 +195,19 @@ export function BaleProductsCategoryManager({
                         <table className="w-full text-sm">
                           <thead className="sticky top-0 z-30 bg-muted">
                             <tr className="border-b bg-muted/10">
-                              <th className="text-left px-4 py-1.5 text-xs font-medium text-muted-foreground">Code</th>
-                              <th className="text-left px-4 py-1.5 text-xs font-medium text-muted-foreground">Name</th>
+                              <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">Code</th>
+                              <th className="text-start px-4 py-1.5 text-xs font-medium text-muted-foreground">Name</th>
                               {!hideAvgRate && (
-                                <th className="text-right px-4 py-1.5 text-xs font-medium text-muted-foreground">
+                                <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
                                   Prod. Price
                                 </th>
                               )}
                               {!hideSellingPriceBP && (
-                                <th className="text-right px-4 py-1.5 text-xs font-medium text-muted-foreground">
+                                <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
                                   Sell Price
                                 </th>
                               )}
-                              <th className="text-right px-4 py-1.5 text-xs font-medium text-muted-foreground">
+                              <th className="text-end px-4 py-1.5 text-xs font-medium text-muted-foreground">
                                 Wt/Bale
                               </th>
                             </tr>
@@ -223,13 +223,13 @@ export function BaleProductsCategoryManager({
                                 <td className="px-4 py-1.5 font-medium">
                                   {mhd.nameFor(p.articleCode, p.name)}
                                   {p.active === false && (
-                                    <Badge variant="outline" className="ml-2 text-xs">
+                                    <Badge variant="outline" className="ms-2 text-xs">
                                       Hidden
                                     </Badge>
                                   )}
                                 </td>
                                 {!hideAvgRate && (
-                                  <td className="px-4 py-1.5 text-right tabular-nums text-xs">
+                                  <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.productionPrice || "0") > 0 ? (
                                       formatUsd(parseFloat(p.productionPrice!), 2)
                                     ) : (
@@ -238,7 +238,7 @@ export function BaleProductsCategoryManager({
                                   </td>
                                 )}
                                 {!hideSellingPriceBP && (
-                                  <td className="px-4 py-1.5 text-right tabular-nums text-xs">
+                                  <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.sellingPrice || "0") > 0 ? (
                                       formatUsd(parseFloat(p.sellingPrice!), 2)
                                     ) : (
@@ -246,7 +246,7 @@ export function BaleProductsCategoryManager({
                                     )}
                                   </td>
                                 )}
-                                <td className="px-4 py-1.5 text-right tabular-nums text-xs text-muted-foreground">
+                                <td className="px-4 py-1.5 text-end tabular-nums text-xs text-muted-foreground">
                                   {p.weightPerBaleKg ? `${p.weightPerBaleKg} kg` : "—"}
                                 </td>
                               </tr>

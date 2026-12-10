@@ -48,7 +48,7 @@ export default function PropertiesIntercompanyPOImport() {
       <PageHeader title="PO Import (Excel)">
         <Button variant="outline" asChild data-testid="button-download-template">
           <a href="/api/po-import/template" download="po-import-template.xlsx">
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="me-2 h-4 w-4" />
             Download Template
           </a>
         </Button>
@@ -206,7 +206,7 @@ export default function PropertiesIntercompanyPOImport() {
                   }
                   data-testid="button-verify-destination-stock"
                 >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  <ShieldCheck className="me-2 h-4 w-4" />
                   {verifyStockMutation.isPending ? copy.verifyingStock : copy.verifyStock}
                 </Button>
                 {currentStockReview && (
@@ -265,7 +265,7 @@ export default function PropertiesIntercompanyPOImport() {
               >
                 {copy.clear}
               </Button>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-muted-foreground">{copy.ready}</p>
                 <Button
                   type="button"
@@ -273,7 +273,7 @@ export default function PropertiesIntercompanyPOImport() {
                   disabled={!readyToPost}
                   onClick={() => importMutation.mutate(companyId)}
                 >
-                  <PackageCheck className="mr-2 h-4 w-4" />
+                  <PackageCheck className="me-2 h-4 w-4" />
                   {importMutation.isPending ? copy.confirming : copy.confirm}
                 </Button>
               </div>

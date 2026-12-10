@@ -93,9 +93,9 @@ function DeliveryReviewRow({ batchId, delivery, other, onCompleted }: {
           </p>
           <p className="font-mono text-xs text-muted-foreground break-all">{delivery.recipientChatId}</p>
           <p className="text-xs font-medium mt-1">
-            {delivery.status === "uncertain" && <AlertTriangle className="inline h-3.5 w-3.5 text-warning-soft-foreground mr-1"/>}
+            {delivery.status === "uncertain" && <AlertTriangle className="inline h-3.5 w-3.5 text-warning-soft-foreground me-1"/>}
             {["accepted","verified"].includes(delivery.status) &&
-              <CheckCircle2 className="inline h-3.5 w-3.5 text-success-soft-foreground mr-1"/>}
+              <CheckCircle2 className="inline h-3.5 w-3.5 text-success-soft-foreground me-1"/>}
             {statusText[delivery.status]}
           </p>
         </div>
@@ -178,7 +178,7 @@ function DeliveryReviewRow({ batchId, delivery, other, onCompleted }: {
               })) mutation.mutate();
             }}
             data-testid="sto-wa-confirm-reconciliation">
-            {mutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}
+            {mutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin"/>}
             {action==="verify_delivered" ? "Record manual verification" : "Authorize one retry"}
           </Button>
         </div>

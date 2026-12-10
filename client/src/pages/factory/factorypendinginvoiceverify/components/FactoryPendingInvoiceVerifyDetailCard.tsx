@@ -100,11 +100,11 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                       <TableRow>
                         <TableHead>Article</TableHead>
                         <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Expected</TableHead>
-                        <TableHead className="text-right">Loaded</TableHead>
-                        <TableHead className="text-right">Remaining</TableHead>
+                        <TableHead className="text-end">Expected</TableHead>
+                        <TableHead className="text-end">Loaded</TableHead>
+                        <TableHead className="text-end">Remaining</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Stock</TableHead>
+                        <TableHead className="text-end">Stock</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -120,15 +120,15 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                             >
                               <TableCell className="font-mono text-sm">{cmp.articleCode}</TableCell>
                               <TableCell className="text-sm">{cmp.productName}</TableCell>
-                              <TableCell className="text-right font-mono text-muted-foreground">0</TableCell>
-                              <TableCell className="text-right font-mono">{cmp.loadedQty}</TableCell>
-                              <TableCell className="text-right font-mono">
+                              <TableCell className="text-end font-mono text-muted-foreground">0</TableCell>
+                              <TableCell className="text-end font-mono">{cmp.loadedQty}</TableCell>
+                              <TableCell className="text-end font-mono">
                                 <span className="text-warning-soft-foreground font-medium">
                                   +{fmtNum(cmp.loadedQty)}
                                 </span>
                               </TableCell>
                               <TableCell>{getStatusBadge(cmp.status)}</TableCell>
-                              <TableCell className="text-right font-mono" data-testid={`text-stock-${cmp.articleCode}`}>
+                              <TableCell className="text-end font-mono" data-testid={`text-stock-${cmp.articleCode}`}>
                                 {stockQty > 0 ? (
                                   <button
                                     className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"
@@ -169,9 +169,9 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                               {line.articleCode}
                             </TableCell>
                             <TableCell className="text-sm">{line.productName}</TableCell>
-                            <TableCell className="text-right font-mono">{fmtNum(Number(line.expectedQty))}</TableCell>
-                            <TableCell className="text-right font-mono">{loaded}</TableCell>
-                            <TableCell className="text-right font-mono">
+                            <TableCell className="text-end font-mono">{fmtNum(Number(line.expectedQty))}</TableCell>
+                            <TableCell className="text-end font-mono">{loaded}</TableCell>
+                            <TableCell className="text-end font-mono">
                               {remaining > 0 ? (
                                 <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>
                               ) : remaining < 0 ? (
@@ -183,7 +183,7 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                               )}
                             </TableCell>
                             <TableCell>{cmp ? getStatusBadge(cmp.status) : null}</TableCell>
-                            <TableCell className="text-right font-mono" data-testid={`text-stock-${line.articleCode}`}>
+                            <TableCell className="text-end font-mono" data-testid={`text-stock-${line.articleCode}`}>
                               {(line.stockQty ?? 0) > 0 ? (
                                 <button
                                   className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"

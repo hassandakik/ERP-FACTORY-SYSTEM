@@ -30,7 +30,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[760px] max-h-[90vh] overflow-hidden flex flex-col p-0">
           <DialogHeader className="px-5 pt-5 pb-3 border-b">
-            <div className="flex items-start justify-between gap-3 pr-8">
+            <div className="flex items-start justify-between gap-3 pe-8">
               <div>
                 <DialogTitle className="flex items-center gap-2">
                   <History className="h-5 w-5" />
@@ -61,7 +61,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
           <div className="overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
             {historyQuery.isLoading ? (
               <div className="py-12 flex items-center justify-center text-muted-foreground">
-                <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                <Loader2 className="h-5 w-5 animate-spin me-2" />
                 <span>{releaseDebtEnglish("Loading delivery history…")}</span>
               </div>
             ) : historyQuery.isError ? (

@@ -227,7 +227,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
             id={listboxId}
             className={cn(
               "absolute z-50 bg-popover text-popover-foreground border rounded-md shadow-md max-h-60 overflow-y-auto",
-              dropdownPosition === "right" ? "left-full ml-1 top-0 w-64" : "w-full mt-1"
+              dropdownPosition === "right" ? "start-full ms-1 top-0 w-64" : "w-full mt-1"
             )}
             role="listbox"
           >
@@ -242,7 +242,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
                 aria-selected={value?.type === account.type && value?.id === account.id}
                 data-index={idx}
                 className={cn(
-                  "w-full text-left px-3 py-2 flex items-center gap-2 hover-elevate active-elevate-2",
+                  "w-full text-start px-3 py-2 flex items-center gap-2 hover-elevate active-elevate-2",
                   idx === highlightedIndex && "bg-accent"
                 )}
                 data-testid={`account-option-${idx}`}

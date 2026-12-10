@@ -141,11 +141,11 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
             <Button key={value} type="button" size="sm" variant={tab === value ? "secondary" : "ghost"}
               aria-pressed={tab === value} onClick={() => setTab(value)}>{label}</Button>
           ))}
-          <Button type="button" size="icon" variant="ghost" className="ml-auto" title="Refresh recorded evidence"
+          <Button type="button" size="icon" variant="ghost" className="ms-auto" title="Refresh recorded evidence"
             onClick={() => { void catalog.refetch(); if (tab !== "accounts") void activity.refetch(); }}
             disabled={active.isFetching || props.companyId == null}><RefreshCw className="h-4 w-4" /><span className="sr-only">Refresh</span></Button>
         </div>
-        <div className="min-h-0 overflow-y-auto space-y-3 pr-1">
+        <div className="min-h-0 overflow-y-auto space-y-3 pe-1">
           {active.isLoading && <div className="space-y-2"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>}
           {active.error && <p role="alert" className="text-sm text-destructive">Could not load complete FX evidence: {(active.error as Error).message}</p>}
           {tab === "accounts" ? (
@@ -158,11 +158,11 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                   const href = sourceLink(account.sourceKey, factory);
                   const expanded = selected === account.sourceKey;
                   return <div key={account.sourceKey}>
-                    <button type="button" aria-expanded={expanded} className="w-full flex items-center justify-between gap-3 text-left px-3 py-3 hover:bg-muted/40"
+                    <button type="button" aria-expanded={expanded} className="w-full flex items-center justify-between gap-3 text-start px-3 py-3 hover:bg-muted/40"
                       onClick={() => setSelected(expanded ? "" : account.sourceKey)}>
                       <span className="flex-1 min-w-0"><span className="block text-sm font-medium break-words">{account.label}</span>
                         <span className="block text-xs text-muted-foreground">{account.currencies.join(", ") || "Foreign currency"}</span></span>
-                      <span className={`text-sm font-medium tabular-nums text-right shrink-0 ${color(result)}`}>
+                      <span className={`text-sm font-medium tabular-nums text-end shrink-0 ${color(result)}`}>
                         {usd(result)}</span>
                       <ChevronRight className={`w-4 h-4 shrink-0 text-muted-foreground ${expanded ? "rotate-90" : ""}`} />
                     </button>
@@ -215,11 +215,11 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                 </section>
               )}
               <div className="rounded-md border overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-start text-sm">
                   <thead className="bg-muted/50 text-muted-foreground text-xs"><tr>
                     <th className="px-3 py-2">Date</th><th className="px-3 py-2">{tab === "rates" ? "Currency / quote" : "Account / transaction"}</th>
-                    {tab === "transactions" && <th className="px-3 py-2 text-right">Amount</th>}
-                    <th className="px-3 py-2 text-right">Rate</th>
+                    {tab === "transactions" && <th className="px-3 py-2 text-end">Amount</th>}
+                    <th className="px-3 py-2 text-end">Rate</th>
                   </tr></thead>
                   <tbody className="divide-y">
                     {entries.map((entry) => {
@@ -231,9 +231,9 @@ export function FxHistoryDialog(props: FxHistoryDialogProps) {
                           {tab === "transactions" && <span className="block text-xs text-muted-foreground">{href ? <a href={href} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">{entry.reference} <ExternalLink className="w-3 h-3 inline" /></a> : entry.reference}</span>}
                           {tab === "rates" && <span className="block text-xs text-muted-foreground">{entry.description}</span>}
                         </td>
-                        {tab === "transactions" && <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{num(entry.nativeAmount)} {entry.currency}
+                        {tab === "transactions" && <td className="px-3 py-2 text-end tabular-nums whitespace-nowrap">{num(entry.nativeAmount)} {entry.currency}
                           {entry.usdAmount !== null && <span className="block text-xs text-muted-foreground">{usd(Number(entry.usdAmount))} recorded USD</span>}</td>}
-                        <td className="px-3 py-2 text-right tabular-nums">{num(entry.rate)}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{num(entry.rate)}</td>
                       </tr>;
                     })}
                   </tbody>

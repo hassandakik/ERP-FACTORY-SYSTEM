@@ -63,7 +63,7 @@ export function PurchaseOrderEditSection({
       <div className="flex items-center justify-between">
         <Label>Line Items</Label>
         {!preserveLinkedIdentity&&<Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4 me-1" />
           Add Item
         </Button>}
       </div>
@@ -73,9 +73,9 @@ export function PurchaseOrderEditSection({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead className="w-[40%]">Item</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Rate</TableHead>
-              <TableHead className="text-right">Line Total</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Rate</TableHead>
+              <TableHead className="text-end">Line Total</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
           </TableHeader>
@@ -154,7 +154,7 @@ export function PurchaseOrderEditSection({
                     step="0.01"
                     value={item.quantity}
                     onChange={(event) => handleItemChange(index, "quantity", event.target.value)}
-                    className="text-right"
+                    className="text-end"
                     data-testid={`input-quantity-${index}`}
                   />
                 </TableCell>
@@ -163,11 +163,11 @@ export function PurchaseOrderEditSection({
                     step="0.01"
                     value={item.rate}
                     onChange={(event) => handleItemChange(index, "rate", event.target.value)}
-                    className="text-right"
+                    className="text-end"
                     data-testid={`input-rate-${index}`}
                   />
                 </TableCell>
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {priceSymbol}
                   {formatCurrency(parseFloat(lineTotals[index] || "0"))}
                 </TableCell>
@@ -194,10 +194,10 @@ export function PurchaseOrderEditSection({
             )}
             {items.length > 0 && (
               <TableRow className="bg-muted/50">
-                <TableCell className="text-right font-medium">Total:</TableCell>
-                <TableCell className="text-right font-mono font-bold">{formatCurrency(totalQuantity)}</TableCell>
+                <TableCell className="text-end font-medium">Total:</TableCell>
+                <TableCell className="text-end font-mono font-bold">{formatCurrency(totalQuantity)}</TableCell>
                 <TableCell></TableCell>
-                <TableCell className="text-right font-mono font-bold">
+                <TableCell className="text-end font-mono font-bold">
                   {priceSymbol}
                   {formatCurrency(parseFloat(itemsTotal))}
                 </TableCell>

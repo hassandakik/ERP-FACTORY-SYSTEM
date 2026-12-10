@@ -356,10 +356,10 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
                 <TableHead>Product</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Original kg</TableHead>
-                <TableHead className="text-right">Allocated kg</TableHead>
-                <TableHead className="text-right">Remaining kg</TableHead>
-                <TableHead className="text-right">Sacks</TableHead>
+                <TableHead className="text-end">Original kg</TableHead>
+                <TableHead className="text-end">Allocated kg</TableHead>
+                <TableHead className="text-end">Remaining kg</TableHead>
+                <TableHead className="text-end">Sacks</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead>Actions</TableHead>
@@ -375,16 +375,12 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
                   </TableCell>
                   <TableCell>{row.locationName}</TableCell>
                   <TableCell>{row.businessDate}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatQuantity(row.originalWeightKg, 3, 3)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatQuantity(row.allocatedWeightKg, 3, 3)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums font-semibold">
+                  <TableCell className="text-end tabular-nums">{formatQuantity(row.originalWeightKg, 3, 3)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatQuantity(row.allocatedWeightKg, 3, 3)}</TableCell>
+                  <TableCell className="text-end tabular-nums font-semibold">
                     {formatQuantity(row.remainingWeightKg, 3, 3)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCount(row.sackCount)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatCount(row.sackCount)}</TableCell>
                   <TableCell>
                     {Number(row.remainingWeightKg) === 0 ? (
                       <StatusBadge status="completed" label="Fully allocated" />

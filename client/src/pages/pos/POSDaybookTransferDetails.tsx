@@ -36,7 +36,7 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
             <TableRow>
               <TableHead>{posDaybookTransferText.item}</TableHead>
               <TableHead className="hidden sm:table-cell">{posDaybookTransferText.source}</TableHead>
-              <TableHead className="text-right">{posDaybookTransferText.quantity}</TableHead>
+              <TableHead className="text-end">{posDaybookTransferText.quantity}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -47,7 +47,7 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
                   <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">{item.sourceLocationName || transfer.sourceLocationName}</TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {item.quantity} {item.stockItemUom || ""}
                 </TableCell>
               </TableRow>

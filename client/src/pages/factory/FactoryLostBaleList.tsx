@@ -44,7 +44,7 @@ export function FactoryLostBaleList({ companyId, exportRows }: {
             </div>
             {data.rows.length === 0 ? <p className="text-sm text-muted-foreground">No lost bales on this page.</p> : (
               <div className="max-h-96 overflow-auto rounded-md border">
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-start text-sm">
                   <thead className="sticky top-0 bg-muted"><tr>{["REF code", "Product", "Last known location", "Kg", "Status"].map(h => <th className="p-2" key={h}>{h}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row => (
                     <tr className="border-t" key={row.baleId}>

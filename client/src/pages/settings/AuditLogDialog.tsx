@@ -168,7 +168,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
     >
       <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
-          <DialogTitle className="text-base font-medium leading-snug pr-6 wrap-break-word">
+          <DialogTitle className="text-base font-medium leading-snug pe-6 wrap-break-word">
             {getHeaderSentence(log)}
           </DialogTitle>
         </DialogHeader>

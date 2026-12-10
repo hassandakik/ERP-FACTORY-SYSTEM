@@ -109,16 +109,16 @@ export function ContainerImportView({
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/40 border-b">
-                  <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Item
                   </th>
-                  <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Qty / KG
                   </th>
-                  <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Rate
                   </th>
-                  <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Total
                   </th>
                 </tr>
@@ -127,12 +127,12 @@ export function ContainerImportView({
                 {/* Goods row */}
                 <tr className="border-b">
                   <td className="px-3 py-2 font-medium">Goods (Raw Stock)</td>
-                  <td className="px-3 py-2 text-right font-mono text-muted-foreground">{formatNumber(totalKg)} kg</td>
-                  <td className="px-3 py-2 text-right font-mono text-muted-foreground">
+                  <td className="px-3 py-2 text-end font-mono text-muted-foreground">{formatNumber(totalKg)} kg</td>
+                  <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                     {csym}
                     {formatNumber(ratePerKg)}/kg
                   </td>
-                  <td className="px-3 py-2 text-right font-mono font-medium">
+                  <td className="px-3 py-2 text-end font-mono font-medium">
                     {csym}
                     {formatNumber(goodsTotal)}
                   </td>
@@ -141,9 +141,9 @@ export function ContainerImportView({
                 {freight > 0 && (
                   <tr className="border-b">
                     <td className="px-3 py-2 font-medium">Freight</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-right font-mono font-medium">
+                    <td className="px-3 py-2 text-end text-muted-foreground">—</td>
+                    <td className="px-3 py-2 text-end text-muted-foreground">—</td>
+                    <td className="px-3 py-2 text-end font-mono font-medium">
                       {currencySymbol(c.freightCurrencyCode || c.currencyCode || "USD")}
                       {formatNumber(freight)}
                     </td>
@@ -153,9 +153,9 @@ export function ContainerImportView({
                 {commission > 0 && (
                   <tr className="border-b">
                     <td className="px-3 py-2 font-medium">Commission</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-right text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-right font-mono font-medium">
+                    <td className="px-3 py-2 text-end text-muted-foreground">—</td>
+                    <td className="px-3 py-2 text-end text-muted-foreground">—</td>
+                    <td className="px-3 py-2 text-end font-mono font-medium">
                       {currencySymbol(c.commissionCurrencyCode || c.currencyCode || "USD")}
                       {formatNumber(commission)}
                     </td>
@@ -167,7 +167,7 @@ export function ContainerImportView({
                     <td className="px-3 py-2 text-muted-foreground text-xs" colSpan={2}>
                       Actual Received
                     </td>
-                    <td className="px-3 py-2 text-right text-xs text-muted-foreground font-mono" colSpan={2}>
+                    <td className="px-3 py-2 text-end text-xs text-muted-foreground font-mono" colSpan={2}>
                       {formatNumber(apiNumber(c.actualReceivedKg))} kg
                     </td>
                   </tr>
@@ -178,7 +178,7 @@ export function ContainerImportView({
                   <td className="px-3 py-2" colSpan={3}>
                     Grand Total
                   </td>
-                  <td className="px-3 py-2 text-right font-mono">
+                  <td className="px-3 py-2 text-end font-mono">
                     <div>
                       {csym}
                       {formatNumber(grandTotal)}

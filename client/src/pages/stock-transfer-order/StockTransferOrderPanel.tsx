@@ -63,7 +63,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
       <div className="lg:hidden">
         <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
           <Button className="w-full" onClick={() => setMobileSheetOpen(true)} data-testid="button-mobile-add-item">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 me-2" />
             Add Item
           </Button>
           <SheetContent side="bottom" className="h-[85vh] flex flex-col">
@@ -90,14 +90,14 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                           key={item.id}
                           type="button"
                           className={cn(
-                            "w-full text-left px-3 py-2 rounded-md text-sm transition-colors",
+                            "w-full text-start px-3 py-2 rounded-md text-sm transition-colors",
                             mobileSelectedItemId === item.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
                           )}
                           onClick={() => setMobileSelectedItemId(item.id)}
                           data-testid={`mobile-item-option-${item.id}`}
                         >
                           <span className="font-medium">{item.name}</span>
-                          <span className="ml-2 text-xs opacity-70">{item.code}</span>
+                          <span className="ms-2 text-xs opacity-70">{item.code}</span>
                         </button>
                       ))}
                   </div>
@@ -150,7 +150,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
             </div>
             <SheetFooter className="border-t pt-3 shrink-0">
               <Button className="w-full" onClick={handleMobileAddItem} data-testid="button-mobile-confirm-add">
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add to Order
               </Button>
             </SheetFooter>
@@ -162,7 +162,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
         <Card className="bg-primary/5 border-primary/20">
           <CardContent className="py-3">
             <div className="flex items-center gap-2 text-sm">
-              <ArrowRight className="h-4 w-4 text-primary" />
+              <ArrowRight className="h-4 w-4 text-primary rtl:-scale-x-100" />
               <span className="text-muted-foreground">Sending to:</span>
               <span className="font-medium">
                 {locations.find((location) => location.id === destinationLocationId)?.name}

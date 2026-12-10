@@ -128,14 +128,14 @@ export function useStockGroupsViewState({
             onClick={() => handlePrintGroup({ groupId: g.groupId, groupName: g.groupName }, true)}
             data-testid={`menu-export-group-pdf-cost-${g.groupId}`}
           >
-            <Printer className="h-4 w-4 mr-2" /> Export PDF (with cost)
+            <Printer className="h-4 w-4 me-2" /> Export PDF (with cost)
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
           onClick={() => handlePrintGroup({ groupId: g.groupId, groupName: g.groupName }, false)}
           data-testid={`menu-export-group-pdf-nocost-${g.groupId}`}
         >
-          <Printer className="h-4 w-4 mr-2" /> Export PDF (without cost)
+          <Printer className="h-4 w-4 me-2" /> Export PDF (without cost)
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

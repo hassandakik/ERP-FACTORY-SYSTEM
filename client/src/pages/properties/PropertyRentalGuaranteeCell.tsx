@@ -7,7 +7,7 @@ export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit
   const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <TableCell
-      className={`text-right tabular-nums font-semibold ${
+      className={`text-end tabular-nums font-semibold ${
         u.contract && Number(u.contract.guaranteeAmount) > 0
           ? u.contract.guaranteePostedToStatement
             ? isPropertiesRental

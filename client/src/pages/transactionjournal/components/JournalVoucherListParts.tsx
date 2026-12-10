@@ -179,10 +179,10 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">{fmtDate(v.voucherDate)}</div>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       {!hideAmounts && (
                         <div className="font-mono text-sm font-medium">
-                          <span className="text-xs text-muted-foreground mr-0.5">{v.currency}</span>
+                          <span className="text-xs text-muted-foreground me-0.5">{v.currency}</span>
                           {formatAmount(v.totalAmount)}
                         </div>
                       )}

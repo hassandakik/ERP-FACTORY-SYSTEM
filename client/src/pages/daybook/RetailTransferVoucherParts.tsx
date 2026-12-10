@@ -129,12 +129,12 @@ export function TransferItemSearch({
           .map((item) => (
             <Button
               key={item.variantId}
-              className="w-full justify-start whitespace-normal h-auto py-2 text-left"
+              className="w-full justify-start whitespace-normal h-auto py-2 text-start"
               variant="outline"
               disabled={disabled}
               onClick={() => add(item)}
             >
-              <Plus className="h-4 w-4 mr-2 shrink-0" />
+              <Plus className="h-4 w-4 me-2 shrink-0" />
               {item.name} · {item.color} · {item.size} · {item.barcode}
             </Button>
           ))}

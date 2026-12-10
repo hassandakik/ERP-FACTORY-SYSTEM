@@ -51,7 +51,7 @@ export function StatusBuilderToolbar({
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 ring-1 ring-blue-500/20 dark:bg-blue-500/15 dark:text-blue-400">
         <LayoutGrid className="h-4 w-4" />
       </span>
-      <span className="text-base font-semibold tracking-tight text-foreground mr-2">Factory Sheets</span>
+      <span className="text-base font-semibold tracking-tight text-foreground me-2">Factory Sheets</span>
       <div className="flex-1" />
       <input
         ref={fileInputRef}
@@ -72,7 +72,7 @@ export function StatusBuilderToolbar({
         data-testid="sb-button-download-template"
         className="rounded-lg border-border/70 bg-background/70 font-medium shadow-sm hover:bg-accent"
       >
-        <FileDown className="h-3.5 w-3.5 mr-1.5" />
+        <FileDown className="h-3.5 w-3.5 me-1.5" />
         Template
       </Button>
       {canEdit && (
@@ -84,7 +84,7 @@ export function StatusBuilderToolbar({
           data-testid="sb-button-import-excel"
           className="rounded-lg border-border/70 bg-background/70 font-medium shadow-sm hover:bg-accent"
         >
-          <Upload className="h-3.5 w-3.5 mr-1.5" />
+          <Upload className="h-3.5 w-3.5 me-1.5" />
           Import Excel
         </Button>
       )}
@@ -110,7 +110,7 @@ export function StatusBuilderToolbar({
           data-testid="sb-button-save"
           className="rounded-lg bg-blue-600 font-semibold text-white shadow-sm shadow-blue-600/15 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
-          <Save className="h-3.5 w-3.5 mr-1.5" />
+          <Save className="h-3.5 w-3.5 me-1.5" />
           {savePending ? "Saving…" : "Save"}
         </Button>
       )}

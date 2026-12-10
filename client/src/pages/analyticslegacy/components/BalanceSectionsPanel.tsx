@@ -33,7 +33,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </div>
                 <h4 className="font-semibold text-base">Asset Accounts</h4>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
                 <p
                   className={`text-2xl font-bold font-mono tabular-nums ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
@@ -56,7 +56,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead className="text-end">Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>{renderHierarchicalAccounts(assetAccounts)}</TableBody>
@@ -64,7 +64,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                        className={`text-end font-bold font-mono ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(assetTotal)}
                       </TableCell>
@@ -87,7 +87,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </div>
                 <h4 className="font-semibold text-base">Liability Accounts</h4>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
                 <p
                   className={`text-2xl font-bold font-mono tabular-nums ${liabilityTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
@@ -110,7 +110,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead className="text-end">Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>{renderHierarchicalAccounts(liabilityAccounts)}</TableBody>
@@ -118,7 +118,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${liabilityTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                        className={`text-end font-bold font-mono ${liabilityTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(liabilityTotal)}
                       </TableCell>
@@ -141,7 +141,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </div>
                 <h4 className="font-semibold text-base">Cash Accounts</h4>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Cash</p>
                 <p
                   className={`text-2xl font-bold font-mono tabular-nums ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
@@ -164,7 +164,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead className="text-end">Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>{renderHierarchicalAccounts(cashAccounts)}</TableBody>
@@ -172,7 +172,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total Cash</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                        className={`text-end font-bold font-mono ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(cashTotal)}
                       </TableCell>
@@ -195,7 +195,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </div>
                 <h4 className="font-semibold text-base">Loans &amp; Bank Accounts</h4>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Balance</p>
                 <p
                   className={`text-2xl font-bold font-mono tabular-nums ${loansBanksTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
@@ -218,7 +218,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
                       <TableHead>Account Name</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead className="text-end">Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>{renderHierarchicalAccounts(loansBanksAccounts)}</TableBody>
@@ -226,7 +226,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                     <TableRow>
                       <TableCell className="font-semibold">Total Balance</TableCell>
                       <TableCell
-                        className={`text-right font-bold font-mono ${loansBanksTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                        className={`text-end font-bold font-mono ${loansBanksTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
                       >
                         {formatSignedSmartCurrency(loansBanksTotal)}
                       </TableCell>

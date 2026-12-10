@@ -224,7 +224,7 @@ export function BonusDialogTabsContent({
         disabled={!bonusSalesLocationId || bonusSalesLoading}
         data-testid="button-calculate-sales"
       >
-        {bonusSalesLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+        {bonusSalesLoading ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
         Calculate Bonus
       </Button>
 

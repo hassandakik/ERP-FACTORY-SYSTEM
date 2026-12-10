@@ -46,7 +46,7 @@ function InventoryItemLinkCell({
             navigate(historyPath);
           }
         }}
-        className="text-left text-primary hover:underline cursor-pointer w-full min-w-0"
+        className="text-start text-primary hover:underline cursor-pointer w-full min-w-0"
         data-testid={`link-item-desktop-${item.stockItemId}`}
       >
         <span className="flex items-center gap-2.5 min-w-0">
@@ -115,14 +115,14 @@ function InventoryMovementCells({ openingQty, closingQty }: { openingQty: number
   const movement = closingQty - openingQty;
   return (
     <>
-      <td className="px-3 text-right font-mono text-sm text-muted-foreground">
+      <td className="px-3 text-end font-mono text-sm text-muted-foreground">
         {Math.floor(openingQty).toLocaleString()} <span className="text-xs">BL</span>
       </td>
-      <td className={`px-3 text-right font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}>
+      <td className={`px-3 text-end font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}>
         {Math.floor(closingQty).toLocaleString()} <span className="text-xs font-normal text-muted-foreground">BL</span>
       </td>
       <td
-        className={`px-3 text-right font-mono font-semibold ${movement < 0 ? "text-destructive-soft-foreground" : movement > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+        className={`px-3 text-end font-mono font-semibold ${movement < 0 ? "text-destructive-soft-foreground" : movement > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
       >
         <span className="inline-flex items-center justify-end gap-1">
           {movement > 0 ? (
@@ -140,12 +140,12 @@ function InventoryMovementCells({ openingQty, closingQty }: { openingQty: number
 
 function InventoryQuantityCell({ closingQty, exactQty }: { closingQty: number; exactQty?: number | null }) {
   return (
-    <td className={`px-3 text-right font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}>
+    <td className={`px-3 text-end font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}>
       <span>
         {exactQty === undefined
           ? Math.floor(closingQty).toLocaleString()
           : (exactQty?.toLocaleString(undefined, { maximumFractionDigits: 6 }) ?? "—")}
-        <span className="ml-2 text-xs font-normal text-muted-foreground">BL</span>
+        <span className="ms-2 text-xs font-normal text-muted-foreground">BL</span>
       </span>
     </td>
   );
@@ -194,10 +194,10 @@ export function InventoryTableRow({
       )}
       {canViewCost && (
         <>
-          <td className="px-3 text-right font-mono text-sm text-muted-foreground">
+          <td className="px-3 text-end font-mono text-sm text-muted-foreground">
             {formatAmount(parseFloat(item.averageRate || "0"))}
           </td>
-          <td className="px-3 text-right font-mono font-semibold">
+          <td className="px-3 text-end font-mono font-semibold">
             {formatAmount(closingQty * parseFloat(item.averageRate || "0"))}
           </td>
         </>

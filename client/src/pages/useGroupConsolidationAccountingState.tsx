@@ -142,10 +142,10 @@ export function GroupConsolidationAccountingCardSection({
             <div className="max-h-[600px] overflow-auto">
               <Table className="w-full text-sm">
                 <TableHeader>
-                  <TableRow className="border-b text-left">
+                  <TableRow className="border-b text-start">
                     <TableHead className="p-2">Transfer</TableHead>
                     <TableHead className="p-2">Companies</TableHead>
-                    <TableHead className="p-2 text-right">Source USD</TableHead>
+                    <TableHead className="p-2 text-end">Source USD</TableHead>
                     <TableHead className="p-2">From voucher</TableHead>
                     <TableHead className="p-2">To voucher</TableHead>
                     <TableHead className="p-2">Status</TableHead>
@@ -164,7 +164,7 @@ export function GroupConsolidationAccountingCardSection({
                           {companyName(t.fromCompanyId)}
                           <div className="text-muted-foreground">→ {companyName(t.toCompanyId)}</div>
                         </TableCell>
-                        <TableCell className="p-2 text-right tabular-nums">{t.amountSourceUsd}</TableCell>
+                        <TableCell className="p-2 text-end tabular-nums">{t.amountSourceUsd}</TableCell>
                         <TableCell className="p-2">
                           {t.fromVoucherId ? <span>{t.fromVoucherNumber ?? "#" + t.fromVoucherId}</span> : "Missing"}
                           <div className="text-xs">Interco GL: {t.sourceSideUsd ?? "Missing"}</div>

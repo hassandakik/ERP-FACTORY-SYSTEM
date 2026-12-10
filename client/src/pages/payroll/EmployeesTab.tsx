@@ -125,9 +125,9 @@ export function EmployeesTab({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-10" data-testid="button-employee-groups">
-                  <Users className="mr-2 h-4 w-4" />
+                  <Users className="me-2 h-4 w-4" />
                   Groups
-                  <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
+                  <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -136,7 +136,7 @@ export function EmployeesTab({
                     onClick={() => setCreateGroupDialogOpen(true)}
                     data-testid="button-create-employee-group"
                   >
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="me-2 h-4 w-4" />
                     Create Group
                   </DropdownMenuItem>
                 )}
@@ -150,7 +150,7 @@ export function EmployeesTab({
                     }}
                     data-testid={`button-manage-employee-group-${group.id}`}
                   >
-                    <Users className="mr-2 h-4 w-4" />
+                    <Users className="me-2 h-4 w-4" />
                     <span className="truncate">{group.name}</span>
                   </DropdownMenuItem>
                 ))}
@@ -163,11 +163,11 @@ export function EmployeesTab({
                   <Button variant="outline" className="h-10" data-testid="button-open-payroll-actions">
                     Payroll Actions
                     {Object.keys(pendingBonuses).length > 0 && (
-                      <Badge className="ml-2" variant="default">
+                      <Badge className="ms-2" variant="default">
                         {Object.keys(pendingBonuses).length}
                       </Badge>
                     )}
-                    <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
+                    <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
@@ -179,7 +179,7 @@ export function EmployeesTab({
                     }}
                     data-testid="button-open-bulk-deposit"
                   >
-                    <ArrowDownCircle className="mr-2 h-4 w-4" /> Bulk Deposit
+                    <ArrowDownCircle className="me-2 h-4 w-4" /> Bulk Deposit
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
@@ -193,9 +193,9 @@ export function EmployeesTab({
                     }}
                     data-testid="button-open-bulk-bonus"
                   >
-                    <Gift className="mr-2 h-4 w-4" /> Bulk Bonus Deposit
+                    <Gift className="me-2 h-4 w-4" /> Bulk Bonus Deposit
                     {Object.keys(pendingBonuses).length > 0 && (
-                      <Badge className="ml-auto" variant="default">
+                      <Badge className="ms-auto" variant="default">
                         {Object.keys(pendingBonuses).length}
                       </Badge>
                     )}
@@ -208,7 +208,7 @@ export function EmployeesTab({
                     }}
                     data-testid="button-open-bulk-withdrawal"
                   >
-                    <ArrowUpCircle className="mr-2 h-4 w-4" /> Bulk Withdrawal
+                    <ArrowUpCircle className="me-2 h-4 w-4" /> Bulk Withdrawal
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -220,7 +220,7 @@ export function EmployeesTab({
                 onClick={() => setCreateEmployeeDialogOpen(true)}
                 data-testid="button-create-employee"
               >
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="me-2 h-4 w-4" />
                 New Employee
               </Button>
             )}

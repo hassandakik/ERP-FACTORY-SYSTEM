@@ -17,6 +17,7 @@ import {
 import { storage } from "../../storage";
 import { CompanyHasHistoryError } from "../../storage/company-deletion";
 import { prepareCompanyPayload } from "./prepareCompanyPayload";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The companies columns a caller may write. prepareCompanyPayload normalizes
 // parentCompanyId (number, numeric string, "", "none" or null) and checks the
@@ -119,7 +120,7 @@ export function registerCompanyRecordRoutes(app: Express) {
             code: "ACTIVE_COMPANY_DELETE_FORBIDDEN",
           });
         }
-        if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+        if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
         // Company Management is intentionally cross-company for Admin/Developer.
         // The request's normal DB scope is still pinned to the active company, so
         // run this one operation under the already-authorized target scope. This is

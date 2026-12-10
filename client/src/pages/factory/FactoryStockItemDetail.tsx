@@ -106,7 +106,7 @@ export default function FactoryStockItemDetail() {
     return (
       <div className="p-4 sm:p-6 space-y-4">
         <Button variant="ghost" onClick={handleBack} className="gap-2">
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Back
         </Button>
         <Card>
           <CardContent className="p-6 text-center text-muted-foreground">Product not found</CardContent>
@@ -119,7 +119,7 @@ export default function FactoryStockItemDetail() {
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex items-center gap-4">
         <Button variant="ghost" onClick={handleBack} data-testid="button-back" className="gap-2">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           <span className="hidden sm:inline">Back to Stock Query</span>
           <span className="sm:hidden">Back</span>
         </Button>
@@ -187,8 +187,8 @@ export default function FactoryStockItemDetail() {
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
                         <TableHead>Date</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Weight (kg)</TableHead>
+                        <TableHead className="text-end">Qty</TableHead>
+                        <TableHead className="text-end">Weight (kg)</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -197,18 +197,18 @@ export default function FactoryStockItemDetail() {
                           <TableCell className="text-sm">
                             {formatDisplayDate(new Date(row.date + "T00:00:00"))}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm">{row.qty}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">{fmt(row.totalWeight)}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{fmt(row.totalWeight)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                     <TableFooter className="sticky bottom-0 z-20 bg-background">
                       <TableRow className="font-semibold text-sm">
                         <TableCell>Total</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {data.pressed.reduce((s, r) => s + r.qty, 0)}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0))}
                         </TableCell>
                       </TableRow>

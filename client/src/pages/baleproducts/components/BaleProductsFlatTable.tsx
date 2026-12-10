@@ -80,20 +80,20 @@ function CompanyPriceTable({
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <span className="flex items-center gap-1">{headers.render("source", "desktop")}</span>
           </TableHead>
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <span className="flex items-center justify-end gap-1">
               {headers.render("weight", "desktop")}
             </span>
           </TableHead>
           {!hideAvgRate && (
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
                 {headers.render("productionPrice", "desktop")}
               </span>
             </TableHead>
           )}
           {!hideSellingPriceBP && (
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
                 {headers.render("sellingPrice", "desktop")}
               </span>
@@ -132,7 +132,7 @@ function CompanyPriceTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="text-right font-medium text-foreground" dir="rtl" lang="ar">
+            <TableCell className="text-end font-medium text-foreground" dir="rtl" lang="ar">
               {product.nameAr || "—"}
             </TableCell>
             <TableCell>
@@ -141,16 +141,16 @@ function CompanyPriceTable({
               </span>
             </TableCell>
             <TableCell className="text-sm text-foreground">{product.source || "—"}</TableCell>
-            <TableCell className="text-right font-mono font-semibold text-foreground">
+            <TableCell className="text-end font-mono font-semibold text-foreground">
               {product.weightPerBaleKg || "-"}
             </TableCell>
             {!hideAvgRate && (
-              <TableCell className="text-right font-mono font-semibold text-foreground">
+              <TableCell className="text-end font-mono font-semibold text-foreground">
                 {renderPrice(product, "productionPrice")}
               </TableCell>
             )}
             {!hideSellingPriceBP && (
-              <TableCell className="text-right font-mono font-semibold text-foreground">
+              <TableCell className="text-end font-mono font-semibold text-foreground">
                 {renderPrice(product, "sellingPrice")}
               </TableCell>
             )}

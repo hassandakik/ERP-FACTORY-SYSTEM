@@ -13,6 +13,7 @@ import {
   parseBonusCategoryRate,
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // category rates panel sends.
@@ -74,9 +75,9 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
     requireAuth,
     guard,
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const asOf = req.query.asOf;
       if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf date required" });
       try {
@@ -150,9 +151,9 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
     guard,
     validateRequest(saveCategoryRateInput),
     async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const category = normalizeBonusCategory(req.body?.category);
       const effectiveFrom = req.body?.effectiveFrom;
       const enabled = req.body?.enabled;

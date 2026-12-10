@@ -99,7 +99,7 @@ export function ChatMessageList({
             <div className="shrink-0 h-7 w-7 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center">
               <Sparkles className="h-3.5 w-3.5 text-white" />
             </div>
-            <div className="bg-muted rounded-2xl rounded-tl-sm px-4 py-2.5">
+            <div className="bg-muted rounded-2xl rounded-ss-sm px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span className="text-sm text-muted-foreground">Thinking...</span>

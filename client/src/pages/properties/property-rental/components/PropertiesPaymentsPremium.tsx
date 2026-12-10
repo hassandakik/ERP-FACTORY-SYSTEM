@@ -102,12 +102,12 @@ function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?: Delet
       </td>
       <td data-label="Notes" className="properties-payments-notes">
         {p.sourceModule === "ERP" && (
-          <Badge variant="outline" className="mr-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[10px]">
             ERP source
           </Badge>
         )}
         {p.readOnly && (
-          <Badge variant="outline" className="mr-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[10px]">
             Voucher-only guarantee receipt
           </Badge>
         )}

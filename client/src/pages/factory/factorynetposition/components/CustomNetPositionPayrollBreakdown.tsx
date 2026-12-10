@@ -33,7 +33,7 @@ export function CustomNetPositionPayrollBreakdown({
             type="button"
             onClick={() => toggleKey(key)}
             data-testid={`button-toggle-${key}`}
-            className={`w-full flex items-center justify-between pl-6 pr-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
+            className={`w-full flex items-center justify-between ps-6 pe-3 py-2 rounded-md text-sm hover-elevate transition-opacity ${hidden ? "opacity-40" : ""}`}
           >
             <div className="flex items-center gap-2">
               {hidden ? (

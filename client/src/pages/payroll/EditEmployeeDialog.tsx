@@ -43,7 +43,7 @@ export function EditEmployeeDialog({
         className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-5xl gap-0 overflow-hidden p-0 sm:rounded-2xl"
         data-testid="dialog-edit-employee"
       >
-        <DialogHeader className="border-b bg-muted/20 px-6 py-5 pr-14 text-left">
+        <DialogHeader className="border-b bg-muted/20 px-6 py-5 pe-14 text-start">
           <DialogTitle className="text-xl font-semibold tracking-tight">Edit Employee</DialogTitle>
           <DialogDescription>
             Update employee information, payroll settings, status, and location-based bonus rules.
@@ -221,12 +221,12 @@ export function EditEmployeeDialog({
 
             <div className="flex shrink-0 items-center justify-between gap-3 border-t bg-background/95 px-6 py-4 backdrop-blur-sm">
               <p className="hidden text-xs text-muted-foreground sm:block">Changes are saved to this employee only.</p>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ms-auto flex items-center gap-2">
                 <Button type="button" variant="outline" onClick={closeDialog} disabled={editEmployeeMutation.isPending}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={editEmployeeMutation.isPending} data-testid="button-save-employee">
-                  <Save className="mr-2 h-4 w-4" />
+                  <Save className="me-2 h-4 w-4" />
                   {editEmployeeMutation.isPending ? "Saving…" : "Save"}
                 </Button>
               </div>

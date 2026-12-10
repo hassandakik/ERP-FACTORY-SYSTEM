@@ -198,8 +198,8 @@ export default function FactorySupplierStatement() {
                         <TableHead>Purchase Supplier</TableHead>
                         <TableHead>Date</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Commission Earned</TableHead>
-                        <TableHead className="text-right">Currency</TableHead>
+                        <TableHead className="text-end">Commission Earned</TableHead>
+                        <TableHead className="text-end">Currency</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -213,10 +213,10 @@ export default function FactorySupplierStatement() {
                           <TableCell>
                             <Badge variant="outline">{c.status}</Badge>
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-success-soft-foreground">
+                          <TableCell className="text-end font-mono font-medium text-success-soft-foreground">
                             {formatNumber(parseFloat(c.commissionAmount || "0"))}
                           </TableCell>
-                          <TableCell className="text-right text-muted-foreground text-sm">
+                          <TableCell className="text-end text-muted-foreground text-sm">
                             {c.commissionCurrencyCode || "USD"}
                           </TableCell>
                         </TableRow>

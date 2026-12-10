@@ -139,7 +139,7 @@ export function FactoryProductionTargetsContent({
             disabled={rows.length === 0 || busy}
             data-testid="button-edit-production-default-targets"
           >
-            <CalendarClock className="mr-2 h-4 w-4" />
+            <CalendarClock className="me-2 h-4 w-4" />
             {tr("defaultTargets")}
           </Button>
         )}
@@ -169,7 +169,7 @@ export function FactoryProductionTargetsContent({
           }
           data-testid="button-edit-production-targets"
         >
-          <SlidersHorizontal className="mr-2 h-4 w-4" />
+          <SlidersHorizontal className="me-2 h-4 w-4" />
           {periodType === "daily" ? tr("editTargets") : "Edit Daily Targets"}
         </Button>
 
@@ -182,9 +182,9 @@ export function FactoryProductionTargetsContent({
             data-testid="button-send-production-whatsapp"
           >
             {sendWhatsappMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <MessageCircle className="mr-2 h-4 w-4" />
+              <MessageCircle className="me-2 h-4 w-4" />
             )}
             {sendWhatsappMutation.isPending ? tr("sendingWhatsappImage") : tr("sendWhatsappImage")}
           </Button>
@@ -199,9 +199,9 @@ export function FactoryProductionTargetsContent({
             data-testid="button-end-production"
           >
             {endProductionMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <LockKeyhole className="mr-2 h-4 w-4" />
+              <LockKeyhole className="me-2 h-4 w-4" />
             )}
             {endProductionMutation.isPending ? tr("endingProduction") : tr("endProduction")}
           </Button>

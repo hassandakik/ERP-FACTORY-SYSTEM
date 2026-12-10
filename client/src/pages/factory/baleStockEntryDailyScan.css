@@ -194,8 +194,8 @@
     .bale-stock-entry-modern .bale-stock-entry-hero-art {
       display: none;
     }
-    .bale-stock-entry-modern .daily-scan-toolbar > .ml-auto {
-      margin-left: 0;
+    .bale-stock-entry-modern .daily-scan-toolbar > .ms-auto {
+      margin-inline-start: 0;
       width: 100%;
       justify-content: space-between;
     }

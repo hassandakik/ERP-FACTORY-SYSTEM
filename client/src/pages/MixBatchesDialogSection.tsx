@@ -150,7 +150,7 @@ export function MixBatchesDialogSection({
                         <TableHead className="w-10"></TableHead>
                         <TableHead>Bale Code</TableHead>
                         <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Weight (kg)</TableHead>
+                        <TableHead className="text-end">Weight (kg)</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -179,7 +179,7 @@ export function MixBatchesDialogSection({
                           </TableCell>
                           <TableCell className="font-mono text-sm">{bale.baleCode}</TableCell>
                           <TableCell className="text-sm">{bale.productName || "—"}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">
+                          <TableCell className="text-end font-mono text-sm">
                             {formatNumber(parseFloat(bale.weightKg || "0"))}
                           </TableCell>
                           <TableCell>

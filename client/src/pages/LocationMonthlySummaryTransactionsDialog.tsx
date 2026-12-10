@@ -95,12 +95,12 @@ export function LocationMonthlySummaryTransactionsDialog({
                 <table {...mobileCardsSecondary.tableProps} className="w-full text-sm border-collapse">
                   <thead className="sticky top-0 z-10 bg-muted border-b">
                     <tr>
-                      <th className="text-left px-3 py-2 font-medium">Type</th>
-                      <th className="text-left px-3 py-2 font-medium">Date</th>
-                      <th className="text-left px-3 py-2 font-medium">Reference</th>
-                      <th className="text-right px-3 py-2 font-medium">Qty</th>
-                      <th className="text-right px-3 py-2 font-medium">Rate</th>
-                      <th className="text-right px-3 py-2 font-medium">Value</th>
+                      <th className="text-start px-3 py-2 font-medium">Type</th>
+                      <th className="text-start px-3 py-2 font-medium">Date</th>
+                      <th className="text-start px-3 py-2 font-medium">Reference</th>
+                      <th className="text-end px-3 py-2 font-medium">Qty</th>
+                      <th className="text-end px-3 py-2 font-medium">Rate</th>
+                      <th className="text-end px-3 py-2 font-medium">Value</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -115,13 +115,13 @@ export function LocationMonthlySummaryTransactionsDialog({
                         </td>
                         <td className="px-3 py-2 text-muted-foreground">{tx.date}</td>
                         <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{tx.reference}</td>
-                        <td className="text-right px-3 py-2 tabular-nums font-medium">
+                        <td className="text-end px-3 py-2 tabular-nums font-medium">
                           {formatNumber((tx.qty || 0), { maximumFractionDigits: 2 })}
                         </td>
-                        <td className="text-right px-3 py-2 tabular-nums text-muted-foreground">
+                        <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
                           {formatNumber((tx.rate || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
-                        <td className="text-right px-3 py-2 tabular-nums">{formatAmount(tx.value || 0)}</td>
+                        <td className="text-end px-3 py-2 tabular-nums">{formatAmount(tx.value || 0)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -131,11 +131,11 @@ export function LocationMonthlySummaryTransactionsDialog({
                         {rows.length} transaction{rows.length !== 1 ? "s" : ""} · Avg rate:{" "}
                         {formatNumber(avgRate, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="text-right px-3 py-2 tabular-nums">
+                      <td className="text-end px-3 py-2 tabular-nums">
                         {formatNumber(totalQty, { maximumFractionDigits: 2 })}
                       </td>
                       <td />
-                      <td className="text-right px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
+                      <td className="text-end px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
                     </tr>
                   </tfoot>
                 </table>

@@ -39,7 +39,7 @@ export function RefTransferPreviewTable({
         </Button>
       </div>
       <div className="max-h-80 overflow-auto rounded-md border">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-start text-sm">
           <thead className="sticky top-0 bg-muted">
             <tr>
               {headings.map((h) => (

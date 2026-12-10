@@ -95,7 +95,7 @@ export function ProductionBonusCheckoutSheet({
                   setNewRate(day.lines[0]?.rate ?? "");
                 }}
               >
-                <Pencil className="mr-1 h-3 w-3" />
+                <Pencil className="me-1 h-3 w-3" />
                 {t("editRate")}
               </Button>
             )}
@@ -110,7 +110,7 @@ export function ProductionBonusCheckoutSheet({
                   setReverseReason("");
                 }}
               >
-                <RotateCcw className="mr-1 h-3 w-3" />
+                <RotateCcw className="me-1 h-3 w-3" />
                 {t("reverse")}
               </Button>
             )}

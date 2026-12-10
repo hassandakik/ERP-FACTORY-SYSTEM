@@ -116,7 +116,7 @@ export function PropertiesFreightHistoryPanel({
                     "Credit",
                     "Balance",
                   ].map((x) => (
-                    <th key={x} scope="col" className="p-2 text-left">
+                    <th key={x} scope="col" className="p-2 text-start">
                       {x}
                     </th>
                   ))}

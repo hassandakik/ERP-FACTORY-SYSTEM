@@ -74,7 +74,7 @@ export function DispatchDashboardHistoryPanel({
           </SelectContent>
         </Select>
         <Button size="sm" variant="outline" onClick={() => void history.refetch()} disabled={history.isFetching}>
-          <RefreshCw className={"mr-1.5 h-4 w-4 " + (history.isFetching ? "animate-spin" : "")} /> Refresh history
+          <RefreshCw className={"me-1.5 h-4 w-4 " + (history.isFetching ? "animate-spin" : "")} /> Refresh history
         </Button>
       </div>
       {history.isPending && (
@@ -107,7 +107,7 @@ export function DispatchDashboardHistoryPanel({
           disabled={history.isFetchingNextPage}
           className="w-full"
         >
-          {history.isFetchingNextPage && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+          {history.isFetchingNextPage && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
           Load older events
         </Button>
       )}

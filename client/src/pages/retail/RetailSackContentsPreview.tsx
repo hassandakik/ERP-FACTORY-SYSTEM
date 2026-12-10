@@ -5,14 +5,17 @@ import type { SackContentsView } from "./useSackContents";
 import { downloadSupplierTemplate } from "./retailSupplierImportSpreadsheet";
 import { confirmAction } from "@/components/ConfirmHost";
 import { excelLine, type SackItem } from "./retailSackContentsForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function SpreadsheetContents({ view }: { view: SackContentsView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { file, setFile, reading, invalid, busy, editLocked, update, readFile, setError } = view;
   return (
     <section className="space-y-2 rounded-md border p-3">
-      <h5 className="font-medium">Import items from Excel</h5>
+      <h5 className="font-medium">{t("retail.retailSackContentsPreview.importItemsFromExcel")}</h5>
       <p className="text-sm text-muted-foreground">
-        Use the existing supplier import template. Cost Price is ignored; the confirmed sack cost determines the
-        average. Files append to saved items.
+        {t("retail.retailSackContentsPreview.useTheExistingSupplierImportTemplate")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -20,7 +23,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
           disabled={editLocked}
           onClick={() => void downloadSupplierTemplate().catch((e) => setError(String(e)))}
         >
-          Download existing template
+          {t("retail.retailSackContentsPreview.downloadExistingTemplate")}
         </Button>
         <Input
           className="max-w-sm"
@@ -34,24 +37,30 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
           }}
         />
       </div>
-      {reading && <p className="text-sm">Reading spreadsheet…</p>}
+      {reading && <p className="text-sm">{t("retail.retailSackContentsPreview.readingSpreadsheet")}</p>}
       {file && (
         <>
           <p className="text-sm">
-            {file.name} · {file.rows.length} rows · {file.rows.reduce((sum, r) => sum + r.quantity, 0)} pieces ·{" "}
-            {invalid.length} invalid
+            {tNode("retail.retailSackContentsPreview.rows", { name: file.name, count: file.rows.length })}{" "}
+            {file.rows.reduce((sum, r) => sum + r.quantity, 0)}{" "}
+            {tNode("retail.retailSackContentsPreview.piecesInvalid", { count: invalid.length })}
           </p>
           {invalid.length > 0 && (
             <div role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
               {invalid.map((r) => (
                 <p key={r.rowNumber}>
-                  Excel row {r.rowNumber}: {r.errors.join("; ")}
+                  {tNode("retail.retailSackContentsPreview.excelRow", {
+                    rowNumber: r.rowNumber,
+                    errors: r.errors.join("; "),
+                  })}
                 </p>
               ))}
             </div>
           )}
           <PreviewRows file={file} />
-          {file.rows.length > 50 && <p className="text-xs">Showing first 50 rows. All valid rows will be imported.</p>}
+          {file.rows.length > 50 && (
+            <p className="text-xs">{t("retail.retailSackContentsPreview.showingFirst50RowsAllValid")}</p>
+          )}
           <div className="flex gap-2">
             <Button
               disabled={busy || invalid.length > 0}
@@ -64,10 +73,10 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
                 })
               }
             >
-              Append {file.rows.length} rows
+              {tNode("retail.retailSackContentsPreview.appendRows", { count: file.rows.length })}
             </Button>
             <Button variant="outline" disabled={editLocked} onClick={() => setFile(null)}>
-              Clear file
+              {t("retail.retailSackContentsPreview.clearFile")}
             </Button>
           </div>
         </>
@@ -91,12 +100,14 @@ function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) 
   );
 }
 export function SavedContents({ view }: { view: SackContentsView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { search, setSearch, setPage, filtered, pageIndex } = view;
   return (
     <div className="space-y-2">
-      <h5 className="font-medium">Saved items</h5>
+      <h5 className="font-medium">{t("retail.retailSackContentsPreview.savedItems")}</h5>
       <Input
-        placeholder="Search saved items"
+        placeholder={t("retail.retailSackContentsPreview.searchSavedItems")}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -135,10 +146,13 @@ export function SavedContents({ view }: { view: SackContentsView }) {
       />
       <div className="flex items-center gap-2 text-sm">
         <Button size="sm" variant="outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
-          Previous
+          {t("retail.retailSackContentsPreview.previous")}
         </Button>
         <span>
-          Page {pageIndex + 1} of {Math.max(1, Math.ceil(filtered.length / 50))}
+          {tNode("retail.retailSackContentsPreview.pageOf", {
+            value: pageIndex + 1,
+            max: Math.max(1, Math.ceil(filtered.length / 50)),
+          })}
         </span>
         <Button
           size="sm"
@@ -146,13 +160,15 @@ export function SavedContents({ view }: { view: SackContentsView }) {
           disabled={(pageIndex + 1) * 50 >= filtered.length}
           onClick={() => setPage(pageIndex + 1)}
         >
-          Next
+          {t("retail.retailSackContentsPreview.next")}
         </Button>
       </div>
     </div>
   );
 }
 function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { busy, setEdit, setEditVersion, record, setForm, reviewIsCurrent, update } = view;
   return (
     <>
@@ -178,7 +194,7 @@ function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
           });
         }}
       >
-        Edit
+        {t("retail.retailSackContentsPreview.edit")}
       </Button>
       <Button
         size="sm"
@@ -197,7 +213,7 @@ function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
             update.mutate({ kind: "remove", rowNumber: r.rowNumber });
         }}
       >
-        Remove
+        {t("retail.retailSackContentsPreview.remove")}
       </Button>
     </>
   );

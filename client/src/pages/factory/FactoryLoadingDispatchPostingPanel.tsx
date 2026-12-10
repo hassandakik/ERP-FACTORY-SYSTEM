@@ -94,7 +94,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
               }}
               data-testid="dispatch-trip-financial-finalize-button"
             >
-              <ClipboardCheck className="mr-2 h-4 w-4" /> Financially Finalize Trip
+              <ClipboardCheck className="me-2 h-4 w-4" /> Financially Finalize Trip
             </Button>
           )}
           {financialStatus === "POSTED" && (
@@ -114,7 +114,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
                 }}
                 data-testid="dispatch-trip-financial-reverse-button"
               >
-                <RotateCcw className="mr-1.5 h-4 w-4" /> Reverse posting
+                <RotateCcw className="me-1.5 h-4 w-4" /> Reverse posting
               </Button>
             </div>
           )}
@@ -230,7 +230,7 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
               Cancel
             </Button>
             <Button type="button" disabled={submitDisabled} onClick={() => mutation.mutate()}>
-              {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {mutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               {mode === "post" ? "Confirm Financial Finalization" : "Confirm Reversal"}
             </Button>
           </DialogFooter>

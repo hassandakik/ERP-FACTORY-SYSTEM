@@ -35,14 +35,14 @@ export function PropertyRentalUnitsTableHead({
         <TableHead>{renderHeader?.("dimensions", "desktop") ?? "Dimensions"}</TableHead>
         <TableHead>{renderHeader?.("tenant", "desktop") ?? "Tenant"}</TableHead>
         <TableHead>Note</TableHead>
-        <TableHead className="text-right">Monthly Rent</TableHead>
-        <TableHead className="text-right">Guarantee</TableHead>
-        <TableHead className="text-right">{isPropertiesRental ? "Tenant Balance" : "Outstanding"}</TableHead>
-        {!isPropertiesRental && <TableHead className="text-right">Prepaid Credit</TableHead>}
-        <TableHead className="text-right">Scheduled</TableHead>
+        <TableHead className="text-end">Monthly Rent</TableHead>
+        <TableHead className="text-end">Guarantee</TableHead>
+        <TableHead className="text-end">{isPropertiesRental ? "Tenant Balance" : "Outstanding"}</TableHead>
+        {!isPropertiesRental && <TableHead className="text-end">Prepaid Credit</TableHead>}
+        <TableHead className="text-end">Scheduled</TableHead>
         <TableHead>Next Billing</TableHead>
         <TableHead>Start</TableHead>
-        <TableHead className="text-right">Actions</TableHead>
+        <TableHead className="text-end">Actions</TableHead>
       </TableRow>
     </TableHeader>
   );

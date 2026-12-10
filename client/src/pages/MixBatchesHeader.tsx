@@ -44,13 +44,13 @@ export function MixBatchesHeader({
             }}
             data-testid="button-assign-to-bales"
           >
-            <Link2 className="h-4 w-4 mr-2" />
+            <Link2 className="h-4 w-4 me-2" />
             Assign to Bales
           </Button>
         )}
         {canCreateBatch && (
           <Button onClick={() => setCreateDialogOpen(true)} data-testid="button-create-mix-batch">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 me-2" />
             Create Batch
           </Button>
         )}

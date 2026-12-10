@@ -169,7 +169,7 @@ export function CreateProformaV5StockToolbar({
           appliedPrice === "sell" && "ring-2 ring-violet-500/40"
         )}
       >
-        {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
+        {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         Sell Price
       </Button>
       <Button
@@ -186,7 +186,7 @@ export function CreateProformaV5StockToolbar({
           appliedPrice === "prod" && "ring-2 ring-violet-500/40"
         )}
       >
-        {appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
+        {appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         Prod Price
       </Button>
       {customerId && (
@@ -220,17 +220,17 @@ export function CreateProformaV5StockToolbar({
             (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
           )}
         >
-          {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 text-primary" />}
-          <BookmarkCheck className="h-3.5 w-3.5 mr-1.5" />
+          {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
+          <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
           Agreed Prices
           {customerPriceListQuery.data && customerPriceListQuery.data.length > 0 && (
-            <span className="ml-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
+            <span className="ms-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
           )}
         </Button>
       )}
 
       {draftStatus === "saved" && (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground ml-1">
+        <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
           <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
           Draft autosaved
         </span>

@@ -62,7 +62,7 @@ export function FactoryAttendanceCardSection({
           </div>
           {workers.length > 0 && (
             <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
+              <div className="hidden text-end sm:block">
                 <p className="text-sm font-semibold tabular-nums">{attendancePct}%</p>
                 <p className="text-[11px] text-muted-foreground">present today</p>
               </div>
@@ -168,9 +168,9 @@ export function FactoryAttendanceCardSection({
               title={recordChanges.reason ?? undefined}
             >
               {saveMutation.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
               ) : (
-                <Save className="mr-1.5 h-4 w-4" />
+                <Save className="me-1.5 h-4 w-4" />
               )}
               {saveMutation.isPending ? "Saving…" : "Save Attendance"}
             </Button>

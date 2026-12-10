@@ -37,7 +37,7 @@ export function codeBadge(code: string) {
         ? "text-warning-soft-foreground border-warning-soft-border bg-warning-soft"
         : "text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft";
   return (
-    <Badge key={code} variant="outline" className={`${className} text-[11px] mr-1`}>
+    <Badge key={code} variant="outline" className={`${className} text-[11px] me-1`}>
       {code}
     </Badge>
   );

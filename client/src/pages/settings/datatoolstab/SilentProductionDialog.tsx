@@ -93,7 +93,7 @@ export function SilentProductionDialog(props: Props) {
                 onClick={() => setSilentImportMode(true)}
                 data-testid="button-mode-import"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-1" />
+                <FileSpreadsheet className="h-3.5 w-3.5 me-1" />
                 Import from Excel
               </Button>
             </div>
@@ -147,7 +147,7 @@ export function SilentProductionDialog(props: Props) {
                       onClick={downloadSilentTemplate}
                       data-testid="button-download-silent-template"
                     >
-                      <FileDown className="h-4 w-4 mr-1" />
+                      <FileDown className="h-4 w-4 me-1" />
                       Download Template
                     </Button>
                     <label

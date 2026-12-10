@@ -16,7 +16,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
             <TableRow>
               <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount (USD)</TableHead>
+              <TableHead className="text-end">Amount (USD)</TableHead>
               <TableHead>Date</TableHead>
             </TableRow>
           </TableHeader>
@@ -27,7 +27,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
                 <TableCell className="text-sm text-muted-foreground">
                   {charge.notes || charge.agentName || "—"}
                 </TableCell>
-                <TableCell className="text-right text-sm tabular-nums font-medium">
+                <TableCell className="text-end text-sm tabular-nums font-medium">
                   {fmt2(charge.amountPaidUsd)}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{charge.prepaidDate ?? "—"}</TableCell>

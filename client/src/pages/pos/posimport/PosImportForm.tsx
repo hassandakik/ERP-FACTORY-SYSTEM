@@ -17,14 +17,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { formatNumber } from "@/lib/formatNumber";
 import type { PosImportModel } from "./usePosImportModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosImportForm({ model }: { model: PosImportModel }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { isCreditSale, saleCurrency, displayCurrency, exchangeRate, isValidated, hasValidationErrors } = model;
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Upload Sales Data</CardTitle>
-        <CardDescription>Upload an Excel file with columns: Barcode, Quantity, Rate</CardDescription>
+        <CardTitle>{t("pos.posImportForm.uploadSalesData")}</CardTitle>
+        <CardDescription>{t("pos.posImportForm.uploadAnExcelFileWithColumns")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg bg-muted/50">
@@ -36,20 +40,20 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
               data-testid="switch-credit-sale"
             />
             <Label htmlFor="creditSale" className="cursor-pointer">
-              Credit Sale
+              {t("pos.posImportForm.creditSale")}
             </Label>
           </div>
           {isCreditSale && (
             <span className="text-sm text-muted-foreground flex items-center gap-1">
               <CreditCard className="h-4 w-4" />
-              Sale will be recorded as receivable from customer
+              {t("pos.posImportForm.saleWillBeRecordedAsReceivable")}
             </span>
           )}
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="file">Excel File</Label>
+            <Label htmlFor="file">{t("pos.posImportForm.excelFile")}</Label>
             <Input
               id="file"
               type="file"
@@ -57,11 +61,15 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
               onChange={model.handleFileChange}
               data-testid="input-file"
             />
-            {model.file && <p className="text-sm text-muted-foreground">Selected: {model.file.name}</p>}
+            {model.file && (
+              <p className="text-sm text-muted-foreground">
+                {tNode("pos.posImportForm.selected", { name: model.file.name })}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="saleDate">Sale Date</Label>
+            <Label htmlFor="saleDate">{t("pos.posImportForm.saleDate")}</Label>
             <Input
               id="saleDate"
               type="date"
@@ -75,26 +83,29 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
         {model.showCurrencySelector && (
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="currency">Currency (Excel rates are in)</Label>
+              <Label htmlFor="currency">{t("pos.posImportForm.currencyExcelRatesAreIn")}</Label>
               <Select value={saleCurrency} onValueChange={(v) => model.setSaleCurrency(v as "USD" | "CFA" | "ZMW")}>
                 <SelectTrigger id="currency" data-testid="select-currency">
-                  <SelectValue placeholder="Select currency" />
+                  <SelectValue placeholder={t("pos.posImportForm.selectCurrency")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="USD">USD</SelectItem>
                   {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
-                  {displayCurrency === "ZMW" && <SelectItem value="ZMW">ZMW — Kwacha</SelectItem>}
+                  {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("pos.posImportForm.zmwKwacha")}</SelectItem>}
                 </SelectContent>
               </Select>
               {saleCurrency !== "USD" && exchangeRate && (
                 <p className="text-sm text-muted-foreground">
-                  Rate: 1 USD = {formatNumber(exchangeRate, 6)} {saleCurrency}. Amounts will be posted in USD with the
-                  original {saleCurrency} and locked rate recorded.
+                  {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
+                    exchangeRate: formatNumber(exchangeRate, 6),
+                    saleCurrency,
+                    saleCurrency2: saleCurrency,
+                  })}
                 </p>
               )}
               {saleCurrency !== "USD" && !exchangeRate && (
                 <p className="text-sm text-destructive">
-                  No applicable USD/{saleCurrency} rate for this sale date. Set a rate in Settings before importing.
+                  {tNode("pos.posImportForm.noApplicableUsdRateForThis", { saleCurrency })}
                 </p>
               )}
             </div>
@@ -103,10 +114,10 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="location">Location</Label>
+            <Label htmlFor="location">{t("pos.posImportForm.location")}</Label>
             <Select value={model.selectedLocation} onValueChange={model.setSelectedLocation}>
               <SelectTrigger id="location" data-testid="select-location">
-                <SelectValue placeholder="Select location" />
+                <SelectValue placeholder={t("pos.posImportForm.selectLocation")} />
               </SelectTrigger>
               <SelectContent>
                 {model.locations.map((location) => (
@@ -120,10 +131,10 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
 
           {isCreditSale ? (
             <div className="space-y-2">
-              <Label htmlFor="customer">Customer</Label>
+              <Label htmlFor="customer">{t("pos.posImportForm.customer")}</Label>
               <Select value={model.selectedCustomer} onValueChange={model.setSelectedCustomer}>
                 <SelectTrigger id="customer" data-testid="select-customer">
-                  <SelectValue placeholder="Select customer" />
+                  <SelectValue placeholder={t("pos.posImportForm.selectCustomer")} />
                 </SelectTrigger>
                 <SelectContent>
                   {model.customers.map((customer) => (
@@ -136,14 +147,14 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             </div>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="cashAccount">Cash Account</Label>
+              <Label htmlFor="cashAccount">{t("pos.posImportForm.cashAccount")}</Label>
               <UnifiedAccountPicker
                 options={model.ledgerAccounts
                   .filter((account) => account.accountType === "Cash")
                   .map((account) => ({ value: String(account.id), name: account.name }))}
                 value={model.selectedCashAccount}
                 onChange={model.setSelectedCashAccount}
-                placeholder={"Select cash account"}
+                placeholder={t("pos.posImportForm.selectCashAccount")}
                 id="cashAccount"
                 testId={"select-cash-account"}
               />
@@ -157,7 +168,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             disabled={!model.file || model.parseMutation.isPending}
             data-testid="button-parse"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {model.parseMutation.isPending ? "Parsing..." : "Parse File"}
           </Button>
 
@@ -175,9 +186,9 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
           >
             {isValidated ? (
               hasValidationErrors ? (
-                <XCircle className="h-4 w-4 mr-2 text-destructive" />
+                <XCircle className="h-4 w-4 me-2 text-destructive" />
               ) : (
-                <CheckCircle className="h-4 w-4 mr-2 text-success-soft-foreground" />
+                <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
               )
             ) : null}
             {model.validateMutation.isPending ? "Validating..." : "Validate"}
@@ -193,7 +204,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             }
             data-testid="button-import"
           >
-            <Upload className="h-4 w-4 mr-2" />
+            <Upload className="h-4 w-4 me-2" />
             {model.importMutation.isPending || model.creditImportMutation.isPending ? "Importing..." : "Import"}
           </Button>
         </div>

@@ -56,9 +56,12 @@ export function findUnnamedIconButtons(source) {
       .replace(/<[A-Z][\w.]*[^>]*\/>/g, "")
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
       .trim();
+    // A keyed translation component (<RetailMessage k=... />, <PosMessage .../>) renders text.
+    const rendersMessage = /<[A-Z]\w*Message\b/.test(inner);
     const iconOnly =
       /\bsize="icon/.test(tag.text) ||
-      (!tag.selfClosing && close >= 0 && /<[A-Z]\w+[^>]*\/>/.test(inner) && innerText === "");
+      (!rendersMessage &&
+      (!tag.selfClosing && close >= 0 && /<[A-Z]\w+[^>]*\/>/.test(inner) && innerText === ""));
     if (!iconOnly) continue;
     const named =
       /aria-label|aria-labelledby|\btitle=|\{\s*\.\.\./.test(tag.text) || /sr-only|aria-label/.test(inner);

@@ -17,7 +17,7 @@ export function BalanceRepairDepositMismatchesCard({
         <CardTitle className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5" />
           Guarantee / Deposit Mismatches
-          <Badge variant="destructive" className="ml-1">
+          <Badge variant="destructive" className="ms-1">
             {scan.depositFlagMismatches.length}
           </Badge>
         </CardTitle>
@@ -46,9 +46,9 @@ export function BalanceRepairDepositMismatchesCard({
               <TableHead>Tenant</TableHead>
               <TableHead>Unit</TableHead>
               <TableHead>Issue</TableHead>
-              <TableHead className="text-right">Contract Amount</TableHead>
-              <TableHead className="text-right">Voucher Amount</TableHead>
-              <TableHead className="text-right">Fix Action</TableHead>
+              <TableHead className="text-end">Contract Amount</TableHead>
+              <TableHead className="text-end">Voucher Amount</TableHead>
+              <TableHead className="text-end">Fix Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,8 +62,8 @@ export function BalanceRepairDepositMismatchesCard({
                 <TableCell>
                   <IssueBadge issue={d.issue} />
                 </TableCell>
-                <TableCell className="text-right font-mono">{fmt(d.guaranteeAmount)}</TableCell>
-                <TableCell className="text-right font-mono text-muted-foreground">
+                <TableCell className="text-end font-mono">{fmt(d.guaranteeAmount)}</TableCell>
+                <TableCell className="text-end font-mono text-muted-foreground">
                   {d.issue === "AMOUNT_MISMATCH" ? (
                     fmt(d.voucherAmount ?? 0)
                   ) : d.issue === "STALE_FLAG" ? (
@@ -72,7 +72,7 @@ export function BalanceRepairDepositMismatchesCard({
                     fmt(d.guaranteeAmount)
                   )}
                 </TableCell>
-                <TableCell className="text-right text-sm text-muted-foreground">
+                <TableCell className="text-end text-sm text-muted-foreground">
                   {d.issue === "STALE_FLAG" && (
                     <span className="text-warning-soft-foreground font-medium">
                       Reset to Unposted — re-post required

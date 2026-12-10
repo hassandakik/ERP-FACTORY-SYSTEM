@@ -153,7 +153,7 @@ export default function NotificationSettings() {
                           {recipients.map((uid) => (
                             <span
                               key={uid}
-                              className="inline-flex items-center gap-1.5 h-7 pl-2 pr-1.5 rounded-full border bg-muted/60 text-xs font-medium"
+                              className="inline-flex items-center gap-1.5 h-7 ps-2 pe-1.5 rounded-full border bg-muted/60 text-xs font-medium"
                               data-testid={`badge-recipient-${event.id}-${uid}`}
                             >
                               <span className="flex items-center justify-center h-4 w-4 rounded-full bg-primary/20 text-[11px] font-bold text-primary">

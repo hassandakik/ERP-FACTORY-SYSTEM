@@ -81,7 +81,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
               >
                 Combined Inventory
               </button>
-              <ChevronRight className="h-3 w-3" />
+              <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
               <span className="text-foreground font-medium">{drillGroup?.stockGroupName}</span>
             </>
           }
@@ -164,7 +164,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
               }}
               data-testid="button-view-groups"
             >
-              <FolderOpen className="h-3.5 w-3.5 mr-1.5" />
+              <FolderOpen className="h-3.5 w-3.5 me-1.5" />
               By Group
             </Button>
             <Button
@@ -173,7 +173,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
               onClick={() => setViewMode("all")}
               data-testid="button-view-all"
             >
-              <List className="h-3.5 w-3.5 mr-1.5" />
+              <List className="h-3.5 w-3.5 me-1.5" />
               View All
             </Button>
           </div>

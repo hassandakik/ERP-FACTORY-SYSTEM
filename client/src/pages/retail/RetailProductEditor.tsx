@@ -9,6 +9,8 @@ import { useProductEditorState } from "./useProductEditorState";
 import { ProductImagesField } from "./ProductImagesField";
 import { ProductEditorSection } from "./ProductEditorSection";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function ProductEditor(props: {
   open: boolean;
@@ -17,6 +19,8 @@ export function ProductEditor(props: {
   brands: Brand[];
   locations: Location[];
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const {
     addingBrand,
     brands,
@@ -52,7 +56,7 @@ export function ProductEditor(props: {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
-            <Label htmlFor={`${fieldId}-name`}>Item name *</Label>
+            <Label htmlFor={`${fieldId}-name`}>{t("retail.retailProductEditor.itemName")}</Label>
             <Input
               id={`${fieldId}-name`}
               value={draft.name}
@@ -62,10 +66,10 @@ export function ProductEditor(props: {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label>Brand</Label>
+              <Label>{t("retail.retailProductEditor.brand")}</Label>
               {!isCreateOnly && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setAddingBrand((current) => !current)}>
-                  <Plus className="mr-1 h-4 w-4" /> Add brand
+                  <Plus className="me-1 h-4 w-4" /> {t("retail.retailProductEditor.addBrand")}
                 </Button>
               )}
             </div>
@@ -73,7 +77,7 @@ export function ProductEditor(props: {
               value={draft.brandId === "" ? "__none__" : String(draft.brandId)}
               onValueChange={(v) => setDraft({ ...draft, brandId: v !== "__none__" ? Number(v) : "" })}
             >
-              <SelectTrigger className="h-10 w-full text-sm" aria-label="Brand">
+              <SelectTrigger className="h-10 w-full text-sm" aria-label={t("retail.retailProductEditor.brand")}>
                 <SelectValue placeholder={NO_BRAND} />
               </SelectTrigger>
               <SelectContent>
@@ -91,8 +95,8 @@ export function ProductEditor(props: {
               <div className="flex gap-2">
                 <Input
                   value={newBrandName}
-                  aria-label="New brand name"
-                  placeholder="New brand name"
+                  aria-label={t("retail.retailProductEditor.newBrandName")}
+                  placeholder={t("retail.retailProductEditor.newBrandName")}
                   onChange={(e) => setNewBrandName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -106,14 +110,14 @@ export function ProductEditor(props: {
                   disabled={!newBrandName.trim() || createBrandMutation.isPending}
                   onClick={() => createBrandMutation.mutate(newBrandName.trim())}
                 >
-                  Save
+                  {t("retail.retailProductEditor.save")}
                 </Button>
               </div>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`${fieldId}-category`}>Category</Label>
+            <Label htmlFor={`${fieldId}-category`}>{t("retail.retailProductEditor.category")}</Label>
             <Input
               id={`${fieldId}-category`}
               value={draft.category}
@@ -143,7 +147,7 @@ export function ProductEditor(props: {
 
         <div className="flex justify-end gap-2 border-t pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("retail.retailProductEditor.cancel")}
           </Button>
           <Button
             onClick={() => saveMutation.mutate()}

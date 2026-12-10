@@ -174,7 +174,7 @@ export function VoucherActionBar({
                 Cancel
                 <kbd
                   aria-hidden="true"
-                  className="ml-2 rounded-sm bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground"
+                  className="ms-2 rounded-sm bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground"
                 >
                   {keys.cancel}
                 </kbd>
@@ -196,7 +196,7 @@ export function VoucherActionBar({
                 {!saving && (
                   <kbd
                     aria-hidden="true"
-                    className="ml-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
+                    className="ms-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
                   >
                     {keys.save}
                   </kbd>

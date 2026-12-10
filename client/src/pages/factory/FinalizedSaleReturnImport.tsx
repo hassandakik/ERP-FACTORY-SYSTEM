@@ -126,7 +126,7 @@ export default function FinalizedSaleReturnImport() {
             </p>
           )}
           <div className="max-h-72 overflow-auto rounded border">
-            <table className="w-full min-w-[720px] text-left text-xs">
+            <table className="w-full min-w-[720px] text-start text-xs">
               <thead className="sticky top-0 bg-muted">
                 <tr>
                   <th className="p-2">{copy.references}</th>
@@ -179,7 +179,7 @@ export default function FinalizedSaleReturnImport() {
                   <span className="text-muted-foreground">
                     {group.containerNumber || copy.noContainer} · {group.customerName || copy.customer}
                   </span>
-                  <span className="ml-auto font-medium">
+                  <span className="ms-auto font-medium">
                     {group.rows.length} {copy.bales}
                   </span>
                   {outcomes[group.orderId] && (

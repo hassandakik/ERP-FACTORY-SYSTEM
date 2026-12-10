@@ -36,7 +36,7 @@ export function FactoryPendingInvoiceOrderLinesFallback({
           className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200"
           data-testid="button-recover-bales-from-notice"
         >
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <RefreshCw className="me-2 h-4 w-4" />
           Recover Bales
         </Button>
       )}

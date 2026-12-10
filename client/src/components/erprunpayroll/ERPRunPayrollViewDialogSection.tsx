@@ -95,28 +95,28 @@ export function ERPRunPayrollViewDialogSection({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs">Worker</TableHead>
-                    <TableHead className="text-right text-xs">Base</TableHead>
-                    <TableHead className="text-right text-xs">Advance Deduction</TableHead>
-                    <TableHead className="text-right text-xs">Payroll Deduction</TableHead>
-                    <TableHead className="text-right text-xs">Net Pay</TableHead>
+                    <TableHead className="text-end text-xs">Base</TableHead>
+                    <TableHead className="text-end text-xs">Advance Deduction</TableHead>
+                    <TableHead className="text-end text-xs">Payroll Deduction</TableHead>
+                    <TableHead className="text-end text-xs">Net Pay</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {(payDialogRun.items || []).map((it, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="text-sm py-2">{it.employeeName}</TableCell>
-                      <TableCell className="text-right text-sm py-2">
+                      <TableCell className="text-end text-sm py-2">
                         {nativeInput ? formatTransactionAmount(it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.baseSalary, "USD")}
                       </TableCell>
-                      <TableCell className="text-right text-sm py-2 text-warning-soft-foreground">
+                      <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
                         {parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"}
                       </TableCell>
-                      <TableCell className="text-right text-sm py-2 text-warning-soft-foreground">
+                      <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
                         {parseFloat(it.payrollDeduction || "0") > 0
                           ? `-${formatAmount(parseFloat(it.payrollDeduction || "0"))}`
                           : "—"}
                       </TableCell>
-                      <TableCell className="text-right text-sm py-2 font-semibold">
+                      <TableCell className="text-end text-sm py-2 font-semibold">
                         {nativeInput ? formatTransactionAmount(it.nativeNetPayZmw ?? new Decimal(it.netPay).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.netPay, "USD")}
                       </TableCell>
                     </TableRow>
@@ -138,12 +138,12 @@ export function ERPRunPayrollViewDialogSection({
           >
             {payRunMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Processing...
               </>
             ) : (
               <>
-                <DollarSign className="h-4 w-4 mr-2" />
+                <DollarSign className="h-4 w-4 me-2" />
                 Confirm Payment
               </>
             )}

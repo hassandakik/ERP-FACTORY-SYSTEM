@@ -144,9 +144,9 @@ export function BulkBonusAutoCalculator({
           data-testid="button-auto-calculate-bonuses"
         >
           {bulkBonusAutoLoading ? (
-            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+            <Loader2 className="h-4 w-4 me-1 animate-spin" />
           ) : (
-            <RefreshCw className="h-4 w-4 mr-1" />
+            <RefreshCw className="h-4 w-4 me-1" />
           )}
           Calculate All
         </Button>

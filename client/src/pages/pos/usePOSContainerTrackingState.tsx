@@ -20,6 +20,8 @@ import {
   type PosContainerTrackingResponse,
   type ColumnKey,
 } from "./usePOSContainerTrackingStateHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 export { COLUMN_DEFS, type PosUserContext, type PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 
 const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = COLUMN_DEFS.map((column) => column.key);
@@ -57,6 +59,8 @@ export function PortDepartureDateCell({
   draft: string;
   onDraftChange: (value: string) => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -84,10 +88,14 @@ export function PortDepartureDateCell({
           : cached
       );
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/containers-otw"] });
-      toast({ title: "Departure date saved" });
+      toast({ title: t("pos.usePOSContainerTrackingState.departureDateSaved") });
     },
     onError: (error: Error) => {
-      toast({ title: "Could not save departure date", description: error.message, variant: "destructive" });
+      toast({
+        title: t("pos.usePOSContainerTrackingState.couldNotSaveDepartureDate"),
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -101,7 +109,9 @@ export function PortDepartureDateCell({
         onChange={(event) => onDraftChange(event.target.value)}
         disabled={mutation.isPending}
         className="h-8 w-[145px] min-w-[145px] text-xs"
-        aria-label={`Date ${container.containerNumber} left the port`}
+        aria-label={t("pos.usePOSContainerTrackingState.dateLeftThePort", {
+          containerNumber: String(container.containerNumber),
+        })}
         data-testid={`${mobile ? "mobile-" : ""}input-port-departure-${container.id}`}
       />
       {dirty ? (
@@ -112,11 +122,13 @@ export function PortDepartureDateCell({
           className="h-8 gap-1 px-2"
           disabled={mutation.isPending || Boolean(draft && draft > todayISO)}
           onClick={() => mutation.mutate()}
-          aria-label={`Save port departure date for ${container.containerNumber}`}
+          aria-label={t("pos.usePOSContainerTrackingState.savePortDepartureDateFor", {
+            containerNumber: String(container.containerNumber),
+          })}
           data-testid={`${mobile ? "mobile-" : ""}button-save-port-departure-${container.id}`}
         >
           {mutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-          Save
+          {t("pos.usePOSContainerTrackingState.save")}
         </Button>
       ) : null}
     </div>

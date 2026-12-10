@@ -90,7 +90,7 @@ export default function FactoryBaleRelabeling() {
               className="w-full sm:w-auto"
               data-testid="button-start-over"
             >
-              <RefreshCw className="h-4 w-4 mr-2" /> Start Over
+              <RefreshCw className="h-4 w-4 me-2" /> Start Over
             </Button>
           )}
         </div>

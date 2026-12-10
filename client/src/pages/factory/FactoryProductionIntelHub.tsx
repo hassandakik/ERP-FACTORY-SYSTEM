@@ -75,25 +75,25 @@ function FactoryProductionIntelTabs({ hidden }: { hidden: readonly string[] }) {
           <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Production intelligence sections">
             {sections.includes("production-summary") && (
               <TabsTrigger value="production-summary" data-testid="tab-production-intel-summary">
-                <BarChart3 className="h-4 w-4 mr-2" />
+                <BarChart3 className="h-4 w-4 me-2" />
                 Production Summary
               </TabsTrigger>
             )}
             {sections.includes("waste") && (
               <TabsTrigger value="waste" data-testid="tab-production-intel-waste">
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="h-4 w-4 me-2" />
                 Waste Tracking
               </TabsTrigger>
             )}
             {sections.includes("mix-optimizer") && (
               <TabsTrigger value="mix-optimizer" data-testid="tab-production-intel-mix">
-                <Beaker className="h-4 w-4 mr-2" />
+                <Beaker className="h-4 w-4 me-2" />
                 Mix Optimizer
               </TabsTrigger>
             )}
             {sections.includes("container-tracking") && (
               <TabsTrigger value="container-tracking" data-testid="tab-production-intel-container-tracking">
-                <Ship className="h-4 w-4 mr-2" />
+                <Ship className="h-4 w-4 me-2" />
                 Container Tracking
               </TabsTrigger>
             )}

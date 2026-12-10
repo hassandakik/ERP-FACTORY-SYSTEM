@@ -59,7 +59,7 @@ export function ContainerTable({
               column scrolls it); the narrow row-number column slides under it. The card layout
               on phones is left alone. */}
           <Table
-            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:left-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-800 dark:[&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-950 [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
+            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:start-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-800 dark:[&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-950 [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
@@ -163,12 +163,12 @@ export function ContainerTable({
                           </TableCell>
                         )}
                         {colVis.cost && (
-                          <TableCell className="text-right font-mono text-muted-foreground h-10">
+                          <TableCell className="text-end font-mono text-muted-foreground h-10">
                             {c.grandTotal ? `$${Number(c.grandTotal).toLocaleString()}` : "—"}
                           </TableCell>
                         )}
                         {colVis.freight && (
-                          <TableCell className="text-right font-mono text-muted-foreground h-10">
+                          <TableCell className="text-end font-mono text-muted-foreground h-10">
                             {freight > 0 ? `$${freight.toLocaleString()}` : "—"}
                           </TableCell>
                         )}
@@ -235,7 +235,7 @@ export function ContainerTable({
                           </TableCell>
                         )}
                         {colVis.transportFee && (
-                          <TableCell className="text-right h-10">
+                          <TableCell className="text-end h-10">
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="transportFee" value={c.transportFee} width="70px" />
                             ) : c.transportFee ? (
@@ -255,7 +255,7 @@ export function ContainerTable({
                           </TableCell>
                         )}
                         {colVis.dutyFee && (
-                          <TableCell className="text-right h-10">
+                          <TableCell className="text-end h-10">
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="dutyFee" value={c.dutyFee} width="70px" />
                             ) : c.dutyFee ? (

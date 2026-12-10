@@ -197,7 +197,11 @@ export function ChatWidgetOpenPanel({
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1"
               onClick={() => m.setShowSessionFiles((v) => !v)}
             >
-              {m.showSessionFiles ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              {m.showSessionFiles ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
+              )}
               <FileCode className="h-3 w-3" />
               {m.sessionReadFiles.length} file{m.sessionReadFiles.length !== 1 ? "s" : ""} read this session
             </button>

@@ -76,7 +76,7 @@ export function FactoryBaleProductHistory() {
     <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex w-full items-start gap-4">
         <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
         </Button>
         <div className="min-w-0 flex-1">
           <PageHeader
@@ -171,9 +171,9 @@ export function FactoryBaleProductHistory() {
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead className="text-right">Bales In</TableHead>
-                <TableHead className="text-right">Bales Out</TableHead>
-                <TableHead className="text-right">Weight (KG)</TableHead>
+                <TableHead className="text-end">Bales In</TableHead>
+                <TableHead className="text-end">Bales Out</TableHead>
+                <TableHead className="text-end">Weight (KG)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -187,19 +187,19 @@ export function FactoryBaleProductHistory() {
                   data-testid={`row-month-${m.month}`}
                 >
                   <TableCell>{m.monthName}</TableCell>
-                  <TableCell className="text-right font-mono">{m.balesIn}</TableCell>
-                  <TableCell className="text-right font-mono">{m.balesOut}</TableCell>
-                  <TableCell className="text-right font-mono">{formatNumber(m.totalWeight)}</TableCell>
+                  <TableCell className="text-end font-mono">{m.balesIn}</TableCell>
+                  <TableCell className="text-end font-mono">{m.balesOut}</TableCell>
+                  <TableCell className="text-end font-mono">{formatNumber(m.totalWeight)}</TableCell>
                 </TableRow>
               ))}
               {grandTotal && (
                 <TableRow className="font-bold border-t-2" data-testid="row-grand-total">
                   <TableCell>Grand Total</TableCell>
-                  <TableCell className="text-right font-mono" data-testid="text-total-bales-in">
+                  <TableCell className="text-end font-mono" data-testid="text-total-bales-in">
                     {grandTotal.balesIn}
                   </TableCell>
-                  <TableCell className="text-right font-mono">{grandTotal.balesOut}</TableCell>
-                  <TableCell className="text-right font-mono">{formatNumber(grandTotal.totalWeight)}</TableCell>
+                  <TableCell className="text-end font-mono">{grandTotal.balesOut}</TableCell>
+                  <TableCell className="text-end font-mono">{formatNumber(grandTotal.totalWeight)}</TableCell>
                 </TableRow>
               )}
               {monthlyData.length === 0 && (

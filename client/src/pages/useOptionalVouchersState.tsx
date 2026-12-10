@@ -239,7 +239,7 @@ export function OptionalVouchersTableBodySection({
             </Badge>
           </TableCell>
           <TableCell className="px-4 py-3 text-muted-foreground text-sm">{v.description || "—"}</TableCell>
-          <TableCell className="px-4 py-3 text-right tabular-nums font-medium">
+          <TableCell className="px-4 py-3 text-end tabular-nums font-medium">
             {formatNumber(parseFloat(v.totalAmount || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>
           <TableCell className="px-4 py-3">

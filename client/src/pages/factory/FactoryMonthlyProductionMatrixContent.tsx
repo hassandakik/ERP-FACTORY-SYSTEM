@@ -72,7 +72,7 @@ export function FactoryMonthlyProductionMatrixContent({
                 disabled={total <= 0}
                 onClick={() => openWorkerBreakdown(product.id, months)}
                 aria-label={`${duoMobileText("workerBales", language)}: ${mhd.nameFor(product.articleCode, product.name)} · ${total} ${duoMobileText("bales", language)}`}
-                className="min-h-11 shrink-0 rounded-lg bg-primary/10 px-3 text-right font-bold text-primary tabular-nums disabled:opacity-50"
+                className="min-h-11 shrink-0 rounded-lg bg-primary/10 px-3 text-end font-bold text-primary tabular-nums disabled:opacity-50"
                 data-testid={`monthly-matrix-mobile-total-${product.id}`}
               >
                 {total.toLocaleString()}
@@ -99,7 +99,7 @@ export function FactoryMonthlyProductionMatrixContent({
                       disabled={value <= 0}
                       onClick={() => openWorkerBreakdown(product.id, [month])}
                       aria-label={`${duoMobileText("workerBales", language)}: ${mhd.nameFor(product.articleCode, product.name)} · ${monthLabel(month)} · ${value} ${duoMobileText("bales", language)}`}
-                      className={`min-h-11 rounded-lg border p-2 text-left disabled:opacity-60 ${accent}`}
+                      className={`min-h-11 rounded-lg border p-2 text-start disabled:opacity-60 ${accent}`}
                       data-testid={`monthly-matrix-mobile-month-${product.id}-${month}`}
                     >
                       <span className="block text-xs">{monthLabel(month)}</span>
@@ -119,7 +119,7 @@ export function FactoryMonthlyProductionMatrixContent({
                 onClick={() => openMoveDialog(product.id)}
                 data-testid={`monthly-matrix-mobile-move-${product.id}`}
               >
-                <ListOrdered className="mr-2 h-4 w-4" /> {t("monthlyProduction.moveTo")}
+                <ListOrdered className="me-2 h-4 w-4" /> {t("monthlyProduction.moveTo")}
               </Button>
             )}
           </article>

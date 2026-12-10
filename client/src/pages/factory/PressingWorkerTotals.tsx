@@ -114,7 +114,7 @@ export default function PressingWorkerTotals({
             disabled={totals.isFetching}
             onClick={() => void totals.refetch()}
           >
-            <RefreshCw className="mr-1 h-4 w-4" />
+            <RefreshCw className="me-1 h-4 w-4" />
             Refresh
           </Button>
           <RowsExportMenu
@@ -140,16 +140,16 @@ export default function PressingWorkerTotals({
       )}
       {!totals.isLoading && !totals.isError && (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[550px] text-left text-sm">
+          <table className="w-full min-w-[550px] text-start text-sm">
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="p-3 font-medium">
                   Worker
                 </th>
-                <th scope="col" className="p-3 text-right font-medium">
+                <th scope="col" className="p-3 text-end font-medium">
                   Total Items
                 </th>
-                <th scope="col" className="p-3 text-right font-medium">
+                <th scope="col" className="p-3 text-end font-medium">
                   Total KG
                 </th>
               </tr>
@@ -174,10 +174,10 @@ export default function PressingWorkerTotals({
                         </span>
                       </div>
                     </td>
-                    <td className="p-3 text-right font-semibold tabular-nums">
+                    <td className="p-3 text-end font-semibold tabular-nums">
                       {formatCount(Number(worker.totalBales || 0))}
                     </td>
-                    <td className={"p-3 text-right tabular-nums " + style.kg}>
+                    <td className={"p-3 text-end tabular-nums " + style.kg}>
                       {formatQuantity(Number(worker.totalKg || 0))}
                     </td>
                   </tr>
@@ -194,8 +194,8 @@ export default function PressingWorkerTotals({
             <tfoot className="border-t bg-muted/50 font-semibold">
               <tr>
                 <td className="p-3">Total</td>
-                <td className="p-3 text-right tabular-nums">{formatCount(totalBales)}</td>
-                <td className="p-3 text-right tabular-nums">{formatQuantity(totalKg)}</td>
+                <td className="p-3 text-end tabular-nums">{formatCount(totalBales)}</td>
+                <td className="p-3 text-end tabular-nums">{formatQuantity(totalKg)}</td>
               </tr>
             </tfoot>
           </table>

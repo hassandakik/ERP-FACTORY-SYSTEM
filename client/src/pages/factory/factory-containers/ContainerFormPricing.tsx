@@ -83,9 +83,9 @@ export function ContainerFormPricing({
                 {sym}
                 {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {currency !== "USD" && (
-                  <span className="text-xs text-muted-foreground font-normal ml-1"> {currency}</span>
+                  <span className="text-xs text-muted-foreground font-normal ms-1"> {currency}</span>
                 )}
-                <span className="text-xs text-muted-foreground font-normal ml-1.5">
+                <span className="text-xs text-muted-foreground font-normal ms-1.5">
                   ({rate.toLocaleString("en-US", { maximumFractionDigits: 7 })} ×{" "}
                   {kg.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg)
                 </span>
@@ -96,7 +96,7 @@ export function ContainerFormPricing({
                 <span className="text-muted-foreground text-xs">≈ in USD</span>
                 <span className="font-mono tabular-nums text-xs text-muted-foreground">
                   ${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-                  <span className="ml-1.5 opacity-70">
+                  <span className="ms-1.5 opacity-70">
                     ({sym}
                     {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {fx} FX)
                   </span>

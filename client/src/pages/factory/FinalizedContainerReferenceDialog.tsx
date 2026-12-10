@@ -85,7 +85,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         }}
         data-testid="button-edit-finalized-refs"
       >
-        <ScanLine className="mr-2 h-4 w-4" /> Add / Remove REF
+        <ScanLine className="me-2 h-4 w-4" /> Add / Remove REF
       </Button>
       <FormDialog
         open={open}
@@ -109,7 +109,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
             disabled={mutation.isPending}
             onClick={() => switchAction("add")}
           >
-            <Plus className="mr-2 h-4 w-4" /> Add REF
+            <Plus className="me-2 h-4 w-4" /> Add REF
           </Button>
           <Button
             type="button"
@@ -117,7 +117,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
             disabled={mutation.isPending}
             onClick={() => switchAction("remove")}
           >
-            <Minus className="mr-2 h-4 w-4" /> Remove REF
+            <Minus className="me-2 h-4 w-4" /> Remove REF
           </Button>
         </div>
         <FormTextField

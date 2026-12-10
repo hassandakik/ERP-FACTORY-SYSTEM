@@ -9,7 +9,7 @@ type ProfitModel = ReturnType<typeof useSupplierProfitCheckModel>;
 export function QuantityCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
   return (
     <TableCell className="py-2.5">
-      <QuantityInput row={row} model={model} className="w-24 h-7 text-right ml-auto font-mono" />
+      <QuantityInput row={row} model={model} className="w-24 h-7 text-end ms-auto font-mono" />
     </TableCell>
   );
 }

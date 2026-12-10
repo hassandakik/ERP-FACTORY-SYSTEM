@@ -50,10 +50,10 @@ export function RawStockReplaySelectionControls({
       >
         Clear
       </Button>
-      <span className="ml-auto font-medium">
+      <span className="ms-auto font-medium">
         {selectedSupplierIds.size}/{totalSelectable} selected
         {forceableIds.some((id) => selectedSupplierIds.has(id)) && (
-          <span className="ml-1 text-warning-soft-foreground">(includes quantity-mismatch override)</span>
+          <span className="ms-1 text-warning-soft-foreground">(includes quantity-mismatch override)</span>
         )}
       </span>
     </div>

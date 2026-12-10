@@ -88,7 +88,7 @@ function LedgerView(props: {
               data-testid="button-fix-allocation"
               title="Re-allocate payments to oldest unpaid months first"
             >
-              <Wrench className="h-4 w-4 mr-1" />
+              <Wrench className="h-4 w-4 me-1" />
               {fixAllocation.isPending ? "Fixing..." : "Fix Allocation"}
             </Button>
           )}
@@ -123,10 +123,10 @@ function LedgerView(props: {
           <table className="w-full text-xs mt-2" {...paymentCards.tableProps}>
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-left px-2 py-1">Date</th>
-                <th className="text-left px-2 py-1">For</th>
-                <th className="text-right px-2 py-1">Amount</th>
-                <th className="text-left px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">Date</th>
+                <th className="text-start px-2 py-1">For</th>
+                <th className="text-end px-2 py-1">Amount</th>
+                <th className="text-start px-2 py-1">Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -136,7 +136,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-right tabular-nums">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums">{formatUsd(p.amount, 0, 2)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -164,10 +164,10 @@ function LedgerView(props: {
           <table className="w-full text-xs" {...scheduledCards.tableProps}>
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-left px-2 py-1">Due Date</th>
-                <th className="text-left px-2 py-1">For</th>
-                <th className="text-right px-2 py-1">Amount</th>
-                <th className="text-left px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">Due Date</th>
+                <th className="text-start px-2 py-1">For</th>
+                <th className="text-end px-2 py-1">Amount</th>
+                <th className="text-start px-2 py-1">Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -181,7 +181,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-right tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -210,10 +210,10 @@ function LedgerView(props: {
           <table className="w-full text-xs">
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-left px-2 py-1">Date</th>
-                <th className="text-left px-2 py-1">For</th>
-                <th className="text-right px-2 py-1">Amount</th>
-                <th className="text-left px-2 py-1">Notes</th>
+                <th className="text-start px-2 py-1">Date</th>
+                <th className="text-start px-2 py-1">For</th>
+                <th className="text-end px-2 py-1">Amount</th>
+                <th className="text-start px-2 py-1">Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -227,7 +227,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-right tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>

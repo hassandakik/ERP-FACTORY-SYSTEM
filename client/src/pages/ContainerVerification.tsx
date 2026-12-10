@@ -229,7 +229,7 @@ export default function ContainerVerification() {
                   className="shrink-0"
                   data-testid="button-view-proforma"
                 >
-                  <ExternalLink className="mr-1.5 h-4 w-4" />
+                  <ExternalLink className="me-1.5 h-4 w-4" />
                   View Proforma
                 </Button>
               </div>
@@ -246,7 +246,7 @@ export default function ContainerVerification() {
                 className="flex-1"
                 data-testid="button-generate-comparison"
               >
-                <FileCheck className="mr-2 h-4 w-4" />
+                <FileCheck className="me-2 h-4 w-4" />
                 Generate Comparison
               </Button>
               {verificationResult && (
@@ -275,7 +275,7 @@ export default function ContainerVerification() {
               className="toggle-elevate"
               data-testid="button-toggle-summary"
             >
-              <List className="mr-1.5 h-3.5 w-3.5" />
+              <List className="me-1.5 h-3.5 w-3.5" />
               {viewMode === "summary" ? "Hide Summary" : "Show Summary"}
             </Button>
           </div>

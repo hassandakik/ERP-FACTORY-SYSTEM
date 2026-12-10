@@ -45,7 +45,7 @@ export function LocationGrid({
     <section className="overflow-hidden rounded-[24px] border border-violet-200/65 bg-white/95 shadow-[0_12px_38px_-24px_rgba(63,34,127,.24)] dark:border-violet-400/20 dark:bg-[#101329]/95 dark:shadow-[0_25px_70px_-40px_rgba(138,73,255,.45)]">
       <div className="relative flex flex-col gap-4 overflow-hidden border-b border-violet-200/60 bg-gradient-to-r from-violet-50 via-white to-indigo-50/70 px-4 py-4 dark:border-violet-400/15 dark:from-[#27204b] dark:via-[#191b3a] dark:to-[#10162e] sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div
-          className="pointer-events-none absolute -left-8 -top-12 h-32 w-44 rounded-full bg-fuchsia-300/15 blur-3xl dark:bg-fuchsia-500/25"
+          className="pointer-events-none absolute -start-8 -top-12 h-32 w-44 rounded-full bg-fuchsia-300/15 blur-3xl dark:bg-fuchsia-500/25"
           aria-hidden="true"
         />
         <div className="relative flex min-w-0 items-center gap-3">
@@ -137,7 +137,7 @@ export function LocationGrid({
               data-testid={`card-location-${loc.id}`}
             >
               <div
-                className="pointer-events-none absolute inset-y-0 right-0 w-[66%] opacity-[.12] transition-opacity group-hover:opacity-[.2] dark:opacity-[.42] dark:group-hover:opacity-[.6]"
+                className="pointer-events-none absolute inset-y-0 end-0 w-[66%] opacity-[.12] transition-opacity group-hover:opacity-[.2] dark:opacity-[.42] dark:group-hover:opacity-[.6]"
                 aria-hidden="true"
               >
                 <WarehouseScene compact />
@@ -156,7 +156,7 @@ export function LocationGrid({
                     <p className="mt-0.5 text-xs text-muted-foreground">Inventory location</p>
                   </div>
                 </div>
-                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-violet-600 transition-transform group-hover:translate-x-1 dark:text-violet-200" />
+                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-violet-600 transition-transform group-hover:translate-x-1 dark:text-violet-200 rtl:-scale-x-100" />
               </div>
               <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-violet-200/80 pt-2.5 dark:border-violet-300/15">
                 {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}

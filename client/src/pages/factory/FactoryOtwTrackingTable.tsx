@@ -54,7 +54,7 @@ export function FactoryOtwTrackingTable({
           aria-pressed={m.detailedView}
           data-testid="button-otw-detailed-view"
         >
-          <LayoutList className="mr-1.5 h-4 w-4" /> {m.detailedView ? "Compact view" : "Detailed view"}
+          <LayoutList className="me-1.5 h-4 w-4" /> {m.detailedView ? "Compact view" : "Detailed view"}
         </Button>
       </div>
       {m.filtered.length === 0 ? (
@@ -73,16 +73,16 @@ export function FactoryOtwTrackingTable({
               <TableHead className="font-semibold">Container #</TableHead>
               <TableHead className="font-semibold">Supplier</TableHead>
               <TableHead className="font-semibold">ETA</TableHead>
-              <TableHead className="text-right font-semibold">Cost</TableHead>
-              <TableHead className="text-right font-semibold">Freight</TableHead>
-              {m.detailedView && <TableHead className="text-right font-semibold">Commission</TableHead>}
-              {m.detailedView && <TableHead className="text-right font-semibold">Duty</TableHead>}
+              <TableHead className="text-end font-semibold">Cost</TableHead>
+              <TableHead className="text-end font-semibold">Freight</TableHead>
+              {m.detailedView && <TableHead className="text-end font-semibold">Commission</TableHead>}
+              {m.detailedView && <TableHead className="text-end font-semibold">Duty</TableHead>}
               {m.detailedView && <TableHead className="font-semibold">Location</TableHead>}
-              <TableHead className="text-right font-semibold">Weight (KG)</TableHead>
+              <TableHead className="text-end font-semibold">Weight (KG)</TableHead>
               <TableHead className="font-semibold">Delayed</TableHead>
               <TableHead className="text-center font-semibold">Docs</TableHead>
               <TableHead className="min-w-[150px] font-semibold">Notes</TableHead>
-              <TableHead className="w-20 text-right font-semibold">Actions</TableHead>
+              <TableHead className="w-20 text-end font-semibold">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -98,7 +98,7 @@ export function FactoryOtwTrackingTable({
                   key={c.id}
                   className={cn(
                     "border-b border-border/45 transition-colors hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.07]",
-                    overdue && "border-l-2 border-l-destructive-soft-border"
+                    overdue && "border-s-2 border-s-destructive-soft-border"
                   )}
                   data-testid={"row-otw-container-" + c.id}
                 >
@@ -116,26 +116,26 @@ export function FactoryOtwTrackingTable({
                       readOnly={!m.recordChanges.allowed}
                     />
                   </TableCell>
-                  <TableCell className="py-3 text-right font-semibold tabular-nums">
+                  <TableCell className="py-3 text-end font-semibold tabular-nums">
                     {cost.amount > 0 ? fmtAmt(cost.symbol, cost.amount) : "—"}
                   </TableCell>
-                  <TableCell className="py-3 text-right tabular-nums text-muted-foreground">
+                  <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
                     {num(c.freight) > 0 ? fmtAmt(frSym, num(c.freight)) : "—"}
                   </TableCell>
                   {m.detailedView && (
-                    <TableCell className="py-3 text-right tabular-nums text-muted-foreground">
+                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
                       {num(c.commissionAmount) > 0 ? fmtAmt(commSym, num(c.commissionAmount)) : "—"}
                     </TableCell>
                   )}
                   {m.detailedView && (
-                    <TableCell className="py-3 text-right tabular-nums text-muted-foreground">
+                    <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
                       {num(c.dutyAmount) > 0 ? fmtAmt(dutySym, num(c.dutyAmount)) : "—"}
                     </TableCell>
                   )}
                   {m.detailedView && (
                     <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
                   )}
-                  <TableCell className="py-3 text-right tabular-nums text-foreground/80">
+                  <TableCell className="py-3 text-end tabular-nums text-foreground/80">
                     {c.totalKg ? formatNumber(Number(c.totalKg), { maximumFractionDigits: 0 }) : "—"}
                   </TableCell>
                   <TableCell className="py-3">
@@ -173,7 +173,7 @@ export function FactoryOtwTrackingTable({
                       readOnly={!m.recordChanges.allowed}
                     />
                   </TableCell>
-                  <TableCell className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="py-3 text-end" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"

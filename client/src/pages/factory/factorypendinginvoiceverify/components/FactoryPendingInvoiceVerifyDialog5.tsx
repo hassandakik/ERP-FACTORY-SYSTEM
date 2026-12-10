@@ -72,12 +72,12 @@ export function FactoryPendingInvoiceVerifyDialog5({ model }: { model: Model }) 
             return (
               <div key={i} className="flex justify-between text-sm">
                 <span className="text-muted-foreground">{l.articleCode}</span>
-                <div className="text-right">
+                <div className="text-end">
                   {isPerKg ? (
                     <>
                       <span className="font-medium">${fmtNum(pkgKgRate)}/kg</span>
                       {wt > 0 && (
-                        <span className="text-xs text-muted-foreground ml-1">(≈${fmtNum(effectivePrice)}/bale)</span>
+                        <span className="text-xs text-muted-foreground ms-1">(≈${fmtNum(effectivePrice)}/bale)</span>
                       )}
                     </>
                   ) : (

@@ -36,7 +36,7 @@ function CompanyModeSelector({
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
-      <span className="mr-1 hidden text-xs font-medium text-muted-foreground sm:inline">Viewing</span>
+      <span className="me-1 hidden text-xs font-medium text-muted-foreground sm:inline">Viewing</span>
       <Button
         size="sm"
         variant={companyMode === "session" ? "default" : "outline"}
@@ -48,7 +48,7 @@ function CompanyModeSelector({
         onClick={() => setCompanyMode("session")}
         data-testid="btn-truck-mode-session"
       >
-        <Building2 className="mr-1.5 h-3.5 w-3.5" />
+        <Building2 className="me-1.5 h-3.5 w-3.5" />
         My Company
       </Button>
       {!restrictedViewer && (
@@ -63,7 +63,7 @@ function CompanyModeSelector({
           onClick={() => setCompanyMode("all")}
           data-testid="btn-truck-mode-all"
         >
-          <Layers3 className="mr-1.5 h-3.5 w-3.5" />
+          <Layers3 className="me-1.5 h-3.5 w-3.5" />
           All Accessible Companies
         </Button>
       )}

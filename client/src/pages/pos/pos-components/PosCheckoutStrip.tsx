@@ -10,6 +10,8 @@ import type { AuthMe } from "@shared/apiTypes";
 import type { BankAccountRow, LedgerPickerAccount, Location } from "./posTypes";
 import { PosCheckoutField, PosCheckoutPanel } from "./PosCheckoutPanel";
 import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 interface PosCheckoutStripProps {
   posUser?: AuthMe | null;
@@ -65,6 +67,8 @@ export function PosCheckoutStrip({
   cashLedgerAccounts,
   isSpCompany,
 }: PosCheckoutStripProps) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const { t } = useApplicationLanguage();
   const lockedPosEdit = Boolean(posUser && editVoucherId);
   if (!activeLocation) return null;
@@ -81,7 +85,7 @@ export function PosCheckoutStrip({
             label={t("pos.modern.location")}
             testId="select-admin-location"
             className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : posAssignedLocations.length > 1 ? (
           <PosLocationSelect
@@ -92,7 +96,7 @@ export function PosCheckoutStrip({
             label={t("pos.modern.location")}
             testId="select-pos-location-strip"
             className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : (
           <div className="flex items-center gap-1.5 h-9 px-3 rounded-md border border-input bg-muted/30 text-sm">
@@ -120,7 +124,7 @@ export function PosCheckoutStrip({
             className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs"
             data-testid="pos-edit-payment-locked"
           >
-            {isCreditSale ? "Credit" : "Original payment"} — unchanged
+            {isCreditSale ? "Credit" : "Original payment"} {mt("pos.posCheckoutStrip.unchanged")}
           </div>
         </PosCheckoutField>
       ) : (
@@ -169,7 +173,7 @@ export function PosCheckoutStrip({
             data-testid="toggle-credit-sale"
           />
           <Label htmlFor="credit-sale-strip" className="text-sm cursor-pointer">
-            Credit
+            {mt("pos.posCheckoutStrip.credit")}
           </Label>
         </div>
       )}
@@ -189,9 +193,12 @@ export function PosCheckoutStrip({
           </PopoverTrigger>
           <PopoverContent className="w-64 p-0" align="start">
             <Command>
-              <CommandInput placeholder="Search customer…" data-testid="input-customer-search" />
+              <CommandInput
+                placeholder={mt("pos.posCheckoutStrip.searchCustomer")}
+                data-testid="input-customer-search"
+              />
               <CommandList>
-                <CommandEmpty>No customer found.</CommandEmpty>
+                <CommandEmpty>{mt("pos.posCheckoutStrip.noCustomerFound")}</CommandEmpty>
                 <CommandGroup>
                   {customerAccounts.map((acc) => (
                     <CommandItem
@@ -203,7 +210,7 @@ export function PosCheckoutStrip({
                       }}
                     >
                       <Check
-                        className={`mr-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
+                        className={`me-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
                       />
                       {acc.name}
                     </CommandItem>

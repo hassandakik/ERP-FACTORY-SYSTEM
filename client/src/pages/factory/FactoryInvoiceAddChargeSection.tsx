@@ -28,7 +28,7 @@ export function FactoryInvoiceAddChargeSection({
           onClick={() => m.setShowAddCharge(true)}
           data-testid="button-add-charge"
         >
-          <Pencil className="h-3 w-3 mr-1" />
+          <Pencil className="h-3 w-3 me-1" />
           Add Charge
         </Button>
       )}

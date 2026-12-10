@@ -199,9 +199,9 @@ function BannerUploadControls({
         data-testid={`button-upload-banner-${c.slug}`}
       >
         {isUploading ? (
-          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+          <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
         ) : (
-          <Upload className="h-3.5 w-3.5 mr-1.5" />
+          <Upload className="h-3.5 w-3.5 me-1.5" />
         )}
         {isUploading ? "Uploading…" : "Upload"}
       </Button>
@@ -214,9 +214,9 @@ function BannerUploadControls({
           data-testid={`button-revert-banner-${c.slug}`}
         >
           {isReverting ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
           ) : (
-            <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+            <RotateCcw className="h-3.5 w-3.5 me-1.5" />
           )}
           Revert
         </Button>

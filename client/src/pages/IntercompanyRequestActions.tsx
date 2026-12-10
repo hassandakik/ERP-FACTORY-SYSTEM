@@ -50,7 +50,7 @@ export function IntercompanyRequestActions({
         }}
         data-testid={`button-approve-${req.id}`}
       >
-        <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
+        <CheckCircle className="h-3.5 w-3.5 me-1.5" />
         Approve
       </Button>
       <Button
@@ -62,7 +62,7 @@ export function IntercompanyRequestActions({
         }}
         data-testid={`button-dismiss-${req.id}`}
       >
-        <XCircle className="h-3.5 w-3.5 mr-1.5" />
+        <XCircle className="h-3.5 w-3.5 me-1.5" />
         Dismiss
       </Button>
     </div>

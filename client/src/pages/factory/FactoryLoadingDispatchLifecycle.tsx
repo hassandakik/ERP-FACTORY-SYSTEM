@@ -154,9 +154,9 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               data-testid="button-confirm-reopen-dispatch"
             >
               {reopenMutation.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
               ) : (
-                <UnlockKeyhole className="mr-1.5 h-4 w-4" />
+                <UnlockKeyhole className="me-1.5 h-4 w-4" />
               )}
               Reopen Trip
             </Button>
@@ -199,24 +199,24 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                 </p>
               )}
               <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
-                <table className="w-full min-w-[500px] text-left text-xs">
+                <table className="w-full min-w-[500px] text-start text-xs">
                   <thead className="bg-muted">
                     <tr>
                       <th className="px-3 py-2">Article</th>
-                      <th className="px-3 py-2 text-right">Expected</th>
-                      <th className="px-3 py-2 text-right">Scanned</th>
-                      <th className="px-3 py-2 text-right">Missing</th>
-                      <th className="px-3 py-2 text-right">Extra</th>
+                      <th className="px-3 py-2 text-end">Expected</th>
+                      <th className="px-3 py-2 text-end">Scanned</th>
+                      <th className="px-3 py-2 text-end">Missing</th>
+                      <th className="px-3 py-2 text-end">Extra</th>
                     </tr>
                   </thead>
                   <tbody>
                     {frozen.data.comparison.articles.map((row) => (
                       <tr key={row.articleCode} className="border-t dark:border-slate-700">
                         <td className="px-3 py-2 font-mono">{row.articleCode}</td>
-                        <td className="px-3 py-2 text-right">{fmt(row.expectedQty)}</td>
-                        <td className="px-3 py-2 text-right">{fmt(row.scannedQty)}</td>
-                        <td className="px-3 py-2 text-right">{fmt(row.missingQty)}</td>
-                        <td className="px-3 py-2 text-right">{fmt(row.extraQty)}</td>
+                        <td className="px-3 py-2 text-end">{fmt(row.expectedQty)}</td>
+                        <td className="px-3 py-2 text-end">{fmt(row.scannedQty)}</td>
+                        <td className="px-3 py-2 text-end">{fmt(row.missingQty)}</td>
+                        <td className="px-3 py-2 text-end">{fmt(row.extraQty)}</td>
                       </tr>
                     ))}
                   </tbody>

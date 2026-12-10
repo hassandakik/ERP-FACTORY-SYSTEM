@@ -9,6 +9,7 @@ import { registerSupplierProformaEditRoutes } from "./registerSupplierProformaEd
 import { registerSupplierProformaExportRoutes } from "./registerSupplierProformaExportRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // Ids stay strings: the handler parses them with parseId and answers its own 400.
 const starProformaInput = {
@@ -49,8 +50,7 @@ function registerSupplierProformaStarRoutes(app: Express, requireAuth: RequestHa
           })
           .from(supplierProformas)
           .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
-        if (!current || current.supplierId !== supplierId)
-          return res.status(404).json({ message: "Proforma not found" });
+        if (!current || current.supplierId !== supplierId) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         const newStarred = !current.isStarred;
 
         if (newStarred) {

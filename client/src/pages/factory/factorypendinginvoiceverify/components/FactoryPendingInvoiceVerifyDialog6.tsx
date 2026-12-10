@@ -24,7 +24,7 @@ export function FactoryPendingInvoiceVerifyDialog6({ model }: { model: Model }) 
                 <AlertDialogFooter>
                   <AlertDialogCancel data-testid="button-cancel-fix-bales">Cancel</AlertDialogCancel>
                   <AlertDialogAction onClick={() => forceSyncMutation.mutate()} data-testid="button-confirm-fix-bales">
-                    <Wrench className="mr-2 h-4 w-4" />
+                    <Wrench className="me-2 h-4 w-4" />
                     Fix Bale Statuses
                   </AlertDialogAction>
                 </AlertDialogFooter>

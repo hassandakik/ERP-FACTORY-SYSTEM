@@ -12,7 +12,7 @@ export function InventoryRepairValueRepairTable({ valueRepairRows }: { valueRepa
       <CardHeader>
         <CardTitle>
           Corrupted Value Rows
-          <Badge variant="secondary" className="ml-2">
+          <Badge variant="secondary" className="ms-2">
             {valueRepairRows.length}
           </Badge>
         </CardTitle>

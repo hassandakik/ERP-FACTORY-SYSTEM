@@ -97,25 +97,25 @@ export function FactorySheetsAndSacksCardSection({
                     <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
                   )}
                   {columnVisible("packs") && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
                   )}
                   {columnVisible("perPack") && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
                   )}
                   {columnVisible("pieces") && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
                   )}
                   {columnVisible("price") && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
                   )}
                   {columnVisible("value") && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
                   )}
                   {columnVisible("notes") && (
                     <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>
                   )}
                   {canEdit && (
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wide">Actions</TableHead>
+                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -155,23 +155,23 @@ export function FactorySheetsAndSacksCardSection({
                         <TableCell className="text-muted-foreground">{item.size || "—"}</TableCell>
                       )}
                       {columnVisible("packs") && (
-                        <TableCell className="text-right font-mono">{fmtInt(item.packQty)}</TableCell>
+                        <TableCell className="text-end font-mono">{fmtInt(item.packQty)}</TableCell>
                       )}
                       {columnVisible("perPack") && (
-                        <TableCell className="text-right font-mono">{fmtInt(item.pcsPerPack)}</TableCell>
+                        <TableCell className="text-end font-mono">{fmtInt(item.pcsPerPack)}</TableCell>
                       )}
                       {columnVisible("pieces") && (
-                        <TableCell className="text-right font-mono font-semibold">
+                        <TableCell className="text-end font-mono font-semibold">
                           {totalPcs > 0 ? totalPcs.toLocaleString("en-US") : "0"}
                         </TableCell>
                       )}
                       {columnVisible("price") && (
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatUsd(parseFloat(String(item.unitPrice) || "0"), 2)}
                         </TableCell>
                       )}
                       {columnVisible("value") && (
-                        <TableCell className="text-right font-mono font-semibold">{formatUsd(totalVal, 2)}</TableCell>
+                        <TableCell className="text-end font-mono font-semibold">{formatUsd(totalVal, 2)}</TableCell>
                       )}
                       {columnVisible("notes") && (
                         <TableCell className="max-w-[210px] truncate text-xs text-muted-foreground">
@@ -179,7 +179,7 @@ export function FactorySheetsAndSacksCardSection({
                         </TableCell>
                       )}
                       {canEdit && (
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="flex items-center justify-end gap-0.5">
                             <Button
                               size="icon"
@@ -238,19 +238,17 @@ export function FactorySheetsAndSacksCardSection({
                   {columnVisible("type") && <td className="px-4 py-3" />}
                   {columnVisible("size") && <td className="px-4 py-3" />}
                   {columnVisible("packs") && (
-                    <td className="px-4 py-3 text-right font-mono text-sm">
+                    <td className="px-4 py-3 text-end font-mono text-sm">
                       {colTotals.packQty > 0 ? colTotals.packQty.toLocaleString("en-US") : "—"}
                     </td>
                   )}
                   {columnVisible("perPack") && <td className="px-4 py-3" />}
                   {columnVisible("pieces") && (
-                    <td className="px-4 py-3 text-right font-mono text-sm">{colTotals.pcs.toLocaleString("en-US")}</td>
+                    <td className="px-4 py-3 text-end font-mono text-sm">{colTotals.pcs.toLocaleString("en-US")}</td>
                   )}
                   {columnVisible("price") && <td className="px-4 py-3" />}
                   {columnVisible("value") && (
-                    <td className="px-4 py-3 text-right font-mono text-sm font-bold">
-                      {formatUsd(colTotals.value, 2)}
-                    </td>
+                    <td className="px-4 py-3 text-end font-mono text-sm font-bold">{formatUsd(colTotals.value, 2)}</td>
                   )}
                   {columnVisible("notes") && <td className="px-4 py-3" />}
                   {canEdit && <td className="px-4 py-3" />}

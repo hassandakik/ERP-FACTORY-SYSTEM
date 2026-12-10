@@ -143,8 +143,8 @@ export function SupplierMixBatchHistoryDialog({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="py-3">Entry</TableHead>
                   <TableHead className="py-3">Date</TableHead>
-                  <TableHead className="text-right py-3">Weight (kg)</TableHead>
-                  <TableHead className="text-right py-3">Cost/kg</TableHead>
+                  <TableHead className="text-end py-3">Weight (kg)</TableHead>
+                  <TableHead className="text-end py-3">Cost/kg</TableHead>
                   <TableHead className="py-3">Type</TableHead>
                 </TableRow>
               </TableHeader>
@@ -166,7 +166,7 @@ export function SupplierMixBatchHistoryDialog({
                         {row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-mono text-sm py-2.5 ${
+                        className={`text-end font-mono text-sm py-2.5 ${
                           meta.sign === "+"
                             ? "text-success-soft-foreground"
                             : "text-destructive-soft-foreground"
@@ -175,7 +175,7 @@ export function SupplierMixBatchHistoryDialog({
                         {meta.sign}
                         {formatNumber(row.kg)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm py-2.5 text-muted-foreground">
+                      <TableCell className="text-end font-mono text-sm py-2.5 text-muted-foreground">
                         ${(row.costPerKg || 0).toFixed(6)}
                       </TableCell>
                       <TableCell className="py-2.5">

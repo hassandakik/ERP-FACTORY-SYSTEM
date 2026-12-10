@@ -60,8 +60,8 @@ export function FactoryInvoicesSearchToolbar({
         aria-expanded={showMoreFilters}
         data-testid="button-invoice-more-filters"
       >
-        <Filter className="mr-1.5 h-3.5 w-3.5" /> More Filters
-        <ChevronDown className={cn("ml-1.5 h-3.5 w-3.5 transition-transform", showMoreFilters && "rotate-180")} />
+        <Filter className="me-1.5 h-3.5 w-3.5" /> More Filters
+        <ChevronDown className={cn("ms-1.5 h-3.5 w-3.5 transition-transform", showMoreFilters && "rotate-180")} />
       </Button>
       <Popover>
         <PopoverTrigger asChild>
@@ -72,9 +72,9 @@ export function FactoryInvoicesSearchToolbar({
             title="Choose visible invoice columns"
             data-testid="button-invoice-columns"
           >
-            <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+            <SlidersHorizontal className="me-1.5 h-3.5 w-3.5" />
             Columns{" "}
-            <span className="ml-1 text-muted-foreground">
+            <span className="ms-1 text-muted-foreground">
               ({visibleOptionalColumns}/{allowedInvoiceColumns.length})
             </span>
           </Button>

@@ -48,7 +48,7 @@ export function EmployeesTabContent({
           <div>Balance</div>
           <div>Deposits</div>
           <div>Withdrawals</div>
-          <div className="text-right">Actions</div>
+          <div className="text-end">Actions</div>
         </div>
 
         {filteredEmployeeStaff.map((employee) => {
@@ -70,7 +70,7 @@ export function EmployeesTabContent({
                   <div className="flex min-w-0 items-center gap-2">
                     <button
                       onClick={() => setStatementEmployee(employee)}
-                      className="truncate text-left font-semibold hover:underline"
+                      className="truncate text-start font-semibold hover:underline"
                       data-testid={`link-employee-statement-${employee.id}`}
                     >
                       {employee.firstName} {employee.lastName}
@@ -131,7 +131,7 @@ export function EmployeesTabContent({
                           className="h-8"
                           data-testid={`button-actions-${employee.id}`}
                         >
-                          Actions <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                          Actions <ChevronDown className="ms-1 h-3.5 w-3.5" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -139,19 +139,19 @@ export function EmployeesTabContent({
                           onClick={() => handleDeposit(employee)}
                           data-testid={`button-deposit-${employee.id}`}
                         >
-                          <TrendingUp className="mr-2 h-4 w-4" /> Deposit
+                          <TrendingUp className="me-2 h-4 w-4" /> Deposit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleBonus(employee)}
                           data-testid={`button-bonus-${employee.id}`}
                         >
-                          <DollarSign className="mr-2 h-4 w-4" /> Bonus
+                          <DollarSign className="me-2 h-4 w-4" /> Bonus
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleWithdrawal(employee)}
                           data-testid={`button-withdraw-${employee.id}`}
                         >
-                          <TrendingDown className="mr-2 h-4 w-4" /> Withdraw
+                          <TrendingDown className="me-2 h-4 w-4" /> Withdraw
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

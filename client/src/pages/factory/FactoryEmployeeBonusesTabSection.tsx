@@ -94,7 +94,7 @@ export function FactoryEmployeeBonusesTabSection({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="bg-background" data-testid="button-bonus-columns">
-                  <Columns3 className="mr-2 h-4 w-4" />
+                  <Columns3 className="me-2 h-4 w-4" />
                   Columns
                 </Button>
               </DropdownMenuTrigger>
@@ -127,7 +127,7 @@ export function FactoryEmployeeBonusesTabSection({
               aria-expanded={showFilters}
               data-testid="button-bonus-filters"
             >
-              <Filter className="mr-2 h-4 w-4" />
+              <Filter className="me-2 h-4 w-4" />
               Filters
             </Button>
             <ExportButton
@@ -143,7 +143,7 @@ export function FactoryEmployeeBonusesTabSection({
                 className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 data-testid="button-add-bonus"
               >
-                <Plus className="h-4 w-4 mr-2" /> Add Bonus
+                <Plus className="h-4 w-4 me-2" /> Add Bonus
               </Button>
             )}
           </div>

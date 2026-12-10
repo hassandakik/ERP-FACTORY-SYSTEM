@@ -53,7 +53,7 @@ export function RawStockReplayPrepareControls({
               </span>
             ) : null;
           })()}
-        <div className="ml-auto">
+        <div className="ms-auto">
           <Button
             size="sm"
             disabled={

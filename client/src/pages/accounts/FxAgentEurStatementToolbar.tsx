@@ -49,7 +49,7 @@ export function FxAgentEurStatementToolbar({
             onClick={() => setConfirmDelete(true)}
             data-testid="fx-agent-eur-delete-selected"
           >
-            <Trash2 className="w-4 h-4 mr-1" /> Delete Selected ({selectedPayments.length})
+            <Trash2 className="w-4 h-4 me-1" /> Delete Selected ({selectedPayments.length})
           </Button>
         )}
         <Button
@@ -61,7 +61,7 @@ export function FxAgentEurStatementToolbar({
           }}
           data-testid="fx-agent-eur-show-deleted"
         >
-          <Clock className="w-4 h-4 mr-1" /> {showDeleted ? "Hide Deleted" : "Show Deleted"}
+          <Clock className="w-4 h-4 me-1" /> {showDeleted ? "Hide Deleted" : "Show Deleted"}
         </Button>
         <Button
           size="sm"
@@ -84,7 +84,7 @@ export function FxAgentEurStatementToolbar({
           }}
           data-testid="fx-agent-export-eur-pdf"
         >
-          <FileDown className="w-4 h-4 mr-1" /> EUR PDF
+          <FileDown className="w-4 h-4 me-1" /> EUR PDF
         </Button>
         <Button
           size="sm"
@@ -92,7 +92,7 @@ export function FxAgentEurStatementToolbar({
           onClick={() => window.open(exportUrl(".xlsx"), "_blank")}
           data-testid="fx-agent-export-eur-excel"
         >
-          <FileSpreadsheet className="w-4 h-4 mr-1" /> EUR Excel
+          <FileSpreadsheet className="w-4 h-4 me-1" /> EUR Excel
         </Button>
       </div>
     </div>

@@ -76,7 +76,7 @@ export function FactorySupplierReturnsEntryForm({
         </label>
         <span className="text-sm text-muted-foreground">{sourceFile || copy.manualEntry}</span>
         <Button onClick={() => void mapRows()} disabled={busy || !rawRows.length}>
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <RefreshCw className="h-4 w-4 me-2" />
           {copy.map}
         </Button>
       </div>

@@ -54,7 +54,7 @@ export function UsersSection({ appMode }: UsersSectionProps) {
           Select a user to manage their account, access, and permissions.
         </p>
         <Button onClick={() => setAddDialogOpen(true)} data-testid="button-add-user">
-          <UserPlus className="h-4 w-4 mr-2" />
+          <UserPlus className="h-4 w-4 me-2" />
           Add User
         </Button>
       </div>

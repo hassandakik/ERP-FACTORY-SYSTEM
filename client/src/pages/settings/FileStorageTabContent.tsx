@@ -61,13 +61,13 @@ export function FileStorageTabContent({
               <TableHead>Name</TableHead>
               <TableHead className="w-24">Size</TableHead>
               <TableHead className="w-32">Uploaded</TableHead>
-              <TableHead className="text-right w-40">Actions</TableHead>
+              <TableHead className="text-end w-40">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {folderFiles.map((file) => (
               <TableRow key={file.id} data-testid={`row-file-${file.id}`}>
-                <TableCell className="pr-0">
+                <TableCell className="pe-0">
                   <FileIcon fileType={file.fileType} fileName={file.fileName} className="h-4 w-4" />
                 </TableCell>
                 <TableCell>

@@ -53,10 +53,10 @@ export function AdvancesPanelSection({
                   <Skeleton className="h-4 w-20" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-5 w-20 rounded-full" />
@@ -114,13 +114,10 @@ export function AdvancesPanelSection({
                 <TableCell className="py-3 text-sm text-muted-foreground" data-testid={`text-advance-date-${adv.id}`}>
                   {formatDate(adv.advanceDate)}
                 </TableCell>
-                <TableCell className="py-3 text-right font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
+                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
                   {fmt(adv.amount)}
                 </TableCell>
-                <TableCell
-                  className="py-3 text-right font-mono text-sm"
-                  data-testid={`text-advance-remaining-${adv.id}`}
-                >
+                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-remaining-${adv.id}`}>
                   {fmt(adv.remainingBalance)}
                 </TableCell>
                 <TableCell className="py-3">
@@ -223,8 +220,8 @@ function AdvancesTableHeader({
         </TableHead>
         <TableHead className="text-xs h-9 font-semibold">Worker</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-right">Amount</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-right">Remaining</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>

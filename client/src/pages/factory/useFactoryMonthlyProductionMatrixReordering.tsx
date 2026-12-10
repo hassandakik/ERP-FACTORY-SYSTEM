@@ -253,7 +253,7 @@ export function useFactoryMonthlyProductionMatrixReordering({
   const headerActions = (
     <>
       <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
-        <RotateCcw className="mr-2 h-4 w-4" /> {t("monthlyProduction.refresh")}
+        <RotateCcw className="me-2 h-4 w-4" /> {t("monthlyProduction.refresh")}
       </Button>
       <ExportButton
         size="sm"

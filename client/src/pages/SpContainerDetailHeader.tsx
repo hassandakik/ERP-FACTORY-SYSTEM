@@ -59,10 +59,10 @@ export function SpContainerDetailHeader({
             {spc.status === "open" && (
               <>
                 <DropdownMenuItem onClick={openEdit} data-testid="button-sp-edit">
-                  <Edit className="h-4 w-4 mr-2" /> Edit Container
+                  <Edit className="h-4 w-4 me-2" /> Edit Container
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowOffloadDialog(true)} data-testid="button-sp-offload">
-                  <Truck className="h-4 w-4 mr-2" /> Offload Container
+                  <Truck className="h-4 w-4 me-2" /> Offload Container
                 </DropdownMenuItem>
               </>
             )}

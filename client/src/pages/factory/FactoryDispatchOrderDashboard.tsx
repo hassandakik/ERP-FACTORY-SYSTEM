@@ -60,7 +60,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
         )}
         {info.isError && (
           <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
-            <AlertTriangle className="mr-1.5 inline h-4 w-4" />
+            <AlertTriangle className="me-1.5 inline h-4 w-4" />
             {info.error instanceof Error ? info.error.message : "Unable to load order report"}
           </div>
         )}

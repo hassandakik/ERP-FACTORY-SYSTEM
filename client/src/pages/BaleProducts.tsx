@@ -79,51 +79,51 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
               data-testid="button-actions-menu"
             >
               Actions
-              <ChevronDown className="h-3 w-3 ml-2" />
+              <ChevronDown className="h-3 w-3 ms-2" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel className="text-xs text-muted-foreground">Display</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => setShowColors((visible) => !visible)} data-testid="menu-toggle-product-colors">
-              <Palette className="h-4 w-4 mr-2" />
+              <Palette className="h-4 w-4 me-2" />
               {showColors ? "Hide Label Colors" : "Show Label Colors"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Categories</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => setShowCategories(!showCategories)} data-testid="menu-manage-categories">
-              <Tags className="h-4 w-4 mr-2" />
+              <Tags className="h-4 w-4 me-2" />
               {showCategories ? "Hide Categories" : "Manage Categories"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Make Your Order</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => handleExportExcel("selling")} data-testid="menu-export-selling-price">
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Selling Price
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => handleExportExcel("production")}
               data-testid="menu-export-production-price"
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Production Price
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleExportNoPrices} data-testid="menu-export-no-prices">
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               No Prices
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">Import / Template</DropdownMenuLabel>
             <DropdownMenuItem onClick={handleExportSources} data-testid="menu-export-product-sources">
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 me-2" />
               Export Product Sources
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleDownloadTemplate} data-testid="menu-download-template">
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4 me-2" />
               Download Template
             </DropdownMenuItem>
             {canChangeExistingRecords && (
               <DropdownMenuItem onClick={() => fileInputRef.current?.click()} data-testid="menu-import-excel">
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 Import Excel
               </DropdownMenuItem>
             )}
@@ -142,7 +142,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           data-testid="button-create-product"
           className="bg-blue-600 text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           Create Product
         </Button>
       )}

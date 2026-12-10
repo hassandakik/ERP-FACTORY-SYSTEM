@@ -67,7 +67,7 @@ export function DispatchHistoryItem({
         data-testid={`row-dispatch-${dispatch.id}`}
       >
         {/* The row toggles on click; this button gives keyboard and screen-reader users the same toggle. */}
-        <button type="button" className="flex items-center gap-2 text-left" aria-expanded={isOpen}>
+        <button type="button" className="flex items-center gap-2 text-start" aria-expanded={isOpen}>
           <ChevronRight
             className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
           />
@@ -105,7 +105,7 @@ export function DispatchHistoryItem({
             }}
             data-testid={`button-delete-dispatch-${dispatch.id}`}
           >
-            <Trash2 className="mr-1 h-3 w-3" /> Delete
+            <Trash2 className="me-1 h-3 w-3" /> Delete
           </Button>
         </div>
       </div>
@@ -144,10 +144,10 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
       <table className="mt-1 w-full min-w-[420px] border-collapse text-xs">
         <thead>
           <tr className="border-b">
-            <th className="py-1.5 text-left">Reference</th>
-            <th className="py-1.5 text-left">Product</th>
-            <th className="py-1.5 text-right">Weight (kg)</th>
-            <th className="py-1.5 text-right">Cost W/O</th>
+            <th className="py-1.5 text-start">Reference</th>
+            <th className="py-1.5 text-start">Product</th>
+            <th className="py-1.5 text-end">Weight (kg)</th>
+            <th className="py-1.5 text-end">Cost W/O</th>
           </tr>
         </thead>
         <tbody>
@@ -155,8 +155,8 @@ function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
             <tr key={bale.id} className="border-b border-border/40 last:border-0">
               <td className="py-1 font-mono text-primary">{bale.referenceNumber}</td>
               <td className="py-1">{bale.productName}</td>
-              <td className="py-1 text-right">{fmtKg(Number(bale.weightKg || 0))}</td>
-              <td className="py-1 text-right">{fmt(Number(bale.totalCost || 0))}</td>
+              <td className="py-1 text-end">{fmtKg(Number(bale.weightKg || 0))}</td>
+              <td className="py-1 text-end">{fmt(Number(bale.totalCost || 0))}</td>
             </tr>
           ))}
         </tbody>

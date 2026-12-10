@@ -72,18 +72,18 @@ export function GITContainersToolbar({
         onClick={() => setShowFilters((v) => !v)}
         data-testid="button-otw-filters"
       >
-        <Filter className="h-4 w-4 mr-1" />
+        <Filter className="h-4 w-4 me-1" />
         Filters
         {gitFilterCount > 0 && (
           <span
-            className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none text-primary-foreground"
+            className="ms-1 rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none text-primary-foreground"
             data-testid="otw-filters-active-count"
           >
             {gitFilterCount}
           </span>
         )}
         {!isPhoneLayout && (
-          <ChevronDown className={cn("h-3.5 w-3.5 ml-1 transition-transform", showFilters && "rotate-180")} />
+          <ChevronDown className={cn("h-3.5 w-3.5 ms-1 transition-transform", showFilters && "rotate-180")} />
         )}
       </Button>
 

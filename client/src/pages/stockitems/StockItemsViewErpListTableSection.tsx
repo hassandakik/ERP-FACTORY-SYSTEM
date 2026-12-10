@@ -80,19 +80,19 @@ export function StockItemsViewErpListTableSection({
                 data-testid="checkbox-select-all"
               />
             </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("name")}>
+            <TableHead className="text-start px-3 font-medium" aria-sort={sortState("name")}>
               <StockItemsHeaderFilter key={selectedCompany?.id} field="name" model={headerModel} surface="table" />
             </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("group")}>
+            <TableHead className="text-start px-3 font-medium" aria-sort={sortState("group")}>
               <StockItemsHeaderFilter key={selectedCompany?.id} field="group" model={headerModel} surface="table" />
             </TableHead>
             {stockGrades.length > 0 && (
-              <TableHead className="text-left px-3 font-medium" aria-sort={sortState("grade")}>
+              <TableHead className="text-start px-3 font-medium" aria-sort={sortState("grade")}>
                 <StockItemsHeaderFilter key={selectedCompany?.id} field="grade" model={headerModel} surface="table" />
               </TableHead>
             )}
             {stockCategories.length > 0 && (
-              <TableHead className="text-left px-3 font-medium" aria-sort={sortState("category")}>
+              <TableHead className="text-start px-3 font-medium" aria-sort={sortState("category")}>
                 <StockItemsHeaderFilter
                   key={selectedCompany?.id}
                   field="category"
@@ -101,13 +101,13 @@ export function StockItemsViewErpListTableSection({
                 />
               </TableHead>
             )}
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("aliases")}>
+            <TableHead className="text-start px-3 font-medium" aria-sort={sortState("aliases")}>
               <StockItemsHeaderFilter key={selectedCompany?.id} field="aliases" model={headerModel} surface="table" />
             </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("status")}>
+            <TableHead className="text-start px-3 font-medium" aria-sort={sortState("status")}>
               <StockItemsHeaderFilter key={selectedCompany?.id} field="status" model={headerModel} surface="table" />
             </TableHead>
-            <TableHead className="w-20 px-3 text-right font-medium">Actions</TableHead>
+            <TableHead className="w-20 px-3 text-end font-medium">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -205,7 +205,7 @@ export function StockItemsViewErpListTableSection({
                     {item.active ? "Active" : "Inactive"}
                   </Badge>
                 </TableCell>
-                <TableCell className="px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
+                <TableCell className="px-3 py-3 text-end" onClick={(event) => event.stopPropagation()}>
                   <ErpRecordAction
                     size="sm"
                     variant="ghost"

@@ -10,6 +10,7 @@ import ExcelJS from "exceljs";
 import { supplierProformas, supplierProformaLines, suppliers } from "@shared/schema";
 import { toMoney } from "../lib/money";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /** Source proformas have no currency code; preserve neutral amount formatting. */
 function applyProformaFormats(ws: ExcelJS.Worksheet): void {
@@ -37,7 +38,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
           .select()
           .from(supplierProformas)
           .where(and(eq(supplierProformas.id, proformaId), eq(supplierProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const lines = await db
           .select()

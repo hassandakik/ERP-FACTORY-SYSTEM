@@ -41,10 +41,10 @@ export function StockTransfersContent({
                 <TableHead className="text-xs whitespace-nowrap">Date</TableHead>
                 <TableHead className="text-xs whitespace-nowrap">Route</TableHead>
                 <TableHead className="text-xs whitespace-nowrap">Items</TableHead>
-                <TableHead className="text-xs whitespace-nowrap text-right">Total</TableHead>
+                <TableHead className="text-xs whitespace-nowrap text-end">Total</TableHead>
                 <TableHead className="text-xs whitespace-nowrap">Status</TableHead>
                 {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">Notes</TableHead>}
-                <TableHead className="text-xs whitespace-nowrap text-right">Actions</TableHead>
+                <TableHead className="text-xs whitespace-nowrap text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,7 +62,7 @@ export function StockTransfersContent({
                   <TableCell className="whitespace-nowrap text-sm">
                     <span className="flex items-center gap-1.5">
                       <span>{t.sourceLocationName}</span>
-                      <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                      <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                       <span>{t.destinationLocationName}</span>
                     </span>
                   </TableCell>
@@ -93,7 +93,7 @@ export function StockTransfersContent({
                       )}
                     </TooltipProvider>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm tabular-nums whitespace-nowrap">
+                  <TableCell className="text-end font-mono text-sm tabular-nums whitespace-nowrap">
                     {formatAmount(t.totalAmount)}
                   </TableCell>
                   <TableCell>
@@ -106,7 +106,7 @@ export function StockTransfersContent({
                       {t.notes || <span className="italic text-muted-foreground/40">—</span>}
                     </TableCell>
                   )}
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <StopRowActivation className="flex items-center justify-end gap-1">
                       {recordChanges.allowed && (
                         <Button
@@ -153,12 +153,12 @@ export function StockTransfersContent({
                 )}
                 <div className="flex items-center gap-1 text-sm font-medium flex-wrap">
                   <span>{t.sourceLocationName}</span>
-                  <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                   <span>{t.destinationLocationName}</span>
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">{formatVoucherDate(t.voucherDate)}</div>
               </div>
-              <div className="text-right shrink-0">
+              <div className="text-end shrink-0">
                 <div className="font-mono text-sm font-medium">{formatAmount(t.totalAmount)}</div>
                 <div className="flex items-center justify-end gap-1 mt-1">
                   {t.itemCount > 0 && (
@@ -179,7 +179,7 @@ export function StockTransfersContent({
               <div className="mt-2 flex items-center justify-between gap-2">
                 <div className="text-xs text-muted-foreground truncate">
                   {(t.stockItemNames ?? []).join(", ")}
-                  {!hideVoucherNotes && t.notes && <span className="ml-1 italic">{t.notes}</span>}
+                  {!hideVoucherNotes && t.notes && <span className="ms-1 italic">{t.notes}</span>}
                 </div>
                 <StopRowActivation className="flex items-center gap-1 shrink-0">
                   {recordChanges.allowed && (

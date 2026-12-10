@@ -91,7 +91,7 @@ export function FactoryLoadingDispatchTripSummary({
           <CardContent className="space-y-3 p-4">
             <h3 className="font-semibold">Quick actions</h3>
             <Button className="w-full justify-between" onClick={compare} data-testid="button-compare-dispatch">
-              Final comparison <ArrowRight className="h-4 w-4" />
+              Final comparison <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
             <ErrorBoundary resetKey={"dispatch-lifecycle-" + dispatchId}>
               <FactoryLoadingDispatchLifecycle
@@ -112,7 +112,7 @@ export function FactoryLoadingDispatchTripSummary({
               onClick={onRefresh}
               data-testid="button-refresh-trip-detail"
             >
-              <RefreshCw className="mr-2 h-4 w-4" /> Refresh
+              <RefreshCw className="me-2 h-4 w-4" /> Refresh
             </Button>
           </CardContent>
         </Card>

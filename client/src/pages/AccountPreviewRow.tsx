@@ -10,7 +10,7 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
   return (
     <div className="rounded-md border">
       <button
-        className="w-full flex items-center justify-between gap-2 p-3 text-left hover-elevate"
+        className="w-full flex items-center justify-between gap-2 p-3 text-start hover-elevate"
         onClick={() => setExpanded((v) => !v)}
       >
         <div className="flex items-center gap-2 min-w-0">

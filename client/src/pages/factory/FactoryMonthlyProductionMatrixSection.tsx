@@ -53,15 +53,15 @@ export function FactoryMonthlyProductionMatrixSection({
       <table className="min-w-max w-full border-separate border-spacing-0 text-sm tabular-nums">
         <thead className="sticky top-0 z-20 bg-muted text-foreground">
           <tr>
-            <th className="sticky left-0 z-30 min-w-72 border-b border-r bg-muted p-2 text-left">
+            <th className="sticky start-0 z-30 min-w-72 border-b border-e bg-muted p-2 text-start">
               {t("monthlyProduction.itemCode")}
             </th>
             {months.map((month) => (
-              <th key={month} className="min-w-24 border-b border-r px-3 py-2 text-right whitespace-nowrap">
+              <th key={month} className="min-w-24 border-b border-e px-3 py-2 text-end whitespace-nowrap">
                 {monthLabel(month)}
               </th>
             ))}
-            <th className="sticky right-0 z-30 min-w-24 border-b bg-muted px-3 py-2 text-right">
+            <th className="sticky end-0 z-30 min-w-24 border-b bg-muted px-3 py-2 text-end">
               {t("monthlyProduction.total")}
             </th>
           </tr>
@@ -95,7 +95,7 @@ export function FactoryMonthlyProductionMatrixSection({
                   (index % 2 ? "bg-muted/20" : "")
                 }
               >
-                <td className="sticky left-0 z-10 border-r border-b bg-card p-1.5 group-hover:bg-accent/30">
+                <td className="sticky start-0 z-10 border-e border-b bg-card p-1.5 group-hover:bg-accent/30">
                   <div className="flex items-center gap-1.5">
                     <GripVertical
                       className={
@@ -164,7 +164,7 @@ export function FactoryMonthlyProductionMatrixSection({
                     <td
                       key={months[i]}
                       title={monthLabel(months[i]) + ": " + value + " " + t("monthlyProduction.baleUnits")}
-                      className={"border-b border-r px-3 py-2 text-right " + accent}
+                      className={"border-b border-e px-3 py-2 text-end " + accent}
                     >
                       {value > 0 ? (
                         <button
@@ -190,7 +190,7 @@ export function FactoryMonthlyProductionMatrixSection({
                     </td>
                   );
                 })}
-                <td className="sticky right-0 z-10 border-b bg-card px-3 py-2 text-right font-semibold group-hover:bg-accent/30">
+                <td className="sticky end-0 z-10 border-b bg-card px-3 py-2 text-end font-semibold group-hover:bg-accent/30">
                   {rowTotal(product.id) > 0 ? (
                     <button
                       type="button"
@@ -225,15 +225,15 @@ export function FactoryMonthlyProductionMatrixSection({
         </tbody>
         <tfoot className="sticky bottom-0 z-10 bg-muted font-bold">
           <tr>
-            <td className="sticky left-0 border-t border-r bg-muted px-3 py-2">
+            <td className="sticky start-0 border-t border-e bg-muted px-3 py-2">
               {t("monthlyProduction.totalProduced")}
             </td>
             {totals.map((value, index) => (
-              <td key={months[index]} className="border-t border-r px-3 py-2 text-right">
+              <td key={months[index]} className="border-t border-e px-3 py-2 text-end">
                 {value.toLocaleString()}
               </td>
             ))}
-            <td className="sticky right-0 border-t bg-muted px-3 py-2 text-right">{overallTotal.toLocaleString()}</td>
+            <td className="sticky end-0 border-t bg-muted px-3 py-2 text-end">{overallTotal.toLocaleString()}</td>
           </tr>
         </tfoot>
       </table>

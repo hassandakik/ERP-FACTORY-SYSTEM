@@ -131,24 +131,24 @@ export function CashAccountAdjustmentDialog({
                 <div className="rounded-md border overflow-hidden text-sm">
                   <div className="grid grid-cols-3 px-3 py-1.5 bg-muted/20 text-xs font-medium text-muted-foreground">
                     <span>Account</span>
-                    <span className="text-right text-blue-600 dark:text-blue-400">DR</span>
-                    <span className="text-right text-warning-soft-foreground">CR</span>
+                    <span className="text-end text-blue-600 dark:text-blue-400">DR</span>
+                    <span className="text-end text-warning-soft-foreground">CR</span>
                   </div>
                   <div className="grid grid-cols-3 px-3 py-2 border-t">
                     <span className="text-muted-foreground">Advance Adjustments</span>
-                    <span className="text-right font-mono text-blue-700 dark:text-blue-400">
+                    <span className="text-end font-mono text-blue-700 dark:text-blue-400">
                       {isCredit ? fmt(cashAdjForm.amount) : "—"}
                     </span>
-                    <span className="text-right font-mono text-warning-soft-foreground">
+                    <span className="text-end font-mono text-warning-soft-foreground">
                       {isCredit ? "—" : fmt(cashAdjForm.amount)}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 px-3 py-2 border-t">
                     <span className="text-muted-foreground">{acct?.name ?? "Cash Account"}</span>
-                    <span className="text-right font-mono text-blue-700 dark:text-blue-400">
+                    <span className="text-end font-mono text-blue-700 dark:text-blue-400">
                       {isCredit ? "—" : fmt(cashAdjForm.amount)}
                     </span>
-                    <span className="text-right font-mono text-warning-soft-foreground">
+                    <span className="text-end font-mono text-warning-soft-foreground">
                       {isCredit ? fmt(cashAdjForm.amount) : "—"}
                     </span>
                   </div>
@@ -174,7 +174,7 @@ export function CashAccountAdjustmentDialog({
           >
             {cashAdjMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Posting…
               </>
             ) : (

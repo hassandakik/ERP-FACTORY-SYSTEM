@@ -67,7 +67,7 @@ export function StatCard({
         accent === "green" && "border-success-soft-border"
       )}
     >
-      <div className={cn("pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full blur-2xl", palette.glow)} />
+      <div className={cn("pointer-events-none absolute -end-6 -top-8 h-24 w-24 rounded-full blur-2xl", palette.glow)} />
       <CardContent className="relative flex h-full min-h-[138px] flex-col justify-between gap-3 p-4">
         <div className="flex min-w-0 items-center gap-3">
           {icon && (

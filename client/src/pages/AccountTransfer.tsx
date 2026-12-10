@@ -160,7 +160,7 @@ export default function AccountTransfer() {
                 {fromAccount && toAccount && (
                   <div className="flex items-center gap-2 text-xs mt-1">
                     <span className="font-medium text-foreground">{fromAccount.name}</span>
-                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                    <ArrowRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
                     <span className="font-medium text-foreground">{toAccount.name}</span>
                   </div>
                 )}
@@ -180,7 +180,7 @@ export default function AccountTransfer() {
                   disabled={!toAccountId || transfer.isPending}
                   data-testid="button-execute-transfer"
                 >
-                  <ArrowLeftRight className="h-4 w-4 mr-1.5" />
+                  <ArrowLeftRight className="h-4 w-4 me-1.5" />
                   {transfer.isPending
                     ? "Transferring…"
                     : !toAccountId

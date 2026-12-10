@@ -82,7 +82,7 @@ export default function SpreadsheetEditor() {
             onClick={handleBack}
             data-testid="button-spreadsheet-back"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
           {editingName ? (
             <Input
@@ -107,7 +107,7 @@ export default function SpreadsheetEditor() {
               <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100 transition-opacity" />
             </button>
           )}
-          <div className="hidden items-center gap-1 text-xs text-muted-foreground ml-1 sm:flex">
+          <div className="hidden items-center gap-1 text-xs text-muted-foreground ms-1 sm:flex">
             {saveStatus === "saving" && (
               <>
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -122,7 +122,7 @@ export default function SpreadsheetEditor() {
             )}
             {saveStatus === "unsaved" && <span>Unsaved changes</span>}
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1">
             <ExportButton iconOnlyOnPhone size="sm" onClick={handleDownload} data-testid="button-download-xlsx" />
           </div>
         </div>
@@ -174,14 +174,14 @@ export default function SpreadsheetEditor() {
           disabled={createMutation.isPending}
           data-testid="button-upload-xlsx"
         >
-          <Upload className="h-4 w-4 mr-1.5" />
+          <Upload className="h-4 w-4 me-1.5" />
           Upload .xlsx
         </Button>
         <Button size="sm" onClick={handleNew} disabled={createMutation.isPending} data-testid="button-new-spreadsheet">
           {createMutation.isPending ? (
-            <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+            <Loader2 className="h-4 w-4 me-1.5 animate-spin" />
           ) : (
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-4 w-4 me-1.5" />
           )}
           New Spreadsheet
         </Button>
@@ -200,11 +200,11 @@ export default function SpreadsheetEditor() {
           action={
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-4 w-4 mr-1.5" />
+                <Upload className="h-4 w-4 me-1.5" />
                 Upload .xlsx
               </Button>
               <Button size="sm" onClick={handleNew}>
-                <Plus className="h-4 w-4 mr-1.5" />
+                <Plus className="h-4 w-4 me-1.5" />
                 New Spreadsheet
               </Button>
             </div>

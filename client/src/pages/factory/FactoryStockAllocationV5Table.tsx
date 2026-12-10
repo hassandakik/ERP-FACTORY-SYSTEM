@@ -38,7 +38,7 @@ export function FactoryStockAllocationV5Table({
         <div className="p-6 flex flex-col items-center gap-4">
           <p className="text-muted-foreground text-sm">{(model.query.error as Error)?.message || "Failed to load."}</p>
           <Button variant="outline" onClick={() => model.query.refetch()}>
-            <RefreshCw className="h-4 w-4 mr-2" />
+            <RefreshCw className="h-4 w-4 me-2" />
             Try Again
           </Button>
         </div>
@@ -67,20 +67,20 @@ export function FactoryStockAllocationV5Table({
                 </colgroup>
                 <thead>
                   <tr className="sticky top-0 z-30 bg-muted text-foreground">
-                    <th className="sticky left-0 z-20 border-b border-r bg-muted px-4 py-3 text-left text-xs font-semibold">
+                    <th className="sticky start-0 z-20 border-b border-e bg-muted px-4 py-3 text-start text-xs font-semibold">
                       Product
                     </th>
-                    <th className="border-b border-r px-3 py-3 text-left text-xs font-semibold">Code</th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-success-soft-foreground">
+                    <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-success-soft-foreground">
                       Stock Available
                     </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-warning-soft-foreground">
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-warning-soft-foreground">
                       Expected to Load
                     </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap text-blue-600 dark:text-blue-400">
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-blue-600 dark:text-blue-400">
                       Total Loaded
                     </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-r whitespace-nowrap">
+                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap">
                       Available Balance
                     </th>
                     <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Action</th>

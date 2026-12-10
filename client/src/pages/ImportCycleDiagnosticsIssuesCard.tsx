@@ -20,7 +20,7 @@ export function ImportCycleDiagnosticsIssuesCard({
           <Wrench className="h-4 w-4 text-warning-soft-foreground" />
           Potential Issues
           {m.diagnosticsData?.summary && (
-            <div className="flex gap-1.5 ml-1">
+            <div className="flex gap-1.5 ms-1">
               {m.diagnosticsData.summary.criticalCount > 0 && (
                 <Badge variant="destructive">{m.diagnosticsData.summary.criticalCount} Critical</Badge>
               )}

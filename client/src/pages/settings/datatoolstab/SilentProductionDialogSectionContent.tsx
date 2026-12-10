@@ -80,7 +80,7 @@ export function SilentProductionDialogSectionContent({
                 return (
                   <button
                     key={stockItem.id}
-                    className="w-full text-left px-2 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2"
+                    className="w-full text-start px-2 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2"
                     onClick={() => {
                       const existingIndex = silentProdItems.findIndex(
                         (row) => String(row.stockItemId) === String(stockItem.id)
@@ -144,12 +144,12 @@ export function SilentProductionDialogSectionContent({
               </div>
               <div className="col-span-2">
                 <div
-                  className="text-right text-sm text-muted-foreground font-mono"
+                  className="text-end text-sm text-muted-foreground font-mono"
                   data-testid={`text-current-qty-${index}`}
                 >
                   {item.stockItemId ? (item.currentQty || 0).toFixed(0) : "-"}
                 </div>
-                <div className="text-right text-xs text-muted-foreground">Current</div>
+                <div className="text-end text-xs text-muted-foreground">Current</div>
               </div>
               <div className="col-span-2">
                 <NumericInput
@@ -165,19 +165,19 @@ export function SilentProductionDialogSectionContent({
                     )
                   }
                   data-testid={`input-silent-prod-qty-${index}`}
-                  className="text-right"
+                  className="text-end"
                 />
               </div>
               <div className="col-span-2">
                 <div
-                  className={`text-right text-sm font-mono font-semibold ${
+                  className={`text-end text-sm font-mono font-semibold ${
                     newQty < 0 ? "text-destructive" : "text-foreground"
                   }`}
                   data-testid={`text-new-qty-${index}`}
                 >
                   {item.stockItemId && item.quantity ? newQty.toFixed(0) : "-"}
                 </div>
-                <div className="text-right text-xs text-muted-foreground">New</div>
+                <div className="text-end text-xs text-muted-foreground">New</div>
               </div>
               <div className="col-span-1 flex justify-center">
                 <Button

@@ -42,11 +42,11 @@ export function FactoryAttendanceCardSectionContent({
         <table className="attendance-table w-full text-sm">
           <thead className="sticky top-0 z-30 bg-muted">
             <tr className="border-b border-border/60">
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">Notes</th>
+              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
+              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Code</th>
+              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Worker Name</th>
+              <th className="text-start px-4 py-2 font-medium text-muted-foreground w-44">Status</th>
+              <th className="text-start px-4 py-2 font-medium text-muted-foreground">Notes</th>
             </tr>
           </thead>
           <tbody>

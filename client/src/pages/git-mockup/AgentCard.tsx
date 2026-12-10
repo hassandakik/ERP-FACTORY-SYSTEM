@@ -186,7 +186,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
               <span className="text-blue-600 dark:text-blue-400">— overpayment will be allocated top-to-bottom</span>
               <button
                 onClick={resetOrder}
-                className="ml-auto flex min-h-7 items-center gap-1 rounded-lg border border-sky-300 bg-background/70 px-2.5 py-1 font-medium text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-400/30 dark:text-sky-200 dark:hover:bg-sky-500/20"
+                className="ms-auto flex min-h-7 items-center gap-1 rounded-lg border border-sky-300 bg-background/70 px-2.5 py-1 font-medium text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-400/30 dark:text-sky-200 dark:hover:bg-sky-500/20"
                 data-testid={`button-reset-order-${agentName}`}
               >
                 <RotateCcw className="h-3 w-3" />

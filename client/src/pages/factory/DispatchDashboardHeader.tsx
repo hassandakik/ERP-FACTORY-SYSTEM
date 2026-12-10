@@ -36,13 +36,13 @@ export function DispatchDashboardHeader({
           disabled={info.isFetching}
           data-testid="button-refresh-dispatch-overview"
         >
-          <RefreshCw className={"mr-1.5 h-4 w-4 " + (info.isFetching ? "animate-spin" : "")} /> Refresh
+          <RefreshCw className={"me-1.5 h-4 w-4 " + (info.isFetching ? "animate-spin" : "")} /> Refresh
         </Button>
         <Button size="sm" variant="outline" onClick={onPhysicalReport}>
-          <FileText className="mr-1.5 h-4 w-4" /> Physical report
+          <FileText className="me-1.5 h-4 w-4" /> Physical report
         </Button>
         <Button size="sm" variant="outline" onClick={onCompareAll}>
-          <CheckCheck className="mr-1.5 h-4 w-4" /> Verify all trips
+          <CheckCheck className="me-1.5 h-4 w-4" /> Verify all trips
         </Button>
         <ExportButton
           size="sm"

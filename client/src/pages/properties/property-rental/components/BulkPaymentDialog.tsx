@@ -203,11 +203,11 @@ function BulkPaymentDialog({
           <table className="w-full text-sm">
             <thead className="bg-muted border-b sticky top-0">
               <tr>
-                <th className="text-left px-3 py-2 font-semibold">Unit</th>
-                <th className="text-left px-3 py-2 font-semibold">Tenant</th>
-                <th className="text-right px-3 py-2 font-semibold">Monthly Rent</th>
-                <th className="text-right px-3 py-2 font-semibold">Outstanding</th>
-                <th className="text-right px-3 py-2 font-semibold">Amount to Pay</th>
+                <th className="text-start px-3 py-2 font-semibold">Unit</th>
+                <th className="text-start px-3 py-2 font-semibold">Tenant</th>
+                <th className="text-end px-3 py-2 font-semibold">Monthly Rent</th>
+                <th className="text-end px-3 py-2 font-semibold">Outstanding</th>
+                <th className="text-end px-3 py-2 font-semibold">Amount to Pay</th>
               </tr>
             </thead>
             <tbody>
@@ -218,11 +218,11 @@ function BulkPaymentDialog({
                   <tr key={u.id} className={`border-t ${idx % 2 === 0 ? "" : "bg-muted/30"}`}>
                     <td className="px-3 py-2 font-mono text-xs font-bold">{u.unitNumber}</td>
                     <td className="px-3 py-2">{u.contract!.tenantName}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="px-3 py-2 text-end tabular-nums text-muted-foreground">
                       {fmtMoneyCurrency(u.contract!.rentalAmount, u.contract!.currency)}
                     </td>
                     <td
-                      className={`px-3 py-2 text-right tabular-nums font-semibold ${
+                      className={`px-3 py-2 text-end tabular-nums font-semibold ${
                         outstanding > 0
                           ? "text-destructive-soft-foreground"
                           : outstanding < 0
@@ -232,11 +232,11 @@ function BulkPaymentDialog({
                     >
                       {outstanding !== null ? fmtMoneyCurrency(Math.abs(outstanding), u.contract?.currency) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-2 text-end">
                       <NumericInput
                         step="0.01"
                         min="0"
-                        className="w-28 text-right ml-auto"
+                        className="w-28 text-end ms-auto"
                         value={amounts[cId] ?? ""}
                         onChange={(e) => setAmounts((prev) => ({ ...prev, [cId]: e.target.value }))}
                         data-testid={`input-${testIdPrefix}-bulk-amount-${u.id}`}
@@ -248,10 +248,10 @@ function BulkPaymentDialog({
             </tbody>
             <tfoot className="border-t bg-muted/50 sticky bottom-0">
               <tr>
-                <td colSpan={4} className="px-3 py-2 font-semibold text-right">
+                <td colSpan={4} className="px-3 py-2 font-semibold text-end">
                   Total Payment
                 </td>
-                <td className="px-3 py-2 text-right font-bold text-lg tabular-nums">
+                <td className="px-3 py-2 text-end font-bold text-lg tabular-nums">
                   {currencies.size > 1 ? "Select one currency" : fmtMoneyCurrency(totalSelected, [...currencies][0] || "USD")}
                 </td>
               </tr>

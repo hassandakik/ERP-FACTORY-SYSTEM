@@ -150,7 +150,7 @@ export function buildDaybookDesktopRows({
             setExpandedVoucherId(isExpanded ? null : voucher.id);
           }}
         >
-          <TableCell className="font-medium sticky left-0 bg-inherit z-10">
+          <TableCell className="font-medium sticky start-0 bg-inherit z-10">
             <div className="flex flex-col">
               <span>{formatDisplayDate(parseISO(voucher.voucherDate))}</span>
               <span className="text-xs text-muted-foreground">{formatDisplayTime(voucher.createdAt)}</span>
@@ -194,11 +194,11 @@ export function buildDaybookDesktopRows({
             </div>
           </TableCell>
           {!hideAmounts && (
-            <TableCell className="text-right font-mono font-medium">
+            <TableCell className="text-end font-mono font-medium">
               {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
             </TableCell>
           )}
-          <TableCell className="text-right">
+          <TableCell className="text-end">
             {isDvPendingSync ? (
               <span className="text-xs text-warning-soft-foreground italic">Pending sync</span>
             ) : (

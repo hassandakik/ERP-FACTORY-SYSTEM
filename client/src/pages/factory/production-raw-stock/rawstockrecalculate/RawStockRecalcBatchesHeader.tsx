@@ -10,14 +10,14 @@ export function RawStockRecalcBatchesHeader() {
         <TableHead>Batch</TableHead>
         <TableHead>Date</TableHead>
         <TableHead>Status</TableHead>
-        <TableHead className="text-right">Total (kg)</TableHead>
-        <TableHead className="text-right">From Selected (kg)</TableHead>
-        <TableHead className="text-right">Old $/kg</TableHead>
-        <TableHead className="text-right">New $/kg</TableHead>
-        <TableHead className="text-right">Δ $/kg</TableHead>
-        <TableHead className="text-right">Total Δ</TableHead>
-        <TableHead className="text-right">Change</TableHead>
-        <TableHead className="text-right">Bales</TableHead>
+        <TableHead className="text-end">Total (kg)</TableHead>
+        <TableHead className="text-end">From Selected (kg)</TableHead>
+        <TableHead className="text-end">Old $/kg</TableHead>
+        <TableHead className="text-end">New $/kg</TableHead>
+        <TableHead className="text-end">Δ $/kg</TableHead>
+        <TableHead className="text-end">Total Δ</TableHead>
+        <TableHead className="text-end">Change</TableHead>
+        <TableHead className="text-end">Bales</TableHead>
       </TableRow>
     </TableHeader>
   );

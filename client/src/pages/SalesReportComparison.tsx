@@ -87,12 +87,12 @@ export default function SalesReportComparison() {
                       <TableHead
                         key={c.code}
                         colSpan={3}
-                        className="text-center border-l uppercase tracking-wide text-xs"
+                        className="text-center border-s uppercase tracking-wide text-xs"
                       >
                         {c.name}
                       </TableHead>
                     ))}
-                    <TableHead className="border-l">
+                    <TableHead className="border-s">
                       <span className="sr-only">AI Result</span>
                     </TableHead>
                   </TableRow>
@@ -125,11 +125,11 @@ export default function SalesReportComparison() {
                       id: `${c.code}-qty`,
                       header: "Qty Sold",
                       label: `${c.name} · Qty Sold`,
-                      headerClassName: "border-l font-normal",
+                      headerClassName: "border-s font-normal",
                       className: (row) =>
                         row.byCompany[c.code]
-                          ? "border-l font-mono text-sm"
-                          : "border-l text-muted-foreground text-center text-xs",
+                          ? "border-s font-mono text-sm"
+                          : "border-s text-muted-foreground text-center text-xs",
                       cell: (row) => {
                         const entry = row.byCompany[c.code];
                         return entry ? sc.fmtQty(entry.totalQty) : "—";
@@ -165,8 +165,8 @@ export default function SalesReportComparison() {
                     id: "ai",
                     header: "AI Result",
                     phone: "wide",
-                    headerClassName: "min-w-[220px] border-l",
-                    className: "border-l",
+                    headerClassName: "min-w-[220px] border-s",
+                    className: "border-s",
                     cell: (row) => sc.aiResultCell(row),
                   },
                 ]}

@@ -48,7 +48,7 @@ export function FxAgentNativeBalance({
           </span>
         )}
         {wallet.currentUsd !== null && (
-          <span className="basis-full text-right text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
+          <span className="basis-full text-end text-xs text-muted-foreground" data-testid="fx-agent-current-usd">
             $ {fmt(wallet.currentUsd)} at Settings rate
           </span>
         )}

@@ -45,7 +45,7 @@ export function TabTruckLocation() {
           onClick={() => m.setTruckView("with")}
           data-testid="git-trucks-view-with"
           className={cn(
-            "flex items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             m.truckView === "with"
               ? "border-violet-400/60 bg-violet-50 dark:border-violet-500/50 dark:bg-violet-500/15"
               : "border-border/70 bg-card hover:bg-muted/50"
@@ -65,7 +65,7 @@ export function TabTruckLocation() {
           onClick={() => m.setTruckView("without")}
           data-testid="git-trucks-view-without"
           className={cn(
-            "flex items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             m.truckView === "without"
               ? "border-sky-400/60 bg-sky-50 dark:border-sky-500/50 dark:bg-sky-500/15"
               : "border-border/70 bg-card hover:bg-muted/50"
@@ -109,7 +109,7 @@ export function TabTruckLocation() {
           className="h-9 rounded-lg"
           data-testid="git-trucks-filters-toggle"
         >
-          <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+          <SlidersHorizontal className="me-1.5 h-4 w-4" />
           Filters{m.activeFilterCount > 0 ? " (" + m.activeFilterCount + ")" : ""}
         </Button>
         {!m.restrictedViewer && (
@@ -121,9 +121,9 @@ export function TabTruckLocation() {
             className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             {m.waSending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
             ) : (
-              <MessageCircle className="mr-1.5 h-4 w-4" />
+              <MessageCircle className="me-1.5 h-4 w-4" />
             )}
             {m.waSending ? "Sending…" : "Send full truck report to WhatsApp"}
           </Button>
@@ -177,7 +177,7 @@ export function TabTruckLocation() {
             All Containers
           </Button>
           <Button type="button" size="sm" variant="ghost" className="h-9 rounded-lg" onClick={m.resetFilters}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
+            <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reset
           </Button>
         </div>
       )}

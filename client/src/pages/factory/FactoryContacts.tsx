@@ -120,7 +120,7 @@ export default function FactoryContacts() {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Phone Numbers</span>
                 <Button size="sm" variant="ghost" onClick={addNumber} type="button">
-                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  <Plus className="h-3.5 w-3.5 me-1" />
                   Add
                 </Button>
               </div>

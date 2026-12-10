@@ -290,7 +290,7 @@ export function FactoryWorkerBonusesTabDialogSection({
             disabled={addMutation.isPending || !addForm.workerId || !addForm.amount}
             data-testid="button-confirm-add-worker-bonus"
           >
-            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             Save Bonus
           </Button>
         </DialogFooter>

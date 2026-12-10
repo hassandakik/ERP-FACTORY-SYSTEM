@@ -202,7 +202,7 @@ export function BonusDialogBalesTab({
         }
         data-testid="button-add-bales-row"
       >
-        <Plus className="h-4 w-4 mr-1" />
+        <Plus className="h-4 w-4 me-1" />
         Add Shop
       </Button>
 

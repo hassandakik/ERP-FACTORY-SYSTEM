@@ -69,7 +69,7 @@ export function FactoryStockQueryWorkspaceSection({
           period={{ from: from || null, to: to || null }}
           resource="factory.bales"
           variant="secondary"
-          className="ml-auto h-8"
+          className="ms-auto h-8"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
@@ -93,7 +93,7 @@ export function FactoryStockQueryWorkspaceSection({
         </Select>
         <details className="relative">
           <summary className="cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold">Columns</summary>
-          <div className="absolute right-0 top-11 z-20 min-w-44 space-y-2 rounded-xl border bg-popover p-3 shadow-xl">
+          <div className="absolute end-0 top-11 z-20 min-w-44 space-y-2 rounded-xl border bg-popover p-3 shadow-xl">
             {(["category", "bales", "kg", "soldBales", "salesValue"] as DisplayColumn[]).map((key) => (
               <label key={key} className="flex items-center gap-2 text-xs capitalize">
                 <input

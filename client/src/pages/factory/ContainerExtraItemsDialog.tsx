@@ -145,7 +145,7 @@ export function ContainerExtraItemsDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" data-testid="button-add-container-items">
-          <Plus className="mr-1.5 h-4 w-4" />
+          <Plus className="me-1.5 h-4 w-4" />
           Add Container Items
         </Button>
       </DialogTrigger>
@@ -206,7 +206,7 @@ export function ContainerExtraItemsDialog({
                 onClick={() => save.mutate()}
                 data-testid="button-save-container-extra"
               >
-                {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 Save to this container
               </Button>
             </div>

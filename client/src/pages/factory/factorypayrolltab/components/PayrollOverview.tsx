@@ -137,7 +137,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                     <SelectItem value="monthly">Monthly</SelectItem>
                   </SelectContent>
                 </Select>
-                <span className="ml-auto text-xs text-muted-foreground">Total</span>
+                <span className="ms-auto text-xs text-muted-foreground">Total</span>
               </div>
               {/* Keep the previous valid amount visible during refetches, never replace it with flashing dots. */}
               <p
@@ -161,7 +161,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
         <div className="flex gap-2 flex-wrap">
           {selectedIds.size > 0 && recordChanges.allowed && (
             <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
-              <DollarSign className="h-4 w-4 mr-2" />
+              <DollarSign className="h-4 w-4 me-2" />
               Pay {selectedIds.size} Selected
             </Button>
           )}
@@ -185,7 +185,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               onClick={() => setRunOpen(true)}
               data-testid="button-run-payroll"
             >
-              <Play className="h-4 w-4 mr-2" />
+              <Play className="h-4 w-4 me-2" />
               Run Payroll
             </Button>
           )}
@@ -250,7 +250,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   {showCompletedBatches ? (
                     <ChevronDown className="h-3.5 w-3.5" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                   )}
                   <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                   {completedGroups.length} completed batch{completedGroups.length !== 1 ? "es" : ""}

@@ -71,9 +71,11 @@ export const RATCHET_CHECKS = {
       vitest("tests/promise-lint-ratchet.test.ts"),
     ],
   },
+  "i18n-raw-literals": { commands: [[node, "scripts/audit-i18n-raw-literals.mjs"]] },
   "i18n-audit-policy": { commands: [[node, "scripts/verify-i18n-audit-classifier.mjs"]] },
   "i18n-phase14-baseline": { commands: [[node, "scripts/audit-i18n.mjs"]] },
   "i18n-phase9-final-release": { commands: [[node, "scripts/verify-final-i18n-baseline.mjs"]] },
+  "rtl-physical-utilities": { commands: [[node, "scripts/audit-rtl-physical-utilities.mjs"]] },
   "runtime-only-tables": { commands: [vitest("tests/runtime-only-tables-ratchet.test.ts")] },
   "source-text-assertion-baseline": { commands: [vitest("tests/source-text-assertions.test.ts")] },
   "theme-token-ratchet": {

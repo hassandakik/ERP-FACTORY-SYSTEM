@@ -31,7 +31,7 @@ export function FactoryInsuranceToolbar({
           onClick={() => setShowClearDialog(true)}
           data-testid="button-clear-all-insurance"
         >
-          <Trash2 className="h-4 w-4 mr-1" />
+          <Trash2 className="h-4 w-4 me-1" />
           Clear All
         </Button>
       )}
@@ -43,7 +43,7 @@ export function FactoryInsuranceToolbar({
             onClick={() => setShowImportDialog(true)}
             data-testid="button-import-insurance"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-1" />
+            <FileSpreadsheet className="h-4 w-4 me-1" />
             Import Excel
           </Button>
           <Button
@@ -52,7 +52,7 @@ export function FactoryInsuranceToolbar({
             onClick={() => setShowExtraCharges(true)}
             data-testid="button-extra-charges"
           >
-            <Receipt className="h-4 w-4 mr-1" />
+            <Receipt className="h-4 w-4 me-1" />
             Add Extra Charges
           </Button>
           <Button
@@ -60,7 +60,7 @@ export function FactoryInsuranceToolbar({
             onClick={() => setShowGenDialog(true)}
             data-testid="button-generate-entries"
           >
-            <DollarSign className="h-4 w-4 mr-1" />
+            <DollarSign className="h-4 w-4 me-1" />
             Generate Entries
           </Button>
         </>
@@ -72,7 +72,7 @@ export function FactoryInsuranceToolbar({
           onClick={() => setShowAddDialog(true)}
           data-testid="button-add-member"
         >
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4 me-1" />
           Add Member
         </Button>
       )}

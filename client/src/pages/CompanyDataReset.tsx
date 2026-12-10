@@ -170,7 +170,7 @@ export default function CompanyDataReset() {
                     disabled={undoMutation.isPending}
                     data-testid="button-undo"
                   >
-                    <Undo2 className="h-4 w-4 mr-2" />
+                    <Undo2 className="h-4 w-4 me-2" />
                     {undoMutation.isPending ? "Restoring..." : "Undo Last Reset"}
                   </Button>
                   <Button
@@ -181,7 +181,7 @@ export default function CompanyDataReset() {
                     }
                     data-testid="button-reset"
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                    <Trash2 className="h-4 w-4 me-2" />
                     {resetMutation.isPending ? "Resetting..." : "Reset Selected Data"}
                   </Button>
                 </div>
@@ -201,7 +201,7 @@ export default function CompanyDataReset() {
         description={
           <div className="space-y-2">
             <p>This will:</p>
-            <ul className="list-disc pl-5 space-y-1">
+            <ul className="list-disc ps-5 space-y-1">
               <li>Delete ALL vouchers including offloaded container vouchers for this company</li>
               <li>Clear opening balances for the {selectedAccountIds.length} selected account(s)</li>
               {clearStockOpeningBalances && <li>Reset stock item opening balances to zero</li>}

@@ -49,7 +49,7 @@ export function FactoryPendingInvoiceVerifyActions({
             disabled={verifyMutation.isPending}
             data-testid="button-approve-verify"
           >
-            <Check className="mr-2 h-4 w-4" />
+            <Check className="me-2 h-4 w-4" />
             Approve & Verify
           </Button>
         )}
@@ -60,7 +60,7 @@ export function FactoryPendingInvoiceVerifyActions({
             disabled={forceSyncMutation.isPending}
             data-testid="button-fix-bale-status"
           >
-            <Wrench className="mr-2 h-4 w-4" />
+            <Wrench className="me-2 h-4 w-4" />
             Fix Bale Statuses
           </Button>
         )}
@@ -70,7 +70,7 @@ export function FactoryPendingInvoiceVerifyActions({
             disabled={finalizeMutation.isPending || previewLoading}
             data-testid="button-finalize-invoice"
           >
-            <CheckCircle className="mr-2 h-4 w-4" />
+            <CheckCircle className="me-2 h-4 w-4" />
             Finalize Invoice
           </Button>
         )}

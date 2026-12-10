@@ -3,6 +3,8 @@ import { CreateOnlyActionNotAvailableError, isCreateOnlyClientWriteBlocked } fro
 import { isPermissionDenial, requestPermissionRevalidation } from "./permissionRevalidation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
+import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { QueryCache, QueryClient, QueryFunction } from "@tanstack/react-query";
 import { staleTimeForQueryKey } from "./queryPolicies";
 import { isAbortError } from "./abortError";
@@ -130,9 +132,13 @@ export async function throwIfResNotOk(res: Response) {
         previous?: unknown;
         errors?: unknown;
         field?: unknown;
-      } = new Error(errorData.message || res.statusText);
+        serverMessage?: unknown;
+      } = new Error(localizeApiErrorMessage(errorData, getInterfaceLanguage()) || res.statusText);
     error.status = res.status;
     error.code = errorData.code;
+    // A coded error (shared/i18n/serverMessages.ts) is shown in the user's
+    // language; the server's English text stays available.
+    error.serverMessage = errorData.message;
     // A role or permission refusal means this tab's access data may be stale;
     // refresh it here and in the other open tabs.
     if (isPermissionDenial(res.status, errorData.code, errorData.message)) {

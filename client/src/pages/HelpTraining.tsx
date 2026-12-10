@@ -128,7 +128,7 @@ export default function HelpTraining({ mode, topics }: Props) {
               onClick={() => setSelectedId(topic.id)}
               data-testid={"training-topic-" + topic.id}
               className={
-                "w-full rounded-lg border p-3 text-left transition hover:bg-muted " +
+                "w-full rounded-lg border p-3 text-start transition hover:bg-muted " +
                 (active?.id === topic.id ? "border-primary bg-primary/5" : "border-transparent")
               }
             >
@@ -138,7 +138,7 @@ export default function HelpTraining({ mode, topics }: Props) {
                   <span className="block text-sm font-semibold">{topic.title}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{topic.category}</span>
                 </div>
-                <ChevronRight className="mt-1 h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronRight className="mt-1 h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
               </div>
             </button>
           ))}
@@ -243,7 +243,7 @@ export default function HelpTraining({ mode, topics }: Props) {
                 href={active.route}
                 className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-muted"
               >
-                Open this page <ChevronRight className="h-4 w-4" />
+                Open this page <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
               </Link>
             )}
             <p className="text-xs text-muted-foreground">

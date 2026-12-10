@@ -10,6 +10,7 @@ import { lookupRetailBarcode, readJson, type RetailPosItem, scanBeep, type ScanO
 import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { API } from "@/lib/api/endpoints";
+import { posText } from "@/i18n/catalog/pos";
 
 /**
  * Keep this company and location's previous results on screen while the next
@@ -136,7 +137,7 @@ export function useRetailPOSCatalog({
       const barcode = rawBarcode.trim();
       if (!barcode) return;
       if (!selectedLocation?.id) {
-        toast({ title: "Select a location first", variant: "destructive" });
+        toast({ title: posText("pos.useRetailPOSCatalog.selectALocationFirst"), variant: "destructive" });
         return;
       }
       const scope = scanScope.current;

@@ -74,7 +74,7 @@ export function FactoryBaleProductMonthDetail() {
         backTarget={backPath}
         meta={
           <span data-testid="text-bale-count">
-            <Package className="inline h-4 w-4 mr-1" />
+            <Package className="inline h-4 w-4 me-1" />
             {data?.length || 0} bale(s)
           </span>
         }
@@ -82,7 +82,7 @@ export function FactoryBaleProductMonthDetail() {
         <Button
           variant="outline"
           size="sm"
-          className="shrink-0 sm:ml-auto"
+          className="shrink-0 sm:ms-auto"
           onClick={() => navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/all`)}
           data-testid="button-show-all-months"
         >
@@ -142,7 +142,7 @@ export function FactoryBaleProductMonthDetail() {
                 Clear
               </Button>
             )}
-            <span className="text-sm text-muted-foreground ml-auto">{filteredData.length} bale(s)</span>
+            <span className="text-sm text-muted-foreground ms-auto">{filteredData.length} bale(s)</span>
           </div>
 
           {/* Desktop table */}

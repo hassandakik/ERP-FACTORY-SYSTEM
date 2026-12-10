@@ -113,8 +113,8 @@ export function FactoryProductionPanel({ dashboard }: FactoryProductionPanelProp
             <div className="space-y-1">
               {factoryKPIs.categories.map((cat) => (
                 <div key={cat.name} className="flex items-center justify-between text-xs py-1 border-b last:border-0">
-                  <span className="font-medium truncate flex-1 mr-3">{cat.name}</span>
-                  <span className="text-muted-foreground mr-3">{cat.count} bales</span>
+                  <span className="font-medium truncate flex-1 me-3">{cat.name}</span>
+                  <span className="text-muted-foreground me-3">{cat.count} bales</span>
                   <span className="font-mono">{cat.totalKg.toLocaleString()} kg</span>
                 </div>
               ))}

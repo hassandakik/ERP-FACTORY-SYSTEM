@@ -34,7 +34,7 @@ function StockInSalesReportSummary() {
         meta={<span>Stock and sales overview{m.selectedCompany?.name ? ` · ${m.selectedCompany.name}` : ""}</span>}
       >
         <Button variant="outline" size="sm" onClick={m.openComparison} data-testid="button-stock-in-sales-compare">
-          <GitCompare className="mr-2 h-4 w-4" /> Compare
+          <GitCompare className="me-2 h-4 w-4" /> Compare
         </Button>
         <ErpReportExportMenu
           size="sm"

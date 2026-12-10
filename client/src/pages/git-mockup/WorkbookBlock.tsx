@@ -9,7 +9,7 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 export function WorkbookLegend() {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-3 py-2 text-[11px] text-muted-foreground shadow-sm">
-      <span className="mr-1 font-semibold text-foreground/80">Row status</span>
+      <span className="me-1 font-semibold text-foreground/80">Row status</span>
       <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-2 py-1">
         <span className="inline-block h-2.5 w-2.5 rounded-full border border-warning bg-yellow-300" /> Upcoming ETA,
         docs pending
@@ -44,14 +44,14 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
     >
       <td className="py-0.5 px-2 font-mono font-bold">{r.containerNumber}</td>
       <td className="py-0.5 px-2">{r.supplierCode ?? "—"}</td>
-      <td className="py-0.5 px-2 text-right font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
+      <td className="py-0.5 px-2 text-end font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
       <td className="py-0.5 px-2">{fmtD(r.eta)}</td>
       <td className="py-0.5 px-2 font-mono">{r.numberPlate ?? "—"}</td>
       <td className="py-0.5 px-2">{r.trackingLocation ?? "—"}</td>
       <td className="py-0.5 px-2">{fmtD(r.borderDate)}</td>
       <td className={cn("py-0.5 px-2", r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
         {fmtD(r.maxOffloadDate)}
-        {r.daysDelayed ? <span className="ml-1 text-[11px]">+{r.daysDelayed}d</span> : null}
+        {r.daysDelayed ? <span className="ms-1 text-[11px]">+{r.daysDelayed}d</span> : null}
       </td>
       <td className="py-0.5 px-2 text-center">
         {r.docReceived ? (
@@ -61,11 +61,11 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
         )}
       </td>
       <td className="py-0.5 px-2">{r.transporter ?? "—"}</td>
-      <td className="py-0.5 px-2 text-right">
+      <td className="py-0.5 px-2 text-end">
         {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
       </td>
       <td className="py-0.5 px-2">{r.agent ?? "—"}</td>
-      <td className="py-0.5 px-2 text-right">{parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}</td>
+      <td className="py-0.5 px-2 text-end">{parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}</td>
       <td className="py-0.5 px-2 max-w-40 truncate text-muted-foreground italic">{r.trackingDescription ?? "—"}</td>
     </tr>
   );
@@ -101,7 +101,7 @@ function SupplierGroupedRows({ rows }: { rows: EnrichedContainerApi[] }) {
           <tr className="border-t border-violet-200/50 bg-violet-50/70 dark:border-violet-500/20 dark:bg-violet-400/10">
             <td
               colSpan={WORKBOOK_COLS}
-              className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-widest text-violet-800 dark:text-violet-200"
+              className="px-3 py-2 text-start text-[10px] font-bold uppercase tracking-widest text-violet-800 dark:text-violet-200"
             >
               {name} — {sRows.length}
             </td>
@@ -202,11 +202,11 @@ export function RealWorkbookBlock({
                       <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
                         <td className="py-1 px-2">SUB-TOTAL — {shopRows.length} CTR</td>
                         <td />
-                        <td className="py-1 px-2 text-right">{formatUsd(st.amount, 2)}</td>
+                        <td className="py-1 px-2 text-end">{formatUsd(st.amount, 2)}</td>
                         <td colSpan={7} />
-                        <td className="py-1 px-2 text-right">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
+                        <td className="py-1 px-2 text-end">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
                         <td />
-                        <td className="py-1 px-2 text-right">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
+                        <td className="py-1 px-2 text-end">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
                         <td colSpan={1} />
                       </tr>
                     </tbody>
@@ -248,11 +248,11 @@ export function RealWorkbookBlock({
                 <tr className={cn("border-t-2 text-xs font-bold", headerBg, headerText)}>
                   <td className="py-1 px-2">TOTAL — {rows.length} CTR</td>
                   <td />
-                  <td className="py-1 px-2 text-right">{formatUsd(total.amount, 2)}</td>
+                  <td className="py-1 px-2 text-end">{formatUsd(total.amount, 2)}</td>
                   <td colSpan={7} />
-                  <td className="py-1 px-2 text-right">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>
+                  <td className="py-1 px-2 text-end">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>
                   <td />
-                  <td className="py-1 px-2 text-right">{total.duty > 0 ? formatUsd(total.duty, 0) : "—"}</td>
+                  <td className="py-1 px-2 text-end">{total.duty > 0 ? formatUsd(total.duty, 0) : "—"}</td>
                   <td colSpan={1} />
                 </tr>
               )}

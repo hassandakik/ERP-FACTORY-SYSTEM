@@ -32,7 +32,7 @@ export function ExpandableCard({
           {open ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
           )}
           <Icon className="h-4 w-4 text-muted-foreground" />
           {title}

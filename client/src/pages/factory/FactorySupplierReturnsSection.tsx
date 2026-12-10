@@ -46,7 +46,7 @@ export function FactorySupplierReturnsSection({
                   copy.inventoryReduction,
                   copy.exportPreview,
                 ].map((x) => (
-                  <th key={x} className="p-2 text-left">
+                  <th key={x} className="p-2 text-start">
                     {x}
                   </th>
                 ))}
@@ -77,7 +77,7 @@ export function FactorySupplierReturnsSection({
                       disabled={busy || exportingBatch !== null}
                       onClick={() => void exportPostedBatch(r)}
                     >
-                      <Download className="h-4 w-4 mr-1" />
+                      <Download className="h-4 w-4 me-1" />
                       {exportingBatch === r.id ? copy.exporting : copy.postedExcel}
                     </Button>
                   </td>
@@ -111,7 +111,7 @@ export function FactorySupplierReturnsSection({
                     copy.inventoryPerBale,
                     copy.variance,
                   ].map((x) => (
-                    <th key={x} className="p-2 text-left">
+                    <th key={x} className="p-2 text-start">
                       {x}
                     </th>
                   ))}

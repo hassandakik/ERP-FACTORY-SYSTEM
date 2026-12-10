@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { InventoryItem } from "./posTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface PosItemRateInfo {
   displayRate: number;
@@ -82,6 +84,8 @@ function PosItemForm({
   onAdd: (item: InventoryItem, quantity: number, rate: number) => void;
   onCancel: () => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const [quantity, setQuantity] = useState("1");
   const [rate, setRate] = useState(() => (rateInfo ? String(rateInfo.displayRate) : ""));
 
@@ -113,7 +117,7 @@ function PosItemForm({
         <dl className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg border px-2 py-2">
             <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground" data-i18n-ui="">
-              In stock
+              {t("pos.posMobileItemSheet.inStock")}
             </dt>
             <dd
               className={`mt-0.5 font-semibold tabular-nums ${item.stock <= 0 ? "text-destructive-soft-foreground" : ""}`}
@@ -124,7 +128,7 @@ function PosItemForm({
           </div>
           <div className="rounded-lg border px-2 py-2">
             <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground" data-i18n-ui="">
-              Price
+              {t("pos.posMobileItemSheet.price")}
             </dt>
             <dd className="mt-0.5 truncate font-semibold tabular-nums" dir="ltr">
               {rateInfo ? formatDisplayAmount(rateInfo.normalDisplayRate) : "—"}
@@ -132,7 +136,7 @@ function PosItemForm({
           </div>
           <div className="rounded-lg border px-2 py-2">
             <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground" data-i18n-ui="">
-              Last sold
+              {t("pos.posMobileItemSheet.lastSold")}
             </dt>
             <dd className="mt-0.5 truncate font-semibold tabular-nums" dir="ltr">
               {rateInfo?.lastSoldDisplayRate != null ? formatDisplayAmount(rateInfo.lastSoldDisplayRate) : "—"}
@@ -141,7 +145,7 @@ function PosItemForm({
         </dl>
 
         <div className="space-y-1.5">
-          <Label htmlFor="pos-sheet-quantity">Quantity</Label>
+          <Label htmlFor="pos-sheet-quantity">{t("pos.posMobileItemSheet.quantity")}</Label>
           <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center gap-2">
             <Button
               type="button"
@@ -149,7 +153,7 @@ function PosItemForm({
               className="h-12 w-12 p-0"
               onClick={() => stepQuantity(-1)}
               disabled={!validQuantity || quantityValue <= 1}
-              aria-label="Decrease quantity"
+              aria-label={t("pos.posMobileItemSheet.decreaseQuantity")}
               data-testid="button-pos-sheet-qty-minus"
             >
               <Minus className="h-4 w-4" />
@@ -171,7 +175,7 @@ function PosItemForm({
               variant="outline"
               className="h-12 w-12 p-0"
               onClick={() => stepQuantity(1)}
-              aria-label="Increase quantity"
+              aria-label={t("pos.posMobileItemSheet.increaseQuantity")}
               data-testid="button-pos-sheet-qty-plus"
             >
               <Plus className="h-4 w-4" />
@@ -180,7 +184,7 @@ function PosItemForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="pos-sheet-rate">Selling price</Label>
+          <Label htmlFor="pos-sheet-rate">{t("pos.posMobileItemSheet.sellingPrice")}</Label>
           <input
             id="pos-sheet-rate"
             type="number"
@@ -191,7 +195,7 @@ function PosItemForm({
             onChange={(event) => setRate(event.target.value)}
             onFocus={(event) => event.target.select()}
             enterKeyHint="done"
-            className={`${inputClassName} text-right font-mono`}
+            className={`${inputClassName} text-end font-mono`}
             data-testid="input-pos-sheet-rate"
           />
         </div>
@@ -214,7 +218,7 @@ function PosItemForm({
           onClick={onCancel}
           data-testid="button-pos-sheet-cancel"
         >
-          Cancel
+          {t("pos.posMobileItemSheet.cancel")}
         </Button>
         <Button
           type="submit"
@@ -222,7 +226,7 @@ function PosItemForm({
           disabled={!validQuantity || !validRate}
           data-testid="button-pos-sheet-add"
         >
-          Add Item
+          {t("pos.posMobileItemSheet.addItem")}
         </Button>
       </div>
     </form>

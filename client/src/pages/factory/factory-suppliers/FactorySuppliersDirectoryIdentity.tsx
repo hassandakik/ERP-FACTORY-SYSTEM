@@ -18,7 +18,7 @@ export function FactorySuppliersDirectoryIdentity({
   model: { model: SuppliersModel }["model"];
 }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 pl-1.5">
+    <div className="flex min-w-0 flex-1 items-center gap-3 ps-1.5">
       <div
         className={
           isBroker

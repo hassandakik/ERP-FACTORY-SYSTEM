@@ -52,7 +52,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
                 <span className="text-sm font-medium text-success-soft-foreground">Positive balance</span>
                 <span className="text-xs text-muted-foreground">More stock than required</span>
               </div>
-              <span className="ml-auto text-xs font-mono text-success-soft-foreground">
+              <span className="ms-auto text-xs font-mono text-success-soft-foreground">
                 {rows.filter((r) => r.freeToPromise > 0).length} rows
               </span>
             </label>
@@ -66,7 +66,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
                 <span className="text-sm font-medium text-destructive">Negative balance (shortages)</span>
                 <span className="text-xs text-muted-foreground">Stock is below what is needed</span>
               </div>
-              <span className="ml-auto text-xs font-mono text-destructive">
+              <span className="ms-auto text-xs font-mono text-destructive">
                 {rows.filter((r) => r.freeToPromise < 0).length} rows
               </span>
             </label>
@@ -80,7 +80,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
                 <span className="text-sm font-medium text-muted-foreground">Zero balance</span>
                 <span className="text-xs text-muted-foreground">Exactly meets requirements</span>
               </div>
-              <span className="ml-auto text-xs font-mono text-muted-foreground">
+              <span className="ms-auto text-xs font-mono text-muted-foreground">
                 {rows.filter((r) => r.freeToPromise === 0).length} rows
               </span>
             </label>
@@ -115,7 +115,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
             disabled={!exportIncludePositive && !exportIncludeNegative && !exportIncludeZero}
             data-testid="button-export-confirm"
           >
-            <FileDown className="h-4 w-4 mr-2" />
+            <FileDown className="h-4 w-4 me-2" />
             Download Excel
           </Button>
         </DialogFooter>

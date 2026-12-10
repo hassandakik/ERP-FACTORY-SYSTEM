@@ -88,7 +88,7 @@ export function PostOffloadDialogDialogSection({
                   <button
                     type="button"
                     onClick={() => setHistoryExpanded((v) => !v)}
-                    className="flex items-center gap-1 text-sm font-semibold w-full text-left"
+                    className="flex items-center gap-1 text-sm font-semibold w-full text-start"
                   >
                     Post-Offload Charge History
                     {historyExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -163,7 +163,7 @@ export function PostOffloadDialogDialogSection({
                           <div className="flex items-center gap-2">
                             <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
                             <span className="text-muted-foreground text-xs line-through">{charge.description}</span>
-                            <span className="text-muted-foreground text-xs ml-auto shrink-0">
+                            <span className="text-muted-foreground text-xs ms-auto shrink-0">
                               {charge.currencyCode} {parseFloat(charge.amount).toFixed(2)} · Undone{" "}
                               {charge.deletedAt ? new Date(charge.deletedAt).toLocaleDateString() : ""}
                             </span>

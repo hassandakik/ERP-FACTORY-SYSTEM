@@ -62,7 +62,7 @@ export function ContainerReportFilters({
               <PopoverTrigger asChild>
                 <Button variant="outline" className="min-w-[160px] justify-between font-normal">
                   <span className="truncate">{label}</span>
-                  <ChevronDown className="h-4 w-4 ml-2 shrink-0 opacity-50" />
+                  <ChevronDown className="h-4 w-4 ms-2 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-64 p-2 max-h-72 overflow-y-auto" align="start">

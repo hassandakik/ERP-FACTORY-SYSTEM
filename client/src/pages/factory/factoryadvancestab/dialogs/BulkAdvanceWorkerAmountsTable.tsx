@@ -90,7 +90,7 @@ export function BulkAdvanceWorkerAmountsTable({
             <TableRow>
               <TableHead className="w-10"></TableHead>
               <TableHead>Worker</TableHead>
-              <TableHead className="w-36 text-right">Net Due</TableHead>
+              <TableHead className="w-36 text-end">Net Due</TableHead>
               <TableHead className="w-40">Amount ($)</TableHead>
             </TableRow>
           </TableHeader>
@@ -134,7 +134,7 @@ export function BulkAdvanceWorkerAmountsTable({
                       />
                     </TableCell>
                     <TableCell className="font-medium">{w.fullName}</TableCell>
-                    <TableCell className="text-right font-mono text-sm" onClick={(e) => e.stopPropagation()}>
+                    <TableCell className="text-end font-mono text-sm" onClick={(e) => e.stopPropagation()}>
                       {!due ? (
                         <span className="text-muted-foreground/40">—</span>
                       ) : (
@@ -142,7 +142,7 @@ export function BulkAdvanceWorkerAmountsTable({
                           <PopoverTrigger asChild>
                             <button
                               className={[
-                                "flex items-center gap-1 ml-auto rounded-sm px-1.5 py-0.5 transition-colors",
+                                "flex items-center gap-1 ms-auto rounded-sm px-1.5 py-0.5 transition-colors",
                                 "hover:bg-muted/60 cursor-pointer select-none",
                                 due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground/50",
                               ].join(" ")}
@@ -236,7 +236,7 @@ export function BulkAdvanceWorkerAmountsTable({
         </Table>
       </div>
       {bulkSelected.size > 0 && (
-        <p className="text-xs text-muted-foreground text-right">
+        <p className="text-xs text-muted-foreground text-end">
           {Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length} worker(s) with
           valid amounts
           {" — "}Total:{" "}

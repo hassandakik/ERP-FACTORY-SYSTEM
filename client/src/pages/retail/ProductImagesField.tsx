@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_PRODUCT_IMAGES } from "./retailInventoryTypes";
 import { putPhotoFirst, type useProductEditorState } from "./useProductEditorState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type EditorState = ReturnType<typeof useProductEditorState>;
 
@@ -18,46 +20,48 @@ function ProductImageThumb({
   index: number;
   setDraft: EditorState["setDraft"];
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="group relative h-28 w-28 overflow-hidden rounded-lg border bg-muted">
       <img
         src={retailImageDisplayUrl(src, true)}
-        alt={`Product photo ${index + 1}`}
+        alt={t("retail.productImagesField.productPhoto", { value: String(index + 1) })}
         className="h-full w-full object-cover"
       />
       <Button
         type="button"
         size="icon"
         variant="destructive"
-        className="no-default-hover-elevate no-default-active-elevate absolute right-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
-        title="Delete photo"
+        className="no-default-hover-elevate no-default-active-elevate absolute end-1 top-1 z-10 h-9 w-9 shadow-sm hover:brightness-110"
+        title={t("retail.productImagesField.deletePhoto")}
         onClick={() =>
           setDraft((current) => ({
             ...current,
             imageUrls: current.imageUrls.filter((_, imageIndex) => imageIndex !== index),
           }))
         }
-        aria-label={`Remove product photo ${index + 1}`}
+        aria-label={t("retail.productImagesField.removeProductPhoto", { value: String(index + 1) })}
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
       {index === 0 ? (
-        <span className="absolute bottom-1 left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-          Main
+        <span className="absolute bottom-1 start-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+          {t("retail.productImagesField.main")}
         </span>
       ) : (
         <button
           type="button"
-          className="absolute bottom-1 left-1 rounded bg-background/95 px-1.5 py-1 text-[10px] font-semibold text-foreground shadow hover:bg-background"
+          className="absolute bottom-1 start-1 rounded bg-background/95 px-1.5 py-1 text-[10px] font-semibold text-foreground shadow hover:bg-background"
           onClick={() =>
             setDraft((current) => ({
               ...current,
               imageUrls: putPhotoFirst(current.imageUrls, index),
             }))
           }
-          aria-label={`Set product photo ${index + 1} as main image`}
+          aria-label={t("retail.productImagesField.setProductPhotoAsMainImage", { value: String(index + 1) })}
         >
-          Set main
+          {t("retail.productImagesField.setMain")}
         </button>
       )}
     </div>
@@ -71,14 +75,14 @@ export function ProductImagesField({
   uploadImages,
   uploadingImages,
 }: Pick<EditorState, "draft" | "setDraft" | "uploadImages" | "uploadingImages">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const inputId = useId();
   return (
     <div className="space-y-3 md:col-span-2">
       <div>
-        <Label htmlFor={inputId}>Product images</Label>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Upload JPG, PNG, WEBP or GIF images. Up to 8 images. The first photo is the main inventory image.
-        </p>
+        <Label htmlFor={inputId}>{t("retail.productImagesField.productImages")}</Label>
+        <p className="mt-1 text-xs text-muted-foreground">{t("retail.productImagesField.uploadJpgPngWebpOrGif")}</p>
       </div>
       <Input
         id={inputId}
@@ -91,7 +95,9 @@ export function ProductImagesField({
           e.currentTarget.value = "";
         }}
       />
-      {uploadingImages && <p className="text-sm text-muted-foreground">Uploading image…</p>}
+      {uploadingImages && (
+        <p className="text-sm text-muted-foreground">{t("retail.productImagesField.uploadingImage")}</p>
+      )}
       {draft.imageUrls.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {draft.imageUrls.map((src, index) => (

@@ -102,11 +102,11 @@ export function WipersReEntryCardSection({
           />
           {searchError && <p className="text-xs text-destructive mt-1">{searchError}</p>}
           {showDropdown && filteredProducts.length > 0 && (
-            <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border rounded-md shadow-md max-h-60 overflow-y-auto">
+            <div className="absolute z-50 start-0 end-0 mt-1 bg-popover border rounded-md shadow-md max-h-60 overflow-y-auto">
               {filteredProducts.map((p) => (
                 <button
                   key={p.id}
-                  className="w-full text-left px-3 py-2 text-sm hover-elevate flex items-center justify-between gap-2"
+                  className="w-full text-start px-3 py-2 text-sm hover-elevate flex items-center justify-between gap-2"
                   onMouseDown={() => addToCart(p)}
                   data-testid={`option-product-${p.id}`}
                 >
@@ -132,9 +132,9 @@ export function WipersReEntryCardSection({
                 <TableRow>
                   <TableHead>Product</TableHead>
                   <TableHead>Article Code</TableHead>
-                  <TableHead className="w-32 text-right">Qty</TableHead>
-                  <TableHead className="w-32 text-right">Weight/Bale (kg)</TableHead>
-                  <TableHead className="text-right">Total Weight</TableHead>
+                  <TableHead className="w-32 text-end">Qty</TableHead>
+                  <TableHead className="w-32 text-end">Weight/Bale (kg)</TableHead>
+                  <TableHead className="text-end">Total Weight</TableHead>
                   <TableHead>Worker</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
@@ -146,7 +146,7 @@ export function WipersReEntryCardSection({
                     <TableCell className="text-muted-foreground text-sm">
                       {item.product.articleCode || item.product.code}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           aria-label="Decrease"
@@ -174,15 +174,15 @@ export function WipersReEntryCardSection({
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Input
-                        className="w-24 text-right font-mono ml-auto"
+                        className="w-24 text-end font-mono ms-auto"
                         defaultValue={item.weightPerBaleKg}
                         onBlur={(e) => updateWeight(item.productId, e.target.value)}
                         data-testid={`input-weight-${item.productId}`}
                       />
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatLabelNum(item.qty * item.weightPerBaleKg)} kg
                     </TableCell>
                     <TableCell>

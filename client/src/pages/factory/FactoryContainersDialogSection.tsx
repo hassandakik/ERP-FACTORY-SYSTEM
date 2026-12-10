@@ -65,7 +65,7 @@ export function FactoryContainersDialogSection({
               onClick={downloadContainerTemplate}
               data-testid="button-download-template"
             >
-              <Download className="h-4 w-4 mr-2" /> Download Template
+              <Download className="h-4 w-4 me-2" /> Download Template
             </Button>
             <div className="text-sm text-muted-foreground">
               Expected columns: Container Number, Supplier, Origin, Total Kg, Rate/Kg, Currency, FX Rate (optional), FX
@@ -78,7 +78,7 @@ export function FactoryContainersDialogSection({
               type="file"
               accept=".xlsx"
               onChange={handleFileSelect}
-              className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground cursor-pointer"
+              className="block w-full text-sm file:me-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground cursor-pointer"
               data-testid="input-import-file"
             />
           </div>

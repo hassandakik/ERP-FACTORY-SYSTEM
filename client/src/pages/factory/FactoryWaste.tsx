@@ -123,7 +123,7 @@ export default function FactoryWaste() {
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button data-testid="button-add-waste">
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="me-2 h-4 w-4" />
                 Add Waste Entry
               </Button>
             </DialogTrigger>
@@ -207,7 +207,7 @@ export default function FactoryWaste() {
                   />
                 </div>
                 <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-waste">
-                  {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {createMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                   Save
                 </Button>
               </form>

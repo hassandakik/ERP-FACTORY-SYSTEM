@@ -100,16 +100,16 @@ export function LoadedItemsCard({
               disabled={autoPopulatePending}
               data-testid="button-load-from-pos"
             >
-              <RefreshCw className={`mr-1 h-3 w-3 ${autoPopulatePending ? "animate-spin" : ""}`} />
+              <RefreshCw className={`me-1 h-3 w-3 ${autoPopulatePending ? "animate-spin" : ""}`} />
               Load from POs
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onImportClick} data-testid="button-import-loaded">
-            <Upload className="mr-1 h-3 w-3" />
+            <Upload className="me-1 h-3 w-3" />
             Import
           </Button>
           <Button size="sm" onClick={() => setAddingItem(true)} data-testid="button-add-loaded">
-            <Plus className="mr-1 h-3 w-3" />
+            <Plus className="me-1 h-3 w-3" />
             Add
           </Button>
         </div>
@@ -121,9 +121,9 @@ export function LoadedItemsCard({
               <TableRow>
                 <TableHead>Barcode</TableHead>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Wt/Bale</TableHead>
-                <TableHead className="text-right">Price/Bale</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
+                <TableHead className="text-end">Wt/Bale</TableHead>
+                <TableHead className="text-end">Price/Bale</TableHead>
                 <TableHead className="w-16"></TableHead>
               </TableRow>
             </TableHeader>
@@ -152,7 +152,7 @@ export function LoadedItemsCard({
                     <NumericInput
                       value={newItem.qty}
                       onChange={(e) => setNewItem({ ...newItem, qty: e.target.value })}
-                      className="h-8 text-xs w-14 text-right"
+                      className="h-8 text-xs w-14 text-end"
                       data-testid="input-new-loaded-qty"
                     />
                   </TableCell>
@@ -161,7 +161,7 @@ export function LoadedItemsCard({
                       step="0.001"
                       value={newItem.weightPerBale}
                       onChange={(e) => setNewItem({ ...newItem, weightPerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-right"
+                      className="h-8 text-xs w-16 text-end"
                     />
                   </TableCell>
                   <TableCell>
@@ -169,7 +169,7 @@ export function LoadedItemsCard({
                       step="0.01"
                       value={newItem.pricePerBale}
                       onChange={(e) => setNewItem({ ...newItem, pricePerBale: e.target.value })}
-                      className="h-8 text-xs w-16 text-right"
+                      className="h-8 text-xs w-16 text-end"
                     />
                   </TableCell>
                   <TableCell>
@@ -206,7 +206,7 @@ export function LoadedItemsCard({
                         <NumericInput
                           value={editItemData.qty}
                           onChange={(e) => setEditItemData({ ...editItemData, qty: e.target.value })}
-                          className="h-8 text-xs w-14 text-right"
+                          className="h-8 text-xs w-14 text-end"
                         />
                       </TableCell>
                       <TableCell>
@@ -214,7 +214,7 @@ export function LoadedItemsCard({
                           step="0.001"
                           value={editItemData.weightPerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, weightPerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-right"
+                          className="h-8 text-xs w-16 text-end"
                         />
                       </TableCell>
                       <TableCell>
@@ -222,7 +222,7 @@ export function LoadedItemsCard({
                           step="0.01"
                           value={editItemData.pricePerBale}
                           onChange={(e) => setEditItemData({ ...editItemData, pricePerBale: e.target.value })}
-                          className="h-8 text-xs w-16 text-right"
+                          className="h-8 text-xs w-16 text-end"
                         />
                       </TableCell>
                       <TableCell>
@@ -245,11 +245,11 @@ export function LoadedItemsCard({
                     <>
                       <TableCell className="font-mono text-xs">{item.barcode}</TableCell>
                       <TableCell className="text-xs">{item.itemName || "-"}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{item.qty}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-xs">
                         {item.weightPerBale ? parseFloat(item.weightPerBale).toFixed(3) : "-"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-end font-mono text-xs">
                         {item.pricePerBale ? parseFloat(item.pricePerBale).toFixed(2) : "-"}
                       </TableCell>
                       <TableCell>

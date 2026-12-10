@@ -146,9 +146,9 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               data-testid="button-audit-mix-raw-provenance"
             >
               {isAuditingProvenance ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
               ) : (
-                <ShieldCheck className="mr-2 h-4 w-4" />
+                <ShieldCheck className="me-2 h-4 w-4" />
               )}
               {isAuditingProvenance ? "Auditing…" : "Audit Raw Stock"}
             </Button>
@@ -162,7 +162,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
                 onClick={() => handleDownloadProvenanceAudit(section)}
                 data-testid={`button-export-mix-${section}-audit`}
               >
-                <Download className="mr-1 h-4 w-4" />{" "}
+                <Download className="me-1 h-4 w-4" />{" "}
                 {section === "stock" ? "Stock CSV" : section === "ownership" ? "Owner CSV" : "Adjustments CSV"}
               </Button>
             ))}

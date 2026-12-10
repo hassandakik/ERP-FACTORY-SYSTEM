@@ -22,11 +22,11 @@ function RevisionItemsHead() {
   return (
     <thead className="bg-muted/30">
       <tr>
-        <th className="text-left p-2 font-medium">Item</th>
-        <th className="text-left p-2 font-medium hidden sm:table-cell">From</th>
-        <th className="text-right p-2 font-medium">Was</th>
-        <th className="text-right p-2 font-medium">Change</th>
-        <th className="text-right p-2 font-medium">Now</th>
+        <th className="text-start p-2 font-medium">Item</th>
+        <th className="text-start p-2 font-medium hidden sm:table-cell">From</th>
+        <th className="text-end p-2 font-medium">Was</th>
+        <th className="text-end p-2 font-medium">Change</th>
+        <th className="text-end p-2 font-medium">Now</th>
       </tr>
     </thead>
   );
@@ -52,7 +52,7 @@ export function RevisionHistoryPanel({
             <GitBranch className="h-4 w-4 text-muted-foreground" />
             <CardTitle className="text-base">Revision History</CardTitle>
             {revisions.length > 0 && (
-              <Badge variant="secondary" className="ml-1">
+              <Badge variant="secondary" className="ms-1">
                 {revisions.length}
               </Badge>
             )}
@@ -145,18 +145,18 @@ export function RevisionHistoryPanel({
                               <td className="p-2 text-muted-foreground hidden sm:table-cell">
                                 {item.sourceLocationName || "—"}
                               </td>
-                              <td className="p-2 text-right font-mono text-muted-foreground">
+                              <td className="p-2 text-end font-mono text-muted-foreground">
                                 {formatNumber(parseFloat(String(item.originalQuantity)), 0)}
                               </td>
                               <td
-                                className={`p-2 text-right font-mono font-semibold ${
+                                className={`p-2 text-end font-mono font-semibold ${
                                   delta > 0 ? "text-success-soft-foreground" : "text-destructive"
                                 }`}
                               >
                                 {delta > 0 ? "+" : ""}
                                 {formatNumber(delta, 0)}
                               </td>
-                              <td className="p-2 text-right font-mono font-semibold">
+                              <td className="p-2 text-end font-mono font-semibold">
                                 {formatNumber(parseFloat(String(item.newQuantity)), 0)}
                               </td>
                             </tr>

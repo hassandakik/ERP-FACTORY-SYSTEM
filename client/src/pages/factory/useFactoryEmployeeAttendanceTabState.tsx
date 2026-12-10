@@ -119,7 +119,7 @@ export function SummaryCard({
     <Card className={`relative isolate overflow-hidden rounded-2xl shadow-sm ${tone.card}`}>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-12 -right-8 h-32 w-44 rotate-[-20deg] rounded-full blur-2xl ${tone.glow}`}
+        className={`pointer-events-none absolute -bottom-12 -end-8 h-32 w-44 rotate-[-20deg] rounded-full blur-2xl ${tone.glow}`}
       />
       <CardContent className="relative flex items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5">
         <div className="min-w-0">

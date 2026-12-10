@@ -6,6 +6,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 
 import { RetailSackPayments, type SackSettlement } from "./RetailSackPayments";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type Reconciliation = SackSettlement & {
   financialId: number;
@@ -59,6 +61,8 @@ export function RetailSackFactoryReconciliation({
   refreshing?: boolean;
   canApproveInFactory: boolean;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const active = selectedCompany?.id === companyId;
@@ -69,7 +73,9 @@ export function RetailSackFactoryReconciliation({
   return (
     <section className="rounded-md border p-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Factory / Retail receipt reconciliation</h4>
+        <h4 className="text-sm font-semibold">
+          {t("retail.retailSackFactoryReconciliation.factoryRetailReceiptReconciliation")}
+        </h4>
         <Button variant="outline" size="sm" disabled={disabled} onClick={() => setOpen((v) => !v)}>
           {open ? "Hide" : "Review trip"}
         </Button>
@@ -77,13 +83,13 @@ export function RetailSackFactoryReconciliation({
       {open && (
         <>
           <p className="text-xs text-muted-foreground">
-            Compare the original dispatch, booked supplier invoices, physical receipts and paired payments.
+            {t("retail.retailSackFactoryReconciliation.compareTheOriginalDispatchBookedSupplier")}
           </p>
           <Button variant="outline" size="sm" disabled={disabled || checking} onClick={() => void query.refetch()}>
-            Refresh
+            {t("retail.retailSackFactoryReconciliation.refresh")}
           </Button>
           {query.isLoading ? (
-            <p className="text-sm">Checking original journal vouchers…</p>
+            <p className="text-sm">{t("retail.retailSackFactoryReconciliation.checkingOriginalJournalVouchers")}</p>
           ) : query.isError ? (
             <p role="alert" className="text-sm text-destructive">
               {query.error.message}
@@ -111,6 +117,8 @@ export function RetailSackFactoryReconciliation({
 }
 
 function ReconciliationDetails({ data }: { data: Reconciliation }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <>
       <div className="grid gap-2 sm:grid-cols-3">
@@ -128,14 +136,21 @@ function ReconciliationDetails({ data }: { data: Reconciliation }) {
         ))}
       </div>
       <p className="text-sm">
-        {data.confirmedCount} of {data.totalBales} bales confirmed · {data.reservedCount} reserved ·{" "}
+        {tNode("retail.retailSackFactoryReconciliation.ofBalesConfirmedReserved", {
+          confirmedCount: data.confirmedCount,
+          totalBales: data.totalBales,
+          reservedCount: data.reservedCount,
+        })}{" "}
         {data.allReceiptsReconciled ? "Gross receipts match" : "Receipt reconciliation incomplete"}
       </p>
       <ReceiptLines data={data} />
 
       <div className="rounded border p-2 text-xs text-muted-foreground">
-        Whole supplier ledger (all transactions): opening {data.supplierOpeningBalance}; gross credits{" "}
-        {data.supplierGrossCredit}; gross debits {data.supplierGrossDebit}.{" "}
+        {tNode("retail.retailSackFactoryReconciliation.wholeSupplierLedgerAllTransactionsOpening", {
+          supplierOpeningBalance: data.supplierOpeningBalance,
+          supplierGrossCredit: data.supplierGrossCredit,
+          supplierGrossDebit: data.supplierGrossDebit,
+        })}{" "}
         {data.settlementReconciled ? "Paired payment evidence reconciles." : "Party ledger activity requires review."}
       </div>
     </>

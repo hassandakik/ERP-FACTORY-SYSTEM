@@ -32,11 +32,11 @@ export function PayrollPreviewAdvancesSection({
           }
           data-testid={`button-expand-advances-${r.id}`}
         >
-          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
           {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
           {formatUsd(r.totalAdvanceBalance, 2)}
         </Button>
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2 ms-auto">
           <span className="text-xs text-muted-foreground">Deduct:</span>
           <NumericInput
             step="0.01"

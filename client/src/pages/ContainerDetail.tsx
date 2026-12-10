@@ -53,7 +53,7 @@ export default function ContainerDetail({ id: idProp, forceErp }: { id?: string;
         )}
         <Link href={backUrl}>
           <Button variant="outline">
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
             Back to Containers
           </Button>
         </Link>

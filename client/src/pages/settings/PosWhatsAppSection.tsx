@@ -79,7 +79,7 @@ export function PosWhatsAppSection() {
         </div>
         {configuredCount > 0 && (
           <Badge variant="secondary" data-testid="badge-configured-count">
-            <Users className="h-3 w-3 mr-1" />
+            <Users className="h-3 w-3 me-1" />
             {configuredCount} of {locations.length} configured
           </Badge>
         )}
@@ -124,9 +124,9 @@ export function PosWhatsAppSection() {
                   data-testid="button-check-instance-state"
                 >
                   {instanceStateLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" />
                   ) : (
-                    <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                    <RefreshCw className="h-3.5 w-3.5 me-1.5" />
                   )}
                   Check Status
                 </Button>

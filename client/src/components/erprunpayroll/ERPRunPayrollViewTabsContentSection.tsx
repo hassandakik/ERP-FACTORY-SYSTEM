@@ -56,11 +56,11 @@ export function ERPRunPayrollViewTabsContentSection({
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>Notes</TableHead>
-                  <TableHead className="text-right">Workers</TableHead>
-                  <TableHead className="text-right">Total Base</TableHead>
-                  <TableHead className="text-right">Net Payable</TableHead>
+                  <TableHead className="text-end">Workers</TableHead>
+                  <TableHead className="text-end">Total Base</TableHead>
+                  <TableHead className="text-end">Net Payable</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -70,9 +70,9 @@ export function ERPRunPayrollViewTabsContentSection({
                     <TableCell className="text-sm text-muted-foreground max-w-48 truncate">
                       {run.notes || "—"}
                     </TableCell>
-                    <TableCell className="text-right text-sm">{run.itemCount}</TableCell>
-                    <TableCell className="text-right text-sm">{formatAmount(parseFloat(run.totalBase))}</TableCell>
-                    <TableCell className="text-right font-semibold text-sm">
+                    <TableCell className="text-end text-sm">{run.itemCount}</TableCell>
+                    <TableCell className="text-end text-sm">{formatAmount(parseFloat(run.totalBase))}</TableCell>
+                    <TableCell className="text-end font-semibold text-sm">
                       {formatAmount(parseFloat(run.totalNet))}
                     </TableCell>
                     <TableCell>
@@ -122,7 +122,7 @@ export function ERPRunPayrollViewTabsContentSection({
                               }}
                               data-testid={`button-pay-run-${run.id}`}
                             >
-                              <DollarSign className="h-3.5 w-3.5 mr-1" />
+                              <DollarSign className="h-3.5 w-3.5 me-1" />
                               Pay
                             </Button>
                             <Button

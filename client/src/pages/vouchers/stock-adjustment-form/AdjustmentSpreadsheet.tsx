@@ -38,25 +38,25 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
     <div className="hidden sm:block overflow-x-auto">
       <div className="min-w-[400px]">
         <div className="flex bg-muted/50 border-b sticky top-0 z-30">
-          <div className="w-10 sm:w-12 flex items-center justify-center border-r h-9 sm:h-10 font-medium text-xs">
+          <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 font-medium text-xs">
             #
           </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm">
+          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
             Type
           </div>
-          <div className="flex-1 min-w-[120px] flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm">
+          <div className="flex-1 min-w-[120px] flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
             Item
           </div>
-          <div className="w-16 sm:w-20 flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm text-muted-foreground">
+          <div className="w-16 sm:w-20 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm text-muted-foreground">
             Avail
           </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm">
+          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
             Qty
           </div>
-          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm">
+          <div className="w-16 sm:w-24 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm">
             Rate
           </div>
-          <div className="w-20 sm:w-28 flex items-center px-2 sm:px-3 border-r h-9 sm:h-10 font-medium text-xs sm:text-sm bg-muted/30">
+          <div className="w-20 sm:w-28 flex items-center px-2 sm:px-3 border-e h-9 sm:h-10 font-medium text-xs sm:text-sm bg-muted/30">
             Amt
           </div>
           <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10" />
@@ -69,10 +69,10 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
             );
             return (
               <div key={field.id} className="flex border-b hover-elevate">
-                <div className="w-10 sm:w-12 flex items-center justify-center border-r h-9 sm:h-10 text-xs text-muted-foreground">
+                <div className="w-10 sm:w-12 flex items-center justify-center border-e h-9 sm:h-10 text-xs text-muted-foreground">
                   {index + 1}
                 </div>
-                <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
+                <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
                   <input
                     type="text"
                     value={
@@ -134,10 +134,10 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                   adjustmentHighlightedIndex={adjustmentHighlightedIndex}
                   adjustmentFields={adjustmentFields}
                 />
-                <div className="w-16 sm:w-20 border-r h-9 sm:h-10 bg-muted/20 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm text-muted-foreground">
+                <div className="w-16 sm:w-20 border-e h-9 sm:h-10 bg-muted/20 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm text-muted-foreground">
                   {formatNumber(parseFloat(inventoryItem?.quantity || "0"))}
                 </div>
-                <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
+                <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
                   <input
                     type="number"
                     step="0.001"
@@ -168,11 +168,11 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                       }
                     }}
                     placeholder="0"
-                    className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-right"
+                    className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
                     data-testid={`input-adjustment-qty-${index}`}
                   />
                 </div>
-                <div className="w-16 sm:w-24 border-r h-9 sm:h-10">
+                <div className="w-16 sm:w-24 border-e h-9 sm:h-10">
                   <input
                     type="number"
                     step="0.01"
@@ -217,11 +217,11 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                       }
                     }}
                     placeholder="0"
-                    className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-right"
+                    className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 font-mono text-end"
                     data-testid={`input-adjustment-rate-${index}`}
                   />
                 </div>
-                <div className="w-20 sm:w-28 border-r h-9 sm:h-10 bg-muted/30 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm">
+                <div className="w-20 sm:w-28 border-e h-9 sm:h-10 bg-muted/30 flex items-center justify-end px-2 sm:px-3 font-mono text-xs sm:text-sm">
                   {formatAmount(parseFloat(currentEntry?.quantity || "0") * parseFloat(currentEntry?.rate || "0"))}
                 </div>
                 <div className="w-10 sm:w-12 flex items-center justify-center h-9 sm:h-10">

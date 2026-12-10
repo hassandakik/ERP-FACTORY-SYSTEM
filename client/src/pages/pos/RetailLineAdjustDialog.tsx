@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface LineAdjustment {
   priceOverride: number | null;
@@ -45,6 +47,8 @@ export function RetailLineAdjustDialog({
   onClose: () => void;
   onApply: (line: CartLine, adjustment: LineAdjustment) => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const [mode, setMode] = useState<Mode>("none");
   const [value, setValue] = useState("");
   const [reason, setReason] = useState("");
@@ -74,7 +78,7 @@ export function RetailLineAdjustDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent data-testid="retail-line-adjust">
         <DialogHeader>
-          <DialogTitle>Line discount / price override</DialogTitle>
+          <DialogTitle>{t("pos.retailLineAdjustDialog.lineDiscountPriceOverride")}</DialogTitle>
           <DialogDescription data-no-translate>
             {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
           </DialogDescription>
@@ -118,12 +122,12 @@ export function RetailLineAdjustDialog({
           )}
           {mode !== "none" && (
             <div>
-              <Label htmlFor="retail-line-adjust-reason">Reason (required)</Label>
+              <Label htmlFor="retail-line-adjust-reason">{t("pos.retailLineAdjustDialog.reasonRequired")}</Label>
               <Input
                 id="retail-line-adjust-reason"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Why this discount is given"
+                placeholder={t("pos.retailLineAdjustDialog.whyThisDiscountIsGiven")}
                 data-testid="retail-line-adjust-reason"
               />
             </div>
@@ -131,7 +135,7 @@ export function RetailLineAdjustDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("pos.retailLineAdjustDialog.cancel")}
           </Button>
           <Button
             disabled={invalid}
@@ -145,7 +149,7 @@ export function RetailLineAdjustDialog({
             }
             data-testid="retail-line-adjust-apply"
           >
-            Apply
+            {t("pos.retailLineAdjustDialog.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

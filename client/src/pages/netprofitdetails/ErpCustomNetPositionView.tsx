@@ -77,7 +77,7 @@ function CustomSide({
             aria-label={`Include ${row.name} in custom net position`}
             aria-pressed={!excluded}
             onClick={() => toggle(row.key)}
-            className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity ${excluded ? "opacity-50" : ""}`}
+            className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm text-start hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity ${excluded ? "opacity-50" : ""}`}
           >
             <span className="flex items-center gap-2 min-w-0">
               <VisibilityIcon
@@ -174,7 +174,7 @@ export function ErpCustomNetPositionView({
               disabled={hidden.size === 0}
               onClick={() => setHidden(new Set())}
             >
-              <Eye className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <Eye className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
               Show All
             </Button>
             <Button
@@ -184,7 +184,7 @@ export function ErpCustomNetPositionView({
               disabled={hiddenCount === allRows.length}
               onClick={() => setHidden((previous) => new Set([...previous, ...allRows.map((row) => row.key)]))}
             >
-              <EyeOff className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <EyeOff className="h-3.5 w-3.5 me-1.5" aria-hidden="true" />
               Hide All
             </Button>
             <div

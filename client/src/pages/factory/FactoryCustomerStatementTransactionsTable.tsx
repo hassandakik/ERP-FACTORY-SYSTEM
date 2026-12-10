@@ -53,19 +53,19 @@ function TransactionHeaders() {
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Destination
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Bales
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Kg
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Debit
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Credit
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Balance
         </TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Side</TableHead>
@@ -156,20 +156,20 @@ export function FactoryCustomerStatementTransactionsTable({
                     >
                       {entry.destination || "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-bales-${entry.id}`}>
+                    <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-bales-${entry.id}`}>
                       {entry.totalQtyBales != null ? fmtNum(entry.totalQtyBales) : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-kg-${entry.id}`}>
+                    <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-kg-${entry.id}`}>
                       {entry.totalWeightKg != null ? fmtNum(entry.totalWeightKg) : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
+                    <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
                       {Number(entry.debitAmount || 0) > 0 ? fmtMoney(Number(entry.debitAmount)) : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm" data-testid={`text-balance-credit-${entry.id}`}>
+                    <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-credit-${entry.id}`}>
                       {Number(entry.creditAmount || 0) > 0 ? fmtMoney(Number(entry.creditAmount)) : "-"}
                     </TableCell>
                     <TableCell
-                      className="text-right font-mono font-semibold"
+                      className="text-end font-mono font-semibold"
                       data-testid={`text-balance-running-${entry.id}`}
                     >
                       {fmtMoney(Math.abs(entry.runningBalance))}

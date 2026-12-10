@@ -7,6 +7,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logAudit } from "../_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { deleteLocationInput } from "./locationWriteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerLocationDeleteRoutes(app: Express) {
   app.delete("/api/locations/:locationId", requireAuth, validateRequest(deleteLocationInput), async (req, res) => {
@@ -16,7 +17,7 @@ export function registerLocationDeleteRoutes(app: Express) {
 
       const locationId = Number.parseInt(req.params.locationId, 10);
       if (!Number.isInteger(locationId) || locationId <= 0) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);

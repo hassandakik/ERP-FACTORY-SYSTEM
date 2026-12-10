@@ -233,7 +233,7 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
       data-testid="button-add-item"
       className="h-10 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 font-semibold text-white shadow-md shadow-indigo-600/20 hover:from-blue-700 hover:to-indigo-700"
     >
-      <Plus className="mr-2 h-4 w-4" /> Add Item
+      <Plus className="me-2 h-4 w-4" /> Add Item
     </Button>
   );
   return {

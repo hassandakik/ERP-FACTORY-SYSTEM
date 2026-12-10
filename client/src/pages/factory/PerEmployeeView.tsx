@@ -59,7 +59,7 @@ export function PerEmployeeView() {
                     <span className="truncate">
                       {selectedEmp ? `${selectedEmp.firstName} ${selectedEmp.lastName}` : "Select employee"}
                     </span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-72 p-0" align="start">
@@ -78,10 +78,10 @@ export function PerEmployeeView() {
                             }}
                           >
                             <Check
-                              className={`mr-2 h-4 w-4 shrink-0 ${selectedEmpId === String(e.id) ? "opacity-100" : "opacity-0"}`}
+                              className={`me-2 h-4 w-4 shrink-0 ${selectedEmpId === String(e.id) ? "opacity-100" : "opacity-0"}`}
                             />
                             {e.firstName} {e.lastName}
-                            {e.code && <span className="ml-1 text-muted-foreground">({e.code})</span>}
+                            {e.code && <span className="ms-1 text-muted-foreground">({e.code})</span>}
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -112,7 +112,7 @@ export function PerEmployeeView() {
                 data-testid="input-end-date"
               />
             </div>
-            <div className="flex gap-2 ml-auto items-center flex-wrap">
+            <div className="flex gap-2 ms-auto items-center flex-wrap">
               <Button
                 variant="outline"
                 onClick={() => {
@@ -123,7 +123,7 @@ export function PerEmployeeView() {
                 disabled={!empIdNum}
                 data-testid="button-select-all"
               >
-                <UserCheck className="h-4 w-4 mr-1" /> Select All
+                <UserCheck className="h-4 w-4 me-1" /> Select All
               </Button>
               <Button
                 variant="outline"
@@ -135,7 +135,7 @@ export function PerEmployeeView() {
                 disabled={!empIdNum}
                 data-testid="button-deselect-all"
               >
-                <UserX className="h-4 w-4 mr-1" /> Deselect All
+                <UserX className="h-4 w-4 me-1" /> Deselect All
               </Button>
               {recordChanges.allowed && (
                 <Button
@@ -143,7 +143,7 @@ export function PerEmployeeView() {
                   disabled={!empIdNum || saveMutation.isPending || dates.some((d) => d > attendanceToday())}
                   data-testid="button-save-per-employee"
                 >
-                  <Save className="h-4 w-4 mr-1" />
+                  <Save className="h-4 w-4 me-1" />
                   {saveMutation.isPending ? "Saving…" : "Save"}
                 </Button>
               )}

@@ -100,7 +100,7 @@ export function WorkerRowActions({
               }}
               data-testid={`button-edit-worker-${worker.id}`}
             >
-              <Pencil className="mr-2 h-4 w-4" /> Edit worker
+              <Pencil className="me-2 h-4 w-4" /> Edit worker
             </DropdownMenuItem>
           )}
           {setWorkerDeductionTarget && (
@@ -108,7 +108,7 @@ export function WorkerRowActions({
               onClick={() => setWorkerDeductionTarget(worker)}
               data-testid={`button-deduction-${worker.id}`}
             >
-              <MinusCircle className="mr-2 h-4 w-4" /> Add deduction
+              <MinusCircle className="me-2 h-4 w-4" /> Add deduction
             </DropdownMenuItem>
           )}
           {!groupId && workerGroups.length > 0 && addWorkerToWorkerGroupMutation && (

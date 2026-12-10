@@ -224,7 +224,7 @@ export function RemoteMouseControllerOverlay() {
             disabled={busy}
             data-testid="button-disable-remote-mouse"
           >
-            {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Square className="mr-1 h-3 w-3" />}
+            {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <Square className="me-1 h-3 w-3" />}
             {t("Stop mouse")}
           </Button>
         ) : (
@@ -235,7 +235,7 @@ export function RemoteMouseControllerOverlay() {
             disabled={busy}
             data-testid="button-enable-remote-mouse"
           >
-            {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="mr-1 h-3 w-3" />}
+            {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="me-1 h-3 w-3" />}
             {t("Enable")}
           </Button>
         )}

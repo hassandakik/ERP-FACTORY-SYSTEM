@@ -28,10 +28,10 @@ export function GITContainersPopoverSection({
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="default" className="h-10 rounded-xl sm:h-11" data-testid="button-otw-columns">
-          <SlidersHorizontal className="h-4 w-4 mr-1" />
+          <SlidersHorizontal className="h-4 w-4 me-1" />
           Columns
           {otwHiddenCount > 0 && (
-            <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 leading-none">
+            <span className="ms-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 leading-none">
               {otwHiddenCount}
             </span>
           )}
@@ -210,7 +210,7 @@ export function GITContainersSection2({
         </button>
       )}
       {data && (
-        <span className="text-xs text-muted-foreground ml-1 max-sm:col-span-2 max-sm:ml-0">
+        <span className="text-xs text-muted-foreground ms-1 max-sm:col-span-2 max-sm:ms-0">
           {data.total} active container{data.total !== 1 ? "s" : ""}
           {data.mode === "single" && data.companyName ? ` — ${data.companyName}` : ""}
         </span>

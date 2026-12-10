@@ -8,6 +8,8 @@ import type {
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
@@ -128,9 +130,11 @@ export function SackComparison({
   onSelect: (id: number) => void;
   onOpen: (id: number) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <ProfitTable
-      title="Profit by sack"
+      title={t("retail.retailSackProfitTables.profitBySack")}
       column="Sack"
       totals={totals}
       rows={rows.map((row) => ({
@@ -148,7 +152,7 @@ export function SackComparison({
             <div>
               <button
                 type="button"
-                className="text-left font-semibold text-primary underline underline-offset-2"
+                className="text-start font-semibold text-primary underline underline-offset-2"
                 onClick={() => onOpen(row.sackId)}
               >
                 {row.sackReference}
@@ -186,7 +190,7 @@ export function GroupComparison({
         label: (
           <button
             type="button"
-            className="text-left text-primary underline underline-offset-2"
+            className="text-start text-primary underline underline-offset-2"
             onClick={() => onOpen(row.key)}
           >
             {row.label}
@@ -198,9 +202,11 @@ export function GroupComparison({
 }
 
 export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals: SackProfitMetrics }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <ProfitTable
-      title="Profit by item and location"
+      title={t("retail.retailSackProfitTables.profitByItemAndLocation")}
       column="Item / location"
       totals={totals}
       rows={items.map((item) => ({
@@ -240,16 +246,22 @@ export function ReportPagination({
   total: number;
   onPage: (offset: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
       <span className="text-muted-foreground">
-        {offset + 1}–{offset + count} of {reportNumber(total)}
+        {tNode("retail.retailSackProfitTables.of", {
+          value: offset + 1,
+          value2: offset + count,
+          reportNumber: reportNumber(total),
+        })}
       </span>
       <Button size="sm" variant="outline" disabled={!offset} onClick={() => onPage(Math.max(0, offset - 40))}>
-        Previous
+        {t("retail.retailSackProfitTables.previous")}
       </Button>
       <Button size="sm" variant="outline" disabled={next === null} onClick={() => next !== null && onPage(next)}>
-        Next
+        {t("retail.retailSackProfitTables.next")}
       </Button>
     </div>
   );

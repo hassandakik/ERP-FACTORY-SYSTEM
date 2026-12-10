@@ -125,7 +125,7 @@ export function JournalEntriesMobileCards({
                       <button
                         key={`${account.type}-${account.id}`}
                         type="button"
-                        className="w-full text-left px-3 py-2.5 text-sm hover-elevate border-b last:border-b-0"
+                        className="w-full text-start px-3 py-2.5 text-sm hover-elevate border-b last:border-b-0"
                         onMouseDown={(event) => {
                           event.preventDefault();
                           handleJournalAccountSelect(account);
@@ -138,7 +138,7 @@ export function JournalEntriesMobileCards({
                   </div>
                 )}
                 {entry?.accountId > 0 && (
-                  <div className="text-xs text-muted-foreground pl-1 mt-0.5">
+                  <div className="text-xs text-muted-foreground ps-1 mt-0.5">
                     New Bal:{" "}
                     <span
                       className={cn(
@@ -168,7 +168,7 @@ export function JournalEntriesMobileCards({
                         step="0.01"
                         min="0"
                         placeholder="0.00"
-                        className="font-mono text-right"
+                        className="font-mono text-end"
                         data-testid={`input-journal-amount-mobile-${index}`}
                         onBlur={(event) => {
                           const value = Number(event.target.value);
@@ -225,10 +225,10 @@ export function JournalEntriesMobileCards({
           }
           data-testid="button-journal-add-row-mobile"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           Add Row
         </Button>
-        <div className="text-right text-xs space-y-0.5">
+        <div className="text-end text-xs space-y-0.5">
           <div className="text-muted-foreground">
             DR: {formatAmount(totalDebit)} | CR: {formatAmount(totalCredit)}
           </div>

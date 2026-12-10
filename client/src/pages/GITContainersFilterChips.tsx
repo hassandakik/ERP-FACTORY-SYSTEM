@@ -125,7 +125,7 @@ export function GITContainersActiveFilterChips({
 }) {
   return (
     <div className="flex shrink-0 min-w-0 flex-wrap items-center gap-1.5" data-testid="otw-active-filter-chips">
-      <span className="mr-1 text-xs text-muted-foreground">Active filters:</span>
+      <span className="me-1 text-xs text-muted-foreground">Active filters:</span>
       {activeFilterChips.slice(0, 5).map((chip) => (
         <button
           key={chip.key}
@@ -151,7 +151,7 @@ export function GITContainersActiveFilterChips({
       <button
         type="button"
         onClick={clearFilters}
-        className="ml-1 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="ms-1 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         data-testid="otw-clear-all-chips"
       >
         Clear all

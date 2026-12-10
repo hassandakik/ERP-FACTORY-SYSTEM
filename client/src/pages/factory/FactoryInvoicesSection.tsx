@@ -99,27 +99,27 @@ export function FactoryInvoicesSection({
               </TableHead>
             )}
             {isColumnVisible("bales") && (
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Bales
               </TableHead>
             )}
             {isColumnVisible("weight") && (
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Weight
               </TableHead>
             )}
             {isColumnVisible("remaining") && (
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Remaining
               </TableHead>
             )}
             {isColumnVisible("extras") && (
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Extras
               </TableHead>
             )}
             {isColumnVisible("total") && (
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Total
               </TableHead>
             )}

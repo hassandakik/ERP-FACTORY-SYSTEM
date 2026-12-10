@@ -32,7 +32,7 @@ export function BarcodeArticleResults({
           <Button
             key={item.id}
             variant="outline"
-            className="h-auto w-full justify-start whitespace-normal text-left"
+            className="h-auto w-full justify-start whitespace-normal text-start"
             onClick={() => lookupProduct(item.id, item.name)}
           >
             {item.name} — {item.articleCode || item.code}
@@ -65,11 +65,11 @@ export function BarcodeArticleResults({
           </div>
           <div className="flex items-center gap-4 text-sm">
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">Article Code</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">Article Code</span>
               <span className="font-mono font-semibold">{product.articleCode || product.code}</span>
             </div>
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">References</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">References</span>
               <span className="font-semibold font-mono">{articleResult.labelPrints.length.toLocaleString()}</span>
             </div>
           </div>
@@ -84,7 +84,7 @@ export function BarcodeArticleResults({
             </Badge>
           </div>
           <div className="text-sm">
-            <span className="text-xs text-muted-foreground uppercase tracking-wide mr-1.5">References</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wide me-1.5">References</span>
             <span className="font-semibold font-mono">{articleResult.labelPrints.length.toLocaleString()}</span>
           </div>
         </div>

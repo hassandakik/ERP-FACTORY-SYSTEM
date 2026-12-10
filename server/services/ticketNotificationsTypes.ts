@@ -25,4 +25,6 @@ export type Delivery = {
   whatsapp_enabled: boolean | null;
   actor_id: string | null;
   source_mode: string;
+  /** The recipient's saved interface language (user_language_preferences); e-mail and WhatsApp only. */
+  preferred_language?: string | null;
 };

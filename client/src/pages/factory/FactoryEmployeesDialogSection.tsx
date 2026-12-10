@@ -122,17 +122,17 @@ export function FactoryEmployeesRecalculateResultDialog({
           <div className="max-h-64 overflow-y-auto border rounded-xl overflow-hidden text-sm">
             <div className="grid grid-cols-3 px-3 py-2 bg-muted/40 text-xs font-semibold text-muted-foreground">
               <span>Employee</span>
-              <span className="text-right">Old Balance</span>
-              <span className="text-right">New Balance</span>
+              <span className="text-end">Old Balance</span>
+              <span className="text-end">New Balance</span>
             </div>
             {recalcResult.employees
               .filter((e) => Math.abs(e.oldBalance - e.newBalance) > 0.005)
               .map((e) => (
                 <div key={e.id} className="grid grid-cols-3 px-3 py-2 border-t">
                   <span className="truncate">{e.name}</span>
-                  <span className="text-right font-mono text-muted-foreground">{formatUsd(e.oldBalance, 2)}</span>
+                  <span className="text-end font-mono text-muted-foreground">{formatUsd(e.oldBalance, 2)}</span>
                   <span
-                    className={`text-right font-mono font-medium ${e.newBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+                    className={`text-end font-mono font-medium ${e.newBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                   >
                     {formatUsd(e.newBalance, 2)}
                   </span>
@@ -187,12 +187,12 @@ export function FactoryEmployeesRecalculateConfirmDialog({
           >
             {recalcMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Recalculating...
               </>
             ) : (
               <>
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className="h-4 w-4 me-2" />
                 Recalculate Now
               </>
             )}

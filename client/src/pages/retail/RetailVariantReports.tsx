@@ -19,6 +19,8 @@ import {
   type ReportKind,
 } from "./RetailVariantReportsParts";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
@@ -28,6 +30,8 @@ export function RetailVariantReports({
   companyKey: number;
   assignedLocation?: number | null;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const [kind, setKind] = useState<ReportKind>("stock");
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
@@ -93,7 +97,7 @@ export function RetailVariantReports({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("retail.retailVariantReports.exportFailed"),
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -109,7 +113,7 @@ export function RetailVariantReports({
     <Card>
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Variant reports</CardTitle>
+          <CardTitle>{t("retail.retailVariantReports.variantReports")}</CardTitle>
           <div className="flex gap-1 rounded-md bg-muted p-1">
             {(["stock", "sales"] as const).map((value) => (
               <button
@@ -129,33 +133,33 @@ export function RetailVariantReports({
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
           <SearchField
             wrapperClassName="col-span-2"
-            placeholder="Style, brand, barcode or SKU…"
+            placeholder={t("retail.retailVariantReports.styleBrandBarcodeOrSku")}
             value={search}
             onValueChange={setSearch}
           />
           <FilterSelect
-            label="Brand"
+            label={t("retail.retailVariantReports.brand")}
             allLabel="All brands"
             value={brandId}
             onChange={setBrandId}
             options={brands.map((brand) => ({ value: String(brand.id), label: brand.name }))}
           />
           <FilterSelect
-            label="Color"
+            label={t("retail.retailVariantReports.color")}
             allLabel="All colors"
             value={color}
             onChange={setColor}
             options={(facets?.colors ?? []).map((value) => ({ value, label: value }))}
           />
           <FilterSelect
-            label="Size"
+            label={t("retail.retailVariantReports.size")}
             allLabel="All sizes"
             value={size}
             onChange={setSize}
             options={(facets?.sizes ?? []).map((value) => ({ value, label: value }))}
           />
           <FilterSelect
-            label="Location"
+            label={t("retail.retailVariantReports.location")}
             disabled={!!assignedLocation}
             allLabel="All locations"
             value={locationId}
@@ -166,7 +170,7 @@ export function RetailVariantReports({
           />
           {kind === "stock" ? (
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className={selectClass} aria-label="Stock status">
+              <SelectTrigger className={selectClass} aria-label={t("retail.retailVariantReports.stockStatus")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -179,8 +183,18 @@ export function RetailVariantReports({
             </Select>
           ) : (
             <>
-              <Input type="date" aria-label="From" value={from} onChange={(event) => setFrom(event.target.value)} />
-              <Input type="date" aria-label="To" value={to} onChange={(event) => setTo(event.target.value)} />
+              <Input
+                type="date"
+                aria-label={t("retail.retailVariantReports.from")}
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+              <Input
+                type="date"
+                aria-label={t("retail.retailVariantReports.to")}
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+              />
             </>
           )}
           <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
@@ -202,12 +216,14 @@ function VariantReportRows({
   stockRows: StockRow[];
   salesRows: SalesRow[];
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <CardContent>
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading report…</p>
+        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
       ) : !stockRows.length && !salesRows.length ? (
-        <p className="text-sm text-muted-foreground">No rows for these filters.</p>
+        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
       ) : kind === "stock" ? (
         <StockReportTable stockRows={stockRows} />
       ) : (

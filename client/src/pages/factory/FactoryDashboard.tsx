@@ -170,7 +170,7 @@ export default function FactoryDashboard() {
                       <TableHead>Supplier</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Origin</TableHead>
-                      <TableHead className="text-right">KG</TableHead>
+                      <TableHead className="text-end">KG</TableHead>
                       <TableHead>Arrival</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -183,7 +183,7 @@ export default function FactoryDashboard() {
                           <StatusBadge status={c.status.toLowerCase()} label={STATUS_LABEL[c.status] || c.status} />
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{c.origin || "—"}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{fmt(c.totalKg, 0)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">{fmt(c.totalKg, 0)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{c.arrivalDate || "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -224,8 +224,8 @@ export default function FactoryDashboard() {
                       <TableRow>
                         <TableHead>Category</TableHead>
                         <TableHead>Product</TableHead>
-                        <TableHead className="text-right">Bales</TableHead>
-                        <TableHead className="text-right">KG</TableHead>
+                        <TableHead className="text-end">Bales</TableHead>
+                        <TableHead className="text-end">KG</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -235,8 +235,8 @@ export default function FactoryDashboard() {
                             {b.category || "—"}
                           </TableCell>
                           <TableCell className="text-sm">{b.productName || "—"}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">{b.quantity ?? 1}</TableCell>
-                          <TableCell className="text-right font-mono text-sm">{fmt(b.weightKg, 2)}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{b.quantity ?? 1}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{fmt(b.weightKg, 2)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

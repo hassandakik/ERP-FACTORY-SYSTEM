@@ -98,30 +98,30 @@ export default function Dashboard() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" data-testid="button-quick-actions">
-                <Zap className="h-3.5 w-3.5 mr-1.5" />
+                <Zap className="h-3.5 w-3.5 me-1.5" />
                 Quick Actions
-                <ChevronDown className="h-3.5 w-3.5 ml-1.5" />
+                <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {!isFactoryMode ? (
                 <>
                   <DropdownMenuItem onClick={() => go("/vouchers?type=payment")} data-testid="quick-action-payment">
-                    <ReceiptText className="h-4 w-4 mr-2" />
+                    <ReceiptText className="h-4 w-4 me-2" />
                     New Payment
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => go("/vouchers?type=receipt")} data-testid="quick-action-receipt">
-                    <ArrowDownLeft className="h-4 w-4 mr-2" />
+                    <ArrowDownLeft className="h-4 w-4 me-2" />
                     New Receipt
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => go("/vouchers?type=journal")} data-testid="quick-action-journal">
-                    <BookOpen className="h-4 w-4 mr-2" />
+                    <BookOpen className="h-4 w-4 me-2" />
                     New Journal
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   {!isProperties && (
                     <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
-                      <BarChart2 className="h-4 w-4 mr-2" />
+                      <BarChart2 className="h-4 w-4 me-2" />
                       Sales Report
                     </DropdownMenuItem>
                   )}
@@ -129,7 +129,7 @@ export default function Dashboard() {
                     onClick={() => setLocation(isProperties ? "/properties/stock" : "/location-inventory")}
                     data-testid="quick-action-inventory"
                   >
-                    <Boxes className="h-4 w-4 mr-2" />
+                    <Boxes className="h-4 w-4 me-2" />
                     Inventory
                   </DropdownMenuItem>
                 </>
@@ -139,14 +139,14 @@ export default function Dashboard() {
                     onClick={() => setLocation("/factory/press-bale")}
                     data-testid="quick-action-press-bale"
                   >
-                    <Factory className="h-4 w-4 mr-2" />
+                    <Factory className="h-4 w-4 me-2" />
                     Press Bale
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setLocation("/factory/stock-adjustment")}
                     data-testid="quick-action-stock-adj"
                   >
-                    <Scale className="h-4 w-4 mr-2" />
+                    <Scale className="h-4 w-4 me-2" />
                     Stock Adjustment
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -154,7 +154,7 @@ export default function Dashboard() {
                     onClick={() => setLocation("/factory/location-inventory")}
                     data-testid="quick-action-factory-inventory"
                   >
-                    <Boxes className="h-4 w-4 mr-2" />
+                    <Boxes className="h-4 w-4 me-2" />
                     Inventory
                   </DropdownMenuItem>
                 </>

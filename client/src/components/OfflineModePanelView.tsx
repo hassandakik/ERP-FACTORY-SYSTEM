@@ -80,7 +80,7 @@ function OfflineSyncControls({
           onClick={() => void act(() => runSync())}
           data-testid="offline-mode-sync-now"
         >
-          <RefreshCw className="h-4 w-4 mr-1" />
+          <RefreshCw className="h-4 w-4 me-1" />
           {t("offlineMode.syncNow")}
         </Button>
         <Button
@@ -90,7 +90,7 @@ function OfflineSyncControls({
           onClick={() => void act(async () => setBrowserSyncPaused(actor, !paused))}
           data-testid="offline-mode-pause"
         >
-          {paused ? <Play className="h-4 w-4 mr-1" /> : <Pause className="h-4 w-4 mr-1" />}
+          {paused ? <Play className="h-4 w-4 me-1" /> : <Pause className="h-4 w-4 me-1" />}
           {paused ? t("offlineMode.resume") : t("offlineMode.pause")}
         </Button>
       </div>

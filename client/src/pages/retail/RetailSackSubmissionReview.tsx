@@ -10,6 +10,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
 import type { SackContentsRecord } from "./RetailSackContents";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type AllocationLine = {
   rowNumber: number;
@@ -37,15 +39,16 @@ type SubmissionProps = {
   onBusyChange: (busy: boolean) => void;
 };
 export function RetailSackSubmissionReview(props: SubmissionProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { record, canPost } = props;
   const view = useSubmission(props);
   const { open, setOpen, error, setPage, preview, busy } = view;
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h4 className="font-semibold">Review cost allocation and submit sack</h4>
+      <h4 className="font-semibold">{t("retail.retailSackSubmissionReview.reviewCostAllocationAndSubmitSack")}</h4>
       <p className="text-sm text-muted-foreground">
-        The server allocates the original sack value across every physical piece. Submission transfers the pending asset
-        to receiving inventory, without another supplier credit.
+        {t("retail.retailSackSubmissionReview.theServerAllocatesTheOriginalSack")}
       </p>
       <Button
         variant="outline"
@@ -66,7 +69,7 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
       <ReviewedAllocation props={props} view={view} />
       {canPost && !record.submissionAvailable && (
         <p className="text-sm text-muted-foreground">
-          Stock submission is disabled until receiving-stock protections and accounting verification are complete.
+          {t("retail.retailSackSubmissionReview.stockSubmissionIsDisabledUntilReceiving")}
         </p>
       )}
       {error && (
@@ -150,21 +153,27 @@ function AllocationBreakdown({
   pageIndex: number;
   setPage: (n: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const names = new Map((record.contents ?? []).map((row) => [row.rowNumber, row.name]));
   return (
     <>
       <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         <div className="rounded border p-2">
-          Total cost (USD)<strong className="block">{plan.baseTotal}</strong>
+          {t("retail.retailSackSubmissionReview.totalCostUsd")}
+          <strong className="block">{plan.baseTotal}</strong>
         </div>
         <div className="rounded border p-2">
-          Pieces<strong className="block">{plan.quantity.toLocaleString()}</strong>
+          {t("retail.retailSackSubmissionReview.pieces")}
+          <strong className="block">{plan.quantity.toLocaleString()}</strong>
         </div>
         <div className="rounded border p-2">
-          Average / piece<strong className="block">{plan.averageCost}</strong>
+          {t("retail.retailSackSubmissionReview.averagePiece")}
+          <strong className="block">{plan.averageCost}</strong>
         </div>
         <div className="rounded border p-2">
-          Journal value<strong className="block">{plan.ledgerValue}</strong>
+          {t("retail.retailSackSubmissionReview.journalValue")}
+          <strong className="block">{plan.ledgerValue}</strong>
         </div>
       </div>
       <DataTable
@@ -179,15 +188,17 @@ function AllocationBreakdown({
         rowKey={(line) => line.rowNumber}
       />
       <p className="text-xs text-muted-foreground">
-        Each extra micro-unit adds USD 0.000001 to one piece, so the exact allocated costs sum to the original sack
-        value.
+        {t("retail.retailSackSubmissionReview.eachExtraMicroUnitAddsUsd")}
       </p>
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" disabled={!pageIndex} onClick={() => setPage(pageIndex - 1)}>
-          Previous
+          {t("retail.retailSackSubmissionReview.previous")}
         </Button>
         <span className="text-sm">
-          Page {pageIndex + 1} of {Math.max(1, Math.ceil(plan.itemRows / 50))}
+          {tNode("retail.retailSackSubmissionReview.pageOf", {
+            value: pageIndex + 1,
+            max: Math.max(1, Math.ceil(plan.itemRows / 50)),
+          })}
         </span>
         <Button
           variant="outline"
@@ -195,7 +206,7 @@ function AllocationBreakdown({
           disabled={(pageIndex + 1) * 50 >= plan.itemRows}
           onClick={() => setPage(pageIndex + 1)}
         >
-          Next
+          {t("retail.retailSackSubmissionReview.next")}
         </Button>
       </div>
     </>

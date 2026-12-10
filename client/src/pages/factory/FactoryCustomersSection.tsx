@@ -53,12 +53,12 @@ export function FactoryCustomersSection({
                 Name
               </TableHead>
               {showBalanceColumn && (
-                <TableHead className="py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <TableHead className="py-3 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Balance
                 </TableHead>
               )}
               {showActionsColumn && (
-                <TableHead className="w-[144px] py-3 text-right">
+                <TableHead className="w-[144px] py-3 text-end">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               )}
@@ -101,7 +101,7 @@ export function FactoryCustomersSection({
                       </div>
                       <div className="min-w-0">
                         <button
-                          className="text-left font-semibold text-foreground hover:underline"
+                          className="text-start font-semibold text-foreground hover:underline"
                           onClick={() => navigate(`/factory/customers/${customer.id}`)}
                           data-testid={`button-open-statement-${customer.id}`}
                         >
@@ -112,7 +112,7 @@ export function FactoryCustomersSection({
                     </div>
                   </TableCell>
                   {showBalanceColumn && (
-                    <TableCell className="py-3 text-right font-mono sm:py-3">
+                    <TableCell className="py-3 text-end font-mono sm:py-3">
                       {customer.balance !== undefined ? (
                         <span
                           className={`text-sm font-bold tabular-nums ${Math.abs(customer.balance) <= 0.001 ? "text-muted-foreground" : drCrClass(customer.balanceSide)}`}

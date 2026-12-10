@@ -73,7 +73,7 @@ export async function postTargetBonusPayments(
   command: TargetBonusPaymentCommand,
   actor: TargetBonusPaymentActor
 ) {
-  if (!positiveId(companyId)) throw new HttpError(400, "Factory company required");
+  if (!positiveId(companyId)) throw HttpError.coded(400, "FACTORY_COMPANY_REQUIRED");
   if (!actor.userId) throw new HttpError(401, "A signed-in approver is required");
   return db.transaction((tx) => postTargetBonusPaymentsInTransaction(tx, companyId, command, actor));
 }

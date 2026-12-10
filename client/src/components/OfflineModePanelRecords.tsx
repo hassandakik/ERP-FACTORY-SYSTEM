@@ -215,7 +215,7 @@ export function OfflineStorageTools({
           onClick={() => void act(() => clearFinishedBrowserOperations(actor))}
           data-testid="offline-mode-clear-synced"
         >
-          <Trash2 className="h-4 w-4 mr-1" />
+          <Trash2 className="h-4 w-4 me-1" />
           {t("offlineMode.clearSynced")}
         </Button>
         <Button
@@ -225,7 +225,7 @@ export function OfflineStorageTools({
           onClick={() => void download()}
           data-testid="offline-mode-recovery"
         >
-          <Download className="h-4 w-4 mr-1" />
+          <Download className="h-4 w-4 me-1" />
           {t("offlineMode.recovery")}
         </Button>
       </div>

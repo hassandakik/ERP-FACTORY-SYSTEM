@@ -145,7 +145,7 @@ export function ProductionTabPanelSection({
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Wipers</span>
                 <span className="text-sm font-bold">
                   <span className="font-bold">{data?.wipersGarbage.totalWipersQty ?? 0}</span>
-                  <span className="text-xs font-normal text-muted-foreground ml-3">
+                  <span className="text-xs font-normal text-muted-foreground ms-3">
                     {fmtKg(data?.wipersGarbage.totalWipersKg ?? 0)}
                   </span>
                 </span>
@@ -171,7 +171,7 @@ export function ProductionTabPanelSection({
                 </span>
                 <span className="text-sm font-extrabold tabular-nums">
                   {(data?.wipersGarbage.totalWipersQty ?? 0) + (data?.wipersGarbage.totalGarbageQty ?? 0)}
-                  <span className="text-xs font-normal text-muted-foreground ml-3">
+                  <span className="text-xs font-normal text-muted-foreground ms-3">
                     {fmtKg(data?.wipersGarbage.totalWeightKg ?? 0)}
                   </span>
                 </span>
@@ -231,7 +231,7 @@ export function ProductionTabPanelSection({
                 <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
                   <Filter className="h-3 w-3 shrink-0" />
                   Filtered Balance on Table
-                  <span className="ml-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
+                  <span className="ms-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
                     {data?.filteredBalanceOnTable?.direction === "decrease" ? (
                       <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
                     ) : data?.filteredBalanceOnTable?.direction === "increase" ? (

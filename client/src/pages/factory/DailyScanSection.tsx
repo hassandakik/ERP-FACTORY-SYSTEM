@@ -38,7 +38,7 @@ export function DailyScanSection({
         aria-label="Previous day"
         data-testid="button-daily-scan-prev-day"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
 
       <DailyScanDateInput selectedDate={selectedDate} setSelectedDate={setSelectedDate} today={today} />
@@ -51,7 +51,7 @@ export function DailyScanSection({
         disabled={isToday}
         data-testid="button-daily-scan-next-day"
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
 
       {!isToday && (
@@ -60,7 +60,7 @@ export function DailyScanSection({
         </Button>
       )}
 
-      <div className="ml-auto flex items-center gap-3 flex-wrap">
+      <div className="ms-auto flex items-center gap-3 flex-wrap">
         {!isLoading && totalBales > 0 && (
           <span className="text-sm text-muted-foreground" data-testid="text-daily-scan-summary">
             {scanned.length}/{totalBales} verified · {formatNumber(scannedKg)}/{formatNumber(totalKg)} kg
@@ -73,7 +73,7 @@ export function DailyScanSection({
           onClick={handleExport}
           data-testid="button-daily-scan-export"
         >
-          <Download className="h-4 w-4 mr-1" />
+          <Download className="h-4 w-4 me-1" />
           Export
         </Button>
       </div>

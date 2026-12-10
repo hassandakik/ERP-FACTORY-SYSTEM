@@ -190,7 +190,7 @@ export default function FactoryTransporters() {
           />
           {canAddTransporter && (
             <Button onClick={() => setAddOpen(true)} size="sm" data-testid="button-add-transporter">
-              <Plus className="h-4 w-4 mr-1" /> Add Transporter
+              <Plus className="h-4 w-4 me-1" /> Add Transporter
             </Button>
           )}
         </div>

@@ -96,7 +96,7 @@ export function AgentCardSection({
             onChange={(e) => setNewAmount(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && saveAdj()}
             placeholder="Amount"
-            className="w-24 text-xs rounded-sm border border-input bg-background px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-ring text-right"
+            className="w-24 text-xs rounded-sm border border-input bg-background px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-ring text-end"
             data-testid={`input-adj-amount-${agentName}`}
           />
           <div className="flex rounded-sm border border-input overflow-hidden text-[11px] font-bold shrink-0">
@@ -192,7 +192,7 @@ export function AgentCardStats({
             data-testid={`agent-balance-${agentName}`}
           >
             {displayBalance === null ? "Unavailable" : `${fmt(Math.abs(displayBalance), 0)}`}
-            {balanceKind && <span className="ml-1 text-xs font-semibold">({balanceKind})</span>}
+            {balanceKind && <span className="ms-1 text-xs font-semibold">({balanceKind})</span>}
           </p>
         </div>
       </div>

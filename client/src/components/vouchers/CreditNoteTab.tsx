@@ -161,7 +161,7 @@ export function CreditNoteTab(props: CreditNoteTabProps) {
                           <p className="font-medium truncate text-sm">{item.name}</p>
                           <p className="text-xs text-muted-foreground">{item.code}</p>
                         </div>
-                        <Badge variant={item.stockQty > 0 ? "default" : "secondary"} className="ml-2 shrink-0">
+                        <Badge variant={item.stockQty > 0 ? "default" : "secondary"} className="ms-2 shrink-0">
                           {formatNumber(item.stockQty, 0)} {item.uom}
                         </Badge>
                       </div>

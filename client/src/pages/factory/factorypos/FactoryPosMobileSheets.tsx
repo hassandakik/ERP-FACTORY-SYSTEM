@@ -24,13 +24,13 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
           <div className="text-base font-semibold mb-3">Add Product</div>
           <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Scan barcode or search..."
               value={model.mobileBrowseSearch}
               onChange={(e) => model.setMobileBrowseSearch(e.target.value)}
               onKeyDown={model.handleMobileSearchKeyDown}
-              className="pl-9"
+              className="ps-9"
               autoFocus
             />
           </div>
@@ -49,7 +49,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
                 <button
                   key={item.productId}
                   onClick={() => model.addProductFromMobile(item)}
-                  className="w-full text-left rounded-md px-3 py-2.5 border hover-elevate active-elevate-2 flex items-center justify-between gap-2"
+                  className="w-full text-start rounded-md px-3 py-2.5 border hover-elevate active-elevate-2 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate">{item.productName}</div>
@@ -58,7 +58,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
                       {price > 0 ? ` · ${ccPrefix}${formatNum(price)}` : ""}
                     </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
                 </button>
               );
             })
@@ -88,7 +88,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                   value={mobileRow.quantity}
                   readOnly={!!mobileRow.refSacReference}
                   onChange={(e) => model.updateRow(mobileRowEditIdx, "quantity", e.target.value)}
-                  className="text-right font-mono h-12 text-lg"
+                  className="text-end font-mono h-12 text-lg"
                   style={{ fontSize: "18px" }}
                 />
               </div>
@@ -99,7 +99,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                   value={mobileRow.unitPrice}
                   readOnly={!!mobileRow.refSacReference}
                   onChange={(e) => model.updateRow(mobileRowEditIdx, "unitPrice", e.target.value)}
-                  className="text-right font-mono h-12 text-lg"
+                  className="text-end font-mono h-12 text-lg"
                   placeholder="0"
                   style={{ fontSize: "18px" }}
                 />
@@ -121,11 +121,11 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                     model.setMobileRowEditOpen(false);
                   }}
                 >
-                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  <Trash2 className="h-4 w-4 me-1.5" />
                   Remove
                 </Button>
                 <Button size="sm" className="flex-1" onClick={() => model.setMobileRowEditOpen(false)}>
-                  <Check className="h-4 w-4 mr-1.5" />
+                  <Check className="h-4 w-4 me-1.5" />
                   Done
                 </Button>
               </div>
@@ -146,7 +146,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
 
       {/* ── MOBILE: FAB ── */}
       <button
-        className="md:hidden fixed bottom-20 right-4 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        className="md:hidden fixed bottom-20 end-4 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center active:scale-95 transition-transform"
         onClick={model.openMobileBrowse}
         data-testid="button-mobile-fab-add"
         aria-label="Add product"
@@ -155,7 +155,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
       </button>
 
       {/* ── MOBILE: Sticky save bar ── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t px-3 py-2 flex items-center gap-2">
+      <div className="md:hidden fixed bottom-0 start-0 end-0 z-40 bg-background border-t px-3 py-2 flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <div className="text-xs text-muted-foreground">
             {validRows.length} items · Qty {totalQty}
@@ -175,7 +175,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
             "..."
           ) : (
             <>
-              <Check className="h-4 w-4 mr-1.5" />
+              <Check className="h-4 w-4 me-1.5" />
               Save
             </>
           )}

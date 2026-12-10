@@ -64,7 +64,7 @@ export const BaleGroupCard = memo(function BaleGroupCard({
     >
       <button
         type="button"
-        className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+        className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-start transition-colors hover:bg-muted/40"
         onClick={() => onToggle(group.articleCode)}
         data-testid={`button-toggle-group-${group.articleCode}`}
       >
@@ -137,7 +137,7 @@ function LoadedBaleRow({
           </div>
         )}
       </TableCell>
-      <TableCell className="py-2.5 text-right font-mono text-sm text-muted-foreground">
+      <TableCell className="py-2.5 text-end font-mono text-sm text-muted-foreground">
         {formatNumber(parseFloat(bale.weight || "0"), 2)} {tr("kgUnit")}
       </TableCell>
       <TableCell className="w-[44px] py-2.5">

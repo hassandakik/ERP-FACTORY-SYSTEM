@@ -65,7 +65,7 @@ export function ScreenFeedDialogSection({
               title={t("Refresh")}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span className="ml-1.5 hidden sm:inline">{t("Refresh")}</span>
+              <span className="ms-1.5 hidden sm:inline">{t("Refresh")}</span>
             </Button>
             <Button
               size="sm"
@@ -74,7 +74,7 @@ export function ScreenFeedDialogSection({
               onClick={() => setDisplayMode("fit")}
               data-testid="button-feed-fit"
             >
-              <Monitor className="mr-1.5 h-3.5 w-3.5" />
+              <Monitor className="me-1.5 h-3.5 w-3.5" />
               {t("Fit")}
             </Button>
             <Button
@@ -84,7 +84,7 @@ export function ScreenFeedDialogSection({
               onClick={() => setDisplayMode("actual")}
               data-testid="button-feed-actual"
             >
-              <ZoomIn className="mr-1.5 h-3.5 w-3.5" />
+              <ZoomIn className="me-1.5 h-3.5 w-3.5" />
               100%
             </Button>
             <Button

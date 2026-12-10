@@ -24,16 +24,16 @@ function InsuranceSubGroup({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-1.5 font-medium text-foreground hover-elevate rounded-sm px-1 -ml-1"
+          className="flex items-center gap-1.5 font-medium text-foreground hover-elevate rounded-sm px-1 -ms-1"
           data-testid="button-insurance-group-toggle"
         >
           {open ? (
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}
           Insurance
-          <Badge variant="outline" className="text-xs font-normal ml-0.5">
+          <Badge variant="outline" className="text-xs font-normal ms-0.5">
             {accounts.length}
           </Badge>
         </button>
@@ -45,14 +45,14 @@ function InsuranceSubGroup({
         accounts.map((acc, i) => (
           <div
             key={i}
-            className="flex items-center justify-between pl-10 pr-4 py-2 text-sm border-t border-border bg-muted/20"
+            className="flex items-center justify-between ps-10 pe-4 py-2 text-sm border-t border-border bg-muted/20"
             data-testid={`row-insurance-${i}`}
           >
             {acc.id ? (
               <button
                 type="button"
                 onClick={() => window.open(`/factory/ledger-monthly/${acc.id}`, "_blank")}
-                className="font-medium text-foreground hover:underline text-left flex items-center gap-1"
+                className="font-medium text-foreground hover:underline text-start flex items-center gap-1"
               >
                 {acc.name.replace(/^Insurance\s*[-–]\s*/i, "")}
                 <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />
@@ -111,7 +111,7 @@ export function CategoryGroup({
             {open ? (
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
             <span>{category}</span>
             <Badge variant="outline" className="text-xs font-normal">
@@ -140,7 +140,7 @@ export function CategoryGroup({
                 <button
                   type="button"
                   onClick={() => onFxClick(acc.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
-                  className="font-medium text-primary hover:underline text-left flex items-center gap-1"
+                  className="font-medium text-primary hover:underline text-start flex items-center gap-1"
                   data-testid={`button-factory-details-fx-history-${acc.code}`}
                 >
                   {acc.name} <ExternalLink className="h-3.5 w-3.5" />
@@ -149,7 +149,7 @@ export function CategoryGroup({
                 <button
                   type="button"
                   onClick={() => window.open(`/factory/ledger-monthly/${acc.id}`, "_blank")}
-                  className="font-medium text-foreground hover:underline text-left flex items-center gap-1"
+                  className="font-medium text-foreground hover:underline text-start flex items-center gap-1"
                 >
                   {acc.name}
                   <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />

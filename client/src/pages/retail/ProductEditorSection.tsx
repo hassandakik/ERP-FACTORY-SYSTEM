@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { blankVariant } from "./retailInventoryTypes";
 import type { useProductEditorState } from "./useProductEditorState";
 import { ProductVariantCard } from "./ProductVariantCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function ProductEditorSection(
   editor: Pick<
@@ -19,14 +21,16 @@ export function ProductEditorSection(
     | "uploadingVariantIndex"
   >
 ) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { draft, setDraft } = editor;
   return (
     <div className="space-y-3 border-t pt-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold">Colors / Sizes / Variants</h3>
+          <h3 className="font-semibold">{t("retail.productEditorSection.colorsSizesVariants")}</h3>
           <p className="text-xs text-muted-foreground">
-            Each color and size combination has its own barcode, photos, pricing and location stock.
+            {t("retail.productEditorSection.eachColorAndSizeCombinationHas")}
           </p>
         </div>
         <Button
@@ -34,7 +38,7 @@ export function ProductEditorSection(
           variant="outline"
           onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant()] }))}
         >
-          <Plus className="mr-1 h-4 w-4" /> Add variant
+          <Plus className="me-1 h-4 w-4" /> {t("retail.productEditorSection.addVariant")}
         </Button>
       </div>
 

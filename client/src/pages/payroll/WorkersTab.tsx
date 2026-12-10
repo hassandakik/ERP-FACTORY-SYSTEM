@@ -187,7 +187,7 @@ export function WorkersTab({
           action={
             canCreateWorker ? (
               <Button className="mt-2" onClick={() => setNewWorkerDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" /> Add Worker
+                <Plus className="me-2 h-4 w-4" /> Add Worker
               </Button>
             ) : undefined
           }

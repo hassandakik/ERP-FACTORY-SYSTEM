@@ -127,9 +127,9 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                           />
                         </TableHead>
                         <TableHead>Supplier</TableHead>
-                        <TableHead className="text-right">Pre-recompute rate (restore to)</TableHead>
-                        <TableHead className="text-right">Recomputed (wrong)</TableHead>
-                        <TableHead className="text-right">Current rate</TableHead>
+                        <TableHead className="text-end">Pre-recompute rate (restore to)</TableHead>
+                        <TableHead className="text-end">Recomputed (wrong)</TableHead>
+                        <TableHead className="text-end">Current rate</TableHead>
                         <TableHead>Overwritten at</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
@@ -153,18 +153,18 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                             )}
                           </TableCell>
                           <TableCell className="text-sm font-medium">{row.supplierName}</TableCell>
-                          <TableCell className="text-right font-mono text-sm text-success-soft-foreground">
+                          <TableCell className="text-end font-mono text-sm text-success-soft-foreground">
                             ${row.oldRate.toFixed(6)}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm text-destructive-soft-foreground">
+                          <TableCell className="text-end font-mono text-sm text-destructive-soft-foreground">
                             ${row.recomputedRate.toFixed(6)}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                          <TableCell className="text-end font-mono text-xs text-muted-foreground">
                             ${row.currentRate.toFixed(6)}
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {new Date(row.overwroteAt).toLocaleString()}
-                            {row.changedBy && <span className="ml-1">by {row.changedBy}</span>}
+                            {row.changedBy && <span className="ms-1">by {row.changedBy}</span>}
                           </TableCell>
                           <TableCell>
                             {row.canRestore ? (
@@ -222,7 +222,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                       <TableHead>By</TableHead>
                       <TableHead>Containers</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead className="text-end">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -258,7 +258,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {!row.undoneAt && (
                             <Button
                               variant="outline"

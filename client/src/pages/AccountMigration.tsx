@@ -154,7 +154,7 @@ export default function AccountMigration() {
           <CardHeader>
             <CardTitle>Migration preview</CardTitle>
             <CardDescription>
-              {srcCompany?.name} <ArrowRight className="inline h-3 w-3" /> {destCompany?.name}
+              {srcCompany?.name} <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" /> {destCompany?.name}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -235,7 +235,8 @@ export default function AccountMigration() {
                   >
                     <div className="space-y-1">
                       <p className="text-sm font-medium">
-                        {source?.name ?? `Company ${migration.srcCompanyId}`} <ArrowRight className="inline h-3 w-3" />{" "}
+                        {source?.name ?? `Company ${migration.srcCompanyId}`}{" "}
+                        <ArrowRight className="inline h-3 w-3 rtl:-scale-x-100" />{" "}
                         {destination?.name ?? `Company ${migration.destCompanyId}`}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -243,7 +244,7 @@ export default function AccountMigration() {
                       </p>
                     </div>
                     <Button variant="outline" onClick={() => setUndoTarget(migration)}>
-                      <Undo2 className="mr-2 h-4 w-4" /> Move back to {source?.name ?? "original company"}
+                      <Undo2 className="me-2 h-4 w-4" /> Move back to {source?.name ?? "original company"}
                     </Button>
                   </div>
                 );

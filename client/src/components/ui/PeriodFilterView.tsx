@@ -79,7 +79,7 @@ function PeriodPresetMenu({
           data-testid={testId || "period-filter-dropdown"}
         >
           <CalendarIcon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left sm:max-w-[200px]">{displayLabel}</span>
+          <span className="min-w-0 flex-1 truncate text-start sm:max-w-[200px]">{displayLabel}</span>
           <ChevronDown className="h-3 w-3 shrink-0 opacity-50" />
         </Button>
       </DropdownMenuTrigger>
@@ -183,7 +183,7 @@ function PeriodCustomRangeDialog({
         )}
         <div className="flex justify-end px-4 pb-4">
           <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => onOpenChange(false)}>
-            <X className="mr-1 h-3.5 w-3.5" /> Close
+            <X className="me-1 h-3.5 w-3.5" /> Close
           </Button>
         </div>
       </DialogContent>

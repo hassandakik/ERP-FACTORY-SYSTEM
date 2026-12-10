@@ -53,7 +53,7 @@ export function StockEntryHistoryWorkerEntries({
                 seh.expandedKeys.has(groupKey(group) + "-bales") ? (
                   <ChevronDown className="w-3 h-3" />
                 ) : (
-                  <ChevronRight className="w-3 h-3" />
+                  <ChevronRight className="w-3 h-3 rtl:-scale-x-100" />
                 ),
             },
             {
@@ -83,7 +83,7 @@ export function StockEntryHistoryWorkerEntries({
               cell: (group) => (
                 <>
                   {group.productName || "—"}
-                  {group.articleCode && <span className="ml-1 text-muted-foreground">({group.articleCode})</span>}
+                  {group.articleCode && <span className="ms-1 text-muted-foreground">({group.articleCode})</span>}
                 </>
               ),
             },

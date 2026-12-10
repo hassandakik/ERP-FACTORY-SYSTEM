@@ -36,9 +36,9 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
               <div className="rounded-md border text-xs overflow-hidden">
                 <div className="grid grid-cols-[1fr_60px_80px_64px] bg-muted px-3 py-2 gap-3 font-medium text-muted-foreground border-b">
                   <span>Article</span>
-                  <span className="text-right">Current</span>
-                  <span className="text-right">New Qty</span>
-                  <span className="text-right">Ctrs</span>
+                  <span className="text-end">Current</span>
+                  <span className="text-end">New Qty</span>
+                  <span className="text-end">Ctrs</span>
                 </div>
                 {editDraftDialog.articles.map((a) => (
                   <div
@@ -51,12 +51,12 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
                       </div>
                       <div className="text-[11px] text-muted-foreground font-mono">{a.articleCode}</div>
                     </div>
-                    <span className="text-right font-mono tabular-nums text-muted-foreground">
+                    <span className="text-end font-mono tabular-nums text-muted-foreground">
                       {a.currentExpectedQty}
                     </span>
                     <NumericInput
                       min={0}
-                      className="w-full h-7 text-xs text-right"
+                      className="w-full h-7 text-xs text-end"
                       value={editDraftQtys[a.articleCode] ?? a.currentExpectedQty}
                       onChange={(e) =>
                         setEditDraftQtys((prev) => ({
@@ -66,7 +66,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
                       }
                       {...labelled(a.productName, `input-v5-edit-draft-qty-${a.articleCode}`)}
                     />
-                    <span className="text-right text-muted-foreground tabular-nums font-mono">{a.eligibleCount}×</span>
+                    <span className="text-end text-muted-foreground tabular-nums font-mono">{a.eligibleCount}×</span>
                   </div>
                 ))}
               </div>
@@ -90,7 +90,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
           >
             {editDraftMut.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Saving…
               </>
             ) : (

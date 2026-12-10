@@ -82,7 +82,7 @@ export function BackupStatusCard({
                 data-testid="button-dismiss-stuck-runs"
                 className="text-xs h-8"
               >
-                {dismissing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
+                {dismissing ? <Loader2 className="h-3 w-3 animate-spin me-1" /> : <XCircle className="h-3 w-3 me-1" />}
                 Dismiss stalled
               </Button>
             )}

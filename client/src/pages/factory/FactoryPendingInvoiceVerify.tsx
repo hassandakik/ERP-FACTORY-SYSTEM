@@ -174,7 +174,7 @@ export default function FactoryPendingInvoiceVerify() {
               className="border-warning text-warning-soft-foreground"
               data-testid="button-recover-bales"
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
               Recover Bales
             </Button>
           </div>

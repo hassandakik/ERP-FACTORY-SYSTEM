@@ -210,7 +210,7 @@ export function useBaleProductPriceGrid(
           inputMode="decimal"
           aria-label={label}
           aria-busy={write?.status === "saving"}
-          className="w-full min-w-20 rounded border border-primary bg-background px-1 py-0.5 text-right outline-none"
+          className="w-full min-w-20 rounded border border-primary bg-background px-1 py-0.5 text-end outline-none"
           value={edit.value}
           onChange={(event) => setEdit({ ...edit, value: event.target.value })}
           onKeyDown={(event) => onPriceKey(event, product.id, field)}
@@ -228,7 +228,7 @@ export function useBaleProductPriceGrid(
             : "Click to edit; Enter saves and moves down; arrow keys navigate; Escape cancels"
         }
         aria-busy={write?.status === "saving"}
-        className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-right hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
+        className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-end hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
         onClick={() => {
           const next = cellFor(product, field);
           if (edit) void save(next);

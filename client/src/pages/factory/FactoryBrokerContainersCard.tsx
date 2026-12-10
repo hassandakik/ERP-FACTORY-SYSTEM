@@ -51,7 +51,7 @@ export function FactoryBrokerContainersCard({
         <CardTitle className="text-base flex items-center gap-2">
           <TrendingUp className="h-4 w-4" />
           Containers — {statement.broker?.name}
-          <Badge variant="secondary" className="ml-1">
+          <Badge variant="secondary" className="ms-1">
             {statement.containers?.length ?? 0}
           </Badge>
         </CardTitle>
@@ -88,15 +88,15 @@ export function FactoryBrokerContainersCard({
                     <TableCell className="py-1.5 whitespace-nowrap text-muted-foreground">
                       {c.arrivalDate ? formatDisplayDate(c.arrivalDate) : "—"}
                     </TableCell>
-                    <TableCell className="py-1.5 text-right tabular-nums">
+                    <TableCell className="py-1.5 text-end tabular-nums">
                       {c.ratePerKg > 0 ? c.ratePerKg : "—"}
                     </TableCell>
-                    <TableCell className="py-1.5 text-right tabular-nums">{fmt(c.weight, 0)}</TableCell>
+                    <TableCell className="py-1.5 text-end tabular-nums">{fmt(c.weight, 0)}</TableCell>
                     {/* Goods */}
                     {allCurrencies.map((cc) => (
                       <TableCell
                         key={`g-${cc}`}
-                        className="py-1.5 text-right tabular-nums text-blue-700 dark:text-blue-400"
+                        className="py-1.5 text-end tabular-nums text-blue-700 dark:text-blue-400"
                       >
                         {c.goodsCurrency === cc && c.goodsAmount > 0 ? fmt(c.goodsAmount) : ""}
                       </TableCell>
@@ -105,7 +105,7 @@ export function FactoryBrokerContainersCard({
                     {allCurrencies.map((cc) => (
                       <TableCell
                         key={`f-${cc}`}
-                        className="py-1.5 text-right tabular-nums text-warning-soft-foreground"
+                        className="py-1.5 text-end tabular-nums text-warning-soft-foreground"
                       >
                         {c.freightCurrency === cc && c.freightAmount > 0 ? fmt(c.freightAmount) : ""}
                       </TableCell>
@@ -114,14 +114,14 @@ export function FactoryBrokerContainersCard({
                     {allCurrencies.map((cc) => (
                       <TableCell
                         key={`c-${cc}`}
-                        className="py-1.5 text-right tabular-nums text-purple-700 dark:text-purple-400"
+                        className="py-1.5 text-end tabular-nums text-purple-700 dark:text-purple-400"
                       >
                         {c.commissionCurrency === cc && c.commissionAmount > 0 ? fmt(c.commissionAmount) : ""}
                       </TableCell>
                     ))}
                     {/* Grand Total */}
                     {allCurrencies.map((cc) => (
-                      <TableCell key={`t-${cc}`} className="py-1.5 text-right tabular-nums font-semibold">
+                      <TableCell key={`t-${cc}`} className="py-1.5 text-end tabular-nums font-semibold">
                         {grandTotal[cc] ? fmt(grandTotal[cc]!) : ""}
                       </TableCell>
                     ))}
@@ -149,7 +149,7 @@ export function FactoryBrokerContainersCard({
                 {allCurrencies.map((cc) => (
                   <TableCell
                     key={`gt-g-${cc}`}
-                    className="py-2 text-right tabular-nums text-blue-700 dark:text-blue-400"
+                    className="py-2 text-end tabular-nums text-blue-700 dark:text-blue-400"
                   >
                     {containerTotals[cc]?.goods ? fmt(containerTotals[cc].goods) : ""}
                   </TableCell>
@@ -158,7 +158,7 @@ export function FactoryBrokerContainersCard({
                 {allCurrencies.map((cc) => (
                   <TableCell
                     key={`gt-f-${cc}`}
-                    className="py-2 text-right tabular-nums text-warning-soft-foreground"
+                    className="py-2 text-end tabular-nums text-warning-soft-foreground"
                   >
                     {containerTotals[cc]?.freight ? fmt(containerTotals[cc].freight) : ""}
                   </TableCell>
@@ -167,7 +167,7 @@ export function FactoryBrokerContainersCard({
                 {allCurrencies.map((cc) => (
                   <TableCell
                     key={`gt-c-${cc}`}
-                    className="py-2 text-right tabular-nums text-purple-700 dark:text-purple-400"
+                    className="py-2 text-end tabular-nums text-purple-700 dark:text-purple-400"
                   >
                     {containerTotals[cc]?.commission ? fmt(containerTotals[cc].commission) : ""}
                   </TableCell>
@@ -177,7 +177,7 @@ export function FactoryBrokerContainersCard({
                   const t = containerTotals[cc];
                   const grand = t ? t.goods + t.freight + t.commission : 0;
                   return (
-                    <TableCell key={`gt-t-${cc}`} className="py-2 text-right tabular-nums font-bold">
+                    <TableCell key={`gt-t-${cc}`} className="py-2 text-end tabular-nums font-bold">
                       {grand > 0 ? fmt(grand) : ""}
                     </TableCell>
                   );

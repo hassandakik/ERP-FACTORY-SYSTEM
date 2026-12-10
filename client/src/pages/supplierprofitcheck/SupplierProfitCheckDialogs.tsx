@@ -48,7 +48,7 @@ function ImportDialog({ model }: { model: ProfitModel }) {
           <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground space-y-1">
             <p className="font-medium text-foreground">Expected Excel format:</p>
             <p>Row 1 = headers. Supported column names (case-insensitive):</p>
-            <ul className="list-disc list-inside space-y-0.5 ml-1">
+            <ul className="list-disc list-inside space-y-0.5 ms-1">
               <li>
                 <strong>Code</strong> (required) — item code from ERP
               </li>
@@ -91,7 +91,7 @@ function ImportDialog({ model }: { model: ProfitModel }) {
             disabled={!model.importPreview || model.importPreview.rows.length === 0 || model.importLoading}
             data-testid="button-confirm-import"
           >
-            <Upload className="w-4 h-4 mr-2" />
+            <Upload className="w-4 h-4 me-2" />
             Add {model.importPreview?.rows.length ?? 0} Item(s) to Analysis
           </Button>
         </DialogFooter>
@@ -121,7 +121,7 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                   {["Code", "Name", "Cost Price", "Avg Sell", "Profit", "Status"].map((heading) => (
                     <th
                       key={heading}
-                      className={`${heading === "Name" || heading === "Code" ? "text-left" : heading === "Status" ? "text-center" : "text-right"} px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide`}
+                      className={`${heading === "Name" || heading === "Code" ? "text-start" : heading === "Status" ? "text-center" : "text-end"} px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide`}
                     >
                       {heading}
                     </th>
@@ -141,14 +141,14 @@ function ImportPreview({ model }: { model: ProfitModel }) {
                     >
                       <td className="px-3 py-2 font-mono text-xs">{row.code}</td>
                       <td className="px-3 py-2 text-xs max-w-[200px] truncate">{row.name}</td>
-                      <td className="px-3 py-2 text-right text-xs tabular-nums">
+                      <td className="px-3 py-2 text-end text-xs tabular-nums">
                         {costPrice != null ? `$${costPrice.toFixed(2)}` : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right text-xs tabular-nums">
+                      <td className="px-3 py-2 text-end text-xs tabular-nums">
                         {sellPrice != null ? `$${sellPrice.toFixed(2)}` : "—"}
                       </td>
                       <td
-                        className={`px-3 py-2 text-right text-xs tabular-nums font-semibold ${profit != null && profit > 0 ? "text-success-soft-foreground" : profit != null && profit < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
+                        className={`px-3 py-2 text-end text-xs tabular-nums font-semibold ${profit != null && profit > 0 ? "text-success-soft-foreground" : profit != null && profit < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
                       >
                         {profit != null ? `${profit < 0 ? "-" : ""}$${Math.abs(profit).toFixed(2)}` : "—"}
                       </td>
@@ -225,7 +225,7 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
             Cancel
           </Button>
           <Button onClick={model.handleSaveProforma} disabled={model.isSaving} data-testid="button-confirm-save">
-            {model.isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+            {model.isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Save className="w-4 h-4 me-2" />}
             {model.isSaving ? "Saving..." : "Save Proforma"}
           </Button>
         </DialogFooter>

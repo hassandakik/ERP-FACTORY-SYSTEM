@@ -13,6 +13,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerShippingAvailabilityRoutes(app: Express) {
   // ── GET WhatsApp preview ──────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
           // reached the date column as-is, failing the query as a 500.
           // (validateRequest has already required a string.)
           if (date.trim() === "" || Number.isNaN(Date.parse(date))) {
-            return res.status(400).json({ message: "Invalid request data", field: "date" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "date" });
           }
           updates.date = date;
         }
@@ -79,7 +80,7 @@ export function registerShippingAvailabilityRoutes(app: Express) {
           // integer column straight from the request body.
           const parsed = Number(availableContainers);
           if (!Number.isFinite(parsed)) {
-            return res.status(400).json({ message: "Invalid request data", field: "availableContainers" });
+            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "availableContainers" });
           }
           updates.availableContainers = parsed;
         }

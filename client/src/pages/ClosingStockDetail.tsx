@@ -92,13 +92,13 @@ export default function ClosingStockDetail() {
           <div className="bg-primary text-primary-foreground min-w-[420px]">
             <div className="grid grid-cols-5 p-3 font-semibold text-sm">
               <div className="col-span-2">Item Name</div>
-              <div className="col-span-3 text-center border-l border-primary-foreground/30">Closing Balance</div>
+              <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
             </div>
             <div className="grid grid-cols-5 px-3 pb-2 text-xs">
               <div className="col-span-2"></div>
-              <div className="text-right">Quantity</div>
-              <div className="text-right">Rate</div>
-              <div className="text-right">Value</div>
+              <div className="text-end">Quantity</div>
+              <div className="text-end">Rate</div>
+              <div className="text-end">Value</div>
             </div>
           </div>
 
@@ -116,12 +116,12 @@ export default function ClosingStockDetail() {
                 {data.items.map((item) => (
                   <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
                     <div className="col-span-2 font-medium">
-                      <span className="text-muted-foreground text-sm mr-2">[{item.code}]</span>
+                      <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
                       {item.name}
                     </div>
-                    <div className="text-right font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-                    <div className="text-right font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-                    <div className="text-right font-mono text-sm">{formatAmount(item.closing.value)}</div>
+                    <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+                    <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+                    <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
                   </div>
                 ))}
               </>
@@ -134,9 +134,9 @@ export default function ClosingStockDetail() {
             <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
               <div className="grid grid-cols-5 p-3 font-bold">
                 <div className="col-span-2">Total</div>
-                <div className="text-right font-mono">{formatNumber(data.totals.quantity)} BL</div>
-                <div className="text-right font-mono">{formatAmount(data.totals.rate)}</div>
-                <div className="text-right font-mono">{formatAmount(data.totals.value)}</div>
+                <div className="text-end font-mono">{formatNumber(data.totals.quantity)} BL</div>
+                <div className="text-end font-mono">{formatAmount(data.totals.rate)}</div>
+                <div className="text-end font-mono">{formatAmount(data.totals.value)}</div>
               </div>
             </div>
           )}

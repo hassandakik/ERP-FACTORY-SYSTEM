@@ -124,8 +124,8 @@ export function RepaymentAuditSummary({
           <div className="border rounded-md overflow-hidden">
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
               <span>Worker / Advance Date</span>
-              <span className="text-right">Amount</span>
-              <span className="text-right">Missing</span>
+              <span className="text-end">Amount</span>
+              <span className="text-end">Missing</span>
               <span>Case</span>
               <span>Status</span>
             </div>
@@ -149,9 +149,9 @@ export function RepaymentAuditSummary({
                         className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm items-center"
                         data-testid={`row-audit-${a.id}`}
                       >
-                        <span className="text-xs text-muted-foreground pl-2">{formatDate(a.advanceDate)}</span>
-                        <span className="font-mono text-right text-xs">{fmt(a.amount)}</span>
-                        <span className="font-mono text-right font-medium">{fmt(missingAmt)}</span>
+                        <span className="text-xs text-muted-foreground ps-2">{formatDate(a.advanceDate)}</span>
+                        <span className="font-mono text-end text-xs">{fmt(a.amount)}</span>
+                        <span className="font-mono text-end font-medium">{fmt(missingAmt)}</span>
                         <Badge variant="outline" className="text-xs">
                           {a.caseType === "missing_voucher" ? "Case A" : "Case B"}
                         </Badge>
@@ -165,7 +165,7 @@ export function RepaymentAuditSummary({
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-3 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
               <span>Total Missing</span>
               <span></span>
-              <span className="font-mono text-right">{fmt(missingTotal)}</span>
+              <span className="font-mono text-end">{fmt(missingTotal)}</span>
               <span></span>
               <span></span>
             </div>

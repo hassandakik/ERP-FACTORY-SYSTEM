@@ -132,7 +132,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
                 setIsExcelImportOpen(true);
               }}
             >
-              <Upload className="mr-1.5 h-3.5 w-3.5" />
+              <Upload className="me-1.5 h-3.5 w-3.5" />
               Import Excel
             </Button>
             <Button
@@ -141,7 +141,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               data-testid="button-create-proforma"
               onClick={() => setIsCreateOpen(true)}
             >
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              <Plus className="me-1.5 h-3.5 w-3.5" />
               New Proforma
             </Button>
           </div>

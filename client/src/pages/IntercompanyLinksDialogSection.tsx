@@ -107,9 +107,9 @@ export function IntercompanyLinksDialogSection({
           <div className="flex items-center justify-center">
             <div className="flex items-center gap-2 text-muted-foreground text-xs">
               <div className="h-px w-8 bg-border" />
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               <span>notifies</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               <div className="h-px w-8 bg-border" />
             </div>
           </div>

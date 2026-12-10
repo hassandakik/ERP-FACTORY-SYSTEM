@@ -20,6 +20,7 @@ import {
   enhanceSalesReportItem,
   effectiveSalesPriceLocation,
 } from "./registerStatsMonthlyDataRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /** Opening stock, stock received, note and adjustment nets and sales totals of the company's real vouchers. */
 async function loadCogsReconciliationTotals(companyId: number) {
@@ -214,7 +215,7 @@ export function registerStatsDataRoutes(app: Express) {
   app.get("/api/dashboard/sales-report-all", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
 
       const companyIds = Array.from(await getAccessibleCompanyIds(userId));
       if (companyIds.length === 0) return res.json([]);

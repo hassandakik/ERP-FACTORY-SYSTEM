@@ -12,8 +12,12 @@ import { POSContainerTrackingPosContainerMobileList } from "./POSContainerTracki
 import { POSContainerTrackingContent } from "./POSContainerTrackingContent";
 import { usePosTrackingHeaderFilters } from "./usePosTrackingHeaderFilters";
 import type { ColumnKey } from "./usePOSContainerTrackingStateHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export default function POSContainerTracking(props: { posUser?: PosUserContext }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const {
     agentFilter,
     agentOptions,
@@ -71,7 +75,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         <Snowflake className="mt-5 h-3 w-3" />
       </div>
       <PageHeader
-        title="Containers OTW"
+        title={t("pos.pOSContainerTracking.containersOtw")}
         icon={<PackageSearch className="h-5 w-5" aria-hidden="true" />}
         meta={
           <>
@@ -87,9 +91,9 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
               {data ? (
                 <>
                   <Badge variant="secondary" data-pos-shown-badge="true">
-                    {visibleContainers.length} shown
+                    {tNode("pos.pOSContainerTracking.shown", { count: visibleContainers.length })}
                   </Badge>
-                  <span>{data.total} active</span>
+                  <span>{tNode("pos.pOSContainerTracking.active", { total: data.total })}</span>
                 </>
               ) : null}
             </span>
@@ -97,7 +101,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
         }
       >
         <RowsExportMenu
-          title="Containers OTW"
+          title={t("pos.pOSContainerTracking.containersOtw")}
           rows={visibleContainers}
           columns={COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map((column) => ({
             header: column.label,
@@ -147,7 +151,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
             <PackageSearch className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="pos-container-kpi-label">Active</p>
+            <p className="pos-container-kpi-label">{t("pos.pOSContainerTracking.active2")}</p>
             <p className="pos-container-kpi-value">{isLoading ? "—" : summary.total}</p>
           </div>
         </div>
@@ -156,7 +160,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
             <Truck className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="pos-container-kpi-label">Truck Assigned</p>
+            <p className="pos-container-kpi-label">{t("pos.pOSContainerTracking.truckAssigned")}</p>
             <p className="pos-container-kpi-value">{isLoading ? "—" : summary.withTruck}</p>
           </div>
         </div>
@@ -165,7 +169,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="pos-container-kpi-label">Docs Received</p>
+            <p className="pos-container-kpi-label">{t("pos.pOSContainerTracking.docsReceived")}</p>
             <p className="pos-container-kpi-value">{isLoading ? "—" : summary.docsReceived}</p>
           </div>
         </div>
@@ -174,7 +178,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
             <FileClock className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="pos-container-kpi-label">Docs To Send</p>
+            <p className="pos-container-kpi-label">{t("pos.pOSContainerTracking.docsToSend")}</p>
             <p className="pos-container-kpi-value">{isLoading ? "—" : summary.docsReadyNotSent}</p>
           </div>
         </div>
@@ -205,7 +209,10 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
 
       {!isLoading && !isError && (
         <details className="shrink-0 rounded border p-2 md:hidden phone-land:block">
-          <summary className="cursor-pointer text-sm">Column filters{headers.active ? " (active)" : ""}</summary>
+          <summary className="cursor-pointer text-sm">
+            {t("pos.pOSContainerTracking.columnFilters")}
+            {headers.active ? " (active)" : ""}
+          </summary>
           <div className="flex flex-wrap gap-1">
             {COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map(({ key }) => (
               <span key={key}>{headers.render(key, "mobile")}</span>

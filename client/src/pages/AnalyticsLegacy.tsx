@@ -28,7 +28,7 @@ export default function Analytics() {
 
       {/* ── Desktop left nav (hidden on mobile) ── */}
       <nav
-        className="hidden md:block w-56 shrink-0 border-r bg-muted/30 p-3 space-y-4 overflow-y-auto"
+        className="hidden md:block w-56 shrink-0 border-e bg-muted/30 p-3 space-y-4 overflow-y-auto"
         data-testid="tabs-analytics"
       >
         {sidebarGroups.map((group) => (

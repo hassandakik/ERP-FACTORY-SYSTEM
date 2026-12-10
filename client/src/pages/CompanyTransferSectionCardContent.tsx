@@ -99,7 +99,7 @@ export function CompanyTransferSectionCardContent({
                   onClick={() => openAddRule(module)}
                   data-testid={`button-add-rule-${module}`}
                 >
-                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  <Plus className="me-1 h-3.5 w-3.5" />
                   Add Rule
                 </Button>
               ) : (
@@ -197,7 +197,7 @@ export function CompanyTransferSectionCardContent({
                 <div className="space-y-1.5">
                   <Label className="text-xs">
                     Trigger on cash accounts
-                    <span className="ml-1 font-normal text-muted-foreground">
+                    <span className="ms-1 font-normal text-muted-foreground">
                       (leave all unchecked = every cash account)
                     </span>
                   </Label>

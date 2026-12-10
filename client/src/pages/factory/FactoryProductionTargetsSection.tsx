@@ -22,19 +22,19 @@ export function FactoryProductionTargetsSection({
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow className="border-b border-border/80 bg-muted/60 hover:bg-muted/60">
-            <TableHead className="min-w-[240px] border-r border-border/70 text-sm font-semibold">
+            <TableHead className="min-w-[240px] border-e border-border/70 text-sm font-semibold">
               {tr("person")}
             </TableHead>
-            <TableHead className="w-[170px] min-w-[170px] max-w-[170px] border-r border-border/70 text-sm font-semibold">
+            <TableHead className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70 text-sm font-semibold">
               {tr("category")}
             </TableHead>
-            <TableHead className="w-[125px] border-r border-border/70 text-right text-sm font-semibold">
+            <TableHead className="w-[125px] border-e border-border/70 text-end text-sm font-semibold">
               {tr("target")}
             </TableHead>
-            <TableHead className="w-[120px] border-r border-border/70 text-right text-sm font-semibold">
+            <TableHead className="w-[120px] border-e border-border/70 text-end text-sm font-semibold">
               {tr("produced")}
             </TableHead>
-            <TableHead className="w-[120px] border-r border-border/70 text-right text-sm font-semibold">
+            <TableHead className="w-[120px] border-e border-border/70 text-end text-sm font-semibold">
               {tr("difference")}
             </TableHead>
             <TableHead className="w-[155px] text-sm font-semibold">{tr("status")}</TableHead>
@@ -110,7 +110,7 @@ export function FactoryProductionTargetsSection({
                           isAbsent ? "bg-destructive-soft hover:bg-destructive-soft" : ""
                         } ${!row.active ? "opacity-60" : ""}`}
                       >
-                        <TableCell className="border-r border-border/70 py-3">
+                        <TableCell className="border-e border-border/70 py-3">
                           <div className="space-y-1" dir="auto">
                             {members.map((member) => (
                               <div
@@ -122,17 +122,17 @@ export function FactoryProductionTargetsSection({
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="w-[170px] min-w-[170px] max-w-[170px] border-r border-border/70">
+                        <TableCell className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70">
                           <span className="pt-category-pill">{row.category || "—"}</span>
                         </TableCell>
-                        <TableCell className="border-r border-border/70 text-right text-base font-semibold tabular-nums">
+                        <TableCell className="border-e border-border/70 text-end text-base font-semibold tabular-nums">
                           {row.targetBales ?? "—"}
                         </TableCell>
-                        <TableCell className="border-r border-border/70 text-right text-base font-semibold tabular-nums">
+                        <TableCell className="border-e border-border/70 text-end text-base font-semibold tabular-nums">
                           {row.producedBales ?? 0}
                         </TableCell>
                         <TableCell
-                          className={`border-r border-border/70 text-right text-base font-semibold tabular-nums ${differenceClass(comparisonTarget, row.producedBales)}`}
+                          className={`border-e border-border/70 text-end text-base font-semibold tabular-nums ${differenceClass(comparisonTarget, row.producedBales)}`}
                         >
                           {differenceText(comparisonTarget, row.producedBales)}
                         </TableCell>

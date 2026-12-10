@@ -52,9 +52,9 @@ export default function OrphanedRecordsPage() {
                     <TableHead>Voucher #</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Total Debits</TableHead>
-                    <TableHead className="text-right">Total Credits</TableHead>
-                    <TableHead className="text-right">Imbalance</TableHead>
+                    <TableHead className="text-end">Total Debits</TableHead>
+                    <TableHead className="text-end">Total Credits</TableHead>
+                    <TableHead className="text-end">Imbalance</TableHead>
                     <TableHead>Description</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -66,14 +66,14 @@ export default function OrphanedRecordsPage() {
                       </TableCell>
                       <TableCell data-testid={`text-unbalanced-type-${voucher.id}`}>{voucher.voucherType}</TableCell>
                       <TableCell data-testid={`text-unbalanced-date-${voucher.id}`}>{voucher.voucherDate}</TableCell>
-                      <TableCell className="text-right font-mono" data-testid={`text-debits-${voucher.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-debits-${voucher.id}`}>
                         {orp.formatAmount(voucher.totalDebits)}
                       </TableCell>
-                      <TableCell className="text-right font-mono" data-testid={`text-credits-${voucher.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-credits-${voucher.id}`}>
                         {orp.formatAmount(voucher.totalCredits)}
                       </TableCell>
                       <TableCell
-                        className="text-right font-mono text-destructive-soft-foreground font-bold"
+                        className="text-end font-mono text-destructive-soft-foreground font-bold"
                         data-testid={`text-imbalance-${voucher.id}`}
                       >
                         {orp.formatAmount(voucher.imbalance)}
@@ -141,7 +141,7 @@ export default function OrphanedRecordsPage() {
               disabled={orp.reassignMutation.isPending || orp.selectedVouchers.length === 0 || !orp.selectedLocation}
               data-testid="button-reassign"
             >
-              {orp.reassignMutation.isPending && <RefreshCw className="w-4 h-4 mr-2 animate-spin" />}
+              {orp.reassignMutation.isPending && <RefreshCw className="w-4 h-4 me-2 animate-spin" />}
               Reassign {orp.selectedVouchers.length} Record{orp.selectedVouchers.length !== 1 ? "s" : ""}
             </Button>
           </div>

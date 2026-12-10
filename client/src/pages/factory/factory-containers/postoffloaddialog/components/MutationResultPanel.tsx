@@ -29,21 +29,21 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
       <div className="rounded-md border text-sm divide-y">
         <div className="grid grid-cols-3 gap-2 px-3 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
           <span>Metric</span>
-          <span className="text-right">Previous</span>
-          <span className="text-right">New</span>
+          <span className="text-end">Previous</span>
+          <span className="text-end">New</span>
         </div>
         <div className="grid grid-cols-3 gap-2 px-3 py-2">
           <span className="text-muted-foreground">Container cost/kg (USD)</span>
-          <span className="text-right font-mono">${result.oldContainerCostPerKgUsd.toFixed(6)}</span>
-          <span className="text-right font-mono font-semibold text-success-soft-foreground">
+          <span className="text-end font-mono">${result.oldContainerCostPerKgUsd.toFixed(6)}</span>
+          <span className="text-end font-mono font-semibold text-success-soft-foreground">
             ${result.newContainerCostPerKgUsd.toFixed(6)}
           </span>
         </div>
         {oldRate && (
           <div className="grid grid-cols-3 gap-2 px-3 py-2">
             <span className="text-muted-foreground">Supplier locked rate</span>
-            <span className="text-right font-mono">${parseFloat(oldRate).toFixed(8)}</span>
-            <span className="text-right font-mono font-semibold">
+            <span className="text-end font-mono">${parseFloat(oldRate).toFixed(8)}</span>
+            <span className="text-end font-mono font-semibold">
               {newRate ? `$${parseFloat(newRate).toFixed(8)}` : "—"}
             </span>
           </div>
@@ -67,13 +67,13 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
         )}
         <div className="grid grid-cols-3 gap-2 px-3 py-2 text-muted-foreground">
           <span>Raw-stock rows updated</span>
-          <span className="text-right">—</span>
-          <span className="text-right font-mono">{result.rawStockRowsUpdated ?? 0}</span>
+          <span className="text-end">—</span>
+          <span className="text-end font-mono">{result.rawStockRowsUpdated ?? 0}</span>
         </div>
         <div className="grid grid-cols-3 gap-2 px-3 py-2 text-muted-foreground">
           <span>Bales updated</span>
-          <span className="text-right">—</span>
-          <span className="text-right font-mono">{result.affectedBalesCount}</span>
+          <span className="text-end">—</span>
+          <span className="text-end font-mono">{result.affectedBalesCount}</span>
         </div>
       </div>
 
@@ -83,9 +83,9 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
           <div className="border rounded-md divide-y text-sm">
             <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 px-3 py-1.5 text-xs text-muted-foreground font-medium bg-muted/30">
               <span>Batch</span>
-              <span className="text-right">Old Cost/kg</span>
-              <span className="text-right">New Cost/kg</span>
-              <span className="text-right">Wt from container</span>
+              <span className="text-end">Old Cost/kg</span>
+              <span className="text-end">New Cost/kg</span>
+              <span className="text-end">Wt from container</span>
             </div>
             {result.affectedBatches.map((b) => (
               <div key={b.batchId} className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 px-3 py-2 items-center">
@@ -97,9 +97,9 @@ export function MutationResultPanel({ result }: { result: MutationResult }) {
                     </span>
                   )}
                 </span>
-                <span className="text-right font-mono text-muted-foreground">${b.oldCostPerKg.toFixed(4)}</span>
-                <span className="text-right font-mono font-semibold">${b.newCostPerKg.toFixed(4)}</span>
-                <span className="text-right font-mono text-muted-foreground">
+                <span className="text-end font-mono text-muted-foreground">${b.oldCostPerKg.toFixed(4)}</span>
+                <span className="text-end font-mono font-semibold">${b.newCostPerKg.toFixed(4)}</span>
+                <span className="text-end font-mono text-muted-foreground">
                   {formatNumber(b.weightKgFromContainer)} kg
                 </span>
               </div>

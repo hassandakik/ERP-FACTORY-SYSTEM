@@ -79,7 +79,7 @@ export function ProductionBonusCheckoutPanelSection({
             disabled={!chosen.length || !validRange || tooMany || pay.isPending}
             onClick={() => setConfirmPay(true)}
           >
-            <CheckCircle2 className="mr-2 h-4 w-4" />
+            <CheckCircle2 className="me-2 h-4 w-4" />
             {t("reviewPay")}
           </Button>
         )}
@@ -253,7 +253,7 @@ export function ProductionBonusCheckoutModeToggle({
 }: Pick<ReturnType<typeof useProductionBonusCheckoutPanelState>, "manualMode" | "setManualMode" | "setShowAll">) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
-      <span className="mr-2 text-sm font-semibold">Payment type</span>
+      <span className="me-2 text-sm font-semibold">Payment type</span>
       <Button
         type="button"
         size="sm"

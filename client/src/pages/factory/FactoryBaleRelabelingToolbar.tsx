@@ -61,7 +61,7 @@ export function FactoryBaleRelabelingToolbar({
       {/* Action buttons */}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button onClick={handlePrint} className="w-full sm:w-auto" data-testid="button-print-labels">
-          <Printer className="h-4 w-4 mr-2" /> Print Labels ({printFormatLabel})
+          <Printer className="h-4 w-4 me-2" /> Print Labels ({printFormatLabel})
         </Button>
         <ExportButton
           kind="csv"

@@ -10,6 +10,7 @@ import { isProductionWorkday, mondayOfProductionBonusWeek, type ProductionBonusM
 import { calculateWeeklyFlatBonus, type WeeklyFlatDayEvidence } from "@shared/productionTargetBonusWeeklyCalculation";
 import { loadProductionBonusCategoryEvidence } from "../../services/factory/productionBonusCategoryEvidenceService";
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../services/factory/weeklyBonusReviewSnapshot";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const allowed = (req: Request): boolean =>
@@ -153,9 +154,9 @@ export async function loadWeeklyFlatBonusProposal(
 export function registerProductionTargetBonusWeeklyPreviewRoutes(app: Express): void {
   app.get("/api/factory/production-target-bonuses/weekly-preview",
     requireAuth, guard, async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json({ message: "Admin or Owner required" });
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
       const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json({ message: "Factory company required" });
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       const weekOf = req.query.weekOf;
       if (!isBonusCategoryDate(weekOf) || weekOf > todayBeirut())
         return res.status(400).json({ message: "Select a valid past or current production date" });

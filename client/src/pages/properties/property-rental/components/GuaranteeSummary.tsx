@@ -36,7 +36,7 @@ export function GuaranteeSummary({
           <Button
             size="sm"
             variant="outline"
-            className="ml-auto text-xs"
+            className="ms-auto text-xs"
             disabled={resetGuarantee.isPending}
             onClick={async () => {
               if (await confirmDestructive("Reset")) resetGuarantee.mutate();

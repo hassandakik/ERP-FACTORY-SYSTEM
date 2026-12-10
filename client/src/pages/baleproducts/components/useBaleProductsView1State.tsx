@@ -225,20 +225,20 @@ export function BaleProductsView1TableHeaderSection({
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Wt/Bale (kg)
         </TableHead>
         {!hideAvgRate && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Prod. Price
           </TableHead>
         )}
         {!hideSellingPriceBP && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Sell Price
           </TableHead>
         )}
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Count
         </TableHead>
         <TableHead className="w-[60px]"></TableHead>

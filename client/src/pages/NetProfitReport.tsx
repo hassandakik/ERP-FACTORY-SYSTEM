@@ -82,7 +82,7 @@ export default function NetProfitReport() {
               {isAdminOrDev && companies.length > 0 && (
                 <Select value={selectedCompanyId} onValueChange={setSelectedCompanyId}>
                   <SelectTrigger className="w-44" data-testid="select-company">
-                    <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
+                    <Building2 className="w-4 h-4 me-2 text-muted-foreground" />
                     <SelectValue placeholder="Company" />
                   </SelectTrigger>
                   <SelectContent>

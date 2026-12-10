@@ -127,11 +127,11 @@ export function PosTransferApprovalSettingsCard() {
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="outline" onClick={checkDelivery} disabled={checkingHealth || settings.isLoading || save.isPending} data-testid="check-pos-transfer-whatsapp-health">
-          <Activity className="mr-2 h-4 w-4" />
+          <Activity className="me-2 h-4 w-4" />
           {checkingHealth ? "Checking connection…" : "Check WhatsApp connection"}
         </Button>
         <Button onClick={() => save.mutate()} disabled={settings.isLoading || save.isPending} data-testid="save-pos-transfer-approver">
-          <Save className="mr-2 h-4 w-4" /> {save.isPending ? "Saving…" : "Save delegate"}
+          <Save className="me-2 h-4 w-4" /> {save.isPending ? "Saving…" : "Save delegate"}
         </Button>
       </div>
       {health && (

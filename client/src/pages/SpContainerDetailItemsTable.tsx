@@ -17,7 +17,7 @@ export function SpContainerDetailItemsTable({
     <div className="rounded-lg border bg-card overflow-hidden">
       <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
         <span>
-          {spc.invoiceNumber} <span className="text-muted-foreground font-normal ml-2">USD</span>
+          {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">USD</span>
         </span>
         <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
       </div>
@@ -25,9 +25,9 @@ export function SpContainerDetailItemsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Item Name</TableHead>
-            <TableHead className="text-right">Qty</TableHead>
-            <TableHead className="text-right">Rate</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-end">Qty</TableHead>
+            <TableHead className="text-end">Rate</TableHead>
+            <TableHead className="text-end">Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -40,13 +40,13 @@ export function SpContainerDetailItemsTable({
                 <TableCell className={total < 0 ? "text-destructive-soft-foreground font-medium" : ""}>
                   {line.description || line.articleCode}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {formatNumber(qty, { maximumFractionDigits: 3 })}
                 </TableCell>
-                <TableCell className={"text-right tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}>
+                <TableCell className={"text-end tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}>
                   {fmt4(rate)}
                 </TableCell>
-                <TableCell className={"text-right tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")}>
+                <TableCell className={"text-end tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")}>
                   {fmt2(total)}
                 </TableCell>
               </TableRow>

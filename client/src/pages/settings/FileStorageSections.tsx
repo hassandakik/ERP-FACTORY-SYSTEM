@@ -89,7 +89,7 @@ export function PreviewModal({
           <DialogTitle className="truncate max-w-[80%] text-base">{visibleName(file)}</DialogTitle>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => onDownload(file)} data-testid="button-preview-download">
-              <Download className="h-4 w-4 mr-1" />
+              <Download className="h-4 w-4 me-1" />
               Download
             </Button>
             <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
@@ -141,7 +141,7 @@ export function PreviewModal({
                       {row.map((cell, ci: number) => (
                         <td
                           key={ci}
-                          className="px-2 py-1 border-r border-border/40 whitespace-nowrap max-w-[200px] truncate"
+                          className="px-2 py-1 border-e border-border/40 whitespace-nowrap max-w-[200px] truncate"
                         >
                           {cell == null ? "" : String(cell)}
                         </td>

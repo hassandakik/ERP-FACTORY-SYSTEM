@@ -91,7 +91,7 @@ export function WorkerDeductionDialog({
             disabled={mutation.isPending || !amount}
             data-testid="button-submit-worker-deduction"
           >
-            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
             Save Deduction
           </Button>
         </div>

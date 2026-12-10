@@ -262,7 +262,7 @@ export function FactoryLoadingDispatchCompareContent({
                       key={trip.id}
                       type="button"
                       onClick={() => navigate(comparePath(orderId, String(trip.id)))}
-                      className="flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/60 dark:border-slate-700 dark:hover:bg-blue-500/10"
+                      className="flex items-center justify-between gap-2 rounded-xl border p-3 text-start transition-colors hover:border-blue-400 hover:bg-blue-50/60 dark:border-slate-700 dark:hover:bg-blue-500/10"
                       data-testid={"compare-trip-" + trip.id}
                     >
                       <span className="flex min-w-0 items-center gap-2">
@@ -273,7 +273,7 @@ export function FactoryLoadingDispatchCompareContent({
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1 font-mono text-xs">
-                        {trip.scannedBales} <ArrowRight className="h-3.5 w-3.5" />
+                        {trip.scannedBales} <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                       </span>
                     </button>
                   ))}

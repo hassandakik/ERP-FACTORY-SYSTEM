@@ -93,7 +93,7 @@ export default function CostCenters() {
         </div>
         {canWrite && (
           <Button onClick={() => edit()} data-testid="create-cost-center">
-            <Plus className="w-4 h-4 mr-2" /> Add Cost Center
+            <Plus className="w-4 h-4 me-2" /> Add Cost Center
           </Button>
         )}
       </div>
@@ -128,7 +128,7 @@ export default function CostCenters() {
               >
                 <button
                   type="button"
-                  className="text-left flex-1 min-w-0 flex items-center gap-2"
+                  className="text-start flex-1 min-w-0 flex items-center gap-2"
                   onClick={() => {
                     setSelectedId(center.id);
                     setActivityOffset(0);
@@ -136,7 +136,7 @@ export default function CostCenters() {
                   aria-label={"View " + center.name}
                 >
                   <span style={{ marginLeft: Math.min(depth, 4) * 12 }} className="shrink-0">
-                    <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                    <ChevronRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium break-words">{center.name}</span>

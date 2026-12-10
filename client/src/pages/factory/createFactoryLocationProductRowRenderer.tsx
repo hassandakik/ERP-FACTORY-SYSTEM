@@ -62,7 +62,7 @@ export function createFactoryLocationProductRowRenderer(
               onClick={() =>
                 !proformaMode && navigate(`/factory/bale-product-history/${prod.productId}/${selectedLocation?.id}`)
               }
-              className={`text-left font-medium leading-snug ${proformaMode ? "" : "hover:underline cursor-pointer"}`}
+              className={`text-start font-medium leading-snug ${proformaMode ? "" : "hover:underline cursor-pointer"}`}
               data-testid={`link-product${testIdSuffix}-${prod.productId}`}
             >
               {nameFor(prod.articleCode, prod.productName)}
@@ -85,17 +85,17 @@ export function createFactoryLocationProductRowRenderer(
             </Badge>
           </td>
         )}
-        <td className="text-right px-3 font-mono whitespace-nowrap">
+        <td className="text-end px-3 font-mono whitespace-nowrap">
           <span>{prod.baleCount - (prod.loadingCount ?? 0)}</span>
           {!proformaMode && !!prod.lostCount && <div className="text-xs font-medium text-warning-soft-foreground whitespace-normal leading-tight" title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}>{prod.lostCount} lost<br />{availableBales} available</div>}
         </td>
         {proformaMode && (
-          <td className="text-right px-3">
+          <td className="text-end px-3">
             {isSelected && selection ? (
               <NumericInput
                 value={selection.selectedQty}
                 onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
-                className="w-[70px] text-right ml-auto"
+                className="w-[70px] text-end ms-auto"
                 {...QTY_INPUT}
                 data-testid={`input-qty${testIdSuffix}-${prod.productId}`}
               />
@@ -105,12 +105,12 @@ export function createFactoryLocationProductRowRenderer(
           </td>
         )}
         {proformaMode && (
-          <td className="text-right px-3">
+          <td className="text-end px-3">
             {isSelected && selection ? (
               <NumericInput
                 value={selection.pricePerBale}
                 onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
-                className="w-[90px] text-right ml-auto"
+                className="w-[90px] text-end ms-auto"
                 {...PRICE_INPUT}
                 data-testid={`input-price${testIdSuffix}-${prod.productId}`}
               />
@@ -119,24 +119,24 @@ export function createFactoryLocationProductRowRenderer(
             )}
           </td>
         )}
-        {col("avg_kg") && <td className="text-right px-3 font-mono">{fmt(weightPerBale)}</td>}
+        {col("avg_kg") && <td className="text-end px-3 font-mono">{fmt(weightPerBale)}</td>}
         {!hideSellingPrice && col("sell_price") && (
-          <td className="text-right px-3 font-mono">{formatAmount(parseFloat(prod.sellingPrice || "0"))}</td>
+          <td className="text-end px-3 font-mono">{formatAmount(parseFloat(prod.sellingPrice || "0"))}</td>
         )}
         {!hideSellingPrice && col("sell_value") && (
-          <td className="text-right px-3 font-mono">
+          <td className="text-end px-3 font-mono">
             {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
           </td>
         )}
         {!hideSellingPrice && col("cost_price") && (
-          <td className="text-right px-3 font-mono">{formatAmount(prod.productionPrice)}</td>
+          <td className="text-end px-3 font-mono">{formatAmount(prod.productionPrice)}</td>
         )}
         {!hideSellingPrice && col("cost_value") && (
-          <td className="text-right px-3 font-mono">
+          <td className="text-end px-3 font-mono">
             {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * prod.productionPrice)}
           </td>
         )}
-        {col("total_kg") && <td className="text-right px-3 font-mono">{fmt(prod.totalWeight)}</td>}
+        {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
           <td className="px-1 text-center">
             <div className="flex items-center justify-center gap-0.5">

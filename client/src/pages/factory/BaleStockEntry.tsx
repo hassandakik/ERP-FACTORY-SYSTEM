@@ -193,31 +193,31 @@ export default function BaleStockEntry() {
           >
             {showEntry && (
               <TabsTrigger value="entry" data-testid="tab-stock-entry" className="bale-entry-tab">
-                <ScanLine className="mr-1 h-4 w-4" />
+                <ScanLine className="me-1 h-4 w-4" />
                 Stock Entry
               </TabsTrigger>
             )}
             {showGroundScan && (
               <TabsTrigger value="ground-scan" data-testid="tab-ground-scan" className="bale-entry-tab">
-                <ScanLine className="mr-1 h-4 w-4" />
+                <ScanLine className="me-1 h-4 w-4" />
                 Ground Scan
               </TabsTrigger>
             )}
             {showDailyScan && (
               <TabsTrigger value="daily-scan" data-testid="tab-daily-scan" className="bale-entry-tab">
-                <CalendarDays className="mr-1 h-4 w-4" />
+                <CalendarDays className="me-1 h-4 w-4" />
                 Daily Scan
               </TabsTrigger>
             )}
             {showPressingMachines && (
               <TabsTrigger value="pressing-machines" data-testid="tab-pressing-machines" className="bale-entry-tab">
-                <Cog className="mr-1 h-4 w-4" />
+                <Cog className="me-1 h-4 w-4" />
                 Pressing Machines
               </TabsTrigger>
             )}
             {showProductionTargets && (
               <TabsTrigger value="production-targets" data-testid="tab-production-targets" className="bale-entry-tab">
-                <Target className="mr-1 h-4 w-4" />
+                <Target className="me-1 h-4 w-4" />
                 {tr("productionTargets")}
               </TabsTrigger>
             )}

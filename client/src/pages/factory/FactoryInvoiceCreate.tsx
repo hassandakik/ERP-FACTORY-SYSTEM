@@ -138,7 +138,7 @@ export default function FactoryInvoiceCreate() {
             disabled={!orderId || finalizeMutation.isPending}
             data-testid="button-finalize-mobile"
           >
-            <PackageCheck className="mr-2 h-5 w-5" />
+            <PackageCheck className="me-2 h-5 w-5" />
             Finalize Invoice ·{" "}
             {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </Button>

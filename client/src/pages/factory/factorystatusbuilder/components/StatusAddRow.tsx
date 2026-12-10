@@ -12,7 +12,7 @@ export function StatusAddRow({
 }) {
   return (
     <tr>
-      <td className="border-b border-r border-border/50 bg-muted/10 px-2 py-2">
+      <td className="border-b border-e border-border/50 bg-muted/10 px-2 py-2">
         <button
           data-testid="sb-button-add-row"
           onClick={onAddRow}
@@ -23,7 +23,7 @@ export function StatusAddRow({
         </button>
       </td>
       {columnIds.map((id) => (
-        <td key={id} className={`border-b border-r border-border/50 ${hiddenColumnIds.includes(id) ? "hidden" : ""}`} />
+        <td key={id} className={`border-b border-e border-border/50 ${hiddenColumnIds.includes(id) ? "hidden" : ""}`} />
       ))}
       <td className="border-b border-border/50" />
     </tr>

@@ -13,6 +13,7 @@ import {
 import { verifyContainerOwnership } from "./_helpers";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 import { compareProformaToLoaded } from "./verificationComparison";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const EXPORT_STATUS = {
   LOADED_NOT_IN_PROFORMA: "NOT REQUESTED",
@@ -44,7 +45,7 @@ export async function loadVerificationSummaryExportData(req: Request, res: Respo
         sql`(${supplierProformas.companyId} = ${companyId} OR (${supplierProformas.destinationCompanyId} = ${companyId} AND EXISTS (SELECT 1 FROM companies child WHERE child.id = ${companyId} AND child.parent_company_id = ${supplierProformas.companyId})))`
       )
     );
-  if (!proforma) return { done: true as const, value: res.status(404).json({ message: "Proforma not found" }) };
+  if (!proforma) return { done: true as const, value: res.status(404).json(apiError("PROFORMA_NOT_FOUND")) };
 
   const [container] = await db.select().from(containers).where(eq(containers.id, containerId));
   const [supplier] = await db.select().from(suppliers).where(eq(suppliers.id, supplierId));

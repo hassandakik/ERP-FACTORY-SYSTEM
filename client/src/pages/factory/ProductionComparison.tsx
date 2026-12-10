@@ -259,7 +259,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               <strong className="text-foreground">{m.labelB}:</strong> {fmtNum(m.totalBBatches)} batches /{" "}
               {fmtKg(m.totalBBatchAmount)} kg
             </span>
-            <span className="sm:ml-auto">Responds to production filters</span>
+            <span className="sm:ms-auto">Responds to production filters</span>
           </div>
 
           {/* ── Mix by Supplier ── */}

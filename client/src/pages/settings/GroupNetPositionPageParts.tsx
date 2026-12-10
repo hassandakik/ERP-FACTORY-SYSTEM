@@ -144,7 +144,7 @@ export function CompanyCard({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="w-full text-left px-4 sm:px-5 py-4 hover:bg-muted/20 transition-colors"
+        className="w-full text-start px-4 sm:px-5 py-4 hover:bg-muted/20 transition-colors"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3 min-w-0">
@@ -161,7 +161,7 @@ export function CompanyCard({
               <p className="text-xs text-muted-foreground mt-0.5">{company.companyType.replace(/_/g, " ")}</p>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-6 text-right lg:min-w-[500px]">
+          <div className="grid grid-cols-3 gap-3 sm:gap-6 text-end lg:min-w-[500px]">
             <div>
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">What We Have</div>
               <div className="font-mono tabular-nums text-sm font-semibold text-success-soft-foreground">
@@ -186,7 +186,7 @@ export function CompanyCard({
               {open ? (
                 <ChevronDown className="h-4 w-4 text-muted-foreground mt-3" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-muted-foreground mt-3" />
+                <ChevronRight className="h-4 w-4 text-muted-foreground mt-3 rtl:-scale-x-100" />
               )}
             </div>
           </div>

@@ -149,7 +149,7 @@ export function ShippingAvailabilityTableContent({
                     title="Archive this availability row"
                     data-testid={`button-avail-archive-${row.id}`}
                   >
-                    <Archive className="h-3.5 w-3.5 mr-1" /> Archive
+                    <Archive className="h-3.5 w-3.5 me-1" /> Archive
                   </Button>
                   <Button
                     size="icon"

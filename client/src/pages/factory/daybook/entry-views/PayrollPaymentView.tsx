@@ -69,7 +69,7 @@ export function PayrollPaymentView({
                 <thead>
                   <tr className="bg-muted/40 border-b">
                     <th
-                      className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide"
+                      className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide"
                       colSpan={2}
                     >
                       Payment Accounts
@@ -94,10 +94,10 @@ export function PayrollPaymentView({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40 border-b">
-                    <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Earnings Breakdown
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Amount
                     </th>
                   </tr>
@@ -106,7 +106,7 @@ export function PayrollPaymentView({
                   {n(p.baseSalary) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Base Salary</td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.baseSalary))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baseSalary))}</td>
                     </tr>
                   )}
                   {n(p.baleEarnings) > 0 && (
@@ -114,10 +114,10 @@ export function PayrollPaymentView({
                       <td className="px-3 py-2">
                         Bale Earnings
                         {n(p.balesCount) > 0 && (
-                          <span className="text-xs text-muted-foreground ml-1">({p.balesCount} bales)</span>
+                          <span className="text-xs text-muted-foreground ms-1">({p.balesCount} bales)</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.baleEarnings))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baleEarnings))}</td>
                     </tr>
                   )}
                   {n(p.kgEarnings) > 0 && (
@@ -125,12 +125,12 @@ export function PayrollPaymentView({
                       <td className="px-3 py-2">
                         KG Earnings
                         {n(p.kgProcessed) > 0 && (
-                          <span className="text-xs text-muted-foreground ml-1">
+                          <span className="text-xs text-muted-foreground ms-1">
                             ({formatNumber(n(p.kgProcessed))} kg)
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.kgEarnings))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.kgEarnings))}</td>
                     </tr>
                   )}
                   {n(p.overtimePay) > 0 && (
@@ -138,47 +138,47 @@ export function PayrollPaymentView({
                       <td className="px-3 py-2">
                         Overtime
                         {n(p.overtimeHours) > 0 && (
-                          <span className="text-xs text-muted-foreground ml-1">
+                          <span className="text-xs text-muted-foreground ms-1">
                             ({formatNumber(n(p.overtimeHours))} hrs)
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.overtimePay))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.overtimePay))}</td>
                     </tr>
                   )}
                   {n(p.bonuses) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Bonuses</td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.bonuses))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.bonuses))}</td>
                     </tr>
                   )}
                   {n(p.transport) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Transport</td>
-                      <td className="px-3 py-2 text-right font-mono">{usd(n(p.transport))}</td>
+                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.transport))}</td>
                     </tr>
                   )}
                   <tr className="border-b bg-muted/20">
                     <td className="px-3 py-2 font-medium">Gross Earnings</td>
-                    <td className="px-3 py-2 text-right font-mono font-medium">{usd(grossEarnings)}</td>
+                    <td className="px-3 py-2 text-end font-mono font-medium">{usd(grossEarnings)}</td>
                   </tr>
                   {n(p.deductions) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2 text-destructive">Deductions</td>
-                      <td className="px-3 py-2 text-right font-mono text-destructive">−{usd(n(p.deductions))}</td>
+                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.deductions))}</td>
                     </tr>
                   )}
                   {n(p.advances) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2 text-destructive">Advance Recovery</td>
-                      <td className="px-3 py-2 text-right font-mono text-destructive">−{usd(n(p.advances))}</td>
+                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.advances))}</td>
                     </tr>
                   )}
                 </tbody>
                 <tfoot>
                   <tr className="bg-muted/50 font-bold border-t">
                     <td className="px-3 py-2">Net Pay</td>
-                    <td className="px-3 py-2 text-right font-mono">{usd(netPay)}</td>
+                    <td className="px-3 py-2 text-end font-mono">{usd(netPay)}</td>
                   </tr>
                 </tfoot>
               </table>

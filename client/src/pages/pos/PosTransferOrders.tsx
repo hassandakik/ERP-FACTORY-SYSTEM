@@ -19,6 +19,8 @@ import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
 import { PosTransferOrdersContent } from "./PosTransferOrdersContent";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferSummary } from "./postransferorders/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const transferColumns = defineLoadedTableColumns(
   ["voucher", "date", "status", "from", "to", "items"] as const,
@@ -35,6 +37,8 @@ const transferColumns = defineLoadedTableColumns(
 );
 
 export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const {
     editVoucherId,
     setEditVoucherId,
@@ -82,7 +86,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
     <section className="pos-orders-page min-w-0 max-w-full space-y-4" data-pos-transfer-orders="true">
       <div className="pos-orders-hero">
         <PageHeader
-          title="Orders"
+          title={t("pos.posTransferOrders.orders")}
           subtitle="Review and adjust quantities for your location"
           icon={<ClipboardList className="h-5 w-5" />}
           showBackButton={false}
@@ -93,18 +97,18 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
               onClick={() => setCreateOpen(true)}
               data-testid="button-new-transfer"
             >
-              <Plus className="mr-1.5 h-4 w-4" />
-              New Transfer
+              <Plus className="me-1.5 h-4 w-4" />
+              {t("pos.posTransferOrders.newTransfer")}
             </Button>
           )}
         </PageHeader>
-        <div className="pos-orders-stats" aria-label="Order summary">
+        <div className="pos-orders-stats" aria-label={t("pos.posTransferOrders.orderSummary")}>
           <div className="pos-orders-stat pos-orders-stat-total" data-testid="pos-orders-total">
             <span className="pos-orders-stat-icon">
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="pos-orders-stat-copy">
-              <span className="pos-orders-stat-label">Total orders</span>
+              <span className="pos-orders-stat-label">{t("pos.posTransferOrders.totalOrders")}</span>
               <strong className="pos-orders-stat-value tabular-nums">{isLoading ? "—" : transfers.length}</strong>
             </span>
           </div>
@@ -113,7 +117,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="pos-orders-stat-copy">
-              <span className="pos-orders-stat-label">Applied</span>
+              <span className="pos-orders-stat-label">{t("pos.posTransferOrders.applied")}</span>
               <strong className="pos-orders-stat-value tabular-nums">{isLoading ? "—" : appliedCount}</strong>
             </span>
           </div>
@@ -122,7 +126,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
               <Clock className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="pos-orders-stat-copy">
-              <span className="pos-orders-stat-label">Pending</span>
+              <span className="pos-orders-stat-label">{t("pos.posTransferOrders.pending")}</span>
               <strong className="pos-orders-stat-value tabular-nums">{isLoading ? "—" : pendingCount}</strong>
             </span>
           </div>
@@ -133,21 +137,21 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <div
         role="search"
-        aria-label="Transfer order filters"
+        aria-label={t("pos.posTransferOrders.transferOrderFilters")}
         className="pos-orders-filters grid min-w-0 grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-[10rem_9rem_minmax(12rem,1fr)_auto] lg:items-end"
       >
         <div className="min-w-0 space-y-1">
           <label htmlFor="pos-transfer-date-filter" className="text-xs font-medium text-muted-foreground">
-            Date
+            {t("pos.posTransferOrders.date")}
           </label>
           <div className="relative min-w-0">
-            <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               id="pos-transfer-date-filter"
               type="date"
               value={dateFilter}
               onChange={(event) => setDateFilter(event.target.value)}
-              className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background pl-10 pr-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
+              className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
               data-testid="input-date-filter"
             />
           </div>
@@ -157,11 +161,11 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
         <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-1">
           <label htmlFor="pos-transfer-list-search" className="text-xs font-medium text-muted-foreground">
-            Search
+            {t("pos.posTransferOrders.search")}
           </label>
           <SearchField
             id="pos-transfer-list-search"
-            placeholder="Voucher number or item"
+            placeholder={t("pos.posTransferOrders.voucherNumberOrItem")}
             value={search}
             onValueChange={setSearch}
             className="pos-orders-control min-h-11 text-base sm:min-h-11 lg:min-h-10 lg:text-sm"
@@ -177,7 +181,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           data-testid="button-clear-filters"
         >
           <X className="h-4 w-4" aria-hidden="true" />
-          Clear
+          {t("pos.posTransferOrders.clear")}
         </Button>
       </div>
 
@@ -188,7 +192,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
             : `${displayedTransfers.length} ${displayedTransfers.length === 1 ? "order" : "orders"}`}
         </span>
         <RowsExportMenu
-          title="Transfer Orders"
+          title={t("pos.posTransferOrders.transferOrders")}
           period={{ from: dateFilter, to: dateFilter }}
           rows={displayedTransfers}
           columns={[
@@ -209,18 +213,26 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           {transferHeaders.active && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {displayedTransfers.length} of {transfers.length} toolbar-matched orders. Summary cards retain
-                their toolbar scope.
+                {tNode("pos.posTransferOrders.showingOfToolbarMatchedOrdersSummary", {
+                  count: displayedTransfers.length,
+                  count2: transfers.length,
+                })}
               </span>
               <button type="button" className="underline" onClick={transferHeaders.clear}>
-                Clear column filters
+                {t("pos.posTransferOrders.clearColumnFilters")}
               </button>
             </div>
           )}
-          <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Transfer order column filters">
+          <div
+            className="flex flex-wrap gap-1 sm:hidden"
+            aria-label={t("pos.posTransferOrders.transferOrderColumnFilters")}
+          >
             {transferColumns.fields.map((field) => transferHeaders.render(field, "mobile"))}
           </div>
-          <div className="hidden flex-wrap gap-1 sm:flex" aria-label="Transfer order column filters">
+          <div
+            className="hidden flex-wrap gap-1 sm:flex"
+            aria-label={t("pos.posTransferOrders.transferOrderColumnFilters")}
+          >
             {transferColumns.fields.map((field) => transferHeaders.render(field, "desktop"))}
           </div>
         </div>
@@ -251,7 +263,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           className="pos-orders-empty rounded-2xl py-14"
           data-testid="text-empty"
           icon={Package2}
-          title="No transfer orders found"
+          title={t("pos.posTransferOrders.noTransferOrdersFound")}
           description={hasFilters ? "Try clearing your filters." : undefined}
         />
       ) : displayedTransfers.length === 0 ? (
@@ -259,7 +271,7 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
           className="pos-orders-empty rounded-2xl py-14"
           data-testid="text-column-empty"
           icon={Package2}
-          title="No transfer orders match these column rules"
+          title={t("pos.posTransferOrders.noTransferOrdersMatchTheseColumn")}
         />
       ) : (
         <PosTransferOrdersContent

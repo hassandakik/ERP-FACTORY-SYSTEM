@@ -87,21 +87,21 @@ export function BalesHistoryGroupSummaryRow({
       </TableCell>
       <TableCell>
         <button
-          className="flex items-center gap-1.5 text-left font-medium hover:underline"
+          className="flex items-center gap-1.5 text-start font-medium hover:underline"
           onClick={() => toggleGroup(group.key)}
           data-testid={`button-toggle-group-${group.key}`}
         >
           {isExpanded ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}
           {mhd.nameFor(group.articleCode, group.productName)}
         </button>
       </TableCell>
       <TableCell className="text-xs text-muted-foreground">{group.articleCode}</TableCell>
-      <TableCell className="text-right font-semibold">{group.totalQty}</TableCell>
-      <TableCell className="text-right font-mono font-semibold">{formatLabelNum(group.totalWeightKg)}</TableCell>
+      <TableCell className="text-end font-semibold">{group.totalQty}</TableCell>
+      <TableCell className="text-end font-mono font-semibold">{formatLabelNum(group.totalWeightKg)}</TableCell>
       <TableCell>
         <div className="flex flex-wrap gap-1">
           {uniqueStatuses.map((s) => (

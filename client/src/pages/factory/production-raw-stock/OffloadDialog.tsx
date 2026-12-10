@@ -98,7 +98,7 @@ export function OffloadDialog({
                           })()
                         : "Select container..."}
                     </span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="p-0" style={{ width: "var(--radix-popover-trigger-width)" }} align="start">
@@ -117,7 +117,7 @@ export function OffloadDialog({
                             }}
                           >
                             <Check
-                              className={`mr-2 h-4 w-4 shrink-0 ${fields.selectedContainerId === c.id.toString() ? "opacity-100" : "opacity-0"}`}
+                              className={`me-2 h-4 w-4 shrink-0 ${fields.selectedContainerId === c.id.toString() ? "opacity-100" : "opacity-0"}`}
                             />
                             <span className="truncate">
                               {c.containerNumber} ({c.totalKg} kg — {c.supplierName})

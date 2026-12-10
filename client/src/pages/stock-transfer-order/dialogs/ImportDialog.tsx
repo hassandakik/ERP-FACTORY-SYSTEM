@@ -78,7 +78,7 @@ export function ImportDialog({
                   onClick={downloadImportTemplate}
                   data-testid="button-download-template"
                 >
-                  <FileDown className="h-4 w-4 mr-1" />
+                  <FileDown className="h-4 w-4 me-1" />
                   Download Template
                 </Button>
               </div>
@@ -127,7 +127,7 @@ export function ImportDialog({
                     onClick={exportPreviewExcel}
                     data-testid="button-export-preview-excel"
                   >
-                    <FileDown className="h-3 w-3 mr-1" />
+                    <FileDown className="h-3 w-3 me-1" />
                     Excel
                   </Button>
                   <Button
@@ -136,7 +136,7 @@ export function ImportDialog({
                     onClick={exportPreviewPDF}
                     data-testid="button-export-preview-pdf"
                   >
-                    <FileDown className="h-3 w-3 mr-1" />
+                    <FileDown className="h-3 w-3 me-1" />
                     PDF
                   </Button>
                   <Button
@@ -158,10 +158,10 @@ export function ImportDialog({
                   <table className="w-full">
                     <thead className="bg-muted sticky top-0">
                       <tr>
-                        <th className="text-left p-2 font-medium">Item</th>
-                        <th className="text-right p-2 font-medium">Current</th>
-                        <th className="text-right p-2 font-medium">Change</th>
-                        <th className="text-right p-2 font-medium">New Qty</th>
+                        <th className="text-start p-2 font-medium">Item</th>
+                        <th className="text-end p-2 font-medium">Current</th>
+                        <th className="text-end p-2 font-medium">Change</th>
+                        <th className="text-end p-2 font-medium">New Qty</th>
                         <th className="p-2">
                           <span className="sr-only">Status</span>
                         </th>
@@ -184,12 +184,12 @@ export function ImportDialog({
                               <p className="text-xs text-destructive">Will be removed from order</p>
                             )}
                           </td>
-                          <td className="p-2 text-right font-mono text-muted-foreground">
+                          <td className="p-2 text-end font-mono text-muted-foreground">
                             {formatNumber(row.currentQty, 0)}
                           </td>
                           <td
                             className={cn(
-                              "p-2 text-right font-mono font-semibold",
+                              "p-2 text-end font-mono font-semibold",
                               row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                             )}
                           >
@@ -203,7 +203,7 @@ export function ImportDialog({
                               {formatNumber(row.change, 0)}
                             </span>
                           </td>
-                          <td className="p-2 text-right font-mono font-semibold">
+                          <td className="p-2 text-end font-mono font-semibold">
                             {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
                           </td>
                           <td className="p-2 text-center">

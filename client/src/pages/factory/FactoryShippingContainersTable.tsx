@@ -189,7 +189,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell className="whitespace-nowrap">
                   {r.finalizedDate ? (
                     <span className="shipping-date shipping-date-complete">
-                      <CheckCircle2 className="mr-1 h-3 w-3" /> {fmtDate(r.finalizedDate)}
+                      <CheckCircle2 className="me-1 h-3 w-3" /> {fmtDate(r.finalizedDate)}
                     </span>
                   ) : (
                     <span className="shipping-date shipping-date-pending">Not finalized</span>
@@ -266,7 +266,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                     onClick={() => m.setWaRowId(r.id)}
                     data-testid={`button-prepare-wa-${r.id}`}
                   >
-                    <MessageCircle className="h-3.5 w-3.5 mr-1" /> Prepare
+                    <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
                   </Button>
                 </TableCell>
               )}
@@ -280,7 +280,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                       onClick={() => m.setPendingDoneId(r.id)}
                       data-testid={`button-mark-done-${r.id}`}
                     >
-                      <Check className="h-3.5 w-3.5 mr-1" /> Done
+                      <Check className="h-3.5 w-3.5 me-1" /> Done
                     </Button>
                     <Button
                       size="icon"

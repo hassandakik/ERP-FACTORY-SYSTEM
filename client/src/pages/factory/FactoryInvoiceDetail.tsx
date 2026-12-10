@@ -42,7 +42,7 @@ export default function FactoryInvoiceDetail() {
           onClick={() => m.navigate(m.backTarget)}
           data-testid="button-back-to-list"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />
           Back to Invoices
         </Button>
       </div>
@@ -85,7 +85,7 @@ export default function FactoryInvoiceDetail() {
                 onClick={() => m.navigate(`/factory/dispatch-batches/${order.dispatchBatchId}`)}
                 data-testid="button-view-dispatch-batch"
               >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                <ExternalLink className="w-3.5 h-3.5 me-1.5" />
                 View Batch
               </Button>
             </div>

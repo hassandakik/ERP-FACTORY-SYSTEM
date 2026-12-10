@@ -15,7 +15,7 @@ export function FactoryFinancialSnapshotSupplierCard({
     <Card data-testid="kpi-card-supplier">
       <CardContent className="p-4">
         <button
-          className="w-full text-left"
+          className="w-full text-start"
           onClick={() => m.setSupplierExpanded((v) => !v)}
           data-testid="button-expand-supplier"
         >
@@ -53,7 +53,7 @@ export function FactoryFinancialSnapshotSupplierCard({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm text-foreground truncate">
                     {s.name}
-                    {s.overpaid && <span className="ml-1 text-xs text-success-soft-foreground">(overpaid)</span>}
+                    {s.overpaid && <span className="ms-1 text-xs text-success-soft-foreground">(overpaid)</span>}
                   </span>
                   <span
                     className={`text-sm font-mono font-medium shrink-0 ${s.overpaid ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
@@ -62,7 +62,7 @@ export function FactoryFinancialSnapshotSupplierCard({
                   </span>
                 </div>
                 {s.breakdown && s.breakdown.length > 0 && (
-                  <div className="mt-1 pl-2 space-y-0.5">
+                  <div className="mt-1 ps-2 space-y-0.5">
                     {s.breakdown.map((b, bi) => (
                       <div key={bi} className="flex items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground truncate">{b.label}</span>

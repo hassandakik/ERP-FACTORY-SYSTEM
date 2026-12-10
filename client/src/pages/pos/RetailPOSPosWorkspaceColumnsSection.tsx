@@ -9,6 +9,8 @@ import { RetailOrderDiscountControl } from "./RetailOrderDiscountControl";
 import { RetailCheckoutTotals } from "./RetailCheckoutTotals";
 import { money, scanBeep, type CartLine, type RetailPosItem } from "./retailPosTypes";
 import { useRetailPOSState } from "./useRetailPOSState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const NO_ITEMS: RetailPosItem[] = [];
 
@@ -71,6 +73,8 @@ export function RetailPOSPosWorkspaceColumnsSection({
   | "total"
   | "units"
 > & { onRateAdjust: (line: CartLine) => void }) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const { t } = useApplicationLanguage();
   return (
     <PosWorkspaceColumns layout="retail">
@@ -109,7 +113,10 @@ export function RetailPOSPosWorkspaceColumnsSection({
           testId="retail-pos-notes"
           className="px-3"
         />
-        <div className="mx-3 mb-3 rounded-lg border bg-background p-3" aria-label="Retail checkout">
+        <div
+          className="mx-3 mb-3 rounded-lg border bg-background p-3"
+          aria-label={mt("pos.retailPOSPosWorkspaceColumnsSection.retailCheckout")}
+        >
           <div className="space-y-2 border-t pt-3">
             <RetailOrderDiscountControl
               value={orderDiscount.draft}
@@ -120,7 +127,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
             />
             <RetailCheckoutTotals cart={cart} ladder={ladder} settings={settings} />
             <div className="flex items-center justify-between border-t pt-2 text-lg font-semibold">
-              <span>Total</span>
+              <span>{mt("pos.retailPOSPosWorkspaceColumnsSection.total")}</span>
               <span data-testid="cart-total">{money(total)}</span>
             </div>
             {requiresApproval && (
@@ -128,7 +135,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
                 className="rounded-md border border-warning bg-warning-soft p-2 text-xs text-warning-soft-foreground"
                 data-testid="retail-approval-hint"
               >
-                Manager approval will be requested when the sale is completed.
+                {mt("pos.retailPOSPosWorkspaceColumnsSection.managerApprovalWillBeRequestedWhen")}
               </div>
             )}
           </div>
@@ -141,7 +148,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
             onClick={() => saleMutation.mutate()}
             pending={saleMutation.isPending}
             pendingLabel="Completing sale…"
-            label="Complete Sale"
+            label={mt("pos.retailPOSPosWorkspaceColumnsSection.completeSale")}
           />
           {lastSale && (
             <RetailLastSaleSummary

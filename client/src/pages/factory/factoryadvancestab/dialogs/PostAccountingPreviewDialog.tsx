@@ -118,9 +118,9 @@ export function PostAccountingPreviewDialog({
                   <div className="border rounded-md overflow-hidden">
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
                       <span>Worker / Date</span>
-                      <span className="text-right">Type</span>
-                      <span className="text-right text-blue-600 dark:text-blue-400">DR Advances</span>
-                      <span className="text-right text-warning-soft-foreground">
+                      <span className="text-end">Type</span>
+                      <span className="text-end text-blue-600 dark:text-blue-400">DR Advances</span>
+                      <span className="text-end text-warning-soft-foreground">
                         CR {selectedAcct?.name ?? "Cash"}
                       </span>
                     </div>
@@ -143,10 +143,10 @@ export function PostAccountingPreviewDialog({
                               <Badge variant="outline" className="text-xs">
                                 {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Ded."}
                               </Badge>
-                              <span className="font-mono text-right text-blue-700 dark:text-blue-400">
+                              <span className="font-mono text-end text-blue-700 dark:text-blue-400">
                                 {fmt(adv.amount)}
                               </span>
-                              <span className="font-mono text-right text-warning-soft-foreground">
+                              <span className="font-mono text-end text-warning-soft-foreground">
                                 {fmt(adv.amount)}
                               </span>
                             </div>
@@ -157,8 +157,8 @@ export function PostAccountingPreviewDialog({
                     <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 text-sm font-bold bg-muted/20 border-t">
                       <span>Total</span>
                       <span></span>
-                      <span className="font-mono text-right text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</span>
-                      <span className="font-mono text-right text-warning-soft-foreground">{fmt(grandTotal)}</span>
+                      <span className="font-mono text-end text-blue-700 dark:text-blue-400">{fmt(grandTotal)}</span>
+                      <span className="font-mono text-end text-warning-soft-foreground">{fmt(grandTotal)}</span>
                     </div>
                   </div>
 
@@ -194,7 +194,7 @@ export function PostAccountingPreviewDialog({
           >
             {postAccountingMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 Posting…
               </>
             ) : (

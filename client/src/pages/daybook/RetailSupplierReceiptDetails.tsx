@@ -50,7 +50,7 @@ export function RetailSupplierReceiptDetails({ companyId, receiptId, voucherId }
     </div>
     {!receipt.movementsMatch && <p role="alert" className="text-sm text-destructive">Receipt movement history does not reconcile; review in Inventory.</p>}
     <div className="max-h-[55vh] overflow-auto rounded-md border">
-      <table className="w-full min-w-[600px] text-left text-sm">
+      <table className="w-full min-w-[600px] text-start text-sm">
         <thead className="sticky top-0 bg-muted"><tr>
           {["Photo", "Item / Variant", "Quantity", "Unit cost", "Total cost"].map(label => <th key={label} className="p-2">{label}</th>)}
         </tr></thead>

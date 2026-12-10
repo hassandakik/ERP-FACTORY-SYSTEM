@@ -20,8 +20,12 @@ import {
   type SupplierPurchaseResult,
 } from "./retailSupplierImportTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+const { t } = useModuleTranslation(retailCatalog);
+
   const { open, onOpenChange } = props;
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id ?? 0;
@@ -148,7 +152,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
       if (labels.length) setReceiptLabelsOpen(true);
     } catch (error) {
       toast({
-        title: "Purchase recorded; barcode labels need review",
+        title: t("retail.useRetailSupplierImportForm.purchaseRecordedBarcodeLabelsNeedReview"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });

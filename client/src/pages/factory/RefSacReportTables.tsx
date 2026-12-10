@@ -32,7 +32,7 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
             <TableHead>Location</TableHead>
             <TableHead>Product</TableHead>
             {numericHeadings.map((heading) => (
-              <TableHead key={heading} className="text-right">
+              <TableHead key={heading} className="text-end">
                 {heading}
               </TableHead>
             ))}
@@ -46,17 +46,17 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
                 {row.productName}
                 <span className="block text-xs text-muted-foreground">{row.articleCode}</span>
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatCount(row.openMasterCount)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatQuantity(row.remainingKg, 3, 3)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCount(row.availableCount)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatQuantity(row.availableKg, 3, 3)}</TableCell>
-              <TableCell className="text-right tabular-nums font-semibold">
+              <TableCell className="text-end tabular-nums">{formatCount(row.openMasterCount)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatQuantity(row.remainingKg, 3, 3)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatCount(row.availableCount)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatQuantity(row.availableKg, 3, 3)}</TableCell>
+              <TableCell className="text-end tabular-nums font-semibold">
                 {formatQuantity(row.physicalKg, 3, 3)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatCount(row.soldCount)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatCount(row.soldCount)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
               {report.priceVisible && (
-                <TableCell className="text-right tabular-nums">{formatUsd(row.availableSellingUsd)}</TableCell>
+                <TableCell className="text-end tabular-nums">{formatUsd(row.availableSellingUsd)}</TableCell>
               )}
             </TableRow>
           ))}
@@ -132,7 +132,7 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
             <TableHead>Payment</TableHead>
             <TableHead>Status</TableHead>
             {numericHeadings.map((heading) => (
-              <TableHead key={heading} className="text-right">
+              <TableHead key={heading} className="text-end">
                 {heading}
               </TableHead>
             ))}
@@ -158,15 +158,15 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
                   <StatusBadge status="neutral" label={row.status} />
                 )}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatCount(row.sackCount)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatCount(row.sackCount)}</TableCell>
+              <TableCell className="text-end tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
               {report.priceVisible && (
                 <>
-                  <TableCell className="text-right tabular-nums">{formatUsd(row.refSacRevenueUsd)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatUsd(row.wholeSaleUsd)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatUsd(row.wholeLineTotalUsd)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatUsd(row.daybookUsd)}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">{formatUsd(row.refSacRevenueUsd)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatUsd(row.wholeSaleUsd)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatUsd(row.wholeLineTotalUsd)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatUsd(row.daybookUsd)}</TableCell>
+                  <TableCell className="text-end tabular-nums">
                     {formatUsd(row.voucherRevenueUsd)}
                     {row.receiptNumber && (
                       <span className="block text-xs text-muted-foreground">{row.receiptNumber}</span>

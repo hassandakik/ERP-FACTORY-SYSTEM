@@ -133,14 +133,14 @@ export function SupplierImport() {
                 }}
                 data-testid="button-back-csv"
               >
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={importMutation.isPending}
                 data-testid="button-confirm-import-suppliers"
               >
-                {importMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
                 Import {csvData.length} Suppliers
               </Button>
             </div>

@@ -41,7 +41,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
           <p className="text-xs text-muted-foreground mb-3">Type or scan a barcode — ↑↓ to navigate, Enter to add</p>
           <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               ref={model.searchRef}
               placeholder="Scan barcode or search..."
@@ -51,7 +51,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                 model.setHighlightedIndex(0);
               }}
               onKeyDown={model.handleSearchKeyDown}
-              className="rounded-xl border-border/70 bg-background/60 pl-9 focus-visible:ring-orange-500/50"
+              className="rounded-xl border-border/70 bg-background/60 ps-9 focus-visible:ring-orange-500/50"
               autoFocus
               data-testid="input-product-search"
             />
@@ -84,7 +84,7 @@ export function FactoryPosProductBrowser({ model }: { model: FactoryPosModel }) 
                       model.addProductFromSearch(item);
                     }}
                     onMouseEnter={() => model.setHighlightedIndex(idx)}
-                    className={`w-full text-left rounded-md px-3 py-2.5 border flex items-center justify-between gap-2 transition-colors ${
+                    className={`w-full text-start rounded-md px-3 py-2.5 border flex items-center justify-between gap-2 transition-colors ${
                       isHighlighted ? "bg-accent border-accent-foreground/20" : "hover-elevate active-elevate-2"
                     }`}
                     data-testid={`card-product-${item.productId}`}

@@ -1,10 +1,14 @@
 import { AlertTriangle } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 interface GoldenCoastPosReadinessAlertProps {
   blockers?: readonly string[];
 }
 
 export function GoldenCoastPosReadinessAlert({ blockers = [] }: GoldenCoastPosReadinessAlertProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <div
       role="alert"
@@ -13,13 +17,10 @@ export function GoldenCoastPosReadinessAlert({ blockers = [] }: GoldenCoastPosRe
     >
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-soft-foreground" aria-hidden="true" />
       <div className="min-w-0 space-y-1.5 text-sm">
-        <p className="font-semibold">Golden Coast POS is unavailable</p>
-        <p>
-          Golden Coast sales use the company’s current inventory cost. Resolve the accounting setup issue below to
-          continue.
-        </p>
+        <p className="font-semibold">{t("pos.goldenCoastPosReadinessAlert.goldenCoastPosIsUnavailable")}</p>
+        <p>{t("pos.goldenCoastPosReadinessAlert.goldenCoastSalesUseTheCompany")}</p>
         {blockers.length > 0 && (
-          <ul className="list-disc space-y-0.5 pl-5 text-amber-900/80 dark:text-amber-100/80">
+          <ul className="list-disc space-y-0.5 ps-5 text-amber-900/80 dark:text-amber-100/80">
             {blockers.map((blocker) => (
               <li key={blocker}>{blocker}</li>
             ))}

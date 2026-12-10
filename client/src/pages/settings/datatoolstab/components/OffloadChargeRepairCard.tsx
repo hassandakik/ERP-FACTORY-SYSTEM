@@ -112,14 +112,14 @@ export function OffloadChargeRepairCard() {
         {drift && drift.length > 0 && (
           <div className="max-h-80 overflow-auto rounded-md border">
             <table className="w-full text-xs tabular-nums">
-              <thead className="sticky top-0 bg-muted text-left">
+              <thead className="sticky top-0 bg-muted text-start">
                 <tr>
                   <th className="p-2">Container</th>
                   <th className="p-2">Charge</th>
-                  <th className="p-2 text-right">Offload</th>
-                  <th className="p-2 text-right">Voucher</th>
-                  <th className="p-2 text-right">Per bale</th>
-                  <th className="p-2 text-right">In stock</th>
+                  <th className="p-2 text-end">Offload</th>
+                  <th className="p-2 text-end">Voucher</th>
+                  <th className="p-2 text-end">Per bale</th>
+                  <th className="p-2 text-end">In stock</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,12 +132,12 @@ export function OffloadChargeRepairCard() {
                       </div>
                     </td>
                     <td className="p-2">{CHARGE_LABEL[row.prefix]}</td>
-                    <td className="p-2 text-right">{row.stored}</td>
-                    <td className="p-2 text-right">{row.vouchers}</td>
-                    <td className="p-2 text-right whitespace-nowrap">
+                    <td className="p-2 text-end">{row.stored}</td>
+                    <td className="p-2 text-end">{row.vouchers}</td>
+                    <td className="p-2 text-end whitespace-nowrap">
                       {row.oldCostPerBale} → {row.newCostPerBale}
                     </td>
-                    <td className="p-2 text-right">{Number(row.balesOnHand)}</td>
+                    <td className="p-2 text-end">{Number(row.balesOnHand)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -152,7 +152,7 @@ export function OffloadChargeRepairCard() {
             disabled={loading || applying}
             data-testid="button-preview-offload-charge-repair"
           >
-            {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
             Preview
           </Button>
           <Button
@@ -161,7 +161,7 @@ export function OffloadChargeRepairCard() {
             disabled={applying || !drift || drift.length === 0}
             data-testid="button-apply-offload-charge-repair"
           >
-            {applying && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {applying && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
             Apply
           </Button>
         </div>

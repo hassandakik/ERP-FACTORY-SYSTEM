@@ -105,11 +105,11 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
             onChange={(e) => setPickedMonth(e.target.value)}
           />
           <Button size="sm" variant="outline" onClick={addMonth}>
-            <Plus className="mr-1 h-4 w-4" /> {t("monthlyProduction.addMonth")}
+            <Plus className="me-1 h-4 w-4" /> {t("monthlyProduction.addMonth")}
           </Button>
           <SearchField
             aria-label={t("monthlyProduction.searchItems")}
-            wrapperClassName="w-full sm:w-64 sm:ml-auto"
+            wrapperClassName="w-full sm:w-64 sm:ms-auto"
             placeholder={t("monthlyProduction.searchPlaceholder")}
             value={search}
             onValueChange={setSearch}
@@ -123,7 +123,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
                 data-testid="monthly-production-category-filter"
                 className="h-9 w-full justify-between gap-2 sm:w-56"
               >
-                <span className="truncate text-left">
+                <span className="truncate text-start">
                   {selectedCategories.length === 0
                     ? t("monthlyProduction.allCategories")
                     : selectedCategories.join(", ")}

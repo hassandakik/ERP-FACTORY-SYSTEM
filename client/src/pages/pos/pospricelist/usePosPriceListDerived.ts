@@ -5,6 +5,8 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { POSPriceListProps, PriceListRow } from "./types";
 import type { usePosPriceListQueries } from "./usePosPriceListQueries";
 import type { usePosPriceListFilters } from "./usePosPriceListFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function usePosPriceListDerived(
   {
@@ -64,6 +66,8 @@ export function usePosPriceListDerived(
     >,
   posUser: { posUser: POSPriceListProps["posUser"] }["posUser"]
 ) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const masters = useMemo(() => mastersData?.masters ?? [], [mastersData?.masters]);
   const masterItems = useMemo(() => mastersData?.items ?? [], [mastersData?.items]);
 
@@ -209,7 +213,7 @@ export function usePosPriceListDerived(
       } else {
         queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", selectedLocationId] });
       }
-      toast({ title: "Price updated" });
+      toast({ title: t("pos.usePosPriceListDerived.priceUpdated") });
       const current = editingItemRef.current;
       const lastSaved = lastSavedRef.current;
       if (
@@ -223,7 +227,7 @@ export function usePosPriceListDerived(
       lastSavedRef.current = null;
     },
     onError: (err: Error) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+      toast({ title: t("pos.usePosPriceListDerived.updateFailed"), description: err.message, variant: "destructive" });
     },
   });
   return {

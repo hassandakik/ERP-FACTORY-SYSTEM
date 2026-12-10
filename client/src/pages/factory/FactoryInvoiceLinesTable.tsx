@@ -31,9 +31,9 @@ export function FactoryInvoiceLinesTable({
             <TableHead className="w-[50px]">#</TableHead>
             <TableHead>Article Code</TableHead>
             <TableHead>Bale Name</TableHead>
-            <TableHead className="text-right">Qty</TableHead>
-            <TableHead className="text-right">Weight/Bale</TableHead>
-            <TableHead className="text-right">Total Weight</TableHead>
+            <TableHead className="text-end">Qty</TableHead>
+            <TableHead className="text-end">Weight/Bale</TableHead>
+            <TableHead className="text-end">Total Weight</TableHead>
             {m.isAdmin &&
               (() => {
                 const anyPerKg = v.sortedLines.some((l) => l.pricingMode === "per_kg");
@@ -41,7 +41,7 @@ export function FactoryInvoiceLinesTable({
                   <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
                     {anyPerKg ? "Price/KG" : "Price/Bale"}
                     {(v.isVerifiedStatus || order.status === "FINALIZED") && (
-                      <Pencil className="inline ml-1 h-3 w-3 text-muted-foreground" />
+                      <Pencil className="inline ms-1 h-3 w-3 text-muted-foreground" />
                     )}
                   </TableHead>
                 );
@@ -71,7 +71,7 @@ export function FactoryInvoiceLinesTable({
                 </TableCell>
                 <TableCell data-testid={`text-bale-name-${idx}`}>
                   <button
-                    className="text-left hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
+                    className="text-start hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
                     onClick={() => m.setBaleRefArticle({ code: line.articleCode, name: line.baleName })}
                     data-testid={`button-bale-refs-${idx}`}
                     title="Click to see all reference numbers"
@@ -79,13 +79,13 @@ export function FactoryInvoiceLinesTable({
                     {line.baleName}
                   </button>
                 </TableCell>
-                <TableCell className="text-right font-mono" data-testid={`text-qty-${idx}`}>
+                <TableCell className="text-end font-mono" data-testid={`text-qty-${idx}`}>
                   {line.qty}
                 </TableCell>
-                <TableCell className="text-right font-mono" data-testid={`text-weight-per-bale-${idx}`}>
+                <TableCell className="text-end font-mono" data-testid={`text-weight-per-bale-${idx}`}>
                   {formatNumber(Number(line.weightPerBale || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </TableCell>
-                <TableCell className="text-right font-mono" data-testid={`text-total-weight-${idx}`}>
+                <TableCell className="text-end font-mono" data-testid={`text-total-weight-${idx}`}>
                   {formatNumber(Number(line.totalWeight || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </TableCell>
                 {m.isAdmin &&
@@ -99,7 +99,7 @@ export function FactoryInvoiceLinesTable({
                       : Number(line.pricePerBale || 0);
                     return (
                       <TableCell
-                        className={`text-right font-mono${m.hideExportSelling ? " print:hidden" : ""}`}
+                        className={`text-end font-mono${m.hideExportSelling ? " print:hidden" : ""}`}
                         data-testid={`text-price-per-bale-${idx}`}
                       >
                         {(v.isVerifiedStatus || order.status === "FINALIZED") && !isPerKg ? (
@@ -115,7 +115,7 @@ export function FactoryInvoiceLinesTable({
                                 if (e.key === "Escape") m.cancelEdit();
                               }}
                               onBlur={() => m.commitEdit(line.articleCode)}
-                              className="h-7 w-28 text-right font-mono p-1 ml-auto"
+                              className="h-7 w-28 text-end font-mono p-1 ms-auto"
                               disabled={m.repriceArticleMutation.isPending}
                               data-testid={`input-price-${idx}`}
                             />
@@ -141,7 +141,7 @@ export function FactoryInvoiceLinesTable({
                   })()}
                 {m.isAdmin && (
                   <TableCell
-                    className={`text-right font-mono font-semibold${m.hideExportSelling ? " print:hidden" : ""}`}
+                    className={`text-end font-mono font-semibold${m.hideExportSelling ? " print:hidden" : ""}`}
                     data-testid={`text-total-price-${idx}`}
                   >
                     {formatNumber(Number(line.totalPrice || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}

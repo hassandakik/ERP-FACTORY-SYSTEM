@@ -151,7 +151,7 @@ export function SessionBalesDialog({
                     <TableHead>Reference</TableHead>
                     <TableHead>Article</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead className="text-right">Weight (kg)</TableHead>
+                    <TableHead className="text-end">Weight (kg)</TableHead>
                     <ActionsTableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
@@ -163,7 +163,7 @@ export function SessionBalesDialog({
                         <TableCell className="font-mono text-sm">{b.baleReference}</TableCell>
                         <TableCell className="text-xs">{b.articleCode || "—"}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{b.productName || "—"}</TableCell>
-                        <TableCell className="text-right text-sm font-mono">
+                        <TableCell className="text-end text-sm font-mono">
                           {parseFloat(b.weightKg || "0").toFixed(3)}
                         </TableCell>
                         <TableCell>
@@ -229,7 +229,7 @@ export function BaleReferencesDialog({
         <DialogHeader>
           <DialogTitle className="text-base">
             {line?.name}
-            <span className="ml-2 font-mono text-sm text-muted-foreground">({line?.code})</span>
+            <span className="ms-2 font-mono text-sm text-muted-foreground">({line?.code})</span>
           </DialogTitle>
         </DialogHeader>
         {line &&

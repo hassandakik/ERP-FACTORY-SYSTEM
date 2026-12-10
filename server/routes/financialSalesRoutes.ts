@@ -19,6 +19,7 @@ import { sumMoney, toMoney } from "../lib/money";
 import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its own required-field and date checks and messages.
 const closeFiscalPeriodInput = {
@@ -134,7 +135,7 @@ export function registerFinancialSalesRoutes(app: Express) {
 
         const locationId = parseInt(req.params.locationId);
         if (isNaN(locationId)) {
-          return res.status(400).json({ message: "Invalid location ID" });
+          return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         }
 
         const { startDate, endDate } = req.query;

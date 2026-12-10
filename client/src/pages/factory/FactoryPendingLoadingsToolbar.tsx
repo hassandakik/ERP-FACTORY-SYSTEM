@@ -65,7 +65,7 @@ export function FactoryPendingLoadingsToolbar({
           aria-label="Filter by customer"
           data-testid="select-pending-loadings-customer"
         >
-          <SlidersHorizontal className="mr-2 h-4 w-4 shrink-0" />
+          <SlidersHorizontal className="me-2 h-4 w-4 shrink-0" />
           <SelectValue placeholder="All customers" />
         </SelectTrigger>
         <SelectContent>

@@ -181,7 +181,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
                 disabled={createRateMutation.isPending || !todayRateCheck?.today}
                 data-testid="button-save-daily-rate"
               >
-                {createRateMutation.isPending && <RefreshCw className="h-4 w-4 mr-2 animate-spin" />}
+                {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
                 {changeMode ? "Save Rate" : "Set Today's Rate"}
               </Button>
             </div>

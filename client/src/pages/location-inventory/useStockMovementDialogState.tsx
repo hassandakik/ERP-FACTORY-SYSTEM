@@ -170,7 +170,7 @@ export function useStockMovementDialogState({
     return applyLoadedColumnHeaders(rows, headers, stockMovementDrillValues, stockMovementDrillKinds) as typeof rows;
   }, [drillHeaders, smDrillData?.transactions]);
 
-  const numberCell = "px-4 py-3.5 text-right tabular-nums whitespace-nowrap text-[13px]";
+  const numberCell = "px-4 py-3.5 text-end tabular-nums whitespace-nowrap text-[13px]";
   const mutedNumberCell = cn(numberCell, "text-muted-foreground");
   const inNumberCell = cn(numberCell, "text-success-soft-foreground");
   const outNumberCell = cn(numberCell, "text-destructive-soft-foreground");
@@ -219,31 +219,31 @@ export function StockMovementDialogSection() {
       <tr className="bg-muted/95 backdrop-blur-sm">
         <th
           rowSpan={2}
-          className="w-24 border-r border-border/50 px-4 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className="w-24 border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           Date
         </th>
         <th
           rowSpan={2}
-          className="min-w-[190px] border-r border-border/50 px-4 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className="min-w-[190px] border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           Particulars
         </th>
         <th
           rowSpan={2}
-          className="w-32 border-r border-border/50 px-4 py-3 text-left align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className="w-32 border-e border-border/50 px-4 py-3 text-start align-bottom text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           Vch Type
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
+          className="border-e border-border/50 bg-success-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-success-soft-foreground"
         >
           Inward
         </th>
         <th
           colSpan={3}
-          className="border-r border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
+          className="border-e border-border/50 bg-destructive-soft px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-destructive-soft-foreground"
         >
           Outward
         </th>
@@ -259,13 +259,13 @@ export function StockMovementDialogSection() {
           <th
             key={`${h}-${i}`}
             className={cn(
-              "min-w-[92px] whitespace-nowrap px-4 py-2.5 text-right font-medium",
+              "min-w-[92px] whitespace-nowrap px-4 py-2.5 text-end font-medium",
               i < 3
                 ? "bg-emerald-500/[0.035] text-success-soft-foreground"
                 : i < 6
                   ? "bg-rose-500/[0.035] text-destructive-soft-foreground"
                   : "bg-blue-500/[0.035] text-blue-600 dark:text-blue-400",
-              i === 2 || i === 5 ? "border-r border-border/50" : ""
+              i === 2 || i === 5 ? "border-e border-border/50" : ""
             )}
           >
             {h}

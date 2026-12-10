@@ -178,7 +178,7 @@ export function RolePermissionMatrix() {
                   onClick={() => setDraft(new Map(saved))}
                   disabled={mutation.isPending}
                 >
-                  <RotateCcw className="mr-1 h-4 w-4" /> Reset
+                  <RotateCcw className="me-1 h-4 w-4" /> Reset
                 </Button>
               </div>
             </div>
@@ -254,7 +254,7 @@ export function RolePermissionMatrix() {
                   "Saving..."
                 ) : (
                   <>
-                    <Check className="mr-1 h-4 w-4" /> Save shadow rules
+                    <Check className="me-1 h-4 w-4" /> Save shadow rules
                   </>
                 )}
               </Button>

@@ -49,7 +49,7 @@ export default function PropertiesRentalsHub() {
           <nav aria-label="Rental management tools">
             <Button asChild variant="outline" size="sm">
               <Link href="/properties/transfer" data-testid="link-properties-rentals-transfer">
-                <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
+                <ArrowLeftRight className="me-2 h-4 w-4" aria-hidden="true" />
                 Cash Transfer
               </Link>
             </Button>

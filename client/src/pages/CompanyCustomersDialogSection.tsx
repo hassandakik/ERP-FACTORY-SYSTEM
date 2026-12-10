@@ -172,7 +172,7 @@ export function CompanyCustomersDialogSection({
                       footer: (
                         <>
                           {formatHistoricalBaseAmount(Math.abs(closingBalance))}
-                          <span className={`text-xs font-semibold ml-1 ${drCrClass(closingSide)}`}>{closingSide}</span>
+                          <span className={`text-xs font-semibold ms-1 ${drCrClass(closingSide)}`}>{closingSide}</span>
                         </>
                       ),
                       cell: (line) => (
@@ -180,7 +180,7 @@ export function CompanyCustomersDialogSection({
                           {formatHistoricalBaseAmount(Math.abs(line.balance))}
                           {line.txn && (
                             <span
-                              className={`text-xs font-semibold ml-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}
+                              className={`text-xs font-semibold ms-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}
                             >
                               {line.balance >= 0 ? "Dr" : "Cr"}
                             </span>

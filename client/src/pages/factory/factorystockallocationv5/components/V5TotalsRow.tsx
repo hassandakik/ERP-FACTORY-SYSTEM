@@ -13,20 +13,20 @@ function freeToPromiseTone(value: number) {
 export function V5TotalsRow({ totals, productCount }: { totals: V5Totals; productCount: number }) {
   return (
     <tr className="sticky bottom-0 z-10 border-t-2 bg-muted text-xs font-semibold">
-      <td className="sticky left-0 z-20 border-r bg-muted px-4 py-3">
+      <td className="sticky start-0 z-20 border-e bg-muted px-4 py-3">
         Totals <span className="font-normal text-muted-foreground">({productCount} products)</span>
       </td>
-      <td className="border-r px-3 py-3 text-xs text-muted-foreground">Total</td>
-      <td className="border-r px-2 py-3 text-center font-mono tabular-nums">
+      <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
+      <td className="border-e px-2 py-3 text-center font-mono tabular-nums">
         <span className="text-success-soft-foreground">{totals.stockAvailable}</span>
       </td>
-      <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-warning-soft-foreground">
+      <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-warning-soft-foreground">
         {totals.expectedToLoad}
       </td>
-      <td className="border-r px-2 py-3 text-center font-mono tabular-nums text-blue-600 dark:text-blue-400">
+      <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-blue-600 dark:text-blue-400">
         {totals.totalLoaded > 0 ? totals.totalLoaded : "—"}
       </td>
-      <td className="border-r px-2 py-3 text-center">
+      <td className="border-e px-2 py-3 text-center">
         <span
           className={cn(
             "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold font-mono tabular-nums ring-1",

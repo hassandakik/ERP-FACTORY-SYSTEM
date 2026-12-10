@@ -96,7 +96,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
           {writable && (
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <ScanLine className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={inputRef}
                   value={scanText}
@@ -106,7 +106,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
                   autoCorrect="off"
                   spellCheck={false}
                   placeholder="Scan bale reference and press Enter"
-                  className="h-12 bg-white pl-10 font-mono dark:bg-[hsl(var(--factory-hue)_61%_10%)]"
+                  className="h-12 bg-white ps-10 font-mono dark:bg-[hsl(var(--factory-hue)_61%_10%)]"
                   data-testid="input-dispatch-scan"
                 />
               </div>
@@ -241,7 +241,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               onClick={() => void removeBulk()}
               data-testid="button-confirm-bulk-dispatch-removal"
             >
-              {bulkBusy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {bulkBusy && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
               {bulkMode === "all" ? "Delete all scans" : "Delete selected scans"}
             </Button>
           </DialogFooter>
@@ -280,7 +280,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
               onClick={() => void removeScan()}
               data-testid="button-confirm-dispatch-correction"
             >
-              {correcting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Remove verification
+              {correcting && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />} Remove verification
             </Button>
           </DialogFooter>
         </DialogContent>

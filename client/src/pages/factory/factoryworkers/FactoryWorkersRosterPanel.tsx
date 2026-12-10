@@ -126,7 +126,7 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-10" data-testid="button-actions-menu">
-                Actions <ChevronDown className="ml-2 h-4 w-4" />
+                Actions <ChevronDown className="ms-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

@@ -118,7 +118,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
           className="flex min-w-0 shrink-0 items-center gap-2 border-b border-slate-800/80 bg-[#081525] px-3 py-2.5 lg:px-5"
           aria-label={t("ERP tab")}
         >
-          <div className="hidden shrink-0 items-center gap-2 pr-2 text-sm font-semibold text-slate-200 sm:flex">
+          <div className="hidden shrink-0 items-center gap-2 pe-2 text-sm font-semibold text-slate-200 sm:flex">
             <Layers3 className="h-4 w-4 text-blue-400" />
             {t("ERP tab")}
           </div>
@@ -128,7 +128,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
             onClick={() => tabListRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
             aria-label={t("Previous tabs")}
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" />
           </button>
           <div
             ref={tabListRef}
@@ -176,7 +176,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
             onClick={() => tabListRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
             aria-label={t("Next tabs")}
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
           </button>
         </nav>
 

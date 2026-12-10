@@ -26,8 +26,8 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
             disabled={orp.deleteAllMutation.isPending}
             data-testid="button-delete-all-orphaned"
           >
-            {orp.deleteAllMutation.isPending && <RefreshCw className="w-4 h-4 mr-2 animate-spin" />}
-            <Trash2 className="w-4 h-4 mr-2" />
+            {orp.deleteAllMutation.isPending && <RefreshCw className="w-4 h-4 me-2 animate-spin" />}
+            <Trash2 className="w-4 h-4 me-2" />
             Delete All ({orp.orphanedRecords.length})
           </Button>
         )}
@@ -63,7 +63,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
                   <TableHead>Type</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Saved Location Name</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-end">Amount</TableHead>
                   <TableHead>Description</TableHead>
                 </TableRow>
               </TableHeader>
@@ -85,7 +85,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
                     <TableCell data-testid={`text-location-name-${voucher.id}`}>
                       {voucher.locationName || <span className="text-muted-foreground">Not saved</span>}
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-amount-${voucher.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-amount-${voucher.id}`}>
                       {orp.formatAmount(voucher.totalAmount)}
                     </TableCell>
                     <TableCell className="max-w-[200px] truncate" data-testid={`text-description-${voucher.id}`}>
@@ -121,7 +121,7 @@ export function OrphanedLocationVouchersSection({ orp }: { orp: ReturnType<typeo
                     </div>
                     <p className="text-sm text-muted-foreground">{voucher.voucherDate}</p>
                     {voucher.locationName && <p className="text-sm">{voucher.locationName}</p>}
-                    <p className="text-sm font-mono text-right mt-1">{orp.formatAmount(voucher.totalAmount)}</p>
+                    <p className="text-sm font-mono text-end mt-1">{orp.formatAmount(voucher.totalAmount)}</p>
                   </div>
                 </div>
               </Card>

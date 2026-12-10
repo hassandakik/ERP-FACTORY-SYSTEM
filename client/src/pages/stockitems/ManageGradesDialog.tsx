@@ -46,7 +46,7 @@ export function ManageGradesDialog({
           </DialogTitle>
           <DialogDescription>Add, rename, or remove stock grades.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pr-1">
+        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pe-1">
           {stockGrades.length === 0 && <EmptyState title="No grades yet. Add one below." className="min-h-0 py-4" />}
           {stockGrades.map((grade) => (
             <div key={grade.id} className="flex items-center gap-2 group">

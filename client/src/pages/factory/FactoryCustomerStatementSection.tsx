@@ -60,10 +60,10 @@ export function FactoryCustomerStatementSection({
             <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
               Name
             </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+            <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
               Price per Bale ($)
             </TableHead>
-            <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+            <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
               Last Updated
             </TableHead>
             <ActionsHead />
@@ -104,7 +104,7 @@ export function FactoryCustomerStatementSection({
                   {entry.article_code}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{entry.item_name || "-"}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   <NumericInput
                     step="0.01"
                     min="0"
@@ -125,11 +125,11 @@ export function FactoryCustomerStatementSection({
                         handleSavePrices();
                       }
                     }}
-                    className="w-32 ml-auto text-right font-mono"
+                    className="w-32 ms-auto text-end font-mono"
                     {...labelled("Price per Bale", `input-price-${entry.article_code}`)}
                   />
                 </TableCell>
-                <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
+                <TableCell className="text-end text-xs text-muted-foreground whitespace-nowrap">
                   {entry.updated_at ? new Date(entry.updated_at).toLocaleDateString() : "-"}
                 </TableCell>
                 <TableCell>
@@ -169,14 +169,14 @@ export function FactoryCustomerStatementSection({
                 />
               </TableCell>
               <TableCell />
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <NumericInput
                   step="0.01"
                   min="0"
                   placeholder="0.00"
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
-                  className="w-32 ml-auto text-right font-mono"
+                  className="w-32 ms-auto text-end font-mono"
                   {...labelled("Price per Bale", "input-new-price-value")}
                 />
               </TableCell>

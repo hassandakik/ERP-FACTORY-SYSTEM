@@ -78,7 +78,7 @@ export function ExchangeRateSettings() {
               disabled={!todayRateCheck?.today}
               data-testid="button-add-exchange-rate"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               Set Rate
             </Button>
           )}
@@ -153,7 +153,7 @@ export function ExchangeRateSettings() {
                       disabled={createRateMutation.isPending || !todayRateCheck?.today}
                       data-testid="button-save-exchange-rate"
                     >
-                      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 mr-2 animate-spin" />}
+                      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
                       Save Rate
                     </Button>
                     <Button

@@ -67,7 +67,7 @@ export function InvoiceGroupRow({
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
             ) : (
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
             )}
             <span>{group.customerName}</span>
             <Badge variant="outline" className="text-xs font-normal">
@@ -84,11 +84,11 @@ export function InvoiceGroupRow({
         {orderRowContext.isColumnVisible("notes") && <TableCell />}
         {orderRowContext.isColumnVisible("date") && <TableCell />}
         {orderRowContext.isColumnVisible("status") && <TableCell />}
-        {orderRowContext.isColumnVisible("bales") && <TableCell className="text-right font-mono text-sm font-semibold tabular-nums">
+        {orderRowContext.isColumnVisible("bales") && <TableCell className="text-end font-mono text-sm font-semibold tabular-nums">
           <span className={getLoadedBalesColorClass(totals.totalBales)}>{totals.totalBales}</span>
         </TableCell>}
-        {orderRowContext.isColumnVisible("weight") && <TableCell className="text-right font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>}
-        {orderRowContext.isColumnVisible("remaining") && <TableCell className="text-right font-mono">
+        {orderRowContext.isColumnVisible("weight") && <TableCell className="text-end font-mono text-sm">{fmtKg(totals.totalWeightKg)}</TableCell>}
+        {orderRowContext.isColumnVisible("remaining") && <TableCell className="text-end font-mono">
           {totals.totalRemaining > 0 ? (
             <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
           ) : totals.totalOverloaded > 0 ? (
@@ -99,7 +99,7 @@ export function InvoiceGroupRow({
         </TableCell>}
         {orderRowContext.isColumnVisible("extras") && <TableCell />}
         {orderRowContext.isColumnVisible("total") && (
-          <TableCell className="text-right font-mono">
+          <TableCell className="text-end font-mono">
             $
             {formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>

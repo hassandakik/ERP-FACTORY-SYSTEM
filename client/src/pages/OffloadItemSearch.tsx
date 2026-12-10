@@ -101,7 +101,7 @@ export default function OffloadItemSearch() {
         />
         <Button onClick={handleSearch} disabled={!input.trim() || isLoading} data-testid="button-search">
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          <span className="ml-1.5">Search</span>
+          <span className="ms-1.5">Search</span>
         </Button>
       </div>
 
@@ -169,12 +169,12 @@ export default function OffloadItemSearch() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="h-11 bg-muted/40 border-b">
-                  <th className="text-left px-4 font-medium">Item Name</th>
-                  <th className="text-left px-4 font-medium">Container</th>
-                  <th className="text-left px-4 font-medium">Offload Date</th>
-                  <th className="text-right px-4 font-medium">Qty</th>
-                  <th className="text-right px-4 font-medium">Price / BL</th>
-                  <th className="text-right px-4 font-medium">Total</th>
+                  <th className="text-start px-4 font-medium">Item Name</th>
+                  <th className="text-start px-4 font-medium">Container</th>
+                  <th className="text-start px-4 font-medium">Offload Date</th>
+                  <th className="text-end px-4 font-medium">Qty</th>
+                  <th className="text-end px-4 font-medium">Price / BL</th>
+                  <th className="text-end px-4 font-medium">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,9 +187,9 @@ export default function OffloadItemSearch() {
                     <td className="px-4 py-3 text-muted-foreground">
                       {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{fmtQty(row.quantity)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{fmtMoney(row.rate)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-medium">{fmtMoney(row.lineTotal)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{fmtQty(row.quantity)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">{fmtMoney(row.rate)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums font-medium">{fmtMoney(row.lineTotal)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -198,9 +198,9 @@ export default function OffloadItemSearch() {
                   <td colSpan={3} className="px-4 py-2 text-sm font-medium">
                     Total
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmtQty(totalQty)}</td>
+                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtQty(totalQty)}</td>
                   <td />
-                  <td className="px-4 py-2 text-right tabular-nums font-semibold">{fmtMoney(totalValue)}</td>
+                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtMoney(totalValue)}</td>
                 </tr>
               </tfoot>
             </table>

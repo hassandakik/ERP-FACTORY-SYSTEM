@@ -27,7 +27,7 @@ export default function FactoryInvoiceDetailBilingual() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-end gap-2 border-b bg-background px-6 py-2">
         <Languages className="h-4 w-4 text-muted-foreground" />
-        <span className="mr-auto text-sm text-muted-foreground">
+        <span className="me-auto text-sm text-muted-foreground">
           Export this invoice using its frozen English or Arabic product snapshots.
         </span>
         <ReportExportMenu

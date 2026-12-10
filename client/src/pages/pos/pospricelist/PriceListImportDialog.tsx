@@ -13,8 +13,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { PosPriceListModel } from "./usePosPriceListModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const { importPreview, importError, importing } = model;
   return (
     <Dialog
@@ -30,7 +34,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="w-4 h-4" />
-            Import Price List Preview
+            {t("pos.priceListImportDialog.importPriceListPreview")}
           </DialogTitle>
         </DialogHeader>
 
@@ -44,20 +48,25 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
         {importPreview.length > 0 && (
           <>
             <p className="text-sm text-muted-foreground">
-              Ready to update <span className="font-semibold text-foreground">{importPreview.length} items</span> across{" "}
+              {t("pos.priceListImportDialog.readyToUpdate")}{" "}
               <span className="font-semibold text-foreground">
-                {new Set(importPreview.flatMap((r) => r.changes.map((c) => c.locationId))).size} location(s)
+                {tNode("pos.priceListImportDialog.items", { count: importPreview.length })}
+              </span>{" "}
+              {t("pos.priceListImportDialog.across")}{" "}
+              <span className="font-semibold text-foreground">
+                {new Set(importPreview.flatMap((r) => r.changes.map((c) => c.locationId))).size}{" "}
+                {t("pos.priceListImportDialog.locationS")}
               </span>
-              . Review the changes below before confirming.
+              {t("pos.priceListImportDialog.reviewTheChangesBelowBeforeConfirming")}
             </p>
             <ScrollArea className="h-72 rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-28">Code</TableHead>
-                    <TableHead>Item Name</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead className="text-right">New Price</TableHead>
+                    <TableHead className="w-28">{t("pos.priceListImportDialog.code")}</TableHead>
+                    <TableHead>{t("pos.priceListImportDialog.itemName")}</TableHead>
+                    <TableHead>{t("pos.priceListImportDialog.location")}</TableHead>
+                    <TableHead className="text-end">{t("pos.priceListImportDialog.newPrice")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -79,14 +88,16 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
                             {c.locationName}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">{c.price}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">{c.price}</TableCell>
                       </TableRow>
                     ))
                   )}
                 </TableBody>
               </Table>
               {importPreview.length > 200 && (
-                <p className="text-xs text-muted-foreground text-center py-2">Showing first 200 items…</p>
+                <p className="text-xs text-muted-foreground text-center py-2">
+                  {t("pos.priceListImportDialog.showingFirst200Items")}
+                </p>
               )}
             </ScrollArea>
           </>
@@ -99,7 +110,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
             disabled={importing}
             data-testid="button-import-cancel"
           >
-            Cancel
+            {t("pos.priceListImportDialog.cancel")}
           </Button>
           <Button
             onClick={model.handleImportSubmit}

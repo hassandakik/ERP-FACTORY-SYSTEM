@@ -43,7 +43,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           className="shrink-0"
           data-testid="button-add-item"
         >
-          <Plus className="w-4 h-4 mr-1.5" /> Add Item
+          <Plus className="w-4 h-4 me-1.5" /> Add Item
         </Button>
       )}
       <Button
@@ -54,7 +54,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         data-testid="button-import-excel"
         title="Import item codes from Excel to check profit"
       >
-        <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Import Excel
+        <FileSpreadsheet className="w-4 h-4 me-1.5" /> Import Excel
       </Button>
       {model.importedRows.length > 0 && (
         <Button
@@ -65,7 +65,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           data-testid="button-clear-import"
           title="Clear imported items"
         >
-          <X className="w-4 h-4 mr-1.5" /> Clear Import ({model.importedRows.length})
+          <X className="w-4 h-4 me-1.5" /> Clear Import ({model.importedRows.length})
         </Button>
       )}
       {model.loaded &&
@@ -84,7 +84,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             className="bg-amber-500 text-white shrink-0"
             data-testid="button-create-proforma"
           >
-            <Save className="w-4 h-4 mr-2" /> Create Proforma ({model.itemsWithQty.length})
+            <Save className="w-4 h-4 me-2" /> Create Proforma ({model.itemsWithQty.length})
           </Button>
         )}
       {model.loaded && model.savedProforma && (
@@ -95,7 +95,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={model.handleExportSupplier}
             data-testid="button-export-supplier-bar"
           >
-            <Download className="w-4 h-4 mr-1.5" /> Supplier Excel
+            <Download className="w-4 h-4 me-1.5" /> Supplier Excel
           </Button>
           <Button
             variant="outline"
@@ -103,7 +103,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={model.handleExportInternal}
             data-testid="button-export-internal-bar"
           >
-            <FileText className="w-4 h-4 mr-1.5" /> Analysis Excel
+            <FileText className="w-4 h-4 me-1.5" /> Analysis Excel
           </Button>
         </>
       )}
@@ -115,7 +115,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       {embedded ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {saveStatus}
-          <WorkspaceActions className="ml-auto">{headerActions}</WorkspaceActions>
+          <WorkspaceActions className="ms-auto">{headerActions}</WorkspaceActions>
         </div>
       ) : (
         <PageHeader
@@ -298,10 +298,10 @@ function SavedProformaBanner({ model }: { model: ProfitModel }) {
       </div>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={model.handleExportSupplier} data-testid="button-export-supplier">
-          <Download className="w-3.5 h-3.5 mr-1.5" /> Supplier Excel
+          <Download className="w-3.5 h-3.5 me-1.5" /> Supplier Excel
         </Button>
         <Button size="sm" variant="outline" onClick={model.handleExportInternal} data-testid="button-export-internal">
-          <FileText className="w-3.5 h-3.5 mr-1.5" /> Analysis Excel
+          <FileText className="w-3.5 h-3.5 me-1.5" /> Analysis Excel
         </Button>
       </div>
     </div>

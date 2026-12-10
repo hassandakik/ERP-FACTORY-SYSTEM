@@ -140,7 +140,7 @@ export default function FactoryStockQueryWorkspace() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={clear} size="sm">
-            <FilterX className="mr-1.5 h-4 w-4" /> Clear filters
+            <FilterX className="me-1.5 h-4 w-4" /> Clear filters
           </Button>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             Refresh
@@ -177,7 +177,7 @@ export default function FactoryStockQueryWorkspace() {
             }
             disabled={!sales.length}
           />
-          <span className="ml-auto text-xs text-muted-foreground">
+          <span className="ms-auto text-xs text-muted-foreground">
             Inventory is current; date, customer and container filters apply to sales only.
           </span>
         </div>

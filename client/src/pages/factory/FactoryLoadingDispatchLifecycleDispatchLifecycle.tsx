@@ -124,7 +124,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               }}
               data-testid="button-end-dispatch"
             >
-              <LockKeyhole className="mr-1.5 h-4 w-4" /> End Dispatch
+              <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
             </Button>
           )}
           {status === "CLOSED" && capabilities["dispatch.reopen"] && (
@@ -138,7 +138,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               }}
               data-testid="button-reopen-dispatch"
             >
-              <UnlockKeyhole className="mr-1.5 h-4 w-4" /> Reopen
+              <UnlockKeyhole className="me-1.5 h-4 w-4" /> Reopen
             </Button>
           )}
           <Button
@@ -148,7 +148,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
             onClick={() => setShowHistory((v) => !v)}
             data-testid="button-dispatch-audit-history"
           >
-            <History className="mr-1.5 h-4 w-4" />{" "}
+            <History className="me-1.5 h-4 w-4" />{" "}
             {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
           </Button>
         </div>
@@ -194,7 +194,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                     onClick={() => setFrozenClosureId(String(closure.id))}
                     data-testid={"button-view-closure-" + closure.id}
                   >
-                    <FileSearch className="mr-1 h-3.5 w-3.5" /> View saved comparison
+                    <FileSearch className="me-1 h-3.5 w-3.5" /> View saved comparison
                   </Button>
                   <Button
                     size="sm"
@@ -212,7 +212,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                     }
                     data-testid={"button-print-closure-" + closure.id}
                   >
-                    <FileClock className="mr-1 h-3.5 w-3.5" /> Print saved manifest
+                    <FileClock className="me-1 h-3.5 w-3.5" /> Print saved manifest
                   </Button>
                 </div>
               </div>

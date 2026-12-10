@@ -69,7 +69,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
             }
             data-testid="button-dispatch-reports"
           >
-            <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Report
+            <FileSpreadsheet className="me-1.5 h-4 w-4" /> Report
           </Button>
           <Button
             size="sm"
@@ -77,7 +77,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
             onClick={() => navigate("/factory/sales/loading/dispatch/" + orderId + "/compare")}
             data-testid="button-compare-all-dispatches"
           >
-            <FileSearch className="mr-1.5 h-4 w-4" /> Compare
+            <FileSearch className="me-1.5 h-4 w-4" /> Compare
           </Button>
           <Button
             size="sm"
@@ -99,7 +99,7 @@ export function FactoryLoadingDispatchPageHeaderSection({
               }}
               data-testid="button-new-dispatch"
             >
-              <Plus className="mr-1.5 h-4 w-4" /> New Dispatch
+              <Plus className="me-1.5 h-4 w-4" /> New Dispatch
             </Button>
           )}
         </>
@@ -154,7 +154,7 @@ export function FactoryLoadingDispatchDialogSection({
             onClick={() => deleteMutation.mutate(deleteReason.trim())}
             data-testid="button-confirm-delete-dispatch"
           >
-            {deleteMutation.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {deleteMutation.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
             Delete Dispatch
           </Button>
         </DialogFooter>

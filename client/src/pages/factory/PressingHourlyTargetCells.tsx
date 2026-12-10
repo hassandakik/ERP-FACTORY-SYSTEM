@@ -45,7 +45,7 @@ export function HourTargetCell({
             step="0.001"
             aria-label={"Hourly target for " + hourLabel(hour)}
             title={t("hourTargetDescription")}
-            className="h-9 w-[105px] rounded-lg border-border/80 bg-background/75 pr-8 text-right font-bold tabular-nums"
+            className="h-9 w-[105px] rounded-lg border-border/80 bg-background/75 pe-8 text-end font-bold tabular-nums"
             placeholder="Mixed"
             value={valueForHour(hour)}
             readOnly={!data.canEdit}
@@ -61,7 +61,7 @@ export function HourTargetCell({
                 });
             }}
           />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
+          <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
             KG
           </span>
         </div>
@@ -178,7 +178,7 @@ export function WorkerHourCell({
             style={{ width: Math.min(100, Math.max(0, percent)) + "%" }}
           />
         </div>
-        <span className="w-9 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
+        <span className="w-9 shrink-0 text-end font-medium tabular-nums text-muted-foreground">
           {target > 0 ? percent + "%" : "—"}
         </span>
       </div>

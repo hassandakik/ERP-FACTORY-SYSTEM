@@ -51,7 +51,7 @@ export default function AiValidationPage() {
                     {VALIDATION_TYPES.map((t) => (
                       <SelectItem key={t.value} value={t.value} data-testid={`option-${t.value}`}>
                         <span>{t.label}</span>
-                        {!t.implemented && <span className="ml-2 text-xs text-muted-foreground">(soon)</span>}
+                        {!t.implemented && <span className="ms-2 text-xs text-muted-foreground">(soon)</span>}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -138,9 +138,9 @@ export default function InventoryRepair() {
             data-testid="button-preview-discrepancies"
           >
             {loading && mode !== "applied" ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
-              <Search className="mr-2 h-4 w-4" />
+              <Search className="me-2 h-4 w-4" />
             )}
             Preview Discrepancies
           </Button>
@@ -152,7 +152,7 @@ export default function InventoryRepair() {
                 variant="default"
                 data-testid="button-apply-fixes"
               >
-                <Wrench className="mr-2 h-4 w-4" />
+                <Wrench className="me-2 h-4 w-4" />
                 Apply Fixes
               </Button>
             </AlertDialogTrigger>

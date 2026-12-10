@@ -106,13 +106,13 @@ export function FactorySupplierCurrencyGroupCard({
                 <TableHead>{headers.render("date", "desktop")}</TableHead>
                 <TableHead>{headers.render("origin", "desktop")}</TableHead>
                 <TableHead>{headers.render("status", "desktop")}</TableHead>
-                <TableHead className="text-right">{headers.render("kg", "desktop")}</TableHead>
-                <TableHead className="text-right">{headers.render("rate", "desktop")}</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-end">{headers.render("kg", "desktop")}</TableHead>
+                <TableHead className="text-end">{headers.render("rate", "desktop")}</TableHead>
+                <TableHead className="text-end">
                   {headers.render("goodsValue", "desktop")}
                   <span className="block text-xs font-normal text-muted-foreground">({group.currencyCode})</span>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-end">
                   <span className="flex items-center justify-end gap-1">
                     Commission
                     <Tooltip>
@@ -125,7 +125,7 @@ export function FactorySupplierCurrencyGroupCard({
                     </Tooltip>
                   </span>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-end">
                   Total Owed
                   <span className="block text-xs font-normal text-muted-foreground">(all-in cost)</span>
                 </TableHead>
@@ -146,22 +146,20 @@ export function FactorySupplierCurrencyGroupCard({
                     <TableCell>
                       <Badge variant="outline">{c.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatNumber(parseFloat(c.actualReceivedKg || c.totalKg || "0"))}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
-                      {formatNumber(parseFloat(c.ratePerKg || "0"))}
-                    </TableCell>
+                    <TableCell className="text-end font-mono">{formatNumber(parseFloat(c.ratePerKg || "0"))}</TableCell>
                     {/* Goods value — never includes commission */}
-                    <TableCell className="text-right font-mono font-medium">
+                    <TableCell className="text-end font-mono font-medium">
                       {formatNumber(parseFloat(c.value))}
                     </TableCell>
                     {/* Commission — paid to broker, deducted from supplier net */}
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {commAmt > 0 ? (
                         <span className="text-warning-soft-foreground">
                           {formatNumber(commAmt)}
-                          {commCcy !== group.currencyCode && <span className="ml-1 text-xs">{commCcy}</span>}
+                          {commCcy !== group.currencyCode && <span className="ms-1 text-xs">{commCcy}</span>}
                           <span className="block text-xs text-muted-foreground font-normal">
                             {isCanonical ? "canonical" : "est."}
                           </span>
@@ -171,7 +169,7 @@ export function FactorySupplierCurrencyGroupCard({
                       )}
                     </TableCell>
                     {/* Total owed = finalPayableAmount (all-in) post-offload, or goods value pre-offload */}
-                    <TableCell className="text-right font-mono font-medium" data-testid={`text-row-total-${c.id}`}>
+                    <TableCell className="text-end font-mono font-medium" data-testid={`text-row-total-${c.id}`}>
                       {formatNumber(rowTotal)}
                       {isCanonical ? (
                         <span className="block text-xs text-muted-foreground font-normal">all-in</span>
@@ -195,7 +193,7 @@ export function FactorySupplierCurrencyGroupCard({
 
         {/* ── Group footer ────────────────────────────────────── */}
         <div className="mt-4 flex justify-end">
-          <div className="space-y-1 text-sm text-right min-w-56">
+          <div className="space-y-1 text-sm text-end min-w-56">
             <div className="flex justify-between gap-8">
               <span className="text-muted-foreground">Goods Value</span>
               <span className="font-mono font-medium">
@@ -256,7 +254,7 @@ export function FactorySupplierCurrencyGroupCard({
         <p className="text-xs text-muted-foreground mt-3">
           <span className="font-medium">Row "Total Owed"</span>: post-offload rows show the all-in backend cost (base +
           freight + OC + commission + duty). Pre-offload rows show goods value only (est.).
-          <span className="ml-1 font-medium">Group totals</span> are always computed by the server. Commission is a
+          <span className="ms-1 font-medium">Group totals</span> are always computed by the server. Commission is a
           broker deduction — it reduces what this supplier receives.
         </p>
       </CardContent>

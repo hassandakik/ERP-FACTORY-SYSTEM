@@ -75,14 +75,14 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
           Intercompany Notifications
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {statuses.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             <span className="text-muted-foreground">{s.destCompanyName}</span>
             {s.status === "approved" && (
               <Badge className="bg-success-soft text-success-soft-foreground border-success-soft-border text-xs">Approved</Badge>

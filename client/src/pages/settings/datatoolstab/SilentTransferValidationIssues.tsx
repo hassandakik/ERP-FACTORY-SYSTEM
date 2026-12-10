@@ -62,7 +62,7 @@ export function SilentTransferValidationIssues({
         )}
       </div>
 
-      <div className="max-h-[380px] overflow-y-auto space-y-3 pr-1">
+      <div className="max-h-[380px] overflow-y-auto space-y-3 pe-1">
         {silentErrorLines.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>
@@ -274,7 +274,7 @@ export function SilentTransferValidationIssues({
         >
           {isSilentApplying ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
               Applying...
             </>
           ) : applyItems.length === 0 ? (

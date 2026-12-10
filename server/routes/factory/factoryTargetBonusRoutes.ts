@@ -14,6 +14,7 @@ import {
   targetBonusValidRange,
 } from "../../services/factory/targetBonusReview";
 import { numberLike, decideInput, parseDecision, totals, type BonusDecision } from "./factoryTargetBonusRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const rateInput = {
   query: emptyQuery,
@@ -57,7 +58,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
     async (req: Request, res: Response) => {
       try {
         const companyId = company(req);
-        if (!companyId) return res.status(400).json({ message: "Factory company required" });
+        if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
         const start = String(req.query.start || "");
         const end = String(req.query.end || "");
         if (!targetBonusValidRange(start, end)) {
@@ -93,7 +94,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
     async (req: Request, res: Response) => {
       try {
         const companyId = company(req);
-        if (!companyId) return res.status(400).json({ message: "Factory company required" });
+        if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
         if (!canDecide(req)) return res.status(403).json({ message: "Owner or Admin approval required" });
         const raw: unknown = req.body?.decisions;
         if (!Array.isArray(raw) || raw.length < 1 || raw.length > 200) {
@@ -225,7 +226,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
     async (req: Request, res: Response) => {
       try {
         const companyId = company(req);
-        if (!companyId) return res.status(400).json({ message: "Factory company required" });
+        if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
         if (!canDecide(req)) return res.status(403).json({ message: "Owner or Admin required" });
         const workerId = Number(req.body?.workerId);
         const effectiveFrom: unknown = req.body?.effectiveFrom;
