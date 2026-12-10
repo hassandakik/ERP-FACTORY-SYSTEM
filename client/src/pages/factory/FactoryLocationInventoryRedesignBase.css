@@ -6,7 +6,7 @@
 .factory-location-inventory {
   --inventory-line: rgba(112, 122, 154, 0.19);
   --inventory-violet: hsl(var(--factory-hue) 90% 66%);
-  background: radial-gradient(ellipse 72% 40% at 94% 0%, hsl(var(--factory-hue) 90% 66% / 0.075), transparent 75%);
+  background: transparent;
   min-height: 70vh;
 }
 .factory-location-inventory .inventory-page-heading,
@@ -16,7 +16,7 @@
 }
 .factory-location-inventory .inventory-export-button {
   border-color: hsl(var(--factory-hue) 90% 66% / 0.42);
-  background: linear-gradient(120deg, hsl(var(--factory-hue) 90% 66% / 0.14), hsl(var(--factory-hue) 90% 66% / 0.055));
+  background: hsl(var(--factory-hue) 90% 66% / 0.14);
   color: inherit;
   box-shadow: 0 3px 16px hsl(var(--factory-hue) 90% 66% / 0.07);
 }
@@ -28,13 +28,12 @@
 }
 .factory-location-inventory .inventory-location-shell {
   border-color: var(--inventory-line);
-  background: linear-gradient(155deg, hsl(var(--factory-hue) 90% 66% / 0.055), transparent 72%), hsl(var(--card));
+  background:
+    linear-gradient(hsl(var(--factory-hue) 90% 66% / 0.055), hsl(var(--factory-hue) 90% 66% / 0.055)), hsl(var(--card));
   box-shadow: 0 15px 45px hsl(var(--factory-hue) 42% 12% / 0.045);
 }
 .dark .factory-location-inventory .inventory-location-shell {
-  background:
-    radial-gradient(ellipse at 95% 100%, hsl(var(--factory-hue) 56% 48% / 0.2), transparent 49%),
-    linear-gradient(125deg, hsl(var(--factory-hue) 27% 13% / 0.93), hsl(var(--factory-hue) 29% 9% / 0.96));
+  background: hsl(var(--factory-hue) 27% 13% / 0.93);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.13);
 }
 .factory-location-inventory .inventory-selector-label {
@@ -64,21 +63,11 @@
 }
 .factory-location-inventory .inventory-location-card {
   border-color: hsl(var(--factory-hue) 90% 66% / 0.24);
-  background: linear-gradient(
-    110deg,
-    hsl(var(--factory-hue) 90% 66% / 0.075),
-    hsl(var(--factory-hue) 90% 66% / 0.025) 65%,
-    transparent
-  );
+  background: hsl(var(--factory-hue) 90% 66% / 0.075);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
 }
 .dark .factory-location-inventory .inventory-location-card {
-  background: linear-gradient(
-    110deg,
-    hsl(var(--factory-hue) 90% 66% / 0.18),
-    hsl(var(--factory-hue) 26% 17% / 0.43) 60%,
-    hsl(var(--factory-hue) 90% 66% / 0.06)
-  );
+  background: hsl(var(--factory-hue) 90% 66% / 0.18);
 }
 .factory-location-inventory .inventory-location-card:hover {
   border-color: hsl(var(--factory-hue) 90% 66% / 0.7);
@@ -86,12 +75,12 @@
 }
 .factory-location-inventory .inventory-location-icon {
   color: hsl(var(--factory-hue) 83% 58%);
-  background: linear-gradient(140deg, hsl(var(--factory-hue) 92% 76% / 0.38), hsl(var(--factory-hue) 90% 66% / 0.14));
+  background: hsl(var(--factory-hue) 92% 76% / 0.38);
   box-shadow: inset 0 0 0 1px hsl(var(--factory-hue) 90% 66% / 0.18);
 }
 .dark .factory-location-inventory .inventory-location-icon {
   color: hsl(var(--factory-hue) 100% 92%);
-  background: linear-gradient(135deg, hsl(var(--factory-hue) 90% 66% / 0.65), hsl(var(--factory-hue) 69% 42% / 0.36));
+  background: hsl(var(--factory-hue) 90% 66% / 0.65);
 }
 .factory-location-inventory .inventory-location-chevron {
   color: hsl(var(--factory-hue) 83% 58%);
@@ -110,7 +99,7 @@
   min-width: 0;
   border-radius: 1rem;
   border: 1px solid hsl(var(--factory-hue) 90% 66% / 0.16);
-  background: linear-gradient(115deg, hsl(var(--factory-hue) 90% 66% / 0.065), transparent 85%);
+  background: hsl(var(--factory-hue) 90% 66% / 0.065);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-card,
 .factory-location-inventory .inventory-kpi-grid > .inventory-stat-card {
@@ -138,23 +127,23 @@
 .factory-location-inventory .inventory-kpi-grid > [data-testid="stat-total-bales"] {
   color: inherit;
   border-color: hsl(var(--factory-hue) 91% 60% / 0.26);
-  background: linear-gradient(130deg, hsl(var(--factory-hue) 91% 60% / 0.14), hsl(var(--factory-hue) 91% 60% / 0.035));
+  background: hsl(var(--factory-hue) 91% 60% / 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid > [data-testid="stat-total-kg"] {
-  border-color: rgba(16, 185, 129, 0.27);
-  background: linear-gradient(130deg, rgba(16, 185, 129, 0.13), rgba(16, 185, 129, 0.028));
+  border-color: rgba(16, 81, 185, 0.27);
+  background: rgba(16, 81, 185, 0.13);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-categories {
   border-color: hsl(var(--factory-hue) 91% 65% / 0.26);
-  background: linear-gradient(130deg, hsl(var(--factory-hue) 91% 65% / 0.14), hsl(var(--factory-hue) 91% 65% / 0.035));
+  background: hsl(var(--factory-hue) 91% 65% / 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-cost {
   border-color: rgba(245, 158, 11, 0.27);
-  background: linear-gradient(130deg, rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.03));
+  background: rgba(245, 158, 11, 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-selling {
-  border-color: rgba(34, 197, 94, 0.27);
-  background: linear-gradient(130deg, rgba(34, 197, 94, 0.14), rgba(34, 197, 94, 0.03));
+  border-color: rgba(34, 96, 197, 0.27);
+  background: rgba(34, 96, 197, 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid .inventory-kpi-card .text-xl,
 .factory-location-inventory .inventory-kpi-grid .inventory-stat-card .text-xl {
@@ -165,7 +154,7 @@
   border-color: rgba(133, 139, 160, 0.18);
 }
 .factory-location-inventory .inventory-toolbar {
-  background: linear-gradient(110deg, hsl(var(--factory-hue) 90% 66% / 0.065), transparent 78%);
+  background: hsl(var(--factory-hue) 90% 66% / 0.065);
 }
 .factory-location-inventory .inventory-table-shell {
   border-color: var(--inventory-line);
@@ -229,10 +218,10 @@
   box-shadow: 0 -1px 0 hsl(var(--border));
 }
 .factory-location-inventory .inventory-table-head {
-  background: linear-gradient(100deg, hsl(var(--factory-hue) 90% 66% / 0.14), hsl(var(--factory-hue) 84% 67% / 0.055));
+  background: hsl(var(--factory-hue) 90% 66% / 0.14);
 }
 .dark .factory-location-inventory .inventory-table-head {
-  background: linear-gradient(100deg, hsl(var(--factory-hue) 90% 66% / 0.21), hsl(var(--factory-hue) 33% 19% / 0.84));
+  background: hsl(var(--factory-hue) 90% 66% / 0.21);
 }
 .factory-location-inventory .inventory-table-head th {
   height: 44px;
@@ -263,12 +252,12 @@
   letter-spacing: 0.015em;
 }
 .factory-location-inventory .inventory-section-total {
-  background: linear-gradient(95deg, hsl(var(--factory-hue) 90% 66% / 0.2), hsl(var(--factory-hue) 90% 66% / 0.065));
+  background: hsl(var(--factory-hue) 90% 66% / 0.2);
   border-top: 1px solid hsl(var(--factory-hue) 90% 66% / 0.3);
   border-bottom: 1px solid hsl(var(--factory-hue) 90% 66% / 0.2);
 }
 .dark .factory-location-inventory .inventory-section-total {
-  background: linear-gradient(95deg, hsl(var(--factory-hue) 90% 66% / 0.32), hsl(var(--factory-hue) 50% 32% / 0.19));
+  background: hsl(var(--factory-hue) 90% 66% / 0.32);
 }
 .factory-location-inventory .inventory-special-heading {
   color: inherit;
@@ -289,6 +278,6 @@
   color: hsl(var(--factory-hue) 97% 85%);
 }
 .factory-location-inventory .inventory-mobile-card {
-  background: linear-gradient(125deg, hsl(var(--factory-hue) 90% 66% / 0.055), transparent 80%);
+  background: hsl(var(--factory-hue) 90% 66% / 0.055);
   border-color: var(--inventory-line);
 }

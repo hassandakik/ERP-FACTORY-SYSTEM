@@ -11,7 +11,7 @@
   --op-blue: hsl(var(--factory-hue) 87% 51%);
   --op-glow: 0 9px 26px hsl(var(--factory-hue) 73% 28% / 0.09);
   color: var(--op-text);
-  background: radial-gradient(ellipse at 50% 0%, hsl(var(--factory-hue) 100% 64% / 0.08), transparent 45%);
+  background: transparent;
 }
 .dark .factory-production-premium {
   --op-border: hsl(var(--factory-hue) 52% 53% / 0.28);
@@ -21,9 +21,7 @@
   --op-text: hsl(var(--factory-hue) 100% 96%);
   --op-blue: hsl(var(--factory-hue) 100% 57%);
   --op-glow: 0 12px 28px rgba(0, 0, 0, 0.19), inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  background:
-    radial-gradient(ellipse at 48% 0%, hsl(var(--factory-hue) 87% 45% / 0.14), transparent 36%),
-    hsl(var(--factory-hue) 63% 8%);
+  background: hsl(var(--factory-hue) 63% 8%);
 }
 .factory-production-premium .production-premium-topbar {
   display: flex;
@@ -182,7 +180,7 @@
   box-shadow: var(--op-glow);
 }
 .dark .factory-production-premium [data-testid="card-summary-bar"] {
-  background: linear-gradient(105deg, hsl(var(--factory-hue) 65% 13%), hsl(var(--factory-hue) 49% 14%) 65%, #093532);
+  background: hsl(var(--factory-hue) 65% 13%);
 }
 .factory-production-premium [data-testid="card-summary-bar"] > div {
   padding: 13px 16px;
@@ -270,24 +268,24 @@
   height: 100%;
   border-radius: 13px;
   border: 1px solid var(--op-border);
-  background: linear-gradient(125deg, var(--op-surface), var(--op-surface-2));
+  background: var(--op-surface);
   box-shadow: var(--op-glow);
 }
 .dark .factory-production-premium [data-testid="card-worker-expected-salary"] {
-  background: linear-gradient(135deg, hsl(var(--factory-hue) 67% 19%), hsl(var(--factory-hue) 68% 12%));
+  background: hsl(var(--factory-hue) 67% 19%);
   border-color: hsl(var(--factory-hue) 96% 56% / 0.48);
 }
 .dark .factory-production-premium [data-testid="card-worker-remaining"] {
-  background: linear-gradient(135deg, #3b290e, #221d18);
+  background: #3b290e;
   border-color: rgba(249, 160, 8, 0.47);
 }
 .dark .factory-production-premium [data-testid="card-total-payroll"] {
-  background: linear-gradient(135deg, hsl(var(--factory-hue) 53% 22%), hsl(var(--factory-hue) 39% 15%));
+  background: hsl(var(--factory-hue) 53% 22%);
   border-color: hsl(var(--factory-hue) 100% 67% / 0.4);
 }
 .dark .factory-production-premium [data-testid="card-employee-expected-salary"] {
-  background: linear-gradient(135deg, #073b38, hsl(var(--factory-hue) 59% 11%));
-  border-color: rgba(15, 198, 174, 0.4);
+  background: #071b3b;
+  border-color: rgba(15, 85, 198, 0.4);
 }
 .factory-production-premium .production-premium-payroll [data-testid^="text-"] {
   font-size: 1.3rem;

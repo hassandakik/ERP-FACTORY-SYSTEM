@@ -23,15 +23,7 @@
   padding: clamp(12px, 1.5vw, 24px);
   border: 1px solid hsl(var(--factory-hue) 51% 65% / 0.17);
   border-radius: 22px;
-  background:
-    radial-gradient(ellipse 46% 22% at 98% 2%, hsl(var(--factory-hue) 92% 65% / 0.13), transparent 88%),
-    radial-gradient(ellipse 45% 26% at 8% -6%, hsl(var(--factory-hue) 87% 55% / 0.12), transparent 92%),
-    linear-gradient(
-      150deg,
-      hsl(var(--factory-hue) 100% 99%) 0%,
-      hsl(var(--factory-hue) 100% 97%) 55%,
-      hsl(var(--factory-hue) 100% 98%) 100%
-    );
+  background: hsl(var(--factory-hue) 100% 99%);
   color: var(--pc-text);
 }
 .dark .product-comparison-premium {
@@ -46,18 +38,10 @@
   --pc-chart-grid: #52607c;
   --pc-bar-blue-top: hsl(var(--factory-hue) 100% 65%);
   --pc-bar-blue-bottom: hsl(var(--factory-hue) 95% 57%);
-  --pc-bar-green-top: #20e981;
-  --pc-bar-green-bottom: #0e9872;
+  --pc-bar-green-top: #206de9;
+  --pc-bar-green-bottom: #0e4398;
   border-color: hsl(var(--factory-hue) 47% 63% / 0.22);
-  background:
-    radial-gradient(ellipse 46% 20% at 100% 2%, hsl(var(--factory-hue) 82% 54% / 0.3), transparent 88%),
-    radial-gradient(ellipse 44% 28% at 5% -5%, hsl(var(--factory-hue) 81% 51% / 0.2), transparent 92%),
-    linear-gradient(
-      145deg,
-      hsl(var(--factory-hue) 55% 10%) 0%,
-      hsl(var(--factory-hue) 55% 10%) 45%,
-      hsl(var(--factory-hue) 44% 11%) 100%
-    );
+  background: hsl(var(--factory-hue) 55% 10%);
 }
 .product-comparison-premium .pc-page-heading {
   min-width: 0;
@@ -79,12 +63,7 @@
   align-items: center;
   justify-content: center;
   color: hsl(var(--factory-hue) 100% 99%);
-  background: linear-gradient(
-    145deg,
-    hsl(var(--factory-hue) 92% 59%) 0%,
-    hsl(var(--factory-hue) 58% 50%) 60%,
-    hsl(var(--factory-hue) 82% 57%) 100%
-  );
+  background: hsl(var(--factory-hue) 92% 59%);
   border: 1px solid hsl(var(--factory-hue) 100% 82% / 0.52);
   box-shadow:
     0 7px 24px hsl(var(--factory-hue) 76% 55% / 0.22),
@@ -100,7 +79,7 @@
   height: 32px;
   border-radius: 10px;
   color: hsl(var(--factory-hue) 100% 78%);
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 91% 57% / 0.2), hsl(var(--factory-hue) 62% 53% / 0.17));
+  background: hsl(var(--factory-hue) 91% 57% / 0.2);
   border-color: hsl(var(--factory-hue) 88% 67% / 0.36);
   box-shadow: none;
 }
@@ -132,14 +111,12 @@
   border-radius: 16px;
   border: 1px solid var(--pc-border);
   background:
-    linear-gradient(115deg, hsl(var(--factory-hue) 75% 55% / 0.07), hsl(var(--factory-hue) 89% 64% / 0.1)),
-    var(--pc-card);
+    linear-gradient(hsl(var(--factory-hue) 75% 55% / 0.07), hsl(var(--factory-hue) 75% 55% / 0.07)), var(--pc-card);
   box-shadow: 0 8px 24px hsl(var(--factory-hue) 63% 19% / 0.06);
 }
 .dark .product-comparison-premium .pc-date-panel {
   background:
-    linear-gradient(115deg, hsl(var(--factory-hue) 53% 40% / 0.22), hsl(var(--factory-hue) 57% 41% / 0.22)),
-    var(--pc-card);
+    linear-gradient(hsl(var(--factory-hue) 53% 40% / 0.22), hsl(var(--factory-hue) 53% 40% / 0.22)), var(--pc-card);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
 }
 .product-comparison-premium .pc-date-input {

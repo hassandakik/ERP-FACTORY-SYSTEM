@@ -18,7 +18,7 @@
   color: #fff;
 }
 .production-targets-modern .pt-category-row--1 {
-  --pt-category: #f5659a;
+  --pt-category: #659cf5;
   --pt-category-bg: hsl(var(--factory-hue) 34% 20%);
 }
 .production-targets-modern .pt-category-row--2 {
@@ -26,8 +26,8 @@
   --pt-category-bg: hsl(var(--factory-hue) 69% 23%);
 }
 .production-targets-modern .pt-category-row--3 {
-  --pt-category: #28c7a9;
-  --pt-category-bg: #12483f;
+  --pt-category: #2865c7;
+  --pt-category-bg: #122748;
 }
 .production-targets-modern .pt-category-row:hover {
   background: var(--pt-category-bg);
@@ -81,9 +81,9 @@
   padding: 4px 11px;
   font-size: 12px;
   font-weight: 650;
-  border: 1px solid rgba(27, 178, 109, 0.24);
-  background: rgba(18, 128, 78, 0.26);
-  color: #6ef3b2;
+  border: 1px solid rgba(27, 85, 178, 0.24);
+  background: rgba(18, 60, 128, 0.26);
+  color: #6ea1f3;
   cursor: not-allowed;
 }
 .production-targets-modern .pt-status-pill--absent {
@@ -141,19 +141,12 @@
   --pt-muted: #5a6b85;
   --pt-outline: hsl(var(--factory-hue) 44% 89%);
   color: var(--pt-text);
-  background:
-    radial-gradient(ellipse at 52% 0%, hsl(var(--factory-hue) 84% 67% / 0.08), transparent 43%),
-    hsl(var(--factory-hue) 78% 98%);
+  background: hsl(var(--factory-hue) 78% 98%);
   border-color: hsl(var(--factory-hue) 46% 91%);
   box-shadow: 0 8px 30px hsl(var(--factory-hue) 45% 30% / 0.05);
 }
 .light .production-targets-modern .pt-hero {
-  background: linear-gradient(
-    112deg,
-    hsl(var(--factory-hue) 100% 97%) 0%,
-    hsl(var(--factory-hue) 100% 97%) 55%,
-    hsl(var(--factory-hue) 100% 97%) 100%
-  );
+  background: hsl(var(--factory-hue) 100% 97%);
   border-color: hsl(var(--factory-hue) 84% 88%);
   box-shadow:
     0 12px 28px hsl(var(--factory-hue) 48% 35% / 0.08),
@@ -161,7 +154,7 @@
 }
 .light .production-targets-modern .pt-hero-icon {
   color: hsl(var(--factory-hue) 54% 53%);
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 100% 92%), hsl(var(--factory-hue) 100% 93%));
+  background: hsl(var(--factory-hue) 100% 92%);
   border-color: hsl(var(--factory-hue) 76% 85%);
 }
 .light .production-targets-modern .pt-hero h2 {
@@ -197,7 +190,7 @@
 .light .production-targets-modern .pt-btn-gold {
   color: #804809;
   border-color: #e5b96b;
-  background: linear-gradient(110deg, #fff5df, #ffe6ad);
+  background: #fff5df;
 }
 .light .production-targets-modern .pt-btn-gold:hover:not(:disabled) {
   background: #ffdf96;
@@ -217,7 +210,7 @@
 }
 .light .production-targets-modern .pt-kpi {
   border-color: color-mix(in srgb, var(--pt-accent) 35%, hsl(var(--factory-hue) 42% 91%));
-  background: linear-gradient(120deg, var(--pt-tint), #fff 76%);
+  background: var(--pt-tint);
   box-shadow:
     inset 0 1px #fff,
     0 9px 22px hsl(var(--factory-hue) 44% 30% / 0.065);
@@ -227,8 +220,8 @@
   --pt-tint: hsl(var(--factory-hue) 66% 59% / 0.13);
 }
 .light .production-targets-modern .pt-kpi--green {
-  --pt-accent: #07986e;
-  --pt-tint: rgba(14, 170, 116, 0.12);
+  --pt-accent: #083f97;
+  --pt-tint: rgba(14, 74, 170, 0.12);
 }
 .light .production-targets-modern .pt-kpi--blue {
   --pt-accent: hsl(var(--factory-hue) 81% 48%);
@@ -257,7 +250,7 @@
 .light .production-targets-modern .pt-bonus-banner {
   color: hsl(var(--factory-hue) 32% 21%);
   border-color: hsl(var(--factory-hue) 54% 85%);
-  background: linear-gradient(100deg, hsl(var(--factory-hue) 100% 97%), hsl(var(--factory-hue) 100% 96%));
+  background: hsl(var(--factory-hue) 100% 97%);
   box-shadow: 0 6px 18px hsl(var(--factory-hue) 44% 40% / 0.045);
 }
 .light .production-targets-modern .pt-bonus-icon {

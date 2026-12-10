@@ -1,7 +1,7 @@
 /* Extracted from ./FactoryLocationInventoryRedesign.css */
 
 .factory-location-inventory .inventory-mobile-total {
-  background: linear-gradient(110deg, hsl(var(--factory-hue) 90% 66% / 0.16), hsl(var(--factory-hue) 90% 66% / 0.035));
+  background: hsl(var(--factory-hue) 90% 66% / 0.16);
   border-color: hsl(var(--factory-hue) 90% 66% / 0.3);
 }
 .factory-location-inventory .inventory-table-footer {
