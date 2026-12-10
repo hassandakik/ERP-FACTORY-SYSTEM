@@ -58,7 +58,7 @@ export async function apiRequest(
       queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role !== "POS" ||
       !isOfflinePosCashInput(data)
     ) {
-      throw new Error("Offline POS supports new USD cash sales without a shift. Reconnect to save this sale.");
+      throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
     }
     const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
     return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);

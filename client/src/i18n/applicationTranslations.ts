@@ -389,6 +389,7 @@ export const applicationEnglishTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "Stock adjustment",
   "offlineMode.kind.stock.transfer.v1": "Stock transfer",
   "offlineMode.kind.stock.item-create.v1": "New stock item",
+  "offlineMode.kind.posCashPilot": "New same-day USD cash sales without a shift",
   "offlineMode.kind.pos.sale.v1": "POS sale",
   "offlineMode.unavailable.existing-record":
     "Changing or deleting existing records: the cloud's current version is needed so nothing is overwritten.",

@@ -245,7 +245,7 @@ export function OfflineCoverageList({ t, kindTitle }: { t: Translate; kindTitle:
         ).map((write) => (
           <li key={write.kind}>
             {OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED
-              ? "New USD cash sales without a shift"
+              ? t("offlineMode.kind.posCashPilot")
               : kindTitle(write.kind)}
           </li>
         ))}
