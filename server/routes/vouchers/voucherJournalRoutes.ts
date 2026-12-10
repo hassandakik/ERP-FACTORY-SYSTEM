@@ -30,6 +30,8 @@ import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCrea
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { validateJournalVoucherEdit } from "./validateJournalVoucherEdit";
+import { sendRequestRefusal } from "../../lib/requestRefusal";
+import { sendIntercompanyTransferLegRefusal } from "../../services/accounting/intercompanyTransferLegGuard";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
@@ -55,8 +57,6 @@ function registerVoucherJournalEditRoutes(app: Express) {
       const _uid = req.session.userId;
       const _cid = req.session.currentCompanyId;
       try {
-        const journalVoucherEditResult = await validateJournalVoucherEdit(_uid, _cid, req, res);
-        if (journalVoucherEditResult.done) return journalVoucherEditResult.value;
         const {
           voucherId,
           voucherDate,
@@ -69,7 +69,12 @@ function registerVoucherJournalEditRoutes(app: Express) {
           mainAccountIdPatch,
           mainAccountTypePatch,
           priorVoucher,
-        } = journalVoucherEditResult;
+        } = await validateJournalVoucherEdit({
+          userId: _uid,
+          companyId: _cid,
+          voucherIdParam: req.params.id,
+          body: req.body,
+        });
         // Only a posted Kwacha voucher locks its currency and rate on edit; the
         // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
         const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
@@ -265,6 +270,8 @@ function registerVoucherJournalEditRoutes(app: Express) {
         );
         res.json({ voucher: result.voucher, entries: result.entries, whatsapp: waJournalPatch });
       } catch (error: unknown) {
+        // Refusals from the pre-checks answer as before, without the failure log.
+        if (sendRequestRefusal(res, error) || sendIntercompanyTransferLegRefusal(res, error)) return;
         logger.error("journal voucher update failed", {
           module: "vouchers",
           action: "updateJournal",

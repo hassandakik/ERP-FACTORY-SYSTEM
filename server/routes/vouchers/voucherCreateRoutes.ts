@@ -15,7 +15,12 @@ import { type InsertVoucher } from "@shared/schema";
 import Decimal from "decimal.js";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { prepareVoucherWithEntriesCreate } from "./prepareVoucherWithEntriesCreate";
+import { createVoucherWithEntries } from "../../services/accounting/voucherWithEntriesCreate";
+import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import {
+  validateManualVoucherEntryAmounts,
+  type ValidatedManualVoucherTotals,
+} from "../../services/accounting/manualVoucherEntryValidation";
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -164,9 +169,37 @@ export function registerVoucherCreateRoutes(app: Express) {
         companyId: _cid,
       });
       try {
-        const voucherWithEntriesCreateResult = await prepareVoucherWithEntriesCreate(req, res);
-        if (voucherWithEntriesCreateResult.done) return voucherWithEntriesCreateResult.value;
-        const { createdVoucher, createdEntries } = voucherWithEntriesCreateResult;
+        const { voucher, entries } = req.body;
+        // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
+        const stockTypeRefusal = stockVoucherTypeRefusal(voucher?.voucherType);
+        if (stockTypeRefusal) return res.status(stockTypeRefusal.status).json(stockTypeRefusal.body);
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!voucher || !entries || !Array.isArray(entries) || entries.length === 0) {
+          return res.status(400).json({ message: "Voucher and entries are required" });
+        }
+        // Payloads the central engine does not take land here, so apply its
+        // amount rules: exact decimal balance, no negative or both-sided lines.
+        let validatedTotals: ValidatedManualVoucherTotals;
+        try {
+          validatedTotals = validateManualVoucherEntryAmounts(entries, { optional: voucher.optional === true });
+        } catch (validationError: unknown) {
+          if (validationError instanceof PostingValidationError) {
+            return res.status(400).json({ message: validationError.message, code: validationError.code });
+          }
+          throw validationError;
+        }
+        const idempotencyHeader = String(req.get("X-Idempotency-Key") ?? "").trim();
+        const { createdVoucher, createdEntries } = await createVoucherWithEntries({
+          companyId,
+          user: { userId: String(req.session.userId), username: req.session.username || "unknown" },
+          actor: sessionPostingActor(req, "Voucher with entries"),
+          sourceId: `${companyId}:${idempotencyHeader || String(voucher.voucherNumber ?? "") || erpRequestSourceId(req)}`,
+          idempotencyKey: idempotencyHeader || null,
+          voucher,
+          entries,
+          validatedTotals,
+        });
 
         const result = { voucher: createdVoucher, entries: createdEntries };
 

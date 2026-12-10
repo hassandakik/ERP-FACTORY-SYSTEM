@@ -125,3 +125,42 @@ Left in Settings (not recomposed in this pass): the users/roles editors (`UserMa
 `useRoleFormState` / `useUserDrawerFormState` 12 `useState`), `usePosWhatsAppSectionState` (36),
 `ExportCenter` (12 `useState`, a 22-attribute `DailyExportTab`), and 36 remaining `ReturnType<typeof use…>`
 prop contracts in smaller tabs.
+
+## 2. Vouchers
+
+### Vouchers server side (4.2)
+
+Before: four `{ done, value }` sentinel step-chains in `server/routes/vouchers` — each step received `req`
+and `res`, wrote the refusal itself, and returned `{ done: true, value }` for the route to pass through:
+
+| Route | Before | After |
+|---|---|---|
+| `POST /api/vouchers/with-entries` | route → `prepareVoucherWithEntriesCreate(req, res)` (277 lines: validation, number/idempotency, insert transaction, audit) → `{ done }` | route parses, authorizes and validates amounts; `createVoucherWithEntries(input): { createdVoucher, createdEntries }` in `server/services/accounting/voucherWithEntriesCreate.ts` owns the transaction; the step file is deleted |
+| `PATCH /api/vouchers/:id/journal` | `validateJournalVoucherEdit(uid, cid, req, res)` → `{ done }` | `validateJournalVoucherEdit({ userId, companyId, voucherIdParam, body })` returns the parsed edit or throws |
+| `PUT /api/vouchers/:id/with-entries` | `validateVoucherWithEntriesUpdate(req, res)` → `{ done }`, then `guardVoucherWithEntriesCorrection(…, res, req)` → `{ done, createdEntries }` | `validateVoucherWithEntriesUpdate({ voucherIdParam, companyId, role, body })` and `guardVoucherWithEntriesCorrection({ id, existingVoucher, voucher, username }): void` throw |
+
+Refusals that used to be written by a step are thrown as `RequestRefusal(status, body)`
+(`server/lib/requestRefusal.ts`) and sent unchanged by `sendRequestRefusal` at the top of the route's catch,
+together with `sendIntercompanyTransferLegRefusal` (the intercompany-leg 409 the steps used to send). Status
+codes, bodies, middleware and paths are unchanged, so the route manifests are unchanged; the journal route's
+failure log is still skipped for these refusals, as before.
+
+| Measure | Before | After |
+|---|---|---|
+| `{ done, value }` sentinels in `server/routes/vouchers` | 4 | 0 |
+| step functions taking `req`/`res` | 4 | 0 |
+| business transaction of with-entries create in `server/routes` | 277-line step file | 0 (service, 291 lines) |
+
+Known upward edges: `voucherWithEntriesCreate.ts` still imports the audit, employee and exchange-rate helpers
+from `server/routes/helpers` (moving those helpers is a separate change); the with-entries **update**
+transaction (`transfer/with-entries-parts.ts`) is still in the route file — only its step-chain was removed.
+
+Tests: `tests/voucher-edit-validators-boundary.test.ts` (validators called without `req`/`res`, exact refusal
+bodies, `sendRequestRefusal`). `tests/erp-notification.test.ts` mocked the deleted step module; its mock now
+targets the service (`createVoucherWithEntries`) — the mock is retargeted, not new. Existing voucher route
+suites pass: create (`voucher-with-entries-create-route`, `voucher-create-branches-coverage`,
+`backend-coverage-accounting-create`, `accounting-idempotency`, `ledger-integrity`, `factory-edge-boundary`,
+`backend-coverage-validation`, `audit-trigger`) and edit (`voucher-with-entries-edit-coverage`,
+`voucher-edit-integrity`, `accounting-edit-flows`, `intercompany-paired-voucher-http-lock`,
+`voucher-patch-role-guards-db`, `ledger-safety-routes`, `container-offload-charge-voucher-edit`,
+`pc-sync-offline-journal-edits`, `fiscal-period-close-reopen`, `vouchers`, `whatsapp-triggers`, `stock-paths`).
