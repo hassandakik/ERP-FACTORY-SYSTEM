@@ -4,7 +4,7 @@ import { customerBalances, customerOrderCharges, customerOrders } from "@shared/
 import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
 import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
-import { recalculateOrderTotals } from "../factory/_helpers";
+import { recalculateOrderTotals } from "../factory/helpers/_helpers";
 import { toMoney } from "../../lib/money";
 
 export const postingDependencies = createDatabasePostingDependencies();

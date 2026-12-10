@@ -20,7 +20,7 @@ import {
   writePaymentReceiptDaybookEntry,
 } from "../../services/accounting/paymentReceiptVoucherPosting";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
-import { createFxAgentSettlementHandlers } from "./createFxAgentSettlementHandlers";
+import { createFxAgentSettlementHandlers } from "./fx-agent-wallet/createFxAgentSettlementHandlers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
 const { settleWalletPayment } = createFxAgentSettlementHandlers();

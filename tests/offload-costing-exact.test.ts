@@ -7,7 +7,7 @@
 import Decimal from "decimal.js";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   getOrFetchFxRateToUsd: vi.fn(async () => "0.0016"),
   getOrCreateLedgerAccount: vi.fn(async () => 1),
 }));

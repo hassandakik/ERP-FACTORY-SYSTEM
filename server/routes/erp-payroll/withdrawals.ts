@@ -13,7 +13,7 @@ import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { withdrawEmployeeInput } from "./payrollWriteSchemas";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { bankAccounts, employees, ledgerAccounts } from "@shared/schema";
 import {
   erpRequestSourceId,

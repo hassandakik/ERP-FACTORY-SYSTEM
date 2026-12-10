@@ -15,7 +15,7 @@ import {
   isCashAmountInCents,
   postRetailCashMovementTx,
 } from "../services/retail/retailCashJournal";
-import { registerRetailLedgerRoutes } from "./retailLedgerRoutes";
+import { registerRetailLedgerRoutes } from "./stock/retailLedgerRoutes";
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 import { RetailAccountConflictError } from "../services/retail/retailFinancialService";
 import { writeAuditEvent } from "../services/audit";

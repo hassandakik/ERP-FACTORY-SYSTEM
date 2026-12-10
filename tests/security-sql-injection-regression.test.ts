@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { assertBindPlaceholder, assertSqlAlias, assertSqlColumnRef, ownKey } from "../server/lib/sqlTextGuards";
-import { reversalPairSql } from "../server/routes/costCenterReportingRoutes";
+import { reversalPairSql } from "../server/routes/cost-center-reporting/costCenterReportingRoutes";
 import {
   customerOwnedLinePredicate,
   liveVoucherPredicate,

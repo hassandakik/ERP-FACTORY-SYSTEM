@@ -27,7 +27,7 @@ import {
 } from "../../services/accounting/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 

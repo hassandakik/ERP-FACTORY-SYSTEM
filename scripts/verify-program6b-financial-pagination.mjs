@@ -19,14 +19,14 @@ const assert = (condition, message) => {
   if (!condition) failures.push(message);
 };
 
-const daybookRoute = read("server/routes/factory/factoryDaybookPaginationRoutes.ts");
+const daybookRoute = read("server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts");
 const accountsWrapper = read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts");
 // AccountsLegacy.tsx keeps its view; data wiring moved to its model hook.
 const accountsPage = [
   read("client/src/pages/accounts/AccountsLegacy.tsx"),
   read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts"),
 ].join("\n");
-const ledgerWrapper = read("server/routes/ledgerRoutes.ts");
+const ledgerWrapper = read("server/routes/ledger/ledgerRoutes.ts");
 // ledgerRoutesLegacy.ts was split into server/routes/ledger/ (Phase 3 route monoliths).
 const ledgerRoutes = fs
   .readdirSync(path.join(root, "server/routes/ledger"))

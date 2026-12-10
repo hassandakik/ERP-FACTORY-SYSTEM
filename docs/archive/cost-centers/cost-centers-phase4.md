@@ -67,7 +67,7 @@ vouchers, production writes, merges, or deployments were run here.
 - `client/src/pages/factory/daybook/FactoryDaybookCostCenters.tsx`:
   standalone expense and voucher-backed daybook attribution surface.
 - `client/src/pages/factory/daybook/FactoryDaybookDialogs.tsx`: detail UI.
-- `server/routes/costCenterRoutes.ts`: Factory-only inventory receipt
+- `server/routes/cost-center/costCenterRoutes.ts`: Factory-only inventory receipt
   eligibility and source type, company-scoped API/validation.
 - `server/middleware/factoryBackendAccessBoundary.ts`: Factory page owner,
   Accounts permission compatibility and read-only picker access.

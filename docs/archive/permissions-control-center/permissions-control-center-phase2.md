@@ -18,7 +18,7 @@
 3. `server/services/security/accessControlV2Store.ts` provides read-only
    preview and versioned transactional writes with a permanent per-company audit.
 4. `server/routes/admin/permissionControlCenterRoutes.ts` adds seven guarded
-   endpoints through `server/routes/adminRoutes.ts`.
+   endpoints through `server/routes/admin/adminRoutes.ts`.
 5. `tests/access-control-v2-phase2-store.test.ts` pins revision conflicts,
    protected role behavior, transaction/audit consistency, and company membership.
 6. `config/ratchets.json` (`ci-ratchet-allowances`) describes seven exact intentional

@@ -10,7 +10,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveStoredFxRateOrThrow } from "../../../services/factory/currencyConversion";
-import { writeDaybookEntry, getOrCreateLedgerAccount } from "../_helpers";
+import { writeDaybookEntry, getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryContainers, insertFactoryContainerSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";

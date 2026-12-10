@@ -14,7 +14,7 @@ const read = (path) => readModuleFamily(new URL(path, "file://" + root));
 const files = {
   centralDelete: "server/routes/rental/centralRentalPaymentDeletionRoute.ts",
   accrual: "server/routes/rental/rentalPaymentsAccrualRoutes.ts",
-  routeFactory: "server/routes/rentalRouteFactory.ts",
+  routeFactory: "server/routes/shared/rentalRouteFactory.ts",
   permissions: "server/routes/rental/rentalRoutePermissions.ts",
   paymentPage: "client/src/pages/properties/RentalPaymentsLog.tsx",
   rentalsPage: "client/src/pages/properties/PropertyRentalPage.tsx",

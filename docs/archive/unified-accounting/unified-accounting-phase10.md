@@ -165,7 +165,7 @@ a second independent accounting balance engine.
 
 ## API
 
-Registered in `server/routes/historicalAccountingRoutes.ts` and
+Registered in `server/routes/unified/historicalAccountingRoutes.ts` and
 `server/routes/applicationRoutes.ts`.
 
 | Method | Endpoint | Behavior |

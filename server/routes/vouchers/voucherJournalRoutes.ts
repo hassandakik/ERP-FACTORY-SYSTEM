@@ -11,7 +11,7 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { expectedVoucherVersion } from "../../services/accounting/voucherEditVersion";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { vouchers, voucherEntries } from "@shared/schema";

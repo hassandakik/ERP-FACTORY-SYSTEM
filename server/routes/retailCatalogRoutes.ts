@@ -12,7 +12,7 @@ import {
   type CatalogProductRow,
 } from "./buildCatalogWhere";
 import { readRetailCatalogOverview } from "./retailCatalogOverview";
-import { readInventoryFilterFacets } from "./retailInventoryFilterFacets";
+import { readInventoryFilterFacets } from "./stock/retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
 import { hasRetailReceiptFilters, retailReceiptVariantPredicate } from "../services/retail/retailReceiptFilters";
 import { retailMediaEtag, retailMediaNotModified, retailMediaThumbnail } from "../services/retail/retailMediaResponse";

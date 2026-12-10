@@ -191,9 +191,9 @@ behavioral effect is fewer wasted database/network reads.
 - `server/routes/payroll/core/_helpers.ts normUsd`
 - `server/routes/pos/posHelpers.ts storeTempFile`
 - `server/routes/pos/posHelpers.ts storeTempPdf`
-- `server/routes/sp/spMigrationCutoverReadiness.ts restoreCutoverStock`
-- `server/routes/sp/spMigrationCutoverReadiness.ts synchronizeCutoverStock`
-- `server/routes/sp/spMigrationCutoverState.ts CutoverStatus`
+- `server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts restoreCutoverStock`
+- `server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts synchronizeCutoverStock`
+- `server/routes/sp/shared/spMigrationCutoverState.ts CutoverStatus`
 - `server/routes/sp/spMigrationCutoverUsers.ts CutoverRoleSnapshot`
 - `server/routes/sp/spMigrationCutoverUsers.ts moveUsersToTarget`
 - `server/routes/sp/spMigrationCutoverUsers.ts restoreUsersToSource`

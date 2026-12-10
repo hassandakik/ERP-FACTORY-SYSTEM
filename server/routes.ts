@@ -1,10 +1,10 @@
 import type { Express } from "express";
 import type { Server } from "http";
 
-import { registerReportBuilderRoutes } from "./routes/reportBuilderRoutes";
+import { registerReportBuilderRoutes } from "./routes/report-builder/reportBuilderRoutes";
 import { registerApplicationRoutes } from "./routes/applicationRoutes";
 import { registerOperationalMonitoringRoutes } from "./routes/admin/operationalMonitoringRoutes";
-import { registerTrainingMediaRoutes } from "./routes/trainingMediaRoutes";
+import { registerTrainingMediaRoutes } from "./routes/training-media/trainingMediaRoutes";
 import { registerOfflineRoutes } from "./routes/offline/offlineRoutes";
 import { registerSeasonalAppearanceRoutes } from "./routes/seasonalAppearanceRoutes";
 import { registerTenantIsolationBoundary } from "./routes/tenantBoundaryRegistrar";

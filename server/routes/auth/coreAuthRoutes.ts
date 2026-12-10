@@ -12,7 +12,7 @@ import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { companies, loginHistory } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { logAudit, verifyPassword } from "../_helpers";
+import { logAudit, verifyPassword } from "../helpers/_helpers";
 import { verifyLoginPassword } from "../helpers/passwordHelpers";
 import { clientAddress, clientAddressRateLimitKey } from "../../security/clientAddress";
 import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";

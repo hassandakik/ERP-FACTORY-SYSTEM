@@ -12,7 +12,7 @@ import { pool } from "../server/db";
 import { NO_AGENT_DATA_ACCESS, runTool } from "../server/aiAgentTools";
 import { resolveChatAccess, type ChatAccess } from "../server/chat/chatAccess";
 import type { VendorPayload } from "../server/chat/chatRedaction";
-import { generateTaskPlan } from "../server/routes/aiAgentRoutesGenerateTaskPlan";
+import { generateTaskPlan } from "../server/routes/application-ai-lazy/aiAgentRoutesGenerateTaskPlan";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { createRoleUser, signInAdmin, signInAs, type Agent } from "./helpers/routeCoverageSession";
 

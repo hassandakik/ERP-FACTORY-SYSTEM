@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { vouchers, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
-import { syncEmployeeBalancesFromEntries } from "../../routes/_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { syncContainerChargeVoucherEditTx } from "../containers/offload-lifecycle/charge-voucher-sync";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import { rebalanceVoucherRoundingTx } from "./engineRounding";

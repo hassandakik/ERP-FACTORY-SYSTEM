@@ -21,7 +21,7 @@ import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { isLegacySHA256Hash, verifyPasswordBcryptOnly } from "../_helpers";
+import { isLegacySHA256Hash, verifyPasswordBcryptOnly } from "../helpers/_helpers";
 import {
   evaluateRetailDiscountPolicy,
   isRetailManagerRole,

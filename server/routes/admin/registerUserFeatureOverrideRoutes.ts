@@ -20,7 +20,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import { buildPermissionMap, canAccess } from "../../lib/permissionHelpers";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   applyUserFeatureOverrides,
   parseUserFeatureOverrides,

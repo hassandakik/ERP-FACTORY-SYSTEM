@@ -33,7 +33,7 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: any, _res: any, next: any) => next(),
   requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   upload: { single: () => (_req: any, _res: any, next: any) => next() },
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -76,7 +76,7 @@ vi.mock("@shared/schema", async (importOriginal) => ({
   insertProductionBaleSchema: (await importOriginal<typeof import("@shared/schema")>()).insertProductionBaleSchema,
 }));
 
-import { registerProductionBaleRoutes } from "../server/routes/productionBaleRoutes";
+import { registerProductionBaleRoutes } from "../server/routes/bale-reprint-and-settings/productionBaleRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 

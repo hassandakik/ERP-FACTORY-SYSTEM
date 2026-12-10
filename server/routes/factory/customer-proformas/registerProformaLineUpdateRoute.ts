@@ -2,10 +2,10 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../_stockReservationHelper";
+import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { recalculateOrderTotals } from "../_helpers";
+import { recalculateOrderTotals } from "../helpers/_helpers";
 import {
   factoryBaleProducts,
   customerProformas,

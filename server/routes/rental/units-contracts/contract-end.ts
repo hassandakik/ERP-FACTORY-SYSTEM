@@ -14,7 +14,7 @@ import { eq, and, ne, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erpVoucherPosting";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { endContractInput } from "../rentalWriteRouteSchemas";

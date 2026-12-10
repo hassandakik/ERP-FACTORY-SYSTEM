@@ -56,7 +56,7 @@ vi.mock("drizzle-orm", () => ({
   or: (...conditions: unknown[]) => conditions,
 }));
 
-import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/factoryDaybookPaginationRoutes";
+import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/pagination/factoryDaybookPaginationRoutes";
 
 describe("factory Daybook pagination route", () => {
   beforeEach(() => {

@@ -13,7 +13,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
 import { adjustInventory } from "../../../inventoryHelper";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryCategories, factoryBaleProducts, stockItems, stockGroups, locations } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/baleCostBasis";

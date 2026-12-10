@@ -16,7 +16,7 @@ import { type DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "./destinationStockMapping";
 import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
 import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
-import { logAudit } from "../../routes/_helpers";
+import { logAudit } from "../../routes/helpers/_helpers";
 import {
   assert,
   type IntercompanyImportInput,

@@ -16,7 +16,7 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { pool } from "../server/db";
-import { getOrFetchFxRateToUsd } from "../server/routes/factory/_helpers";
+import { getOrFetchFxRateToUsd } from "../server/routes/factory/helpers/_helpers";
 import { getLatestCfaPerUsd } from "../server/services/accounting/latestCfaPerUsd";
 import {
   FactoryFxRepairPlanHashRequiredError,

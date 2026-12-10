@@ -122,7 +122,7 @@ The reviewed fiscal-close event is **evidence of completed dual review under cur
 
 ## APIs and UI
 
-New `server/routes/fiscalReviewRoutes.ts`, mounted in `server/routes/applicationRoutes.ts`. All routes require authentication and selected-company scope. Factory additionally applies its established Accounts/View Accounts page gate.
+New `server/routes/unified/fiscalReviewRoutes.ts`, mounted in `server/routes/applicationRoutes.ts`. All routes require authentication and selected-company scope. Factory additionally applies its established Accounts/View Accounts page gate.
 
 | Method | Route | Purpose |
 | --- | --- | --- |

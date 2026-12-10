@@ -52,7 +52,7 @@ No `accounting_posting_requests` for company 19 had an FX/revaluation source typ
 
 Files:
 - `server/services/accounting/fxRevaluationPosting.ts` — automatic `fx-unrealized-revaluation` posting, `BASE_ONLY_REVALUATION` native-zero movements, `FX-REVALUATION` counter-line.
-- `server/routes/exchangeRateRoutes.ts` — rate-save entry point.
+- `server/routes/auth/exchangeRateRoutes.ts` — rate-save entry point.
 
 ## 4. Cash source attribution and why the $45.62 virtual loss remains
 

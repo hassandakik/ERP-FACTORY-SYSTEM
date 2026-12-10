@@ -41,7 +41,7 @@ export function auditPlatformModernization() {
     "pdf-parse v2+ ships its own declarations; legacy @types/pdf-parse must not return"
   );
 
-  const route = read("server/routes/chatbotPoImportRoutes.ts");
+  const route = read("server/routes/chatbot/chatbotPoImportRoutes.ts");
   check(
     "pdf-parse v2 API",
     route.includes('const { PDFParse } = await import("pdf-parse")') &&

@@ -19,8 +19,8 @@ The existing `Cost Centers` workspace and its Phase 1–8 infrastructure **alrea
 
 Canonical existing implementations:
 
-- `server/routes/costCenterReportingRoutes.ts`
-- `server/routes/costCenterRoutes.ts`
+- `server/routes/cost-center-reporting/costCenterReportingRoutes.ts`
+- `server/routes/cost-center/costCenterRoutes.ts`
 - `client/src/pages/cost-centers/CostCenters.tsx`
 - `client/src/components/financial/CostCenterReports.tsx`
 - `migrations/20261021_001_cost_centers_phase1.sql` and subsequent versioned Cost Centers migrations

@@ -3,7 +3,7 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, sendHttpError, translateDatabaseError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyFactoryCommitted } from "../../lib/factoryLifecycleNotifications";
-import { checkFactoryAdmin } from "../factory/_helpers";
+import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { logAudit } from "../helpers/auditHelpers";
 import { generateFactoryPayrollBatch } from "../../services/payroll/factoryPayrollGenerationService";

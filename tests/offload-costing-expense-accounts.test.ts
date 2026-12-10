@@ -9,7 +9,7 @@ import Decimal from "decimal.js";
 import { describe, expect, it, vi } from "vitest";
 
 const created: string[] = [];
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   getOrFetchFxRateToUsd: async () => "1",
   getOrCreateLedgerAccount: async (_companyId: number, code: string) => {
     created.push(code);

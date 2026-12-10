@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { db, pool, type DbTransaction } from "../../../db";
 import { factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
-import { hashPassword } from "../../_helpers";
+import { hashPassword } from "../../helpers/_helpers";
 import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 import {
   bumpCredentialVersion,

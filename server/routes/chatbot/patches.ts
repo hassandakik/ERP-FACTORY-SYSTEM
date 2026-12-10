@@ -14,7 +14,7 @@ import { eq, and, desc, isNull } from "drizzle-orm";
 import { logAIAction } from "../../lib/aiActionPermission";
 import { resolveWorkspacePath } from "../../lib/codeAgentTools";
 import { commitAndPush } from "../../lib/githubPush";
-import { registerChatbotPoImportRoutes } from "../chatbotPoImportRoutes";
+import { registerChatbotPoImportRoutes } from "./chatbotPoImportRoutes";
 
 import { decryptToken } from "./_helpers";
 import { registerChatbotPatchApplyRoutes } from "./registerChatbotPatchApplyRoutes";

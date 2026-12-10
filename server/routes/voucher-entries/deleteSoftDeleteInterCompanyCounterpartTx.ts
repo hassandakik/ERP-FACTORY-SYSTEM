@@ -4,7 +4,7 @@ import { type DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
 import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import { storage } from "../../storage";
-import { buildVoucherChangesForDelete } from "../_helpers";
+import { buildVoucherChangesForDelete } from "../helpers/_helpers";
 import { vouchers, voucherEntries, interCompanyTransfers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 

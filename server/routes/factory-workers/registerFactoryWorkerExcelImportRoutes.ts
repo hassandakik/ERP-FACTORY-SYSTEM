@@ -1,6 +1,6 @@
 // Extracted from ./import-export.ts
 import type { Express, Request, Response } from "express";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importWorkersInput } from "./factoryWorkerWriteSchemas";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";

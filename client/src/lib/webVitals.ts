@@ -1,7 +1,7 @@
 /**
  * Sampled Core Web Vitals (LCP, INP, CLS) and TTFB for the page the user
  * opened, sent once to POST /api/client-metrics/web-vitals when the page is
- * hidden or unloaded. The server only logs them (server/routes/clientMetricsRoutes.ts).
+ * hidden or unloaded. The server only logs them (server/routes/auth/clientMetricsRoutes.ts).
  *
  * Measured with PerformanceObserver directly, following the web-vitals
  * definitions closely enough for trend monitoring: LCP is the last

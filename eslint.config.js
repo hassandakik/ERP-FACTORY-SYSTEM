@@ -276,10 +276,10 @@ export default tseslint.config(
     // handlers, no database access and no transactions of their own.
     files: [
       "server/routes.ts",
-      "server/routes/inventoryRoutes.ts",
+      "server/routes/inventory/inventoryRoutes.ts",
       "server/routes/customerRoutes.ts",
-      "server/routes/authRoutes.ts",
-      "server/routes/reportsRoutes.ts",
+      "server/routes/auth/authRoutes.ts",
+      "server/routes/reports/reportsRoutes.ts",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -306,10 +306,10 @@ export default tseslint.config(
     // database, storage layer, schema tables or the ORM directly.
     files: [
       "server/routes.ts",
-      "server/routes/inventoryRoutes.ts",
+      "server/routes/inventory/inventoryRoutes.ts",
       "server/routes/customerRoutes.ts",
-      "server/routes/authRoutes.ts",
-      "server/routes/reportsRoutes.ts",
+      "server/routes/auth/authRoutes.ts",
+      "server/routes/reports/reportsRoutes.ts",
       "server/routes/supplierRoutes.ts",
     ],
     rules: {

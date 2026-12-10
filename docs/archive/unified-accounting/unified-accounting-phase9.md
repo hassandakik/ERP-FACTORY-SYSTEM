@@ -162,7 +162,7 @@ New `server/services/accounting/groupTransferEvidence.ts`:
 
 ### 5. Security and common UI
 
-New endpoints in `server/routes/groupConsolidationRoutes.ts`:
+New endpoints in `server/routes/unified/groupConsolidationRoutes.ts`:
 
 | Method | Endpoint | Description |
 | --- | --- | --- |

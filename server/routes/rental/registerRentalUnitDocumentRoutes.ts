@@ -18,7 +18,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
 import { mayDeleteRentalRecords } from "./rentalRoutePermissions";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import type { RentalModule } from "./shared";
 import {
   isRentalDocumentPreviewable,

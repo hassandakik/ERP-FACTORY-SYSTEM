@@ -76,9 +76,9 @@ The endpoint accepts 1–200 physical-bale entries, deduplicates repeated IDs, a
 
 ## Code changed in this phase
 
-- `server/routes/factory/customer-orders/priorityAutoAllocation.ts`: batch transaction and saved manual/auto snapshot lookup before OFF check.
-- `server/routes/factory/customer-orders/priorityScanConfigRoutes.ts`: authenticated, company-scoped batch API.
-- `server/routes/baleRoutes.ts`: atomic preparation of existing physical bales and safe reprint validation.
+- `server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts`: batch transaction and saved manual/auto snapshot lookup before OFF check.
+- `server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts`: authenticated, company-scoped batch API.
+- `server/routes/bale/baleRoutes.ts`: atomic preparation of existing physical bales and safe reprint validation.
 - `client/src/lib/priorityPrintPreflight.ts`: shared fail-closed browser preparation.
 - `client/src/pages/factory/reprint-labels/FactoryReprintLabels.tsx`: batch preflight and existing audit.
 - `client/src/pages/factory/factorylocationinventory/useFactoryLocationReprint.ts`: batch preflight and existing audit.

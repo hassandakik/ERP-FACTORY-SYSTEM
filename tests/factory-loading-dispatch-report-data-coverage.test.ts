@@ -1,6 +1,6 @@
 /**
  * loadFactoryDispatchReport
- * (server/routes/factory/customer-orders/loadingDispatchReportData.ts) against
+ * (server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts) against
  * a loading driven through the real truck-dispatch HTTP workflow
  * (dispatchFlowFixture), one rolled-back factory company per test. Refusals
  * first: unknown or other-company loadings, unknown trips, a closure without a
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import {
   DispatchReportError,
   loadFactoryDispatchReport,
-} from "../server/routes/factory/customer-orders/loadingDispatchReportData";
+} from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closedTrip, createTrip, loadingWithBales, scan } from "./helpers/dispatchFlowFixture";
 

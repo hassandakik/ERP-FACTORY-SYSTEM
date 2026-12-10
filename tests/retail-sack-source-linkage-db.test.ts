@@ -52,7 +52,7 @@ import {
   buildFactoryCustomerStatement,
   withRunningBalances,
 } from "../server/routes/factory/customers-core/statementRows";
-import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService";
+import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 
 async function inPair<T>(
   w: FactoryWorld,

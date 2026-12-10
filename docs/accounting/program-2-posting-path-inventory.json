@@ -84,7 +84,7 @@
       "classification": "legacy-isolated",
       "phaseOwner": "2D",
       "entryPoints": ["factory customer-order charge posting"],
-      "evidence": ["server/routes/factory/customer-orders/orderChargesRoutes.ts"],
+      "evidence": ["server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts"],
       "reason": "order-charge posting is a specialized factory accounting path outside the generic voucher subset"
     },
     {

@@ -43,7 +43,7 @@ import { toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import { syncFactoryInvoiceTx } from "../accounting/perpetualInventory/factoryInvoice";
 import { writeAuditEvent } from "../audit";
-import { recalculateOrderTotals } from "../../routes/factory/_helpers";
+import { recalculateOrderTotals } from "../../routes/factory/helpers/_helpers";
 import { acquireProformaCapacityTransactionLock } from "../../routes/factory/customer-orders/proformaCapacityConcurrency";
 import {
   V3_LOAD_NOT_LOADING_MESSAGE,

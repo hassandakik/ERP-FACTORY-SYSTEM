@@ -7,7 +7,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { buildSafeFilename, contentDisposition } from "../../lib/contentDisposition";
 import { requireAuth, checkPOSLocation } from "../../auth";
-import { calculateHistoricalLocationInventory } from "../_helpers";
+import { calculateHistoricalLocationInventory } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { hydrateSessionNamedPermissions } from "../../services/security/namedPermissionService";
 import { toMoney } from "../../lib/money";

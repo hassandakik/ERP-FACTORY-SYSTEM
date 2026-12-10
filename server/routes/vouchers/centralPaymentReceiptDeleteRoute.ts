@@ -27,7 +27,7 @@ import {
   shouldUseCentralPaymentReceiptDeletion,
 } from "../../services/accounting/paymentReceiptDeletionPolicy";
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 

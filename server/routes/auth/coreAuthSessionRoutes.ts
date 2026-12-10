@@ -17,7 +17,7 @@ import {
 } from "../../services/security/userPasswordChangeService";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { hashPassword, verifyPassword } from "../_helpers";
+import { hashPassword, verifyPassword } from "../helpers/_helpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 // Logout is public and must always succeed, so only the body shape is checked.

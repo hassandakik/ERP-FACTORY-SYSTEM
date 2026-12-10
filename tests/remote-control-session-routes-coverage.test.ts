@@ -1,5 +1,5 @@
 /**
- * Remote-control session routes (server/routes/remoteControlSessionRoutes.ts)
+ * Remote-control session routes (server/routes/remote-control-session/remoteControlSessionRoutes.ts)
  * with auth/permission middleware mocked and the remote-support audit writer
  * mocked at its module boundary: controller-role refusals, wrong-company
  * sessions, audit-unavailable fail-closed paths, SSE streams, command results
@@ -27,7 +27,7 @@ vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) =
   },
 }));
 
-const { registerRemoteControlSessionRoutes } = await import("../server/routes/remoteControlSessionRoutes");
+const { registerRemoteControlSessionRoutes } = await import("../server/routes/remote-control-session/remoteControlSessionRoutes");
 const commands = await import("../server/services/remoteControlCommandService");
 const sessions = await import("../server/services/remoteControlSessionService");
 const { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } =

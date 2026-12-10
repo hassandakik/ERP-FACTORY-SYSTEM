@@ -1,6 +1,6 @@
 {
   "server/routes/factory/docs-users/companyExportRoutes.ts": 2,
-  "server/routes/factory/factoryFxRatesRoutes.ts": 2,
+  "server/routes/factory/bales/factoryFxRatesRoutes.ts": 2,
   "server/services/accounting/monetaryFxHistoricalRatePreview.ts": 3,
   "server/services/accounting/netPositionFxActivity.ts": 4,
   "server/services/export-excel/appendFactoryWorkbookSheets.ts": 1,

@@ -78,8 +78,8 @@ Stays on the fork: ERP `tax_id`, `payment_terms`, `ledger_account_id`, `stock_gr
 - **Row security**: `ENABLE` + `supplier_masters_company_scope_policy`, as migration 0063.
 - **Readers moved**: voucher-entry supplier names and codes in
   `server/storage/accounting/voucherRecords.ts` (`getVoucherEntriesByVoucher`),
-  `server/routes/globalTransactionDetailQueries.ts` (`loadVoucherDetailEntries`) and
-  `server/routes/loadGlobalVoucherViewEntries.ts`, through `server/services/parties/supplierMasterJoins.ts`.
+  `server/routes/global-transaction/globalTransactionDetailQueries.ts` (`loadVoucherDetailEntries`) and
+  `server/routes/global-transaction/loadGlobalVoucherViewEntries.ts`, through `server/services/parties/supplierMasterJoins.ts`.
 - **Proof**: `tests/supplier-masters.database.test.ts` (real Postgres): every fork row has one
   master with equal fields after inserts, updates, soft deletes and a re-run backfill; deletes cascade;
   the moved readers return the same names and codes as the old per-fork joins.

@@ -4,7 +4,7 @@ import { validateRequest, validatedInput, type RequestSchemas } from "../../../l
 import { refSacReportFilters } from "@shared/factoryRefSacReports";
 import { loadRefSacReport } from "../../../services/factory/refSacReport";
 import { buildRefSacReportWorkbook } from "../../../services/factory/refSacReportWorkbook";
-import { masterBaleRouteFailure } from "../masterBaleRouteContext";
+import { masterBaleRouteFailure } from "../master-bale/masterBaleRouteContext";
 
 const input = { query:refSacReportFilters } satisfies RequestSchemas;
 

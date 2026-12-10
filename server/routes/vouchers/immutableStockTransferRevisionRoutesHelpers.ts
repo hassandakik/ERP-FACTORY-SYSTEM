@@ -1,7 +1,7 @@
 // Extracted from ./immutableStockTransferRevisionRoutes.ts
 import type { Request, Response } from "express";
 import { logger } from "../../lib/logger";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import type { DbTransaction } from "../../db";
 import { type ImmutableRevisionResult } from "../../services/immutableStockTransferRevisionLifecycle";
 import { sendRevisedTransferWhatsApp } from "../../helpers/sendRevisedTransferWhatsApp";

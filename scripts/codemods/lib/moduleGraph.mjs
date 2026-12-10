@@ -108,12 +108,18 @@ export function buildSpecifier(fromFile, target, resolution) {
 }
 
 /** All specifier literals in `source` that resolve, with their offsets. */
+const BARE_DIRECTORY = /^\.\.?\/?$/;
+const IMPORT_LEAD = /(?:\bfrom|\bimport\s*\(|\bimport|\brequire\s*\(|\bvi\.(?:mock|doMock|unmock|importActual)\s*\()\s*$/;
+
 export function scanSpecifiers(file, source, resolve) {
   const found = [];
   SPECIFIER_LITERAL.lastIndex = 0;
   let match;
   while ((match = SPECIFIER_LITERAL.exec(source))) {
     const spec = match[2];
+    // "." and ".." are also ordinary strings (split("."), SQL "a"."b"): they
+    // name a directory index only right after from / import( / require( / vi.mock(.
+    if (BARE_DIRECTORY.test(spec) && !IMPORT_LEAD.test(source.slice(Math.max(0, match.index - 40), match.index))) continue;
     const resolution = resolve(file, spec);
     if (!resolution) continue;
     found.push({ spec, start: match.index + 1, end: match.index + 1 + spec.length, resolution });

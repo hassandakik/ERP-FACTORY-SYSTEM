@@ -110,7 +110,7 @@ test("reviewable training videos narrate every visible control as H.264 + AAC MP
   assert.ok(!/urllib|requests|http/.test(tts), "voice synthesis makes no network calls");
   const validator = read("scripts/validate-training-recording.mjs");
   const uploader = read("scripts/upload-reviewed-training-vercel.mjs");
-  const api = read("server/routes/trainingMediaRoutes.ts");
+  const api = read("server/routes/training-media/trainingMediaRoutes.ts");
   const gateway = read("training/gateway/api/upload-url.js");
   const signer = read("training/gateway/api/sign.js");
   assert.ok(validator.includes('"screen.mp4"'));
@@ -194,7 +194,7 @@ test("nightly publication is automatic but only for validated recordings of the 
   assert.ok(gateway.includes("supersedeGraceMs") && gateway.includes("replacedAt > supersededCutoff"), "a just-replaced recording outlives the ERP's manifest cache");
   assert.ok(!/del\([^)]*manifestKey/.test(gateway), "the manifest itself is never deleted");
   assert.ok(uploader.includes('grant(jwt, { operation: "prune" })'), "each publication removes superseded media");
-  const api = read("server/routes/trainingMediaRoutes.ts");
+  const api = read("server/routes/training-media/trainingMediaRoutes.ts");
   assert.ok(api.includes("export async function loadPublishedTrainingRegistry()") && api.includes("MANIFEST_TTL_MS"), "the ERP re-reads the manifest without a deploy");
   assert.ok(api.includes('app.get("/api/training/media", requireAuth'));
 });

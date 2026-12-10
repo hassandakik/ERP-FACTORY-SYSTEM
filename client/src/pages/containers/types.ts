@@ -43,7 +43,7 @@ export interface ContainerDetailData {
 
 // ─── Supplier Partner container API shapes ────────────────────────────────────
 //
-// Modelled from server/routes/sp/spContainerRoutes.ts and spLifecycleRoutes.ts.
+// Modelled from server/routes/sp/container/spContainerRoutes.ts and spLifecycleRoutes.ts.
 
 /** Row returned by GET /api/sp/containers (list). */
 export type SpContainerWithLines = SpContainer & { lines: SpContainerLine[]; totalQty: number };

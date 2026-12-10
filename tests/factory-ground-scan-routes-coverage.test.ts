@@ -1,5 +1,5 @@
 /**
- * Ground Scan routes (server/routes/factory/factoryGroundScanRoutes.ts) over
+ * Ground Scan routes (server/routes/factory/ground-scan/factoryGroundScanRoutes.ts) over
  * HTTP in one rolled-back factory company per test: single scans with and
  * without a location, the missing-reference and duplicate refusals, non-bale
  * priority products accepted for physical verification, bulk scans (empty,

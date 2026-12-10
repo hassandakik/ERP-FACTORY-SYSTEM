@@ -66,7 +66,7 @@ has("server/routes/applicationRoutes.ts",[
  "enforceSharedFactoryAccess","enforceUnifiedAccountingRollout",
  "registerUnifiedAccountingRoutes(app)"
 ]);
-has("server/routes/unifiedAccountingRoutes.ts",[
+has("server/routes/unified/unifiedAccountingRoutes.ts",[
  "registerAccountingOpenItemRoutes(app)",
  "registerCashBankReconciliationRoutes(app)",
  "registerMonetaryFxRoutes(app)",
@@ -108,7 +108,7 @@ has("client/src/pages/fiscal-close-review/FiscalCloseReview.tsx",[
  "UNIFIED_FINANCIAL_POSTING_CERTIFIED = false",
  "reviewMetadataCompanyRlsInstalled"
 ]);
-has("server/routes/fiscalReviewRoutes.ts",[
+has("server/routes/unified/fiscalReviewRoutes.ts",[
  "UNIFIED_FINANCIAL_POSTING_RELEASED",
  "ensureReviewedFiscalCloseTx",
  "recordReviewedFiscalCloseTx"
@@ -139,7 +139,7 @@ has("server/middleware/unifiedAccountingRolloutBoundary.ts",[
  "ACCOUNTING_ROLLOUT_CHECK_UNAVAILABLE",
  "UNIFIED_FINANCIAL_POSTING_RELEASED = false"
 ]);
-has("server/routes/unifiedAccountingRolloutRoutes.ts",[
+has("server/routes/unified/unifiedAccountingRolloutRoutes.ts",[
  'String(req.session.currentRole ?? "")'
 ]);
 has("client/src/pages/unified-accounting-rollout/UnifiedAccountingRollout.tsx",[
@@ -173,7 +173,7 @@ has("client/src/components/financial/UnifiedAccountingBudgetBridge.tsx",[
  'mode !== "properties"'
 ]);
 has("server/routes/applicationRoutes.ts",["registerCostCenterReportingRoutes(app)"]);
-has("server/routes/costCenterReportingRoutes.ts",[
+has("server/routes/cost-center-reporting/costCenterReportingRoutes.ts",[
  '"/reports/summary"', '"/budgets"'
 ]);
 // Phase 14: the financial-position gap is displayed before and after
@@ -198,7 +198,7 @@ has("client/src/pages/unified-accounting-dashboard/UnifiedAccountingDashboard.ts
  "WITHHELD_INCOMPLETE_COST",
  "Legacy compatibility only"
 ]);
-has("server/routes/unifiedAccountingDashboardRoutes.ts",[
+has("server/routes/unified/unifiedAccountingDashboardRoutes.ts",[
  "legacyCompatibilityMode",
  '"private, no-store"'
 ]);

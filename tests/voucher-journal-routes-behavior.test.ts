@@ -75,7 +75,7 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: any, _res: any, next: any) => next(),
   requireNonPOS: (_req: any, _res: any, next: any) => next(),
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
   syncEmployeeBalancesFromEntries: harness.syncEmployeeBalancesFromEntries,
   snapshotVoucherEntries: harness.snapshotVoucherEntries,
@@ -138,7 +138,7 @@ vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
 vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
   checkAccountWhatsAppRule: harness.checkAccountWhatsAppRule,
 }));
-vi.mock("../server/routes/factory/_helpers", () => ({ recalculateOrderTotals: harness.recalculateOrderTotals }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: harness.recalculateOrderTotals }));
 vi.mock("../server/lib/migratedVoucherGuard", () => ({
   isReadonlyMigratedVoucher: () => false,
   READONLY_MIGRATED_VOUCHER_MESSAGE: "read only",

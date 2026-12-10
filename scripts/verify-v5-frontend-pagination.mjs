@@ -11,7 +11,7 @@ const read = async (relativePath) => readModuleFamily(path.join(ROOT, relativePa
 const [main, client, server, source] = await Promise.all([
   read("client/src/main.tsx"),
   read("client/src/lib/v5AllocationPaginationClient.ts"),
-  read("server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts"),
+  read("server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts"),
   read("client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"),
 ]);
 const createPage = await read("client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx");

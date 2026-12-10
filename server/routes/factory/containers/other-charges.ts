@@ -12,7 +12,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
 import { factoryContainers, factoryContainerOtherCharges, vouchers } from "@shared/schema";
 import { eq, and, ilike } from "drizzle-orm";

@@ -21,13 +21,13 @@ import {
 } from "../../lib/inventoryMath";
 import { assertZmwImportPrices, resolveLockedZmwPosCurrency } from "../pos/posZmwRatePolicy";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
-import { logAudit } from "../../routes/_helpers";
+import { logAudit } from "../../routes/helpers/_helpers";
 import { applyNoteLineInventoryTx } from "./creditNoteInventory";
 import { noteCashEntry, noteClosingEntriesTx, noteInventoryEntry, type NoteEntry } from "./creditNoteEntries";
 import { postStockMovementTx } from "./stockMovementIntegrityService";
 import { allocateVoucherNumberTx } from "../accounting/voucherNumbering";
 import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
-import { canonicalStockMovementAdapter } from "../../routes/getOrCreateSalesReturnsAccount";
+import { canonicalStockMovementAdapter } from "../../routes/credit-note/getOrCreateSalesReturnsAccount";
 import type { CreditNoteBody } from "./creditNoteCreateTypes";
 export type { CreditNoteLineBody, CreditNoteBody } from "./creditNoteCreateTypes";
 

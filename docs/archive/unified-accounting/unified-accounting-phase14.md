@@ -53,7 +53,7 @@ The route defaults to `includeOperational=false`. When explicitly loaded:
 
 ## API
 
-`server/routes/unifiedAccountingDashboardRoutes.ts`:
+`server/routes/unified/unifiedAccountingDashboardRoutes.ts`:
 
 `GET /api/accounting/unified-dashboard?fromDate=YYYY-MM-DD&asOfDate=YYYY-MM-DD&valuationBasis=cost|selling&includeOperational=true|false`
 

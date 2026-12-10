@@ -1,9 +1,9 @@
 // Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
 import { db } from "../../../../db";
-import { recalculateOrderTotals } from "../../_helpers";
+import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proformaCapacity";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";

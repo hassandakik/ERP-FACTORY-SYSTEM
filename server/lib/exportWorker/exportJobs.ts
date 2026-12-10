@@ -4,7 +4,7 @@
  * A route that would hold the request open while it gathers data and renders a
  * workbook can instead start a job and answer 202 at once; the browser polls
  * GET /api/export-jobs/:id and fetches GET /api/export-jobs/:id/download when
- * the job is done (server/routes/registerBackgroundExportJobRoutes.ts). The XLSX bytes
+ * the job is done (server/routes/stats/registerBackgroundExportJobRoutes.ts). The XLSX bytes
  * themselves are written on the workbook worker thread (./workbookWorker.ts).
  *
  * Jobs belong to the user who started them, finish or fail once, and are

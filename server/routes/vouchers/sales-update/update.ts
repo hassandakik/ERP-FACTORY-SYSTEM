@@ -20,7 +20,7 @@ import {
   assertNotIntercompanyTransferLeg,
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
-import { syncEmployeeBalancesFromEntries } from "../../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import { vouchers, voucherEntries } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";

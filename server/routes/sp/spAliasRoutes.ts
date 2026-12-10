@@ -8,7 +8,7 @@ import { requireSpCompany } from "./spHelpers";
 import { resultRows } from "../../lib/queryResult";
 import { z } from "zod";
 import { stringIdParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { numberish, spWriteFields } from "./spRequestSchemas";
+import { numberish, spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const createAliasInput = {
   body: z.strictObject({

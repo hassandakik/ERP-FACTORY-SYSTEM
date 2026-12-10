@@ -7,7 +7,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../_stockReservationHelper";
+import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";

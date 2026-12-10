@@ -10,7 +10,7 @@ import { requireAuth } from "../../../auth";
 import { cascadeContainerCostChange } from "../../../services/factory/rawStockCostCascade";
 import { computeCorrectContainerCost } from "../../../services/factory/raw-stock-recalc";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
 import {
   factoryContainerCommissions,

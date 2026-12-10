@@ -215,8 +215,8 @@ Apply in a **controlled clone/staging database first**, in journal order:
 
 - `migrations/20261021_006_cost_centers_phase8_hardening.sql`
 - `migrations/meta/_journal.json`
-- `server/routes/costCenterRoutes.ts`
-- `server/routes/costCenterReportingRoutes.ts`
+- `server/routes/cost-center/costCenterRoutes.ts`
+- `server/routes/cost-center-reporting/costCenterReportingRoutes.ts`
 - `server/routes/costCenterReleaseReadinessRoutes.ts`
 - `server/routes/applicationRoutes.ts`
 - `client/src/components/financial/CostCenterReleaseReadiness.tsx`

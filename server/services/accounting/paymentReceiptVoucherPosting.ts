@@ -10,7 +10,7 @@ import { vouchers } from "@shared/schema";
 import { factorySettings as fSettings, factoryDaybookEntries as fde } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { syncEmployeeBalancesFromEntries } from "../../routes/_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
 import { erpRateToDaybookFxRateToUsd } from "./currencyAmounts";
 import { postManualVoucherTx } from "./erpVoucherPosting";

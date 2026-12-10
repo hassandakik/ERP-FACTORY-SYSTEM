@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
-import type { PostedTripPoSource } from "../../routes/factory/customer-orders/loadingDispatchPoExportModel";
+import type { PostedTripPoSource } from "../../routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import type { TripPoScope } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
 import { allocateFactorySackOrderCharge, allocateFactorySackTrip } from "./allocateFactorySackTrip.mjs";
 

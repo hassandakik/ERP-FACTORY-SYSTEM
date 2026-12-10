@@ -5,7 +5,7 @@ Scope: source-code audit only (no production database writes, migrations or depl
 Branch: `feature/erp-supplier-returns-multi-container-average-cost`
 
 ## Source inspection
-- `server/routes/erpSupplierReturnRoutes.ts`: candidate matching, supplier and USD checks, preview, commit, audit history.
+- `server/routes/debug/erpSupplierReturnRoutes.ts`: candidate matching, supplier and USD checks, preview, commit, audit history.
 - `server/inventoryHelper.ts`: authoritative issue valuation and average cost.
 - `server/services/inventory/stockMovementIntegrityService.ts`: movement contract and validation.
 - `server/services/inventory/databaseStockMovementAdapter.ts`: movement persistence, idempotency and scope.

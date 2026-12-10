@@ -10,8 +10,8 @@ import { postCentralGenericVoucherTx } from "../../services/accounting/centralGe
 import { captureEdgeVoucherTx } from "../../edge/edgeVoucherOutbox";
 import { supportsCentralGenericVoucher } from "../../services/accounting/genericVoucherPosting";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
-import { getCurrentExchangeRate } from "../_helpers";
+import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
+import { getCurrentExchangeRate } from "../helpers/_helpers";
 
 function postingStatus(error: PostingValidationError): number {
   return error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400;

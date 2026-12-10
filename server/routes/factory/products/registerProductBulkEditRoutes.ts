@@ -6,7 +6,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { checkFactoryAdmin } from "../_helpers";
+import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
 import { eq, and, or, inArray, ilike } from "drizzle-orm";

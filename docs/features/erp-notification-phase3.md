@@ -12,14 +12,14 @@ Phase 3 adds opt-in, company-scoped ERP lifecycle events to the existing in-app 
 | `ERP_PAYMENT_POSTED` / `ERP_RECEIPT_POSTED` | Central ERP Payment/Receipt posting committed, excluding replays | `server/routes/vouchers/centralPaymentReceiptCreateRoute.ts` |
 | `ERP_INVOICE_OVERDUE` | Customer has a positive canonical balance and even its newest posted debit is past payment terms (customer-level, not a claim about a particular invoice) | `server/services/scheduler/erpOverdueNotifications.ts` |
 | `ERP_RECONCILIATION_ISSUE` | Daily read-only convergence reconciliation finds discrepancies | `server/services/accounting/scheduledConvergenceReconciliation.ts` |
-| `ERP_FX_REVALUATION_POSTED` | An automatic FX revaluation journal actually posts | `server/routes/exchangeRateRoutes.ts` |
+| `ERP_FX_REVALUATION_POSTED` | An automatic FX revaluation journal actually posts | `server/routes/auth/exchangeRateRoutes.ts` |
 | `ERP_INTERCOMPANY_PAYMENT_POSTED` | Confirmed paired intercompany payment, excluding replay | `server/routes/import/intercompany-payments.ts` |
 | `ERP_VOUCHER_POSTED` | Non-optional ERP voucher with entries committed | `server/routes/vouchers/voucherCreateRoutes.ts`, `server/routes/vouchers/centralGenericVoucherCreateRoute.ts`, `server/routes/vouchers/centralJournalCreateRoute.ts`, `server/routes/vouchers/registerVoucherJournalRoutesPart1.ts` |
 | `ERP_CREDIT_NOTE_CREATED` | Credit/debit note transaction committed | `server/routes/registerCreditNoteRoutesPart1.ts` |
 | `ERP_CREDIT_NOTE_UPDATED` | Credit/debit note edit transaction committed | `server/routes/registerCreditNoteRoutesPart3.ts` |
-| `ERP_STOCK_ADJUSTMENT_CREATED` | Stock adjustment saved successfully | `server/routes/stockAdjustmentCreateHandler.ts`, `server/routes/stockAdjustmentCreateHandlerHelpers.ts` |
+| `ERP_STOCK_ADJUSTMENT_CREATED` | Stock adjustment saved successfully | `server/routes/fiscal-transfers/stockAdjustmentCreateHandler.ts`, `server/routes/fiscal-transfers/stockAdjustmentCreateHandlerHelpers.ts` |
 | `ERP_STOCK_ADJUSTMENT_UPDATED` | Stock adjustment update saved | `server/routes/registerStockAdjustmentWasteRoutesPart1.ts` |
-| `ERP_PURCHASE_ORDER_IMPORTED` | Completed normal or chatbot-assisted PO import and related workflow | `server/routes/import/po-import.ts`, `server/routes/chatbotPoImportRoutes.ts` |
+| `ERP_PURCHASE_ORDER_IMPORTED` | Completed normal or chatbot-assisted PO import and related workflow | `server/routes/import/po-import.ts`, `server/routes/chatbot/chatbotPoImportRoutes.ts` |
 | `ERP_PURCHASE_ORDER_UPDATED` | Purchase order edit transaction committed | `server/routes/containers/containerFreightWriteRoutes.ts` |
 | `ERP_PURCHASE_ORDER_DELETED` | Purchase order deletion and audit completed | `server/routes/containers/purchaseOrderDeleteRoute.ts` |
 

@@ -11,7 +11,7 @@ have been verified. The initial count of approximately 177 is an estimate.
 | `server/lib/transporterAllocation.ts` | IDs from voucher processing, converted to comma text | Bound with `sql.join(sql\`\${id}\`)` |
 | `server/routes/sp/spMigrationPhase2Routes.ts` | Tracked IDs and table name from migration rows | Bound IDs; table names quoted by `sql.identifier` after fixed membership test |
 | `server/routes/rental/shared/accrual.ts` | Monthly-ledger IDs and date cutoff | All five previous raw call sites converted |
-| `server/routes/transporterStatementRoutes.ts` | Credit/debit entry ID arrays | Drizzle-bound arrays |
+| `server/routes/transporter-statement/transporterStatementRoutes.ts` | Credit/debit entry ID arrays | Drizzle-bound arrays |
 | `server/services/rental/rentalPaymentPostingService.ts` | Month ID list | Drizzle-bound IDs |
 | `server/routes/rental/shared/accrual-posting.ts` | Accrual row IDs | Drizzle-bound IDs |
 | `server/routes/admin/dependentDeletedItemPermanentRoutes.ts` | Catalog-derived schema/table/column and parent ID | Bound ID, `sql.identifier` for catalog identifiers |
@@ -19,13 +19,13 @@ have been verified. The initial count of approximately 177 is an estimate.
 ## Raw SQL sites observed and preliminary classifications
 
 **Static DDL / literal fragments (no runtime expression in the raw argument):**
-`server/routes/sp/spMigrationCutoverState.ts`,
+`server/routes/sp/shared/spMigrationCutoverState.ts`,
 `server/routes/sp/spMigrationCutoverRoutes.ts`,
 `server/routes/sp/spMigrationCutoverHardening.ts`,
 `server/routes/sp/spMigrationPhase4Inventory.ts`,
 `server/routes/sp/spMigrationPhase4Routes.ts`,
 `server/routes/sp/spMigrationPhase2Common.ts`,
-`server/routes/factory/factoryFrenchTranslationRoutes.ts`,
+`server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts`,
 `server/routes/factory/products/productHistoryRoutes.ts`,
 `server/services/reports/agingReport.ts` (base debit/credit fragments),
 `server/services/factory/netPositionHistoricalInventory.ts` (requires caller proof),
@@ -53,7 +53,7 @@ before allowlisting):**
 `server/routes/factory/suppliers/balance/factorySupplierLedger.ts`,
 `server/routes/voucher-entries/by-account.ts`,
 `server/routes/vouchers/voucherPaginationRoutes.ts`,
-`server/routes/factory/factoryDaybookRoutes.ts`,
+`server/routes/factory/customers-core/factoryDaybookRoutes.ts`,
 `server/services/accounting/integrity/ledgerShapeChecks.ts`.
 
 **Needs deeper audit / proposed parameterization:**

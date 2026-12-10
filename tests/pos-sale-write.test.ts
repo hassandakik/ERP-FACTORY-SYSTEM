@@ -93,7 +93,7 @@ vi.mock("../server/services/factory/factoryPosSaleBales", () => ({
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/routes/factory/_helpers", () => ({ getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount }));
 // Wave 8.4 continuation: the sale's ledger voucher (FPOS-RCPT) is posted by
 // services/accounting/factoryPosReceipt.ts, covered with a database by
 // tests/factory-pos-commission.test.ts. Here the posting call is

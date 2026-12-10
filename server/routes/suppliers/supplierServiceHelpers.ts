@@ -3,7 +3,7 @@ import { stockGroups } from "@shared/schema";
 import { and, eq, ne } from "drizzle-orm";
 import { companyScopedSuppliers, type CompanyScopedSupplier } from "@shared/schema/supplierCompanyScope";
 import { type DbTransaction } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   assertAccountChangeAllowed,
   countAccountLines,

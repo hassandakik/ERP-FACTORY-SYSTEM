@@ -11,7 +11,7 @@ import { logger } from "../../../../lib/logger";
 import { sendWhatsAppFileToChatIdPos } from "../../../../services/whatsappService";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../_helpers";
+import { writeDaybookEntry } from "../../helpers/_helpers";
 import {
   factoryBales,
   customerOrders,
@@ -21,7 +21,7 @@ import {
   factoryDaybookEntries,
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { buildOrderExcelBuffer } from "../orderHelpers";
+import { buildOrderExcelBuffer } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
 import { z } from "zod";
 import {

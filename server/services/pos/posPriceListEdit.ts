@@ -5,7 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { locationPriceGroups, stockItems, userLocations } from "@shared/schema";
 import { db } from "../../db";
 import { ownLocationIds } from "../../routes/helpers/companyOwnership";
-import { logAudit } from "../../routes/_helpers";
+import { logAudit } from "../../routes/helpers/_helpers";
 import {
   finishStockItemEditCaptureTx,
   stockItemEditRecorder,

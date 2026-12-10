@@ -9,7 +9,7 @@ import { db } from "../db";
 import { loadRetailLocationSales, loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
-import { logAudit } from "./_helpers";
+import { logAudit } from "./helpers/_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";

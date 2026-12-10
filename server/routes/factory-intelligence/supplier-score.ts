@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, sql, gte, lte } from "drizzle-orm";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 
 import {
   factoryWasteEntries,

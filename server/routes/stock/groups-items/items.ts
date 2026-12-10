@@ -19,7 +19,7 @@ import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { masterDataDbErrorResponse } from "../../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { stockItems, insertStockItemSchema } from "@shared/schema";
 import { asc, eq, and, or, sql, isNull, ilike, type SQL } from "drizzle-orm";
 import {

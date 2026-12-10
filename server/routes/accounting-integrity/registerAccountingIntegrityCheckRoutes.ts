@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { canonicalAccountType } from "../../services/accounting/accountClassification";
 import {
   SYSTEM_ACCOUNTS,

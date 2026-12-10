@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const files = {
-  registration: "server/routes/factoryRoutes.ts",
-  daybook: "server/routes/factory/factoryDaybookPaginationRoutes.ts",
+  registration: "server/routes/factory/factoryRoutes.ts",
+  daybook: "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
   daybookIntegrity: "server/services/factory/daybookSourceIntegrity.ts",
   stockEntry: "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
   productionScope: "server/services/factory/productionBaleScope.ts",
-  allocation: "server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts",
+  allocation: "server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts",
   common: "server/routes/location/commonInventoryPerformanceRoutes.ts",
   bales: "server/routes/factory/bales/balesCrudRoutes.ts",
 };

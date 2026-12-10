@@ -20,7 +20,7 @@ import { MoneyDecimal } from "../../../lib/money";
 import { postErpVoucherTx, type sessionPostingActor } from "../../accounting/erpVoucherPosting";
 import { postSaleCogsTx, relievedValue } from "../../accounting/perpetualInventory/saleCogs";
 import { assertNoBaleMirrorMovementTx } from "../../accounting/perpetualInventory/cutoverRefusal";
-import { canonicalStockMovementAdapter } from "../../../routes/posImportRoutesTypes";
+import { canonicalStockMovementAdapter } from "../../../routes/import/posImportRoutesTypes";
 import type { Request } from "express";
 import type { PreparedPosImport } from "./preparePosImport";
 

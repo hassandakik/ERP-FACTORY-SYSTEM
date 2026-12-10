@@ -1,5 +1,5 @@
 /**
- * server/routes/sp/spGoldenCoastCutoverFifoRoutes.ts over HTTP against
+ * server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes.ts over HTTP against
  * PostgreSQL, one rolled-back supplier-partner company per test.
  *
  * Pinned: status and cutover refuse a non supplier-partner company, a

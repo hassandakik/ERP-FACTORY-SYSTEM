@@ -16,7 +16,7 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
 vi.mock("../server/services/factory/rawStockLockedRate", () => ({ getLockedSupplierRate: async () => 0.35 }));
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: async (_tx: unknown, entry: unknown) => harness.daybook.push(entry),
   getOrFetchFxRateToUsd: async () => "1",
   getOrCreateLedgerAccount: async () => 77,

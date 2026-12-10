@@ -64,7 +64,7 @@ if (daily.includes("buildFullExportZip(companies, exportFromDate")) {
   failures.push("daily-export.ts: scheduled daily ZIP still uses buffered builder");
 }
 
-const manual = requireAll("server/routes/exportRoutes.ts", [
+const manual = requireAll("server/routes/export/exportRoutes.ts", [
   "createScheduledExportArtifact",
   "`manual-email-${job.id}`",
   "sendExportEmail(attachment",

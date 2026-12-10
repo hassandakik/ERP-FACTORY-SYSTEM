@@ -16,14 +16,14 @@ import {
   customerOrders,
   factoryBales,
 } from "@shared/schema";
-import { recalculateOrderTotals } from "../../_helpers";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../orderChargeLedger";
+import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
 import {
   hasAnyPhysicalDispatchTx,
   hasLiveFinancialTripTx,
 } from "../../../../services/factory/dispatchTripFinancialGuards";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priorityScanQueue";
+import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import {

@@ -12,7 +12,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations } from "../_stockReservationHelper";
+import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
 import { normalizeProformaDestination } from "./destination";
 import { customerBelongsToCompany } from "./_helpers";
 import { createProformaInput } from "./customerProformaRouteSchemas";

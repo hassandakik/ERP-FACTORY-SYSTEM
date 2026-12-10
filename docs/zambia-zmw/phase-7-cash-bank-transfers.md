@@ -9,7 +9,7 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 ### Company-specific cash/bank ZMW opening balances
 
 - Extended `shared/schema/accounting.ts` currency input validators to accept ZMW, retaining USD/CFA and the existing native/base opening metadata columns. No migration or conversion of existing stored accounts.
-- `server/routes/accountCurrencyRoutes.ts` rejects new ZMW opening metadata for a company not configured with USD base and ZMW display.
+- `server/routes/ledger/accountCurrencyRoutes.ts` rejects new ZMW opening metadata for a company not configured with USD base and ZMW display.
 - Existing `normalizeOpeningBalanceCurrency` (Phase 6) preserves the native amount, historical rate, original USD base and side. It does NOT use today's exchange rate for old openings.
 - Accounts that have unresolved historical native currency amounts remain flagged provisional; they are not silently treated as USD.
 
@@ -37,7 +37,7 @@ Single branch: `feature/zambia-zmw-multicurrency`. User explicitly deferred CI, 
 
 ### API and Accounts UI
 
-- `POST /api/accounts/multi-currency/zambia-transfer` in `server/routes/accountCurrencyRoutes.ts` is current-company-scoped, authenticated and restricted to Admin/Owner (Developer accepted by existing role policy).
+- `POST /api/accounts/multi-currency/zambia-transfer` in `server/routes/ledger/accountCurrencyRoutes.ts` is current-company-scoped, authenticated and restricted to Admin/Owner (Developer accepted by existing role policy).
 - New `client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx` shows cash/bank source and destination, native funds available, transfer date, original currency, amount and dated-rate converted estimate. It rejects incomplete/missing-rate requests and retains request IDs when a network error might require a safe replay.
 - The panel mounts under Accounts' View Accounts tab in `client/src/pages/accounts/AccountsLegacy.tsx`, but only renders when the active company is USD/ZMW and user's role can post.
 - Same-currency USD->USD or ZMW->ZMW cash movements intentionally remain on ordinary journal/accounting workflows; the new dedicated transfer endpoint handles actual USD<->ZMW conversion.

@@ -38,7 +38,7 @@ or introduce factory-specific navigation (Phase 4).
   `client/src/pages/daybook/filterState.ts`,
   `client/src/pages/daybook/usePaginatedDaybookVouchers.ts`: server-scoped filters,
   pagination and consistent filtered export.
-- `server/routes/costCenterRoutes.ts`: eligible posted ERP expense-entry
+- `server/routes/cost-center/costCenterRoutes.ts`: eligible posted ERP expense-entry
   listing with recorded allocated/unallocated amounts; dated center activity.
 - `server/routes/vouchers/voucherPaginationRoutes.ts`: SQL cost-center
   predicate applied *before* count and pagination.

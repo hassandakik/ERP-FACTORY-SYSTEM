@@ -9,7 +9,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { parseId } from "../../lib/parseId";
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import { storage } from "../../storage";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 
 export function registerPurchaseOrderDeleteRoute(app: Express): void {
   // Delete a purchase order (Admin only)

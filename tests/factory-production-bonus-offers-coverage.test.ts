@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { calculateOffers } from "../server/routes/factory/productionBonusCheckoutRoutesCalculateOffers";
+import { calculateOffers } from "../server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createBonusWorld, type BonusWorld } from "./helpers/productionBonusFixture";
 

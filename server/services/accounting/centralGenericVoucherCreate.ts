@@ -10,7 +10,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { customers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../../routes/_helpers";
+import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../../routes/helpers/_helpers";
 import { PostingValidationError, postBalancedVoucherTx, type PostingActor } from "./centralPostingEngine";
 import { createDatabasePostingDependencies } from "./databasePostingDependencies";
 import { applyEmployeeBalanceDeltasTx } from "./employeeBalancePosting";

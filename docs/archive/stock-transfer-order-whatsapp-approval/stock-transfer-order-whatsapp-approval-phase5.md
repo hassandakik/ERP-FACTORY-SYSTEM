@@ -89,8 +89,8 @@ paused. Environment kill switch: STO_WA_DELIVERY_ENABLED=false. Production is al
 - server/services/whatsappService.ts
 - server/services/stockTransferOrderWhatsAppBatchExecution.ts
 - server/services/stockTransferOrderWhatsAppApprovalWorker.ts
-- server/routes/stockTransferExportWhatsAppRoutes.ts
-- server/routes/stockTransferOrderWaApprovalRoutes.ts
+- server/routes/stock-transfer-export-whatsapp/stockTransferExportWhatsAppRoutes.ts
+- server/routes/stock-transfer-export-whatsapp/stockTransferOrderWaApprovalRoutes.ts
 - server/index.ts
 - server/startup-schema/041-stock-transfer-order-wa-delivery.ts
 - migrations/20261111_003_stock_transfer_order_whatsapp_excel_phase5.sql

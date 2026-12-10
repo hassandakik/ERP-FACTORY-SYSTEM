@@ -10,7 +10,7 @@ import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissio
 import { deliverLocationStockWhatsApp } from "../../services/locationStockWhatsAppDelivery";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendLocationStockWhatsappInput } from "./locationWriteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";

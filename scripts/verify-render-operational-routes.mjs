@@ -9,7 +9,7 @@ const read = (file) => readModuleFamily(path.join(root, file));
 const failures = [];
 
 const applicationRoutes = read("server/routes/applicationRoutes.ts");
-const phase4Routes = read("server/routes/renderLazyRoutes.ts");
+const phase4Routes = read("server/routes/render-lazy/renderLazyRoutes.ts");
 
 function assert(condition, message) {
   if (!condition) failures.push(message);
@@ -66,7 +66,7 @@ function assertRegistrationOrder(before, target, after, label) {
 }
 
 assert(
-  applicationRoutes.includes('import { phase4LazyRoutes } from "./renderLazyRoutes";'),
+  applicationRoutes.includes('import { phase4LazyRoutes } from "./render-lazy/renderLazyRoutes";'),
   "applicationRoutes.ts must use the Phase 4 lazy-route boundary"
 );
 
@@ -79,8 +79,8 @@ for (const [staticImport, label] of [
 }
 
 for (const [specifier, prefix, label] of [
-  ["./supplier-profit-check", "/api/supplier-profit-check", "supplier profit check"],
-  ["./git", "/api/git", "GIT"],
+  ["../supplier-profit-check", "/api/supplier-profit-check", "supplier profit check"],
+  ["../git", "/api/git", "GIT"],
   ["./containerTrackingRoutes", "/api/container-tracking", "container tracking"],
 ]) {
   assert(phase4Routes.includes(`import("${specifier}")`), `${label} must be dynamically imported`);
@@ -113,11 +113,11 @@ assertRegistrationOrder(
 
 assertCoveredRoutes("server/routes/supplier-profit-check", "/api/supplier-profit-check", "supplier profit check");
 assertCoveredRoutes("server/routes/git", "/api/git", "GIT");
-assertCoveredRoutes("server/routes/containerTrackingRoutes.ts", "/api/container-tracking", "container tracking");
+assertCoveredRoutes("server/routes/render-lazy/containerTrackingRoutes.ts", "/api/container-tracking", "container tracking");
 
 const gitImportRoutes = read("server/routes/git/gitImportRoutes.ts");
 const supplierExportRoutes = read("server/routes/supplier-profit-check/export.ts");
-const containerTrackingRoutes = read("server/routes/containerTrackingRoutes.ts");
+const containerTrackingRoutes = read("server/routes/render-lazy/containerTrackingRoutes.ts");
 assert(
   gitImportRoutes.includes('from "exceljs"') && gitImportRoutes.includes('from "xlsx-js-style"'),
   "GIT lazy graph must still contain its workbook dependencies"
@@ -127,7 +127,7 @@ assert(
   "supplier profit lazy graph must still contain its Excel export dependency"
 );
 assert(
-  containerTrackingRoutes.includes('from "../services/container-tracking"'),
+  containerTrackingRoutes.includes('from "../../services/container-tracking"'),
   "container tracking lazy graph must still contain its provider orchestration dependency"
 );
 

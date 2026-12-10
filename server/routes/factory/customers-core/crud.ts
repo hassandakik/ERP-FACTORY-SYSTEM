@@ -15,7 +15,7 @@ import { eq, and, asc, count, desc, sql } from "drizzle-orm";
 import { getCustomerLedgerAndMemo, splitBalanceFields } from "./customerLedgerSplit";
 import { customerService } from "../../customers/customerService";
 import { getCustomerAuditActor } from "../../customers/customerRequestContext";
-import { registerFactoryDaybookRoutes } from "../factoryDaybookRoutes";
+import { registerFactoryDaybookRoutes } from "./factoryDaybookRoutes";
 import { getMonetaryFxValuation } from "../../../services/accounting/monetaryFxValuationService";
 import { applyCurrentCustomerFxOverlay } from "../../../services/accounting/monetaryFxReportOverlay";
 import { z } from "zod";

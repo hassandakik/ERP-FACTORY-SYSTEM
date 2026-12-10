@@ -31,7 +31,7 @@ Existing source files preserved and reused:
   Dr Cost of Goods Sold and Cr Factory Finished Goods at the bales'
   recorded USD cost. Existing Factory FX-rate-on-date and matched charge
   deductions remain authoritative.
-- `server/routes/factory/customer-orders/orderChargeLedger.ts`
+- `server/routes/factory/customer-orders/shared/orderChargeLedger.ts`
   — CHARGE voucher writer refuses a non-FINALIZED order, preventing
   early Freight/Charges from being posted to customers. Financial amounts
   update under its existing transaction and permissions.

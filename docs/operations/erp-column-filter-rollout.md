@@ -64,7 +64,7 @@ Six focused component tests use fixture HTTP and a permission/UI harness with th
 
 ## Factory Transporters
 
-- [The directory route](../../server/routes/factory/factoryTransporterRoutes.ts) returns the entire active list for the Factory company, without a page limit. Before using the result, the directory checks every row against the selected company and rejects duplicate, malformed or page-shaped payloads. Only fields already displayed in the directory reach the filter and export adapter.
+- [The directory route](../../server/routes/factory/transporter/factoryTransporterRoutes.ts) returns the entire active list for the Factory company, without a page limit. Before using the result, the directory checks every row against the selected company and rejects duplicate, malformed or page-shaped payloads. Only fields already displayed in the directory reach the filter and export adapter.
 - All five headers now use the shared loaded-data menu: Transporter, Phone, Total Charged, Total Paid and Outstanding. Names and phones support literal conditions; amounts support numeric rules, including signed outstanding balances. The same selected rows and order drive desktop, phone and the existing permission-gated Excel. Company-wide summary cards retain their original totals. Individual statements, posting actions and balances were not changed.
 - Five focused fixture tests passed, including the actual page/table/export-input wiring with 525 rows, phone and desktop state, unchanged accounting totals, and stale-company rejection. No live-role, workbook download, deployed browser or full-suite claim.
 

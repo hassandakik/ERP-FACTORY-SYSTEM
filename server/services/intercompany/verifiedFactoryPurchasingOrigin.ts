@@ -6,7 +6,7 @@ import { withinTrustedPair } from "./getTradingSetup";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import type { VerifiedFactoryExport } from "../../routes/import/factoryDispatchPoImportReceipt";
 import { loadPostedTripPoSourceTx,findTripPoExportTx } from "../../routes/factory/customer-orders/loadingDispatchPoExportData";
-import { buildTripPoExport,TRIP_PO_CHARGE_KEYS,type TripPoExportChoice } from "../../routes/factory/customer-orders/loadingDispatchPoExportModel";
+import { buildTripPoExport,TRIP_PO_CHARGE_KEYS,type TripPoExportChoice } from "../../routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import { toMoney } from "../../lib/money";
 import type { FactoryTripPoIdentity } from "../../routes/import/factoryDispatchPoImportGuard";
 import type { PoImportPreviewContainer } from "../../routes/import/po-import-preview";

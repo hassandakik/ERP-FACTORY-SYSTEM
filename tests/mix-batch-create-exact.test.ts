@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ writes: [] as Array<[string, string, Record<string, unknown>]> }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/rawStockStableCost", () => ({
   getStableSupplierCost: async () => ({
     rows: [

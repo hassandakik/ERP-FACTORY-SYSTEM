@@ -44,7 +44,7 @@ import {
   phase8CreateContainerInput,
   phase8FreshStartImportInput,
   phase8OffloadInput,
-} from "./spGoldenCoastContainerOffloadRequestSchemas";
+} from "./golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
 
 async function handleOffload(req: Request, res: Response): Promise<void> {
   let companyId: number | null = null;

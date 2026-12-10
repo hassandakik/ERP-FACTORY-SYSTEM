@@ -21,14 +21,14 @@ import {
 } from "../../lib/inventoryMath";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 import { storage } from "../../storage";
-import { buildItemLevelChanges } from "../../routes/_helpers";
+import { buildItemLevelChanges } from "../../routes/helpers/_helpers";
 import { applyNoteLineInventoryTx, type NoteType } from "./creditNoteInventory";
 import { noteClosingEntriesTx, noteInventoryEntry, type NoteEntry } from "./creditNoteEntries";
 import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
 import { inventoryLedgerNetTx, postReversalResidualTx, sumDecimals } from "./valueExactReversal";
 import { recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
-import { type CreditNoteItemInput } from "../../routes/getOrCreateSalesReturnsAccount";
+import { type CreditNoteItemInput } from "../../routes/credit-note/getOrCreateSalesReturnsAccount";
 import { prepareCreditNoteUpdate } from "./prepareCreditNoteUpdate";
 export { CreditNoteRefusal } from "./prepareCreditNoteUpdate";
 

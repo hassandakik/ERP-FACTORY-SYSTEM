@@ -2,7 +2,7 @@
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { db, type DbTransaction } from "../../../db";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import {
   accountingPostingRequests,
   employees,

@@ -42,7 +42,7 @@ vi.mock("../server/services/inventory/databaseStockMovementAdapter", () => ({
 }));
 vi.mock("../server/services/inventory/stockMovementIntegrityService", () => ({ postStockMovementTx: vi.fn() }));
 
-import { registerErpSupplierReturnRoutes } from "../server/routes/erpSupplierReturnRoutes";
+import { registerErpSupplierReturnRoutes } from "../server/routes/debug/erpSupplierReturnRoutes";
 
 type Handler = (req: unknown, res: unknown, next: () => void) => unknown;
 const routes = new Map<string, Handler[]>();

@@ -14,7 +14,7 @@ import {
   restoreRemoteSupportBootDefaults,
   updateRemoteSupportFlags,
 } from "../services/remoteSupportRuntime";
-import { screenFeedValidators as validate } from "./screenFeedRoutesSchemas";
+import { screenFeedValidators as validate } from "./screen-feed/screenFeedRoutesSchemas";
 import { requireDeveloper, runtimeActor } from "./screenFeedRoutesHelpers";
 
 export function registerScreenFeedAdminRoutes(app: Express) {

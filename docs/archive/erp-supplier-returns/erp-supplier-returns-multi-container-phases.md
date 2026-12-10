@@ -6,7 +6,7 @@ Branch: `feature/erp-supplier-returns-multi-container-average-cost`
 A single uploaded article-code/quantity row can be fulfilled by multiple original offloaded container item lines. The return must reduce physical stock and inventory book value, credit the correct supplier at each PO purchase rate, and post the variance with full traceability.
 
 ## Existing implementation verified
-- `server/routes/erpSupplierReturnRoutes.ts` resolves container offload candidates, including alias codes, and restricts ambiguous supplier/currency sources.
+- `server/routes/debug/erpSupplierReturnRoutes.ts` resolves container offload candidates, including alias codes, and restricts ambiguous supplier/currency sources.
 - `client/src/pages/factory/supplier-returns/FactorySupplierReturns.tsx` currently permits one offload item per imported row.
 - Commit uses one transaction, advisory request-key lock, source row locks, inventory locks, audited return lines, idempotent stock movements, `adjustInventory`, and balanced vouchers.
 - Inventory reduction already comes from `adjustInventory(...).valueDelta` using the inventory valuation; supplier credit comes from source purchase rate. Do not replace authoritative valuation with container landed rate.

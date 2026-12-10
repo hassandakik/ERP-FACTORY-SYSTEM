@@ -23,7 +23,7 @@ import {
   postFactoryVoucherTx,
   usdLineAmounts,
 } from "../server/services/factory/factoryVoucherPosting";
-import { postOrderChargeVoucherTx } from "../server/routes/factory/customer-orders/orderChargeLedger";
+import { postOrderChargeVoucherTx } from "../server/routes/factory/customer-orders/shared/orderChargeLedger";
 import { registerRawStockAutoApplyFxRoutes } from "../server/routes/factory/raw-stock/recalc/auto-apply-fx";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";

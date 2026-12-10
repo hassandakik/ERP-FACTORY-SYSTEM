@@ -1,5 +1,5 @@
 /**
- * Behavioural coverage for the ERP bale write routes in `server/routes/baleRoutes.ts`.
+ * Behavioural coverage for the ERP bale write routes in `server/routes/bale/baleRoutes.ts`.
  *
  * These were guard-only. They cover bale CRUD, a bulk import, an Excel price
  * import, and the reference-number pool used for offline label printing.

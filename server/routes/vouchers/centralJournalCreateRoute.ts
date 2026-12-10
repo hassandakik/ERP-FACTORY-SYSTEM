@@ -17,7 +17,7 @@ import {
 } from "../../services/accounting/goldenCoastOwnerWithdrawalJournal";
 
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,

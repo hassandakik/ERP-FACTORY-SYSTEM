@@ -26,7 +26,7 @@ const requiredFiles = [
   "server/routes/factory/raw-stock/rawStockContainerRoutes.ts",
   "server/services/factory/post-offload-charge/index.ts",
   "server/routes/factory/raw-stock/rawStockAdjRoutes.ts",
-  "server/routes/factory/customer-orders/orderChargesRoutes.ts",
+  "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts",
   "server/routes/factory/suppliers/broker/index.ts",
   "server/services/pos/postSaleAccounting.ts",
   "server/routes/sp-migration/index.ts",

@@ -46,7 +46,7 @@ vi.mock("../server/auth", () => {
   const pass = (_q: unknown, _s: unknown, next: () => void) => next();
   return { requireAuth: pass, requireRole: () => pass };
 });
-vi.mock("../server/routes/_helpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: async () => undefined }));
 vi.mock("../server/storage", () => ({
   storage: {
     getPurchaseOrderByIdForCompany: async () => po,

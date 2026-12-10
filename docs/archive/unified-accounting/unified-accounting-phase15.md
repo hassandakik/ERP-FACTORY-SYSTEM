@@ -135,7 +135,7 @@ controls must be reviewed together.
 
 ### 4. Owner and reviewer API
 
-`server/routes/unifiedAccountingRolloutRoutes.ts`:
+`server/routes/unified/unifiedAccountingRolloutRoutes.ts`:
 
 | Method | Endpoint | Permission |
 | --- | --- | --- |

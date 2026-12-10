@@ -84,7 +84,7 @@ Company FORCED RLS applies to rule, override and failure tables.
 - `migrations/20261021_003_cost_centers_phase5_automation.sql`
 - `migrations/meta/_journal.json`
 - `shared/schema/cost-centers.ts`
-- `server/routes/costCenterRoutes.ts`
+- `server/routes/cost-center/costCenterRoutes.ts`
 - `client/src/components/financial/CostCenterAutomationRules.tsx`
 - `client/src/components/financial/VoucherCostCenters.tsx`
 - `client/src/pages/cost-centers/CostCenters.tsx`

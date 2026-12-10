@@ -92,16 +92,16 @@
     "server/services/export-excel/workbook.ts",
     "server/helpers/exportVisibility.ts",
     "server/exportBufferBridge.mjs",
-    "server/routes/factory/customer-orders/orderExcelExportRoutes.ts",
-    "server/routes/factory/customer-orders/loadingDispatchReportRoutes.ts",
-    "server/routes/factory/customer-orders/loadingDispatchReportWorkbook.ts",
-    "server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts",
+    "server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes.ts",
+    "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportRoutes.ts",
+    "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook.ts",
+    "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewWorkbook.ts",
     "server/routes/factory/stock/locationInventoryExportRoutes.ts",
     "server/routes/factory/bale-exports/monthly-production-excel-details.ts",
     "server/routes/factory/customers-core/statement-excel.ts",
     "server/routes/rental/units-contracts/statement-export.ts",
     "server/routes/git/gitImportRoutes.ts",
-    "server/routes/netProfitExcelRoute.ts",
+    "server/routes/net-profit-excel/netProfitExcelRoute.ts",
     "server/services/spSalesFormExportV2.ts",
     "server/routes/factory/containers/import-excel.ts",
     "server/routes/factory/bales/balesImportRoutes.ts",
@@ -595,7 +595,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/costCenterReportingRoutes.ts",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -607,7 +607,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/creditSalesImportRoutes.ts",
+      "path": "server/routes/import/creditSalesImportRoutes.ts",
       "area": "erp",
       "kind": "import-or-template-mixed",
       "evidence_signals": [
@@ -703,7 +703,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/sp/spFullReconciliationRoutes.ts",
+      "path": "server/routes/sp/full-reconciliation/spFullReconciliationRoutes.ts",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -722,7 +722,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/stockTransferImportRoutes.ts",
+      "path": "server/routes/import/stockTransferImportRoutes.ts",
       "area": "erp",
       "kind": "import-or-template-mixed",
       "evidence_signals": [
@@ -731,7 +731,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/supplierProformaRoutes.ts",
+      "path": "server/routes/supplier-proforma/supplierProformaRoutes.ts",
       "area": "erp",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -742,7 +742,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -752,7 +752,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/ticketRoutes.ts",
+      "path": "server/routes/ticket/ticketRoutes.ts",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -761,7 +761,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/whatsappFastSendRoutes.ts",
+      "path": "server/routes/whatsapp-fast-send/whatsappFastSendRoutes.ts",
       "area": "erp",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1537,7 +1537,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/customer-orders/loadingDispatchOrderOverviewRoutes.ts",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1546,7 +1546,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/customer-orders/loadingDispatchOrderOverviewWorkbook.ts",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewWorkbook.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1555,7 +1555,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/customer-orders/loadingDispatchPoExportRoutes.ts",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1564,7 +1564,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/customer-orders/loadingDispatchReportRoutes.ts",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1573,7 +1573,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/customer-orders/loadingDispatchReportWorkbook.ts",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1582,7 +1582,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/customer-orders/orderExcelExportRoutes.ts",
+      "path": "server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1675,7 +1675,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/factoryArabicTranslationRoutes.ts",
+      "path": "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutes.ts",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1684,7 +1684,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/factoryBilingualDocumentRoutes.ts",
+      "path": "server/routes/factory/bilingual-snapshot/factoryBilingualDocumentRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1695,7 +1695,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/factoryFrenchTranslationRoutes.ts",
+      "path": "server/routes/factory/french-translation/factoryFrenchTranslationRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1706,7 +1706,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factory/factoryInsuranceRoutes.ts",
+      "path": "server/routes/factory/insurance/factoryInsuranceRoutes.ts",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1715,7 +1715,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/factorySheetsRoutes.ts",
+      "path": "server/routes/factory/sheets/factorySheetsRoutes.ts",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1724,7 +1724,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/factoryStatusBuilderSheetsRoutes.ts",
+      "path": "server/routes/factory/status-builder-sheets/factoryStatusBuilderSheetsRoutes.ts",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1733,7 +1733,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/factory/fxAgentWalletStatementRoutes.ts",
+      "path": "server/routes/factory/fx-agent-wallet/fxAgentWalletStatementRoutes.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1836,7 +1836,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/factoryAttendanceRoutes.ts",
+      "path": "server/routes/factory-attendance/factoryAttendanceRoutes.ts",
       "area": "factory",
       "kind": "caller-or-related-candidate",
       "evidence_signals": [
@@ -1941,7 +1941,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "server/routes/accountStatementRoutes.ts",
+      "path": "server/routes/accounts/accountStatementRoutes.ts",
       "area": "finance",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -1961,7 +1961,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/netProfitExcelRoute.ts",
+      "path": "server/routes/net-profit-excel/netProfitExcelRoute.ts",
       "area": "finance",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [
@@ -2289,7 +2289,7 @@
       "evidence_level": "search-hit-related-only"
     },
     {
-      "path": "server/routes/posImportRoutes.ts",
+      "path": "server/routes/import/posImportRoutes.ts",
       "area": "pos-retail",
       "kind": "import-or-template-mixed",
       "evidence_signals": [

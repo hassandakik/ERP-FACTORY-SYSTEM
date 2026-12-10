@@ -5,7 +5,7 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
 import {

@@ -48,13 +48,13 @@ vi.mock("../server/storage", () => ({
   storage: { createStockAdjustmentWithVoucher: h.createStockAdjustmentWithVoucher, createVoucher: h.createVoucher },
 }));
 vi.mock("../server/auth", () => ({ requireAuth: vi.fn(), requireNonPOS: vi.fn() }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   getCurrentExchangeRate: async () => 1,
   snapshotVoucherEntries: async (entries: unknown[]) => entries,
   buildVoucherChangesForCreate: () => ({}),
   logAudit: async () => {},
 }));
-vi.mock("../server/routes/intercompanyNotificationRoutes", () => ({
+vi.mock("../server/routes/intercompany-notification/intercompanyNotificationRoutes", () => ({
   triggerIntercompanyNotifications: async () => {},
 }));
 vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => {} }));
@@ -112,7 +112,7 @@ vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({
 import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
 import { NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
 import { notifyErpCommitted } from "../server/lib/erpLifecycleNotifications";
-import { stockAdjustmentCreateHandler } from "../server/routes/stockAdjustmentCreateHandler";
+import { stockAdjustmentCreateHandler } from "../server/routes/fiscal-transfers/stockAdjustmentCreateHandler";
 import { registerVoucherCreateRoutes } from "../server/routes/vouchers/voucherCreateRoutes";
 import { registerCentralGenericVoucherCreateRoute } from "../server/routes/vouchers/centralGenericVoucherCreateRoute";
 import { registerCentralJournalCreateRoute } from "../server/routes/vouchers/centralJournalCreateRoute";

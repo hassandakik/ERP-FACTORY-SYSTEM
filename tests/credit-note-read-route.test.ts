@@ -1,5 +1,5 @@
 /**
- * GET /api/credit-notes/:id (server/routes/registerCreditNoteReadRoutes.ts)
+ * GET /api/credit-notes/:id (server/routes/credit-note/registerCreditNoteReadRoutes.ts)
  * through the real app, one rolled-back transaction per test.
  *
  * Pinned: a malformed id is 400, a missing or other-company voucher is 404 and

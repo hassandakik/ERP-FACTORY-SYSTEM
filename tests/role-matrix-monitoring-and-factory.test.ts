@@ -11,8 +11,8 @@ import { isMonitoringRole } from "../server/middleware/requestLoggerHelpers";
 import { handlePerformanceDashboard } from "../server/lib/performanceDashboard";
 import { handleOperationalIncidents } from "../server/lib/operationalAlertRuntime";
 import { isVoucherVoidingRole } from "../server/routes/factory/docs-users/daybookVoucherVoid";
-import { canManagePriorityPosition } from "../server/routes/factory/customer-orders/disableStalePriorityScanConfigs";
-import { getUserHideAllCosts } from "../server/routes/factory/_helpersHelpers";
+import { canManagePriorityPosition } from "../server/routes/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs";
+import { getUserHideAllCosts } from "../server/routes/factory/helpers/_helpersHelpers";
 import { COMPANY_ROLE_NAMES } from "../shared/accessControlV2RolePermissions";
 
 const ROLES = [...COMPANY_ROLE_NAMES, "admin", "DEVELOPER", "owner", "", "Unknown"];

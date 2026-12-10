@@ -20,8 +20,8 @@ type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,
   "companyId" | "voucherNumber" | "actor" | "resolveTarget"
 > & { optional?: unknown };
-import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
-import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
+import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";

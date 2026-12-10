@@ -9,7 +9,7 @@ import { readBaselineCells, baselineCell } from "../server/services/reportBuilde
 import { compareBaselineWorkbooks } from "../server/services/reportBuilder/baselineMath";
 import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/formattedWorkbook";
-import { decodeBaselineEnvelope } from "../server/routes/reportBaselineEnvelope";
+import { decodeBaselineEnvelope } from "../server/routes/report-builder/reportBaselineEnvelope";
 const runId = "00000000-0000-4000-8000-000000000001";
 const pair = {
   key: "total",

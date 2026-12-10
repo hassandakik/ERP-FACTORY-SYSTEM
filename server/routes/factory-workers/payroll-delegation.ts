@@ -6,7 +6,7 @@
  */
 import type { Database } from "../../db";
 import type { Express, RequestHandler } from "express";
-import { registerFactoryWorkerPayrollRoutes } from "../factoryWorkerPayrollRoutes";
+import { registerFactoryWorkerPayrollRoutes } from "./factoryWorkerPayrollRoutes";
 
 export function registerFactoryWorkerPayrollDelegation(app: Express, _requireAuth: RequestHandler, _db: Database) {
   // Register payroll sub-routes (includes /amount-due, /payrolls, advances, etc.)

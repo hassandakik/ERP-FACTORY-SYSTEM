@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { stockItems, stockItemCodeAliases, stockItemMergeLogs } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { restoreInventoryRowsTx } from "../../../services/inventory/inventoryBalanceWrites";

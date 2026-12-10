@@ -15,7 +15,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
-import { getUserHideAllCosts } from "../_helpers";
+import { getUserHideAllCosts } from "../helpers/_helpers";
 import { factoryBales, locations, factorySettings } from "@shared/schema";
 import { eq, and, gt, sql, inArray, not, getTableColumns, type SQL } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../../lib/money";

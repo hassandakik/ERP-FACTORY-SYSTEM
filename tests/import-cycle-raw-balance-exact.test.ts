@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined, requireRole: () => () => undefined }));
-vi.mock("../server/routes/_helpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: async () => undefined }));
 vi.mock("../server/storage", () => ({ storage: { getAllSuppliers: async () => [] } }));
 // Wave 11: the stock on the floor is the one stock valuation (stockValuation.ts,
 // SUM(total_value)), no longer quantity × average_rate from the inventory rows.

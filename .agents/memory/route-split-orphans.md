@@ -17,7 +17,7 @@ Seven route files existed with real handlers but were never called:
 | `server/routes/stock/stockItemManageRoutes.ts` | 10 | `stockRoutes.ts` |
 | `server/routes/stock/stockPriceListImportRoutes.ts` | 8 | `stockRoutes.ts` |
 | `server/routes/factory/endProductionRoutes.ts` | 3 | `factoryRoutes.ts` |
-| `server/routes/factory/factoryProductionPlannerRoutes.ts` | 5 | `factoryRoutes.ts` |
+| `server/routes/factory/production-planner/factoryProductionPlannerRoutes.ts` | 5 | `factoryRoutes.ts` |
 
 **Why:** The split was done mechanically without updating the barrel's import list. The server starts fine because the barrel just doesn't call them — no import error.
 

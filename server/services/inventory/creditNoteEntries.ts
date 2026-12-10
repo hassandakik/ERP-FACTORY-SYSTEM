@@ -13,7 +13,7 @@ import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { systemAccountIdsTx } from "../accounting/perpetualInventory/linkedJournal";
 import type { LockedPosCurrency } from "../pos/posZmwRatePolicy";
-import { getOrCreateSalesReturnsAccount, normEntryAmounts } from "../../routes/getOrCreateSalesReturnsAccount";
+import { getOrCreateSalesReturnsAccount, normEntryAmounts } from "../../routes/credit-note/getOrCreateSalesReturnsAccount";
 import type { NoteType } from "./creditNoteInventory";
 
 /** A note's voucher line before it is written. */

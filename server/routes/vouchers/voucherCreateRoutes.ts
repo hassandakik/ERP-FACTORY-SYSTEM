@@ -6,8 +6,8 @@ import { errorBody, getErrorMessage, errorStatus } from "../../lib/httpHandlers"
 import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getCurrentExchangeRate } from "../_helpers";
-import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
+import { getCurrentExchangeRate } from "../helpers/_helpers";
+import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { type InsertVoucher } from "@shared/schema";

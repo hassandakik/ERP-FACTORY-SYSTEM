@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyRelationshipPolicies } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db } from "../../db";
-import { logAudit } from "../../routes/_helpers";
+import { logAudit } from "../../routes/helpers/_helpers";
 import { eligibleDestinations, withinTrustedPair } from "./containerTradingImport";
 import { TradingImportError } from "./containerTradingWorkbook";
 import { tradingProvisioningMessages } from "./tradingProvisioningMessages";

@@ -73,11 +73,11 @@ On automatic recovery:
 ## Files changed in Phase 7
 
 - `server/routes/factory/customer-orders/proformaCapacityEnforcement.ts` — per-loading article-demand progress helper.
-- `server/routes/factory/customer-orders/priorityScanQueue.ts` — shared locked deterministic auto-recovery, lifecycle markers, collision-safe colors and per-loading completion.
-- `server/routes/factory/customer-orders/priorityAutoAllocation.ts` — shared recovery invocation and optional bulk deferral.
+- `server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue.ts` — shared locked deterministic auto-recovery, lifecycle markers, collision-safe colors and per-loading completion.
+- `server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts` — shared recovery invocation and optional bulk deferral.
 - `server/routes/factory/stock/physicalBaleDeletion.ts` — ordered proforma locks and once-per-batch recovery after all physical deletions.
 - `server/routes/factory/customer-orders/bale-scanning/remove.ts` — once-per-emptied-loading recovery.
-- `server/routes/factory/customer-orders/priorityScanConfigRoutes.ts` — locked, atomic stale queue cleanup/compaction.
+- `server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts` — locked, atomic stale queue cleanup/compaction.
 - `client/src/pages/factory/bale-stock-entry/RemoveFromStockTab.tsx`, `client/src/pages/factory/baleshistory/useBalesHistoryModel.tsx`, `client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx` — immediately invalidate queue/loading query caches on physical deletion.
 - `tests/setup.ts` — Phase 7 factory test fixture.
 - `tests/automatic-priority-queue-recovery-phase7.test.ts` — **authored, not executed** integration regression suite.

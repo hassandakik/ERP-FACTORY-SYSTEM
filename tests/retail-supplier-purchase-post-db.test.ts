@@ -1,4 +1,4 @@
-import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/retailSupplierReceiptDaybookSql";
+import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/voucher/retailSupplierReceiptDaybookSql";
 /**
  * Retail supplier purchase receipts against PostgreSQL: catalog rows,
  * inventory, the supplier payable journal and the durable request key are

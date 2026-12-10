@@ -17,7 +17,7 @@ const num = (value: unknown): Decimal =>
 import { resultRows } from "../../lib/queryResult";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { amountish, numberish, spWriteFields } from "./spRequestSchemas";
+import { amountish, numberish, spWriteFields } from "./request-schemas/spRequestSchemas";
 
 const createOpeningStockInput = {
   body: z.strictObject({

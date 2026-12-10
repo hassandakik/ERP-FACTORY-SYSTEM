@@ -8,7 +8,7 @@ This repository phase is Phase 2 in the current god-file reduction roadmap.
 
 ## Result
 
-`server/routes/debugRoutes.ts` was reduced from approximately 1,567 lines to a composition-only facade. It now preserves the original registration sequence while delegating implementation ownership to focused modules under `server/routes/debug`.
+`server/routes/debug/debugRoutes.ts` was reduced from approximately 1,567 lines to a composition-only facade. It now preserves the original registration sequence while delegating implementation ownership to focused modules under `server/routes/debug`.
 
 ## Extracted ownership
 
@@ -48,7 +48,7 @@ This repository phase is Phase 2 in the current god-file reduction roadmap.
 
 ## Permanent boundaries
 
-- `server/routes/debugRoutes.ts` is capped at 20 lines and may not own HTTP handlers, database imports, Drizzle imports, or schema imports.
+- `server/routes/debug/debugRoutes.ts` is capped at 20 lines and may not own HTTP handlers, database imports, Drizzle imports, or schema imports.
 - Import-cycle data collection is capped at 650 lines.
 - Import-cycle reconciliation and response assembly is capped at 700 lines.
 - Every TypeScript module under `server/routes/debug` must remain below the repository's 900-line soft god-file boundary.

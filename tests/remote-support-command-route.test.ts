@@ -11,7 +11,7 @@ vi.mock("../server/lib/permissionMiddleware", () => ({
   requireActionAccess: () => (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
 
-const { registerRemoteControlSessionRoutes } = await import("../server/routes/remoteControlSessionRoutes");
+const { registerRemoteControlSessionRoutes } = await import("../server/routes/remote-control-session/remoteControlSessionRoutes");
 const { authorizeRemoteMouseControl, resetRemoteMouseCommandStateForTests, subscribeRemoteMouseCommands } =
   await import("../server/services/remoteControlCommandService");
 const { registerRemoteControlTab, resetRemoteControlSessionStateForTests, startRemoteControlSession } =

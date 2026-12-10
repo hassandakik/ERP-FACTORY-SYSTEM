@@ -60,6 +60,7 @@ import {
 import { classificationChanges, createClassifier } from "./lib/pathClassifiers.mjs";
 import { buildPathKeyMap, isPathKeyFile, rewritePathKeys } from "./lib/pathKeyRewrite.mjs";
 import { applyI18nTransfers, measureI18nTransfers } from "./lib/ratchetBuckets.mjs";
+import { RAW_SQL_ALLOWLIST, rekeyRawSqlAllowlist } from "./lib/rawSqlRekey.mjs";
 
 const posix = path.posix;
 
@@ -185,7 +186,9 @@ function apply(args) {
   }
   const carried = applyI18nTransfers(i18nTransfers);
   if (carried) console.log(`i18n-raw-literals: carried ${carried} literal(s) to their files' new buckets`);
-  execFileSync("git", ["add", "-A", "--", ...new Set([...edits.keys()].map(moved)), "config/ratchets.json"], { cwd: ROOT });
+  const rekeyed = rekeyRawSqlAllowlist(moves);
+  if (rekeyed) console.log(`raw SQL allowlist: re-keyed ${rekeyed} approval(s) to their sites' new fingerprints`);
+  execFileSync("git", ["add", "-A", "--", ...new Set([...edits.keys()].map(moved)), "config/ratchets.json", RAW_SQL_ALLOWLIST], { cwd: ROOT });
 }
 
 const IMPORT_POSITION = /(?:@import\s+(?:url\()?|\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bvi\.(?:mock|doMock|unmock|importActual)\s*\(\s*)(["'])((?:\.\.?\/|@\/|@shared\/)[^"'\n]*)\1/g;

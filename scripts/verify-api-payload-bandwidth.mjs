@@ -23,7 +23,7 @@ function forbidText(source, text, message) {
 
 const workers = read("server/routes/factory-workers/lists.ts");
 const ledger = read("server/routes/ledger/reads.ts");
-const ledgerPage = read("server/routes/ledgerAccountPaginationRoutes.ts");
+const ledgerPage = read("server/routes/ledger/ledgerAccountPaginationRoutes.ts");
 const products = read("server/routes/factory/products/productReadRoutes.ts");
 const mixBatches = read("server/routes/factory/mix-batches/reads.ts");
 const accounts = read("server/routes/accounts/all.ts");

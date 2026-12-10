@@ -179,7 +179,7 @@ toggle unmounts it.
 
 ## POS (server, item 4.2)
 
-Paths: `server/routes/factory/employee-pos/pos-financial/**` (factory POS sale), `server/routes/registerPosImportRoutes.ts`
+Paths: `server/routes/factory/employee-pos/pos-financial/**` (factory POS sale), `server/routes/import/registerPosImportRoutes.ts`
 (POS Excel import); services in `server/services/factory/factoryPosSale/` and `server/services/pos/posImport/`.
 
 | Metric                                                  | Before (20451ea8) | After |
@@ -213,7 +213,7 @@ route suites `factory-pos-sale-edit-db`, `factory-pos-sale-lifecycle`, `pos-sale
 Behaviour notes: statuses and bodies unchanged. Pre-write refusals are no longer logged as errors (they were
 answered without logging before; refusals thrown inside the transaction were logged and now are not either).
 
-Left: the Golden Coast POS sale (`server/routes/sp/postGoldenCoastPosSale.ts`, `spGoldenCoastPosSaleRoutes.ts`)
+Left: the Golden Coast POS sale (`server/routes/sp/golden-coast-pos-sale-registration/postGoldenCoastPosSale.ts`, `spGoldenCoastPosSaleRoutes.ts`)
 still uses the sentinel; Retail POS routes (`server/routes/pos/retail*`, `registerRetail*`), POS container
 tracking, intercompany POS config and the transfer destination approval still write from route files; the
 factory production-position and worker-category routes in `pos-financial/` are not POS sales and were not moved.

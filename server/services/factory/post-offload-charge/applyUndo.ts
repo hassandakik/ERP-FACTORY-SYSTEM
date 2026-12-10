@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { factoryOffloadAdditionalCharges, factorySuppliers, factoryDaybookEntries } from "../../../../shared/schema";
 import { cascadeContainerCostChange } from "../rawStockCostCascade";
 import { computeCorrectContainerCost } from "../raw-stock-recalc";
-import { writeDaybookEntry } from "../../../routes/factory/_helpers";
+import { writeDaybookEntry } from "../../../routes/factory/helpers/_helpers";
 import {
   assertNoLaterSupplierCostEvents,
   resolveLegacyPostOffloadAccountingLinks,

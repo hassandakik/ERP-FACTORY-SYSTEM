@@ -19,7 +19,7 @@ vi.mock("../server/db", () => ({
   db: { insert: () => ({ values: () => ({ returning: h.returning }) }) },
 }));
 
-import { executeStep } from "../server/routes/aiAgentRoutesGenerateTaskPlan";
+import { executeStep } from "../server/routes/application-ai-lazy/aiAgentRoutesGenerateTaskPlan";
 
 const ACCESS = { role: "Admin", erpData: true, showCosts: true, codeAgent: false };
 

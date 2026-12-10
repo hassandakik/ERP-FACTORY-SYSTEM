@@ -9,7 +9,7 @@
  * parent rules throw their own errors.
  */
 import type { DbTransaction } from "../../db";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { customers, ledgerAccounts, updateLedgerAccountSchema, type LedgerAccount } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { toMoney } from "../../lib/money";

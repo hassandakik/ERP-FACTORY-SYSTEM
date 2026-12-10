@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { containers, intercompanyTrades, intercompanyImportBatchContainers } from "@shared/schema";
-import { upload } from "../_helpers";
+import { upload } from "../helpers/_helpers";
 import { autoProvisionTradingRelationship } from "../../services/intercompany/tradingAccountProvisioning";
 import { previewDestinationStock } from "../../services/intercompany/destinationStockPreview";
 import { listExistingPoReview } from "../../services/intercompany/listExistingPoReview";

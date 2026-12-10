@@ -145,7 +145,7 @@
 
 **Static verification**
 - Re-fetched seven affected files from the feature branch and checked 13 structural invariants: six pinned pages, typed tabs, legacy redirect preservation, admin/developer/personal route gates, pinned/sidebar policy use, hub capability and tab use, command palette capability filtering, Help & Training integration, documentation, and no backend changes. **13/13 passed.**
-- The `server/routes/rentalRouteFactory.ts` legacy `currentRole ?? role` fallback has not been altered; verify effective company/session authorization independently instead of changing it on assumption.
+- The `server/routes/shared/rentalRouteFactory.ts` legacy `currentRole ?? role` fallback has not been altered; verify effective company/session authorization independently instead of changing it on assumption.
 - No CI, TypeScript compilation, automated tests, browser session testing, production writes or merge was performed.
 
 **Acceptance checklist**

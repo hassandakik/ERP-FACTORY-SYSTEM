@@ -10,7 +10,7 @@
 ## Findings from source inspection, NOT production benchmark results
 
 1. The Factory monthly production matrix endpoint in `server/routes/factory/bale-exports/monthly-production-matrix.ts` joins factory_bales to products with `p.id = b.product_id OR (b.product_id IS NULL AND p.article_code = b.article_code)`, grouping by production month. This may be costly at scale, but a rewrite must preserve the same product matching, company scope, deletion/status filters and counts. Rewrites are **not** approved from static inspection alone.
-2. Agent ledger history in `server/routes/accountTransactionRoutes.ts` reads transactions and a separate brought-forward sum. This must be evaluated alongside indexes on `voucher_entries.voucher_id`, ledger account ownership, and the effective-date expression; do not add a composite index without evidence.
+2. Agent ledger history in `server/routes/accounts/accountTransactionRoutes.ts` reads transactions and a separate brought-forward sum. This must be evaluated alongside indexes on `voucher_entries.voucher_id`, ledger account ownership, and the effective-date expression; do not add a composite index without evidence.
 3. The repo already uses per-route database telemetry and a live performance budget. Optimization should fit those measures, not replace them with arbitrary pass thresholds.
 
 ## Staging / production measurement protocol

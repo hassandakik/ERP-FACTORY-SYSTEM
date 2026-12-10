@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
-import { syncProformaReservations } from "../server/routes/factory/_stockReservationHelper";
+import { syncProformaReservations } from "../server/routes/factory/stock-allocation-v2/_stockReservationHelper";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "phase4cap";

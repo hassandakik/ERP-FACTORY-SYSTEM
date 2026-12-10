@@ -31,7 +31,7 @@ const payloadGuard = read("client/src/lib/bandwidthPayloadGuard.ts");
 const accountingGuard = read("client/src/lib/accountingRequestFetchGuard.ts");
 const apiBridge = read("server/runtime/apiPagination.mjs");
 const inventoryRoutes = [
-  read("server/routes/inventoryRoutes.ts"),
+  read("server/routes/inventory/inventoryRoutes.ts"),
   read("server/routes/inventory/inventoryQueryService.ts"),
 ].join("\n");
 const readMicrocache = read("server/routes/performance/readMicrocache.ts");

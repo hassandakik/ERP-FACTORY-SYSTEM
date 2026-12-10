@@ -11,7 +11,7 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";

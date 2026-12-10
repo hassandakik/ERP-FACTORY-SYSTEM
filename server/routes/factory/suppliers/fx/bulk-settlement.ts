@@ -8,7 +8,7 @@ import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { writeDaybookEntry } from "../../_helpers";
+import { writeDaybookEntry } from "../../helpers/_helpers";
 import { requireAuth } from "../../../../auth";
 import { factorySupplierFxTransfers, factoryFxAllocations } from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";

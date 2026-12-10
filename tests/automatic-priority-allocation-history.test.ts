@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 
 import { db, pool } from "../server/db";
-import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../server/routes/factory/customer-orders/priorityScanQueue";
+import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "aprh2";

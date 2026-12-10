@@ -51,7 +51,7 @@ import { runWithDatabaseMaintenanceScope } from "../server/services/security/dat
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { createStockAdjustment } from "../server/storage/stock-ops/transfers-create";
 import { updateStockAdjustment } from "../server/storage/stock-ops/transfers-update";
-import { provisionalTransferImportRate } from "../server/routes/stockTransferImportPosting";
+import { provisionalTransferImportRate } from "../server/routes/import/stockTransferImportPosting";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

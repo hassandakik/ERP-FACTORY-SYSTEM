@@ -17,7 +17,7 @@ import { ERP_TESTER_PAGE_KEYS, ERP_TESTER_ROLE } from "@shared/erpTestCompanyAcc
 import { and, eq, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
-import { hashPassword, logAudit, verifyPassword } from "../_helpers";
+import { hashPassword, logAudit, verifyPassword } from "../helpers/_helpers";
 import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 

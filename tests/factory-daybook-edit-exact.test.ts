@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ d: null as any, writes: [] as unknown[] }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: async (_d: unknown, e: any) => void h.writes.push(["daybook", e]),
   recalculateContainerCosts: async () => h.d.recalc,
 }));

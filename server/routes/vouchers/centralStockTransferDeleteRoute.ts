@@ -4,7 +4,7 @@ import { vouchers } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import {
   deleteStockTransferVoucher,
   isStockTransferVoucherType,

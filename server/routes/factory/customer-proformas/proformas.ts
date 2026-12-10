@@ -9,7 +9,7 @@ import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
-import { syncProformaReservations } from "../_stockReservationHelper";
+import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
@@ -22,7 +22,7 @@ import {
   proformaStockReservations,
 } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
-import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeLoadingArticleCode } from "../customer-orders/bale-scanning/proformaScanPolicy";
 import { normalizeProformaDestination } from "./destination";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";

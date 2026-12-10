@@ -152,7 +152,7 @@
         "functions": 97,
         "branches": 88
       },
-      "server/routes/factory/createFxAgentSettlementHandlers.ts": {
+      "server/routes/factory/fx-agent-wallet/createFxAgentSettlementHandlers.ts": {
         "lines": 94,
         "statements": 93,
         "functions": 97,

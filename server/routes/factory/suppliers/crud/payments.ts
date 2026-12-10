@@ -13,7 +13,7 @@ import { db } from "../../../../db";
 import { removeDaybookEntriesForSource } from "../../../../services/factory/daybookSourceIntegrity";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { writeDaybookEntry, getOrCreateLedgerAccount } from "../../_helpers";
+import { writeDaybookEntry, getOrCreateLedgerAccount } from "../../helpers/_helpers";
 import {
   factorySuppliers,
   vouchers,

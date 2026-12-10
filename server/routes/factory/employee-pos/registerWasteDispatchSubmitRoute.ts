@@ -6,7 +6,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { assertNoBaleOnLiveLoadingTx } from "../stock/liveLoadingBales";
 import { recordFactoryStockValueEventTx, valuedBalesCostTx } from "../../../services/factory/factoryStockValueEvents";
 import { factoryBaleProducts, factoryBales, stockItems, factoryBaleWasteDispatches } from "@shared/schema";

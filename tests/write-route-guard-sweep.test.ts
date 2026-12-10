@@ -454,7 +454,7 @@ afterAll(() => {
  * drop the one assertion that holds for them, so they are swept explicitly.
  *
  * The stock-adjustment and waste-dispatch routes joined them when Phase 5 made
- * stock-adjustment totals atomic: server/routes/stockAdjustmentWasteRoutes.ts
+ * stock-adjustment totals atomic: server/routes/fiscal-transfers/stockAdjustmentWasteRoutes.ts
  * now hands its writes to stockAdjustmentCreateHandler and storage, so its own
  * text no longer names a sensitive table, but the routes still move stock.
  *

@@ -58,7 +58,7 @@ vi.mock("../server/storage", () => ({
     getLocationById: harness.getLocationById,
   },
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
   runIntercompanyPosTransfer: harness.runIntercompanyPosTransfer,
 }));

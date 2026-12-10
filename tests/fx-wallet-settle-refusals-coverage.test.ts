@@ -1,6 +1,6 @@
 /**
  * Refusals of POST /api/factory/fx-agent-wallets/:id/settle
- * (server/routes/factory/createFxAgentSettlementHandlers.ts), each against a
+ * (server/routes/factory/fx-agent-wallet/createFxAgentSettlementHandlers.ts), each against a
  * wallet holding EUR 1000 and a supplier owed EUR 1000.
  *
  * Pinned: a draft id is only accepted for a direct EUR payment and must still

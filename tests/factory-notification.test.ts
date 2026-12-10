@@ -47,7 +47,7 @@ vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => 
 }));
 vi.mock("../server/services/factory/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
 vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => {} }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: async () => {} }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => {} }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
   syncContainerCommissionJournalTx: async () => {},
 }));
@@ -55,7 +55,7 @@ vi.mock("../server/services/factory/containerCommissionJournal", () => ({
 import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
 import { NOTIFICATION_EVENT_TYPES } from "../server/lib/notificationService";
 import { notifyFactoryCommitted } from "../server/lib/factoryLifecycleNotifications";
-import { registerFactoryLoadingDispatchLifecycleRoutes } from "../server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes";
+import { registerFactoryLoadingDispatchLifecycleRoutes } from "../server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes";
 import { registerFactoryLoadingDispatchPostingRoutes } from "../server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes";
 import { registerRawStockOffloadRoutes } from "../server/routes/factory/raw-stock/rawStockOffloadRoutes";
 import Decimal from "decimal.js";

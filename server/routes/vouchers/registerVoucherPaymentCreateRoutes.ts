@@ -6,7 +6,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { erpRequestSourceId } from "../../services/accounting/erpVoucherPosting";
-import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
+import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { randomUUID } from "node:crypto";

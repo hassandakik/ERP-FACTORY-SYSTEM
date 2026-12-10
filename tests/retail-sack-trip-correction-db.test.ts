@@ -16,7 +16,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../server/services/security/companyRequestRuntimeContext";
-import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService";
+import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import {
   dispatchBase,
   financialPreview,

@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { getVoucherEntriesByVoucher } from "../server/storage/accounting/voucherRecords";
-import { loadVoucherDetailEntries } from "../server/routes/globalTransactionDetailQueries";
+import { loadVoucherDetailEntries } from "../server/routes/global-transaction/globalTransactionDetailQueries";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 const TEST_PREFIX = "suppmaster";

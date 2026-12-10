@@ -10,7 +10,7 @@
 import type { Request, Response } from "express";
 import { describe, expect, it } from "vitest";
 
-import { sendGlobalDaybookVoucherPreview } from "../server/routes/globalDaybookVoucherPreview";
+import { sendGlobalDaybookVoucherPreview } from "../server/routes/global-transaction/globalDaybookVoucherPreview";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 async function ownerWorld(w: FactoryWorld, role: string | null = "Admin") {

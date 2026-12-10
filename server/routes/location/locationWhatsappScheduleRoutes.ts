@@ -8,7 +8,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireExportAccess, requireSensitiveAccess } from "../../lib/permissionMiddleware";
 import { storage } from "../../storage";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { locationWhatsappScheduleInput } from "./locationWriteSchemas";
 import {

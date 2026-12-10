@@ -15,7 +15,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
 import { softDeleteInterCompanyCounterpartTx } from "./delete";
 import { reversePaidPayrollRunForVoucherTx } from "./bulkDeletePayrollReversal";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   vouchers,

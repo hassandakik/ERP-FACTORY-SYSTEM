@@ -56,7 +56,7 @@ vi.mock("../server/lib/logger", () => ({
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
-vi.mock("../server/routes/_helpers", () => {
+vi.mock("../server/routes/helpers/_helpers", () => {
   const passThrough = vi.fn(() => (_req: unknown, _res: unknown, next: () => void) => next());
   return {
     spreadsheetUpload: { single: passThrough, fields: passThrough },
@@ -73,7 +73,7 @@ vi.mock("../server/excelHelper", () => ({
 }));
 
 import { clearERPContextCache, getCachedERPContext, getERPContext } from "../server/chat/erpContext";
-import { registerAiValidationRoutes } from "../server/routes/aiValidationRoutes";
+import { registerAiValidationRoutes } from "../server/routes/application-ai-lazy/aiValidationRoutes";
 import { bandwidthDebugMiddleware, __bandwidthDebugTesting } from "../server/middleware/bandwidthDebug";
 import {
   operationalBandwidthCompactResponse,

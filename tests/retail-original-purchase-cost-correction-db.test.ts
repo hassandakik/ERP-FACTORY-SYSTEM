@@ -1,4 +1,4 @@
-import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/retailSupplierReceiptDaybookSql";
+import { retailSupplierReceiptDaybookCteForUser } from "../server/routes/voucher/retailSupplierReceiptDaybookSql";
 import type { PoolClient } from "pg";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

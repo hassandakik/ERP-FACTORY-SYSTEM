@@ -9,7 +9,7 @@ import type { Express } from "express";
 import { getErrorMessage, HttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { logAudit } from "../../_helpers";
+import { logAudit } from "../../helpers/_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

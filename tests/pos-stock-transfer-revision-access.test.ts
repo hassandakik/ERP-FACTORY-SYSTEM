@@ -20,7 +20,7 @@ vi.mock("../server/auth", () => ({
   },
 }));
 vi.mock("../server/db", () => ({ db: {} }));
-vi.mock("../server/routes/_helpers", () => ({ logAudit: vi.fn() }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: vi.fn() }));
 
 function buildApp() {
   const app = express();

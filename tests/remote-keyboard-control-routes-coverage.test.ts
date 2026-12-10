@@ -1,5 +1,5 @@
 /**
- * Remote keyboard routes (server/routes/remoteKeyboardControlRoutes.ts) with
+ * Remote keyboard routes (server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts) with
  * auth/permission middleware mocked and the remote-support audit writer mocked
  * at its module boundary: controller-role refusals, wrong-company sessions,
  * sensitive-route blocks, fail-closed auditing, rate limits, streams and
@@ -27,7 +27,7 @@ vi.mock("../server/services/remoteSupportAuditService", async (importOriginal) =
   },
 }));
 
-const { registerRemoteKeyboardControlRoutes } = await import("../server/routes/remoteKeyboardControlRoutes");
+const { registerRemoteKeyboardControlRoutes } = await import("../server/routes/remote-keyboard-control/remoteKeyboardControlRoutes");
 const keyboard = await import("../server/services/remoteKeyboardCommandService");
 const mouse = await import("../server/services/remoteControlCommandService");
 const sessions = await import("../server/services/remoteControlSessionService");

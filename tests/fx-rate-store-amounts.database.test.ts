@@ -12,7 +12,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { configRate } from "../server/routes/factory/fxAgentWalletRoutesHelpers";
+import { configRate } from "../server/routes/factory/fx-agent-wallet/fxAgentWalletRoutesHelpers";
 import { getLatestCfaPerUsd } from "../server/services/accounting/latestCfaPerUsd";
 import { datedMonetaryRateTx, translateMonetaryAmount } from "../server/services/accounting/monetaryFxRates";
 import {

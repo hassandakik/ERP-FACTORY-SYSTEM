@@ -1,6 +1,6 @@
 /**
  * FX agent wallet activation, rebaseline and conversion refusals
- * (server/routes/factory/fxAgentWalletRoutes.ts), one rolled-back transaction
+ * (server/routes/factory/fx-agent-wallet/fxAgentWalletRoutes.ts), one rolled-back transaction
  * per test through the full HTTP stack.
  *
  * Pinned: every refusal leaves no wallet, no operation and an unchanged

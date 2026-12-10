@@ -23,7 +23,7 @@ const [
   queryClient,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
-  read("server/routes/statsRoutes.ts"),
+  read("server/routes/stats/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
   read("client/src/lib/salesReportBandwidthClient.ts"),
   read("client/src/pages/sales-report/SalesReportLegacy.tsx"),
@@ -60,7 +60,7 @@ assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by
 assert.match(
   applicationRoutes,
   /import\s*\{\s*registerStatsRoutes\s*\}\s*from\s*"\.\/statsRoutes"/,
-  "the application must mount server/routes/statsRoutes.ts, the registry this check reads"
+  "the application must mount server/routes/stats/statsRoutes.ts, the registry this check reads"
 );
 assert.match(
   statsRegistry,

@@ -18,8 +18,8 @@
       "reason": "cte is code-owned SQL whose only dynamic parts are $n placeholders; page/limit are bound via pageValues (:160) with $${values.length+1/2} placeholders."
     },
     {
-      "id": "0049238262e1b764f77c",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "6f3c233d0165b493bd25",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -27,22 +27,22 @@
       "dynamicInputs": [
         {
           "expression": "condensed",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:188-203 condensed = literal column list with PRESSING_LOCAL_DATE_SQL/PRESSING_TIME_ZONE",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:188-203 condensed = literal column list with PRESSING_LOCAL_DATE_SQL/PRESSING_TIME_ZONE",
           "validation": "Literals plus constants"
         },
         {
           "expression": "from",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:165 from",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:165 from",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         },
         {
           "expression": "group",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:205-208 group = \" GROUP BY \" + PRESSING_LOCAL_DATE_SQL + literal",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:205-208 group = \" GROUP BY \" + PRESSING_LOCAL_DATE_SQL + literal",
           "validation": "Literals plus constant"
         },
         {
           "expression": "PRESSING_LOCAL_DATE_SQL",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
           "validation": "Concatenation of literals and the constant PRESSING_TIME_ZONE (shared/pressingTimeZone.ts:8); never reassigned"
         }
       ],
@@ -65,8 +65,8 @@
       "reason": "Extra predicate is a literal at each call site; ids bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "00c329c082b04c4dba15",
-      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
+      "id": "a990dbeeb99dae494750",
+      "path": "server/routes/cost-center/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
@@ -74,7 +74,7 @@
       "dynamicInputs": [
         {
           "expression": "fields",
-          "source": "Module constant fields exported from server/routes/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
+          "source": "Module constant fields exported from server/routes/cost-center/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
           "validation": "Code-owned string literal with no concatenation or interpolation; not derived from request, import or stored data. Main's scanner proved it static while it lived in costCenterRoutes.ts"
         }
       ],
@@ -187,8 +187,8 @@
       "reason": "Builds a fixed price expression from two code-owned table aliases; no request value is interpolated."
     },
     {
-      "id": "02d34716bbcb6f851801",
-      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "id": "77b1393897152669963a",
+      "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "factoryDaybookResultSql",
       "classification": "trusted-sql-fragment",
@@ -219,8 +219,8 @@
       "reason": "Statement executed at :116 is whatever the test's own rejects helper (:111) was called with, and every caller in this file supplies hard-coded SQL written in the test source to assert that a database guard rejects it. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "0410abdc36956248be77",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "ad705ba2a7674619f1ae",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
@@ -228,15 +228,15 @@
       "dynamicInputs": [
         {
           "expression": "overrideCol",
-          "source": "overrideCol = sourceColumn(kind), where sourceColumn in server/routes/costCenterRoutesSourceInCompany.ts returns one of two literals",
+          "source": "overrideCol = sourceColumn(kind), where sourceColumn in server/routes/cost-center/costCenterRoutesSourceInCompany.ts returns one of two literals",
           "validation": "sourceColumn returns exactly \"voucher_entry_id\" or \"factory_daybook_entry_id\"; the request kind only selects between those two code-owned column names"
         }
       ],
       "reason": "The interpolated column is chosen by sourceColumn from a fixed two-element set of cost_center_source_overrides columns; the request can only pick which code-owned literal is used, never supply SQL text, and all values are bound parameters."
     },
     {
-      "id": "04348ca09e853dbb4a0b",
-      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "id": "7f6a7d0b8564c304d663",
+      "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "query-text",
       "context": "findGroundScanByReference",
       "classification": "trusted-sql-fragment",
@@ -244,7 +244,7 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
+          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
           "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
@@ -426,8 +426,8 @@
       "reason": "isBefore is private to the module and every fragment is a literal column reference (or built from the literal aliases nv/rv); no request input reaches it."
     },
     {
-      "id": "0791ec1cc800120bc391",
-      "path": "server/routes/costCenterReportingRoutesReversalPairSql.ts",
+      "id": "9df5100e198ba2d8aa63",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts",
       "kind": "sql-array-join",
       "context": "<module>",
       "classification": "trusted-sql-fragment",
@@ -435,15 +435,15 @@
       "dynamicInputs": [
         {
           "expression": "reversalPairSql(\"v\")",
-          "source": "server/routes/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
+          "source": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
           "validation": "Argument is the string literal \"v\"; helper body is literals concatenated with the alias (all 6 callers pass \"v\": costCenterReportingRoutes.ts:198,255; costCenterRoutes.ts:200,492; costCenterHistoricalRoutes.ts:175)"
         }
       ],
       "reason": "Module-level constant built from literals and reversalPairSql(\"v\"); no runtime input participates in the text."
     },
     {
-      "id": "07a956cfd211910c920f",
-      "path": "server/routes/costCenterHistoricalRoutesSourceSql.ts",
+      "id": "dae0a35e27792fcdc4d7",
+      "path": "server/routes/cost-center-historical/costCenterHistoricalRoutesSourceSql.ts",
       "kind": "sql-array-join",
       "context": "sourceSql",
       "classification": "trusted-sql-fragment",
@@ -451,15 +451,15 @@
       "dynamicInputs": [
         {
           "expression": "reversalPairSql(\"v\")",
-          "source": "server/routes/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
+          "source": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
           "validation": "Argument is the string literal \"v\"; helper body is literals concatenated with the alias (all 6 callers pass \"v\": costCenterReportingRoutes.ts:198,255; costCenterRoutes.ts:200,492; costCenterHistoricalRoutes.ts:175)"
         }
       ],
       "reason": "reversalPairSql is invoked with the literal alias \"v\" and returns literal SQL; the request's dates/account ids for this query are bound as $2..$5."
     },
     {
-      "id": "07da65fc9576bbf6d3e0",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "caf758b11f07a18ce23a",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "indirect-query-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -467,12 +467,12 @@
       "dynamicInputs": [
         {
           "expression": "selectSql",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:209-216 selectSql = \"SELECT \" + detail|condensed + from (+ group) + literal ORDER BY; sqlPage appends \" LIMIT $\"+(args.length+1)+\" OFFSET $\"+(args.length+2) (:221)",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:209-216 selectSql = \"SELECT \" + detail|condensed + from (+ group) + literal ORDER BY; sqlPage appends \" LIMIT $\"+(args.length+1)+\" OFFSET $\"+(args.length+2) (:221)",
           "validation": "detail/condensed/group literal+constant; from = literal predicates with $n (conditions(), :90-140); limit/page bound via pageArgs (:220)"
         },
         {
           "expression": "args.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/factory/factoryPressingReportRoutes.ts:253)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:253)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         }
       ],
@@ -782,8 +782,8 @@
       "reason": "NOT SQL: scanner false positive (key=value text). This is a browser document.cookie string in an E2E test, built from three literal language codes."
     },
     {
-      "id": "0dc94c21a714403f6a44",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "347e313bd33f279bda6c",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -791,7 +791,7 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
@@ -914,8 +914,8 @@
       "reason": "Teardown SQL is literal or uses table names from an inline constant array. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "117e23c9b13d08db4ae1",
-      "path": "server/routes/costCenterReportingRoutesSummaryData.ts",
+      "id": "4040cc7b08b7c88c669f",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts",
       "kind": "query-text",
       "context": "summaryData",
       "classification": "trusted-sql-fragment",
@@ -923,7 +923,7 @@
       "dynamicInputs": [
         {
           "expression": "sourceCte",
-          "source": "server/routes/costCenterReportingRoutes.ts:181 `export const sourceCte = [...].join(\" \")` module constant",
+          "source": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts:181 `export const sourceCte = [...].join(\" \")` module constant",
           "validation": "Built once at module load from string literals plus reversalPairSql(\"v\") (literal alias); all values ($1..$6 company ids, dates, centre/account ids, treatment) are bound params"
         }
       ],
@@ -983,8 +983,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/retailLedgerChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "11facad1a6c018e71f29",
-      "path": "server/routes/retailSupplierReceiptDaybookSql.ts",
+      "id": "0f0978e4fff95824350d",
+      "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailSupplierReceiptDaybookCteForUser",
       "classification": "trusted-sql-fragment",
@@ -1110,8 +1110,8 @@
       "reason": "At this call site the fragment is built from allowlisted table names and the literal column \"si.id\"; cutoff is bound. (The helper's own unvalidated itemColumn parameter is reported separately.)"
     },
     {
-      "id": "14ff7fa7b91873bc0c14",
-      "path": "server/routes/daybookPaginationQueries.ts",
+      "id": "abc6849eceb77cb3ebd5",
+      "path": "server/routes/voucher/daybookPaginationQueries.ts",
       "kind": "assembled-sql-text",
       "context": "daybookVoucherConditions",
       "classification": "validated-numeric",
@@ -1307,8 +1307,8 @@
       "reason": "Summary query wraps the code-owned CTE; all request-derived values are in the values array."
     },
     {
-      "id": "18d96a3974132bb2f00b",
-      "path": "server/routes/factory/linkedProductionBalesSql.ts",
+      "id": "ece85ef5db631f1a7ab7",
+      "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "kind": "assembled-sql-text",
       "context": "linkedProductionBalesSql",
       "classification": "trusted-sql-fragment",
@@ -1449,8 +1449,8 @@
       "reason": "Page query text is CTE + literal ORDER/LIMIT/OFFSET placeholders; pagination limit/offset bound."
     },
     {
-      "id": "1a3c5239911fbccbd751",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "fb481c73895c3066512e",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -1458,12 +1458,12 @@
       "dynamicInputs": [
         {
           "expression": "detail",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:166-187 detail = [literal column list, PRESSING_LOCAL_DATE_SQL, PRESSING_TIME_ZONE].join(\", \")",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:166-187 detail = [literal column list, PRESSING_LOCAL_DATE_SQL, PRESSING_TIME_ZONE].join(\", \")",
           "validation": "Literals plus constants (shared/pressingTimeZone.ts:8)"
         },
         {
           "expression": "from",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:165 from = \" FROM ... WHERE \" + where.join(\" AND \")",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:165 from = \" FROM ... WHERE \" + where.join(\" AND \")",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         }
       ],
@@ -1566,8 +1566,8 @@
       "reason": "sql.identifier emits a quoted identifier, so even a hostile value could not inject syntax; in practice every caller passes the literal alias \"cob\"."
     },
     {
-      "id": "1de50ed44f0d03203a54",
-      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "id": "ef79070e01eb8b0818b3",
+      "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookRowFilters",
       "classification": "placeholder-text",
@@ -1603,8 +1603,8 @@
       "reason": "Schema identifier at :47 is a code constant concatenated with the process pid (:44), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "1e20de884319e31769fb",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "13eb39917ae850b27841",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -1612,12 +1612,12 @@
       "dynamicInputs": [
         {
           "expression": "params.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/ticketReportingRoutes.ts:52)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/ticket/ticketReportingRoutes.ts:52)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         },
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -1809,8 +1809,8 @@
       "reason": "Opening-balance lock attacks run against each table in a constant, code-owned list; only bound parameters carry values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "22a88aa2724a4e98f43e",
-      "path": "server/routes/offloadRoutes.ts",
+      "id": "724c033f2375470c0f35",
+      "path": "server/routes/debug/offloadRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
@@ -2064,8 +2064,8 @@
       "reason": "Names are re-filtered against the code-owned STOCK_ITEM_HISTORY_TABLES list and emitted via sql.identifier (quoted); stockItemId/companyId are bound."
     },
     {
-      "id": "26289599191028b4ddd5",
-      "path": "server/routes/daybookPaginationQueries.ts",
+      "id": "6ebbc32f30e7f81f241b",
+      "path": "server/routes/voucher/daybookPaginationQueries.ts",
       "kind": "indirect-query-text",
       "context": "runDaybookChunkQuery",
       "classification": "validated-numeric",
@@ -2073,31 +2073,31 @@
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
+          "source": "server/routes/voucher/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/voucher/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/voucher/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/voucher/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/voucher/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationQueries.ts:195 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/daybookPaginationRoutesHelpers.ts:6)",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts:195 limit = Math.min(MAX_PAGE_SIZE, parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE)) with MAX_PAGE_SIZE = 250 (server/routes/voucher/daybookPaginationRoutesHelpers.ts:6)",
           "validation": "parsePositiveInt (server/lib/listPagination.ts:17-19) returns Number.parseInt result only if finite and >0, else default; Math.min caps at 250, so limit is a positive integer 1..250"
         },
         {
           "expression": "headerOrder",
-          "source": "server/routes/daybookColumnFilterSql.ts daybookHeaderOrder chooses a code-owned expression and literal direction through daybookColumnContract",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts daybookHeaderOrder chooses a code-owned expression and literal direction through daybookColumnContract",
           "validation": "The continuous query rejects header sorting; no request text reaches this query."
         },
         {
           "expression": "options.expression",
-          "source": "server/routes/daybookColumnFilterSql.ts daybookFacetExpression code-owned map",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts daybookFacetExpression code-owned map",
           "validation": "Selected only after daybookColumnContract.isField."
         },
         {
           "expression": "searchCondition",
-          "source": "server/routes/daybookPaginationQueries.ts runDaybookFacetQuery",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts runDaybookFacetQuery",
           "validation": "Code-owned expression with a bound search value."
         }
       ],
-      "reason": "Request input reaches this text only as a runtime-validated integer limit (parseInt + finite/positive check + cap 250); the cursor condition, total and chunk limit are placeholder() $n text over bound values (cursor HMAC-scoped and checked by isDaybookCursor, server/routes/daybookPaginationRoutesRequest.ts:119-124), the sort direction is a literal ternary, and the CTE text is code-owned."
+      "reason": "Request input reaches this text only as a runtime-validated integer limit (parseInt + finite/positive check + cap 250); the cursor condition, total and chunk limit are placeholder() $n text over bound values (cursor HMAC-scoped and checked by isDaybookCursor, server/routes/voucher/daybookPaginationRoutesRequest.ts:119-124), the sort direction is a literal ternary, and the CTE text is code-owned."
     },
     {
       "id": "2746171435b22d64abc5",
@@ -2201,8 +2201,8 @@
       "reason": "The FROM table is a constant tracked-table name (round-tripped through a bound unnest() parameter); table_name and baseline time are bound as $1/$2."
     },
     {
-      "id": "28f821f4b028cd67b3b6",
-      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "id": "42c45205b6edbf84ae5a",
+      "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "factoryDaybookResultSql",
       "classification": "trusted-sql-fragment",
@@ -2331,7 +2331,7 @@
         {
           "expression": "group.sourceTable",
           "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         }
       ],
       "reason": "group.sourceTable is one of the literal table names in SOURCE_GROUPS (daybookSourceIntegrity.ts:52-160); the appended company/deleted columns are also literals and the company value is a bound \"$n\" placeholder from bind() at factoryDaybookPaginationRoutes.ts:182."
@@ -2655,8 +2655,8 @@
       "reason": "placeholderOrLiteral enforces at runtime that the value is a $n placeholder, an integer literal, or a bare a.b identifier, none of which can carry SQL syntax."
     },
     {
-      "id": "30c60b78d00deb897c62",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "55a0283a7cbd091c0a43",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -2664,15 +2664,15 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:22-36 clauses[] for GET /api/factory/daily-bale-scans/produced: literal fb.company_id = $1, fb.stock_entry_date = $2, DAILY_SCAN_VISIBLE_PRODUCT_SQL, optional fb.status = $n and fb.id > $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
       "reason": "Paged produced-bale list: same literal whereSql as the count query; LIMIT/OFFSET use numeric placeholder indexes and pageSize/offset from parseListPagination are bound."
     },
     {
-      "id": "30ef7cd9a28dca354183",
-      "path": "server/routes/costCenterReportingRoutesReversalPairSql.ts",
+      "id": "4acb2b09dbf4accc79c0",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts",
       "kind": "sql-array-join",
       "context": "reversalPairSql",
       "classification": "allowlisted-identifier",
@@ -3005,8 +3005,8 @@
       "userControlled": "no"
     },
     {
-      "id": "37eedb150bbf92388a1f",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "1546e04d3eb5875b4990",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -3014,12 +3014,12 @@
       "dynamicInputs": [
         {
           "expression": "params.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/ticketReportingRoutes.ts:49)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/ticket/ticketReportingRoutes.ts:49)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         },
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -3535,8 +3535,8 @@
       "reason": "Runs only inside the PC's own local database: table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
     },
     {
-      "id": "419d266ae953a6260aba",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "262ee4f0825f0fe4bbcd",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
@@ -3544,7 +3544,7 @@
       "dynamicInputs": [
         {
           "expression": "overrideCol",
-          "source": "overrideCol = sourceColumn(kind), where sourceColumn in server/routes/costCenterRoutesSourceInCompany.ts returns one of two literals",
+          "source": "overrideCol = sourceColumn(kind), where sourceColumn in server/routes/cost-center/costCenterRoutesSourceInCompany.ts returns one of two literals",
           "validation": "sourceColumn returns exactly \"voucher_entry_id\" or \"factory_daybook_entry_id\"; the request kind only selects between those two code-owned column names"
         }
       ],
@@ -3647,8 +3647,8 @@
       "reason": "master.active at line 40 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "44455d92929746aef6b6",
-      "path": "server/routes/accountTransactionRoutes.ts",
+      "id": "5a2427760de20f5dd1d9",
+      "path": "server/routes/accounts/accountTransactionRoutes.ts",
       "kind": "query-text",
       "context": "registerAccountTransactionRoutes.readAgentLedgerTransactions",
       "classification": "trusted-sql-fragment",
@@ -3656,12 +3656,12 @@
       "dynamicInputs": [
         {
           "expression": "consolidatedHadiRentLedgerPredicate(\"ve.ledger_account_id\", \"$1\", companyId, ledgerAccountId)",
-          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accountTransactionRoutes.ts:133 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :74); ledgerAccountId = parseInt(req.params.id) (:53, NaN rejected :55)",
+          "source": "server/services/rental/hadiRentExpenseConsolidation.ts:19 called at server/routes/accounts/accountTransactionRoutes.ts:133 with literals \"ve.ledger_account_id\", \"$1\"; companyId = ledgerAccount.companyId (DB integer, :74); ledgerAccountId = parseInt(req.params.id) (:53, NaN rejected :55)",
           "validation": "companyId/ledgerAccountId are only compared (!==) against HADI_ERP_RENT_MERGE constants (hadiRentExpenseConsolidation.ts:25-28); interpolated text is the two literals plus frozen numeric constants 881/1"
         },
         {
           "expression": "bfCompanyFilter",
-          "source": "server/routes/accountTransactionRoutes.ts:123-127 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
+          "source": "server/routes/accounts/accountTransactionRoutes.ts:123-127 `\"AND v.company_id = $\" + bfParams.length` or \"\"",
           "validation": "Literal plus array length (integer); companyId itself is pushed to bfParams as a bound value"
         }
       ],
@@ -3716,8 +3716,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryValuation.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "45bfc174a44550b15c4c",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "ff18f069ee3dbc2cd696",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -3725,7 +3725,7 @@
       "dynamicInputs": [
         {
           "expression": "PRESSING_LOCAL_DATE_SQL",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
           "validation": "Concatenation of literals and the constant PRESSING_TIME_ZONE (shared/pressingTimeZone.ts:8); never reassigned"
         }
       ],
@@ -3742,7 +3742,7 @@
         {
           "expression": "group.sourceTable",
           "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         },
         {
           "expression": "txList",
@@ -3801,8 +3801,8 @@
       "reason": "master.visible at line 43 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "48fa8aec4004fc7dab53",
-      "path": "server/routes/accountDisplayLayoutRoutes.ts",
+      "id": "6be6b0d2d30068486d7b",
+      "path": "server/routes/ledger/accountDisplayLayoutRoutes.ts",
       "kind": "query-text",
       "context": "registerAccountDisplayLayoutRoutes",
       "classification": "placeholder-text",
@@ -3810,15 +3810,15 @@
       "dynamicInputs": [
         {
           "expression": "placeholders.join(\", \")",
-          "source": "server/routes/accountDisplayLayoutRoutes.ts:151-155 nodes.map((n,i)) returning `($${k+1}, ... $${k+6})` with k=i*6",
+          "source": "server/routes/ledger/accountDisplayLayoutRoutes.ts:151-155 nodes.map((n,i)) returning `($${k+1}, ... $${k+6})` with k=i*6",
           "validation": "Only integer-index-derived $n placeholders; node key/type/name/parentKey/order (request body, parseNodes) are pushed into params[] at :154"
         }
       ],
       "reason": "The VALUES list text is generated solely from array indices as $n placeholders; every request-body field of the layout nodes is passed through the params array, so no body data crosses into SQL text."
     },
     {
-      "id": "48fed9c966e58a18e165",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "0bb4105a31296d6044c7",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -3826,12 +3826,12 @@
       "dynamicInputs": [
         {
           "expression": "params.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/ticketReportingRoutes.ts:37)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/ticket/ticketReportingRoutes.ts:37)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         },
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -3902,8 +3902,8 @@
       "reason": "q is always a drizzle tagged template whose interpolations become bind parameters, so even request-derived ids and companyId never become SQL text; the helper is module-private."
     },
     {
-      "id": "4ad8859c9df3db583a6c",
-      "path": "server/routes/retailTransferDaybookSql.ts",
+      "id": "5daaca83b29678b11cdb",
+      "path": "server/routes/voucher/retailTransferDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailTransferDaybookCteForUser",
       "classification": "placeholder-text",
@@ -3955,8 +3955,8 @@
       "reason": "Table and column names come from pg_catalog and are double-quoted with quote escaping; the company id is bound as $1."
     },
     {
-      "id": "4d5c06e43932eaa82a17",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "469bcd1edbde1806cdfd",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "trusted-sql-fragment",
@@ -3964,7 +3964,7 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/factoryDailyScanRoutes.ts:147",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:147",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
@@ -4067,8 +4067,8 @@
       "reason": "Query objects are built with drizzle's sql tag in this test; values bound. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "4f850304b60f5d092094",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "f23dd27c72815badd730",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "sql-array-join",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -4076,7 +4076,7 @@
       "dynamicInputs": [
         {
           "expression": "PRESSING_LOCAL_DATE_SQL",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:45 `PRESSING_LOCAL_DATE_SQL = \"(c.confirmed_at AT TIME ZONE '\" + PRESSING_TIME_ZONE + \"')::date\"` module constant",
           "validation": "Concatenation of literals and the constant PRESSING_TIME_ZONE (shared/pressingTimeZone.ts:8); never reassigned"
         },
         {
@@ -4183,8 +4183,8 @@
       "reason": "master.active at line 44 is one of seven code-owned SQL expressions in the MASTERS table selected by a validated account kind; the search term, company id, cursor and account ids are bound parameters, so no request or stored text reaches the SQL text."
     },
     {
-      "id": "51cf90ba004241eaa778",
-      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
+      "id": "878c32b25d7e1c451109",
+      "path": "server/routes/cost-center/registerCostCenterCatalogRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
@@ -4192,15 +4192,15 @@
       "dynamicInputs": [
         {
           "expression": "fields",
-          "source": "Module constant fields exported from server/routes/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
+          "source": "Module constant fields exported from server/routes/cost-center/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
           "validation": "Code-owned string literal with no concatenation or interpolation; not derived from request, import or stored data. Main's scanner proved it static while it lived in costCenterRoutes.ts"
         }
       ],
       "reason": "The fields fragment is a fixed column projection owned by the cost-center route modules; company id, ids, codes, names and flags travel as bound $n parameters, so the SQL text can only ever contain the literal column list."
     },
     {
-      "id": "520f6e4fa3f41b896354",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "94c909a248d9203628d6",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -4208,7 +4208,7 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
@@ -4247,8 +4247,8 @@
       "reason": "Savepoint name at :113 inside the rejects helper is a literal prefix plus a local integer counter (:101, :103); it does not depend on the helper's arguments. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "524dd475d53c6dd8bbd0",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "601bfd0c89608847d1fa",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -4256,15 +4256,15 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
       "reason": "Paged scan-log list: literal whereSql; LIMIT/OFFSET placeholders are computed integers and pageSize/offset are bound."
     },
     {
-      "id": "527b95fe4e647255c951",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "18ec55f54b0d9fa9e32d",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "trusted-sql-fragment",
@@ -4272,7 +4272,7 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/factoryDailyScanRoutes.ts:232",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:232",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
@@ -4474,8 +4474,8 @@
       "reason": "CREATE ROLE for a random NOBYPASSRLS probe role used to check row-level security (line 110). Test-only SQL in the report-builder schema node test run against a disposable PostgreSQL database created by the test itself; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "5441fd47cbcd8096ce8c",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "0d6f900ec0980312aa3e",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
       "classification": "trusted-sql-fragment",
@@ -4522,8 +4522,8 @@
       "reason": "Any caller value is rejected unless it is one of seven code-owned table names; it is then double-quoted by sql.identifier."
     },
     {
-      "id": "549d16fd7dfadbb65f96",
-      "path": "server/routes/factory/factoryDaybookPaginationRoutes.ts",
+      "id": "78cde7991b4a8ff284ce",
+      "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "kind": "indirect-query-text",
       "context": "registerFactoryDaybookPaginationRoutes",
       "classification": "trusted-sql-fragment",
@@ -4729,8 +4729,8 @@
       "reason": "kind (request query) only selects between two literal column names; alias is literal and regex-checked; the output is assembled from a const column list."
     },
     {
-      "id": "5b2f884c759a08122af7",
-      "path": "server/routes/retailTransferDaybookSql.ts",
+      "id": "c27f8b62e4ffa35bb5fd",
+      "path": "server/routes/voucher/retailTransferDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailTransferDaybookCte",
       "classification": "trusted-sql-fragment",
@@ -5164,8 +5164,8 @@
       "reason": "Identifiers originate in pg_catalog and are double-quoted; predicates are code-built from those with `$1`, and companyId is bound."
     },
     {
-      "id": "63410a8950128f87b1fe",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "8a85329889dea8a4ef82",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
       "classification": "placeholder-text",
@@ -5658,8 +5658,8 @@
       "reason": "INSERT into voucher_entries with column names from test-written objects; every value is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "70a9971dec6cda568c23",
-      "path": "server/routes/accountTransactionRoutes.ts",
+      "id": "17405cbbb4789ac07b9c",
+      "path": "server/routes/accounts/accountTransactionRoutes.ts",
       "kind": "query-text",
       "context": "registerAccountTransactionRoutes",
       "classification": "trusted-sql-fragment",
@@ -5667,7 +5667,7 @@
       "dynamicInputs": [
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/accountTransactionRoutes.ts:334-345 conditions array: literals, higherPriorityTargetsAbsent(\"ve\",\"supplier_id\") and \"v.company_id = $\"+(params.length+1)",
+          "source": "server/routes/accounts/accountTransactionRoutes.ts:334-345 conditions array: literals, higherPriorityTargetsAbsent(\"ve\",\"supplier_id\") and \"v.company_id = $\"+(params.length+1)",
           "validation": "higherPriorityTargetsAbsent validates alias with /^[a-z_][a-z0-9_]*$/ and column is PartyTargetColumn from NON_CUSTOMER_TARGET_COLUMNS const (server/services/accounting/balances/partyLineRules.ts:32,132-133); supplierId/rawStart/filterCompanyId go into params"
         }
       ],
@@ -5822,8 +5822,8 @@
       "reason": "Text is fixed code; codes/suffixes are bound parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "737b80979469d5b8e54b",
-      "path": "server/routes/retailSupplierReceiptDaybookSql.ts",
+      "id": "0ee46eb8c72e4659d21b",
+      "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
       "context": "retailSupplierReceiptDaybookCteForUser",
       "classification": "trusted-sql-fragment",
@@ -5831,7 +5831,7 @@
       "dynamicInputs": [
         {
           "expression": "locationCondition",
-          "source": "server/routes/retailSupplierReceiptDaybookSql.ts:11-13 literal TRUE for retail managers, else a literal EXISTS predicate whose only dynamic part is bind(user.userId)",
+          "source": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts:11-13 literal TRUE for retail managers, else a literal EXISTS predicate whose only dynamic part is bind(user.userId)",
           "validation": "fixed SQL plus a `$n` placeholder"
         },
         {
@@ -6179,8 +6179,8 @@
       "reason": "Seeds catalogue rows (groups, grades, categories) for the stock items tests. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "7956292bc256f3052805",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "e780740e7a79f71a7efc",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -6188,7 +6188,7 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:162-171 clauses[] for GET /api/factory/daily-bale-scans (scan log): literal company_id = $1, scan_date = $2, optional id > $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
@@ -6296,8 +6296,8 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "7b9804d48095be5261c4",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "0947b17026f448d3063f",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -6305,7 +6305,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -6455,8 +6455,8 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "7d6fd74931ab12f508a8",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "15abbb30f3cc1e0e4359",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "productionEventVisibility",
       "classification": "placeholder-text",
@@ -6583,8 +6583,8 @@
       "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
     },
     {
-      "id": "7fe479439352d32bc45b",
-      "path": "server/routes/daybookPaginationRoutes.ts",
+      "id": "e0880eb6bd3d51c791f1",
+      "path": "server/routes/voucher/daybookPaginationRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "handleDaybook",
       "classification": "trusted-sql-fragment",
@@ -6636,8 +6636,8 @@
       "reason": "Schema identifier at :27 is a code constant concatenated with the process pid (:25), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "80abc0d6e652db19e1aa",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "47811ea21e279ca1b5cc",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "productionEventVisibility",
       "classification": "placeholder-text",
@@ -6889,8 +6889,8 @@
       "reason": "configFragment only wraps SQL expression strings written by developers in the frozen, module-owned target table (e.g. 't.company_id', '(SELECT o.company_id FROM customer_orders o WHERE o.id=t.order_id)'); no request, import or stored value is ever placed in these strings, and all company/product/scope ids are bound parameters."
     },
     {
-      "id": "86c69ec1f1fe84251f47",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "2529720021fed60ce2a3",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -6898,15 +6898,15 @@
       "dynamicInputs": [
         {
           "expression": "where.join(\" AND \")",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:90-140 conditions(): starts with literal \"c.company_id = $1\"; push() appends code-literal fragments whose single '?' is replaced by \"$\"+args.length; statusPredicate() at ~:150 returns one of two literals",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:90-140 conditions(): starts with literal \"c.company_id = $1\"; push() appends code-literal fragments whose single '?' is replaced by \"$\"+args.length; statusPredicate() at ~:150 returns one of two literals",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         }
       ],
       "reason": "where[] holds only literal fragments with $n placeholders and the constant timezone; every report filter from the request is in args[] as a bound parameter."
     },
     {
-      "id": "873fcd6974af0f7aadcf",
-      "path": "server/routes/factory/customer-orders/loadCombinedInvoicePlanTx.ts",
+      "id": "8b684660fe54216a4774",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts",
       "kind": "indirect-query-text",
       "context": "arr",
       "classification": "trusted-sql-fragment",
@@ -6914,15 +6914,15 @@
       "dynamicInputs": [
         {
           "expression": "q",
-          "source": "server/routes/factory/customer-orders/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
+          "source": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
           "validation": "Typed as drizzle SQL object; no sql.raw in the file, interpolations are bound params or sql.join of sql`${n}` (:256,:434)"
         }
       ],
       "reason": "q is always a drizzle tagged-template SQL object whose ${} values become bound parameters; the helper is module-private and no raw string is ever passed."
     },
     {
-      "id": "87f5e491674b23329f3b",
-      "path": "server/routes/factory/factoryDaybookRoutes.ts",
+      "id": "03184a357ac15748ff1b",
+      "path": "server/routes/factory/customers-core/factoryDaybookRoutes.ts",
       "kind": "sql.raw",
       "context": "registerFactoryDaybookRoutes",
       "classification": "trusted-sql-fragment",
@@ -6930,7 +6930,7 @@
       "dynamicInputs": [
         {
           "expression": "operationalHistoricalSupplierExclusionSql(companyId, \"vouchers\")",
-          "source": "server/services/accounting/internalHistoricalSupplierRoutineVisibility.ts:75 called with session companyId and literal \"vouchers\" at server/routes/factory/factoryDaybookRoutes.ts:378",
+          "source": "server/services/accounting/internalHistoricalSupplierRoutineVisibility.ts:75 called with session companyId and literal \"vouchers\" at server/routes/factory/customers-core/factoryDaybookRoutes.ts:378",
           "validation": "alias param typed \"v\"|\"vouchers\"; companyId only compared with constant 12 (:79); body is literal SQL"
         }
       ],
@@ -6953,8 +6953,8 @@
       "reason": "Schema identifier at :63 is a code constant concatenated with the process pid (:60), naming the throwaway probe schema. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "8871434159d9f77d562d",
-      "path": "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts",
+      "id": "9820514d39e79792566b",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts",
       "kind": "indirect-query-text",
       "context": "query",
       "classification": "trusted-sql-fragment",
@@ -6962,7 +6962,7 @@
       "dynamicInputs": [
         {
           "expression": "template",
-          "source": "server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
+          "source": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
           "validation": "Drizzle SQL type; only sql.join(vouchers.map(v=>sql`${v}`)) at :147,:186 which binds each value"
         }
       ],
@@ -7038,8 +7038,8 @@
       "reason": "source.id at line 23 is a server-authored SQL constant from the selected record source definition; company id, record ids, dates, keyset cursor and limit are bound parameters."
     },
     {
-      "id": "896e85c5860ef811f2fd",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "441e09bc6a1500a0076e",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
       "classification": "trusted-sql-fragment",
@@ -7134,8 +7134,8 @@
       "userControlled": "no"
     },
     {
-      "id": "8a93ec79c14c629fb156",
-      "path": "server/routes/whatsappRoutes.ts",
+      "id": "6ecc1bc45f132ab6be84",
+      "path": "server/routes/whatsapp/whatsappRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "registerWhatsAppRecipientRoutes",
       "classification": "not-sql-text",
@@ -7143,12 +7143,12 @@
       "dynamicInputs": [
         {
           "expression": "pdfBuf.length",
-          "source": "length of an in-memory array/Buffer built in registerWhatsAppRoutes (server/routes/whatsappRoutes.ts:707)",
+          "source": "length of an in-memory array/Buffer built in registerWhatsAppRoutes (server/routes/whatsapp/whatsappRoutes.ts:707)",
           "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "pageCount",
-          "source": "pageCount from generateStockPdf(), server/routes/whatsappRoutes.ts:681",
+          "source": "pageCount from generateStockPdf(), server/routes/whatsapp/whatsappRoutes.ts:681",
           "validation": "numeric; logger.error sink at :703-706"
         },
         {
@@ -7181,8 +7181,8 @@
       "reason": "Literal arguments produce a predicate made only of constant column names; partyId is bound."
     },
     {
-      "id": "8d450419a92c9817df5e",
-      "path": "server/routes/businessAlertsRoutes.ts",
+      "id": "7a1d44134d57aff74c69",
+      "path": "server/routes/business-alerts/businessAlertsRoutes.ts",
       "kind": "indirect-query-text",
       "context": "registerBusinessAlertRoutes",
       "classification": "placeholder-text",
@@ -7190,7 +7190,7 @@
       "dynamicInputs": [
         {
           "expression": "query",
-          "source": "server/routes/businessAlertsRoutes.ts:187-194 query built from literals and \" AND status = $2\"",
+          "source": "server/routes/business-alerts/businessAlertsRoutes.ts:187-194 query built from literals and \" AND status = $2\"",
           "validation": "req.query.status is pushed into params (:192); only literal SQL appended"
         }
       ],
@@ -7213,8 +7213,8 @@
       "reason": "Test-only helper (tests/helpers) never imported by production code; every caller's WHERE text is a literal with $n placeholders. Note: signature accepts arbitrary string, but the trust boundary is the test suite."
     },
     {
-      "id": "8d77d46b77fd9197f21e",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
+      "id": "2bafa72f450181646b48",
+      "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryPressingReportRoutes",
       "classification": "trusted-sql-fragment",
@@ -7245,8 +7245,8 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/factory/containerCommissionJournal.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "8ecccac134d04ff65f9a",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "3c60c9eaed86fa383f23",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
@@ -7254,7 +7254,7 @@
       "dynamicInputs": [
         {
           "expression": "column",
-          "source": "column = sourceColumn(kind), where sourceColumn in server/routes/costCenterRoutesSourceInCompany.ts returns one of two literals",
+          "source": "column = sourceColumn(kind), where sourceColumn in server/routes/cost-center/costCenterRoutesSourceInCompany.ts returns one of two literals",
           "validation": "sourceColumn returns exactly \"voucher_entry_id\" or \"factory_daybook_entry_id\"; the request kind only selects between those two code-owned column names"
         }
       ],
@@ -7547,8 +7547,8 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "id": "94c822850a4d10a71ff7",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "f0c5152a9029c396cb83",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
@@ -7556,15 +7556,15 @@
       "dynamicInputs": [
         {
           "expression": "fields",
-          "source": "Module constant fields exported from server/routes/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
+          "source": "Module constant fields exported from server/routes/cost-center/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
           "validation": "Code-owned string literal with no concatenation or interpolation; not derived from request, import or stored data. Main's scanner proved it static while it lived in costCenterRoutes.ts"
         }
       ],
       "reason": "The fields fragment is a fixed column projection owned by the cost-center route modules; company id, ids, codes, names and flags travel as bound $n parameters, so the SQL text can only ever contain the literal column list."
     },
     {
-      "id": "956a4f4a90984bc31a42",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "7a48ba01726734ff5431",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -7572,12 +7572,12 @@
       "dynamicInputs": [
         {
           "expression": "params.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/ticketReportingRoutes.ts:55)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/ticket/ticketReportingRoutes.ts:55)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         },
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -7946,8 +7946,8 @@
       "reason": "INSERT DEFAULT VALUES into a table named by the test or by foreign-key catalog metadata; no values are interpolated. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "9f8f49cb3af8f2ca23bb",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "498050ae7f90e26c386f",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
       "classification": "trusted-sql-fragment",
@@ -7962,8 +7962,8 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "id": "a0e0a6e6bd71491263dc",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "3b7d400824dbf0e6e591",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -7971,12 +7971,12 @@
       "dynamicInputs": [
         {
           "expression": "params.length",
-          "source": "length of the bound-parameter array assembled for this query (server/routes/ticketReportingRoutes.ts:67)",
+          "source": "length of the bound-parameter array assembled for this query (server/routes/ticket/ticketReportingRoutes.ts:67)",
           "validation": "only used to number the next `$n` placeholder; every value is pushed into that array and bound by node-postgres"
         },
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -8040,7 +8040,7 @@
       "dynamicInputs": [
         {
           "expression": "setClauses.join(\", \")",
-          "source": "setClauses = FIELD_MAP[k] + ' = $n' for keys of data (server/helpers/exportRunTracker.ts:50-51); callers pass object literals with fixed keys (server/routes/exportRoutes.ts:167-307, server/services/scheduler/daily-export.ts:156-310, server/services/scheduler/maintenance.ts:547-607)",
+          "source": "setClauses = FIELD_MAP[k] + ' = $n' for keys of data (server/helpers/exportRunTracker.ts:50-51); callers pass object literals with fixed keys (server/routes/export/exportRoutes.ts:167-307, server/services/scheduler/daily-export.ts:156-310, server/services/scheduler/maintenance.ts:547-607)",
           "validation": "Keys filtered by FIELD_MAP[k] !== undefined (:49); column names come from FIELD_MAP literals (:6-22); values bound"
         }
       ],
@@ -8332,8 +8332,8 @@
       "reason": "The sack-reference comparison interpolates only the `$n` placeholder; the sack text itself is a bound parameter."
     },
     {
-      "id": "a815f7d2a17b9d653693",
-      "path": "server/routes/offloadRoutes.ts",
+      "id": "b6ef6179c1eb720a21c1",
+      "path": "server/routes/debug/offloadRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
@@ -8522,8 +8522,8 @@
       "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
     },
     {
-      "id": "ad89227d735cf43e32ca",
-      "path": "server/routes/registerCostCenterCatalogRoutes.ts",
+      "id": "1cb70f2c570fe56db25f",
+      "path": "server/routes/cost-center/registerCostCenterCatalogRoutes.ts",
       "kind": "sql-array-join",
       "context": "registerCostCenterCatalogRoutes",
       "classification": "trusted-sql-fragment",
@@ -8531,15 +8531,15 @@
       "dynamicInputs": [
         {
           "expression": "reversalPairSql(\"v\")",
-          "source": "server/routes/costCenterRoutes.ts:492 reversalPairSql(\"v\") imported from costCenterReportingRoutes.ts:168",
+          "source": "server/routes/cost-center/costCenterRoutes.ts:492 reversalPairSql(\"v\") imported from costCenterReportingRoutes.ts:168",
           "validation": "Argument is the string literal \"v\"; helper body is literals concatenated with the alias (all 6 callers pass \"v\": costCenterReportingRoutes.ts:198,255; costCenterRoutes.ts:200,492; costCenterHistoricalRoutes.ts:175)"
         }
       ],
       "reason": "The literal alias \"v\" produces fixed SQL; voucherId and companyId are bound parameters."
     },
     {
-      "id": "ae0365f3c3e8ac447049",
-      "path": "server/routes/costCenterRoutesSourceInCompany.ts",
+      "id": "3f65e6fb73877a59ebd7",
+      "path": "server/routes/cost-center/costCenterRoutesSourceInCompany.ts",
       "kind": "sql-array-join",
       "context": "sourceInCompany",
       "classification": "trusted-sql-fragment",
@@ -8547,7 +8547,7 @@
       "dynamicInputs": [
         {
           "expression": "reversalPairSql(\"v\")",
-          "source": "server/routes/costCenterRoutes.ts:200 reversalPairSql(\"v\") imported from costCenterReportingRoutes.ts:168",
+          "source": "server/routes/cost-center/costCenterRoutes.ts:200 reversalPairSql(\"v\") imported from costCenterReportingRoutes.ts:168",
           "validation": "Argument is the string literal \"v\"; helper body is literals concatenated with the alias (all 6 callers pass \"v\": costCenterReportingRoutes.ts:198,255; costCenterRoutes.ts:200,492; costCenterHistoricalRoutes.ts:175)"
         }
       ],
@@ -8602,8 +8602,8 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "49fc4b51d075af032aeb",
-      "path": "server/routes/daybookPaginationRoutesSql.ts",
+      "id": "a495dbeec0221d963bc3",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
       "classification": "trusted-sql-fragment",
@@ -8919,8 +8919,8 @@
       "reason": "The query text consists solely of registry literals and $1/$2 placeholders; stored txType and referenceId values are only map keys or bound parameters."
     },
     {
-      "id": "b67e286b97a82de74221",
-      "path": "server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts",
+      "id": "b54bb2fee5253f9c1b7a",
+      "path": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts",
       "kind": "indirect-query-text",
       "context": "rows",
       "classification": "trusted-sql-fragment",
@@ -8928,15 +8928,15 @@
       "dynamicInputs": [
         {
           "expression": "stmt",
-          "source": "server/routes/factory/customer-orders/loadingDispatchOrderOverviewData.ts:14 non-exported rows(tx,stmt: ReturnType<typeof sql>); all callers pass sql`...` templates",
+          "source": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts:14 non-exported rows(tx,stmt: ReturnType<typeof sql>); all callers pass sql`...` templates",
           "validation": "Drizzle SQL object type; no sql.raw/sql.identifier in the file"
         }
       ],
       "reason": "stmt is a drizzle tagged-template object built in this module; interpolated values are bound parameters, so no request string becomes SQL text."
     },
     {
-      "id": "b6cfc980eade9e8c9116",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "2ecd927e3bdb0aa419d6",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
@@ -8944,7 +8944,7 @@
       "dynamicInputs": [
         {
           "expression": "sourceCte",
-          "source": "server/routes/costCenterRoutes.ts:787 sourceCte imported from costCenterReportingRoutes.ts:181",
+          "source": "server/routes/cost-center/costCenterRoutes.ts:787 sourceCte imported from costCenterReportingRoutes.ts:181",
           "validation": "Built once at module load from string literals plus reversalPairSql(\"v\") (literal alias); all values ($1..$6 company ids, dates, centre/account ids, treatment) are bound params"
         }
       ],
@@ -9196,8 +9196,8 @@
       "reason": "SQL text is always a literal INSERT written in this test file; all data bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "bbac566e89b784732f85",
-      "path": "server/routes/offloadRoutes.ts",
+      "id": "a9364826018a5308b5e1",
+      "path": "server/routes/debug/offloadRoutes.ts",
       "kind": "assembled-sql-text",
       "context": "registerOffloadDetailRoutes",
       "classification": "not-sql-text",
@@ -9205,7 +9205,7 @@
       "dynamicInputs": [
         {
           "expression": "chargeId",
-          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/offloadRoutes.ts:653/688)",
+          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/debug/offloadRoutes.ts:653/688)",
           "validation": "integer column; message pushed to errorDetails (offloadRoutes.ts:711) and returned via res.json at :811, never executed as SQL"
         }
       ],
@@ -9244,8 +9244,8 @@
       "reason": "LOCK TABLE target is one of the constant FACTORY_ROW_HISTORY_TABLES names, round-tripped through a bound unnest() parameter; recordTableBaseline is private and only called from the boot baseline recorder."
     },
     {
-      "id": "bc423c64cdc2a349b5a6",
-      "path": "server/routes/costCenterHistoricalRoutes.ts",
+      "id": "847883744ec365b506d5",
+      "path": "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts",
       "kind": "query-text",
       "context": "registerPrefix",
       "classification": "trusted-sql-fragment",
@@ -9253,7 +9253,7 @@
       "dynamicInputs": [
         {
           "expression": "sql",
-          "source": "server/routes/costCenterHistoricalRoutes.ts:445 sql = sourceSql(filter.sourceKind).replace(...)",
+          "source": "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts:445 sql = sourceSql(filter.sourceKind).replace(...)",
           "validation": "filter.sourceKind is restricted to \"VOUCHER_ENTRY\"|\"FACTORY_DAYBOOK\" at :423-424 and only selects one of two literal SQL bodies in sourceSql (:159); .replace() regexes only delete literal substrings; dates/ids bound in params"
         }
       ],
@@ -9324,8 +9324,8 @@
       "reason": "Retail catalog criteria and aggregate expressions are assembled from code-owned SQL and generated placeholders; company, location, header, receipt and search values remain bound parameters."
     },
     {
-      "id": "bd5eb9824e687675ab6c",
-      "path": "server/routes/factory/registerFactoryPressingReportRoutes.ts",
+      "id": "01244d20a2a7bb36ca47",
+      "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryPressingReportRoutes",
       "classification": "trusted-sql-fragment",
@@ -9486,8 +9486,8 @@
       "reason": "Request data (kind) only chooses which code-owned OPENING_CONFIG entry is used; column/table text is never copied from the request, and id/companyId are bound as $1/$2. Recommend adding an Object.hasOwn(OPENING_CONFIG, kind) check so bad kinds fail cleanly rather than via SQL error."
     },
     {
-      "id": "c04dcb8e3c8d5672c432",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "7d05085922d8e72c21f3",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
@@ -9495,7 +9495,7 @@
       "dynamicInputs": [
         {
           "expression": "sourceCte",
-          "source": "server/routes/costCenterRoutes.ts:760 sourceCte imported from costCenterReportingRoutes.ts:181",
+          "source": "server/routes/cost-center/costCenterRoutes.ts:760 sourceCte imported from costCenterReportingRoutes.ts:181",
           "validation": "Built once at module load from string literals plus reversalPairSql(\"v\") (literal alias); all values ($1..$6 company ids, dates, centre/account ids, treatment) are bound params"
         }
       ],
@@ -9518,8 +9518,8 @@
       "reason": "The query text is always one of the literal INSERT strings written in this file; per-call data is bound as parameters. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "c1bf59beff290ec60c72",
-      "path": "server/routes/daybookColumnFilterSql.ts",
+      "id": "c82445fa51c3367d4ccf",
+      "path": "server/routes/voucher/daybookColumnFilterSql.ts",
       "kind": "assembled-sql-text",
       "context": "selectedCondition",
       "classification": "placeholder-text",
@@ -9527,7 +9527,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(nonblank)",
-          "source": "server/routes/daybookColumnFilterSql.ts selectedCondition receives values parsed by daybookColumnContract",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts selectedCondition receives values parsed by daybookColumnContract",
           "validation": "Every value is passed to bind() and becomes a PostgreSQL array parameter; only the returned $n placeholder enters SQL text."
         }
       ],
@@ -9592,8 +9592,8 @@
       "reason": "The SQL text reaching client.query is always a literal written in this test; only bound values vary. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "c309a453affd9d8632cd",
-      "path": "server/routes/daybookPaginationQueries.ts",
+      "id": "e96c9208460f42c86885",
+      "path": "server/routes/voucher/daybookPaginationQueries.ts",
       "kind": "indirect-query-text",
       "context": "runDaybookPageQuery",
       "classification": "placeholder-text",
@@ -9601,27 +9601,27 @@
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
-          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
+          "source": "server/routes/voucher/daybookPaginationRoutes.ts:52-58 baseCtes = daybookBaseCtes(voucherConditions, offloadConditions, hideStockTransferAmountsParam, retailCte, receiptCte); template at server/routes/voucher/daybookPaginationRoutesSql.ts (reviewed in its own entry): literals + hideStockTransferAmountsParam (bind) + voucherConditions/offloadConditions joins",
+          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text (server/routes/voucher/daybookPaginationQueries.ts:54-165); offloadConditions are literals (server/routes/voucher/daybookPaginationQueries.ts:72-74); dates normalized by ISO regex (server/routes/voucher/daybookPaginationRoutesHelpers.ts:7,37-39) and bound"
         },
         {
           "expression": "limit",
-          "source": "server/routes/daybookPaginationQueries.ts:251 limit from parsePagination() (server/routes/daybookPaginationRoutesHelpers.ts:19-31: Math.min(250, parsePositiveInt(...)) at :24); the scanner attributes it to this text through the chunk query's `query` binding in the same file",
-          "validation": "In this query limit is bound via limitParam = placeholder(values.push(limit)) (server/routes/daybookPaginationQueries.ts:252); only $n placeholders appear in LIMIT/OFFSET"
+          "source": "server/routes/voucher/daybookPaginationQueries.ts:251 limit from parsePagination() (server/routes/voucher/daybookPaginationRoutesHelpers.ts:19-31: Math.min(250, parsePositiveInt(...)) at :24); the scanner attributes it to this text through the chunk query's `query` binding in the same file",
+          "validation": "In this query limit is bound via limitParam = placeholder(values.push(limit)) (server/routes/voucher/daybookPaginationQueries.ts:252); only $n placeholders appear in LIMIT/OFFSET"
         },
         {
           "expression": "headerOrder",
-          "source": "server/routes/daybookColumnFilterSql.ts daybookHeaderOrder",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts daybookHeaderOrder",
           "validation": "Code-owned field expression selected by an allowlisted field and literal ASC/DESC."
         },
         {
           "expression": "options.expression",
-          "source": "server/routes/daybookColumnFilterSql.ts daybookFacetExpression",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts daybookFacetExpression",
           "validation": "Code-owned expression selected only after daybookColumnContract.isField."
         },
         {
           "expression": "searchCondition",
-          "source": "server/routes/daybookPaginationQueries.ts runDaybookFacetQuery",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts runDaybookFacetQuery",
           "validation": "Code-owned SQL with a bound search placeholder."
         }
       ],
@@ -10763,8 +10763,8 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "d94b5d97f61aca56889c",
-      "path": "server/routes/factory/factoryDaybookResultSql.ts",
+      "id": "9c0323a01296356e1624",
+      "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "kind": "assembled-sql-text",
       "context": "factoryDaybookResultSql",
       "classification": "trusted-sql-fragment",
@@ -11054,8 +11054,8 @@
       "reason": "Runs only inside the PC's own local database; identifiers are quoted with format('%I') and the key values are bound."
     },
     {
-      "id": "debc39f3da34340526f3",
-      "path": "server/routes/costCenterReportingRoutesSummaryData.ts",
+      "id": "7ae884cf17ee17fe55bb",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts",
       "kind": "assembled-sql-text",
       "context": "activityData",
       "classification": "trusted-sql-fragment",
@@ -11063,7 +11063,7 @@
       "dynamicInputs": [
         {
           "expression": "sourceCte",
-          "source": "server/routes/costCenterReportingRoutes.ts:181 `export const sourceCte = [...].join(\" \")` module constant",
+          "source": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts:181 `export const sourceCte = [...].join(\" \")` module constant",
           "validation": "Built once at module load from string literals plus reversalPairSql(\"v\") (literal alias); all values ($1..$6 company ids, dates, centre/account ids, treatment) are bound params"
         }
       ],
@@ -11341,8 +11341,8 @@
       "reason": "alias is a closure-local parameter only ever given the literals \"nv\" or \"rv\" in the same function, so the raw fragment is code-owned."
     },
     {
-      "id": "e22c3b644e41474e7dca",
-      "path": "server/routes/factory/factoryGroundScanQueries.ts",
+      "id": "325e0612ee4a5bf0835e",
+      "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "assembled-sql-text",
       "context": "latestGroundScanItemsSql",
       "classification": "trusted-sql-fragment",
@@ -11350,7 +11350,7 @@
       "dynamicInputs": [
         {
           "expression": "groundScanReferenceKeySql(\"g.reference_number\")",
-          "source": "server/routes/factory/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
+          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"g.reference_number\" at this site",
           "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"g.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
@@ -11404,7 +11404,7 @@
         {
           "expression": "existsClause",
           "source": "server/services/factory/daybookSourceIntegrity.ts:235-237 existsClause from group.sourceTable/companyCol/deletedAtCol literals plus companyParam",
-          "validation": "companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound"
+          "validation": "companyParam is the placeholder string returned by bind(companyId) at server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:176-182 (\"$\"+values.length); companyId itself is bound"
         }
       ],
       "reason": "Both fragments are composed by this module purely from SOURCE_GROUPS literals and a \"$n\" placeholder; the company id value travels in the params array, so request data never becomes SQL text."
@@ -11532,8 +11532,8 @@
       "reason": "All three fragments are literal strings chosen by code; the user-supplied toDate/business date is passed only in _entryParams as $2."
     },
     {
-      "id": "e5bf1e13ab8ac5cff26d",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "6d14f6661914cbd9d0f1",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report",
       "classification": "trusted-sql-fragment",
@@ -11541,20 +11541,20 @@
       "dynamicInputs": [
         {
           "expression": "from",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:165 from",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:165 from",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         },
         {
           "expression": "group",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:205-208 group",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:205-208 group",
           "validation": "Literals plus PRESSING_LOCAL_DATE_SQL constant"
         }
       ],
       "reason": "from/group are code-owned text with only $n placeholders; request values are bound."
     },
     {
-      "id": "e6b0d9b7253d36f38726",
-      "path": "server/routes/ticketReportingRoutes.ts",
+      "id": "3cc782a5b2741f88e78b",
+      "path": "server/routes/ticket/ticketReportingRoutes.ts",
       "kind": "query-text",
       "context": "registerTicketReportingRoutes",
       "classification": "placeholder-text",
@@ -11562,7 +11562,7 @@
       "dynamicInputs": [
         {
           "expression": "where",
-          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticketReportingRoutes.ts:16-21)",
+          "source": "ticketReportWhere(companyId, filters), server/lib/ticketReportingPolicy.ts:40-56; filters = Zod-parsed req.query (server/routes/ticket/ticketReportingRoutes.ts:16-21)",
           "validation": "clauses are literal templates whose '?' is replaced by \"$\"+params.length (ticketReportingPolicy.ts:44-47); all filter values pushed to params; companyId Number.isSafeInteger-checked (:41)"
         }
       ],
@@ -11611,8 +11611,8 @@
       "reason": "Row-level security probes on tables from a constant, code-owned list; the probe role name is a constant and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "e757a3e59caacb4c27cd",
-      "path": "server/routes/daybookPaginationQueries.ts",
+      "id": "7e6c7fe0904d9a0f423e",
+      "path": "server/routes/voucher/daybookPaginationQueries.ts",
       "kind": "indirect-query-text",
       "context": "runDaybookFacetQuery",
       "classification": "trusted-sql-fragment",
@@ -11620,7 +11620,7 @@
       "dynamicInputs": [
         {
           "expression": "baseCtes",
-          "source": "server/routes/daybookPaginationRoutes.ts reviewed mixed-row CTE assembly",
+          "source": "server/routes/voucher/daybookPaginationRoutes.ts reviewed mixed-row CTE assembly",
           "validation": "Code-owned CTEs plus bound predicates."
         },
         {
@@ -11630,7 +11630,7 @@
         },
         {
           "expression": "headerOrder",
-          "source": "server/routes/daybookColumnFilterSql.ts",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts",
           "validation": "Allowlisted expression and literal direction."
         },
         {
@@ -11705,7 +11705,7 @@
         {
           "expression": "group.sourceTable",
           "source": "server/services/factory/daybookSourceIntegrity.ts:52-160 SOURCE_GROUPS literal entries (sourceTable string literals); iterated in buildPaginationIntegrityConditions server/services/factory/daybookSourceIntegrity.ts:228",
-          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
+          "validation": "fixed set of 15 code-owned table names in SOURCE_GROUPS server/services/factory/daybookSourceIntegrity.ts:52-160; only importer of the function is server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts:204, nothing mutates SOURCE_GROUPS"
         },
         {
           "expression": "txList",
@@ -11763,8 +11763,8 @@
       "reason": "Inserts a factory bale from the fixture's literal column defaults and overrides; all values are bound. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "e923a354bbe658cd2c1e",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "f670d3b9c5433535f4aa",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "trusted-sql-fragment",
@@ -11772,15 +11772,15 @@
       "dynamicInputs": [
         {
           "expression": "fields",
-          "source": "Module constant fields exported from server/routes/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
+          "source": "Module constant fields exported from server/routes/cost-center/costCenterRoutesSourceInCompany.ts: a single-quoted string literal of cost_centers columns and aliases",
           "validation": "Code-owned string literal with no concatenation or interpolation; not derived from request, import or stored data. Main's scanner proved it static while it lived in costCenterRoutes.ts"
         }
       ],
       "reason": "The fields fragment is a fixed column projection owned by the cost-center route modules; company id, ids, codes, names and flags travel as bound $n parameters, so the SQL text can only ever contain the literal column list."
     },
     {
-      "id": "ea0ce132bafc351b9006",
-      "path": "server/routes/retailInventoryFilterFacets.ts",
+      "id": "b6ea67b813f7a3582fdc",
+      "path": "server/routes/stock/retailInventoryFilterFacets.ts",
       "kind": "query-text",
       "context": "readInventoryFilterFacets",
       "classification": "placeholder-text",
@@ -11788,7 +11788,7 @@
       "dynamicInputs": [
         {
           "expression": "where.text",
-          "source": "server/routes/retailInventoryFilterFacets.ts:7-10 where = buildCatalogWhere(companyId, query with search/color/size/category/brand cleared, true)",
+          "source": "server/routes/stock/retailInventoryFilterFacets.ts:7-10 where = buildCatalogWhere(companyId, query with search/color/size/category/brand cleared, true)",
           "validation": "buildCatalogWhere binds every request value through add() (server/routes/buildCatalogWhere.ts:117-120) and returns literal predicates around `$n`; where.params is passed as the bound values"
         }
       ],
@@ -11869,7 +11869,7 @@
         {
           "expression": "alias",
           "source": "server/services/factory/productionBaleScope.ts:9,15 alias parameter typed BaleAlias = \"b\" | \"fb\"",
-          "validation": "all callers pass string literals: server/routes/factory/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
+          "validation": "all callers pass string literals: server/routes/factory/pagination/factoryProductionDaybookProjection.ts:36 (\"b\") and server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:104 (\"fb\")"
         },
         {
           "expression": "excluded",
@@ -12182,8 +12182,8 @@
       "reason": "Relation names come from pg_catalog and are emitted as double-quoted identifiers with quote escaping, so no name can break out of identifier context; the script runs against disposable clones."
     },
     {
-      "id": "f2885fb96d785934ef86",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "c1ecabe1eb9b21d26330",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report.byOperatorSqlFor",
       "classification": "trusted-sql-fragment",
@@ -12191,15 +12191,15 @@
       "dynamicInputs": [
         {
           "expression": "where.join(\" AND \")",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:239-245 byOperatorSqlFor(where) called with conditions(...).where (:248,:261)",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:239-245 byOperatorSqlFor(where) called with conditions(...).where (:248,:261)",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         }
       ],
       "reason": "where[] from conditions() is literal fragments plus $n placeholders; filter values are bound."
     },
     {
-      "id": "f2df2739348e4dd85f93",
-      "path": "server/routes/factory/factoryDailyScanRoutes.ts",
+      "id": "6d1c8e21370f36d2c168",
+      "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
       "classification": "placeholder-text",
@@ -12207,7 +12207,7 @@
       "dynamicInputs": [
         {
           "expression": "whereSql",
-          "source": "server/routes/factory/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:77-86 clauses[] for GET /api/factory/daily-bale-scans/dates: literal company_id = $1, optional scan_date >= $n / scan_date <= $n, joined with \" AND \"",
           "validation": "every element is a string literal; request values (company id, date, status, afterId, dateFrom/dateTo) are only params.push()ed and referenced as $${params.length} placeholders; afterId is parsed to an integer by readAfterId"
         }
       ],
@@ -12262,8 +12262,8 @@
       "reason": "Query text is literal at all call sites; values bound via params. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "f4beec4c0131d18fd391",
-      "path": "server/routes/factory/factoryProductionDaybookProjection.ts",
+      "id": "64b140a565b903992d4a",
+      "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "kind": "assembled-sql-text",
       "context": "buildProductionDaybookCtes",
       "classification": "trusted-sql-fragment",
@@ -12421,8 +12421,8 @@
       "reason": "The table name is read from pg_class for real FK constraints and emitted with sql.identifier quoting; no HTTP data enters the catalog query beyond the parentTable literal union (:70)."
     },
     {
-      "id": "f7d045b26b1f03883fd8",
-      "path": "server/routes/factory/factoryPressingReportRoutesReport.ts",
+      "id": "4e9da624060d3e71ab54",
+      "path": "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts",
       "kind": "assembled-sql-text",
       "context": "report.sumSqlFor",
       "classification": "trusted-sql-fragment",
@@ -12430,7 +12430,7 @@
       "dynamicInputs": [
         {
           "expression": "where.join(\" AND \")",
-          "source": "server/routes/factory/factoryPressingReportRoutes.ts:231-236 sumSqlFor(where) called with conditions(ctx, filters).where (:229,:247,:260)",
+          "source": "server/routes/factory/pressing-report/factoryPressingReportRoutes.ts:231-236 sumSqlFor(where) called with conditions(ctx, filters).where (:229,:247,:260)",
           "validation": "All request filter values (userId, from/to, times, machineId, weightKg, shiftId, articleCode, search) go into args[] as bound params; only literal fragments, PRESSING_TIME_ZONE constant and $n placeholders enter where[]"
         }
       ],
@@ -12506,8 +12506,8 @@
       "reason": "Reviewed 2026-11-30: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text; request values are bound parameters."
     },
     {
-      "id": "f94d3676f288ae2599fc",
-      "path": "server/routes/costCenterReportingRoutesReversalPairSql.ts",
+      "id": "b9affce0425be3fa5d30",
+      "path": "server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts",
       "kind": "sql-array-join",
       "context": "unallocatedExpenses",
       "classification": "trusted-sql-fragment",
@@ -12515,7 +12515,7 @@
       "dynamicInputs": [
         {
           "expression": "reversalPairSql(\"v\")",
-          "source": "server/routes/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
+          "source": "server/routes/cost-center-reporting/costCenterReportingRoutes.ts:168 reversalPairSql(alias) called with the literal \"v\" at this site",
           "validation": "Argument is the string literal \"v\"; helper body is literals concatenated with the alias (all 6 callers pass \"v\": costCenterReportingRoutes.ts:198,255; costCenterRoutes.ts:200,492; costCenterHistoricalRoutes.ts:175)"
         }
       ],
@@ -12590,8 +12590,8 @@
       "reason": "Fixture INSERT at :91-97 embeds two constant fake hashes produced by repeating literal letters; every other part is a string literal. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "faf233e48c08ae40397e",
-      "path": "server/routes/registerExportRecipientAndJobRoutes.ts",
+      "id": "43af13159999b13c10ff",
+      "path": "server/routes/export/registerExportRecipientAndJobRoutes.ts",
       "kind": "query-text",
       "context": "registerExportRecipientRoutes",
       "classification": "placeholder-text",
@@ -12599,7 +12599,7 @@
       "dynamicInputs": [
         {
           "expression": "idx",
-          "source": "server/routes/exportRoutes.ts:112-130 `let idx = 1` incremented by code for each SET clause",
+          "source": "server/routes/export/exportRoutes.ts:112-130 `let idx = 1` incremented by code for each SET clause",
           "validation": "Integer counter controlled by code; setParts entries are literal \"col = $n\"; body values (gmailUser, scheduleHour, etc.) pushed to params"
         }
       ],
@@ -12654,8 +12654,8 @@
       "reason": "The column is rejected unless it is one of the seven voucher_entries account columns in the code-owned LINE_COLUMNS set, and is emitted as a double-quoted identifier; the id is a bound parameter checked with Number.isSafeInteger. Covered by tests/security-sql-injection-regression.test.ts."
     },
     {
-      "id": "fbcdcd6a805501820df4",
-      "path": "server/routes/costCenterRoutes.ts",
+      "id": "331c4ec30601100af301",
+      "path": "server/routes/cost-center/costCenterRoutes.ts",
       "kind": "query-text",
       "context": "registerCostCenterAllocationRoutes",
       "classification": "allowlisted-identifier",
@@ -12663,7 +12663,7 @@
       "dynamicInputs": [
         {
           "expression": "column",
-          "source": "column = sourceColumn(kind), where sourceColumn in server/routes/costCenterRoutesSourceInCompany.ts returns one of two literals",
+          "source": "column = sourceColumn(kind), where sourceColumn in server/routes/cost-center/costCenterRoutesSourceInCompany.ts returns one of two literals",
           "validation": "sourceColumn returns exactly \"voucher_entry_id\" or \"factory_daybook_entry_id\"; the request kind only selects between those two code-owned column names"
         }
       ],
@@ -12686,8 +12686,8 @@
       "reason": "Owner-and-source row-level security probe: DELETE of another owner's rows (expected to affect none) on a table from a constant, code-owned list, run as an unprivileged role inside a rolled-back transaction. Test-only code against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "fc94b7d91b0f12ce2a00",
-      "path": "server/routes/costCenterHistoricalRoutes.ts",
+      "id": "cc899c3c6206c3b81f4d",
+      "path": "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts",
       "kind": "query-text",
       "context": "registerPrefix",
       "classification": "trusted-sql-fragment",
@@ -12695,7 +12695,7 @@
       "dynamicInputs": [
         {
           "expression": "sql",
-          "source": "server/routes/costCenterHistoricalRoutes.ts:445 sql = sourceSql(filter.sourceKind).replace(...)",
+          "source": "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts:445 sql = sourceSql(filter.sourceKind).replace(...)",
           "validation": "filter.sourceKind is restricted to \"VOUCHER_ENTRY\"|\"FACTORY_DAYBOOK\" at :423-424 and only selects one of two literal SQL bodies in sourceSql (:159); .replace() regexes only delete literal substrings; dates/ids bound in params"
         }
       ],

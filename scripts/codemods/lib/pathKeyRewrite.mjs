@@ -81,10 +81,11 @@ export function rewritePathKeys(text, keyMap) {
 /**
  * Tracked files whose path keys are rewritten. .github is out of scope for
  * this programme and artifacts/ are dated audit snapshots (their file:line
- * evidence refers to the audited commit).
+ * evidence refers to the audited commit). Shipped migrations are immutable
+ * (scripts/verify-migration-registry.mjs checks their hashes).
  */
 export function isPathKeyFile(file) {
-  if (/^(?:\.github|artifacts|node_modules|vendor|android|ios)\//.test(file)) return false;
+  if (/^(?:\.github|artifacts|migrations|node_modules|vendor|android|ios)\//.test(file)) return false;
   if (file.startsWith("scripts/codemods/feature-folder-moves/")) return false;
   if (/(?:^|\/)package-lock\.json$/.test(file)) return false;
   return /\.(?:[cm]?[jt]sx?|json|md|mdx|ya?ml|txt|sh|sql|html|css|toml|cfg|ini)$|(?:^|\/)(?:CODEOWNERS|\.[\w-]*ignore)$/.test(file);

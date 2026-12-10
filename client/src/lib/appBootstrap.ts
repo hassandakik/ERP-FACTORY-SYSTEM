@@ -3,7 +3,7 @@ import { sessionKeys } from "./queryKeys";
 
 /**
  * GET /api/bootstrap: what the app shell reads before the first page asks for
- * its own data, in one response (server/routes/bootstrapRoutes.ts). Each part
+ * its own data, in one response (server/routes/auth/bootstrapRoutes.ts). Each part
  * is the exact body its own endpoint returns.
  */
 export interface AppBootstrap {

@@ -16,7 +16,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pool } from "../server/db";
 import { closeTestServer } from "./setup";
-import { businessDate } from "../server/routes/sp/spGoldenCoastCutoverRoutes";
+import { businessDate } from "../server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutes";
 import { GOLDEN_COAST_PHASE3_CUTOVER_DATE } from "../server/services/accounting/goldenCoastCutover";
 import {
   GOLDEN_COAST_PHASE5_SALE_DATE,

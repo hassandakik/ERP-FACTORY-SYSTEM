@@ -1,6 +1,6 @@
 /** Company-scoped, display-only product aliases and ordering for Factory MHD View. */
 import type { Express, Request, Response } from "express";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { factorySettings } from "@shared/schema";

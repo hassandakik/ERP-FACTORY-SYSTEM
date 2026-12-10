@@ -9,9 +9,9 @@ Phase 4 extends the tenant-scoped notification inbox and Web Push transport with
 | `FACTORY_BALES_FINALIZED` | At least one pressing bale is finalized and Daybook entry saved | `server/routes/factory/bales/balesFinalizeRoutes.ts` |
 | `FACTORY_MIX_BATCH_CREATED` | Mix batch creation and Daybook entry saved | `server/routes/factory/mix-batches/create.ts` |
 | `FACTORY_MIX_BATCH_COMPLETED` | Mix batch marked completed, audit committed | `server/routes/factory/mix-batches/finalize-delete.ts` |
-| `FACTORY_DISPATCH_TRIP_CREATED` | New truck dispatch and history written | `server/routes/factory/customer-orders/loadingDispatchRoutes.ts` |
+| `FACTORY_DISPATCH_TRIP_CREATED` | New truck dispatch and history written | `server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRoutes.ts` |
 | `FACTORY_DISPATCH_TRIP_CLOSED` | Scans compared, signed trip closure committed | `server/routes/factory/customer-orders/registerFactoryLoadingDispatchLifecycleRoutesStep2.ts` |
-| `FACTORY_DISPATCH_TRIP_REOPENED` | Supervisor-authorized trip reopening committed | `server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts` |
+| `FACTORY_DISPATCH_TRIP_REOPENED` | Supervisor-authorized trip reopening committed | `server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts` |
 | `FACTORY_DISPATCH_TRIP_POSTED` | New, non-replayed trip financial posting committed | `server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts` |
 | `FACTORY_DISPATCH_TRIP_REVERSED` | Trip financial reversal committed | `server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts` |
 | `FACTORY_ATTENDANCE_UPDATED` | Attendance batch write and audit committed | `server/routes/registerFactoryAttendanceRoutesPart1.ts` |

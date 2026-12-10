@@ -17,7 +17,7 @@
 1. `server/routes/rental/rentalRoutePermissions.ts`: New authorization middleware calls `getActiveCompanyPermissionContext` so permissions are derived from the current active-company assignment, not a stale session role. Administrative reconciliation remains Admin/Developer only. Deletion is allowed for Admin/Developer/Owner or eligible users with the active company's `canDeleteRecords` permission; POS, ERP Tester, View Only and Create Only cannot delete rental records.
 2. `server/routes/rental/centralRentalPaymentDeletionRoute.ts`: Both company/module-scoped payment lookups and canonical deletion permission now apply before the payment service is invoked.
 3. `server/routes/rental/rentalPaymentsAccrualRoutes.ts`: Scheduled payment group cancellation uses the same active-company deletion guard; existing company/module/status predicates remain.
-4. `server/routes/rentalRouteFactory.ts`: Reconciliation uses the canonical selected-company role guard. Removed the separate `session.role` legacy fallback; valid authenticated sessions already require `currentRole`.
+4. `server/routes/shared/rentalRouteFactory.ts`: Reconciliation uses the canonical selected-company role guard. Removed the separate `session.role` legacy fallback; valid authenticated sessions already require `currentRole`.
 5. `tests/properties-unification-phase7-permissions.test.ts`: Matrix tests for roles and per-company delete flags, stale-session denial, unauthorized reconciliation, missing company assignment, unexpected errors and route registration checks.
 
 ## Phase 7 invariants

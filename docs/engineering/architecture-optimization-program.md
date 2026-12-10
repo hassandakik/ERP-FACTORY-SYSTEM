@@ -289,7 +289,7 @@ holds the full prioritized backlog: 4,569 application candidates (measured at `9
 financial or inventory code. By owning phase (an entry can have several): Phase 6 functions
 4,385, Phase 7 fan-in/fan-out 128, Phase 9 facade review 123, Phase 8 legacy/version names 17,
 Phase 5 frontend files 2, Phase 4 backend files 1. Highest-scoring entries include `client/src/lib/queryClient.ts`,
-`server/routes/helpers/auditHelpers.ts`, `client/src/App.tsx`, `server/routes/factoryRoutes.ts`,
+`server/routes/helpers/auditHelpers.ts`, `client/src/App.tsx`, `server/routes/factory/factoryRoutes.ts`,
 the credit-sales and POS import registrars, `server/auth.ts` and the container costing and
 inventory rewind services. Two `trackViaCmaProviders.ts` implementations (container-tracking
 and factory-container-tracking) are a duplication lead.

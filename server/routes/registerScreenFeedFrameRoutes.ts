@@ -22,7 +22,7 @@ import {
 } from "../services/screenFeedService";
 import { beginScreenWatch } from "../services/screenWatchAuditService";
 import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remoteSupportRuntime";
-import { screenFeedValidators as validate } from "./screenFeedRoutesSchemas";
+import { screenFeedValidators as validate } from "./screen-feed/screenFeedRoutesSchemas";
 import {
   MAX_FRAME_SIZE,
   isDev,

@@ -5,7 +5,7 @@ import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { logAudit, buildItemLevelChanges } from "../_helpers";
+import { logAudit, buildItemLevelChanges } from "../helpers/_helpers";
 import {
   stockAdjustmentVouchers,
   stockAdjustmentItems,

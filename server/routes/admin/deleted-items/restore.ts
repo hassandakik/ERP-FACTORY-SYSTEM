@@ -9,7 +9,7 @@ import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import { firstRow } from "../../../lib/queryResult";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../factory/customer-orders/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

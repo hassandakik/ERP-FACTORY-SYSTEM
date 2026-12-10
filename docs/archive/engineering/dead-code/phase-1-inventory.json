@@ -2476,7 +2476,7 @@
     "client/src/pages/accounts/AccountsLegacy.tsx",
     "client/src/pages/analytics/AnalyticsLegacy.tsx",
     "client/src/pages/sales-report/SalesReportLegacy.tsx",
-    "server/routes/factory/factoryFrenchCatalogReadRoutes.ts",
+    "server/routes/factory/bilingual-snapshot/factoryFrenchCatalogReadRoutes.ts",
     "server/routes/factory/employee-pos/netPositionHistoricalCorrection.ts",
     "server/services/factory/postOffloadPhase6Safety.ts",
     "server/lib/databaseSsl.d.mts",

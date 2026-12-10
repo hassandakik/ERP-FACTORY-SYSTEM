@@ -1,6 +1,6 @@
 /**
  * GET /api/accounts/:type/:id/deleted-vouchers and /statement-pdf
- * (server/routes/registerAccountDeletedVoucherAndPdfRoutes.ts) for every
+ * (server/routes/accounts/registerAccountDeletedVoucherAndPdfRoutes.ts) for every
  * account kind, one rolled-back transaction per test.
  *
  * Pinned: the deleted list shows only soft-deleted vouchers of this company

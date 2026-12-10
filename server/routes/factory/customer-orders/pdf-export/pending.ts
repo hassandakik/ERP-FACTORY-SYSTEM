@@ -17,7 +17,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
 
-import { buildExportFilename } from "../orderHelpers";
+import { buildExportFilename } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
 
 export function registerOrderPendingExportRoutes(app: Express) {

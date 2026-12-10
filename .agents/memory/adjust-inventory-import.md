@@ -6,7 +6,7 @@ description: quick-adjust route called adjustInventory without importing it; exp
 # adjustInventory Missing Import
 
 ## The rule
-`server/routes/inventoryRoutes.ts` must import `adjustInventory` from `../inventoryHelper`.
+`server/routes/inventory/inventoryRoutes.ts` must import `adjustInventory` from `../inventoryHelper`.
 
 **Why:** The quick-adjust endpoint (`POST /api/inventory/quick-adjust`) calls `adjustInventory(tx, ...)` at line ~233. The function was never imported, causing a `ReferenceError` at runtime. The old test guarded this with `if (res.status === 200) { ... }` which silently passed on 500.
 

@@ -10,7 +10,7 @@ import { requireAuth } from "../../../auth";
 import { type AccountingContext, applyPostOffloadChargeMutation } from "../../../services/factory/post-offload-charge";
 import type { CascadeResult } from "../../../services/factory/rawStockCostCascade";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factoryContainers, factoryOffloadAdditionalCharges, factoryRawStock, ledgerAccounts } from "@shared/schema";
 import { and, desc, eq } from "drizzle-orm";
