@@ -1,4 +1,4 @@
-import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion, linkedReceiptEffectiveStockSuspended } from "./linkedReceiptEffectiveFields";
+import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion, linkedReceiptEffectiveStockSuspended, linkedReceiptHeldPostingDate } from "./linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -43,6 +43,7 @@ export async function readLinkedOffloadDetail(
       locationId: r.locationId,
       locationName: locations.name,
       offloadedAt: linkedReceiptEffectiveDate,
+      heldOffloadedAt: linkedReceiptHeldPostingDate,
       originalOffloadedAt: r.postingDate,
       suspended: linkedReceiptEffectiveSuspended,
       lifecycleVersion: linkedReceiptEffectiveVersion,
@@ -140,7 +141,7 @@ export async function readLinkedOffloadDetail(
     containerNumber: receipt.containerNumber,
     locationId: receipt.locationId,
     locationName: receipt.locationName,
-    offloadedAt: receipt.offloadedAt ?? receipt.originalOffloadedAt,
+    offloadedAt: receipt.offloadedAt ?? receipt.heldOffloadedAt ?? receipt.originalOffloadedAt,
     linkedReceipt: true,
     companyId,
     optional: receipt.suspended,

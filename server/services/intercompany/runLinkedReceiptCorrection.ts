@@ -1,3 +1,4 @@
+import { redatePeriodicLinkedReceiptTx } from "./redatePeriodicLinkedReceiptTx";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { and,eq } from "drizzle-orm";
 import { db } from "../../db";
@@ -52,6 +53,11 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
           }
           return restoreLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
             expectedVersion:input.expectedVersion,expectedPostingDate:input.expectedPostingDate,postingDate,actor:act},dependencies);
+        }
+        const current=await loadLinkedReceiptHoldStateTx(tx,{companyId,receiptId:input.receiptId});
+        if(current.basis==="historical-periodic") {
+          return redatePeriodicLinkedReceiptTx(tx,{...intent,companyId,postingDate,
+            businessDay:await companyBusinessDate(companyId,tx),actor:act},current);
         }
         return applyInitialLinkedReceiptCorrectionTx(tx,{...intent,action:"correct-date",companyId,
           correctionDate:intent.expectedPostingDate,replacementDate:postingDate,actor:act},dependencies);

@@ -388,6 +388,63 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
                 linkedReceipt:{...operation.linkedReceipt,action:"restore",expectedVersion:3}});
               expect(back.status,back.text).toBe(200);
               expect(back.body).toMatchObject({state:"active",version:4,stockApplied:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const snapshot=async()=>({
+                inventory:(await tx.select().from(inventory).where(eq(inventory.id,pre.id)))[0],
+                moves:(await w.q("SELECT * FROM canonical_stock_movements WHERE company_id=$1 AND stock_item_id=$2 ORDER BY id",[erp,expectedStockItemId])),
+                ledger:(await w.q("SELECT ve.* FROM voucher_entries ve JOIN intercompany_receipt_local_charge_vouchers c ON c.voucher_id=ve.voucher_id WHERE c.trade_id=$1 ORDER BY ve.id",[trade.tradeId])),
+              });
+              const before=await snapshot();
+              const change={
+                clientRequestId:w.tag+"-redate-http",
+                linkedReceipt:{action:"correct-date",expectedVersion:4,expectedPostingDate:"2026-06-20",
+                  postingDate:"2026-06-21",reason:"Correct the offload and linked charge dates"},
+              };
+              const dated=await agent.post(route).send(change);
+              expect(dated.status,dated.text).toBe(200);
+              expect(dated.body).toMatchObject({state:"active",version:5,postingDate:"2026-06-21",replayed:false});
+              expect((await agent.post(route).send(change)).body).toMatchObject({version:5,replayed:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const updated=await w.q<{date:string;effective:string;optional:boolean}>(
+                "SELECT v.voucher_date::date::text AS date,v.effective_date::date::text AS effective,v.optional FROM vouchers v JOIN intercompany_receipt_local_charge_vouchers c ON c.voucher_id=v.id WHERE c.trade_id=$1 ORDER BY c.position",
+                [trade.tradeId]);
+              expect(updated).toEqual(Array(2).fill({date:"2026-06-21",effective:"2026-06-21",optional:false}));
+              expect(await snapshot()).toEqual(before);
+              const readback=await agent.get(`/api/offloads/-${posted.receiptId}`);
+              expect(readback.status,readback.text).toBe(200);
+              expect(readback.body).toMatchObject({offloadedAt:"2026-06-21",linkedReceiptLifecycleVersion:5});
+              const voucherIds=dated.body.voucherIds as number[];
+              expect(voucherIds).toHaveLength(2);
+              const dayRows=async(day:string)=>{
+                const response=await agent.get("/api/daybook").query({startDate:day,endDate:day,page:1,limit:100});
+                expect(response.status,response.text).toBe(200);
+                return response.body.items.filter((row:{_type:string;data:{id:number}})=>
+                  (row._type==="offload" && row.data.id===-posted.receiptId) ||
+                  (row._type==="voucher" && voucherIds.includes(row.data.id)));
+              };
+              expect(await dayRows("2026-06-20")).toHaveLength(0);
+              expect(await dayRows("2026-06-21")).toHaveLength(3);
+              const stale=await agent.post(route).send({...change,clientRequestId:w.tag+"-stale-date",
+                linkedReceipt:{...change.linkedReceipt,postingDate:"2026-06-22"}});
+              expect(stale.status,stale.text).toBe(409);
+              await assertTransactionCompanyScope(tx,erp);
+              expect((await w.q("SELECT posting_date::text AS day FROM intercompany_destination_receipts WHERE id=$1",[posted.receiptId]))[0])
+                .toEqual({day:"2026-06-20"});
+              expect(await snapshot()).toEqual(before);
+              await expect(tx.transaction(async savepoint=>{
+                await savepoint.execute(sql`UPDATE public.vouchers SET voucher_date='2026-06-22'
+                  WHERE id=${voucherIds[0]} AND company_id=${erp}`);
+              })).rejects.toThrow();
+              const suspendAgain=await agent.post(route).send({clientRequestId:w.tag+"-suspend-stays-redated",
+                linkedReceipt:{action:"suspend",expectedVersion:5,expectedPostingDate:"2026-06-21",reason:"Verify suspension after date correction"}});
+              expect(suspendAgain.status,suspendAgain.text).toBe(200);
+              expect(suspendAgain.body).toMatchObject({heldPostingDate:"2026-06-21",version:6});
+              expect((await agent.get(`/api/offloads/-${posted.receiptId}`)).body)
+                .toMatchObject({offloadedAt:"2026-06-21",optional:true});
+              const restoreAgain=await agent.post(route).send({clientRequestId:w.tag+"-restore-stays-redated",
+                linkedReceipt:{action:"restore",expectedVersion:6,expectedPostingDate:"2026-06-21",reason:"Verify restore retains corrected date"}});
+              expect(restoreAgain.status,restoreAgain.text).toBe(200);
+              expect(restoreAgain.body).toMatchObject({postingDate:"2026-06-21",version:7});
               return;
             } finally { vi.unstubAllEnvs(); }
           }

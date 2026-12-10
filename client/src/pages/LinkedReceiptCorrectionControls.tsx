@@ -49,7 +49,10 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
   // A legacy stock-compensated suspension (version 2, not a hold) still restores through its verified path.
   const canRestore=!!offload.optional && (offload.linkedReceiptHold ? canHold
     : !!offload.linkedReceiptCorrectionAvailable && version===2);
-  const canEditDate=!offload.optional && !!offload.linkedReceiptCorrectionAvailable && version===1;
+  const canEditDate=!offload.optional && (
+    offload.linkedReceiptPeriodic ? canHold && (version===1 || !!offload.linkedReceiptHold)
+      : !!offload.linkedReceiptCorrectionAvailable && version===1
+  );
   const canCompleteStockHold=canHold && !!offload.optional && !!offload.linkedReceiptHold &&
     !!offload.linkedReceiptPeriodic && !offload.linkedReceiptStockSuspended;
   if(!canRestore && !canCompleteStockHold && !(canHold && !offload.optional) && !canEditDate) return null;
@@ -65,7 +68,9 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit Offload Date</DialogTitle>
-          <DialogDescription>Move the effective offload and related journal postings to the selected date.</DialogDescription>
+          <DialogDescription>{offload.linkedReceiptPeriodic
+            ? "Move the offload and its charge vouchers in Daybook. Stock and sales will not be changed."
+            : "Move the effective offload and related journal postings to the selected date."}</DialogDescription>
         </DialogHeader>
         <div>
           <Label htmlFor="linked-offload-date">New offload date</Label>

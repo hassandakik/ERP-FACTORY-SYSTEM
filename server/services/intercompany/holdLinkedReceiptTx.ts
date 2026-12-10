@@ -64,7 +64,7 @@ export async function holdLinkedReceiptTx(
   }
   const current=await loadLinkedReceiptHoldStateTx(tx,input);
   if(current.version!==input.expectedVersion) throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","Linked receipt changed; refresh the offload and try again");
-  if(input.expectedPostingDate && input.expectedPostingDate !== (current.postingDate??current.originalPostingDate)) {
+  if(input.expectedPostingDate && input.expectedPostingDate !== (current.postingDate??current.heldPostingDate??current.originalPostingDate)) {
     throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","The linked offload date changed; refresh the offload and try again");
   }
   let transition:Record<string,unknown>;
