@@ -1,0 +1,150 @@
+import { useId, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { createColumnHeaderContract, type ColumnHeaderFilters } from "@shared/columnHeaderFilters";
+import { ColumnFilterMenu } from "./column-filter-menu";
+import { DataTable } from "./data-table";
+import {
+  excelColumnSchema, scopedHeaderEncoded, serverResultMatches, withHeaderCondition, withHeaderSelection,
+  type ExcelDataTableProps, type ExcelFilterConfig,
+} from "./data-table-excel-model";
+
+export type { ExcelColumn, ExcelColumnInput, ExcelDataTableProps, ExcelFilterConfig, ScopedHeaderState } from "./data-table-excel-model";
+export { scopedHeaderEncoded } from "./data-table-excel-model";
+
+type Schema<Row> = ReturnType<typeof excelColumnSchema<Row>>;
+type Controls = {
+  active: boolean;
+  sort?: ColumnHeaderFilters<string>["sort"];
+  render: (field: string, surface: "desktop" | "mobile") => ReactNode;
+  clear: () => void | string;
+};
+
+function FilteredPresentation<Row>({
+  table, schema, rows, controls, countLabel, pending,
+}: {
+  table: ExcelDataTableProps<Row>;
+  schema: Schema<Row>;
+  rows: readonly Row[];
+  controls: Controls;
+  countLabel: string;
+  pending: boolean;
+}) {
+  const phone = useErpPhoneLayout() && (table.mobileLayout ?? "cards") === "cards";
+  const { filtering: _filtering, ...props } = table;
+  const columns = schema.visible.map((column) => {
+    const filterable = schema.fields.includes(column.id);
+    const sort = controls.sort?.field === column.id ? controls.sort.direction : undefined;
+    // One authoritative sort source; avoid wrapping a filter popover in a sort button.
+    return {
+      ...column,
+      sortable: false,
+      ...(filterable ? {
+        header: controls.render(column.id, "desktop"),
+        label: column.excelFilter!.label,
+        headerProps: { ...column.headerProps, "aria-sort": sort === "asc" ? "ascending" as const : sort === "desc" ? "descending" as const : "none" as const },
+      } : {}),
+    };
+  });
+  return (
+    <div className="min-w-0" aria-busy={pending}>
+      {schema.fields.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1.5">
+          <span className="text-xs text-muted-foreground" role="status">
+            {pending ? "Updating filtered records…" : countLabel}
+          </span>
+          <Button type="button" size="sm" variant="ghost" disabled={!controls.active} onClick={() => controls.clear()}>
+            Clear all column filters
+          </Button>
+          {phone && (
+            <div className="flex w-full flex-wrap gap-1" aria-label="Column filters">
+              {schema.fields.map((field) => <div key={field}>{controls.render(field, "mobile")}</div>)}
+            </div>
+          )}
+        </div>
+      )}
+      <DataTable {...props} columns={columns} rows={rows} sort={null} loading={pending || props.loading} />
+    </div>
+  );
+}
+
+function LoadedExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
+  const config = table.filtering as Extract<ExcelFilterConfig, { mode: "loaded" }>;
+  const columns = defineLoadedTableColumns(schema.fields, schema.labels, schema.kinds, schema.values, true);
+  const menus = useLoadedTableColumnMenus(table.rows, columns, config.scope, "excel-column");
+  return <FilteredPresentation table={table} schema={schema} rows={menus.filteredRows} controls={menus}
+    pending={Boolean(table.loading)} countLabel={`Showing ${menus.filteredRows.length} of ${table.rows.length} records`} />;
+}
+
+function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
+  const config = table.filtering as Extract<ExcelFilterConfig, { mode: "server" }>;
+  const instance = useId();
+  // Existing server contracts deliberately retain their supported operators.
+  const contract = createColumnHeaderContract(schema.fields, schema.kinds);
+  const encoded = scopedHeaderEncoded(config.scope, config.state);
+  const query = contract.parse(encoded || undefined);
+  const clear = () => config.onChange({ scope: config.scope, encoded: "" });
+  if (!query) {
+    const { filtering: _filtering, ...props } = table;
+    return <div className="space-y-2">
+      <p role="alert" className="text-sm text-muted-foreground">Column configuration changed. Clear outdated filters to reload the authorized records.</p>
+      <Button type="button" variant="outline" size="sm" onClick={clear}>Clear all column filters</Button>
+      <DataTable {...props} rows={[]} columns={schema.visible.map((c) => ({ ...c, sortable: false }))} sort={null}
+        emptyMessage="Reload required" />
+    </div>;
+  }
+  function save(next: ColumnHeaderFilters<string>) {
+    const value = contract.encode(next);
+    if (!contract.fits(next) || !contract.parse(value ?? undefined)) return "Invalid filter or too many selected values.";
+    config.onChange({ scope: config.scope, encoded: value ?? "" });
+  }
+  const controls: Controls = {
+    active: encoded !== "",
+    sort: query.sort,
+    clear,
+    render: (field, surface) => (
+      <ColumnFilterMenu
+        label={schema.labels[field]}
+        testId={`excel-column-${surface}-${field}`}
+        selection={query.filters[field]}
+        condition={{
+          kind: schema.kinds[field],
+          current: query.conditions?.[field],
+          save: (condition) => save(withHeaderCondition(query, field, condition)),
+        }}
+        sort={query.sort?.field === field ? query.sort.direction : undefined}
+        onApply={(selection) => save(withHeaderSelection(query, field, selection))}
+        onSort={(direction) => save({ ...query, sort: direction ? { field, direction } : undefined })}
+        queryKey={["excel-server-facet", instance, config.scope, encoded, field]}
+        loadOptions={(search, offset, signal) => config.loadOptions({ scope: config.scope, encoded, field, search, offset, signal })}
+      />
+    ),
+  };
+  const matched = serverResultMatches(config.scope, encoded, config.resultState);
+  const rows = matched ? table.rows : [];
+  return <FilteredPresentation table={table} schema={schema} rows={rows} controls={controls}
+    pending={!table.error && (!matched || Boolean(table.loading))}
+    countLabel={config.total == null ? `Showing ${rows.length} records on this page` : `Showing ${rows.length} of ${config.total} matching records`} />;
+}
+
+/**
+ * Opt-in facade over DataTable. Loaded mode requires the entire authorized list.
+ * Server mode requires authorized predicates, count, facets and ordering before pagination.
+ * Never enable this on a posting editor. The owner must preserve totals, exports, row identity and scope.
+ */
+export function ExcelDataTable<Row>(table: ExcelDataTableProps<Row>) {
+  const { filtering, columns, ...props } = table;
+  const schema = excelColumnSchema(columns, filtering.mode);
+  if (!schema.valid || (filtering.mode === "loaded" && !filtering.complete)) {
+    return <DataTable {...props} columns={schema.visible.map((c) => ({ ...c, sortable: false }))} rows={[]} sort={null}
+      loading={schema.valid && !props.error && Boolean(props.loading)}
+      error={!schema.valid || props.error}
+      errorMessage={!schema.valid ? "Invalid column filter configuration" : props.errorMessage}
+      emptyMessage="Waiting for the complete authorized dataset." />;
+  }
+  const key = JSON.stringify([filtering.mode, filtering.scope, schema.signature]);
+  return filtering.mode === "loaded"
+    ? <LoadedExcelTable key={key} table={table} schema={schema} />
+    : <ServerExcelTable key={key} table={table} schema={schema} />;
+}
