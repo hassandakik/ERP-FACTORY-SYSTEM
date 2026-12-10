@@ -25,7 +25,7 @@ export function CostCenterReportsTables({
   return (
     <div className="max-w-full overflow-x-auto rounded-md border">
       {view === "centers" && (
-        <MobileCardsTable className="w-full text-sm min-w-[700px]">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm min-w-[700px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Company / Center</th>
@@ -57,7 +57,7 @@ export function CostCenterReportsTables({
         </MobileCardsTable>
       )}
       {view === "departments" && (
-        <MobileCardsTable className="w-full text-sm min-w-[640px]">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm min-w-[640px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Department / Parent Center</th>
@@ -86,7 +86,7 @@ export function CostCenterReportsTables({
         </MobileCardsTable>
       )}
       {view === "months" && (
-        <MobileCardsTable className="w-full text-sm min-w-[640px]">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm min-w-[640px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Month</th>
@@ -112,7 +112,7 @@ export function CostCenterReportsTables({
         </MobileCardsTable>
       )}
       {view === "accounts" && (
-        <MobileCardsTable className="w-full text-sm min-w-[500px]">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm min-w-[500px]">
           <thead className="bg-muted/40">
             <tr className="text-left">
               <th className="p-2">Account</th>

@@ -100,7 +100,7 @@ export default function UnifiedRentalAccounting() {
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="max-h-[490px] overflow-auto">
-                <MobileCardsTable className="w-full text-sm">
+                <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                   <thead>
                     <tr className="text-left border-b">
                       <th className="p-2">Due</th>
@@ -158,7 +158,7 @@ export default function UnifiedRentalAccounting() {
               </Button>
               {showPayments && (
                 <div className="max-h-[430px] overflow-auto">
-                  <MobileCardsTable className="w-full text-sm">
+                  <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-left">
                         <th className="p-2">Paid / planned date</th>

@@ -91,7 +91,7 @@ export function LedgerMonthlySummaryTable({
           {columnHeaders.render("net", "mobile")}
         </div>
         <div className="border rounded-lg overflow-hidden">
-          <Table mobileLayout="cards">
+          <Table mobileLayout="cards" data-mobile-card-density="compact">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow className="bg-muted/50">
                 <TableHead>Particulars {columnHeaders.render("month", "desktop")}</TableHead>
