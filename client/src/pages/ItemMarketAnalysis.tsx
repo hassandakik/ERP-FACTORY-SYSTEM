@@ -113,7 +113,11 @@ export default function ItemMarketAnalysis() {
         />
         <Popover open={m.companyPopoverOpen} onOpenChange={m.setCompanyPopoverOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="w-[190px] justify-between" data-testid="button-item-market-companies">
+            <Button
+              variant="outline"
+              className="w-full sm:w-[190px] justify-between"
+              data-testid="button-item-market-companies"
+            >
               <span className="flex items-center gap-2">
                 <Building2 className="h-4 w-4" />
                 {m.selectedCompanyIds.length === 1 ? "1 Company" : `${m.selectedCompanyIds.length} Companies`}
@@ -144,7 +148,11 @@ export default function ItemMarketAnalysis() {
         </Popover>
         <Popover open={m.stockGroupPopoverOpen} onOpenChange={m.setStockGroupPopoverOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="w-[190px] justify-between" data-testid="button-item-market-groups">
+            <Button
+              variant="outline"
+              className="w-full sm:w-[190px] justify-between"
+              data-testid="button-item-market-groups"
+            >
               <span className="min-w-0 truncate">
                 {m.selectedStockGroupNames.length === 0
                   ? "All Stock Groups"

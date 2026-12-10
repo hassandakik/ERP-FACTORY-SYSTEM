@@ -129,7 +129,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
               type="date"
               value={asOf}
               onChange={(event) => setAsOf(event.target.value)}
-              className="w-[165px]"
+              className="w-full sm:w-[165px]"
             />
           </label>
           {recordChanges.allowed && (

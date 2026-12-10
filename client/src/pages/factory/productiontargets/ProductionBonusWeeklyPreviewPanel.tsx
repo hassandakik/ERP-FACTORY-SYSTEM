@@ -111,7 +111,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
           <Input
             type="date"
             aria-label="Weekly flat bonus preview date"
-            className="w-[170px]"
+            className="w-full sm:w-[170px]"
             value={weekOf}
             onChange={(event) => setWeekOf(event.target.value)}
           />

@@ -86,7 +86,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
               value={asOfDate}
               max={todayStr()}
               onChange={(event) => setAsOfDate(event.target.value || todayStr())}
-              className="w-[170px]"
+              className="w-full sm:w-[170px]"
               data-testid="input-group-net-position-date"
             />
           </div>

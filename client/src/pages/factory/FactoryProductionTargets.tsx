@@ -126,7 +126,7 @@ export default function FactoryProductionTargets() {
         <div className="flex flex-wrap gap-2">
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger
-              className="w-[180px]"
+              className="w-full sm:w-[180px]"
               aria-label="Filter category"
               data-testid="select-production-category-filter"
             >
@@ -143,7 +143,7 @@ export default function FactoryProductionTargets() {
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger
-              className="w-[160px]"
+              className="w-full sm:w-[160px]"
               aria-label="Filter attendance"
               data-testid="select-production-attendance-filter"
             >

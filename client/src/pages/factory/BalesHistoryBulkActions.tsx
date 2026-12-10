@@ -44,7 +44,7 @@ export function BalesHistoryBulkActions({
       {canChangeExistingRecords && (
         <>
           <Select value={bulkStatus} onValueChange={setBulkStatus}>
-            <SelectTrigger className="w-[170px] h-7 text-xs" {...BULK_STATUS_TRIGGER}>
+            <SelectTrigger className="h-11 w-full text-sm sm:h-7 sm:w-[170px] sm:text-xs" {...BULK_STATUS_TRIGGER}>
               <SelectValue placeholder="Change status to..." />
             </SelectTrigger>
             <SelectContent>

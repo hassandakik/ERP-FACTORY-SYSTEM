@@ -95,7 +95,7 @@ export function ProductionTargetsEditorDialog({
             data-testid="input-production-editor-search"
           />
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[190px]" data-testid="select-production-editor-category">
+            <SelectTrigger className="w-full sm:w-[190px]" data-testid="select-production-editor-category">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -34,8 +34,7 @@
   "fixedGrids": [
     "client/src/pages/ClosingStockDetail.tsx",
     "client/src/pages/OpeningStockDetail.tsx",
-    "client/src/pages/factory/PerEmployeeView.tsx",
-    "client/src/pages/factory/dailyproductionreport/components/SalaryOverviewSection.tsx"
+    "client/src/pages/factory/PerEmployeeView.tsx"
   ],
   "fixedWidths": [
     "client/src/pages/ClosingStockDetail.tsx",

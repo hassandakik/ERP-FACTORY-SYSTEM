@@ -47,7 +47,7 @@ function FactoryPOSScreen() {
             subtitle="Quick sales for factory operations"
             icon={<ShoppingCart className="h-5 w-5 text-orange-500" />}
           >
-            <div className="flex flex-wrap gap-1 sm:gap-2">
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto *:flex-1 sm:*:flex-none">
               {editSaleId ? (
                 <Button
                   variant="outline"
@@ -55,8 +55,8 @@ function FactoryPOSScreen() {
                   onClick={() => model.navigate("/factory/pos")}
                   data-testid="button-new-sale"
                 >
-                  <Plus className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">New Sale</span>
+                  <Plus className="mr-1 h-4 w-4" />
+                  <span>New Sale</span>
                 </Button>
               ) : (
                 <Button
@@ -65,8 +65,8 @@ function FactoryPOSScreen() {
                   onClick={() => model.setShowHistory((h) => !h)}
                   data-testid="button-toggle-history"
                 >
-                  <History className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">History</span>
+                  <History className="mr-1 h-4 w-4" />
+                  <span>History</span>
                 </Button>
               )}
               <Button
@@ -80,12 +80,12 @@ function FactoryPOSScreen() {
                   "..."
                 ) : editSaleId ? (
                   <>
-                    <span className="hidden sm:inline">Update</span>
+                    <span>Update</span>
                     <Pencil className="h-4 w-4" />
                   </>
                 ) : (
                   <>
-                    <span className="hidden sm:inline">Save</span>
+                    <span>Save</span>
                     <Check className="h-4 w-4" />
                   </>
                 )}

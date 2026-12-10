@@ -26,7 +26,7 @@ export function ContainerDetailDialog1({ model }: { model: Model }) {
           })}
           className="space-y-4"
         >
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
             <div>
               <label className="text-sm font-medium">Payment Date</label>
               <Input {...paymentForm.register("paymentDate")} type="date" data-testid="input-payment-date" />

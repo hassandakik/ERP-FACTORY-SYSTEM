@@ -60,7 +60,7 @@ export function ProductionBonusCheckoutPanelSection({
             onChange={setAccountId}
             placeholder={t("chooseAccount")}
             ariaLabel={t("payFrom")}
-            className="h-10 w-[230px]"
+            className="h-10 w-full sm:w-[230px]"
           />
         </label>
         <label className="space-y-1 text-xs font-medium text-muted-foreground">
@@ -68,7 +68,7 @@ export function ProductionBonusCheckoutPanelSection({
           <Input
             type="date"
             aria-label={t("paymentDate")}
-            className="h-10 w-[165px]"
+            className="h-10 w-full sm:w-[165px]"
             value={paymentDate}
             onChange={(event) => setPaymentDate(event.target.value)}
           />
