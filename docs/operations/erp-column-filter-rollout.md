@@ -355,3 +355,16 @@ Rules only hide rows. The Opening Balance row stays pinned above the rules, each
 
 Focused checks cover an Outwards Qty condition with an unchanged Grand Total and a two-month export, a reset on year change, a Vch Type rule that keeps the Opening Balance, the POS row's server balance and the Totals row, and a displayed POS selling-rate condition with a complete three-row export.
 
+## ERP stock transfer details and transfer order panels
+
+There is no `/stock-transfers/:id` page. `/stock-transfers` redirects to `/sales-tools?tab=transfers`, whose already-qualified directory opens a transfer at `/daybook?voucherId=…`, the Daybook voucher drill covered above. The directory's only other surface is the Edit Notes dialog, which is a write action.
+
+`/stock-transfer-order` contains no read-only table:
+
+- the order matrix is an editable draft grid;
+- the approval-request panel and recent approval batches are workflow card lists with review/cancel actions;
+- WhatsApp delivery reconciliation is a verify/retry form with a short event list;
+- the revision history is an audit card list with restore actions.
+
+These are explicit exclusions under the follow-up contract (mutation, approval and audit surfaces do not acquire header filters), matching the POS transfer-order decision above.
+
