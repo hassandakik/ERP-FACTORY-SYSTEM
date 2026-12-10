@@ -22,17 +22,19 @@ export function ProductEditorSection(
   const { draft, setDraft, locations, hideInitialStock } = editor;
   const mainLocationId = hideInitialStock ? "" : getDefaultRetailStockLocationId(locations);
   return (
-    <div className="space-y-3 border-t pt-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold">Colors / Sizes / Variants</h3>
-          <p className="text-xs text-muted-foreground">
-            Each color and size combination has its own barcode, photos, pricing and location stock.
-          </p>
+    <section aria-label="Product variants" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">02</span>
+          <div>
+            <h3 className="font-semibold">Variants <span className="ml-1 text-xs font-normal text-muted-foreground">({draft.variants.length})</span></h3>
+            <p className="text-xs text-muted-foreground">Color, size, pricing and stock for each variant.</p>
+          </div>
         </div>
         <Button
           type="button"
           variant="outline"
+          className="border-primary/30 text-primary"
           onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant(mainLocationId)] }))}
         >
           <Plus className="mr-1 h-4 w-4" /> Add variant
@@ -47,6 +49,6 @@ export function ProductEditorSection(
           editor={editor}
         />
       ))}
-    </div>
+    </section>
   );
 }
