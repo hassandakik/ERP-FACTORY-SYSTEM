@@ -100,7 +100,8 @@ export function VoucherDetailsDialog({
   const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
-    (selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (");
+    ((selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (") ||
+      (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for "));
   const mayCorrectFx =
     !crossCompanyPreview &&
     isAutomaticFx &&
@@ -296,6 +297,7 @@ export function VoucherDetailsDialog({
             if (!open) onFxCorrectionClosed?.();
           }}
           voucher={selectedVoucher}
+          sameDateByDefault={company?.code === "ZM"}
         />
       )}
     </>
