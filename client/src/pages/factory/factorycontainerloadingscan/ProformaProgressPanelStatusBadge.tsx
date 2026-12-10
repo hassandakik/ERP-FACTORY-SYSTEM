@@ -25,7 +25,7 @@ export function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className={`${BADGE_BASE} border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-300`}
+        className={`border-transparent bg-success-soft text-success-soft-foreground ${BADGE_BASE}`}
       >
         <CheckCircle className="mr-1 h-3 w-3" />
         {model.tr("loaded")}
@@ -37,7 +37,7 @@ export function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className={`${BADGE_BASE} border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300`}
+        className={`border-transparent bg-warning-soft text-warning-soft-foreground ${BADGE_BASE}`}
       >
         {model.tr("overloaded")}
       </Badge>
@@ -48,7 +48,7 @@ export function StatusBadge({
     return (
       <Badge
         variant="outline"
-        className={`${BADGE_BASE} border-yellow-200 bg-yellow-50 text-yellow-700 dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-300`}
+        className={`border-transparent bg-warning-soft text-warning-soft-foreground ${BADGE_BASE}`}
       >
         {model.tr("lessLoaded")}
       </Badge>
@@ -57,10 +57,7 @@ export function StatusBadge({
 
   if (status === "none") {
     return (
-      <Badge
-        variant="outline"
-        className={`${BADGE_BASE} border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300`}
-      >
+      <Badge variant="outline" className={`border-transparent bg-destructive-soft text-destructive ${BADGE_BASE}`}>
         {model.tr("missing")}
       </Badge>
     );

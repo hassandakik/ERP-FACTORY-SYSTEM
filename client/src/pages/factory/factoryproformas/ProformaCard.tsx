@@ -146,7 +146,7 @@ export function ProformaCard(props: ProformaCardProps) {
           </Badge>
           {proforma.isActive && (
             <Badge
-              className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-600 px-2.5 text-white no-default-hover-elevate no-default-active-elevate dark:bg-emerald-600/80"
+              className="border-transparent bg-success-soft text-success-soft-foreground shrink-0 rounded-full px-2.5 no-default-hover-elevate no-default-active-elevate"
               data-testid={`badge-active-${proforma.id}`}
             >
               Active

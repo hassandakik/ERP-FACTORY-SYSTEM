@@ -195,10 +195,10 @@ export function FactoryInsuranceCardSection({
                       {m.active ? (
                         <Badge
                           variant="secondary"
-                          className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          className="border-transparent bg-success-soft text-success-soft-foreground gap-1.5 rounded-full px-2.5 py-1"
                           data-testid={`badge-status-${m.id}`}
                         >
-                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" /> Active
                         </Badge>
                       ) : (
                         <Badge

@@ -128,7 +128,7 @@ export function AdvancesPanelSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.repaymentType === "manual_repayment"
-                        ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
+                        ? "border-transparent bg-info-soft text-info-soft-foreground"
                         : "bg-muted text-muted-foreground"
                     }`}
                     data-testid={`badge-advance-type-${adv.id}`}
@@ -141,8 +141,8 @@ export function AdvancesPanelSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.fullyPaid
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        ? "border-transparent bg-success-soft text-success-soft-foreground"
+                        : "border-transparent bg-warning-soft text-warning-soft-foreground"
                     }`}
                     data-testid={`badge-advance-status-${adv.id}`}
                   >

@@ -16,7 +16,7 @@ export function PropertyRentalTenantCell({ u }: { u: Unit }) {
           )}
           {u.isShared && !u.isInternalLeaseProjection && (
             <Badge
-              className="text-xs bg-sky-600 text-white"
+              className="border-transparent bg-info-soft text-info-soft-foreground text-xs"
               title={u.ownerCompanyName ? `From: ${u.ownerCompanyName}` : undefined}
             >
               Shared

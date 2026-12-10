@@ -89,11 +89,25 @@ export function CustomNetPositionView({
                 {hiddenCount} account{hiddenCount !== 1 ? "s" : ""} hidden
               </span>
             )}
-            <Button type="button" variant="outline" size="sm" disabled={!hiddenCount} onClick={resetAll} data-testid="button-custom-view-reset">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!hiddenCount}
+              onClick={resetAll}
+              data-testid="button-custom-view-reset"
+            >
               <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
               Show All
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={!visibleCount} onClick={hideAll} data-testid="button-custom-view-hide-all">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!visibleCount}
+              onClick={hideAll}
+              data-testid="button-custom-view-hide-all"
+            >
               <EyeOff className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
               Hide All
             </Button>
@@ -151,8 +165,8 @@ export function CustomNetPositionView({
                         variant="outline"
                         className={`text-[11px] px-1 h-4 shrink-0 ${
                           acc.side === "forUs"
-                            ? "text-green-700 dark:text-green-400 border-green-600/30"
-                            : "text-red-600 dark:text-red-400 border-red-500/30"
+                            ? "border-transparent bg-success-soft text-success-soft-foreground"
+                            : "border-transparent bg-destructive-soft text-destructive"
                         }`}
                       >
                         {acc.side === "forUs" ? "Have" : "Owe"}

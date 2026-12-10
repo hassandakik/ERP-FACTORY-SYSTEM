@@ -115,8 +115,8 @@ export function FactoryEmployeeAdvancesTabSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.fullyPaid
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        ? "border-transparent bg-success-soft text-success-soft-foreground"
+                        : "border-transparent bg-warning-soft text-warning-soft-foreground"
                     }`}
                   >
                     {adv.fullyPaid ? "Paid" : "Open"}

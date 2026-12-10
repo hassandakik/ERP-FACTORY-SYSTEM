@@ -114,10 +114,7 @@ export function ChristmasModeSettingsCard() {
                 onCheckedChange={(next) => edit({ enabled: next })}
               />
             </div>
-            <section
-              className="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-violet-500/10 via-background to-emerald-500/5 p-4 shadow-sm"
-              data-testid="christmas-control-center"
-            >
+            <section className="rounded-2xl border bg-muted/40 p-4 shadow-sm" data-testid="christmas-control-center">
               <div className="mb-4 flex items-center gap-3">
                 <span className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2.5 text-amber-600 dark:text-amber-300">
                   <Gift className="h-5 w-5" aria-hidden="true" />
