@@ -33,7 +33,6 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useOfflineReadScopeLifecycle(selectedCompany?.id ?? null, String(user.id));
   useMobilePerformanceLifecycle();
   useWsInvalidation();
-
   const [currentLocation] = useLocation();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
