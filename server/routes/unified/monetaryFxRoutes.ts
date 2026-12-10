@@ -6,6 +6,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
+import { invalidateCompanyFxRateCachesEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
@@ -131,14 +132,14 @@ export function registerMonetaryFxRoutes(app: Express): void {
             reason: z.string().trim().min(10).max(1000),
           })
           .parse(req.body);
-        return res.status(201).json(
-          await applyFxCorrection({
-            companyId: c,
-            voucherId,
-            actor: actor(req),
-            ...body,
-          })
-        );
+        const result = await applyFxCorrection({
+          companyId: c,
+          voucherId,
+          actor: actor(req),
+          ...body,
+        });
+        invalidateCompanyFxRateCachesEverywhere(c);
+        return res.status(201).json(result);
       } catch (e) {
         return fail(res, e);
       }
