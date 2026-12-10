@@ -52,8 +52,8 @@ Already qualified: primary Account Directory, opened ERP/Properties statements, 
 
 - [x] `/accounts` and `/properties/accounts`: Find Voucher, auxiliary statement/wallet tables, dialogs and rental-allocation preview. Preserve running balances computed before filtering and full statement exports/prints. The remaining surfaces are a capped search, forms, repair rows, a Developer-only reconciliation and a short allocation schedule, all excluded; see the [register](erp-column-filter-rollout.md#accounts-auxiliaries-and-optional-vouchers).
 - [x] `/optional-vouchers`, `/factory/optional-vouchers`: qualify read lists only; creation/edit/posting remains out of scope. Date, Type and Description filter the complete draft list; see the [register](erp-column-filter-rollout.md#accounts-auxiliaries-and-optional-vouchers).
-- [ ] `/voucher-detail/:voucherId`, `/properties/voucher-detail/:voucherId`, `/factory/voucher-detail/:voucherId`: inventory line/history tables separately from immutable voucher document output.
-- [ ] Transaction journal/search routes discovered inside accounting toolboxes: unknown caps. Require pre-page predicates and explicit native-currency fields.
+- [x] `/voucher-detail/:voucherId`, `/properties/voucher-detail/:voucherId`, `/factory/voucher-detail/:voucherId`: inventory line/history tables separately from immutable voucher document output. Items filter Name of Item and Quantity with unchanged document totals; Ledger Entries (the balancing journal) are excluded. See the [register](erp-column-filter-rollout.md#voucher-detail-and-the-all-daybook-journal).
+- [ ] Transaction journal/search routes discovered inside accounting toolboxes: unknown caps. Require pre-page predicates and explicit native-currency fields. Discovery: the toolbox workspaces belong to groups 10 and 13; Find Voucher is a 100-result search (excluded). `/transaction-journal` reads `/api/global/transactions` in server pages of at most 200 and still needs server header predicates before the page; see the [register](erp-column-filter-rollout.md#voucher-detail-and-the-all-daybook-journal).
 
 ## 5. Party, supplier, customer and transporter directories
 

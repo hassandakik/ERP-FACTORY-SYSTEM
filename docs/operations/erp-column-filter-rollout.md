@@ -497,3 +497,11 @@ Focused checks cover page reading with a repeated row, the page cap marking a hi
 - `/optional-vouchers` and `/factory/optional-vouchers` (same page): `/api/vouchers/optional` (non-POS, active company access) returns every optional draft for the type, date and search toolbar with no row limit, and the pagination bridge does not slice it. Date, Type and Description rules run after that toolbar. The table, phone cards and table footer follow the visible rows; the Drafts and Grand Total pills keep the toolbar scope. Total is not a facet. Finalize, edit and delete stay per-row actions. State is keyed by company and the request.
 
 A focused check covers a Type rule with the unchanged Grand Total pill, the footer following the visible rows, and the Finalize action on the kept row.
+
+## Voucher detail and the All Daybook journal
+
+- `/voucher-detail/:voucherId`, `/properties/voucher-detail/:voucherId` and `/factory/voucher-detail/:voucherId` render one page. `/api/voucher-detail/:voucherId` returns every line of a voucher of the active company. The Items table (Purchase and Sales lines) filters Name of Item and Quantity; Rate and Amount are prices and costs and are not facets. The totals row is the document's server total and does not follow a rule. Rules are keyed by company and voucher.
+- The Ledger Entries table on the same page is the voucher's balancing journal: a filtered view would show debits and credits that do not balance, so it is excluded, as are the header facts and the intercompany status panel. The voucher document, prints and posted values are unchanged.
+- `/transaction-journal` (All Daybook): `/api/global/transactions` is read one server page at a time (at most 200 rows) across the authorized companies, so loaded-row rules would describe only the current page. It needs allowlisted header predicates in the server query, applied before the page and count, with an explicit native-currency field for amounts. Open. Its detail dialog panels show one voucher's lines and are excluded like the Ledger Entries table.
+
+A focused check covers an item rule on a purchase with unchanged document totals and no Rate or Amount pickers.

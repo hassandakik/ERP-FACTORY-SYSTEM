@@ -126,6 +126,27 @@ describe("Voucher detail", () => {
     expect(screen.queryByText("Rent Expense")).toBeNull();
   });
 
+  it("filters a purchase's lines by item while the document totals stay whole", async () => {
+    const page = openDetail({ route: "/voucher-detail/78" }, purchase());
+    await screen.findByTestId("row-item-1");
+    expect(screen.queryByTestId("voucher-items-desktop-rate")).toBeNull();
+    expect(screen.queryByTestId("voucher-items-desktop-amount")).toBeNull();
+
+    await page.user.click(screen.getByTestId("voucher-items-desktop-item"));
+    const filter = await screen.findByRole("dialog", { name: "Name of Item column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Sugar 50kg" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.queryByText("Rice 25kg")).toBeNull();
+    expect(screen.getByText("Sugar 50kg")).toBeInTheDocument();
+    const totals = screen
+      .getAllByRole("row")
+      .find((row) => /24/.test(row.textContent ?? "") && /150/.test(row.textContent ?? ""));
+    expect(totals).toHaveTextContent(/24(\.00)? BAG/);
+    expect(screen.getByTestId("voucher-items-filtered")).toHaveTextContent(/1.*2/);
+  });
+
   it("shows an intercompany notification raised by the voucher", async () => {
     openDetail({
       api: (api) =>

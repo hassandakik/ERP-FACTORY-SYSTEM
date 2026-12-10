@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { API } from "@/lib/api/endpoints";
 
-interface VoucherItem {
+export interface VoucherItem {
   id: number;
   stockItemId: number | null;
   stockItemName: string;
