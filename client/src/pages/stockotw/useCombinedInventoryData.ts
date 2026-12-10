@@ -29,7 +29,7 @@ export function useCombinedInventoryData() {
   const fullRequested = fullScope === scope;
 
   const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError } = useQuery<Container[]>({
-    queryKey: [API.containers.list.path, selectedCompany?.id],
+    queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id,
   });
 
@@ -37,7 +37,7 @@ export function useCombinedInventoryData() {
 
   const containerDetailsQueries = useQueries({
     queries: otwContainers.map((container) => ({
-      queryKey: [`/api/containers/${container.id}`, selectedCompany?.id],
+      queryKey: [`/api/containers/${container.id}`, selectedCompany?.id, selectedCompany?.role],
       enabled: !!selectedCompany?.id && !!container.id,
     })),
   });
@@ -51,7 +51,7 @@ export function useCombinedInventoryData() {
   } = useQuery<{ data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number }>({
     // Include company ID so each company's data is cached separately and
     // cross-company cache reuse is impossible when switching companies.
-    queryKey: ["/api/inventory", selectedCompany?.id],
+    queryKey: ["/api/inventory", selectedCompany?.id, selectedCompany?.role],
     queryFn: async () => {
       const res = await fetch("/api/inventory?page=1&pageSize=100", { credentials: "include" });
       if (!res.ok) throw new Error(await res.text());
@@ -93,7 +93,7 @@ export function useCombinedInventoryData() {
   };
 
   const { data: allStockItems = [], isLoading: loadingStockItems, isSuccess: stockItemsReady } = useQuery<StockItem[]>({
-    queryKey: [API.stockItems.light.path, selectedCompany?.id],
+    queryKey: [API.stockItems.light.path, selectedCompany?.id, selectedCompany?.role],
     enabled: includeZero && !!selectedCompany?.id,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -106,7 +106,7 @@ export function useCombinedInventoryData() {
   const isLoadingOtw = containerDetailsQueries.some((q) => q.isLoading);
   const loadedOtwCount = containerDetailsQueries.filter((q) => !q.isLoading && q.data).length;
   const otwComplete = containersReady && containerDetailsQueries.every((q) => q.isSuccess && !!q.data && !q.isFetching);
-  const filtersReady = inventoryComplete && otwComplete && (!includeZero || stockItemsReady);
+  const filtersReady = !!selectedCompany?.id && inventoryComplete && otwComplete && (!includeZero || stockItemsReady);
   const filterLoadError = containersError || (fullRequested && fullInventory.isError) ||
     containerDetailsQueries.some((q) => q.isError) || (includeZero && !loadingStockItems && !stockItemsReady);
 

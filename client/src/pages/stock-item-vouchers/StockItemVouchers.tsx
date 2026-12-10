@@ -96,7 +96,7 @@ export default function StockItemVouchers() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <StockReportColumnControls menus={menus} note="Opening balance stays visible; closing balances, totals and export retain the original report chronology." />
+          <StockReportColumnControls menus={menus} note="Opening balance stays visible. Closing balances use the original chronology even when rows are reordered; totals and exports are unchanged." />
           <div className="hidden md:block phone-land:hidden overflow-x-auto">
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-sm">
               <TableHeader className="sticky top-0 z-30 bg-background">

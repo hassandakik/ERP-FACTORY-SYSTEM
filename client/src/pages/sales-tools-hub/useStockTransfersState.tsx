@@ -119,21 +119,23 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     if (!debouncedSearch.trim()) return true;
     return searchAny(
       debouncedSearch,
-      t.voucherNumber,
+      hideVoucherNotes ? null : t.voucherNumber,
       t.sourceLocationName,
       t.destinationLocationName,
-      t.notes,
+      hideVoucherNotes ? null : t.notes,
       ...(t.stockItemNames ?? [])
     );
   });
   const headers = stockTransferContract.parse(headerFilters || undefined) ?? stockTransferContract.empty;
   // A hidden field must not retain a filtering/sorting rule after switching to the restricted view.
-  const permittedHeaders = hideVoucherNotes ? {
-    ...headers,
-    filters: { ...headers.filters, voucher: undefined, notes: undefined },
-    conditions: { ...headers.conditions, voucher: undefined, notes: undefined },
-    sort: headers.sort?.field === "voucher" || headers.sort?.field === "notes" ? undefined : headers.sort,
-  } : headers;
+  const permittedHeaders = { ...headers, filters: { ...headers.filters }, conditions: { ...headers.conditions } };
+  if (hideVoucherNotes) {
+    delete permittedHeaders.filters.voucher;
+    delete permittedHeaders.filters.notes;
+    delete permittedHeaders.conditions.voucher;
+    delete permittedHeaders.conditions.notes;
+    if (permittedHeaders.sort?.field === "voucher" || permittedHeaders.sort?.field === "notes") delete permittedHeaders.sort;
+  }
   const filtered = applyLoadedColumnHeaders(
     searchFiltered,
     permittedHeaders,
@@ -191,7 +193,7 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     totalValue,
     transfers,
     searchFiltered,
-    headerFilters,
+    headerFilters: stockTransferContract.encode(permittedHeaders) ?? "",
     setHeaderFilters,
     updateNotesMutation,
   };
