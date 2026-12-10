@@ -16,6 +16,7 @@
  * - The user can pause and resume delivery, retry, approve (Admin/Developer,
  *   overridable codes only) or discard.
  */
+import { OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import { db, type BrowserOperationRecord } from "../db";
 import {
   getBrowserOperation,
@@ -73,7 +74,10 @@ async function claim(actor: BrowserActor, record: BrowserOperationRecord): Promi
 }
 
 /** Deliver this user's saved operations. Safe to call often; one run at a time per tab. */
-export async function syncBrowserOperations(transport: typeof fetch = fetch): Promise<BrowserSyncSummary> {
+export async function syncBrowserOperations(
+  transport: typeof fetch = fetch,
+  posOnly = false
+): Promise<BrowserSyncSummary> {
   const summary: BrowserSyncSummary = { synced: 0, conflicts: 0, rejected: 0, waiting: 0, retried: 0, stopped: null };
   if (running) return { ...summary, stopped: "busy" };
   running = true;
@@ -81,17 +85,20 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
     const actor = await sessionActor(transport);
     if (!actor) return { ...summary, stopped: "signed-out" };
     if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
-    const records = await listBrowserOperations(actor, [
-      "saved",
-      "pending",
-      "waiting",
-      "sending",
-      "conflict",
-      "rejected",
-      "needs_review",
-    ]);
+    const records = (
+      await listBrowserOperations(actor, [
+        "saved",
+        "pending",
+        "waiting",
+        "sending",
+        "conflict",
+        "rejected",
+        "needs_review",
+      ])
+    ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
     if (!records.some((record) => ["saved", "pending", "waiting", "sending"].includes(record.state))) return summary;
     const token = await csrfToken(transport);
+    const clientDate = posOnly ? (await import("../queryClientGetAppDate")).getAppDate() : null;
     const blocked = new Set<string>();
 
     for (const candidate of records) {
@@ -129,6 +136,7 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
           credentials: "include",
           headers: {
             "Content-Type": "application/json",
+            ...(clientDate ? { "X-Client-Date": clientDate } : {}),
             ...(token ? { "X-CSRF-Token": token } : {}),
             "X-Idempotency-Key": record.id,
           },
@@ -162,6 +170,16 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
             lastError: null,
             attempts: record.attempts + 1,
           });
+          if (record.kind === "pos.sale.v1") {
+            const locationId = Number(input.locationId);
+            if (Number.isSafeInteger(locationId) && locationId > 0) {
+              window.dispatchEvent(
+                new CustomEvent("erp:browser-pos-sale-synced", {
+                  detail: { companyId: actor.companyId, locationId },
+                })
+              );
+            }
+          }
           summary.synced += 1;
         } else if (body.operationId === record.id && body.outcome === "rejected-conflict") {
           await updateBrowserOperation(actor, record.id, {

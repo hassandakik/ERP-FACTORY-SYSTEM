@@ -2,6 +2,7 @@
 // screen shows afterwards (receipt dialog, WhatsApp sends) is the caller's
 // business: it is told through onSaved.
 import type { ClientErrorLike } from "@/lib/clientError";
+import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
@@ -27,6 +28,7 @@ export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   clientSaleIdRef: React.MutableRefObject<string>;
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
+  onQueued: () => void;
 }
 
 export function usePosSaleSubmission({
@@ -42,10 +44,14 @@ export function usePosSaleSubmission({
   writesDisabled = false,
   toast,
   onSaved,
+  onQueued,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
 
   return useMutation({
+    // Only a new ERP POS sale may enter browser capture while the connection is down.
+    // Keep edit and supplier-partner mutations on their ordinary network policy.
+    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS && !editVoucherId && !isSpCompany ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
       return await submitPosSale(
         writesDisabled,
@@ -93,6 +99,14 @@ export function usePosSaleSubmission({
       });
     },
     onError: (error: ClientErrorLike) => {
+      if (error.name === "OfflineQueued") {
+        // The global handler shows Saved offline. Clear the accepted cart so a
+        // reconnect cannot leave the cashier with the same cart ready to submit again.
+        clientSaleIdRef.current = crypto.randomUUID();
+        onQueued();
+        return;
+      }
+
       if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
         clientSaleIdRef.current = crypto.randomUUID();
         toast({

@@ -1,3 +1,4 @@
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
 import { Download, Trash2 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
@@ -239,8 +240,14 @@ export function OfflineCoverageList({ t, kindTitle }: { t: Translate; kindTitle:
     <div className="border-t pt-3 space-y-1">
       <h4 className="text-xs font-semibold">{t("offlineMode.availableTitle")}</h4>
       <ul className="text-xs text-muted-foreground list-disc ms-4" data-testid="offline-mode-supported">
-        {SUPPORTED_OFFLINE_WRITES.map((write) => (
-          <li key={write.kind}>{kindTitle(write.kind)}</li>
+        {SUPPORTED_OFFLINE_WRITES.filter(
+          (write) => !OFFLINE_POS_CASH_ENABLED || OFFLINE_MODE_ENABLED || write.kind === "pos.sale.v1"
+        ).map((write) => (
+          <li key={write.kind}>
+            {OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED
+              ? t("offlineMode.kind.posCashPilot")
+              : kindTitle(write.kind)}
+          </li>
         ))}
       </ul>
       <h4 className="text-xs font-semibold pt-2">{t("offlineMode.unavailableTitle")}</h4>
