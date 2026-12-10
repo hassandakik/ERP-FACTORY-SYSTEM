@@ -23,7 +23,11 @@ its access boundary has authorized the exact request. Stored rows are bound to
 the existing verified user/company and unlocked encrypted grant, not cookies.
 Expired grants or a different identity cannot open a row. Existing 24-hour encrypted
 grant and cold-start rules are unchanged. Responses include original selected pagination
-headers and snapshot timestamps. Storage is bounded to 300 entries / 48 MiB of
+headers and snapshot timestamps. The offline banner shows the oldest snapshot time
+served since the last verified session. A formerly cached request denied by live
+401/403 invalidates the company's grant and cached data; explicit logout removes
+all expanded page snapshots for that user. Missing server eligibility on a live
+successful read drops that page's previous snapshot. Storage is bounded to 300 entries / 48 MiB of
 encrypted page data per prepared actor; individual bodies are limited to 2 MiB.
 The old fixed prepared datasets and existing writes are not modified.
 
