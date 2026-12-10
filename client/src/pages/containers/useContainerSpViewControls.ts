@@ -17,7 +17,7 @@ import { API } from "@/lib/api/endpoints";
  * Common display shape the SP list and the ERP (PO Import) containers are
  * normalized to. Also the shape held by the cancel-dialog selection state.
  */
-interface SpContainerRowView {
+export interface SpContainerRowView {
   _key: string;
   id: number;
   _source: "sp" | "erp";

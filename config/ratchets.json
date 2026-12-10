@@ -1562,8 +1562,7 @@
           "client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx": 1,
           "client/src/pages/voucher-detail/VoucherDetail.tsx": 2,
           "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx": 1,
-          "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1,
-          "client/src/pages/location-inventory/NegativeStockDialog.tsx": 1
+          "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferPreviewTable.tsx": 1
         },
         "ad-hoc-dialog-form": {
           "client/src/components/CombinedImportDialog.tsx": 1,

@@ -7,6 +7,9 @@ import {
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useContainerSpViewControls, type ContainerSpViewProps } from "./useContainerSpViewControls";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { spContainerColumns } from "./containerSpColumnHeaders";
 export type { ContainerSpViewProps } from "./useContainerSpViewControls";
 
 export function useContainerSpViewState({
@@ -19,6 +22,7 @@ export function useContainerSpViewState({
   setLocation,
   formatDisplayDate,
   canExportCosts,
+  hasLoadedSources,
 }: ContainerSpViewProps) {
   const {
     toast,
@@ -42,12 +46,22 @@ export function useContainerSpViewState({
     supplierNames,
     filtered,
   } = useContainerSpViewControls({ spContainersList, allContainers, suppliers, searchTerm });
+  const { selectedCompany } = useCompany();
+  const columnRules = useToolbarColumnRules(
+    hasLoadedSources ? filtered : [],
+    spContainerColumns,
+    `sp-containers:${selectedCompany?.id ?? "none"}`,
+    "sp-containers",
+    "Container column filters"
+  );
+  // Both exports follow the visible list, as they followed the toolbar before.
+  const shown = hasLoadedSources ? columnRules.filteredRows : filtered;
 
   const exportContainers = async (full: boolean) => {
     try {
       const companyScope = captureCompanyReadSnapshot();
       assertCompanyReadSnapshot(companyScope);
-      const summary = filtered.map((c) => ({
+      const summary = shown.map((c) => ({
         "Container Number": c.subName || c.displayName,
         "Invoice / PO": c._source === "sp" ? c.displayName : "",
         Supplier: c.supplierName,
@@ -76,7 +90,7 @@ export function useContainerSpViewState({
       ];
       if (full) {
         const detailRows: Record<string, string | number>[] = [];
-        for (const c of filtered) {
+        for (const c of shown) {
           if (c._source === "sp") {
             const native = spContainersList.find((item) => item.id === c.id);
             if (!native) continue;
@@ -187,8 +201,9 @@ export function useContainerSpViewState({
     allSpItems,
     canCancel,
     cancelContainer,
+    columnRules,
     exportContainers,
-    filtered,
+    filtered: shown,
     formatAmount,
     formatDisplayDate,
     isSpLoading,

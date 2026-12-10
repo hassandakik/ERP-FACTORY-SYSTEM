@@ -315,3 +315,68 @@ describe("Stock OTW exports", () => {
     }
   );
 });
+
+describe("Container and stock-on-the-way column rules", () => {
+  it("narrows the Supplier Partner list and both exports without changing the summary", async () => {
+    company.selectedCompany.companyType = "supplier_partner";
+    const fixture = api([]);
+    const { queryClient } = mountContainers();
+    await screen.findByTestId("sp-container-summary");
+    await waitFor(() => expect(fixture.callsTo("GET", "/api/my-erp-pages")).toHaveLength(1));
+    await waitFor(() => expect(queryClient.getQueryState(["/api/my-erp-pages", 1])?.status).toBe("success"));
+    expect(screen.queryByRole("button", { name: /Total \(USD\)/ })).toBeNull();
+
+    await userEvent.click(screen.getByTestId("sp-containers-desktop-container"));
+    const filter = await screen.findByRole("dialog", { name: "Container column filter" });
+    await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await userEvent.click(within(filter).getByRole("checkbox", { name: "Shipment SP" }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("row-sp-container-21")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-sp-container-22")).toBeNull();
+    expect(screen.queryByTestId("row-sp-container-11")).toBeNull();
+    expect(screen.getByTestId("sp-container-summary")).toHaveTextContent(/^4Containers4OTW/);
+
+    await chooseExport("Export Excel");
+    const summary = await workbookValues();
+    expect(summary).toContain("IN-55");
+    for (const value of ["Shipment ERP", "OUT-99"]) expect(summary).not.toContain(value);
+    await chooseExport("Export Excel (Full)");
+    const detailed = await workbookValues(1);
+    expect(detailed).toContain("Native item");
+    expect(detailed).not.toContain("ERP item");
+  });
+
+  it("applies Stock OTW rules after the toolbar to the footer and the workbook", async () => {
+    api([]);
+    const client = testQueryClient();
+    const { result } = renderHook(() => useStockOTWContentState({ showCombined: false, onToggleCombined: vi.fn() }), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <CurrencyProvider>{children}</CurrencyProvider>
+        </QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.filteredItems).toHaveLength(2));
+    await waitFor(() => expect(client.isFetching({ queryKey: ["/api/my-erp-pages"] })).toBe(0));
+    render(
+      <QueryClientProvider client={client}>
+        <ApplicationLanguageProvider>{result.current.columnRules.controls}</ApplicationLanguageProvider>
+      </QueryClientProvider>
+    );
+    await userEvent.click(screen.getByTestId("stock-otw-desktop-grade"));
+    const filter = await screen.findByRole("dialog", { name: "Grade column filter" });
+    await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await userEvent.click(within(filter).getByRole("checkbox", { name: "B" }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    await waitFor(() => expect(result.current.filteredItems.map((item) => item.stockItemName)).toEqual(["Other wool"]));
+    expect(result.current.totalQuantity).toBe(7);
+    expect(result.current.displayTotal).toBe(553);
+    expect(result.current.groupedItems).toHaveLength(2);
+    await act(async () => result.current.exportToExcel());
+    const values = await workbookValues();
+    expect(values).toContain("Other wool");
+    expect(values).not.toContain("Selected cotton");
+  });
+});

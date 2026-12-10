@@ -402,3 +402,16 @@ Factory stock reads come from the Factory bale/product endpoints, not the ERP st
 - REF SAC report tables (stock and sales) apply rules before the 50-row paging and reset to the first page when a rule changes. No USD facets. The same tables appear on Factory location inventory, which is covered by this entry.
 
 Focused checks cover a detail-card condition, workspace product and sales rules, and REF SAC filtering before paging.
+
+## ERP/Properties container lists, Supplier Partner list and Stock OTW
+
+Container list surfaces, one by one:
+
+- ERP and Properties `/containers`: already qualified (Account Directory and ERP Containers above). `/properties/containers` renders the same component, endpoint and rules, with state keyed by the active Properties company.
+- `/sold-containers`: a redirect to `/containers` (or `/tracking` without container access). The sold list the containers hooks still fetch is not rendered, so there is no table; excluded.
+- Supplier Partner `/containers`: newly qualified. It merges `/api/sp/containers` (every SP container of the SP company, no limit) with the complete active ERP list. Container, Supplier, Status and Date rules apply after the search, status and supplier controls, through one toolbar shared by desktop and phone, and state is keyed by company. Total (USD) is not a facet because its export is gated by the container cost role. Summary cards keep the full list. Both exports followed the visible toolbar list before and now follow the column rules too; the full export's line items cover the same containers.
+- `/tracking` Containers OTW and Truck / Location: already qualified above. The `/api/git/at-port` subset has no client caller; "At Port" appears only as a count card, so there is no table.
+- `/stock-otw` (Inventory → On The Way): newly qualified. `/api/containers/otw-items` is non-POS, scoped to the active company plus authorized linked destination lines, and has no row limit; the response profile only compacts it. Item Name, Grade, Category, Quantity and Containers rules run on the grouped items after the search, grade, category and supplier controls. Total Cost and container rates are not facets (stock-rate and container-cost roles). The footer total and the Excel export follow the visible items, as they followed the toolbar before; the summary cards keep the full OTW scope.
+- Stock OTW → Combined view: not qualified. `/api/inventory` is loaded one page at a time and the view says so, so loaded-row rules would be partial. Tracked as a separate open item.
+
+Focused checks cover SP container rules with unchanged summary counts and both exports, and Stock OTW rules feeding the footer and workbook while the grouped list stays complete.

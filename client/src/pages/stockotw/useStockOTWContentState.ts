@@ -8,6 +8,8 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Container } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { stockOtwColumns } from "./stockOtwColumnHeaders";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { useToast } from "@/hooks/use-toast";
@@ -218,7 +220,7 @@ export function useStockOTWContentState({
     return Array.from(seen).sort();
   }, [groupedItems]);
 
-  const filteredItems = groupedItems.filter((item) => {
+  const toolbarItems = groupedItems.filter((item) => {
     if (selectedGrade !== "all" && item.gradeName !== selectedGrade) return false;
     if (selectedCategory.length > 0 && !selectedCategory.includes(item.categoryName ?? "")) return false;
     if (selectedSupplier.length > 0 && !item.containers.some((c) => selectedSupplier.includes(c.supplierName)))
@@ -229,6 +231,16 @@ export function useStockOTWContentState({
       item.containers.some((c) => searchAny(searchTerm, c.containerNumber, c.supplierName))
     );
   });
+
+  const columnRules = useToolbarColumnRules(
+    hasLoadedSources ? toolbarItems : [],
+    stockOtwColumns,
+    `stock-otw:${selectedCompany?.id ?? "none"}`,
+    "stock-otw",
+    "Stock on the way column filters"
+  );
+  // Footer and export follow the visible items, as they followed the toolbar before.
+  const filteredItems = hasLoadedSources ? columnRules.filteredRows : toolbarItems;
 
   const toggleItemExpanded = (itemName: string) => {
     setExpandedItems((prev) => {
@@ -250,6 +262,7 @@ export function useStockOTWContentState({
     otwContainers.reduce((sum, c) => sum + parseFloat(c.grandTotal || "0"), 0) +
     spOtwContainers.reduce((sum, c) => sum + parseFloat(c.invoiceTotalUsd || "0"), 0);
   const isFiltered =
+    columnRules.active ||
     searchTerm.trim() !== "" || selectedGrade !== "all" || selectedCategory.length > 0 || selectedSupplier.length > 0;
   const displayTotal = isFiltered ? totalValue : containerGrandTotal;
 
@@ -292,6 +305,7 @@ export function useStockOTWContentState({
   return {
     categoryOptions,
     clearFilters,
+    columnRules,
     containerGrandTotal,
     containersFailed,
     displayTotal,

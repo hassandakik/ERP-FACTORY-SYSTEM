@@ -33,7 +33,8 @@ Already qualified: `/stock-query` directory (Code, Name, Status; cost-redacted s
 
 Already qualified: `/containers` ordinary active/linked unsold list; `/offloads/:id` Stock Items; opened supplier Purchase Orders table. Full exports, totals and cost columns remain established exclusions.
 
-- [ ] `/containers`, `/sold-containers`, `/stock-otw`, `/tracking`, `/properties/containers`: qualify sold, SP/linked, at-port/truck-location and Properties list tabs separately; identify cursor/page boundaries before rules.
+- [x] `/containers`, `/sold-containers`, `/stock-otw`, `/tracking`, `/properties/containers`: qualify sold, SP/linked, at-port/truck-location and Properties list tabs separately; identify cursor/page boundaries before rules.
+- [ ] Stock OTW → Combined view: `/api/inventory` is read one page at a time (the view says "Showing first N of M"), and the per-container detail queries are not company-keyed. Needs a complete or server-filtered source before any column rules.
 - [ ] `/containers/:id`, `/properties/containers/:id`, `/properties/containers/:containerId/verification`: item, charge, verification, allocation and lifecycle tables; preserve immutable posted receipt/value totals and role-hidden costs.
 - [ ] `/suppliers/:supplierId/proformas`, `/properties/suppliers/:supplierId/proformas`, `/po-import`, `/properties/po-import`, `/purchase-orders/:id/edit`, `/properties/purchase-orders/:id/edit`: distinguish read-only PO/proforma/import-review tables from editable lines. Preserve original supplier/full-document exports.
 - [ ] `/container-trading`, `/linked-trades`, `/properties/container-trading`, `/properties/linked-trades`: unknown discovery. Inventory exact tables, currency/cost scope, paging and signed-document behavior before implementation.
@@ -67,7 +68,7 @@ Already qualified: Factory Transporters directory; shared ERP/Properties custome
 
 - [ ] `/factory/location-inventory` and mockup route: Book Stock, Available Stock, regular and special product tables are distinct. Prove full source or add server paging; preserve proforma/book scope and cost-role export fields.
 - [ ] `/factory/raw-stock`, `/factory/stock`, `/factory/stock-history`, `/factory/opening-stock`, `/factory/closing-stock` routes found in source: enumerate receipts/openings/history/reconciliation tables and their signed quantities.
-- [ ] Factory Stock Query current-stock/pressed/sales/loaded detail tables: use a Factory-specific contract and company/location authorization; do not expose rate/value facets to denied roles.
+- [x] Factory Stock Query current-stock/pressed/sales/loaded detail tables (done with `/factory/stock-query` in group 1): use a Factory-specific contract and company/location authorization; do not expose rate/value facets to denied roles.
 - [ ] Allocation/reconciliation tables under Factory inventory hubs: unknown discovery; separate read-only results from repair or posting actions.
 
 ## 7. Factory bales and Bale Explorer histories
