@@ -9,6 +9,8 @@ export interface AdditionalCharge {
 export interface LedgerAccountOption {
   id: string | number;
   name: string;
+  accountType?: string | null;
+  active?: boolean | null;
 }
 
 export interface SpSetupAccountOption {

@@ -1,9 +1,9 @@
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
 import { TabsList } from "@/components/ui/tabs";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { cellNeighbourhood, handleStatusCellKey } from "./statusBuilderCellKeys";
-import { TabLabel } from "../factorystatusbuilder/components/TabLabel";
+import { RenamePageButton, TabLabel } from "../factorystatusbuilder/components/TabLabel";
 import { StatusColumnsMenu } from "../factorystatusbuilder/components/StatusColumnsMenu";
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
 import { useFactoryStatusBuilderSheetEditing } from "./useFactoryStatusBuilderSheetEditing";
@@ -133,6 +133,7 @@ export function FactoryStatusBuilderSection({
   | "setHiddenColumnsBySheet"
   | "viewMode"
 >) {
+  const [renameRequest, setRenameRequest] = useState(0);
   return (
     <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
       <div className="erp-mobile-scroll-tabs min-w-0 flex-1">
@@ -146,9 +147,13 @@ export function FactoryStatusBuilderSection({
                 onActivate={() => setActiveIdx(idx)}
                 onRename={(v) => renameTab(idx, v)}
                 canRename={canEdit}
+                renameRequest={renameRequest}
               />
             ))}
           </TabsList>
+          {activeSheet && canEdit && (
+            <RenamePageButton name={activeSheet.name} onRename={() => setRenameRequest((n) => n + 1)} />
+          )}
           {activeSheet && canEdit && localSheets.length > 1 && (
             <DeletePageButton name={activeSheet.name} onDelete={() => deleteTab(activeIdx)} />
           )}

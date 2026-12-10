@@ -123,10 +123,9 @@ describe("Factory floor on phones", () => {
     cleanup();
 
     await mountPage(() => import("@/pages/factory/factoryimport/FactoryImport"), "FactoryImport", true);
-    expectClasses(
-      screen.getByTestId("factory-import-tabs").closest(".erp-mobile-scroll-tabs"),
-      "erp-mobile-scroll-tabs"
-    );
+    // The shared tab bar folds tabs that do not fit behind "More" (ui-tabs.css, #3769).
+    expect(screen.getByTestId("factory-import-tabs")).toHaveAttribute("data-responsive-tabs", "true");
+    expectClasses(screen.getByTestId("factory-import-tabs"), "ui-tabs-list");
     cleanup();
 
     await mountPage(() => import("@/pages/factory/bale-tracking/FactoryBaleTracking"), "FactoryBaleTracking", true);
@@ -147,13 +146,14 @@ describe("ERP operations on phones", () => {
     ["StockHub", () => import("@/pages/StockHub")],
     ["SalesToolsHub", () => import("@/pages/sales-tools-hub/SalesToolsHub")],
     ["PartiesHub", () => import("@/pages/parties-hub/PartiesHub")],
-  ])("%s scrolls its tab row with non-shrinking tabs", async (name, load) => {
+  ])("%s uses the shared responsive tab bar", async (name, load) => {
     await mountPage(load as never, name);
-    const row = document.querySelector(".erp-mobile-scroll-tabs");
+    // Tabs that do not fit fold into the shared "More" menu instead of a scrolling row (#3769).
+    const row = document.querySelector('.ui-tabs-list[data-responsive-tabs="true"]');
     expect(row, name).toBeTruthy();
     const tabs = row!.querySelectorAll('[role="tab"]');
     expect(tabs.length).toBeGreaterThan(1);
-    for (const tab of tabs) expectClasses(tab, "shrink-0");
+    for (const tab of tabs) expectClasses(tab, "ui-tab");
   });
 
   it("stacks container rows and filters on phones without hiding touch actions", async () => {
