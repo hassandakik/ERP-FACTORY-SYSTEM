@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
-import type { ReconciliationPayment } from "@/pages/properties/property-rental/components/PaymentsReconciliation";
+import type { PaymentRow } from "@/pages/properties/RentalPaymentsLogModel";
+import type { ReconciliationPayment } from "./useRentalReconciliation";
 
 /** Keep existing query keys, endpoints, and reconciliation read-model contracts unchanged. */
 export function rentalPaymentsQueryKey(apiBase: string, companyId: number | undefined, propertiesView: boolean) {

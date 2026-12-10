@@ -18,7 +18,7 @@ vi.mock("@/pages/properties/PropertiesRentalPayments", () => ({ default: () => <
 
 import PropertiesRentalsHub from "@/pages/properties/PropertiesRentalsHub";
 import { RentalsHub, RoutedRentalsHub } from "@/pages/properties/RentalsHub";
-import { rentalSectionHref } from "@/properties/config/rentalSections";
+import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
 import RentalPaymentsLog from "@/pages/properties/RentalPaymentsLog";
 import PropertyRentalPage from "@/pages/properties/PropertyRentalPage";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";

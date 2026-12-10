@@ -20,13 +20,13 @@ const files = {
   rentalsPage: "client/src/pages/properties/PropertyRentalPage.tsx",
   receiptMath: "client/src/pages/properties/property-rental/paymentsReceiptMath.ts",
   snapshot: "client/src/pages/properties/property-rental/historicalRentSnapshot.ts",
-  reporting: "client/src/properties/config/rentalReportingPresentation.ts",
-  paymentUi: "client/src/properties/config/rentalPaymentPresentation.ts",
-  identity: "client/src/properties/config/historicalRentReportingPolicy.ts",
+  reporting: "client/src/pages/properties/config/rentalReportingPresentation.ts",
+  paymentUi: "client/src/pages/properties/config/rentalPaymentPresentation.ts",
+  identity: "client/src/pages/properties/config/historicalRentReportingPolicy.ts",
   navigation: "client/src/properties/config/propertiesNavigation.ts",
   routes: "client/src/app/PropertiesRoutes.tsx",
   sidebar: "client/src/components/PropertiesSidebar.tsx",
-  filters: "client/src/properties/hooks/useRentalPaymentsFilters.ts",
+  filters: "client/src/hooks/rental/useRentalPaymentsFilters.ts",
   premium: "client/src/pages/properties/property-rental/components/PropertiesPaymentsPremium.tsx",
 };
 const content = Object.fromEntries(Object.entries(files).map(([name, path]) => [name, read(path)]));

@@ -5758,7 +5758,7 @@
         "client/src/pages/vouchers/useVoucherFxWalletPayment.ts": 1,
         "client/src/pages/vouchers/useVoucherSaveMutation.ts": 2,
         "client/src/pages/vouchers/voucherActions.ts": 2,
-        "client/src/properties/config/rentalPaymentPresentation.ts": 1,
+        "client/src/pages/properties/config/rentalPaymentPresentation.ts": 1,
         "client/src/pages/stockitems/useStockItemsExports.ts": 1
       }
     },
@@ -11621,7 +11621,7 @@
             "count": 1,
             "max": 215
           },
-          "client/src/properties/hooks/useRentalReconciliation.ts": {
+          "client/src/hooks/rental/useRentalReconciliation.ts": {
             "count": 1,
             "max": 144
           },
@@ -17775,7 +17775,7 @@
             "count": 1,
             "max": 22
           },
-          "client/src/properties/hooks/useRentalReconciliation.ts": {
+          "client/src/hooks/rental/useRentalReconciliation.ts": {
             "count": 1,
             "max": 27
           },
@@ -24145,8 +24145,8 @@
         "client/src/pages/vouchers/useVoucherQueries.ts": 5,
         "client/src/pages/vouchers/useVoucherSaveMutation.ts": 14,
         "client/src/pages/vouchersPageSupport.ts": 2,
-        "client/src/properties/config/rentalModulePolicy.ts": 3,
-        "client/src/properties/hooks/useRentalReconciliation.ts": 10,
+        "client/src/pages/properties/config/rentalModulePolicy.ts": 3,
+        "client/src/hooks/rental/useRentalReconciliation.ts": 10,
         "client/src/training/publishedVideos.ts": 4
       }
     },

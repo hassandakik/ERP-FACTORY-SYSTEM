@@ -9,7 +9,7 @@ import {
   Trash2,
   UsersRound,
 } from "lucide-react";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/properties/config/rentalPaymentPresentation";
+import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";

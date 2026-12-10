@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
 import {
   RENTAL_SECTIONS,
   RENTAL_SECTION_DEFINITIONS,
   rentalSectionHref,
   type RentalSection,
-} from "@/properties/config/rentalSections";
+} from "@/pages/properties/config/rentalSections";
 
 type RentalsHubProps = {
   module: RentalModule;

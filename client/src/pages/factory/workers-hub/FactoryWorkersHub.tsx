@@ -9,7 +9,7 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
-import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
+import { FACTORY_WORKERS_HUB_TABS } from "@/pages/factory/config/navigationPresentation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";

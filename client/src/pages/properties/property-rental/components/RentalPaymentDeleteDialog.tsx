@@ -1,8 +1,8 @@
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MoneyAmount } from "@/components/MoneyAmount";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
-import { rentalPaymentDeletionImpact } from "@/properties/config/rentalPaymentPresentation";
-import type { PaymentRow } from "../../RentalPaymentsLog";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
+import { rentalPaymentDeletionImpact } from "@/pages/properties/config/rentalPaymentPresentation";
+import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
 const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

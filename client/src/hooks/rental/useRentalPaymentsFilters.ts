@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { searchAny } from "@shared/searchNormalization";
-import { isRentalDayInRange, rentalPeriodBounds } from "@/properties/config/rentalReportingPresentation";
-import type { PaymentRow } from "@/pages/properties/RentalPaymentsLog";
-import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremium";
+import { isRentalDayInRange, rentalPeriodBounds } from "@/pages/properties/config/rentalReportingPresentation";
+import type { PaymentRow } from "@/pages/properties/RentalPaymentsLogModel";
+import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremiumModel";
 
 type FilterOption = { value: string; label: string };
 

@@ -1,9 +1,9 @@
 import { Copy } from "lucide-react";
 import { ReportExportMenu, REPORT_EXPORT_LABELS, type ReportExportOption } from "@/components/export/ReportExportMenu";
 import { erpReportFileName, exportErpReportRowsExcel } from "@/erp-core/erpReportExports";
-import { rentalPaymentDateLabel } from "@/properties/config/rentalPaymentPresentation";
+import { rentalPaymentDateLabel } from "@/pages/properties/config/rentalPaymentPresentation";
 import { cashCents } from "../paymentsReceiptMath";
-import type { PaymentRow } from "../../RentalPaymentsLog";
+import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
 const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

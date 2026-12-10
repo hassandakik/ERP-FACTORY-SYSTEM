@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MoneyAmount } from "@/components/MoneyAmount";
 import { AlertTriangle, Trash2 } from "lucide-react";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/properties/config/rentalPaymentPresentation";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
+import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
 import { MONTH_NAMES, type PaymentRow } from "./RentalPaymentsLogModel";
 
 function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {

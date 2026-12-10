@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryWorkerDetailState.ts
 import { useState } from "react";
-import { FACTORY_WORKERS_HUB_TABS } from "@/factory/config/navigationPresentation";
+import { FACTORY_WORKERS_HUB_TABS } from "@/pages/factory/config/navigationPresentation";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
 import type { useFactoryWorkerDetailTabVisibility } from "./useFactoryWorkerDetailTabVisibility";

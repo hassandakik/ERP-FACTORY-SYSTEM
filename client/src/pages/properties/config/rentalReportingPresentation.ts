@@ -1,6 +1,6 @@
 import { getAppDate } from "@/lib/queryClient";
 import { hasVerifiedUsdBasis } from "./rentalCurrencyBasis";
-import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremium";
+import type { PaymentsPeriod } from "@/pages/properties/property-rental/components/PropertiesPaymentsPremiumModel";
 
 /** Read-only presentation currency. Never silently add unconverted currencies. */
 export function hasSingleUsdBasis(rows: readonly { currency?: string | null }[]): boolean {

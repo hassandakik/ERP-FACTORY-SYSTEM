@@ -3,7 +3,7 @@ import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/properties/config/rentalSections";
+import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/pages/properties/config/rentalSections";
 import "./property-rental/propertiesRentalsPremium.css";
 
 import type { Props } from "./property-rental/types";

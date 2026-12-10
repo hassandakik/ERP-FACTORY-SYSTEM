@@ -1,7 +1,7 @@
 // Extracted from ./useContinuousPressingScannerState.ts: the camera stream, decoder and poll loop of one scanning run.
 import { useEffect } from "react";
 import { type CameraBarcodeDecoder, createCameraDecoder, hasCameraAccess } from "../pressing-scanner/cameraDecoder";
-import { factoryCameraErrorMessage } from "@/factory/scanner/cameraUiErrors";
+import { factoryCameraErrorMessage } from "@/pages/factory/scanner/cameraUiErrors";
 import { pauseSeasonalEffectsForCamera } from "@/lib/seasonalCameraActivity";
 import {
   SCAN_POLL_MS,

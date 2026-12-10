@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PressingQueueSnapshot } from "../pressing-scanner/usePressingOfflineSync";
 import type { PressingQueuedScan } from "../pressing-scanner/pressingOfflineQueue";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
-import { factoryScanStateLabel } from "@/factory/scanner/scannerFeedback";
+import { factoryScanStateLabel } from "@/pages/factory/scanner/scannerFeedback";
 
 function timeLabel(row: PressingQueuedScan): string {
   const recorded = row.receipt?.confirmedAt || row.payload.deviceCapturedAt;

@@ -39,7 +39,7 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
 import { FACTORY_SIDEBAR_PAGES } from "@/app/factoryAccessRegistry";
-import { FACTORY_OTHERS_NAV_LINKS } from "@/factory/config/navigationPresentation";
+import { FACTORY_OTHERS_NAV_LINKS } from "@/pages/factory/config/navigationPresentation";
 import { isFactoryHubTabUrlVisible, isFactoryPageUrlVisible, type FactoryMyAccess } from "./factoryNavVisibility";
 import {
   FACTORY_SIDEBAR_GROUP_ORDER,
