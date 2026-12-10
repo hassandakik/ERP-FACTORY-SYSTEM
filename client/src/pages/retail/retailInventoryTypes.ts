@@ -134,7 +134,12 @@ export interface ProductDraft {
   variants: DraftVariant[];
 }
 
-export const blankVariant = (): DraftVariant => ({
+/** Use the active company's Main location, never a hard-coded database ID. */
+export function getDefaultRetailStockLocationId(locations: Location[]): DraftStock["locationId"] {
+  return locations.find((location) => location.active !== false && location.name.trim().toLowerCase() === "main")?.id ?? "";
+}
+
+export const blankVariant = (defaultLocationId: DraftStock["locationId"] = ""): DraftVariant => ({
   color: "Default",
   size: "",
   imageUrls: [],
@@ -144,7 +149,7 @@ export const blankVariant = (): DraftVariant => ({
   sellingPrice: 0,
   lowStockThreshold: 0,
   active: true,
-  stocks: [{ locationId: "", quantity: 0 }],
+  stocks: [{ locationId: defaultLocationId, quantity: 0 }],
 });
 
 export const blankDraft = (): ProductDraft => ({

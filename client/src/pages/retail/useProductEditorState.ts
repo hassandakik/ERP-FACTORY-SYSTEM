@@ -1,10 +1,12 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
+import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import {
   type Brand,
   type DraftVariant,
   type Location,
+  getDefaultRetailStockLocationId,
   MAX_VARIANT_IMAGES,
   type RetailProduct,
 } from "./retailInventoryTypes";
@@ -114,6 +116,29 @@ export function useProductEditorState({
     createdBrands,
     uploadImages,
   } = draftState;
+
+  const mainLocationId = getDefaultRetailStockLocationId(locations);
+
+  // Also handles the locations query resolving after the editor opens.
+  // Only initialize new variants; do not rewrite persisted stock or a chosen location.
+  useEffect(() => {
+    if (!open || hideInitialStock || mainLocationId === "") return;
+    setDraft((current) => {
+      let changed = false;
+      const variants = current.variants.map((variant) => {
+        if (variant.id !== undefined || variant.stocks[0]?.locationId !== "" ||
+            variant.stocks.some((stock) => stock.locationId === mainLocationId)) return variant;
+        changed = true;
+        return {
+          ...variant,
+          stocks: variant.stocks.map((stock, index) =>
+            index === 0 ? { ...stock, locationId: mainLocationId } : stock
+          ),
+        };
+      });
+      return changed ? { ...current, variants } : current;
+    });
+  }, [open, product, hideInitialStock, mainLocationId, setDraft]);
 
   const uploadVariantImages = variantImageUploader(draftState);
 

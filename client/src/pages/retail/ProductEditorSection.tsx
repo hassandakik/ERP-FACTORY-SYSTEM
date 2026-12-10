@@ -1,7 +1,7 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { blankVariant } from "./retailInventoryTypes";
+import { blankVariant, getDefaultRetailStockLocationId } from "./retailInventoryTypes";
 import type { useProductEditorState } from "./useProductEditorState";
 import { ProductVariantCard } from "./ProductVariantCard";
 
@@ -19,7 +19,8 @@ export function ProductEditorSection(
     | "uploadingVariantIndex"
   >
 ) {
-  const { draft, setDraft } = editor;
+  const { draft, setDraft, locations, hideInitialStock } = editor;
+  const mainLocationId = hideInitialStock ? "" : getDefaultRetailStockLocationId(locations);
   return (
     <div className="space-y-3 border-t pt-4">
       <div className="flex items-center justify-between">
@@ -32,7 +33,7 @@ export function ProductEditorSection(
         <Button
           type="button"
           variant="outline"
-          onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant()] }))}
+          onClick={() => setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant(mainLocationId)] }))}
         >
           <Plus className="mr-1 h-4 w-4" /> Add variant
         </Button>
