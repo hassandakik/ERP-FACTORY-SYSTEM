@@ -43,10 +43,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const [notesFilter, setNotesFilter] = useState("ALL");
   const [sortOrder, setSortOrder] = useState("DEFAULT");
   const [search, setSearch] = useState("");
-  const headerScope = JSON.stringify([user?.id, selectedCompany?.id, allCompanies]);
-  const [headerState, setHeaderState] = useState({ scope: "", query: null as string | null });
-  const headerFilterQuery = headerState.scope === headerScope ? headerState.query : null;
-  const setHeaderFilterQuery = (query: string | null) => setHeaderState({ scope: headerScope, query });
+
   const [showFilters, setShowFilters] = useState(false);
   const isPhoneLayout = useErpPhoneLayout();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -86,6 +83,13 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       return next;
     });
   }
+  // Rules are scoped to the current account, role and visible columns; never revive a hidden filter.
+  const headerScope = JSON.stringify([user?.id, effectiveRole, selectedCompany?.id, allCompanies, OTW_COLS.map((column) => colVis[column.id])]);
+  const [headerState, setHeaderState] = useState({ scope: headerScope, query: null as string | null });
+  if (headerState.scope !== headerScope) setHeaderState({ scope: headerScope, query: null });
+  const headerFilterQuery = headerState.scope === headerScope ? headerState.query : null;
+  const setHeaderFilterQuery = (query: string | null) => setHeaderState({ scope: headerScope, query });
+
   const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
 
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];

@@ -62,3 +62,9 @@ it("shares the typed condition across desktop and mobile and replaces checkbox s
   mobile.props.onApply();
   expect(query).toBeNull();
 });
+
+it("only offers newly supported logistics fields when visible and preserves the existing export columns", () => {
+  const fields = visibleTrackingHeaderFields({ company: true, transporter: true, notes: true, cost: true } as Record<OtwColId, boolean>);
+  expect(fields).toEqual(["container", "company", "transporter", "notes"]);
+  expect(TrackingRowsExport({ rows: activeCompanyRows, fields, ready: true, allCompanies: false })?.props.columns.map((column: { header: string }) => column.header)).toEqual(["Container #"]);
+});

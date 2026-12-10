@@ -9,7 +9,7 @@ import { fmtD, getRealRowBg, parseNum } from "./helpers";
 import { gitFlatFields, gitFlatKinds, gitFlatLabels, gitFlatValues, gitDetailTotals } from "./gitFlatHeaders";
 import type { EnrichedContainerApi } from "./types";
 
-const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues);
+const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues, true);
 
 export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi[]; scope: string }) {
   const isPhone = useErpPhoneLayout();
@@ -51,7 +51,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
               <TableHead className="text-end">Fee</TableHead>
               <TableHead>{isPhone ? gitFlatLabels.agent : menu.render("agent", "desktop")}</TableHead>
               <TableHead className="text-end">Duty</TableHead>
-              <TableHead>Notes</TableHead>
+              <TableHead>{isPhone ? gitFlatLabels.notes : menu.render("notes", "desktop")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

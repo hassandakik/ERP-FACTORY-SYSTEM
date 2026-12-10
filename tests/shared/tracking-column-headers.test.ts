@@ -14,8 +14,8 @@ const rows = [
 ];
 
 describe("Tracking column headers", () => {
-  it("limits header values to five non-financial fields", () => {
-    expect(trackingColumnFields).toEqual(["container", "supplier", "eta", "truck", "location"]);
+  it("allows visible non-financial fields, but rejects financial facets", () => {
+    expect(trackingColumnFields).toEqual(["container","supplier","eta","truck","location","company","shop","border","maxOffload","delay","docs","docsSent","transporter","agent","notes","blDocs"]);
     expect(trackingColumnContract.parse('{"filters":{"transportFee":{"mode":"include","values":["0"]}}}')).toBeNull();
     expect(trackingColumnContract.parse('{"filters":{},"sort":{"field":"grandTotal","direction":"desc"}}')).toBeNull();
   });
@@ -69,4 +69,19 @@ it("rejects impossible dates and non-allowlisted conditions", () => {
   ]) {
     expect(trackingColumnContract.parse(JSON.stringify({ filters: {}, conditions: criteria }))).toBeNull();
   }
+});
+
+it("filters newly allowed operational fields before paging and distinguishes no delay from a positive delay", () => {
+  const source = [
+    { ...rows[0], companyName: "A", transporter: "FARHAT", daysDelayed: 5, docReceived: false },
+    { ...rows[1], companyName: "A", transporter: "FARHAT", daysDelayed: 0, docReceived: true },
+    { ...rows[2], companyName: "B", transporter: "TRH", daysDelayed: 7, docReceived: true },
+  ];
+  const state = trackingColumnContract.parse(JSON.stringify({
+    filters: { company: { mode: "include", values: ["A"] }, docs: { mode: "include", values: ["No"] } },
+    conditions: { delay: { operator: "gt", value: "3" } },
+  }))!;
+  expect(applyLoadedColumnHeaders(source, state, trackingColumnValues, trackingColumnKinds)).toEqual([source[0]]);
+  expect(loadedColumnFacet(source, trackingColumnContract.empty, trackingColumnValues, "delay", trackingColumnKinds)).toEqual(["5", "7", null]);
+  expect(trackingColumnContract.parse(JSON.stringify({ filters: {}, conditions: { dutyFee: { operator: "gt", value: "0" } } }))).toBeNull();
 });

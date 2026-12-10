@@ -86,15 +86,8 @@ export function ContainerTable({
                     const idx = virtualRows.startIndex + visibleIndex;
                     const freight = parseFloat(c.poFreight ?? "0");
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
-                    const transUpper = (c.transporter ?? "").toUpperCase();
-                    const transDays = transUpper.includes("FARHAT") || transUpper.includes("CONTINENTAL") ? 11 : 14;
-                    const maxOffDate = c.borderDate
-                      ? (() => {
-                          const d = new Date(c.borderDate);
-                          d.setDate(d.getDate() + transDays);
-                          return d.toISOString().slice(0, 10);
-                        })()
-                      : null;
+                    // Match the server-side facet and overdue calculation exactly.
+                    const maxOffDate = c.maxOffloadDate;
                     return (
                       <TableRow
                         key={c.id}

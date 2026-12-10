@@ -17,6 +17,17 @@ const visibility: Record<Exclude<TrackingColumnField, "container">, OtwColId> = 
   eta: "eta",
   truck: "truckNo",
   location: "location",
+  company: "company",
+  shop: "shopName",
+  border: "borderDate",
+  maxOffload: "maxOffload",
+  delay: "delayed",
+  docs: "docs",
+  docsSent: "docsSent",
+  transporter: "transporter",
+  agent: "agent",
+  notes: "notes",
+  blDocs: "blDocs",
 };
 
 export function visibleTrackingHeaderFields(colVis: Record<OtwColId, boolean>) {
@@ -52,6 +63,7 @@ export function TrackingColumnFilter({
       selection={filters.filters[field]}
       condition={{
         kind: trackingColumnKinds[field],
+        strictComparisons: true,
         current: filters.conditions?.[field],
         save: (condition) => {
           const next = {
@@ -106,7 +118,7 @@ export function TrackingRowsExport({
       title="Containers OTW"
       resource="erp.containers"
       rows={rows}
-      columns={fields.map((field) => ({
+      columns={fields.filter((field) => ["container", "supplier", "eta", "truck", "location"].includes(field)).map((field) => ({
         header: trackingColumnLabels[field],
         type: "text" as const,
         value: trackingColumnValues[field],
